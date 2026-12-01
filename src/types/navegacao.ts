@@ -111,6 +111,7 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
     { id: "senhas", label: "Senhas", icon: KeyRound },
     { id: "tarefas", label: "Tarefas", icon: ListTodo },
     { id: "contatos-clientes", label: "CONTATOS", icon: IconeAgenda },
+    { id: "recados", label: "RECADOS", icon: MessageSquare },
   ],
   gestor: [
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
@@ -133,5 +134,3 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
 export function menuInicial(ambiente: Ambiente): string {
   return menusPorAmbiente[ambiente][0]?.id ?? "overview";
 }
-
-

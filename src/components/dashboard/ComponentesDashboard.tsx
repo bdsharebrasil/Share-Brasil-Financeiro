@@ -85,20 +85,20 @@ export function CartaoKpi({ label, value, detail, tone = "blue", icon, trend, cl
 }
 
 export function AcaoRapida({ icon, label, detail, color = "blue", onClick, iconeClassName, iconeInternoClassName }: { icon: ReactNode; label: string; detail: string; color?: "blue" | "green" | "amber" | "violet"; onClick: () => void; iconeClassName?: string; iconeInternoClassName?: string }) {
-  const colors = { blue: "text-sky-700 border-sky-600/45 bg-sky-50 dark:text-sky-400 dark:border-sky-400/45 dark:bg-sky-500/15", green: "text-emerald-700 border-emerald-600/45 bg-emerald-50 dark:text-emerald-400 dark:border-emerald-400/45 dark:bg-emerald-500/15", amber: "text-amber-700 border-amber-600/45 bg-amber-50 dark:text-amber-400 dark:border-amber-400/45 dark:bg-amber-500/15", violet: "text-violet-700 border-violet-600/45 bg-violet-50 dark:text-violet-400 dark:border-violet-400/45 dark:bg-violet-500/15" };
+  const colors = { blue: "text-sky-800 border-sky-700/70 bg-sky-100 dark:text-sky-400 dark:border-sky-400/45 dark:bg-sky-500/15", green: "text-emerald-800 border-emerald-700/70 bg-emerald-100 dark:text-emerald-400 dark:border-emerald-400/45 dark:bg-emerald-500/15", amber: "text-amber-800 border-amber-700/70 bg-amber-100 dark:text-amber-400 dark:border-amber-400/45 dark:bg-amber-500/15", violet: "text-violet-800 border-violet-700/70 bg-violet-100 dark:text-violet-400 dark:border-violet-400/45 dark:bg-violet-500/15" };
   return (
     <button
       type="button"
       onClick={onClick}
-      className="menu-dashboard atalho-card group flex min-h-[92px] min-w-0 w-full flex-col justify-between rounded-xl border border-border dark:border-border bg-card/75 p-3 text-card-foreground shadow-sm dark:bg-card/65 dark:text-card-foreground dark:hover:!border-sidebar-border dark:hover:!bg-sidebar-accent dark:hover:!text-sidebar-accent-foreground text-left sm:min-h-[100px] sm:p-3.5"
+      className="menu-dashboard atalho-card group flex min-h-[92px] min-w-0 w-full flex-col items-center justify-center rounded-xl border border-border dark:border-border bg-card/75 p-3 text-center text-card-foreground shadow-sm dark:bg-card/65 dark:text-card-foreground dark:hover:!border-sidebar-border dark:hover:!bg-sidebar-accent dark:hover:!text-sidebar-accent-foreground sm:min-h-[100px] sm:p-3.5"
     >
       <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border bg-secondary/70 shadow-sm sm:h-8 sm:w-8", colors[color], iconeClassName)}>
         <span className={cn("[&>svg]:h-3.5 [&>svg]:w-3.5 sm:[&>svg]:h-4 sm:[&>svg]:w-4", iconeInternoClassName)}>{icon}</span>
       </span>
-      <span className="mt-2.5 min-w-0 sm:mt-3">
-          <span className="flex min-w-0 items-start justify-between gap-2 text-[11px] font-bold">
+      <span className="mt-2.5 block w-full min-w-0 text-center sm:mt-3">
+        <span className="flex min-w-0 items-center justify-center gap-1.5 text-[11px] font-bold">
           <span className="min-w-0 break-words">{label}</span>
-          <ArrowRight size={12} className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+          <ArrowRight size={12} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
         </span>
         <span className="mt-1 block break-words text-[11px] text-muted-foreground">{detail}</span>
       </span>

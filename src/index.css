@@ -100,6 +100,10 @@
   --app-text: hsl(var(--foreground));
   --app-muted: hsl(var(--muted-foreground));
   --app-primary-text: hsl(var(--primary-foreground));
+  --light-surface: var(--app-surface);
+  --light-canvas: var(--app-canvas);
+  --light-text: var(--app-text);
+  --light-line: var(--app-line);
 
   --app-action: #155783;
   --app-action-hover: #11466b;
@@ -346,9 +350,9 @@
   }
 
   .menu-dashboard {
-    --menu-hover-bg: #ffffff;
-    --menu-hover-fg: hsl(var(--foreground));
-    --menu-hover-border: hsl(var(--primary) / 0.5);
+    --menu-hover-bg: #263746;
+    --menu-hover-fg: #f8fafc;
+    --menu-hover-border: #526777;
   }
 
   .dark .menu-dashboard {
@@ -361,6 +365,17 @@
     --menu-hover-bg: hsl(var(--accent));
     --menu-hover-fg: hsl(var(--accent-foreground));
     --menu-hover-border: hsl(var(--primary) / 0.35);
+  }
+
+  html:not(.dark) .app-topbar .menu-cabecalho {
+    --menu-hover-bg: #263746;
+    --menu-hover-fg: #f8fafc;
+    --menu-hover-border: #526777;
+  }
+
+  html:not(.dark) .app-topbar .menu-cabecalho[aria-pressed="true"] {
+    background-color: #173247;
+    color: #f8fafc;
   }
 
   .menu-dashboard:focus-visible,

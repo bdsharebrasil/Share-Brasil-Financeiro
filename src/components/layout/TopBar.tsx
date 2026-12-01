@@ -291,7 +291,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
       <div className="flex flex-1 items-center justify-end gap-2">
         <div
           className={cn(
-            "tophead-control hidden items-center gap-2 rounded-lg border bg-card/65 px-3 py-2 font-mono text-[10px] text-muted-foreground transition-colors lg:flex",
+            "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors lg:flex",
             pontoAtivo &&
               ambiente === "share-brasil" &&
               "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
@@ -319,7 +319,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           </span>
         </div>
         <div
-          className="tophead-control hidden items-center gap-2 rounded-lg border bg-card/65 px-3 py-2 font-mono text-[10px] text-muted-foreground xl:flex"
+          className="tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground xl:flex"
           title="Horário Universal Coordenado"
         >
           <Globe2 size={13} className="text-primary" />

@@ -232,7 +232,9 @@ function contaDoMovimentoHolding(item: MovimentoHoldingPendente): ContaAPagar {
     fornecedor: item.fornecedor_nome ?? null, fornecedorId: item.fornecedor_id ?? null, cotistaId: null,
     cotistaNome: item.holding_nome ?? item.socio_nome ?? null, boletoUrl: null, nfUrl: null,
     dataPagamento: null, bancoPagamento: null, contaBancariaId: null, comprovantePagamentoUrl: item.comprovante_url ?? null,
-    documento: null, documentoUrl: null, lancamentoId: item.id, tipoCaixa: "HOLDING", holdingId: item.holding_id,
+    documento: primeiroTexto(item.numero_nf, item.numero_recibo, item.numero_doc, item.numero_demonstrativo, item.numero_boleto),
+    documentoUrl: item.url_nf ?? item.url_recibo ?? item.url_doc ?? item.url_demonstrativo ?? item.url_boleto ?? null,
+    lancamentoId: item.id, tipoCaixa: "HOLDING", holdingId: item.holding_id,
     movimentoHoldingId: item.id, fonteLancamento: false, status: item.status as StatusContaFinanceira,
     criadoEm: item.criado_em ?? "", atualizadoEm: item.atualizado_em ?? item.criado_em ?? "",
   };
@@ -556,13 +558,13 @@ export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade 
     return {
       chave,
       expandida,
-      documento: "—",
+      documento: primeiroTexto(item.numero_nf, item.numero_recibo, item.numero_doc, item.numero_demonstrativo, item.numero_boleto) ?? "—",
       aeronave: aeronave ?? "—",
       cliente: item.socio_nome ?? item.holding_nome ?? "Cliente não identificado",
       selecionavel: podeDarBaixaHolding(item), dataEmissao: dataLegivel(item.data_emissao), vencimento: dataLegivel(item.data_vencimento),
       principal: item.holding_nome ?? "Holding", secundaria: item.descricao ?? "", valor: `−${formatarMoeda(Number(item.valor_centavos ?? 0) / 100)}`,
       status: item.status, acoes: podeDarBaixaHolding(item) ? [{ rotulo: "Dar baixa", aoClicar: () => abrirBaixaHolding(item) }] : [],
-      detalhe: expandida ? <div className="nf-detail"><section><h3>Origem</h3><p>Holding · {item.holding_nome ?? "Não identificada"}{item.socio_nome ? ` · ${item.socio_nome}` : ""}</p></section><section><h3>Mais informações</h3><dl>{item.categoria_nome && <div><dt>Categoria</dt><dd>{item.categoria_nome}</dd></div>}{item.fornecedor_nome && <div><dt>Fornecedor</dt><dd>{item.fornecedor_nome}</dd></div>}{item.aeronave && <div><dt>Aeronave</dt><dd>{item.aeronave}</dd></div>}</dl></section></div> : null,
+      detalhe: expandida ? <div className="nf-detail"><section><h3>Origem</h3><p>Holding · {item.holding_nome ?? "Não identificada"}{item.socio_nome ? ` · ${item.socio_nome}` : ""}</p></section><section><h3>Mais informações</h3><dl>{item.numero_nf && <div><dt>Número da nota fiscal</dt><dd>{item.numero_nf}</dd></div>}{item.numero_recibo && <div><dt>Número do recibo</dt><dd>{item.numero_recibo}</dd></div>}{item.numero_doc && <div><dt>Número do documento</dt><dd>{item.numero_doc}</dd></div>}{item.numero_demonstrativo && <div><dt>Número do demonstrativo</dt><dd>{item.numero_demonstrativo}</dd></div>}{item.numero_boleto && <div><dt>Número do boleto</dt><dd>{item.numero_boleto}</dd></div>}{item.categoria_nome && <div><dt>Categoria</dt><dd>{item.categoria_nome}</dd></div>}{item.fornecedor_nome && <div><dt>Fornecedor</dt><dd>{item.fornecedor_nome}</dd></div>}{item.aeronave && <div><dt>Aeronave</dt><dd>{item.aeronave}</dd></div>}</dl></section></div> : null,
     };
   });
 

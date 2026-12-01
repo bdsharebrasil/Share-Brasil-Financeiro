@@ -114,6 +114,7 @@ export function FormularioColaborador({
   salvando,
   erro,
   parcial,
+  etapaInicial = 0,
   onCancel,
   onSave,
 }: {
@@ -121,10 +122,11 @@ export function FormularioColaborador({
   salvando: boolean;
   erro: string;
   parcial: boolean;
+  etapaInicial?: number;
   onCancel: () => void;
   onSave: (cadastro: CadastroColaborador) => Promise<void>;
 }) {
-  const [etapa, setEtapa] = useState(0);
+  const [etapa, setEtapa] = useState(etapaInicial);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [realizado, setRealizado] = useState(

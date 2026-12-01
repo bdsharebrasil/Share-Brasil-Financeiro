@@ -39,12 +39,20 @@ export function FichaColaboradorAbas({
   ficha,
   onClose,
   onEditar,
+  onEditarProfissional,
+  onInativar,
+  onExcluir,
   versaoFoto,
+  acaoEmAndamento = false,
 }: {
   ficha: FichaColaborador;
   onClose: () => void;
   onEditar: () => void;
+  onEditarProfissional: () => void;
+  onInativar: () => void;
+  onExcluir: () => void;
   versaoFoto: number;
+  acaoEmAndamento?: boolean;
 }) {
   const { perfil } = ficha;
   const hoje = hojeLocal();
@@ -121,9 +129,19 @@ export function FichaColaboradorAbas({
                 </dl>
               </div>
             </div>
-            <button type="button" className="rh-btn" onClick={onEditar}>
-              <Pencil size={15} /> Editar cadastro
-            </button>
+            <div className="rh-actions rh-profile-actions">
+              <button type="button" className="rh-btn" onClick={onEditar} disabled={acaoEmAndamento}>
+                <Pencil size={15} /> Editar cadastro
+              </button>
+              {!inativo(perfil.status) && (
+                <button type="button" className="rh-btn" onClick={onInativar} disabled={acaoEmAndamento}>
+                  <Power size={15} /> Inativar
+                </button>
+              )}
+              <button type="button" className="rh-btn rh-btn-danger" onClick={onExcluir} disabled={acaoEmAndamento}>
+                <Trash2 size={15} /> Excluir perfil
+              </button>
+            </div>
           </div>
           <TabsList
             className="rh-profile-tabs"
@@ -241,6 +259,9 @@ export function FichaColaboradorAbas({
                     <h2>Vínculo profissional</h2>
                     <p>Lotação, admissão e registro profissional.</p>
                   </div>
+                  <button type="button" className="rh-btn" onClick={onEditarProfissional} disabled={acaoEmAndamento}>
+                    <Pencil size={15} /> Editar profissional
+                  </button>
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha titulo="Departamento" valor={perfil.departamento} />

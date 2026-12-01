@@ -77,6 +77,7 @@ export default function GestaoColaborador() {
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
   const [editandoFicha, setEditandoFicha] = useState(false);
+  const [etapaEdicao, setEtapaEdicao] = useState(0);
   const [versaoFoto, setVersaoFoto] = useState(0);
   const [erro, setErro] = useState("");
   const [erroForm, setErroForm] = useState("");
@@ -276,10 +277,11 @@ export default function GestaoColaborador() {
       travaSalvar.current = false;
     }
   };
-  const abrirEdicaoFicha = () => {
+  const abrirEdicaoFicha = (etapaInicial = 0) => {
     progressoEdicao.current = new Map();
     setErroForm("");
     setEditandoFicha(true);
+    setEtapaEdicao(etapaInicial);
   };
   const salvarEdicaoFicha = async ({
     values,
@@ -341,6 +343,39 @@ export default function GestaoColaborador() {
       setAviso("Alterações salvas com sucesso.");
     } catch {
       setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
+    }
+  };
+  const inativarPerfil = async () => {
+    if (!ficha || !window.confirm(`Inativar o perfil de ${nomeColaborador(ficha.perfil)}?`)) return;
+    const colaboradorId = ficha.perfil.id;
+    setAcaoPerfil(true);
+    setErro("");
+    try {
+      await atualizarGestaoColaborador(colaboradorId, { status: "inativo" });
+      await carregar();
+      setFicha(await buscarFichaColaborador(colaboradorId));
+      setAviso("Perfil inativado com sucesso.");
+    } catch (cause) {
+      setErro(mensagemGestao(cause, "Não foi possível inativar o perfil."));
+    } finally {
+      setAcaoPerfil(false);
+    }
+  };
+  const excluirPerfil = async () => {
+    if (!ficha || !window.confirm(`Excluir permanentemente o perfil de ${nomeColaborador(ficha.perfil)}? Esta ação não pode ser desfeita.`)) return;
+    const colaboradorId = ficha.perfil.id;
+    setAcaoPerfil(true);
+    setErro("");
+    try {
+      await excluirGestaoColaborador(colaboradorId);
+      setFicha(null);
+      setEditandoFicha(false);
+      await carregar();
+      setAviso("Perfil excluído com sucesso.");
+    } catch (cause) {
+      setErro(mensagemGestao(cause, "Não foi possível excluir o perfil."));
+    } finally {
+      setAcaoPerfil(false);
     }
   };
   const status = (item: ColaboradorGestao) => (
@@ -424,6 +459,10 @@ export default function GestaoColaborador() {
           versaoFoto={versaoFoto}
           onClose={fecharFicha}
           onEditar={abrirEdicaoFicha}
+          onEditarProfissional={() => abrirEdicaoFicha(1)}
+          onInativar={() => void inativarPerfil()}
+          onExcluir={() => void excluirPerfil()}
+          acaoEmAndamento={acaoPerfil}
         />
         {editandoFicha && (
           <FormularioColaborador
@@ -431,6 +470,7 @@ export default function GestaoColaborador() {
             salvando={salvando}
             erro={erroForm}
             parcial={false}
+            etapaInicial={etapaEdicao}
             onCancel={() => setEditandoFicha(false)}
             onSave={salvarEdicaoFicha}
           />

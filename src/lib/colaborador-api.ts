@@ -289,6 +289,7 @@ export function enviarFotoGestao(colaboradorId: string, foto: File) { const body
 export function buscarGestaoColaboradores() { return colaboradorRequest<ColaboradorGestao[]>("/api/gestor/gestao-colaborador"); }
 export function criarUsuarioColaborador(payload: Record<string, unknown>) { return colaboradorRequest<ColaboradorGestao>("/api/gestor/gestao-colaborador", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarGestaoColaborador(id: string, payload: Record<string, unknown>) { return colaboradorRequest<ColaboradorGestao>(`/api/gestor/gestao-colaborador/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
+export function excluirGestaoColaborador(id: string) { return colaboradorRequest<{ success: boolean; id: string }>(`/api/gestor/gestao-colaborador/${encodeURIComponent(id)}`, { method: "DELETE" }); }
 export type FichaColaborador = { perfil: ColaboradorGestao & { endereco: string | null }; documentos: Array<Record<string, any>>; funcoes: Array<{ id: string; funcao: string; criado_em: string | null }>; ferias: Array<SolicitacaoFerias>; recebimentos: Array<Record<string, any>> };
 export function buscarFichaColaborador(id: string) { return colaboradorRequest<FichaColaborador>(`/api/gestor/gestao-colaborador/${encodeURIComponent(id)}/ficha`); }
 export type DocumentoGestao = FichaColaborador["documentos"][number] & { user_id?: string; arquivo_url?: string };

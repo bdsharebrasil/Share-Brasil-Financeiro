@@ -90,15 +90,15 @@ export function AcaoRapida({ icon, label, detail, color = "blue", onClick, icone
     <button
       type="button"
       onClick={onClick}
-      className="menu-dashboard atalho-card group flex min-h-[92px] min-w-0 w-full flex-col justify-between rounded-xl border border-border dark:border-border bg-card/75 p-3 text-card-foreground shadow-sm dark:bg-card/65 dark:text-card-foreground dark:hover:!border-sidebar-border dark:hover:!bg-sidebar-accent dark:hover:!text-sidebar-accent-foreground text-left sm:min-h-[100px] sm:p-3.5"
+      className="menu-dashboard atalho-card group flex min-h-[92px] min-w-0 w-full flex-col items-center justify-center rounded-xl border border-border dark:border-border bg-card/75 p-3 text-center text-card-foreground shadow-sm dark:bg-card/65 dark:text-card-foreground dark:hover:!border-sidebar-border dark:hover:!bg-sidebar-accent dark:hover:!text-sidebar-accent-foreground sm:min-h-[100px] sm:p-3.5"
     >
       <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border bg-secondary/70 shadow-sm sm:h-8 sm:w-8", colors[color], iconeClassName)}>
         <span className={cn("[&>svg]:h-3.5 [&>svg]:w-3.5 sm:[&>svg]:h-4 sm:[&>svg]:w-4", iconeInternoClassName)}>{icon}</span>
       </span>
-      <span className="mt-2.5 min-w-0 sm:mt-3">
-          <span className="flex min-w-0 items-start justify-between gap-2 text-[11px] font-bold">
+      <span className="mt-2.5 block w-full min-w-0 text-center sm:mt-3">
+        <span className="flex min-w-0 items-center justify-center gap-1.5 text-[11px] font-bold">
           <span className="min-w-0 break-words">{label}</span>
-          <ArrowRight size={12} className="mt-0.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+          <ArrowRight size={12} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
         </span>
         <span className="mt-1 block break-words text-[11px] text-muted-foreground">{detail}</span>
       </span>

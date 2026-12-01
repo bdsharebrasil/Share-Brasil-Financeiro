@@ -4174,7 +4174,7 @@ function CalendarPanel({
             Calendário · {monthLabel}
           </p>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Privado aparece só para você; público envia alerta para todos.
+            Aniversários aparecem automaticamente para todos; lembretes privados ficam só para você.
           </p>
         </div>
         <div className="flex gap-1">
@@ -4222,14 +4222,14 @@ function CalendarPanel({
                     {dayEvents.map((event) => (
                       <div
                         key={event.id}
-                        className="truncate rounded px-1.5 py-1 text-[11px] font-semibold"
+                        className={`truncate rounded px-1.5 py-1 text-[11px] font-semibold ${event.origem === "ANIVERSARIO" ? "ring-1 ring-amber-400/30" : ""}`}
                         style={{
                           backgroundColor: `${event.categoria_cor || "#2fb9a7"}22`,
                           color: event.categoria_cor || "#2fb9a7",
                         }}
                         title={event.descricao || event.titulo}
                       >
-                        {event.hora ? `${event.hora} ` : ""}
+                        {event.origem === "ANIVERSARIO" ? "Aniv. " : event.hora ? `${event.hora} ` : ""}
                         {event.titulo}
                       </div>
                     ))}

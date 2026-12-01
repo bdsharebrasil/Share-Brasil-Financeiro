@@ -1,0 +1,52 @@
+import { Cake, CalendarDays, Sparkles, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { AniversarioShare } from "@/lib/colaborador-api";
+
+function iniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  return (partes.length > 1 ? `${partes[0][0]}${partes.at(-1)?.[0]}` : partes[0]?.slice(0, 2) || "AN").toUpperCase();
+}
+
+function horaAtual() {
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+}
+
+export default function AniversariantesHojeAlert({
+  aniversariantes,
+  onClose,
+}: {
+  aniversariantes: AniversarioShare[];
+  onClose: () => void;
+}) {
+  if (!aniversariantes.length) return null;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/35 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="aniversariantes-hoje-titulo">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-[24px] border border-white/35 bg-slate-950/75 text-white shadow-2xl shadow-cyan-950/30 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5 duration-500">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-cyan-400/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-fuchsia-400/20 blur-3xl" />
+        <div className="relative border-b border-white/10 px-5 pb-4 pt-5 sm:px-6">
+          <button type="button" onClick={onClose} aria-label="Fechar aviso" className="absolute right-4 top-4 rounded-full p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"><X size={18} /></button>
+          <div className="flex items-center gap-3">
+            <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 shadow-inner shadow-white/10"><Cake size={24} className="text-cyan-200" /></div>
+            <div>
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200"><Sparkles size={13} /> Share Brasil</p>
+              <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">Aniversariante{aniversariantes.length > 1 ? "s" : ""} do dia</h2>
+            </div>
+            <span className="ml-auto self-start pt-1 text-xs tabular-nums text-white/60">{horaAtual()}</span>
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-white/75">Hoje é dia de celebrar quem faz parte da nossa equipe. Deixe uma mensagem especial!</p>
+        </div>
+        <div className="relative space-y-2 p-4 sm:p-5">
+          {aniversariantes.map((item) => (
+            <div key={`${item.origem}:${item.id}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.08] p-3 shadow-lg shadow-black/10">
+              {item.url_avatar ? <img src={item.url_avatar} alt="" className="size-12 rounded-xl object-cover ring-1 ring-white/20" /> : <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-cyan-300/30 to-fuchsia-300/30 text-sm font-bold ring-1 ring-white/20">{iniciais(item.nome)}</div>}
+              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{item.nome}</p><p className="mt-0.5 truncate text-xs text-white/60">{item.empresa || "Equipe Share Brasil"}</p></div>
+              <CalendarDays size={17} className="shrink-0 text-cyan-200" />
+            </div>
+          ))}
+          <Button type="button" onClick={onClose} className="mt-2 h-10 w-full rounded-xl border border-white/15 bg-white/15 text-sm font-bold text-white shadow-lg transition hover:bg-white/25">Continuar para o app</Button>
+        </div>
+      </div>
+    </div>
+  );
+}

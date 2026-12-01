@@ -242,7 +242,7 @@ export function enviarDocumentoSocioShare(socioId: string, arquivo: File, catego
 export type TarefaShare = { id: string; titulo: string; descricao: string | null; status: string; prioridade: string; criado_por: string | null; prazo: string | null; criado_em: string; atualizado_em: string | null; publico: number; origem: string; progresso: number; atribuido_para: string[]; comentarios: Array<Record<string, any>> };
 export type NotificacaoTarefa = { id: string; id_da_tarefa: string; user_id: string; mensagem: string; status_alterado_para: string | null; lido: number; criado_em: string; atualizado_em: string | null };
 export type CategoriaCalendario = { id: string; usuario_id: string; nome: string; cor: string; criado_em: string };
-export type LembreteCalendario = { id: string; usuario_id: string; titulo: string; descricao: string | null; data: string; hora: string | null; visibilidade: "PRIVADO" | "TODOS"; cor_categoria_id: string | null; categoria_nome?: string | null; categoria_cor?: string | null };
+export type LembreteCalendario = { id: string; usuario_id: string; titulo: string; descricao: string | null; data: string; hora: string | null; visibilidade: "PRIVADO" | "TODOS"; cor_categoria_id: string | null; categoria_nome?: string | null; categoria_cor?: string | null; origem?: "CALENDARIO" | "ANIVERSARIO"; recorrente_anual?: boolean };
 export type TarefasResponse = { tarefas: TarefaShare[]; notificacoes: NotificacaoTarefa[] };
 export type UsuariosTarefas = Array<{ id: string; nome_completo: string; nome_exibicao: string | null; email: string; tipo_user: string | null; departamento: string | null }>;
 export function buscarTarefas() { return colaboradorRequest<TarefasResponse>("/api/sharebrasil/tarefas"); }
@@ -1806,6 +1806,7 @@ export function atualizarAeronaveShare(id: string, payload: AeronavePayload) { r
 export function enviarImagemAeronave(file: File) { const body = new FormData(); body.append("file", file, file.name); body.append("folder", "aeronaves/images"); return colaboradorRequest<{ url: string; key: string }>("/api/upload", { method: "POST", body }); }
 export type AniversarioShare = { id: string; nome: string; data_aniversario: string; empresa: string | null; categoria: string | null; url_avatar: string | null; status?: string | null; origem: "user_profiles" | "aniversarios"; criado_em?: string | null; atualizado_em?: string | null };
 export type AniversarioSharePayload = { nome: string; data_aniversario: string; empresa?: string | null; categoria?: string | null; url_avatar?: string | null };
+export function buscarAniversariantesHoje() { return colaboradorRequest<{ hoje: string; aniversariantes: AniversarioShare[] }>("/api/sharebrasil/aniversariantes-hoje"); }
 export function buscarAniversariosShare() { return colaboradorRequest<{ aniversarios: AniversarioShare[] }>("/api/interno/aniversarios"); }
 export function criarAniversarioShare(payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare }>("/api/interno/aniversarios", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarAniversarioShare(id: string, payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare; success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }

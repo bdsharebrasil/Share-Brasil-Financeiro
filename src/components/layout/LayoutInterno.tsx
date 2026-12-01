@@ -39,10 +39,11 @@ const SenhasPastas = lazy(() => import("@/pages/SenhasPastas"));
 import { menusPorAmbiente, menuInicial, type Ambiente, type Tema } from "@/types/navegacao";
 import { BarraSuperior } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { buscarPerfilColaborador } from "@/lib/colaborador-api";
+import { buscarAniversariantesHoje, buscarPerfilColaborador, type AniversarioShare } from "@/lib/colaborador-api";
 import { limparNavegacao, restaurarNavegacao, salvarNavegacao } from "@/lib/navigation-state";
 import { supabase } from "@/lib/supabase";
 import WelcomeToast from "@/components/layout/WelcomeToast";
+import AniversariantesHojeAlert from "@/components/layout/AniversariantesHojeAlert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function LayoutInterno() {
@@ -53,6 +54,7 @@ export default function LayoutInterno() {
   const [usuarioPontoId, setUsuarioPontoId] = useState<string | null>(null);
   const [nomeColaborador, setNomeColaborador] = useState<string | null>(null);
   const [exibirBoasVindas, setExibirBoasVindas] = useState(false);
+  const [aniversariantesHoje, setAniversariantesHoje] = useState<AniversarioShare[]>([]);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
   const [menuAtivo, setMenuAtivo] = useState(navegacaoInicial.menuAtivo);
   const [tema, setTema] = useState<Tema>(() => (localStorage.getItem("share-brasil-theme-v2") as Tema) || "light");
@@ -103,7 +105,7 @@ export default function LayoutInterno() {
           window.localStorage.setItem(chaveBoasVindas, "1");
           setExibirBoasVindas(true);
         }
-      } setPodeAcessarGestor(permitido); setPodeAcessarMenuGestor(menuGestorPermitido); if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) { setAmbiente("gestor"); setMenuAtivo(menuInicial("gestor")); } }).catch(() => { setPodeAcessarGestor(false); setPodeAcessarMenuGestor(false); }); }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
+      } setPodeAcessarGestor(permitido); setPodeAcessarMenuGestor(menuGestorPermitido); if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) { setAmbiente("gestor"); setMenuAtivo(menuInicial("gestor")); } }).catch(() => { setPodeAcessarGestor(false); setPodeAcessarMenuGestor(false); }); void buscarAniversariantesHoje().then((response) => { const itens = response.aniversariantes || []; const chaveHoje = `share-brasil-aniversariantes-alerta:${response.hoje}`; if (itens.length && !window.localStorage.getItem(chaveHoje)) { window.localStorage.setItem(chaveHoje, "1"); setAniversariantesHoje(itens); } }).catch(() => undefined); }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
 
   const itens = menusPorAmbiente[ambiente];
   const itemAtivo = useMemo(() => itens.find((item) => item.id === menuAtivo) ?? itens[0], [itens, menuAtivo]);
@@ -168,5 +170,5 @@ export default function LayoutInterno() {
     return podeAcessarGestor ? <DashboardGestorResumo aoNavegar={selecionarMenu} /> : <DashboardShareBrasil aoNavegar={selecionarMenu} />;
   };
 
-  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar ambiente={ambiente} menuAtivo={menuAtivo} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className="mx-auto min-w-0 w-full max-w-[1540px] dark:bg-background px-4 py-6 md:px-8 md:py-8"><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">Carregando módulo…</div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}</div>;
+  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar ambiente={ambiente} menuAtivo={menuAtivo} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className="mx-auto min-w-0 w-full max-w-[1540px] dark:bg-background px-4 py-6 md:px-8 md:py-8"><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">Carregando módulo…</div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} onClose={() => setAniversariantesHoje([])} />}</div>;
 }

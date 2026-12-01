@@ -19,6 +19,7 @@ export type LinhaConta = {
   caixa: "SHARE" | "CLIENTE" | "HOLDING";
   descricao: string;
   categoria: string;
+  grupoCategoria: string | null;
   favorecido: string;
   favorecidoPessoa: string | null;
   fornecedor: string | null;
@@ -61,6 +62,13 @@ function situacaoDaConta(status: string, vencimento: string | null): SituacaoLin
   return "PENDENTE";
 }
 
+function lerGrupoCategoria(conta: unknown): string | null {
+  if (!conta || typeof conta !== "object") return null;
+  const dados = conta as Record<string, unknown>;
+  const valor = dados.grupoCategoria ?? dados.grupo_categoria;
+  return typeof valor === "string" && valor.trim() ? valor.trim() : null;
+}
+
 export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {
   return contas.map((c) => ({
     id: c.id,
@@ -70,6 +78,7 @@ export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {
     caixa: "SHARE",
     descricao: c.descricao || "—",
     categoria: c.categoriaNome || "—",
+    grupoCategoria: lerGrupoCategoria(c),
     favorecido: c.colaboradorId
       ? c.colaboradorNome || "Colaborador"
       : c.colaboradorNome || c.fornecedor || "—",
@@ -109,6 +118,7 @@ export function linhasDeLancamentosHolding(lancamentos: Lancamento[], movimentos
       caixa: "HOLDING" as const,
       descricao: l.descricao || "—",
       categoria: l.categoria || "—",
+      grupoCategoria: l.grupoCategoria || null,
       favorecido: l.cotistaNome || l.cotista || l.fornecedor || "—",
       favorecidoPessoa: l.cotistaNome || l.cotista || null,
       fornecedor: l.fornecedorId ? l.fornecedor : null,
@@ -160,6 +170,7 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
       caixa,
       descricao: movimento.descricao || "—",
       categoria: movimento.categoria_nome || "—",
+      grupoCategoria: lerGrupoCategoria(movimento),
       favorecido: movimento.holding_nome || movimento.socio_nome || movimento.fornecedor_nome || "—",
       favorecidoPessoa: movimento.socio_nome || null,
       fornecedor: movimento.fornecedor_nome || null,
@@ -186,6 +197,7 @@ export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {
     caixa: c.cotistaId ? "CLIENTE" : "SHARE",
     descricao: c.descricao || "—",
     categoria: c.categoriaNome || "—",
+    grupoCategoria: lerGrupoCategoria(c),
     favorecido: c.cotistaNome || c.cotista || c.fornecedor || "—",
     favorecidoPessoa: c.cotistaNome || c.cotista || null,
     fornecedor: c.fornecedorId ? c.fornecedor : null,
@@ -200,4 +212,52 @@ export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {
     valor: Number(c.valor || 0),
     raw: c,
   }));
+}
+
+export function linhasDeLancamentosEntradaShare(lancamentos: Lancamento[]): LinhaConta[] {
+  return lancamentos
+    .filter((l) => {
+      const fluxo = String(l.fluxoOriginal || l.fluxo).trim().toUpperCase().replace(/_/g, " ");
+      return l.caixa === "SHARE" && ["ENTRADA", "RECEITA", "ENTRADA REEMBOLSO"].includes(fluxo);
+    })
+    .map((l): LinhaConta => {
+      const status = String(l.status ?? "EM_ABERTO").trim().toUpperCase().replace(/[\s-]+/g, "_");
+      const raw = {
+        ...l,
+        lancamentoId: l.id,
+        fonteLancamento: true,
+        valor: l.valorCentavos / 100,
+        dataEmissao: l.data || null,
+        dataVencimento: l.prazo || "",
+        categoriaNome: l.categoria,
+        grupoCategoria: l.grupoCategoria || null,
+        dataRecebimento: l.dataRecebimento ?? l.dataPagamento ?? null,
+        bancoRecebimento: l.contaBancaria ?? null,
+        contaBancariaId: l.contaBancariaId ?? null,
+        comprovanteRecebimentoUrl: l.comprovanteUrl ?? null,
+      } as unknown as ContaAReceber;
+      return {
+        id: l.id,
+        documento: l.documento || l.numeroDoc || null,
+        fluxo: "ENTRADA",
+        natureza: "RECEITA",
+        caixa: "SHARE",
+        descricao: l.descricao || "—",
+        categoria: l.categoria || "—",
+        grupoCategoria: l.grupoCategoria || null,
+        favorecido: l.cotistaNome || l.cotista || l.fornecedor || "—",
+        favorecidoPessoa: l.cotistaNome || l.cotista || null,
+        fornecedor: l.fornecedorId ? l.fornecedor : null,
+        contaBancaria: l.contaBancaria || l.contaBancariaId || "—",
+        aeronaveId: l.aeronaveId || null,
+        aeronave: null,
+        dataLancamento: l.data || l.criadoEm || "",
+        dataVencimento: l.prazo || null,
+        periodicidade: l.periodicidade ?? null,
+        situacao: situacaoDaConta(status, l.prazo || null),
+        statusOriginal: status,
+        valor: l.valorCentavos / 100,
+        raw,
+      };
+    });
 }

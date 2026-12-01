@@ -31,7 +31,15 @@ function ProtecaoColaborador() {
       setAutenticado(false);
       setVerificando(false);
     });
-    return () => { ativo = false; };
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!ativo) return;
+      setAutenticado(Boolean(session));
+      setVerificando(false);
+    });
+    return () => {
+      ativo = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   if (verificando) return <div className="min-h-screen bg-[#030814]" aria-label="Verificando autenticação" />;

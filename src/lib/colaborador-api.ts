@@ -132,7 +132,19 @@ export async function colaboradorRequest<T>(path: string, init: RequestInit = {}
   headers.set("Authorization", `Bearer ${session.access_token}`);
   if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
   const response = await fetchColaborador(`${API_BASE}${path}`, { ...init, headers, credentials: "omit", cache: "no-store" });
-  const data = await response.json().catch(() => null) as T & { error?: string; message?: string; detail?: string; rateios?: Array<Record<string, unknown>>; solicitacao_id?: string; numero_voo?: string | null; tripulante_id?: string | null; tripulante_nome?: string | null; cliente_id?: string | null; socio_id?: string | null; aeronave_id?: string | null } | null;
+  const rawText = await response.text().catch(() => "");
+  const contentType = response.headers.get("content-type") || "";
+  let data: (T & { error?: string; message?: string; detail?: string; rateios?: Array<Record<string, unknown>>; solicitacao_id?: string; numero_voo?: string | null; tripulante_id?: string | null; tripulante_nome?: string | null; cliente_id?: string | null; socio_id?: string | null; aeronave_id?: string | null }) | null = null;
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      if (response.ok && (/text\/html/i.test(contentType) || /^\s*</.test(rawText))) {
+        throw new Error("resposta_html_inesperada");
+      }
+      data = null;
+    }
+  }
   if (!response.ok) {
     const diagnostico = [data?.message, data?.detail, data?.numero_voo ? `voo=${data.numero_voo}` : data?.solicitacao_id && `solicitacao=${data.solicitacao_id}`, data?.tripulante_nome ? `tripulante=${data.tripulante_nome}` : data?.tripulante_id && `tripulante_id=${data.tripulante_id}`, data?.cliente_id && `cliente=${data.cliente_id}`, data?.socio_id && `socio=${data.socio_id}`, data?.aeronave_id && `aeronave=${data.aeronave_id}`].filter(Boolean).join(" | ");
     throw Object.assign(new Error([data?.error || `api_${response.status}`, diagnostico].filter(Boolean).join(" — ")), { rateiosDuplicados: data?.rateios });
@@ -140,8 +152,12 @@ export async function colaboradorRequest<T>(path: string, init: RequestInit = {}
   return data as T;
 }
 
-export function buscarPerfilColaborador() {
-  return colaboradorRequest<PerfilColaboradorResponse>("/api/colaborador/perfil");
+export async function buscarPerfilColaborador(): Promise<PerfilColaboradorResponse> {
+  const data = await colaboradorRequest<PerfilColaboradorResponse | null>("/api/colaborador/perfil");
+  if (!data || typeof data !== "object") {
+    throw new Error("perfil_indisponivel");
+  }
+  return data;
 }
 
 export function buscarContagemMensagensNaoLidas() {
@@ -632,12 +648,23 @@ export type AbastecimentoPendenteFinanceiro = {
   cotista_nome: string | null;
 };
 
-export function buscarMovimentacoesFinanceiras() {
-  return colaboradorRequest<{ pastas: PastaMovimentacoesFinanceiras[]; abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }>('/api/financeiro/dashboard/financeiro/movimentacoes');
+export async function buscarMovimentacoesFinanceiras(): Promise<{ pastas: PastaMovimentacoesFinanceiras[]; abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }> {
+  const data = await colaboradorRequest<{ pastas?: PastaMovimentacoesFinanceiras[] | null; abastecimentos_pendentes?: AbastecimentoPendenteFinanceiro[] | null } | null>(
+    "/api/financeiro/dashboard/financeiro/movimentacoes",
+  );
+  return {
+    pastas: Array.isArray(data?.pastas) ? data.pastas : [],
+    abastecimentos_pendentes: Array.isArray(data?.abastecimentos_pendentes) ? data.abastecimentos_pendentes : [],
+  };
 }
 
-export function buscarAbastecimentosPendentesFinanceiro() {
-  return colaboradorRequest<{ abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }>('/api/financeiro/dashboard/financeiro/movimentacoes?somente=abastecimentos_pendentes');
+export async function buscarAbastecimentosPendentesFinanceiro(): Promise<{ abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }> {
+  const data = await colaboradorRequest<{ abastecimentos_pendentes?: AbastecimentoPendenteFinanceiro[] | null } | null>(
+    "/api/financeiro/dashboard/financeiro/movimentacoes?somente=abastecimentos_pendentes",
+  );
+  return {
+    abastecimentos_pendentes: Array.isArray(data?.abastecimentos_pendentes) ? data.abastecimentos_pendentes : [],
+  };
 }
 
 export function buscarOpcoesAgendamento() {

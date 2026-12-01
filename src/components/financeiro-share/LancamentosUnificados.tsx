@@ -45,12 +45,14 @@ import { IconeAnexo } from "./IconeAnexo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   buscarCaixaEmpresa,
+  buscarLancamentosComContasBancarias,
   buscarMovimentosHolding,
   buscarOpcoesFinanceiroShare,
   carregarDocumentoFinanceiro,
   darBaixaContaAPagar,
   darBaixaContaAReceber,
   darBaixaPagamentoShare,
+  darBaixaRecebimentoShare,
   excluirLancamento,
   formatarData,
   formatarMoeda,
@@ -64,6 +66,7 @@ import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./ti
 import {
   linhasDeContasAPagar,
   linhasDeContasAReceber,
+  linhasDeLancamentosEntradaShare,
   linhasDeLancamentosHolding,
   linhasDeMovimentosHolding,
   type FluxoLinha,
@@ -85,27 +88,36 @@ export type DetalhesLancamento = {
 
 type AnexoLancamento = { nome: string; href: string; numero?: string | null };
 
+export type SegmentoCaixaShare = "TODOS" | "EMPRESA" | "PARTICULAR" | "IMPOSTOS" | "REEMBOLSOS" | "FOLHA";
+
 type Props = {
   fluxo: FluxoLinha | "TODOS";
   caixa?: "HOLDING";
+  tituloPersonalizado?: string;
+  segmentoFixo?: SegmentoCaixaShare;
+  ocultarSolicitacoesSaida?: boolean;
   filtroInicial?: { situacao?: SituacaoLinha; inicio?: string; fim?: string };
   obterDetalhes?: (linha: LinhaConta) => DetalhesLancamento;
 };
 
 type ChaveColuna =
-  | "documento" | "aeronave" | "descricao" | "fluxo" | "periodicidade" | "favorecido"
+  | "documento" | "aeronave" | "descricao" | "categoria" | "fluxo" | "periodicidade" | "favorecido"
   | "fornecedor" | "contaBancaria" | "data" | "situacao" | "valor";
 type Coluna = { chave: ChaveColuna; rotulo: string; largura?: number };
 type FiltroSituacao = "TODAS" | "EM_ABERTO" | "PAGO" | "EM_ATRASO" | "RECEBIDO" | "AGUARDANDO_REEMBOLSO" | "REEMBOLSADO" | "CANCELADO";
 type FiltroColuna = "contaBancaria" | "documento" | "data";
 type ModoData = "EMISSAO" | "VENCIMENTO" | "PAGAMENTO" | "AMBAS";
-type CampoRelatorioMensal = "data" | "descricao" | "tipoCaixa" | "entrada" | "saida";
+type CampoRelatorioMensal = "data" | "descricao" | "categoria" | "tipoCaixa" | "status" | "entrada" | "saida";
+type FiltroSegmentoRelatorio = "TODOS" | "ENTRADA" | "SAIDA" | "EMPRESA" | "IMPOSTOS" | "PARTICULAR" | "FOLHA" | "REEMBOLSOS";
 
 const TIPOS_DOCUMENTO: TipoDocumento[] = ["RECIBO", "RELATORIO VIAGEM", "DEMONSTRATIVO", "NOTA FISCAL", "COMANDA", "BOLETO"];
 const ROTULOS_MODO_DATA: Record<ModoData, string> = { EMISSAO: "DATA EMISSÃO", VENCIMENTO: "VENCIMENTO", PAGAMENTO: "PAGAMENTO", AMBAS: "EMISSÃO + VENCIMENTO" };
 const CAMPOS_RELATORIO_MENSAL: Array<{ chave: CampoRelatorioMensal; rotulo: string }> = [
   { chave: "data", rotulo: "Data" }, { chave: "descricao", rotulo: "Descrição" },
-  { chave: "tipoCaixa", rotulo: "Tipo de caixa" }, { chave: "entrada", rotulo: "Entrada" },
+  { chave: "categoria", rotulo: "Categoria / Grupo" },
+  { chave: "tipoCaixa", rotulo: "Tipo de caixa" },
+  { chave: "status", rotulo: "Status" },
+  { chave: "entrada", rotulo: "Entrada" },
   { chave: "saida", rotulo: "Saída" },
 ];
 
@@ -197,12 +209,32 @@ function tipoCaixaRelatorio(linha: LinhaConta) {
 function fluxoRelatorio(linha: LinhaConta): "ENTRADA" | "SAIDA" {
   return linha.fluxo === "ENTRADA" || linha.fluxo === "ENTRADA REEMBOLSO" || linha.fluxo === "RECEITA" ? "ENTRADA" : "SAIDA";
 }
+function grupoNormalizado(linha: LinhaConta): string {
+  const raw = linha.raw as unknown as Record<string, unknown>;
+  return String(linha.grupoCategoria ?? raw.grupoCategoria ?? raw.grupo_categoria ?? "").trim().toUpperCase();
+}
+function ehImposto(linha: LinhaConta): boolean {
+  const grupo = grupoNormalizado(linha);
+  const categoria = String(linha.categoria ?? "").trim().toUpperCase();
+  return grupo.includes("IMPOSTO") || /\b(IMPOSTO|DARF|ISS|PIS|COFINS|CSLL|IRPJ|IRRF|INSS|FGTS|SIMPLES|TRIBUTO)\b/.test(categoria);
+}
+function ehParticular(linha: LinhaConta): boolean {
+  const grupo = grupoNormalizado(linha);
+  return grupo === "PARTICULAR" || grupo.includes("PARTICULAR");
+}
+function ehFolha(linha: LinhaConta): boolean {
+  const grupo = grupoNormalizado(linha);
+  const categoria = String(linha.categoria ?? "").trim().toUpperCase();
+  return grupo.includes("FOLHA") || categoria.includes("SALARIO") || categoria.includes("SALÁRIO") || categoria.includes("FERIAS") || categoria.includes("FÉRIAS");
+}
 function correspondeAoSegmentoCaixa(linha: LinhaConta, filtro: string) {
   if (filtro === "TODOS") return true;
-  const raw = linha.raw as unknown as Record<string, unknown>;
-  const grupo = String(raw.grupoCategoria ?? raw.grupo_categoria ?? "").trim().toUpperCase();
-  if (filtro === "EMPRESA") return grupo === "DESPESAS EMPRESA";
-  if (filtro === "PARTICULAR") return grupo === "PARTICULAR";
+  const grupo = grupoNormalizado(linha);
+  if (filtro === "EMPRESA") return grupo === "DESPESAS EMPRESA" || (grupo.includes("EMPRESA") && !ehParticular(linha));
+  if (filtro === "PARTICULAR") return ehParticular(linha);
+  if (filtro === "IMPOSTOS") return ehImposto(linha);
+  if (filtro === "FOLHA") return ehFolha(linha);
+  if (filtro === "REEMBOLSOS") return ehReembolso(linha) || grupo.includes("REEMBOLS");
   if (filtro === "SHARE") return linha.caixa === "SHARE" || (linha.fluxo === "SAIDA" && ehReembolso(linha));
   return linha.caixa === filtro;
 }
@@ -407,14 +439,22 @@ function celulaLancamento(chave: ChaveColuna, linha: LinhaConta, modoData: ModoD
       const tituloDesc = linha.categoria ? `${linha.descricao} (${linha.categoria})` : linha.descricao;
       return <td key={chave} title={tituloDesc}><span className="erp-descricao">{linha.descricao}</span></td>;
     }
+    case "categoria": {
+      const textoCat = linha.categoria && linha.categoria !== "—"
+        ? (linha.grupoCategoria ? `${linha.categoria} · ${linha.grupoCategoria}` : linha.categoria)
+        : (linha.grupoCategoria || "—");
+      return <td key={chave} title={textoCat}>{linha.categoria || "—"}</td>;
+    }
     case "fluxo":
-      return <td key={chave}><span className={`erp-status erp-status-${linha.fluxo === "ENTRADA" ? "sucesso" : "atrasado"}`}>{linha.fluxo === "ENTRADA" ? "ENTRADA" : "SAÍDA"}</span></td>;
+      return <td key={chave}><span className={`erp-status erp-status-${fluxoRelatorio(linha) === "ENTRADA" ? "sucesso" : "atrasado"}`}>{fluxoRelatorio(linha) === "ENTRADA" ? "ENTRADA" : "SAÍDA"}</span></td>;
     case "periodicidade": {
       const rotulo = opcoesPeriodicidade.find((opcao) => opcao.id === linha.periodicidade)?.label ?? linha.periodicidade ?? "—";
       return <td key={chave}>{rotulo.toLocaleUpperCase("pt-BR")}</td>;
     }
-    case "favorecido":
-      return <td key={chave} title={linha.favorecido || undefined}>{linha.favorecido || "—"}</td>;
+    case "favorecido": {
+      const nomeFav = linha.favorecido && linha.favorecido !== "—" ? linha.favorecido : linha.fornecedor || "—";
+      return <td key={chave} title={nomeFav}>{nomeFav}</td>;
+    }
     case "fornecedor":
       return <td key={chave} title={linha.fornecedor || undefined}>{linha.fornecedor || "—"}</td>;
     case "contaBancaria":
@@ -426,14 +466,16 @@ function celulaLancamento(chave: ChaveColuna, linha: LinhaConta, modoData: ModoD
   }
 }
 
-export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalhes }: Props) {
+export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes }: Props) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
   const ehEntrada = fluxo === "ENTRADA";
   const ehHolding = caixa === "HOLDING";
+  const ehTodos = fluxo === "TODOS" && !ehHolding;
   const fluxosFiltro: FluxoLinha[] = fluxo === "TODOS" ? ["ENTRADA", "SAIDA"] : ehEntrada ? ["ENTRADA", "ENTRADA REEMBOLSO"] : ["SAIDA", "SAIDA REEMBOLSO"];
-  const titulo = ehHolding ? "Lançamentos · Holding" : `${ehEntrada ? "Registrar Entrada" : "Registrar Saída"}`;
+  const titulo = tituloPersonalizado ?? (ehHolding ? "Lançamentos · Holding" : fluxo === "TODOS" ? "Caixa Share · Entradas e Saídas" : `${ehEntrada ? "Registrar Entrada" : "Registrar Saída"}`);
   const [lancamentosHolding, setLancamentosHolding] = useState<Lancamento[]>([]);
+  const [lancamentosShareDiretos, setLancamentosShareDiretos] = useState<Lancamento[]>([]);
   const [movimentosHolding, setMovimentosHolding] = useState<MovimentoHoldingPendente[]>([]);
   const [movimentosHoldingShare, setMovimentosHoldingShare] = useState<MovimentoHoldingPendente[]>([]);
   const [carregandoHolding, setCarregandoHolding] = useState(ehHolding);
@@ -455,15 +497,43 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
     }
   }, []);
   useEffect(() => { if (ehHolding) void recarregarHolding(); }, [ehHolding, recarregarHolding]);
-  useEffect(() => {
+  const carregarAuxiliaresShare = useCallback(async () => {
     if (ehHolding) return;
-    let ativo = true;
-    void buscarMovimentosHolding().then((movimentos) => { if (ativo) setMovimentosHoldingShare(movimentos); }).catch(() => undefined);
-    return () => { ativo = false; };
-  }, [ehHolding]);
-  const carregando = ehHolding ? carregandoHolding : ehEntrada ? receber.carregando : pagar.carregando;
-  const erro = ehHolding ? erroHolding : ehEntrada ? receber.erro : pagar.erro;
-  const recarregar = ehHolding ? recarregarHolding : ehEntrada ? receber.recarregar : pagar.recarregar;
+    try {
+      const [movimentos, diretos] = await Promise.all([
+        buscarMovimentosHolding().catch(() => [] as MovimentoHoldingPendente[]),
+        ehTodos ? buscarLancamentosComContasBancarias().catch(() => [] as Lancamento[]) : Promise.resolve([] as Lancamento[]),
+      ]);
+      setMovimentosHoldingShare(movimentos);
+      setLancamentosShareDiretos(diretos);
+    } catch {
+      // Silencioso: os hooks principais exibem erros primários.
+    }
+  }, [ehHolding, ehTodos]);
+  useEffect(() => {
+    void carregarAuxiliaresShare();
+  }, [carregarAuxiliaresShare]);
+  const recarregarTudo = useCallback(async () => {
+    if (ehHolding) {
+      await recarregarHolding();
+      return;
+    }
+    if (ehTodos) {
+      pagar.recarregar();
+      receber.recarregar();
+      await carregarAuxiliaresShare();
+      return;
+    }
+    if (ehEntrada) {
+      receber.recarregar();
+    } else {
+      pagar.recarregar();
+      await carregarAuxiliaresShare();
+    }
+  }, [ehHolding, ehTodos, ehEntrada, recarregarHolding, pagar, receber, carregarAuxiliaresShare]);
+  const carregando = ehHolding ? carregandoHolding : ehTodos ? (pagar.carregando || receber.carregando) : ehEntrada ? receber.carregando : pagar.carregando;
+  const erro = ehHolding ? erroHolding : ehTodos ? (pagar.erro || receber.erro) : ehEntrada ? receber.erro : pagar.erro;
+  const recarregar = recarregarTudo;
   const id = useId().replace(/:/g, "");
   const periodoRef = useRef<HTMLDivElement>(null);
   const botaoPeriodoRef = useRef<HTMLButtonElement>(null);
@@ -476,41 +546,100 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   const [arrastandoTabela, setArrastandoTabela] = useState(false);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("erp-lancamentos-zoom");
 
+  const [categorias, setCategorias] = useState<CategoriaCaixaShare[]>([]);
+  const [contasBancarias, setContasBancarias] = useState<ContaBancaria[]>([]);
+  const [fornecedores, setFornecedores] = useState<Array<{ id: string; nome: string; cidade?: string | null; origem: string }>>([]);
   const [matriculasAeronaves, setMatriculasAeronaves] = useState<Record<string, string>>({});
-  const lancamentos = useMemo(() => {
-    const linhas = ehHolding ? linhasDeLancamentosHolding(lancamentosHolding, movimentosHolding)
-      : ehEntrada ? linhasDeContasAReceber(receber.contas) : [
-        ...linhasDeContasAPagar(pagar.contas),
-        ...linhasDeMovimentosHolding(movimentosHoldingShare.filter((movimento) =>
-          String(movimento.status).toUpperCase() === "PAGO" && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE"
-          && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)), "SHARE"),
-      ];
-    return linhas.map((linha) => ({
+
+  const gruposPorCategoria = useMemo(() => {
+    const porId = new Map<string, string>();
+    const porNome = new Map<string, string>();
+    for (const cat of categorias) {
+      const grupo = String(cat.grupo ?? "").trim();
+      if (!grupo) continue;
+      if (cat.id) porId.set(cat.id, grupo);
+      if (cat.nome) porNome.set(cat.nome.trim().toUpperCase(), grupo);
+    }
+    return { porId, porNome };
+  }, [categorias]);
+
+  const enriquecerLinha = useCallback((linha: LinhaConta): LinhaConta => {
+    const raw = linha.raw as unknown as Record<string, unknown>;
+    const catId = String(raw.categoriaId ?? raw.categoria_id ?? raw.categoria_share_id ?? "");
+    const grupoResolvido =
+      linha.grupoCategoria ||
+      (catId ? gruposPorCategoria.porId.get(catId) : undefined) ||
+      gruposPorCategoria.porNome.get(String(linha.categoria ?? "").trim().toUpperCase()) ||
+      null;
+    return {
       ...linha,
+      grupoCategoria: grupoResolvido,
       aeronave: linha.aeronave || (linha.aeronaveId ? matriculasAeronaves[linha.aeronaveId] : null) || null,
-    }));
-  }, [ehHolding, ehEntrada, lancamentosHolding, movimentosHolding, movimentosHoldingShare, receber.contas, pagar.contas, matriculasAeronaves]);
+    };
+  }, [gruposPorCategoria, matriculasAeronaves]);
+
+  const todasLinhasShareUnificadas = useMemo(() => {
+    const entradasReceber = linhasDeContasAReceber(receber.contas);
+    const idsReceber = new Set(receber.contas.flatMap((c) => [c.id, c.lancamentoId].filter((v): v is string => Boolean(v))));
+    const entradasDiretas = linhasDeLancamentosEntradaShare(lancamentosShareDiretos).filter((l) => !idsReceber.has(l.id));
+    const saidasPagar = linhasDeContasAPagar(pagar.contas);
+    const movimentosShare = linhasDeMovimentosHolding(
+      movimentosHoldingShare.filter((movimento) =>
+        String(movimento.status).toUpperCase() === "PAGO" && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE"
+        && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)),
+      "SHARE",
+    );
+    return [...entradasReceber, ...entradasDiretas, ...saidasPagar, ...movimentosShare].map(enriquecerLinha);
+  }, [receber.contas, lancamentosShareDiretos, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
+
+  const lancamentos = useMemo(() => {
+    const base = ehHolding
+      ? linhasDeLancamentosHolding(lancamentosHolding, movimentosHolding).map(enriquecerLinha)
+      : ehTodos
+        ? todasLinhasShareUnificadas
+        : ehEntrada
+          ? linhasDeContasAReceber(receber.contas).map(enriquecerLinha)
+          : [
+              ...linhasDeContasAPagar(pagar.contas),
+              ...linhasDeMovimentosHolding(movimentosHoldingShare.filter((movimento) =>
+                String(movimento.status).toUpperCase() === "PAGO" && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE"
+                && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)), "SHARE"),
+            ].map(enriquecerLinha);
+    return segmentoFixo && segmentoFixo !== "TODOS"
+      ? base.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
+      : base;
+  }, [ehHolding, ehTodos, ehEntrada, lancamentosHolding, movimentosHolding, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
 
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [mesRelatorio, setMesRelatorio] = useState(mesAtualIso);
+  const [segmentoRelatorio, setSegmentoRelatorio] = useState<FiltroSegmentoRelatorio>("TODOS");
   const [camposRelatorio, setCamposRelatorio] = useState<CampoRelatorioMensal[]>(CAMPOS_RELATORIO_MENSAL.map((campo) => campo.chave));
   const linhasRelatorioMensal = useMemo(() => {
     const base = ehHolding
-      ? linhasDeLancamentosHolding(lancamentosHolding, movimentosHolding)
-      : [...linhasDeContasAPagar(pagar.contas), ...linhasDeContasAReceber(receber.contas)];
+      ? linhasDeLancamentosHolding(lancamentosHolding, movimentosHolding).map(enriquecerLinha)
+      : todasLinhasShareUnificadas;
     const unicas = new Map<string, LinhaConta>();
     for (const linha of base) {
+      if (segmentoFixo && segmentoFixo !== "TODOS" && !correspondeAoSegmentoCaixa(linha, segmentoFixo)) continue;
+      if (segmentoRelatorio === "ENTRADA" && fluxoRelatorio(linha) !== "ENTRADA") continue;
+      if (segmentoRelatorio === "SAIDA" && fluxoRelatorio(linha) !== "SAIDA") continue;
+      if (["EMPRESA", "IMPOSTOS", "PARTICULAR", "FOLHA", "REEMBOLSOS"].includes(segmentoRelatorio) && !correspondeAoSegmentoCaixa(linha, segmentoRelatorio)) continue;
       const chave = `${linha.caixa}:${linha.id}:${linha.fluxo}`;
       if (!unicas.has(chave) && (linha.dataLancamento || "").slice(0, 7) === mesRelatorio) unicas.set(chave, linha);
     }
     return [...unicas.values()].sort((a, b) => a.dataLancamento.localeCompare(b.dataLancamento, "pt-BR") || a.descricao.localeCompare(b.descricao, "pt-BR"));
-  }, [ehHolding, lancamentosHolding, movimentosHolding, pagar.contas, receber.contas, mesRelatorio]);
+  }, [ehHolding, lancamentosHolding, movimentosHolding, todasLinhasShareUnificadas, enriquecerLinha, mesRelatorio, segmentoFixo, segmentoRelatorio]);
   const totaisRelatorioMensal = useMemo(() => linhasRelatorioMensal.reduce((totais, linha) => {
-    if (linha.fluxo === "ENTRADA" || linha.fluxo === "ENTRADA REEMBOLSO" || linha.fluxo === "RECEITA") totais.entrada += linha.valor;
-    else totais.saida += linha.valor;
+    if (fluxoRelatorio(linha) === "ENTRADA") totais.entrada += linha.valor;
+    else {
+      totais.saida += linha.valor;
+      if (correspondeAoSegmentoCaixa(linha, "EMPRESA")) totais.despesasEmpresa += linha.valor;
+      if (ehImposto(linha)) totais.impostos += linha.valor;
+      if (ehParticular(linha)) totais.particulares += linha.valor;
+    }
     return totais;
-  }, { entrada: 0, saida: 0 }), [linhasRelatorioMensal]);
+  }, { entrada: 0, saida: 0, despesasEmpresa: 0, impostos: 0, particulares: 0 }), [linhasRelatorioMensal]);
   const carregandoRelatorioMensal = ehHolding ? carregandoHolding : pagar.carregando || receber.carregando;
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [situacaoFiltro, setSituacaoFiltro] = useState<FiltroSituacao>(situacaoFiltroInicial(filtroInicial?.situacao));
@@ -533,9 +662,6 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   const [docFiltro, setDocFiltro] = useState<TipoDocumento | null>(null);
   const [modoData, setModoData] = useState<ModoData>(() => filtroInicial?.inicio || filtroInicial?.fim ? "VENCIMENTO" : "EMISSAO");
   const [novo, setNovo] = useState(false);
-  const [categorias, setCategorias] = useState<CategoriaCaixaShare[]>([]);
-  const [contasBancarias, setContasBancarias] = useState<ContaBancaria[]>([]);
-  const [fornecedores, setFornecedores] = useState<Array<{ id: string; nome: string; cidade?: string | null; origem: string }>>([]);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
@@ -695,16 +821,17 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
     { chave: "documento", rotulo: "DOC", largura: 106 },
     { chave: "aeronave", rotulo: "Aeronave", largura: 94 },
     { chave: "descricao", rotulo: "Descrição", largura: 220 },
-    ...(ehHolding ? [{ chave: "fluxo" as const, rotulo: "Fluxo", largura: 92 }] : []),
+    ...((ehHolding || ehTodos || segmentoFixo) ? [{ chave: "categoria" as const, rotulo: "Categoria", largura: 150 }] : []),
+    ...((ehHolding || ehTodos) ? [{ chave: "fluxo" as const, rotulo: "Fluxo", largura: 92 }] : []),
     ...(ehEntrada
       ? [{ chave: "favorecido" as const, rotulo: "Favorecido", largura: 170 }]
-      : ehHolding
+      : (ehHolding || ehTodos)
         ? [{ chave: "favorecido" as const, rotulo: "Favorecido / fornecedor", largura: 170 }]
         : [{ chave: "fornecedor" as const, rotulo: "Fornecedor", largura: 165 }]),
     { chave: "contaBancaria", rotulo: "Conta", largura: 118 },
     { chave: "situacao", rotulo: "Status", largura: 112 },
     { chave: "valor", rotulo: "Valor", largura: 114 },
-  ], [ehEntrada, ehHolding, modoData]);
+  ], [ehEntrada, ehHolding, ehTodos, segmentoFixo, modoData]);
 
   const colunasExibidas = useMemo<Coluna[]>(() => {
     const porChave = new Map<ChaveColuna, Coluna>(colunas.map((coluna) => [coluna.chave, coluna]));
@@ -799,6 +926,11 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   const todasExpandidas = linhas.length > 0 && linhas.every((linha) => expansao.has(linha.id));
   const itensRelatorio = selecionadosVisiveis.length ? selecionadosVisiveis : filtrados;
   const totalRelatorio = itensRelatorio.reduce((soma, linha) => soma + linha.valor, 0);
+  const totaisFluxoVisiveis = useMemo(() => itensRelatorio.reduce((acc, linha) => {
+    if (fluxoRelatorio(linha) === "ENTRADA") acc.entradas += linha.valor;
+    else acc.saidas += linha.valor;
+    return acc;
+  }, { entradas: 0, saidas: 0 }), [itensRelatorio]);
   const anoSeletor = Number(mes.slice(0, 4));
   const mesesDoAno = Array.from({ length: 12 }, (_, indice) => `${anoSeletor}-${String(indice + 1).padStart(2, "0")}`);
   const periodo = temPeriodoInicial
@@ -890,7 +1022,9 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
         switch (chave) {
           case "data": return dataOuTraco(linha.dataLancamento);
           case "descricao": return linha.descricao || "—";
+          case "categoria": return linha.grupoCategoria ? `${linha.categoria} (${linha.grupoCategoria})` : (linha.categoria || "—");
           case "tipoCaixa": return tipoCaixaRelatorio(linha);
+          case "status": return ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha));
           case "entrada": return fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "";
           case "saida": return fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "";
         }
@@ -909,12 +1043,13 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
         didDrawPage: emitirCabecalho,
       });
       const totalPaginas = doc.getNumberOfPages();
+      const saldoMes = totaisRelatorioMensal.entrada - totaisRelatorioMensal.saida;
       for (let paginaPdf = 1; paginaPdf <= totalPaginas; paginaPdf += 1) {
         doc.setPage(paginaPdf);
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
         doc.setTextColor(95, 108, 122);
-        doc.text(`Entradas: ${formatarMoeda(totaisRelatorioMensal.entrada)}   ·   Saídas: ${formatarMoeda(totaisRelatorioMensal.saida)}`, 14, doc.internal.pageSize.getHeight() - 7);
+        doc.text(`Entradas: ${formatarMoeda(totaisRelatorioMensal.entrada)} · Saídas: ${formatarMoeda(totaisRelatorioMensal.saida)} · Saldo: ${formatarMoeda(saldoMes)} · Desp. Empresa: ${formatarMoeda(totaisRelatorioMensal.despesasEmpresa)} · Impostos: ${formatarMoeda(totaisRelatorioMensal.impostos)}`, 14, doc.internal.pageSize.getHeight() - 7);
         doc.text(`Página ${paginaPdf} de ${totalPaginas}`, doc.internal.pageSize.getWidth() - 14, doc.internal.pageSize.getHeight() - 7, { align: "right" });
       }
       doc.save(`financeiro-share-${mesRelatorio}.pdf`);
@@ -1064,16 +1199,16 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   }
 
   return (
-    <section className={`erp-financeiro ${ehEntrada ? "erp-entrada" : "erp-saida"}`} aria-labelledby={`${id}-titulo`}>
+    <section className={`erp-financeiro ${ehEntrada ? "erp-entrada" : ehTodos ? "erp-todos" : "erp-saida"}`} aria-labelledby={`${id}-titulo`}>
       <style>{ESTILOS_FINANCEIRO}</style>
-      {!ehEntrada && !ehHolding && <nav className="erp-abas" aria-label="Registro de saída">
+      {!ehEntrada && !ehHolding && !ehTodos && !ocultarSolicitacoesSaida && <nav className="erp-abas" aria-label="Registro de saída">
         <button type="button" className={abaSaida === "lancamentos" ? "ativo" : ""} onClick={() => setAbaSaida("lancamentos")}>Lançamentos</button>
         {solicitacoesPendentes > 0 && <button type="button" className={abaSaida === "solicitacoes" ? "ativo" : ""} onClick={() => setAbaSaida("solicitacoes")}>Solicitações de pagamento <span>{solicitacoesPendentes}</span></button>}
       </nav>}
-      {!ehEntrada && !ehHolding && <div style={{ display: abaSaida === "solicitacoes" ? "block" : "none" }}>
+      {!ehEntrada && !ehHolding && !ehTodos && !ocultarSolicitacoesSaida && <div style={{ display: abaSaida === "solicitacoes" ? "block" : "none" }}>
         <AbaSolicitacoesPagamento contasBancarias={contasBancarias} aoAlterarQuantidade={atualizarSolicitacoesPendentes} />
       </div>}
-      {(ehEntrada || abaSaida === "lancamentos") && <div className="erp-tela">
+      {(ehEntrada || ehTodos || ehHolding || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-titulo">
             <h2 id={`${id}-titulo`}>{titulo}</h2>
@@ -1103,10 +1238,27 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
                 </div>
               )}
             </div>
-            <div className="erp-resumo">
-              <span>{selecionadosVisiveis.length ? "Total selecionado" : "Total listado"}</span>
-              <strong>{carregando ? "—" : formatarMoeda(totalRelatorio)}</strong>
-            </div>
+            {ehTodos ? (
+              <div className="erp-resumo-grupo">
+                <div className="erp-resumo erp-resumo-entrada">
+                  <span>Entradas</span>
+                  <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.entradas)}</strong>
+                </div>
+                <div className="erp-resumo erp-resumo-saida">
+                  <span>Saídas</span>
+                  <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.saidas)}</strong>
+                </div>
+                <div className="erp-resumo">
+                  <span>Saldo</span>
+                  <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.entradas - totaisFluxoVisiveis.saidas)}</strong>
+                </div>
+              </div>
+            ) : (
+              <div className="erp-resumo">
+                <span>{selecionadosVisiveis.length ? "Total selecionado" : "Total listado"}</span>
+                <strong>{carregando ? "—" : formatarMoeda(totalRelatorio)}</strong>
+              </div>
+            )}
           </div>
         </header>
 
@@ -1223,9 +1375,18 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
           </div>
         )}
         {mostrarFiltros && <div className="erp-filtros" id={`${id}-filtros`}>
-          <label><span className="erp-sr-only">Caixa</span><select value={caixaFiltro} onChange={(e) => setCaixaFiltro(e.target.value)}>
-            <option value="TODOS">Todos os caixas</option><option value="EMPRESA">Despesas empresa</option><option value="PARTICULAR">Particular</option><option value="SHARE">Share</option>{ehHolding && <option value="HOLDING">Holding</option>}
-          </select></label>
+          {!segmentoFixo && (
+            <label><span className="erp-sr-only">Caixa</span><select value={caixaFiltro} onChange={(e) => setCaixaFiltro(e.target.value)}>
+              <option value="TODOS">Todos os grupos / caixas</option>
+              <option value="EMPRESA">Despesas empresa</option>
+              <option value="IMPOSTOS">Impostos e tributos</option>
+              <option value="PARTICULAR">Despesas particulares</option>
+              <option value="FOLHA">Folha de pagamento</option>
+              <option value="REEMBOLSOS">Reembolsos</option>
+              <option value="SHARE">Somente Share</option>
+              {ehHolding && <option value="HOLDING">Holding</option>}
+            </select></label>
+          )}
           <label><span className="erp-sr-only">Fluxo</span><select value={fluxoFiltro} onChange={(e) => setFluxoFiltro(e.target.value as "TODOS" | FluxoLinha)}>
             <option value="TODOS">Todos os fluxos</option>{fluxosFiltro.map((item) => <option key={item} value={item}>{item}</option>)}
           </select></label>
@@ -1386,12 +1547,24 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
 
       <div className="erp-relatorio-impressao">
         <h1>{titulo}</h1><p>Período: {periodoImpressao}</p><p>Emitido em {new Date().toLocaleString("pt-BR")}</p>
-        <table><thead><tr>{colunas.map((coluna) => <th key={coluna.chave}>{coluna.rotulo}</th>)}</tr></thead>
-          <tbody>{itensRelatorio.map((linha) => <tr key={linha.id}>
-            <td>{dataOuTraco(linha.dataLancamento)}</td><td>{linha.documento || "—"}</td><td>{linha.aeronave || "—"}</td><td>{linha.descricao}</td>
-            {ehEntrada ? <td>{linha.favorecido || "—"}</td> : <td>{linha.fornecedor || "—"}</td>}
-            <td>{linha.contaBancaria}</td>
-            <td>{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td><td className="erp-direita">{formatarMoeda(linha.valor)}</td>
+        <table><thead><tr>{colunas.map((coluna) => <th key={coluna.chave} className={coluna.chave === "valor" ? "erp-direita" : undefined}>{coluna.rotulo}</th>)}</tr></thead>
+          <tbody>{itensRelatorio.map((linha) => <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`}>
+            {colunas.map((coluna) => {
+              switch (coluna.chave) {
+                case "data": return <td key={coluna.chave}>{dataOuTraco(linha.dataLancamento)}</td>;
+                case "periodicidade": return <td key={coluna.chave}>{opcoesPeriodicidade.find((o) => o.id === linha.periodicidade)?.label ?? linha.periodicidade ?? "—"}</td>;
+                case "documento": return <td key={coluna.chave}>{linha.documento || "—"}</td>;
+                case "aeronave": return <td key={coluna.chave}>{linha.aeronave || "—"}</td>;
+                case "descricao": return <td key={coluna.chave}>{linha.descricao}</td>;
+                case "categoria": return <td key={coluna.chave}>{linha.grupoCategoria ? `${linha.categoria} (${linha.grupoCategoria})` : (linha.categoria || "—")}</td>;
+                case "fluxo": return <td key={coluna.chave}>{fluxoRelatorio(linha) === "ENTRADA" ? "ENTRADA" : "SAÍDA"}</td>;
+                case "favorecido": return <td key={coluna.chave}>{linha.favorecido && linha.favorecido !== "—" ? linha.favorecido : linha.fornecedor || "—"}</td>;
+                case "fornecedor": return <td key={coluna.chave}>{linha.fornecedor || "—"}</td>;
+                case "contaBancaria": return <td key={coluna.chave}>{linha.contaBancaria || "—"}</td>;
+                case "situacao": return <td key={coluna.chave}>{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td>;
+                case "valor": return <td key={coluna.chave} className="erp-direita">{formatarMoeda(linha.valor)}</td>;
+              }
+            })}
           </tr>)}</tbody>
           <tfoot><tr><td colSpan={colunas.length - 1}>{selecionadosVisiveis.length ? "Total selecionado" : "Total listado"} ({itensRelatorio.length} {itensRelatorio.length === 1 ? "item" : "itens"})</td><td className="erp-direita">{formatarMoeda(totalRelatorio)}</td></tr></tfoot>
         </table>
@@ -1400,15 +1573,32 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
       <Dialog open={relatorioMensalAberto} onOpenChange={setRelatorioMensalAberto}>
         <DialogContent className="flex max-h-[92dvh] max-w-6xl flex-col gap-4 overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-3 pr-7">
-            <div><DialogTitle>Movimentação mensal</DialogTitle><DialogDescription>Entradas e saídas do mês completo, com o tipo de caixa de cada lançamento.</DialogDescription></div>
-            <label className="flex items-center gap-2 text-sm font-medium">Mês
-              <input aria-label="Mês do relatório" type="month" value={mesRelatorio} onChange={(evento) => setMesRelatorio(evento.target.value)} className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
-            </label>
+            <div><DialogTitle>Movimentação mensal · {rotuloMes(mesRelatorio)}</DialogTitle><DialogDescription>Entradas, saídas, despesas da empresa, impostos e despesas particulares do mês completo.</DialogDescription></div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm font-medium">Filtro
+                <select value={segmentoRelatorio} onChange={(evento) => setSegmentoRelatorio(evento.target.value as FiltroSegmentoRelatorio)} className="rounded-md border border-input bg-background px-3 py-2 text-sm">
+                  <option value="TODOS">Todos os lançamentos</option>
+                  <option value="ENTRADA">Somente Entradas</option>
+                  <option value="SAIDA">Somente Saídas</option>
+                  <option value="EMPRESA">Somente Despesas Empresa</option>
+                  <option value="IMPOSTOS">Somente Impostos</option>
+                  <option value="PARTICULAR">Somente Despesas Particulares</option>
+                  <option value="FOLHA">Somente Folha</option>
+                  <option value="REEMBOLSOS">Somente Reembolsos</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm font-medium">Mês
+                <input aria-label="Mês do relatório" type="month" value={mesRelatorio} onChange={(evento) => setMesRelatorio(evento.target.value)} className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
+              </label>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Lançamentos</div><strong>{linhasRelatorioMensal.length}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Total de entradas</div><strong>{formatarMoeda(totaisRelatorioMensal.entrada)}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Total de saídas</div><strong>{formatarMoeda(totaisRelatorioMensal.saida)}</strong></div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Lançamentos</div><strong className="tabular-nums">{linhasRelatorioMensal.length}</strong></div>
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Entradas</div><strong className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatarMoeda(totaisRelatorioMensal.entrada)}</strong></div>
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Saídas</div><strong className="tabular-nums text-rose-600 dark:text-rose-400">{formatarMoeda(totaisRelatorioMensal.saida)}</strong></div>
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Saldo do mês</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.entrada - totaisRelatorioMensal.saida)}</strong></div>
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Desp. Empresa</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.despesasEmpresa)}</strong></div>
+            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Impostos</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.impostos)}</strong></div>
           </div>
           <fieldset className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border border-border p-3">
             <legend className="px-1 text-xs font-semibold">Marque os campos para exibir e exportar</legend>
@@ -1422,9 +1612,11 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
               : <table className="w-full min-w-[640px] border-collapse text-sm">
                 <thead className="sticky top-0 bg-muted"><tr>{CAMPOS_RELATORIO_MENSAL.filter(({ chave }) => camposRelatorio.includes(chave)).map(({ chave, rotulo }) => <th key={chave} className="border-b border-border px-3 py-2 text-left">{rotulo}</th>)}</tr></thead>
                 <tbody>{linhasRelatorioMensal.map((linha) => <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`} className="odd:bg-muted/30">
-                  {camposRelatorio.includes("data") && <td className="border-b border-border/60 px-3 py-2 whitespace-nowrap">{dataOuTraco(linha.dataLancamento)}</td>}
+                  {camposRelatorio.includes("data") && <td className="border-b border-border/60 px-3 py-2 whitespace-nowrap tabular-nums">{dataOuTraco(linha.dataLancamento)}</td>}
                   {camposRelatorio.includes("descricao") && <td className="border-b border-border/60 px-3 py-2">{linha.descricao}</td>}
+                  {camposRelatorio.includes("categoria") && <td className="border-b border-border/60 px-3 py-2">{linha.grupoCategoria ? `${linha.categoria} · ${linha.grupoCategoria}` : linha.categoria}</td>}
                   {camposRelatorio.includes("tipoCaixa") && <td className="border-b border-border/60 px-3 py-2">{tipoCaixaRelatorio(linha)}</td>}
+                  {camposRelatorio.includes("status") && <td className="border-b border-border/60 px-3 py-2">{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td>}
                   {camposRelatorio.includes("entrada") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "—"}</td>}
                   {camposRelatorio.includes("saida") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "—"}</td>}
                 </tr>)}
@@ -1443,16 +1635,40 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
 
       <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
-        aoCriar={() => void recarregar()} somenteDespesa={!ehEntrada} somenteEntrada={ehEntrada} />
-      {contaBaixa && ehEntrada && <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
-        progresso={progressoBaixa}
-        onConfirmar={async (dados) => {
-          await darBaixaContaAReceber(contaBaixa.id, dados);
-          setSelecionados((atuais) => atuais.filter((item) => item !== contaBaixa.id));
-          concluirBaixa();
-          await recarregar(); toast.success("Baixa registrada.");
-        }} />}
-      {contaBaixa && contaBaixaReal && !ehEntrada && <ModalContaAPagar key={contaBaixaReal.id} conta={contaBaixaReal} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
+        aoCriar={() => void recarregar()} somenteDespesa={fluxo === "SAIDA"} somenteEntrada={ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />
+      {contaBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+        <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
+          progresso={progressoBaixa}
+          onConfirmar={async (dados) => {
+            await darBaixaContaAReceber(contaBaixa.id, dados);
+            setSelecionados((atuais) => atuais.filter((item) => item !== contaBaixa.id));
+            concluirBaixa();
+            await recarregar(); toast.success("Baixa registrada.");
+          }} />
+      )}
+      {contaBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+        <ModalContaAPagar
+          key={contaBaixa.id}
+          conta={{
+            ...(contaBaixa.raw as unknown as ContaAPagar),
+            id: contaBaixa.id,
+            lancamentoId: (contaBaixa.raw as unknown as ContaAPagar).lancamentoId ?? contaBaixa.id,
+            fonteLancamento: true,
+          }}
+          aberto
+          onFechar={fecharBaixa}
+          contasBancarias={contasBancarias}
+          progresso={progressoBaixa}
+          onConfirmar={async (dados) => {
+            await darBaixaRecebimentoShare((contaBaixa.raw as unknown as ContaAPagar).lancamentoId || contaBaixa.id, dados);
+            setSelecionados((atuais) => atuais.filter((item) => item !== contaBaixa.id));
+            concluirBaixa();
+            await recarregar();
+            toast.success("Recebimento registrado.");
+          }}
+        />
+      )}
+      {contaBaixa && contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA" && <ModalContaAPagar key={contaBaixaReal.id} conta={contaBaixaReal} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
         progresso={progressoBaixa}
         onConfirmar={async (dados) => {
           const conta = contaBaixaReal;
@@ -1535,9 +1751,14 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-titulo h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .erp-financeiro .erp-titulo h2 { color: var(--light-text, #f8fafc); margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; border: 0; padding: 0; }
 .erp-financeiro .erp-cabecalho-acoes { grid-column: 2; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.erp-financeiro .erp-resumo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .erp-financeiro .erp-resumo { display: flex; align-items: baseline; gap: 8px; padding: 5px 12px; border: 1px solid var(--erp-border); border-radius: 6px; background: var(--erp-panel); white-space: nowrap; }
 .erp-financeiro .erp-resumo > span { color: var(--erp-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
 .erp-financeiro .erp-resumo strong { color: var(--erp-total); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: var(--erp-success-bg); }
+.erp-financeiro .erp-resumo-entrada strong { color: var(--erp-success); }
+.erp-financeiro .erp-resumo-saida { border-color: var(--erp-danger-border); background: var(--erp-danger-bg); }
+.erp-financeiro .erp-resumo-saida strong { color: var(--erp-danger); }
 
 /* Toolbar principal estilo referência */
 .erp-financeiro .erp-toolbar {

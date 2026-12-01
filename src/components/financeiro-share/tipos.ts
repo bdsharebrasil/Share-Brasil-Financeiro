@@ -80,6 +80,7 @@ export interface ContaAPagar {
   categoriaId: string | null;
   categoriaClienteId?: string | null;
   categoriaNome: string | null;
+  grupoCategoria?: string | null;
   descricao: string | null;
   criadoPor: string | null;
   aeronaveId: string | null;
@@ -132,6 +133,7 @@ export interface ContaAReceber {
   categoriaId: string | null;
   categoriaClienteId?: string | null;
   categoriaNome: string | null;
+  grupoCategoria?: string | null;
   descricao: string | null;
   criadoPor: string | null;
   aeronaveId: string | null;

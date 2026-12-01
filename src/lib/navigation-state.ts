@@ -1,6 +1,6 @@
 type MenuDefinition = { id: string };
 type StorageArea = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-type SavedNavigation = { ambiente: string; menuAtivo: string };
+type SavedNavigation = { ambiente: string; menuAtivo: string; manual?: boolean };
 
 const NAVIGATION_STORAGE_KEY = "share-brasil:pagina-ativa";
 
@@ -8,6 +8,7 @@ export type RestoredNavigation<TEnvironment extends string> = {
   ambiente: TEnvironment;
   menuAtivo: string;
   restaurada: boolean;
+  manual: boolean;
 };
 
 export function restaurarNavegacao<TEnvironment extends string>(
@@ -21,6 +22,7 @@ export function restaurarNavegacao<TEnvironment extends string>(
     ambiente: ambientePadrao as TEnvironment,
     menuAtivo: "overview",
     restaurada: false,
+    manual: false,
   };
 
   try {
@@ -38,7 +40,12 @@ export function restaurarNavegacao<TEnvironment extends string>(
       || (ambiente === "operacoes" && salvo.menuAtivo === "aerodromos");
     if (!menuValido) return padrao;
 
-    return { ambiente, menuAtivo: salvo.menuAtivo, restaurada: true };
+    return {
+      ambiente,
+      menuAtivo: salvo.menuAtivo,
+      restaurada: true,
+      manual: Boolean(salvo.manual),
+    };
   } catch {
     return padrao;
   }

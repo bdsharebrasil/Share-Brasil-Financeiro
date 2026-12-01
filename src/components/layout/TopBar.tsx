@@ -5,6 +5,7 @@ import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, 
 import { baixarAnexoRejeicaoRelatorio, buscarNotificacoesInternas, buscarPerfilColaborador, carregarArquivoColaborador, excluirNotificacaoInterna, limparNotificacoesInternas, marcarNotificacaoLida, type NotificacaoInterna } from "@/lib/colaborador-api";
 import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
+import { supabase } from "@/lib/supabase";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 
@@ -119,6 +120,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
 export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { ambiente: Ambiente; podeAcessarGestor: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
   const [horario, setHorario] = useState(new Date());
   const [avatar, setAvatar] = useState(AVATAR_PADRAO);
+  const [perfilInfo, setPerfilInfo] = useState<{ nome: string; papel: string } | null>(null);
   const [notificacoes, setNotificacoes] = useState<NotificacaoInterna[]>([]);
   const [notificacoesAbertas, setNotificacoesAbertas] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
@@ -186,12 +188,25 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
   useEffect(() => {
     let ativo = true;
     let objectUrl: string | null = null;
-    void buscarPerfilColaborador()
-      .then(async (response) => {
+
+    const carregarPerfil = async () => {
+      try {
+        const response = await buscarPerfilColaborador();
         if (!ativo) return;
+        const nome = response?.perfil?.nome_exibicao || response?.perfil?.nome_completo || "Colaborador";
+        const funcoes = Array.isArray(response?.funcoes) ? response.funcoes : [];
+        const primeiroPapelFuncao = funcoes
+          .map((item) => (typeof item === "string" ? item : item?.funcao))
+          .find((item) => typeof item === "string" && item.trim());
+        const papel =
+          primeiroPapelFuncao ||
+          response?.perfil?.tipo_user ||
+          (podeAcessarGestor ? "Administrador" : response?.perfil?.departamento || "Colaborador");
+        setPerfilInfo({ nome, papel });
+
         const fotoUrl =
-          response.perfil.foto_url ||
-          (response.perfil.url_avatar ? "/api/colaborador/foto" : null);
+          response?.perfil?.foto_url ||
+          (response?.perfil?.url_avatar ? "/api/colaborador/foto" : null);
         if (!fotoUrl) {
           setAvatar(AVATAR_PADRAO);
           return;
@@ -202,17 +217,42 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
         }
         const blob = await carregarArquivoColaborador(fotoUrl);
         if (!ativo) return;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         setAvatar(objectUrl);
-      })
-      .catch(() => {
-        if (ativo) setAvatar(AVATAR_PADRAO);
-      });
+      } catch {
+        if (!ativo) return;
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          const userMeta = (session?.user?.user_metadata ?? {}) as Record<string, unknown>;
+          const appMeta = (session?.user?.app_metadata ?? {}) as Record<string, unknown>;
+          const nomeFallback = String(
+            userMeta.nome_exibicao || userMeta.nome_completo || userMeta.full_name || session?.user?.email || "Colaborador",
+          );
+          const papelFallback = String(
+            appMeta.tipo_user || appMeta.role || userMeta.tipo_user || userMeta.role || (podeAcessarGestor ? "Administrador" : "Colaborador"),
+          );
+          setPerfilInfo({ nome: nomeFallback, papel: papelFallback });
+        } catch {
+          // silencioso
+        }
+        setAvatar(AVATAR_PADRAO);
+      }
+    };
+
+    void carregarPerfil();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_IN" || evento === "TOKEN_REFRESHED" || evento === "USER_UPDATED") {
+        void carregarPerfil();
+      }
+    });
+
     return () => {
       ativo = false;
+      subscription.unsubscribe();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, []);
+  }, [podeAcessarGestor]);
 
   const horaLocal = horario.toLocaleTimeString("pt-BR", {
     hour: "2-digit",
@@ -455,7 +495,15 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
             />
           </button>
           {perfilAberto && (
-            <div className="absolute right-0 top-[calc(100%+10px)] z-[1000] w-48 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
+            <div className="absolute right-0 top-[calc(100%+10px)] z-[1000] w-56 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
+              {perfilInfo && (
+                <div className="mb-1 border-b border-border px-3 py-2">
+                  <p className="truncate text-xs font-bold text-foreground">{perfilInfo.nome}</p>
+                  <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-primary">
+                    {perfilInfo.papel.replace(/_/g, " ")}
+                  </p>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => {

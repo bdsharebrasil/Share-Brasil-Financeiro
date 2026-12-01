@@ -637,9 +637,9 @@ export default function MovimentacoesFinanceiras({
         await buscarMovimentacoesFinanceiras();
 
       setPastas(
-        resposta.pastas || [],
+        resposta?.pastas ?? [],
       );
-      setAbastecimentosPendentes(resposta.abastecimentos_pendentes || []);
+      setAbastecimentosPendentes(resposta?.abastecimentos_pendentes ?? []);
     } catch (error) {
       console.error(
         "Erro ao carregar movimentações:",

@@ -3,7 +3,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, UserRound } from "lucide-react"
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
-import { buscarPerfilColaborador, type PerfilColaboradorResponse } from "@/lib/colaborador-api";
+import { buscarPerfilColaborador, carregarArquivoColaborador, type PerfilColaboradorResponse } from "@/lib/colaborador-api";
+import { supabase } from "@/lib/supabase";
 import { menusPorAmbiente, nomesAmbiente, type Ambiente, type ItemMenu } from "@/types/navegacao";
 import { LogoShare } from "@/components/layout/TopBar";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -36,17 +37,53 @@ function agruparMenus(itens: ItemMenu[]) {
 export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
   const [gruposAbertos, setGruposAbertos] = useState(gruposFixos);
   const [dados, setDados] = useState<PerfilColaboradorResponse | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState("/icon.pilot.png");
   const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" && item.id !== "gestao-ponto") || podeAcessarMenuGestor).map((item) => ({ ...item, badge: undefined })), [ambiente, podeAcessarMenuGestor]);
   const grupos = useMemo(() => agruparMenus(itens), [itens]);
 
   useEffect(() => {
     let ativo = true;
-    void buscarPerfilColaborador().then((response) => {
-      if (ativo) setDados(response);
-    }).catch(() => {
-      if (ativo) setDados(null);
+    let objectUrl: string | null = null;
+
+    const carregar = async () => {
+      try {
+        const response = await buscarPerfilColaborador();
+        if (!ativo) return;
+        setDados(response);
+        const foto = response?.perfil?.foto_url || (response?.perfil?.url_avatar ? "/api/colaborador/foto" : null);
+        if (!foto) {
+          setAvatarUrl("/icon.pilot.png");
+          return;
+        }
+        if (foto.startsWith("https://") || foto.startsWith("http://")) {
+          setAvatarUrl(foto);
+          return;
+        }
+        const blob = await carregarArquivoColaborador(foto);
+        if (!ativo) return;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(blob);
+        setAvatarUrl(objectUrl);
+      } catch {
+        if (ativo) {
+          setDados(null);
+          setAvatarUrl("/icon.pilot.png");
+        }
+      }
+    };
+
+    void carregar();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_IN" || evento === "TOKEN_REFRESHED" || evento === "USER_UPDATED") {
+        void carregar();
+      }
     });
-    return () => { ativo = false; };
+
+    return () => {
+      ativo = false;
+      subscription.unsubscribe();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, []);
 
   useEffect(() => { setGruposAbertos(gruposFixos); }, [ambiente]);
@@ -56,9 +93,12 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     aoFechar();
   };
 
-  const nome = dados?.perfil.nome_exibicao || dados?.perfil.nome_completo || "Colaborador";
-  const funcao = dados?.funcoes?.[0]?.funcao || dados?.perfil.tipo_user || "Colaborador";
-  const avatar = dados?.perfil.foto_url || "/icon.pilot.png";
+  const nome = dados?.perfil?.nome_exibicao || dados?.perfil?.nome_completo || "Colaborador";
+  const primeiraFuncao = Array.isArray(dados?.funcoes)
+    ? dados.funcoes.map((item) => (typeof item === "string" ? item : item?.funcao)).find(Boolean)
+    : undefined;
+  const funcao = primeiraFuncao || dados?.perfil?.tipo_user || (podeAcessarMenuGestor ? "Administrador" : dados?.perfil?.departamento || "Colaborador");
+  const avatar = avatarUrl;
   const sidebarMaiuscula = ambiente === "share-brasil" || ambiente === "gestor";
 
   const renderItem = (item: ItemMenu, compacto = false) => {

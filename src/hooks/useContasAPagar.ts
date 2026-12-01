@@ -33,6 +33,7 @@ function comoContaAPagar(lancamento: Lancamento): ContaAPagar {
     categoriaId: lancamento.categoriaId,
     categoriaClienteId: lancamento.categoriaClienteId ?? null,
     categoriaNome: lancamento.categoria,
+    grupoCategoria: lancamento.grupoCategoria || null,
     descricao: lancamento.descricao,
     criadoPor: lancamento.criadoPor,
     aeronaveId: lancamento.aeronaveId,
@@ -99,6 +100,7 @@ export function useContasAPagar(filtros: FiltrosContasAPagar = {}): RetornoUseCo
           : conta;
         return {
           ...contaComBanco,
+          grupoCategoria: conta.grupoCategoria ?? (conta as unknown as Record<string, string | null>).grupo_categoria ?? lancamento?.grupoCategoria ?? null,
           colaboradorId: conta.colaboradorId ?? lancamento?.colaboradorId ?? null,
           colaboradorNome: conta.colaboradorNome ?? lancamento?.colaboradorNome ?? null,
           categoriaClienteId: conta.categoriaClienteId ?? lancamento?.categoriaClienteId ?? null,

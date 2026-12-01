@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { limparNavegacao } from "@/lib/navigation-state";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 
 const flightRoutes = [
@@ -152,6 +153,7 @@ export default function Login() {
         password,
       });
       if (error) throw error;
+      limparNavegacao(window.sessionStorage);
       navigate("/", { replace: true });
     } catch (error) {
       const message = error instanceof Error ? error.message.toLowerCase() : "";

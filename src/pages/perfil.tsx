@@ -143,9 +143,9 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     try {
       const response = await buscarPerfilColaborador();
       setDados(response);
-      setNome(response.perfil.nome_completo);
-      setCpf(response.perfil.cpf || "");
-      setTelefone(response.perfil.telefone || "");
+      setNome(response?.perfil?.nome_completo || "");
+      setCpf(response?.perfil?.cpf || "");
+      setTelefone(response?.perfil?.telefone || "");
     } catch {
       toast({ title: "Não foi possível carregar o perfil", description: "Tente atualizar a página.", variant: "destructive" });
     } finally {
@@ -337,8 +337,14 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   if (carregando) return <div className="flex min-h-[420px] items-center justify-center text-sm text-muted-foreground">Carregando perfil...</div>;
   if (!dados) return <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Perfil indisponível.</div>;
 
-  const { perfil, pagamentos, documentos, ferias, resumo_ferias } = dados;
-  const iniciais = perfil.nome_completo.split(" ").filter(Boolean).slice(0, 2).map((item) => item[0]).join("").toUpperCase() || "CO";
+  const { perfil } = dados;
+  const pagamentos = dados.pagamentos ?? [];
+  const documentos = dados.documentos ?? [];
+  const ferias = dados.ferias ?? [];
+  const funcoes = dados.funcoes ?? [];
+  const resumo_ferias = dados.resumo_ferias ?? { dias_direito: 30, dias_utilizados: 0, dias_disponiveis: 30 };
+  const iniciais = (perfil.nome_completo || "CO").split(" ").filter(Boolean).slice(0, 2).map((item) => item[0]).join("").toUpperCase() || "CO";
+  const rotuloPerfil = [perfil.tipo_user, ...funcoes.map((f) => f.funcao)].filter(Boolean).join(" · ") || "Colaborador";
 
   return (
     <div className="route-enter space-y-5">
@@ -365,7 +371,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
           <img src={foto || AVATAR_PADRAO} alt={`Foto de ${perfil.nome_completo}`} className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = AVATAR_PADRAO; }} />
           <label htmlFor="foto-colaborador" className={`absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center overflow-hidden rounded-[9979px] border-2 border-card bg-primary text-primary-foreground ${enviandoFoto ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`} title={enviandoFoto ? "Enviando foto" : "Trocar foto"}><Pencil size={12} /><input id="foto-colaborador" type="file" accept="image/*" className="hidden" onChange={trocarFoto} disabled={enviandoFoto} /></label>
         </div>
-        <div className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold">{perfil.nome_completo}</h2><p className="mt-1 text-xs text-muted-foreground">{perfil.tipo_user || "Colaborador"} · {perfil.departamento || "Share Brasil"}</p><p className="mt-1 text-xs text-muted-foreground">{perfil.email}</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate text-lg font-bold">{perfil.nome_completo}</h2><p className="mt-1 text-xs text-muted-foreground">{rotuloPerfil} · {perfil.departamento || "Share Brasil"}</p><p className="mt-1 text-xs text-muted-foreground">{perfil.email}</p></div>
         <div className="grid grid-cols-2 gap-2 text-center sm:min-w-[230px]"><div className="rounded-lg border border-border/70 bg-secondary/25 p-2.5"><p className="text-[11px] text-muted-foreground">Férias disponíveis</p><p className="mt-1 font-mono text-lg font-bold text-primary">{resumo_ferias.dias_disponiveis} dias</p></div><div className="rounded-lg border border-border/70 bg-secondary/25 p-2.5"><p className="text-[11px] text-muted-foreground">Pagamentos</p><p className="mt-1 font-mono text-lg font-bold">{pagamentos.length}</p></div></div>
       </section>
 

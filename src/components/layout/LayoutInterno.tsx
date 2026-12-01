@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 const Perfil = lazy(() => import("@/pages/perfil"));
 const DashboardOperacoes = lazy(() => import("@/pages/DashboardOperacoes"));
 const DashboardFinanceiro = lazy(() => import("@/pages/DashboardFinanceiro"));
+const FinanceiroShare = lazy(() => import("@/pages/FinanceiroShare"));
 const MovimentacoesFinanceiras = lazy(() => import("@/components/dashboard/financeiro/MovimentacoesFinanceiras"));
 const DashboardGestorResumo = lazy(() => import("@/components/dashboard/gestor/DashboardGestorResumo"));
 const MenuGestor = lazy(() => import("@/components/dashboard/gestor/MenuGestor"));
@@ -63,7 +64,7 @@ export default function LayoutInterno() {
   const [menuAberto, setMenuAberto] = useState(false);
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
-  const navegacaoManual = useRef(navegacaoInicial.restaurada);
+  const navegacaoManual = useRef(navegacaoInicial.manual);
   const navegar = useNavigate();
   const localizacao = useLocation();
   const rotaRecibo = localizacao.pathname === "/financeiro/emissao-recibo";
@@ -99,16 +100,257 @@ export default function LayoutInterno() {
   useEffect(() => { if (rotaMovimentacoes) { setAmbiente("financeiro"); setMenuAtivo("movimentacoes"); } }, [rotaMovimentacoes]);
   useEffect(() => { if (salaReuniaoDireta) { setAmbiente("share-brasil"); setMenuAtivo("sala-reuniao"); } }, [salaReuniaoDireta]);
   useEffect(() => { resetarRolagem(); }, [ambiente, menuAtivo, resetarRolagem]);
-  useEffect(() => { salvarNavegacao(window.sessionStorage, { ambiente, menuAtivo }); }, [ambiente, menuAtivo]);
-  useEffect(() => {
-    void buscarPerfilColaborador().then((response) => {
-      setUsuarioPontoId(response.perfil.id);
-      setUsuarioAtualId(response.perfil.id);
-      const papeisDashboard = [response.perfil.tipo_user || "", ...response.funcoes.map((item) => item.funcao)].map((papel) => papel.trim().toLowerCase().replace(/[\s-]+/g, "_"));
-      const papeisMenu = [...papeisDashboard, (response.perfil.departamento || "").trim().toLowerCase().replace(/[\s-]+/g, "_")];
-      const permitido = papeisDashboard.some((papel) => ["admin", "administrador", "financeiro_master", "gestor_master", "rh_master", "rh"].includes(papel));
-      const menuGestorPermitido = papeisMenu.some((papel) => ["admin", "administrador", "gestor_master"].includes(papel));
-      const nome = response.perfil.nome_exibicao || response.perfil.nome_completo;
+  const perfilResolvidoRef = useRef(false);
+  const normalizarPapel = (valor: unknown) =>
+    String(valor ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+
+  const extrairListaPapeis = (entrada: unknown): string[] => {
+    if (!entrada) return [];
+    if (Array.isArray(entrada)) {
+      return entrada.flatMap((item) => extrairListaPapeis(item));
+    }
+    if (typeof entrada === "object") {
+      const obj = entrada as Record<string, unknown>;
+      return [
+        obj.funcao,
+        obj.nome,
+        obj.role,
+        obj.tipo_user,
+        obj.perfil,
+        obj.cargo,
+        obj.codigo,
+        obj.slug,
+      ]
+        .map(normalizarPapel)
+        .filter(Boolean);
+    }
+    if (typeof entrada === "string") {
+      const normalizado = normalizarPapel(entrada);
+      return normalizado ? [normalizado] : [];
+    }
+    return [];
+  };
+
+  const flagVerdadeira = (valor: unknown) =>
+    valor === true || valor === 1 || valor === "1" || String(valor ?? "").trim().toLowerCase() === "true";
+
+  const possuiAlgumPapel = (papeis: string[], exatos: Set<string>, tokens: Set<string>) =>
+    papeis.some((papel) => {
+      if (exatos.has(papel)) return true;
+      return papel.split("_").some((token) => tokens.has(token));
+    });
+
+  const carregarIdentidade = useCallback(async () => {
+    const papeisPermitidosGestor = new Set([
+      "admin",
+      "administrador",
+      "adm",
+      "super_admin",
+      "superadmin",
+      "master",
+      "gestor",
+      "gestor_master",
+      "gestormaster",
+      "gestao",
+      "financeiro_master",
+      "financeiromaster",
+      "diretor",
+      "diretoria",
+      "rh_master",
+      "rh",
+      "gerente",
+      "gerencia",
+      "socio",
+      "proprietario",
+      "owner",
+      "presidente",
+      "ceo",
+      "cfo",
+      "coo",
+      "administracao",
+    ]);
+    const tokensPermitidosGestor = new Set([
+      "admin",
+      "administrador",
+      "adm",
+      "superadmin",
+      "master",
+      "gestor",
+      "gestoria",
+      "gestao",
+      "diretor",
+      "diretoria",
+      "gerente",
+      "gerencia",
+      "rh",
+      "socio",
+      "proprietario",
+      "owner",
+      "presidente",
+      "ceo",
+      "cfo",
+      "coo",
+      "administracao",
+    ]);
+    const papeisPermitidosMenuGestor = new Set([
+      "admin",
+      "administrador",
+      "adm",
+      "super_admin",
+      "superadmin",
+      "master",
+      "gestor",
+      "gestor_master",
+      "gestormaster",
+      "gestao",
+      "financeiro_master",
+      "financeiromaster",
+      "diretor",
+      "diretoria",
+      "rh_master",
+      "owner",
+      "socio",
+      "proprietario",
+      "presidente",
+      "ceo",
+    ]);
+    const tokensPermitidosMenuGestor = new Set([
+      "admin",
+      "administrador",
+      "adm",
+      "superadmin",
+      "master",
+      "gestor",
+      "gestoria",
+      "gestao",
+      "diretor",
+      "diretoria",
+      "owner",
+      "socio",
+      "proprietario",
+      "presidente",
+      "ceo",
+    ]);
+
+    let papeisSession: string[] = [];
+    let nomeSession: string | null = null;
+    let flagAdminSession = false;
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const appMeta = (session?.user?.app_metadata ?? {}) as Record<string, unknown>;
+      const userMeta = (session?.user?.user_metadata ?? {}) as Record<string, unknown>;
+      flagAdminSession = [
+        appMeta.is_admin,
+        appMeta.admin,
+        appMeta.is_gestor,
+        appMeta.gestor,
+        appMeta.master,
+        appMeta.super_admin,
+        userMeta.is_admin,
+        userMeta.admin,
+        userMeta.is_gestor,
+        userMeta.gestor,
+        userMeta.master,
+        userMeta.super_admin,
+      ].some(flagVerdadeira);
+      papeisSession = [
+        appMeta.role,
+        appMeta.tipo_user,
+        appMeta.perfil,
+        appMeta.cargo,
+        appMeta.funcao,
+        appMeta.departamento,
+        appMeta.nivel,
+        appMeta.acesso,
+        userMeta.role,
+        userMeta.tipo_user,
+        userMeta.perfil,
+        userMeta.cargo,
+        userMeta.funcao,
+        userMeta.departamento,
+        userMeta.nivel,
+        userMeta.acesso,
+      ]
+        .map(normalizarPapel)
+        .filter(Boolean)
+        .concat(
+          extrairListaPapeis(appMeta.funcoes),
+          extrairListaPapeis(appMeta.roles),
+          extrairListaPapeis(appMeta.permissoes),
+          extrairListaPapeis(appMeta.permissions),
+          extrairListaPapeis(userMeta.funcoes),
+          extrairListaPapeis(userMeta.roles),
+          extrairListaPapeis(userMeta.permissoes),
+          extrairListaPapeis(userMeta.permissions),
+        );
+      const possivelNome = userMeta.nome_exibicao || userMeta.nome_completo || userMeta.full_name || userMeta.name;
+      if (typeof possivelNome === "string" && possivelNome.trim()) nomeSession = possivelNome.trim();
+    } catch {
+      // ignora falha pontual ao ler sessão local
+    }
+
+    try {
+      const response = await buscarPerfilColaborador();
+      const bruto = (response ?? {}) as Record<string, unknown>;
+      const perfilBruto = (
+        response?.perfil ??
+        bruto.colaborador ??
+        bruto.user ??
+        bruto
+      ) as Record<string, unknown>;
+      const perfilId = typeof perfilBruto?.id === "string" ? perfilBruto.id : null;
+      setUsuarioPontoId(perfilId);
+      setUsuarioAtualId(perfilId);
+
+      const flagAdminPerfil = [
+        perfilBruto?.is_admin,
+        perfilBruto?.admin,
+        perfilBruto?.is_gestor,
+        perfilBruto?.gestor,
+        perfilBruto?.master,
+        perfilBruto?.super_admin,
+        bruto.is_admin,
+        bruto.admin,
+        bruto.is_gestor,
+        bruto.gestor,
+      ].some(flagVerdadeira);
+
+      const papeisPerfil = [
+        perfilBruto?.tipo_user,
+        perfilBruto?.cargo,
+        perfilBruto?.funcao,
+        perfilBruto?.perfil,
+        perfilBruto?.role,
+        perfilBruto?.nivel,
+        perfilBruto?.departamento,
+        perfilBruto?.departamentos_email,
+        bruto.tipo_user,
+        bruto.role,
+      ]
+        .map(normalizarPapel)
+        .filter(Boolean)
+        .concat(
+          extrairListaPapeis(response?.funcoes),
+          extrairListaPapeis(perfilBruto?.funcoes),
+          extrairListaPapeis(perfilBruto?.permissoes),
+          extrairListaPapeis(bruto.permissoes),
+          extrairListaPapeis(bruto.roles),
+          papeisSession,
+        );
+
+      const permitido = flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosGestor, tokensPermitidosGestor);
+      const menuGestorPermitido = flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor);
+      const nome =
+        (typeof perfilBruto?.nome_exibicao === "string" && perfilBruto.nome_exibicao.trim()) ||
+        (typeof perfilBruto?.nome_completo === "string" && perfilBruto.nome_completo.trim()) ||
+        nomeSession ||
+        null;
       if (nome) {
         setNomeColaborador(nome);
         const chaveBoasVindas = `share-brasil-boas-vindas:${nome}`;
@@ -119,13 +361,51 @@ export default function LayoutInterno() {
       }
       setPodeAcessarGestor(permitido);
       setPodeAcessarMenuGestor(menuGestorPermitido);
-      if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) { setAmbiente("gestor"); setMenuAtivo(menuInicial("gestor")); }
-    }).catch(() => { setPodeAcessarGestor(false); setPodeAcessarMenuGestor(false); });
+      perfilResolvidoRef.current = true;
+      if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) {
+        setAmbiente("gestor");
+        setMenuAtivo(menuInicial("gestor"));
+      }
+    } catch (erroPerfil) {
+      console.warn("Não foi possível carregar perfil completo do colaborador:", erroPerfil instanceof Error ? erroPerfil.message : erroPerfil);
+      const permitidoSession = flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosGestor, tokensPermitidosGestor);
+      const menuGestorSession = flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor);
+      if (nomeSession) setNomeColaborador(nomeSession);
+      setPodeAcessarGestor(permitidoSession);
+      setPodeAcessarMenuGestor(menuGestorSession);
+      perfilResolvidoRef.current = true;
+      if (permitidoSession && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) {
+        setAmbiente("gestor");
+        setMenuAtivo(menuInicial("gestor"));
+      }
+    }
+  }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
+
+  useEffect(() => {
+    if (navegacaoManual.current || perfilResolvidoRef.current) {
+      salvarNavegacao(window.sessionStorage, {
+        ambiente,
+        menuAtivo,
+        manual: navegacaoManual.current,
+      });
+    }
+  }, [ambiente, menuAtivo]);
+
+  useEffect(() => {
+    void carregarIdentidade();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento) => {
+      if (evento === "SIGNED_IN" || evento === "TOKEN_REFRESHED" || evento === "USER_UPDATED") {
+        void carregarIdentidade();
+      }
+    });
     void buscarAniversariantesHoje().then((response) => {
       setDataAniversariantesHoje(response.hoje);
       setAniversariantesHoje(response.aniversariantes || []);
     }).catch(() => undefined);
-  }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [carregarIdentidade]);
 
   useEffect(() => {
     if (!usuarioAtualId || !dataAniversariantesHoje || !aniversariantesHoje.length) return;
@@ -173,6 +453,7 @@ export default function LayoutInterno() {
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeAcessarMenuGestor) return <MenuGestor />;
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista />;
 
+    if (ambiente === "financeiro" && menuAtivo === "financeiro-share") return <FinanceiroShare aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;
     if (ambiente === "financeiro" && menuAtivo === "movimentacoes") return <MovimentacoesFinanceiras aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "recibos") return <EmissaoRecibo aoVoltar={() => selecionarMenu("overview")} />;

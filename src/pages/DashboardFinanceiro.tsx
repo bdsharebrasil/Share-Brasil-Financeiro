@@ -215,7 +215,7 @@ export default function DashboardFinanceiro({
         setErro("Não foi possível carregar os dados financeiros reais.");
       }
       if (abastecimentos.status === "fulfilled") {
-        setAbastecimentosPendentes(abastecimentos.value.abastecimentos_pendentes || []);
+        setAbastecimentosPendentes(abastecimentos.value?.abastecimentos_pendentes ?? []);
       } else {
         setErroAbastecimentos("Não foi possível carregar os abastecimentos pendentes.");
       }
@@ -231,7 +231,7 @@ export default function DashboardFinanceiro({
     void buscarPerfilColaborador()
       .then((response) =>
         setNomeColaborador(
-          response.perfil.nome_exibicao || response.perfil.nome_completo,
+          response?.perfil?.nome_exibicao || response?.perfil?.nome_completo || "Colaborador",
         ),
       )
       .catch(() => undefined);

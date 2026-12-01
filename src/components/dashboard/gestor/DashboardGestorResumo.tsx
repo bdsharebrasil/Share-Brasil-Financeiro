@@ -247,7 +247,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
         buscarSolicitacoesBaixaPortal(),
         buscarFeriasCorporativas(hojeISO()).catch(() => null),
       ]);
-      setBaixas(baixasResp.solicitacoes || []);
+      setBaixas(baixasResp?.solicitacoes || []);
       setFerias(feriasResp?.registros || []);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível atualizar o resumo.");
@@ -260,10 +260,10 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
   useEffect(() => {
     void carregar();
     void buscarPerfilColaborador()
-      .then((r) => setNome(r.perfil.nome_exibicao || r.perfil.nome_completo || "Gestor"))
+      .then((r) => setNome(r?.perfil?.nome_exibicao || r?.perfil?.nome_completo || "Gestor"))
       .catch(() => undefined);
     void buscarOpcoesFinanceiroShare()
-      .then((r) => setContasBancarias(r.contas_bancarias))
+      .then((r) => setContasBancarias(r?.contas_bancarias || []))
       .catch(() => undefined);
 
     const timer = window.setInterval(() => void carregar(true), 30_000);
@@ -466,24 +466,51 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
       {modulo ? (
         /* ------------------------------ Módulo aberto ------------------------------ */
-        <section className="min-w-0 space-y-2" aria-label={moduloAtual?.rotulo}>
+        <section className="min-w-0 space-y-5" aria-label={moduloAtual?.rotulo}>
           {modulo !== "nf-saida" && (
-            <div className="flex justify-start -my-[16px] py-[7px] text-[11px] leading-[11px] font-light">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={voltar}
-                className="mx-1 my-[4px] size-8 min-h-0 px-0 py-0 text-[10px] leading-[5px] font-light overflow-hidden rounded-[4px] [border-style:outset] border-[rgba(108,129,131,0.93)] text-muted-foreground hover:text-foreground"
-                aria-label="Voltar ao dashboard"
-                title="Voltar ao dashboard"
-              >
-                <ArrowLeft size={16} />
-              </Button>
-            </div>
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+              <div className="min-w-0 space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">
+                  Gestor / {moduloAtual?.rotulo}
+                </p>
+                <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+                  {moduloAtual?.rotulo}
+                </h1>
+                {moduloAtual?.detalhe && (
+                  <p className="text-xs text-muted-foreground sm:text-[13px]">
+                    {moduloAtual.detalhe}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {modulo === "baixas" && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void carregar(true)}
+                    disabled={atualizando}
+                    className="h-9 gap-2 text-xs"
+                  >
+                    <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} />
+                    Atualizar
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={voltar}
+                  className="h-9 gap-2 text-xs"
+                >
+                  <ArrowLeft size={14} />
+                  Voltar à visão geral
+                </Button>
+              </div>
+            </header>
           )}
 
-          <div className="-ml-[3px] -mr-[37px] min-w-0 pl-0 pr-0">
+          <div className="min-w-0">
             {modulo === "entrada" && <LancamentosUnificados key={location.search} fluxo="ENTRADA" filtroInicial={filtroInicial} />}
             {modulo === "saida" && <LancamentosUnificados key={location.search} fluxo="SAIDA" filtroInicial={filtroInicial} />}
             {modulo === "baixas" && (

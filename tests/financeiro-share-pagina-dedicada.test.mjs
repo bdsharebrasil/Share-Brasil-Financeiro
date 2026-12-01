@@ -12,25 +12,28 @@ const [navegacao, layout, dashboard, pagina, relatorio] = await Promise.all([
   ler("../src/components/financeiro-share/RelatorioMensalCaixaShare.tsx"),
 ]);
 
-test("Financeiro Share fica no menu lateral do ambiente Financeiro e abre a página dedicada", () => {
+test("Financeiro Share fica no sidebar do Gestor e abre a página dedicada", () => {
   const menuFinanceiro = navegacao.slice(navegacao.indexOf("  financeiro: ["), navegacao.indexOf('  "share-brasil": ['));
-  assert.match(menuFinanceiro, /id: "financeiro-share", label: "FINANCEIRO SHARE"/);
-  assert.match(layout, /ambiente === "financeiro" && menuAtivo === "financeiro-share"/);
+  const menuGestor = navegacao.slice(navegacao.indexOf("  gestor: ["), navegacao.indexOf("  portal: ["));
+  assert.doesNotMatch(menuFinanceiro, /financeiro-share/i);
+  assert.match(menuGestor, /id: "financeiro-share", label: "Financeiro Share"/);
+  assert.match(layout, /ambiente === "gestor" && menuAtivo === "financeiro-share"/);
+  assert.match(layout, /\/gestor\/financeiro-share\/\$\{aba \|\| "caixa-share"\}/);
+  assert.match(pagina, /aoSelecionarAba\?\.\(id\)/);
+  assert.match(pagina, /IndicadorPagina>Gestor \/ Financeiro Share/);
   assert.match(pagina, /rotulo: "Caixa Share"/);
   for (const rotulo of ["Folha de Pagamento", "Recibos e NFs Saída", "Baixa Cotista Portal", "Caixa Holding", "Configurações"]) {
     assert.ok(pagina.includes(rotulo), `a página deve conter a seção ${rotulo}`);
   }
 });
 
-test("atalhos financeiros do dashboard abrem a respectiva seção da página dedicada", () => {
-  assert.match(dashboard, /entrada:\s*"caixa-share"/);
-  assert.match(dashboard, /saida:\s*"caixa-share"/);
-  assert.match(dashboard, /baixas:\s*"baixa-cotista-portal"/);
-  assert.match(dashboard, /holding:\s*"caixa-holding"/);
-  assert.match(dashboard, /folha:\s*"folha-pagamento"/);
-  assert.match(dashboard, /"nf-saida":\s*"recibos-nf-saida"/);
-  assert.match(dashboard, /aoNavegar\("financeiro-share",\s*ABA_FINANCEIRO_SHARE_POR_MODULO\[id\]\)/);
-  assert.match(layout, /setAmbiente\("financeiro"\)[\s\S]*setAbaFinanceiroShareInicial\(aba \|\| "caixa-share"\)/);
+test("atalhos da Visão Geral continuam abrindo os módulos originais", () => {
+  assert.match(dashboard, /onClick=\{\(\) => abrir\(id\)\}/);
+  assert.doesNotMatch(dashboard, /aoNavegar\("financeiro-share"/);
+  assert.match(dashboard, /const params = new URLSearchParams\(\{ modulo: id \}\)/);
+  assert.match(dashboard, /navigate\(`\/\?\$\{params\.toString\(\)\}`\)/);
+  assert.match(layout, /navegar\(`\/gestor\/financeiro-share\/\$\{aba \|\| "caixa-share"\}`\)/);
+  assert.match(layout, /aoSelecionarAba=\{\(aba\) => navegar\(`\/gestor\/financeiro-share\/\$\{aba\}`\)\}/);
   assert.match(pagina, /useState<AbaFinanceiroShare>\(\(\) => normalizarAbaInicial\(abaInicial\)\)/);
 });
 

@@ -49,7 +49,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function LayoutInterno() {
   const [navegacaoInicial] = useState(() => restaurarNavegacao(menusPorAmbiente, window.sessionStorage));
-  const [ambiente, setAmbiente] = useState<Ambiente>(navegacaoInicial.ambiente);
+  const navegacaoFinanceiroShareLegada = navegacaoInicial.ambiente === "financeiro" && navegacaoInicial.menuAtivo === "financeiro-share";
+  const [ambiente, setAmbiente] = useState<Ambiente>(navegacaoFinanceiroShareLegada ? "gestor" : navegacaoInicial.ambiente);
   const [podeAcessarGestor, setPodeAcessarGestor] = useState(false);
   const [podeAcessarMenuGestor, setPodeAcessarMenuGestor] = useState(false);
   const [usuarioPontoId, setUsuarioPontoId] = useState<string | null>(null);
@@ -59,19 +60,20 @@ export default function LayoutInterno() {
   const [aniversariantesHoje, setAniversariantesHoje] = useState<AniversarioShare[]>([]);
   const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
-  const [menuAtivo, setMenuAtivo] = useState(navegacaoInicial.menuAtivo);
-  const [abaFinanceiroShareInicial, setAbaFinanceiroShareInicial] = useState("caixa-share");
+  const [menuAtivo, setMenuAtivo] = useState(navegacaoFinanceiroShareLegada ? "financeiro-share" : navegacaoInicial.menuAtivo);
   const [tema, setTema] = useState<Tema>(() => (localStorage.getItem("share-brasil-theme-v2") as Tema) || "light");
   const [menuAberto, setMenuAberto] = useState(false);
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const navegacaoManual = useRef(navegacaoInicial.manual);
+  const navegacaoFinanceiroShareMigrada = useRef(false);
   const navegar = useNavigate();
   const localizacao = useLocation();
   const rotaRecibo = localizacao.pathname === "/financeiro/emissao-recibo";
   const rotaFinanceiroShare = localizacao.pathname.startsWith("/gestor/financeiro-share");
+  const abaFinanceiroShareInicial = rotaFinanceiroShare ? localizacao.pathname.split("/").filter(Boolean).pop() || "caixa-share" : "caixa-share";
   const moduloLegado = (() => { const aba = new URLSearchParams(localizacao.search).get("aba"); if (localizacao.pathname.endsWith("/contas-a-pagar") || aba === "contas-apagar" || aba === "caixa-empresa") return "saida"; if (localizacao.pathname.endsWith("/contas-a-receber") || aba === "contas-areceber") return "entrada"; if (localizacao.pathname.endsWith("/nota-fiscal-saida") || localizacao.pathname.endsWith("/recibo-saida") || aba === "nota-fiscal-saida") return "nf-saida"; if (aba === "baixas-portal") return "baixas"; if (aba === "holdings") return "holding"; if (aba === "salarios") return "folha"; return null; })();
-  const rotaUrlFinanceiraLegada = rotaFinanceiroShare || ["/contas-a-pagar", "/contas-a-receber", "/nota-fiscal-saida", "/recibo-saida"].includes(localizacao.pathname);
+  const rotaUrlFinanceiraLegada = ["/contas-a-pagar", "/contas-a-receber", "/nota-fiscal-saida", "/recibo-saida"].includes(localizacao.pathname);
   const rotaFinanceiroCotista = localizacao.pathname === "/gestor/financeiro-cotista";
   const rotaEnviarPagamento = localizacao.pathname === "/financeiro/enviar-pagamento";
   const rotaMovimentacoes = localizacao.pathname === "/financeiro/movimentacoes";
@@ -87,9 +89,20 @@ export default function LayoutInterno() {
   useEffect(() => { document.documentElement.classList.toggle("dark", tema === "dark"); localStorage.setItem("share-brasil-theme-v2", tema); }, [tema]);
   useEffect(() => { if (rotaRecibo) { setAmbiente("financeiro"); setMenuAtivo("recibos"); } else if (menuAtivo === "recibos") { setMenuAtivo("overview"); } }, [rotaRecibo, menuAtivo]);
   useEffect(() => {
-    if (rotaUrlFinanceiraLegada) { setAmbiente("gestor"); setMenuAtivo("overview"); navegar(`/?modulo=${moduloLegado || "entrada"}`, { replace: true }); }
+    if (rotaFinanceiroShare) {
+      setAmbiente("gestor");
+      setMenuAtivo("financeiro-share");
+      if (localizacao.pathname === "/gestor/financeiro-share") navegar("/gestor/financeiro-share/caixa-share", { replace: true });
+    }
+    else if (rotaUrlFinanceiraLegada) { setAmbiente("gestor"); setMenuAtivo("overview"); navegar(`/?modulo=${moduloLegado || "entrada"}`, { replace: true }); }
     else if (rotaFinanceiroCotista) { setAmbiente("gestor"); setMenuAtivo("financeiro-cotista"); }
-  }, [rotaUrlFinanceiraLegada, moduloLegado, rotaFinanceiroCotista, navegar]);
+  }, [rotaFinanceiroShare, localizacao.pathname, rotaUrlFinanceiraLegada, moduloLegado, rotaFinanceiroCotista, navegar]);
+  useEffect(() => {
+    if (!navegacaoFinanceiroShareMigrada.current && navegacaoFinanceiroShareLegada && !rotaFinanceiroShare && localizacao.pathname === "/") {
+      navegacaoFinanceiroShareMigrada.current = true;
+      navegar("/gestor/financeiro-share/caixa-share", { replace: true });
+    }
+  }, [navegacaoFinanceiroShareLegada, rotaFinanceiroShare, localizacao.pathname, navegar]);
   useEffect(() => {
     if (rotaEnviarPagamento) {
       setAmbiente("financeiro");
@@ -431,10 +444,8 @@ export default function LayoutInterno() {
     if (menu === "enviar-pagamento") { setAmbiente("financeiro"); navegar("/financeiro/enviar-pagamento"); }
     else if (menu === "movimentacoes") { setAmbiente("financeiro"); navegar("/financeiro/movimentacoes"); }
     else if (ambiente === "gestor" && menu === "financeiro-share") {
-      setAmbiente("financeiro");
-      setMenuAtivo("financeiro-share");
-      setAbaFinanceiroShareInicial(aba || "caixa-share");
-      navegar("/");
+      setAmbiente("gestor");
+      navegar(`/gestor/financeiro-share/${aba || "caixa-share"}`);
     }
     else if (ambiente === "gestor" && menu === "financeiro-cotista") navegar("/gestor/financeiro-cotista");
     else if (ambiente === "gestor" && menu === "overview" && localizacao.search) navegar("/");
@@ -459,7 +470,7 @@ export default function LayoutInterno() {
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeAcessarMenuGestor) return <MenuGestor />;
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista />;
 
-    if (ambiente === "financeiro" && menuAtivo === "financeiro-share") return <FinanceiroShare key={abaFinanceiroShareInicial} abaInicial={abaFinanceiroShareInicial} aoVoltar={() => selecionarMenu("overview")} />;
+    if (ambiente === "gestor" && menuAtivo === "financeiro-share") return <FinanceiroShare key={abaFinanceiroShareInicial} abaInicial={abaFinanceiroShareInicial} aoSelecionarAba={(aba) => navegar(`/gestor/financeiro-share/${aba}`)} aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;
     if (ambiente === "financeiro" && menuAtivo === "movimentacoes") return <MovimentacoesFinanceiras aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "recibos") return <EmissaoRecibo aoVoltar={() => selecionarMenu("overview")} />;

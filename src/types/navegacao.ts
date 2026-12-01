@@ -94,7 +94,6 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
   ],
   financeiro: [
     { id: "overview", label: "VISÃO GERAL", icon: LayoutDashboard },
-    { id: "financeiro-share", label: "FINANCEIRO SHARE", icon: Landmark },
     { id: "recibos", label: "EMISSÃO DE RECIBO", icon: Receipt, badge: "8" },
     { id: "despesas", label: "RELATÓRIO DE DESPESA DE VIAGEM", icon: FileBarChart },
     { id: "enviar-pagamento", label: "ENVIAR PAGAMENTO", icon: Send },
@@ -117,6 +116,7 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
   ],
   gestor: [
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
+    { id: "financeiro-share", label: "Financeiro Share", icon: Landmark },
     { id: "gestor", label: "Gestor", icon: BriefcaseBusiness },
     { id: "financeiro-cotista", label: "Financeiro Cotista", icon: Receipt },
     { id: "gestao-ponto", label: "Gestão de Ponto", icon: Clock3 },

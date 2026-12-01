@@ -32,36 +32,36 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
   const totalCotistas = horasCotistas.reduce((total, item) => total + Number(item.horas_voo || 0), 0);
 
   return (
-    <section className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
-      <div className="overflow-hidden rounded-2xl border border-border dark:border-white/[.08] bg-card dark:bg-card shadow-[0_18px_55px_rgba(0,0,0,.14)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border dark:border-white/[.08] px-4 py-3 sm:px-5 sm:py-4">
+    <section className="db-hours-grid">
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <span className="rounded-xl bg-amber-300/10 p-2 text-amber-300"><History size={16} /></span>
+            <span className="rounded-xl bg-amber-300/10 p-2 text-[var(--app-warning)]"><History size={16} /></span>
             <div>
-              <h2 className="text-sm font-bold text-white">Banco de horas · voos emprestados</h2>
+              <h2 className="text-sm font-bold text-foreground">Banco de horas · voos emprestados</h2>
               <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{horasEmprestadas.quantidade || emprestimos.length} empréstimo(s) · {hm(horasEmprestadas.horas_total || emprestimos.reduce((t, e) => t + Number(e.tempo_voo || 0), 0))} h no mês</p>
             </div>
           </div>
         </div>
         {!saldos.length ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500 sm:px-5 sm:py-10">Nenhum voo emprestado registrado nesta competência.</p>
+          <p className="px-4 py-8 text-center text-xs text-muted-foreground sm:px-5 sm:py-6">Nenhum voo emprestado registrado nesta competência.</p>
         ) : (
-          <div className="divide-y divide-white/[.06]">
+          <div className="divide-y divide-border">
             {saldos.map((saldo) => {
               const balanco = saldo.emprestou - saldo.tomou;
               const positivo = balanco >= 0;
               return (
                 <div key={saldo.nome} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${positivo ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-300" : "border-amber-400/25 bg-amber-400/10 text-amber-300"}`}>
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${positivo ? "border-emerald-400/25 bg-emerald-400/10 text-[var(--app-success)]" : "border-amber-400/25 bg-amber-400/10 text-[var(--app-warning)]"}`}>
                       {positivo ? <ArrowUpRight size={16} /> : <ArrowDownLeft size={16} />}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-white">{saldo.nome}</p>
+                      <p className="truncate text-xs font-bold text-foreground">{saldo.nome}</p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground dark:text-slate-400">Emprestou {hm(saldo.emprestou)} · Tomou {hm(saldo.tomou)}</p>
                     </div>
                   </div>
-                  <span className={`font-mono text-sm font-extrabold ${positivo ? "text-emerald-300" : "text-amber-300"}`}>{hm(balanco)}</span>
+                  <span className={`font-mono text-sm font-extrabold ${positivo ? "text-[var(--app-success)]" : "text-[var(--app-warning)]"}`}>{hm(balanco)}</span>
                 </div>
               );
             })}
@@ -69,19 +69,19 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
         )}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border dark:border-white/[.08] bg-card dark:bg-card shadow-[0_18px_55px_rgba(0,0,0,.14)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border dark:border-white/[.08] px-4 py-3 sm:px-5 sm:py-4">
+      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
-            <span className="rounded-xl bg-cyan-400/10 p-2 text-cyan-300"><Users size={16} /></span>
+            <span className="rounded-xl bg-cyan-400/10 p-2 text-primary"><Users size={16} /></span>
             <div>
-              <h2 className="text-sm font-bold text-white">Resumo por cotista</h2>
+              <h2 className="text-sm font-bold text-foreground">Resumo por cotista</h2>
               <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{horasCotistas.length} cotista(s) · {hm(totalCotistas)} h voadas no mês</p>
             </div>
           </div>
-          <PieChart size={15} className="text-slate-500" />
+          <PieChart size={15} className="text-muted-foreground" />
         </div>
         {!horasCotistas.length ? (
-          <p className="px-4 py-8 text-center text-xs text-slate-500 sm:px-5 sm:py-10">Ainda não há horas vinculadas a cotistas neste mês.</p>
+          <p className="px-4 py-8 text-center text-xs text-muted-foreground sm:px-5 sm:py-6">Ainda não há horas vinculadas a cotistas neste mês.</p>
         ) : (
           <div className="space-y-3 p-4 sm:p-5">
             {horasCotistas.map((item) => {
@@ -90,10 +90,10 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
                 <div key={item.cotista_id || item.cotista_nome}>
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <span className="truncate text-xs font-semibold text-foreground dark:text-slate-100">{item.cotista_nome}</span>
-                    <span className="shrink-0 font-mono text-xs font-bold text-cyan-300">{hm(Number(item.horas_voo || 0))} <span className="text-slate-500">({percentual.toFixed(0)}%)</span></span>
+                    <span className="shrink-0 font-mono text-xs font-bold text-primary">{hm(Number(item.horas_voo || 0))} <span className="text-muted-foreground">({percentual.toFixed(0)}%)</span></span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-white/[.06]">
-                    <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all" style={{ width: `${Math.min(100, percentual)}%` }} />
+                  <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, percentual)}%` }} />
                   </div>
                 </div>
               );

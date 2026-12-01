@@ -1812,6 +1812,15 @@ export function enviarImagemAeronave(file: File) { const body = new FormData(); 
 export type AniversarioShare = { id: string; user_profile_id?: string | null; nome: string; data_aniversario: string; empresa: string | null; categoria: string | null; url_avatar: string | null; status?: string | null; origem: "user_profiles" | "aniversarios"; criado_em?: string | null; atualizado_em?: string | null };
 export type AniversarioSharePayload = { nome: string; data_aniversario: string; empresa?: string | null; categoria?: string | null; url_avatar?: string | null };
 export function buscarAniversariantesHoje() { return colaboradorRequest<{ hoje: string; aniversariantes: AniversarioShare[] }>("/api/sharebrasil/aniversariantes-hoje"); }
+export async function baixarFotoAniversariante(id: string) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error("sessao_nao_encontrada");
+  const headers = new Headers({ Authorization: `Bearer ${session.access_token}` });
+  if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
+  const response = await fetch(`${API_BASE}/api/sharebrasil/aniversariantes/${encodeURIComponent(id)}/foto`, { headers, cache: "no-store" });
+  if (!response.ok) throw new Error(`api_${response.status}`);
+  return response.blob();
+}
 export function buscarAniversariosShare() { return colaboradorRequest<{ aniversarios: AniversarioShare[] }>("/api/interno/aniversarios"); }
 export function criarAniversarioShare(payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare }>("/api/interno/aniversarios", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarAniversarioShare(id: string, payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare; success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }

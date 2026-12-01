@@ -56,6 +56,7 @@ export default function LayoutInterno() {
   const [nomeColaborador, setNomeColaborador] = useState<string | null>(null);
   const [exibirBoasVindas, setExibirBoasVindas] = useState(false);
   const [aniversariantesHoje, setAniversariantesHoje] = useState<AniversarioShare[]>([]);
+  const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
   const [menuAtivo, setMenuAtivo] = useState(navegacaoInicial.menuAtivo);
   const [tema, setTema] = useState<Tema>(() => (localStorage.getItem("share-brasil-theme-v2") as Tema) || "light");
@@ -99,14 +100,43 @@ export default function LayoutInterno() {
   useEffect(() => { if (salaReuniaoDireta) { setAmbiente("share-brasil"); setMenuAtivo("sala-reuniao"); } }, [salaReuniaoDireta]);
   useEffect(() => { resetarRolagem(); }, [ambiente, menuAtivo, resetarRolagem]);
   useEffect(() => { salvarNavegacao(window.sessionStorage, { ambiente, menuAtivo }); }, [ambiente, menuAtivo]);
-  useEffect(() => { void buscarPerfilColaborador().then((response) => { setUsuarioPontoId(response.perfil.id); setUsuarioAtualId(response.perfil.id); const papeisDashboard = [response.perfil.tipo_user || "", ...response.funcoes.map((item) => item.funcao)].map((papel) => papel.trim().toLowerCase().replace(/[\s-]+/g, "_")); const papeisMenu = [...papeisDashboard, (response.perfil.departamento || "").trim().toLowerCase().replace(/[\s-]+/g, "_")]; const permitido = papeisDashboard.some((papel) => ["admin", "administrador", "financeiro_master", "gestor_master", "rh_master", "rh"].includes(papel)); const menuGestorPermitido = papeisMenu.some((papel) => ["admin", "administrador", "gestor_master"].includes(papel)); const nome = response.perfil.nome_exibicao || response.perfil.nome_completo; if (nome) {
+  useEffect(() => {
+    void buscarPerfilColaborador().then((response) => {
+      setUsuarioPontoId(response.perfil.id);
+      setUsuarioAtualId(response.perfil.id);
+      const papeisDashboard = [response.perfil.tipo_user || "", ...response.funcoes.map((item) => item.funcao)].map((papel) => papel.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+      const papeisMenu = [...papeisDashboard, (response.perfil.departamento || "").trim().toLowerCase().replace(/[\s-]+/g, "_")];
+      const permitido = papeisDashboard.some((papel) => ["admin", "administrador", "financeiro_master", "gestor_master", "rh_master", "rh"].includes(papel));
+      const menuGestorPermitido = papeisMenu.some((papel) => ["admin", "administrador", "gestor_master"].includes(papel));
+      const nome = response.perfil.nome_exibicao || response.perfil.nome_completo;
+      if (nome) {
         setNomeColaborador(nome);
         const chaveBoasVindas = `share-brasil-boas-vindas:${nome}`;
         if (!window.localStorage.getItem(chaveBoasVindas)) {
           window.localStorage.setItem(chaveBoasVindas, "1");
           setExibirBoasVindas(true);
         }
-      } setPodeAcessarGestor(permitido); setPodeAcessarMenuGestor(menuGestorPermitido); if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) { setAmbiente("gestor"); setMenuAtivo(menuInicial("gestor")); } }).catch(() => { setPodeAcessarGestor(false); setPodeAcessarMenuGestor(false); }); void buscarAniversariantesHoje().then((response) => { const itens = response.aniversariantes || []; const chaveHoje = `share-brasil-aniversariantes-alerta:${response.hoje}`; if (itens.length && !window.localStorage.getItem(chaveHoje)) { window.localStorage.setItem(chaveHoje, "1"); setAniversariantesHoje(itens); } }).catch(() => undefined); }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
+      }
+      setPodeAcessarGestor(permitido);
+      setPodeAcessarMenuGestor(menuGestorPermitido);
+      if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) { setAmbiente("gestor"); setMenuAtivo(menuInicial("gestor")); }
+    }).catch(() => { setPodeAcessarGestor(false); setPodeAcessarMenuGestor(false); });
+    void buscarAniversariantesHoje().then((response) => {
+      setDataAniversariantesHoje(response.hoje);
+      setAniversariantesHoje(response.aniversariantes || []);
+    }).catch(() => undefined);
+  }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
+
+  useEffect(() => {
+    if (!usuarioAtualId || !dataAniversariantesHoje || !aniversariantesHoje.length) return;
+    const chaveHoje = `share-brasil-aniversariantes-alerta:${dataAniversariantesHoje}:${usuarioAtualId}`;
+    if (!window.localStorage.getItem(chaveHoje)) {
+      window.localStorage.setItem(chaveHoje, "1");
+      setAniversariantesHoje((atuais) => [...atuais]);
+    } else {
+      setAniversariantesHoje([]);
+    }
+  }, [usuarioAtualId, dataAniversariantesHoje, aniversariantesHoje.length]);
 
   const itens = menusPorAmbiente[ambiente];
   const itemAtivo = useMemo(() => itens.find((item) => item.id === menuAtivo) ?? itens[0], [itens, menuAtivo]);

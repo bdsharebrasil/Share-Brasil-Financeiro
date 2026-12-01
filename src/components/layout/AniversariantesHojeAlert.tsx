@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Cake, CalendarDays, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { baixarFotoAniversariante } from "@/lib/colaborador-api";
 import type { AniversarioShare } from "@/lib/colaborador-api";
 
 const baloes = [
@@ -28,6 +30,39 @@ export default function AniversariantesHojeAlert({
   aniversarianteAtual?: AniversarioShare | null;
   onClose: () => void;
 }) {
+  const [fotosPrivadas, setFotosPrivadas] = useState<Record<string, string>>({});
+  const [fotosFalhas, setFotosFalhas] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    let cancelado = false;
+    const urlsCriadas: string[] = [];
+    setFotosPrivadas({});
+    setFotosFalhas({});
+    const carregarFotos = async () => {
+      const entradas = await Promise.all(aniversariantes
+        .filter((item) => item.url_avatar && !/^https?:\/\//i.test(item.url_avatar))
+        .map(async (item) => {
+          try {
+            const blob = await baixarFotoAniversariante(item.id);
+            const url = URL.createObjectURL(blob);
+            urlsCriadas.push(url);
+            return [item.id, url] as const;
+          } catch {
+            return [item.id, ""] as const;
+          }
+        }));
+      if (!cancelado) {
+        setFotosPrivadas(Object.fromEntries(entradas.filter(([, url]) => url)));
+        setFotosFalhas(Object.fromEntries(entradas.filter(([, url]) => !url).map(([id]) => [id, true])));
+      }
+    };
+    void carregarFotos();
+    return () => {
+      cancelado = true;
+      urlsCriadas.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [aniversariantes]);
+
   if (!aniversariantes.length) return null;
   const eAniversariante = Boolean(aniversarianteAtual);
 
@@ -60,13 +95,16 @@ export default function AniversariantesHojeAlert({
           <p className="mt-4 text-sm leading-relaxed text-white/75">{eAniversariante ? "Que seu novo ciclo seja cheio de alegrias, saúde e conquistas. Aproveite muito o seu dia!" : "Hoje é dia de celebrar quem faz parte da nossa equipe. Deixe uma mensagem especial!"}</p>
         </div>
         <div className="relative space-y-2 p-4 sm:p-5">
-          {aniversariantes.map((item) => (
-            <div key={`${item.origem}:${item.id}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.08] p-3 shadow-lg shadow-black/10">
-              {item.url_avatar ? <img src={item.url_avatar} alt="" className="size-12 rounded-xl object-cover ring-1 ring-white/20" /> : <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-cyan-300/30 to-fuchsia-300/30 text-sm font-bold ring-1 ring-white/20">{iniciais(item.nome)}</div>}
-              <div className="min-w-0 flex-1"><p className="truncate font-semibold">{item.nome}</p><p className="mt-0.5 truncate text-xs text-white/60">{item.empresa || "Equipe Share Brasil"}</p></div>
-              <CalendarDays size={17} className="shrink-0 text-cyan-200" />
-            </div>
-          ))}
+          {aniversariantes.map((item) => {
+            const avatar = item.url_avatar && (/^https?:\/\//i.test(item.url_avatar) ? item.url_avatar : fotosPrivadas[item.id]);
+            return (
+              <div key={`${item.origem}:${item.id}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.08] p-3 shadow-lg shadow-black/10">
+                {avatar && !fotosFalhas[item.id] ? <img src={avatar} alt={`Foto de ${item.nome}`} onError={() => setFotosFalhas((falhas) => ({ ...falhas, [item.id]: true }))} className="size-12 rounded-xl object-cover ring-1 ring-white/20" /> : <div className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-cyan-300/30 to-fuchsia-300/30 text-sm font-bold ring-1 ring-white/20">{iniciais(item.nome)}</div>}
+                <div className="min-w-0 flex-1"><p className="truncate font-semibold">{item.nome}</p><p className="mt-0.5 truncate text-xs text-white/60">{item.empresa || "Equipe Share Brasil"}</p></div>
+                <CalendarDays size={17} className="shrink-0 text-cyan-200" />
+              </div>
+            );
+          })}
           <Button type="button" onClick={onClose} className="mt-2 h-10 w-full rounded-xl border border-white/15 bg-white/15 text-sm font-bold text-white shadow-lg transition hover:bg-white/25">Continuar para o app</Button>
         </div>
       </div>

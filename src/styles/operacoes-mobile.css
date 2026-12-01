@@ -5,6 +5,9 @@
     background-color: #071119;
     padding-top: var(--safe-area-top);
   }
+  .dark .app-shell .app-topbar {
+    background-color: #04090E;
+  }
 
   .agenda-shell .agenda-header { gap: 8px; padding: 12px; }
   .agenda-shell .agenda-nav {

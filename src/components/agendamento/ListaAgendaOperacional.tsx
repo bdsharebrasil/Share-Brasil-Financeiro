@@ -86,6 +86,55 @@ export function LinhaAgenda({ item, aoAbrir, planos = [] }: { item: SolicitacaoV
   );
 }
 
+export function LinhaVooConfirmado({ item, aoAbrir }: { item: SolicitacaoVooInterna; aoAbrir: (item: SolicitacaoVooInterna) => void }) {
+  const origem = item.perna_atual_origem || item.origem;
+  const destino = item.perna_atual_destino || item.destino;
+  const partida = item.perna_atual_horario_dep || item.horario_previsto_agendamento;
+  const pouso = item.perna_atual_horario_pouso;
+  const tripulacao = [item.piloto_nome, item.copiloto_nome].filter(Boolean);
+
+  return (
+    <button type="button" onClick={() => aoAbrir(item)} className="agenda-panel agenda-flight w-full p-3 text-left sm:px-4">
+      <span className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+          <strong>{item.numero_voo || "Sem número"}</strong>
+          <time dateTime={item.data_agendada.slice(0, 10)} className="text-xs tabular-nums text-muted-foreground">{dataAgenda(item.data_agendada)}</time>
+        </span>
+        <span className="flex items-center gap-2">
+          <StatusAgenda item={item} />
+          <ChevronRight size={16} className="text-muted-foreground" aria-hidden />
+        </span>
+      </span>
+
+      <span className="grid grid-cols-[minmax(0,1fr)_minmax(48px,1.2fr)_minmax(0,1fr)] items-center gap-2 sm:gap-5">
+        <span>
+          <strong className="block break-words text-base tracking-tight">{origem || "—"}</strong>
+          <span className="block text-sm font-semibold tabular-nums">{horaAgenda(partida)}</span>
+          <span className="block text-xs text-muted-foreground">{item.perna_atual_horario_dep ? "Partida registrada" : "Partida prevista"}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[color:var(--app-info)]" aria-hidden>
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          <span className="flex-1 border-t border-dashed border-current" />
+          <Plane size={15} className="shrink-0 rotate-45" />
+          <span className="flex-1 border-t border-dashed border-current" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+        </span>
+        <span className="text-right">
+          <strong className="block break-words text-base tracking-tight">{destino || "—"}</strong>
+          <span className="block text-sm font-semibold tabular-nums">{horaAgenda(pouso)}</span>
+          <span className="block text-xs text-muted-foreground">{pouso ? "Chegada registrada" : "Chegada não registrada"}</span>
+        </span>
+      </span>
+
+      <span className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+        <strong className="text-foreground">{item.matricula_registro || "Sem aeronave"}</strong>
+        <span className="min-w-0 break-words">{tripulacao.length ? tripulacao.join(" / ") : "Tripulação não informada"}</span>
+        <span className="ml-auto shrink-0">UTC/Zulu</span>
+      </span>
+    </button>
+  );
+}
+
 function ContagemRegressiva({ alvo }: { alvo: number | null }) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
@@ -163,7 +212,7 @@ export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregan
         </div>
         <button type="button" className={botaoAgenda} onClick={aoNovo}><Plus size={16} aria-hidden /> Novo agendamento</button>
       </div>
-      <div className="space-y-2">{voos.map(item => statusNormalizado(item.status) === "pendente" ? <LinhaSolicitacaoPendente key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} /> : <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
+      <div className="space-y-2">{voos.map(item => statusNormalizado(item.status) === "pendente" ? <LinhaSolicitacaoPendente key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} /> : statusNormalizado(item.status) === "aprovada" ? <LinhaVooConfirmado key={item.id} item={item} aoAbrir={aoAbrir} /> : <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
       {carregando ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">Carregando agendamentos…</p> :
         voos.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhum agendamento neste filtro.</p>}
     </section>

@@ -7,7 +7,18 @@ import { IndicadorPagina } from '@/components/dashboard/ComponentesDashboard';
 
 const TIPOS = [{ value: 'receita', label: 'RECEITA' }, { value: 'despesa', label: 'DESPESA' }, { value: 'entrada', label: 'ENTRADA' }, { value: 'saida', label: 'SAÍDA' }];
 const FORNECEDOR_CATEGORIAS = [{ value: 'share', label: 'SHARE' }, { value: 'particular', label: 'PARTICULAR' }, { value: 'ambos', label: 'AMBOS' }, { value: 'nenhum', label: 'NENHUM' }];
-const blank = { nome: '', tipo: 'despesa', categoria_fornecedor: 'nenhum', banco: '', numero_conta: '', tipo_caixa: 'SHARE', razao_social: '', cnpj: '', chave_pix: '', grupo_categoria: '', tipo_despesa: '', reembolsavel: false };
+const GRUPOS_CATEGORIA_SHARE = [
+  { value: 'DESPESAS EMPRESA', label: 'DESPESAS EMPRESA' },
+  { value: 'DESPESAS PARTICULARES', label: 'DESPESAS PARTICULARES' },
+  { value: 'DESPESAS REEMBOLSÁVEIS', label: 'DESPESAS REEMBOLSÁVEIS' },
+  { value: 'FOLHA DE PAGAMENTO', label: 'FOLHA DE PAGAMENTO' },
+  { value: 'IMPOSTOS', label: 'IMPOSTOS' },
+  { value: 'RECEITAS OPERACIONAIS', label: 'RECEITAS OPERACIONAIS' },
+  { value: 'REEMBOLSOS ENTRADAS', label: 'REEMBOLSOS ENTRADAS' },
+];
+const TIPOS_DESPESA_SHARE = [{ value: 'FIXO', label: 'FIXO' }, { value: 'VARIAVEL', label: 'VARIÁVEL' }];
+const blank = { nome: '', tipo: 'despesa', categoria_fornecedor: 'nenhum', banco: '', numero_conta: '', tipo_caixa: 'SHARE', razao_social: '', cnpj: '', chave_pix: '' };
+const blankCategoriaShare = { grupo: 'DESPESAS EMPRESA', classificacao: 'VARIAVEL', reembolsavel: 0 };
 
 type AbaConfiguracao = 'fornecedores' | 'contas' | 'caixa_share' | 'cliente';
 const ABAS = [{ id: 'fornecedores', label: 'Fornecedores favoritos', icon: Truck }, { id: 'contas', label: 'Contas', icon: Landmark }, { id: 'caixa_share', label: 'Caixa Share', icon: Tag }, { id: 'cliente', label: 'Cliente', icon: ReceiptText }] as const;
@@ -29,9 +40,37 @@ export default function ConfiguracoesGestor() {
 
   async function carregar() { setCarregando(true); try { setDados(await buscarConfiguracoesFinanceiras()); } catch (e) { setFeedback({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível carregar as configurações.' }); } finally { setCarregando(false); } }
   useEffect(() => { void carregar(); }, []);
-  function abrir(tipo: ModalState extends null ? never : NonNullable<ModalState>['tipo'], item: any | null = null) { setModal({ tipo, item }); setForm(item ? { ...blank, ...item } : { ...blank }); setFeedback(null); }
+  function abrir(tipo: ModalState extends null ? never : NonNullable<ModalState>['tipo'], item: any | null = null) {
+    const dadosForm = item ? { ...blank, ...item } : { ...blank };
+    if (tipo === 'categorias_share') {
+      dadosForm.grupo = item?.grupo ?? item?.grupo_categoria ?? blankCategoriaShare.grupo;
+      dadosForm.classificacao = String(item?.classificacao ?? item?.tipo_despesa ?? blankCategoriaShare.classificacao).toUpperCase() === 'FIXO' ? 'FIXO' : 'VARIAVEL';
+      dadosForm.reembolsavel = item?.reembolsavel === true || Number(item?.reembolsavel) === 1 ? 1 : 0;
+      delete dadosForm.grupo_categoria;
+      delete dadosForm.tipo_despesa;
+    }
+    setModal({ tipo, item });
+    setForm(dadosForm);
+    setFeedback(null);
+  }
   function alterar(campo: string, valor: any) { setForm((atual) => ({ ...atual, [campo]: valor })); }
-  async function salvar(event: React.FormEvent) { event.preventDefault(); if (!modal) return; setSalvando(true); setFeedback(null); try { await salvarConfiguracao(modal.tipo, form); setModal(null); setFeedback({ tipo: 'ok', texto: `${labelTipo(modal.tipo)} salvo com sucesso.` }); await carregar(); } catch (e) { setFeedback({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível salvar.' }); } finally { setSalvando(false); } }
+  async function salvar(event: React.FormEvent) {
+    event.preventDefault();
+    if (!modal) return;
+    setSalvando(true);
+    setFeedback(null);
+    try {
+      const dadosSalvar = modal.tipo === 'categorias_share'
+        ? { ...form, grupo: String(form.grupo || 'DESPESAS EMPRESA'), classificacao: form.classificacao === 'FIXO' ? 'FIXO' : 'VARIAVEL', reembolsavel: Number(form.reembolsavel) === 1 ? 1 : 0 }
+        : form;
+      await salvarConfiguracao(modal.tipo, dadosSalvar);
+      setModal(null);
+      setFeedback({ tipo: 'ok', texto: `${labelTipo(modal.tipo)} salvo com sucesso.` });
+      await carregar();
+    } catch (e) {
+      setFeedback({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível salvar.' });
+    } finally { setSalvando(false); }
+  }
   async function remover(tipo: NonNullable<ModalState>['tipo'], id: string) { if (!window.confirm('Excluir este cadastro?')) return; try { await excluirConfiguracao(tipo, id); setFeedback({ tipo: 'ok', texto: 'Cadastro excluído.' }); await carregar(); } catch (e) { setFeedback({ tipo: 'erro', texto: e instanceof Error ? e.message : 'Não foi possível excluir.' }); } }
 
   const fornecedores = useMemo(() => dados.fornecedores.filter((item) => display(item, 'fornecedores').toLowerCase().includes(busca.toLowerCase())), [dados.fornecedores, busca]);
@@ -45,7 +84,7 @@ export default function ConfiguracoesGestor() {
       {aba === 'caixa_share' && <Panel icon={<Tag size={17} />} title="Caixa Share" count={dados.categorias_share.length} color="violet" onAdd={() => abrir('categorias_share')}>{dados.categorias_share.map((item) => <Row key={item.id} text={item.nome} meta={item.tipo} onEdit={() => abrir('categorias_share', item)} onDelete={() => void remover('categorias_share', item.id)} />)}</Panel>}
       {aba === 'cliente' && <Panel icon={<ReceiptText size={17} />} title="Caixa Cliente" count={dados.categorias_cliente.length} color="green" onAdd={() => abrir('categorias_cliente')}>{dados.categorias_cliente.map((item) => <Row key={item.id} text={item.nome} meta="CLIENTE" onEdit={() => abrir('categorias_cliente', item)} onDelete={() => void remover('categorias_cliente', item.id)} />)}</Panel>}
     </div>}
-    {modal && <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/65 p-4" onMouseDown={(e) => e.target === e.currentTarget && setModal(null)}><form onSubmit={salvar} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl"><div className="mb-5 flex items-start justify-between"><div><p className="text-[9px] font-black uppercase tracking-[.16em] text-primary">Configurações</p><h2 className="mt-1 text-lg font-extrabold">{modal.item ? 'Editar' : 'Adicionar'} {labelTipo(modal.tipo)}</h2></div><button type="button" onClick={() => setModal(null)} className="text-xl text-muted-foreground">×</button></div>{modal.tipo === 'fornecedores' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Nome completo" value={form.nome_completo ?? form.nome} onChange={(v) => alterar('nome_completo', v)} required /><Field label="Apelido" value={form.apelido} onChange={(v) => alterar('apelido', v)} /><Field label="Documento" value={form.documento} onChange={(v) => alterar('documento', v)} /><Field label="Telefone" value={form.telefone} onChange={(v) => alterar('telefone', v)} /><Field label="Cidade" value={form.cidade} onChange={(v) => alterar('cidade', v)} /><SelectField label="Categoria" value={form.categoria_fornecedor} options={FORNECEDOR_CATEGORIAS} onChange={(v) => alterar('categoria_fornecedor', v)} /></div>}{modal.tipo === 'contas_bancarias' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Banco" value={form.banco} onChange={(v) => alterar('banco', v)} required /><Field label="Nome da conta" value={form.nome} onChange={(v) => alterar('nome', v)} required /><Field label="Número da conta" value={form.numero_conta} onChange={(v) => alterar('numero_conta', v)} /><Field label="CNPJ/razão social" value={form.razao_social} onChange={(v) => alterar('razao_social', v)} /><Field label="Chave Pix" value={form.chave_pix} onChange={(v) => alterar('chave_pix', v)} /><SelectField label="Caixa" value={form.tipo_caixa} options={[{ value: 'SHARE', label: 'SHARE' }, { value: 'CLIENTE', label: 'CLIENTE' }, { value: 'HOLDING', label: 'HOLDING' }]} onChange={(v) => alterar('tipo_caixa', v)} /></div>}{(modal.tipo === 'categorias_share' || modal.tipo === 'categorias_cliente') && <div className="grid gap-3 sm:grid-cols-2"><Field label="Nome da categoria" value={form.nome} onChange={(v) => alterar('nome', v)} required />{modal.tipo === 'categorias_share' && <><SelectField label="Tipo" value={form.tipo} options={TIPOS} onChange={(v) => alterar('tipo', v)} /><Field label="Grupo" value={form.grupo_categoria} onChange={(v) => alterar('grupo_categoria', v)} /><Field label="Classificação" value={form.tipo_despesa} onChange={(v) => alterar('tipo_despesa', v)} /></>}{modal.tipo === 'categorias_cliente' && <><Field label="Subcategoria 1" value={form.subcategoria_1} onChange={(v) => alterar('subcategoria_1', v)} /><Field label="Subcategoria 2" value={form.subcategoria_2} onChange={(v) => alterar('subcategoria_2', v)} /><Field label="Subcategoria 3" value={form.subcategoria_3} onChange={(v) => alterar('subcategoria_3', v)} /><Field label="Subcategoria 4" value={form.subcategoria_4} onChange={(v) => alterar('subcategoria_4', v)} /></>}</div>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setModal(null)}>Cancelar</Button><Button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar no banco'}</Button></div></form></div>}
+    {modal && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/65 p-4 pt-5 sm:pt-8" onMouseDown={(e) => e.target === e.currentTarget && setModal(null)}><form onSubmit={salvar} className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl"><div className="mb-5 flex items-start justify-between"><div><p className="text-[9px] font-black uppercase tracking-[.16em] text-primary">Configurações</p><h2 className="mt-1 text-lg font-extrabold">{modal.item ? 'Editar' : 'Adicionar'} {labelTipo(modal.tipo)}</h2></div><button type="button" onClick={() => setModal(null)} className="text-xl text-muted-foreground">×</button></div>{modal.tipo === 'fornecedores' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Nome completo" value={form.nome_completo ?? form.nome} onChange={(v) => alterar('nome_completo', v)} required /><Field label="Apelido" value={form.apelido} onChange={(v) => alterar('apelido', v)} /><Field label="Documento" value={form.documento} onChange={(v) => alterar('documento', v)} /><Field label="Telefone" value={form.telefone} onChange={(v) => alterar('telefone', v)} /><Field label="Cidade" value={form.cidade} onChange={(v) => alterar('cidade', v)} /><SelectField label="Categoria" value={form.categoria_fornecedor} options={FORNECEDOR_CATEGORIAS} onChange={(v) => alterar('categoria_fornecedor', v)} /></div>}{modal.tipo === 'contas_bancarias' && <div className="grid gap-3 sm:grid-cols-2"><Field label="Banco" value={form.banco} onChange={(v) => alterar('banco', v)} required /><Field label="Nome da conta" value={form.nome} onChange={(v) => alterar('nome', v)} required /><Field label="Número da conta" value={form.numero_conta} onChange={(v) => alterar('numero_conta', v)} /><Field label="CNPJ/razão social" value={form.razao_social} onChange={(v) => alterar('razao_social', v)} /><Field label="Chave Pix" value={form.chave_pix} onChange={(v) => alterar('chave_pix', v)} /><SelectField label="Caixa" value={form.tipo_caixa} options={[{ value: 'SHARE', label: 'SHARE' }, { value: 'CLIENTE', label: 'CLIENTE' }, { value: 'HOLDING', label: 'HOLDING' }]} onChange={(v) => alterar('tipo_caixa', v)} /></div>}{(modal.tipo === 'categorias_share' || modal.tipo === 'categorias_cliente') && <div className="grid gap-3 sm:grid-cols-2"><Field label="Nome da categoria" value={form.nome} onChange={(v) => alterar('nome', v)} required />{modal.tipo === 'categorias_share' && <><SelectField label="Tipo" value={form.tipo} options={TIPOS} onChange={(v) => alterar('tipo', v)} /><SelectField label="Grupo" value={form.grupo} options={GRUPOS_CATEGORIA_SHARE} onChange={(v) => alterar('grupo', v)} /><SelectField label="Tipo de despesa" value={form.classificacao} options={TIPOS_DESPESA_SHARE} onChange={(v) => alterar('classificacao', v)} /><label className="flex items-center gap-2 rounded-lg border border-border bg-secondary/30 px-3 py-2 text-[10px] font-semibold sm:col-span-2"><input type="checkbox" checked={Number(form.reembolsavel) === 1} onChange={(e) => alterar('reembolsavel', e.currentTarget.checked ? 1 : 0)} className="h-4 w-4 accent-primary" /><span>Despesa reembolsável (1 = sim; 0 = não)</span></label></>}{modal.tipo === 'categorias_cliente' && <><Field label="Subcategoria 1" value={form.subcategoria_1} onChange={(v) => alterar('subcategoria_1', v)} /><Field label="Subcategoria 2" value={form.subcategoria_2} onChange={(v) => alterar('subcategoria_2', v)} /><Field label="Subcategoria 3" value={form.subcategoria_3} onChange={(v) => alterar('subcategoria_3', v)} /><Field label="Subcategoria 4" value={form.subcategoria_4} onChange={(v) => alterar('subcategoria_4', v)} /></>}</div>}<div className="mt-6 flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setModal(null)}>Cancelar</Button><Button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar no banco'}</Button></div></form></div>}
   </div>;
 }
 

@@ -140,6 +140,9 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       estiloPronto.current = true;
       setRevisaoEstilo(atual => atual + 1);
     });
+    instancia.on("sourcedata", evento => {
+      if (evento.sourceId === "carta" && evento.sourceDataType === "content") setErroCarta(false);
+    });
     instancia.on("error", (evento: { sourceId?: string; error?: { message?: string; status?: number } }) => {
       if (evento.sourceId === "radar") { setErroRadar(true); return; }
       if (evento.sourceId === "carta") { setErroCarta(true); return; }
@@ -471,7 +474,7 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       )}
 
       {erroCarta && (
-        <p role="status" className="absolute left-3 top-24 max-w-[20rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">A fonte oficial {estilo === "baixa" ? "ENRC-L" : "ENRC-H"} está indisponível. Consulte a vigência no <a className="underline" href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer">GeoAISWEB</a>.</p>
+        <p role="status" className="absolute left-3 top-24 max-w-[20rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">Não foi possível carregar a carta {estilo === "baixa" ? "ENRC-L" : "ENRC-H"}. Consulte a carta vigente no <a className="underline" href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer">GeoAISWEB</a>.</p>
       )}
       {erroBase && !erroMapa && (
         <p role="status" className="absolute left-3 top-24 max-w-[18rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">

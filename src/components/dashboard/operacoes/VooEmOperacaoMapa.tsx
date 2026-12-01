@@ -170,6 +170,7 @@ export default function VooEmOperacaoMapa({
         ref={mapaRef}
         initialViewState={initialViewState}
         mapStyle={estilo}
+        onSourceData={e => { if (e.sourceId === "carta" && e.sourceDataType === "content") setErroModo(null); }}
         onError={e => { if (["carta","base","imagem"].includes(String((e as { sourceId?: string }).sourceId))) setErroModo(modo); }}
         attributionControl={{ compact: true }}
         style={{ width: "100%", height: "100%" }}

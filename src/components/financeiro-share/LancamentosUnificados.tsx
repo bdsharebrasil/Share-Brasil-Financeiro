@@ -234,6 +234,15 @@ function dataBaixaLinha(linha: LinhaConta) {
   const recebimento = lerTexto(raw, "dataRecebimento", "data_recebimento");
   return (fluxoRelatorio(linha) === "ENTRADA" ? recebimento || pagamento : pagamento || recebimento) ?? "";
 }
+function datasDaLinhaNoModo(linha: LinhaConta, modo: ModoData): string[] {
+  if (modo === "VENCIMENTO") return [linha.dataVencimento || ""];
+  if (modo === "PAGAMENTO") return [dataBaixaLinha(linha)];
+  if (modo === "AMBAS") return [linha.dataLancamento || "", linha.dataVencimento || ""];
+  return [linha.dataLancamento || ""];
+}
+function dataParaOrdenacao(linha: LinhaConta, modo: ModoData): string {
+  return modo === "AMBAS" ? linha.dataLancamento || "" : datasDaLinhaNoModo(linha, modo)[0] || "";
+}
 function urlSegura(valor: string) {
   try {
     const valorLimpo = valor.trim();
@@ -381,13 +390,14 @@ function Detalhes({ linha, dados }: { linha: LinhaConta; dados: DetalhesLancamen
   );
 }
 
-function celulaLancamento(chave: ChaveColuna, linha: LinhaConta) {
+function celulaLancamento(chave: ChaveColuna, linha: LinhaConta, modoData: ModoData) {
   switch (chave) {
     case "data": {
-      const tituloData = linha.dataVencimento
-        ? `Emissão: ${dataOuTraco(linha.dataLancamento)} · Venc.: ${dataOuTraco(linha.dataVencimento)}`
-        : dataOuTraco(linha.dataLancamento);
-      return <td key={chave} className="erp-td-data" title={tituloData}>{dataOuTraco(linha.dataLancamento)}</td>;
+      const textoData = modoData === "AMBAS"
+        ? `${dataOuTraco(linha.dataLancamento)} · ${dataOuTraco(linha.dataVencimento)}`
+        : dataOuTraco(datasDaLinhaNoModo(linha, modoData)[0]);
+      const tituloData = `Emissão: ${dataOuTraco(linha.dataLancamento)} · Vencimento: ${dataOuTraco(linha.dataVencimento)} · ${fluxoRelatorio(linha) === "ENTRADA" ? "Recebimento" : "Pagamento"}: ${dataOuTraco(dataBaixaLinha(linha))}`;
+      return <td key={chave} className="erp-td-data" title={tituloData}>{textoData}</td>;
     }
     case "documento":
       return <td key={chave} className="erp-documento" title={linha.documento || undefined}>{linha.documento || "—"}</td>;
@@ -680,7 +690,7 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   }
 
   const colunas = useMemo<Coluna[]>(() => [
-    { chave: "data", rotulo: "Data", largura: 96 },
+    { chave: "data", rotulo: ROTULOS_MODO_DATA[modoData], largura: modoData === "AMBAS" ? 150 : 126 },
     { chave: "periodicidade", rotulo: "Periodicidade", largura: 120 },
     { chave: "documento", rotulo: "DOC", largura: 106 },
     { chave: "aeronave", rotulo: "Aeronave", largura: 94 },
@@ -694,7 +704,7 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
     { chave: "contaBancaria", rotulo: "Conta", largura: 118 },
     { chave: "situacao", rotulo: "Status", largura: 112 },
     { chave: "valor", rotulo: "Valor", largura: 114 },
-  ], [ehEntrada, ehHolding]);
+  ], [ehEntrada, ehHolding, modoData]);
 
   const colunasExibidas = useMemo<Coluna[]>(() => {
     const porChave = new Map<ChaveColuna, Coluna>(colunas.map((coluna) => [coluna.chave, coluna]));
@@ -743,10 +753,7 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
   const filtrados = useMemo(() => {
     const textoBusca = busca.trim().toLocaleLowerCase("pt-BR");
     return lancamentos.filter((linha) => {
-      const datasDoModo = modoData === "EMISSAO" ? [linha.dataLancamento]
-        : modoData === "VENCIMENTO" ? [linha.dataVencimento]
-          : modoData === "PAGAMENTO" ? [dataBaixaLinha(linha)]
-            : [linha.dataLancamento, linha.dataVencimento];
+      const datasDoModo = datasDaLinhaNoModo(linha, modoData);
       if (temPeriodoInicial) {
         const inicio = filtroInicial?.inicio?.slice(0, 10);
         const fim = filtroInicial?.fim?.slice(0, 10);
@@ -770,8 +777,8 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
     }).sort((a, b) => {
       const chave = ordenacao.chave;
       const comparacao = chave === "valor" ? a.valor - b.valor
-        : String(chave === "data" ? a.dataLancamento ?? "" : a[chave] ?? "").localeCompare(
-          String(chave === "data" ? b.dataLancamento ?? "" : b[chave] ?? ""), "pt-BR", { numeric: true });
+        : String(chave === "data" ? dataParaOrdenacao(a, modoData) : a[chave] ?? "").localeCompare(
+          String(chave === "data" ? dataParaOrdenacao(b, modoData) : b[chave] ?? ""), "pt-BR", { numeric: true });
       return ordenacao.crescente ? comparacao : -comparacao;
     });
   }, [lancamentos, busca, situacaoFiltro, caixaFiltro, fluxoFiltro, mesesSelecionados,
@@ -1350,7 +1357,7 @@ export function LancamentosUnificados({ fluxo, caixa, filtroInicial, obterDetalh
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div></td>
-                      {colunasExibidas.map((coluna) => celulaLancamento(coluna.chave, linha))}
+                      {colunasExibidas.map((coluna) => celulaLancamento(coluna.chave, linha, modoData))}
                     </tr>
                     {aberta && <tr className="erp-linha-detalhes"><td colSpan={colunasExibidas.length + 1}>
                       <div id={detalheId}><Detalhes linha={linha} dados={dadosDetalhe} /></div>

@@ -242,6 +242,9 @@ html:not(.dark) .atalho-card > span:first-child svg {
 html:not(.dark) .recados-card {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(15 23 42 / 0.12), 0 2px 5px rgb(15 23 42 / 0.2);
 }
+html:not(.dark) :is(.bg-card, .bg-card\/65, .bg-card\/75, .bg-card\/80, .atalho-card, .menu-cabecalho, .menu-dashboard, .aba-dashboard, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll):not(.border-0, .border-none, .border-transparent, [aria-selected="true"], [aria-current="page"], [data-state="active"]) {
+  border: 1px solid #d0d8e2;
+}
 
 /* Cabeçalhos de tabela com contraste nos dois temas */
 html:not(.dark) :is(.app-table-frame, .erp-tabela-container,

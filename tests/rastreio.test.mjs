@@ -18,6 +18,17 @@ test('percurso mantém curvas reais e não inventa retas entre pernas ou lacunas
   assert.equal(segmentos[1].ponto, pontos[4]);
 });
 
+test('trilha tolera o cache ADS-B de 3 minutos, mas mantém lacuna após intervalo prolongado', () => {
+  const pontos = [
+    { lat: -15, lon: -56, trilha_id: 'p1', registrado_em: '2026-11-11T12:00:00Z' },
+    { lat: -15.1, lon: -56.1, trilha_id: 'p1', registrado_em: '2026-11-11T12:04:00Z' },
+    { lat: -15.2, lon: -56.2, trilha_id: 'p1', registrado_em: '2026-11-11T12:09:00Z' },
+  ]
+  const segmentos = segmentosTrilha(pontos)
+  assert.equal(segmentos.length, 1)
+  assert.equal(segmentos[0].ponto, pontos[1])
+})
+
 test('avião no mapa ao vivo exige sinal recente no ar e operação aberta', () => {
   const voo = { status: 'em_voo', rastreio_status: 'ao_vivo', rastreio: { no_solo: false } };
   assert.equal(vooComSinalNoAr(voo), true);

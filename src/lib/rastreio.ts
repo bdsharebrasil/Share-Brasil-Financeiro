@@ -12,13 +12,14 @@ export function horarioRastreio(valor: string | null | undefined): string {
   return Number.isNaN(data.getTime()) ? '—' : `${data.toLocaleTimeString('pt-BR', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', hour12: false })} UTC`;
 }
 
-/** Não desenha uma reta fictícia entre pernas diferentes ou em lacunas de cobertura. */
+/** Evita unir pernas ou lacunas longas; 4 min tolera o cache de fallback ADS-B de 3 min e jitter do cron. */
+const INTERVALO_MAXIMO_TRILHA_MS = 240_000
 export function segmentosTrilha(pontos: PontoRastreio[]) {
   return pontos.slice(1).flatMap((ponto, i) => {
     const anterior = pontos[i];
     if (anterior.trilha_id && ponto.trilha_id && anterior.trilha_id !== ponto.trilha_id) return [];
     const intervalo = Date.parse(ponto.registrado_em || '') - Date.parse(anterior.registrado_em || '');
-    if (Number.isFinite(intervalo) && (intervalo > 180_000 || intervalo < 0)) return [];
+    if (Number.isFinite(intervalo) && (intervalo > INTERVALO_MAXIMO_TRILHA_MS || intervalo < 0)) return [];
     if (![anterior.lat, anterior.lon, ponto.lat, ponto.lon].every(Number.isFinite)) return [];
     return [{ anterior, ponto }];
   });

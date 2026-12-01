@@ -8,7 +8,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Share Brasil" />
-    <style>html { background-color: #071119; }</style>
+    <style>html, body { background-color: #071119; }</style>
     <title>Share Brasil</title>
     <meta name="description" content="Portal de gestão e operações da Share Brasil." />
     <meta name="robots" content="index, follow" />
@@ -18,23 +18,15 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Share Brasil" />
     <meta name="twitter:description" content="Portal de gestão e operações da Share Brasil." />
+    <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png" />
-    <script>
-      const isGitHubPreview = typeof window !== 'undefined' && window.location.hostname.includes('app.github.dev');
-      if (!isGitHubPreview) {
-        const manifestLink = document.createElement('link');
-        manifestLink.rel = 'manifest';
-        manifestLink.href = '/manifest.json';
-        document.head.appendChild(manifestLink);
-      }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <meta property="og:image" content="/logo.share.png">
-    <meta name="twitter:image" content="/logo.share.png">
-</head>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <meta property="og:image" content="/logo.share.png" />
+    <meta name="twitter:image" content="/logo.share.png" />
+  </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>

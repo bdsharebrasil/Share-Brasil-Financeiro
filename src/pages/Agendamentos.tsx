@@ -463,26 +463,14 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     }
     setProcessando(true);
     try {
-      const resposta = await atualizarAgendamento(alvo.id, dados);
-      const atualizadoEm = new Date().toISOString();
-      const patchConfirmado: Partial<SolicitacaoVooInterna> = {
-        ...dados,
-        ...(resposta.data_agendada ? { data_agendada: resposta.data_agendada } : {}),
-        ...(resposta.data_fim ? { data_fim: resposta.data_fim } : {}),
-        ...(resposta.dias_duracao != null ? { dias_duracao: resposta.dias_duracao } : {}),
-        ...(resposta.horario_previsto_agendamento !== undefined ? { horario_previsto_agendamento: resposta.horario_previsto_agendamento } : {}),
-        ...(resposta.numero_passageiros != null ? { numero_passageiros: resposta.numero_passageiros } : {}),
-        ...(resposta.aeronave_id !== undefined ? { aeronave_id: resposta.aeronave_id } : {}),
-        ...(resposta.piloto_id !== undefined ? { piloto_id: resposta.piloto_id } : {}),
-        ...(resposta.copiloto_id !== undefined ? { copiloto_id: resposta.copiloto_id } : {}),
-        atualizado_em: atualizadoEm,
-      };
-      setSelecionada((atual) => (atual?.id === alvo.id ? { ...atual, ...patchConfirmado } : atual));
+      await atualizarAgendamento(alvo.id, dados);
+      const patch: Partial<SolicitacaoVooInterna> = { ...dados, atualizado_em: new Date().toISOString() };
+      setSelecionada((atual) => (atual?.id === alvo.id ? { ...atual, ...patch } : atual));
       setPainel((atual) =>
         atual
           ? {
               ...atual,
-              agendamentos: atual.agendamentos.map((item) => (item.id === alvo.id ? { ...item, ...patchConfirmado } : item)),
+              agendamentos: atual.agendamentos.map((item) => (item.id === alvo.id ? { ...item, ...patch } : item)),
             }
           : atual,
       );

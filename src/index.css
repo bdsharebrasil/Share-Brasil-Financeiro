@@ -221,10 +221,12 @@
 
   ::selection { background: hsl(var(--primary) / 0.24); }
 
-  html, body, #root {
-    min-height: 100dvh;
-    min-width: 0;
-  }
+ html, body {
+  background-color: #071119;
+  overflow-x: hidden;
+  overscroll-behavior-y: none;
+  -webkit-text-size-adjust: 100%;
+}
 
   /* Mantém o canvas raiz escuro para evitar faixa clara na status bar do iOS PWA */
   html {
@@ -234,17 +236,16 @@
     -webkit-text-size-adjust: 100%;
   }
 
-  body {
-    @apply font-sans antialiased bg-background text-foreground;
-    font-family: var(--app-font-sans);
-    min-width: 320px;
-    margin: 0;
-    overflow-x: hidden;
-    padding-inline: var(--safe-area-left) var(--safe-area-right);
-    padding-bottom: var(--safe-area-bottom);
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-  }
+ body {
+  @apply font-sans antialiased text-foreground;
+  font-family: var(--app-font-sans);
+  min-width: 320px;
+  margin: 0;
+  padding-inline: var(--safe-area-left) var(--safe-area-right);
+  padding-bottom: var(--safe-area-bottom);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
 
   body:has(.app-shell) {
     overflow: hidden;
@@ -311,12 +312,13 @@
     }
   }
 
-  .app-topbar {
-    --borda-controle-cabecalho: hsl(var(--border));
-    background-color: #071119;
-    border-bottom-color: hsl(var(--border));
-    color: hsl(var(--foreground));
-  }
+ .app-topbar {
+  --borda-controle-cabecalho: hsl(var(--border));
+  background-color: #071119 !important;
+  background-image: none !important;
+  border-bottom-color: hsl(var(--border));
+  color: hsl(var(--foreground));
+}
 
   .app-topbar .tophead-control {
     border-color: var(--borda-controle-cabecalho);

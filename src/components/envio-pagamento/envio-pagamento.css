@@ -27,6 +27,8 @@ html .envio-pagamento .envio-fluxo-conteudo { padding: 20px; gap: 16px; }
 html .envio-pagamento .envio-stepper { background: #0d1726; }
 html .envio-pagamento .envio-stepper,
 html .envio-pagamento .envio-stepper * { color: rgba(252, 255, 255, 1) !important; }
+html .envio-pagamento .envio-stepper .envio-stepper-numero,
+html .envio-pagamento .envio-stepper .envio-stepper-check { color: #0d1726 !important; }
 html .envio-pagamento .envio-modo {
   padding: 18px 40px 18px 16px; border: 1px solid var(--fin-border); border-radius: 8px;
   background: var(--fin-soft); box-shadow: 0 1px 3px #13223a08; color: var(--fin-text);

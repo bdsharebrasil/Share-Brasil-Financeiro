@@ -140,6 +140,9 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       estiloPronto.current = true;
       setRevisaoEstilo(atual => atual + 1);
     });
+    instancia.on("sourcedata", evento => {
+      if (evento.sourceId === "carta" && evento.sourceDataType === "content") setErroCarta(false);
+    });
     instancia.on("error", (evento: { sourceId?: string; error?: { message?: string; status?: number } }) => {
       if (evento.sourceId === "radar") { setErroRadar(true); return; }
       if (evento.sourceId === "carta") { setErroCarta(true); return; }

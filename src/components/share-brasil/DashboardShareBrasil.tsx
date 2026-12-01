@@ -134,7 +134,7 @@ export function DashboardShareBrasil({ aoNavegar }: DashboardShareBrasilProps) {
               className={`aba-dashboard flex min-h-9 min-w-0 flex-wrap items-center justify-center gap-1.5 whitespace-normal overflow-hidden rounded-lg px-2 py-2 text-center text-xs font-semibold leading-snug transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:gap-2 sm:px-4 sm:text-sm ${
                 selecionada
                   ? "border border-primary bg-primary text-primary-foreground shadow-sm dark:border-[rgba(82,187,194,1)] dark:bg-[rgba(21,47,71,1)] dark:text-[rgba(185,246,232,1)] dark:shadow-none"
-                  : "border border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:border-[rgba(20,106,168,0.65)] dark:hover:bg-white/5"
+                  : "border-0 text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-white/5"
               }`}
             >
               <Icone size={16} className="shrink-0" aria-hidden="true" />

@@ -37,7 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { ColaboradorGestao } from "@/lib/colaborador-api";
+import { buscarEmpresasMedicinaTrabalho, type ColaboradorGestao, type EmpresaMedicinaTrabalho } from "@/lib/colaborador-api";
 import {
   dataBr,
   hojeLocal,
@@ -62,6 +62,7 @@ export type CadastroColaborador = {
   exame?: File;
   anexos: Array<{ arquivo: File; nome: string; chave: string }>;
   foto?: File;
+  solicitacao?: { empresaId: string; dataExame?: string; cargo?: string; riscosOcupacionais?: string; preferenciaAgendamento?: string; unidadeAtendimento?: string; documentoChaves: string[] };
 };
 const etapas = [
   "Dados pessoais",
@@ -128,6 +129,11 @@ export function FormularioColaborador({
   const totalEtapas = inicial ? 1 : etapas.length;
   const [erros, setErros] = useState<Record<string, string>>({});
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [empresasMedicina, setEmpresasMedicina] = useState<EmpresaMedicinaTrabalho[]>([]);
+  const [empresaMedicinaId, setEmpresaMedicinaId] = useState("");
+  const [solicitarKit, setSolicitarKit] = useState(false);
+  const [anexos, setAnexos] = useState<string[]>(() => inicial ? [] : ["cpf_identidade", "ctps_digital", "comprovante_residencia", "certidao_civil", "titulo_eleitor", "reservista", "escolaridade_conselho", "dependentes", "foto_3x4", "aso"]);
+  const nomesDocumentos: Record<string, string> = { cpf_identidade: "CPF e documento de identidade", ctps_digital: "CTPS Digital", comprovante_residencia: "Comprovante de residência atualizado", certidao_civil: "Certidão de nascimento ou casamento", titulo_eleitor: "Título de eleitor e quitação eleitoral", reservista: "Certificado de reservista ou dispensa militar", escolaridade_conselho: "Comprovante de escolaridade e conselho de classe", dependentes: "Documentos de dependentes", foto_3x4: "Foto 3x4", aso: "Atestado de Saúde Ocupacional" };
   const [realizado, setRealizado] = useState(
     Boolean(inicial?.exame_admissional_realizado),
   );
@@ -139,12 +145,11 @@ export function FormularioColaborador({
     inicial?.tipo_conta || "corrente",
   );
   const [departamento, setDepartamento] = useState(
-    inicial?.departamentos_email || inicial?.departamento || "",
+    (inicial?.departamentos_email || inicial?.departamento || "").toUpperCase(),
   );
   const [tipoPix, setTipoPix] = useState(
     String(inicial?.tipo_chave_pix || "").toLowerCase(),
   );
-  const [anexos, setAnexos] = useState<string[]>([]);
   const [revisao, setRevisao] = useState<Record<string, FormDataEntryValue>>(
     {},
   );
@@ -156,6 +161,16 @@ export function FormularioColaborador({
   const [novaFoto, setNovaFoto] = useState<File | null>(null);
   const [erroFoto, setErroFoto] = useState("");
   const [previaFoto, setPreviaFoto] = useState("");
+  useEffect(() => {
+    void buscarEmpresasMedicinaTrabalho().then(setEmpresasMedicina).catch(() => setEmpresasMedicina([]));
+  }, []);
+  useEffect(() => {
+    if (!empresaMedicinaId && inicial?.exame_admissional_empresa && empresasMedicina.length) {
+      const encontrada = empresasMedicina.find((empresa) => empresa.nome.toLowerCase() === inicial.exame_admissional_empresa?.toLowerCase());
+      if (encontrada) setEmpresaMedicinaId(encontrada.id);
+    }
+  }, [empresaMedicinaId, empresasMedicina, inicial]);
+
   useEffect(() => {
     if (!novaFoto) return;
     const url = URL.createObjectURL(novaFoto);
@@ -182,8 +197,12 @@ export function FormularioColaborador({
         .map(([key, value]) => [key, value === "__NONE__" ? "" : value]),
     );
     values.exame_admissional_realizado = realizado;
-    values.departamento = departamento;
-    values.departamentos_email = departamento;
+    values.departamento = departamento.toUpperCase();
+    values.departamentos_email = departamento.toUpperCase();
+    if (empresaMedicinaId) {
+      const empresa = empresasMedicina.find((item) => item.id === empresaMedicinaId);
+      if (empresa) values.exame_admissional_empresa = empresa.nome.toUpperCase();
+    }
     if (!inicial)
       values.email = `${String(values.email).trim().toLowerCase()}@share-brasil.com`;
     if (typeof values.uf === "string") values.uf = values.uf.toUpperCase();
@@ -263,26 +282,21 @@ export function FormularioColaborador({
     if (target === 3) {
       if (realizado) {
         required("exame_admissional_data", "Informe a data do exame.");
-        required("exame_admissional_local", "Informe o local do exame.");
-        required("exame_admissional_empresa", "Informe a empresa responsável.");
-        const file = formData.get("exame_admissional_arquivo");
-        if (
-          !(file instanceof File && file.size) &&
-          !inicial?.exame_admissional_documento_id &&
-          !parcial
-        )
-          errors.exame_admissional_arquivo =
-            "Anexe o comprovante do exame em PDF, JPG, PNG ou WEBP.";
-      } else
-        required(
-          "exame_admissional_prazo",
-          "Informe o prazo para realizar o exame.",
-        );
-      for (const [key, file] of formData.entries())
-        if (file instanceof File && file.name) {
-          const issue = validarArquivo(file);
-          if (issue) errors[key] = issue;
+        required("exame_admissional_local", "Informe a clínica do exame.");
+        required("empresa_medicina_trabalho_id", "Selecione a empresa de medicina do trabalho.");
+        const aso = anexos.find((id) => id === "aso");
+        if (aso) {
+          const file = formData.get(`documento_arquivo_${aso}`);
+          if (!(file instanceof File && file.size) && !parcial) errors[`documento_arquivo_${aso}`] = "Anexe o Atestado de Saúde Ocupacional após o exame.";
         }
+      } else if (solicitarKit) {
+        required("empresa_medicina_trabalho_id", "Selecione a empresa de medicina do trabalho.");
+        for (const key of ["cpf_identidade", "ctps_digital", "comprovante_residencia"]) {
+          const file = formData.get(`documento_arquivo_${key}`);
+          if (!(file instanceof File && file.size)) errors[`documento_arquivo_${key}`] = "Documento obrigatório para solicitar o kit.";
+        }
+      }
+      for (const [key, file] of formData.entries()) if (file instanceof File && file.name) { const issue = validarArquivo(file); if (issue) errors[key] = issue; }
     }
     if (!inicial) return errors;
     const changes = alterados(formData);
@@ -373,6 +387,7 @@ export function FormularioColaborador({
       values,
       foto: novaFoto ?? undefined,
       exame: exame instanceof File && exame.size ? exame : undefined,
+      solicitacao: !realizado && solicitarKit && empresaMedicinaId ? { empresaId: empresaMedicinaId, dataExame: String(formData.get("exame_admissional_prazo") || ""), cargo: String(formData.get("departamento") || ""), riscosOcupacionais: String(formData.get("riscos_ocupacionais") || ""), preferenciaAgendamento: String(formData.get("preferencia_agendamento") || ""), unidadeAtendimento: String(formData.get("unidade_atendimento") || ""), documentoChaves: ["cpf_identidade", "ctps_digital", "comprovante_residencia"] } : undefined,
       anexos: anexos.flatMap((id) => {
         const file = formData.get(`documento_arquivo_${id}`);
         return file instanceof File && file.size
@@ -399,6 +414,7 @@ export function FormularioColaborador({
       autoComplete?: string;
       mascara?: (value: string) => string;
       inputMode?: "text" | "numeric" | "tel";
+      lowercase?: boolean;
     } = {},
   ) => (
     <Campo
@@ -417,15 +433,15 @@ export function FormularioColaborador({
             ? options.mascara(
                 String(inicial?.[name as keyof ColaboradorGestao] || ""),
               )
-            : String(inicial?.[name as keyof ColaboradorGestao] || "").slice(
+            : (name === "data_admissao" && !inicial ? hojeLocal() : String(inicial?.[name as keyof ColaboradorGestao] || "")).slice(
                 0,
                 options.type === "date" ? 10 : undefined,
               )
         }
         inputMode={options.inputMode}
         onChange={(event) => {
-          if (options.mascara)
-            aplicarMascara(event.currentTarget, options.mascara);
+          if (!options.lowercase && options.type !== "date") event.currentTarget.value = event.currentTarget.value.toUpperCase();
+          if (options.mascara) aplicarMascara(event.currentTarget, options.mascara);
         }}
         placeholder={options.placeholder}
         autoComplete={options.autoComplete}
@@ -646,7 +662,7 @@ export function FormularioColaborador({
                         name="departamento"
                         value={departamento || "__NONE__"}
                         onValueChange={(v) => {
-                          setDepartamento(v === "__NONE__" ? "" : v);
+                          setDepartamento(v === "__NONE__" ? "" : v.toUpperCase());
                           dirtyRef.current = true;
                         }}
                       >
@@ -664,7 +680,7 @@ export function FormularioColaborador({
                             ]),
                           ].map((d) => (
                             <SelectItem key={d} value={d}>
-                              {d}
+                              {d.toUpperCase()}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -722,6 +738,7 @@ export function FormularioColaborador({
                               aria-describedby={
                                 erros.email ? "rh-error-email" : undefined
                               }
+                              onChange={(e) => { e.currentTarget.value = e.currentTarget.value.toLowerCase(); }}
                               className="rh-input border-0 shadow-none focus-visible:ring-0"
                             />
                             <span>@share-brasil.com</span>
@@ -741,6 +758,7 @@ export function FormularioColaborador({
                               aria-required="true"
                               type={mostrarSenha ? "text" : "password"}
                               autoComplete="new-password"
+                              onChange={(e) => { e.currentTarget.value = e.currentTarget.value.toLowerCase(); }}
                               aria-invalid={Boolean(erros.senha)}
                               aria-describedby={
                                 erros.senha ? "rh-error-senha" : undefined
@@ -921,7 +939,7 @@ export function FormularioColaborador({
                       <div hidden={realizado}>
                         {field(
                           "exame_admissional_prazo",
-                          "Prazo para realizar *",
+                          "Data prevista/agendada do exame",
                           {
                             type: "date",
                           },
@@ -934,48 +952,10 @@ export function FormularioColaborador({
                           { type: "date" },
                         )}
                       </div>
-                      {field(
-                        "exame_admissional_local",
-                        `Local do exame${realizado ? " *" : ""}`,
-                        { placeholder: "Clínica ou endereço" },
-                      )}
-                      {field(
-                        "exame_admissional_empresa",
-                        `Empresa responsável${realizado ? " *" : ""}`,
-                      )}
-                      <Campo
-                        nome="exame_admissional_arquivo"
-                        titulo={
-                          inicial?.exame_admissional_documento_id
-                            ? "Substituir comprovante"
-                            : `Comprovante do exame${realizado ? " *" : ""}`
-                        }
-                        erro={erros.exame_admissional_arquivo}
-                        wide
-                      >
-                        <div className="rh-upload">
-                          <span className="rh-inline-meta">
-                            PDF, JPG, PNG ou WEBP · até 10 MB
-                            {inicial?.exame_admissional_documento_id
-                              ? " · Já existe um comprovante anexado"
-                              : ""}
-                          </span>
-                          <input
-                            id="rh-exame_admissional_arquivo"
-                            name="exame_admissional_arquivo"
-                            type="file"
-                            accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
-                            aria-invalid={Boolean(
-                              erros.exame_admissional_arquivo,
-                            )}
-                            aria-describedby={
-                              erros.exame_admissional_arquivo
-                                ? "rh-error-exame_admissional_arquivo"
-                                : undefined
-                            }
-                          />
-                        </div>
-                      </Campo>
+                      {realizado ? field("exame_admissional_local", "Clínica do exame *", { placeholder: "Nome da clínica ou endereço" }) : <label className="rh-field-wide rh-check-card"><input type="checkbox" checked={solicitarKit} onChange={(e) => setSolicitarKit(e.target.checked)} /> <span><strong>Solicitar kit à medicina do trabalho</strong><small>Envie os documentos obrigatórios para solicitar agendamento e guia.</small></span></label>}
+                      {realizado && <Campo nome="empresa_medicina_trabalho_id" titulo="Empresa de medicina do trabalho *"><Select name="empresa_medicina_trabalho_id" value={empresaMedicinaId || "__NONE__"} onValueChange={(v) => { setEmpresaMedicinaId(v === "__NONE__" ? "" : v); dirtyRef.current = true; }}><SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger><SelectContent><SelectItem value="__NONE__">Selecione a empresa</SelectItem>{empresasMedicina.map((empresa) => <SelectItem key={empresa.id} value={empresa.id}>{empresa.nome.toUpperCase()} · {empresa.email}</SelectItem>)}</SelectContent></Select></Campo>}
+                      {!realizado && solicitarKit && <Campo nome="empresa_medicina_trabalho_id" titulo="Empresa de medicina do trabalho *"><Select name="empresa_medicina_trabalho_id" value={empresaMedicinaId || "__NONE__"} onValueChange={(v) => setEmpresaMedicinaId(v === "__NONE__" ? "" : v)}><SelectTrigger><SelectValue placeholder="Selecione a empresa" /></SelectTrigger><SelectContent><SelectItem value="__NONE__">Selecione a empresa</SelectItem>{empresasMedicina.map((empresa) => <SelectItem key={empresa.id} value={empresa.id}>{empresa.nome.toUpperCase()} · {empresa.email}</SelectItem>)}</SelectContent></Select></Campo>}
+                      {!realizado && solicitarKit && <>{field("preferencia_agendamento", "Preferência de agendamento", { placeholder: "Dias e horários preferidos" })}{field("unidade_atendimento", "Unidade de atendimento", { placeholder: "Unidade desejada" })}{field("riscos_ocupacionais", "Riscos ocupacionais / exames previstos", { wide: true, placeholder: "Informe os riscos e exames previstos" })}</>}
                     </div>
                     <div className="rh-form-divider">
                       <h4>Documentos {inicial ? "adicionais" : "iniciais"}</h4>
@@ -1027,7 +1007,9 @@ export function FormularioColaborador({
                             <FieldLabel>Nome do documento</FieldLabel>
                             <Input
                               name={`documento_nome_${id}`}
+                              defaultValue={nomesDocumentos[id] || ""}
                               className="rh-input"
+                              onChange={(e) => { e.currentTarget.value = e.currentTarget.value.toUpperCase(); }}
                               placeholder="Ex.: RG frente e verso"
                             />
                           </Field>
@@ -1037,6 +1019,7 @@ export function FormularioColaborador({
                             erro={erros[`documento_arquivo_${id}`]}
                           >
                             <input
+                              disabled={!realizado && id === "aso"}
                               id={`rh-documento_arquivo_${id}`}
                               name={`documento_arquivo_${id}`}
                               type="file"
@@ -1216,15 +1199,6 @@ export function FormularioColaborador({
                               ] || "",
                             ),
                           )}
-                        />
-                        <DadoFicha
-                          titulo="Comprovante"
-                          valor={
-                            (revisao.exame_admissional_arquivo as File)?.name ||
-                            (inicial?.exame_admissional_documento_id
-                              ? "Já anexado"
-                              : "Sem anexo")
-                          }
                         />
                         <DadoFicha
                           titulo="Documentos adicionais"

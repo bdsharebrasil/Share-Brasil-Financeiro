@@ -1275,6 +1275,19 @@
 .rh-form-content .envio-stepper-painel .rh-section-desc {
   margin-bottom: 4px;
 }
+.rh-check-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--rh-linha);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--rh-acento) 8%, var(--rh-superficie));
+  cursor: pointer;
+}
+.rh-check-card input { margin-top: 3px; accent-color: var(--rh-acento); }
+.rh-check-card span { display: grid; gap: 3px; }
+.rh-check-card small { color: var(--rh-muted); line-height: 1.4; }
 @media (max-width: 760px) {
   .rh-dialog .envio-stepper {
     padding: 16px 18px;

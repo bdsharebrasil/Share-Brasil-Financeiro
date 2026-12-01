@@ -675,45 +675,6 @@ export default function GestaoColaborador() {
             </>
           ) : (
             <>
-          <section className="rh-panel" aria-label="Equipe por departamento">
-            <header className="rh-panel-head">
-              <h2>Equipe por departamento</h2>
-              <Users size={16} className="rh-text-muted" />
-            </header>
-            <div className="rh-side-body">
-              {grupos.length ? (
-                grupos.map((g) => (
-                  <button
-                    type="button"
-                    style={{ textAlign: "left" }}
-                    key={g.nome}
-                    onClick={() => {
-                      setDepartamento(g.nome);
-                      setAba("ativos");
-                    }}
-                  >
-                    <span className="rh-bar-label">
-                      <span>{g.nome}</span>
-                      <strong>{g.total}</strong>
-                    </span>
-                    <span className="rh-bar">
-                      <span
-                        style={{
-                          width: `${(g.total / Math.max(ativos.length, 1)) * 100}%`,
-                        }}
-                      />
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p className="rh-side-note">
-                  {carregando
-                    ? "Carregando equipe..."
-                    : "Nenhum departamento informado."}
-                </p>
-              )}
-            </div>
-          </section>
           <section className="rh-panel" aria-label="Aniversariantes do mês">
             <header className="rh-panel-head">
               <div>
@@ -751,6 +712,45 @@ export default function GestaoColaborador() {
                   {carregando
                     ? "Carregando aniversariantes..."
                     : "Nenhum aniversário informado neste mês."}
+                </p>
+              )}
+            </div>
+          </section>
+          <section className="rh-panel" aria-label="Equipe por departamento">
+            <header className="rh-panel-head">
+              <h2>Equipe por departamento</h2>
+              <Users size={16} className="rh-text-muted" />
+            </header>
+            <div className="rh-side-body">
+              {grupos.length ? (
+                grupos.map((g) => (
+                  <button
+                    type="button"
+                    style={{ textAlign: "left" }}
+                    key={g.nome}
+                    onClick={() => {
+                      setDepartamento(g.nome);
+                      setAba("ativos");
+                    }}
+                  >
+                    <span className="rh-bar-label">
+                      <span>{g.nome}</span>
+                      <strong>{g.total}</strong>
+                    </span>
+                    <span className="rh-bar">
+                      <span
+                        style={{
+                          width: `${(g.total / Math.max(ativos.length, 1)) * 100}%`,
+                        }}
+                      />
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="rh-side-note">
+                  {carregando
+                    ? "Carregando equipe..."
+                    : "Nenhum departamento informado."}
                 </p>
               )}
             </div>

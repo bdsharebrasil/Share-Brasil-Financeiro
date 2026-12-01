@@ -1,13 +1,25 @@
 # Camadas da Agenda de Voos
 
-A agenda e o rastreio usam MapLibre. Terrestre (OpenStreetMap) e satélite (Esri) têm fontes distintas. A seleção preserva rota e marcadores.
+A agenda, o plano de voo e o rastreio usam MapLibre. Terrestre usa OpenStreetMap; satélite usa Esri. ENRC-H e ENRC-L usam cartas oficiais georreferenciadas do GeoAISWEB/DECEA.
 
-As cartas brasileiras de rota são publicadas no GeoAISWEB/DECEA: https://geoaisweb.decea.mil.br/ (ENRC-H, espaço aéreo superior; ENRC-L, espaço aéreo inferior).
+## Integração
 
-Configure duas fontes georreferenciadas separadas no ambiente de build do frontend:
-- VITE_MAPA_ENRC_ALTA_TILES
-- VITE_MAPA_ENRC_BAIXA_TILES
+O frontend solicita os tiles ao Worker configurado em VITE_API_URL (padrão https://api.share-brasil.com):
 
-Cada fonte aceita HTTPS XYZ com {z}/{x}/{y} ou uma URL de GetMap WMS com CRS EPSG:3857, formato de imagem, WIDTH=256, HEIGHT=256 e BBOX={bbox-epsg-3857}, com acesso/CORS permitidos. A URL deve apontar à camada correta, vigente e licenciada. O acesso público ao catálogo de geosserviços não pôde ser validado nesta implementação; não há endereço WMS oficial presumido. Sem fonte ou em erro de carregamento, o mapa mostra aviso e link oficial, nunca uma base terrestre chamada de carta.
+- GET /api/cartas/camadas: catálogo e disponibilidade por família.
+- GET /api/cartas/enrc/alta/{z}/{x}/{y}: ENRC-H.
+- GET /api/cartas/enrc/baixa/{z}/{x}/{y}: ENRC-L.
 
-Configure as variáveis no Cloudflare Pages e gere um novo build. Não inserir credenciais privadas em variáveis VITE_ (expostas ao navegador). Verificar cobertura, ciclo AIRAC, vigência e NOTAM antes de uso. O painel é de referência operacional e não substitui publicações oficiais ou autorização ATC.
+O Worker descobre as camadas em GetCapabilities e solicita GetMap em EPSG:3857, PNG de 256x256. A conversão de coordenadas XYZ para BBOX ocorre no backend. Tiles válidos ficam em cache por 5 minutos; respostas de erro não são cacheadas.
+
+Não é necessário configurar VITE_MAPA_ENRC_ALTA_TILES nem VITE_MAPA_ENRC_BAIXA_TILES. Essas variáveis pertenciam à implementação anterior. A API AISWEB de documentos e o serviço WMS de imagens de mapa têm funções diferentes; a chave AISWEB permanece no backend.
+
+## Diagnóstico
+
+Verificar o status e o campo detail em /api/cartas/camadas. Para testar o mapa, usar /api/cartas/enrc/alta/8/94/145 e /api/cartas/enrc/baixa/8/94/145, que cobrem São Paulo. A resposta deve ser image/png, não JSON nem HTML.
+
+No backend: node --import tsx --test tests/geoaisweb*.test.mjs e node --import tsx scripts/verificar-cartas-enrc.mjs. O segundo comando verifica a fonte oficial pela rede.
+
+HTTP 400 indica coordenadas inválidas; 404 indica família ausente no catálogo; 429 indica limite de consultas; 502 contém detalhes de uma falha na integração ou na origem. Um erro do mapa, por si só, não comprova indisponibilidade geral do DECEA.
+
+Verificar cobertura, ciclo AIRAC, vigência e NOTAM. A seleção preserva a rota e os marcadores.

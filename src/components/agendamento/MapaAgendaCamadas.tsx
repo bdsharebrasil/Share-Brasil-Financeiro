@@ -28,5 +28,5 @@ export function SeletorMapaAgenda({ modo, aoMudar }: { modo: ModoMapaAgenda; aoM
 export function AvisoCartaAgenda({ modo, erro }: { modo: ModoMapaAgenda; erro?: boolean }) {
   if ((modo !== "alta" && modo !== "baixa") || !erro) return null;
   const nome = modo === "alta" ? "ENRC-H" : "ENRC-L";
-  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg bg-slate-950/95 p-3 text-xs text-white shadow-lg">A fonte oficial {nome} está indisponível no momento. Consulte o status e a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline">GeoAISWEB</a>.</div>;
+  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg bg-slate-950/95 p-3 text-xs text-white shadow-lg">Não foi possível carregar a carta {nome}. Consulte a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline">GeoAISWEB</a>.</div>;
 }

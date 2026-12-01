@@ -12,7 +12,7 @@ import { prepararProximaJornada } from "./proximaJornada";
 import AcompanhamentoVooAgendado from "@/components/agendamento/AcompanhamentoVooAgendado";
 
 const input = "h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:bg-secondary/30 disabled:opacity-50";
-const box = "rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm";
+const box = "operacoes-jornada rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm";
 const hoje = () => new Date().toISOString().slice(0, 10);
 // Horários operacionais são sempre informados e transmitidos em UTC/Zulu.
 const iso = (data: string, hora: string) => `${data}T${hora}:00Z`;
@@ -392,7 +392,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     </>}
     {(erro || mensagem) && <p className={`text-xs font-medium ${erro ? "text-red-700 dark:text-red-300" : "text-emerald-700 dark:text-emerald-300"}`}>{erro || mensagem}</p>}
     <Dialog open={Boolean(confirmarExcedente)} onOpenChange={(aberto) => { if (!aberto && !salvando) setConfirmarExcedente(null); }}>
-      <DialogContent className="rounded-2xl border-amber-500/35 bg-card sm:max-w-md">
+      <DialogContent data-operacoes-folha="" className="rounded-2xl border-amber-500/35 bg-card sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base font-bold text-foreground">Confirmar excedente de jornada?</DialogTitle>
           <DialogDescription className="pt-1 text-xs text-muted-foreground">{confirmarExcedente?.mensagem}</DialogDescription>
@@ -414,6 +414,6 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
         </DialogFooter>
       </DialogContent>
     </Dialog>
-    <Dialog open={Boolean(exclusao)} onOpenChange={(aberto) => { if (!aberto && !excluindo) setExclusao(null); }}><DialogContent className="rounded-2xl border-red-500/30 bg-card sm:max-w-md"><DialogHeader><DialogTitle className="text-base font-bold text-red-700 dark:text-red-300">{exclusao?.tipo === "jornada" ? "Excluir esta jornada de voo?" : "Excluir esta perna de voo?"}</DialogTitle><DialogDescription className="pt-2 text-xs">Confira o resumo do registro que será excluído:</DialogDescription></DialogHeader><div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs font-semibold text-foreground">{exclusao?.resumo}</div><DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={excluindo} onClick={() => setExclusao(null)}>Cancelar</Button><Button type="button" variant="destructive" disabled={excluindo} onClick={() => void confirmarExclusao()} className="gap-2"><Trash2 size={14} />{excluindo ? "Excluindo..." : "Confirmar"}</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={Boolean(exclusao)} onOpenChange={(aberto) => { if (!aberto && !excluindo) setExclusao(null); }}><DialogContent data-operacoes-folha="" className="rounded-2xl border-red-500/30 bg-card sm:max-w-md"><DialogHeader><DialogTitle className="text-base font-bold text-red-700 dark:text-red-300">{exclusao?.tipo === "jornada" ? "Excluir esta jornada de voo?" : "Excluir esta perna de voo?"}</DialogTitle><DialogDescription className="pt-2 text-xs">Confira o resumo do registro que será excluído:</DialogDescription></DialogHeader><div className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs font-semibold text-foreground">{exclusao?.resumo}</div><DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={excluindo} onClick={() => setExclusao(null)}>Cancelar</Button><Button type="button" variant="destructive" disabled={excluindo} onClick={() => void confirmarExclusao()} className="gap-2"><Trash2 size={14} />{excluindo ? "Excluindo..." : "Confirmar"}</Button></DialogFooter></DialogContent></Dialog>
   </section>;
 }

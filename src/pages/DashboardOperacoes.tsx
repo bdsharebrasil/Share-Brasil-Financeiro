@@ -93,12 +93,12 @@ export default function DashboardOperacoes({ aoNavegar }: { aoNavegar: (menu: st
   };
 
   return (
-    <div className="route-enter">
+    <div className="operacoes-painel route-enter">
       <HeroDashboard ambiente="operacoes" title={`${saudacaoAtual()}, ${primeiroNome(nomeColaborador)}`} />
 
       {erro && <div className="mb-5 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-[#ed8c90]">{erro}<button type="button" onClick={() => void carregar()} className="ml-2 font-bold underline">Tentar novamente</button></div>}
 
-      <section className="mt-[51px] mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <section className="mt-4 mb-4 sm:mt-[51px] sm:mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <AcaoRapida icon={<CalendarDays size={17} />} label="AGENDAMENTOS" detail={`${resumo?.pendencias ?? 0} pendentes`} onClick={() => aoNavegar("agendamentos")} color="blue" />
         <AcaoRapida icon={<FileText size={17} />} label="PLANO DE VOO" detail="Abrir módulo" onClick={() => aoNavegar("plano-de-voo")} color="violet" />
         <AcaoRapida icon={<NotebookPen size={17} />} label="DIÁRIO DE BORDO" detail="Abrir módulo" onClick={() => aoNavegar("diario-de-bordo")} color="green" />

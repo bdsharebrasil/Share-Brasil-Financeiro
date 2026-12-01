@@ -6,6 +6,7 @@ import App from "./App";
 import { ErrorBoundary } from "@/components/error-boundary";
 import "./index.css";
 import "./styles/erp-system.css";
+import "./styles/operacoes-mobile.css";
 
 // Proteção global de cota do Google Maps Platform (Tier 1)
 (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {

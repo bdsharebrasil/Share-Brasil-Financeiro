@@ -1,0 +1,65 @@
+@media screen and (max-width: 767px) {
+  html { background-color: #071119; }
+  :root { --app-header-height: calc(58px + var(--safe-area-top)); }
+  .app-shell .app-topbar {
+    background-color: #071119;
+    padding-top: var(--safe-area-top);
+  }
+
+  .agenda-shell .agenda-header { gap: 8px; padding: 12px; }
+  .agenda-shell .agenda-nav {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 3px;
+  }
+  .agenda-shell .agenda-tab { scroll-snap-align: start; }
+  .agenda-shell .agenda-back { min-width: 44px; }
+  :is(.operacoes-painel, .agenda-shell, .diario-bordo, [data-operacoes-folha]) button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+  :is(.agenda-shell, .diario-bordo, [data-operacoes-folha]) :is(input:not([type=checkbox]):not([type=radio]), select, textarea, [role=combobox]) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .operacoes-jornada label { min-width: 0; }
+  .operacoes-jornada input { width: 100%; }
+  .diario-bordo.db-month .db-actions { justify-content: flex-start; }
+  .diario-bordo.db-month .db-period { max-width: 100%; flex-wrap: wrap; }
+
+  [data-erp-dialog][data-operacoes-folha] {
+    inset: auto 0 0;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--safe-area-top) - 8px);
+    border-radius: 16px 16px 0 0;
+    overscroll-behavior: contain;
+    padding-bottom: max(12px, var(--safe-area-bottom));
+    scroll-padding-block: 52px 6rem;
+  }
+  [data-operacoes-folha] > button.absolute {
+    min-width: 44px;
+    display: grid;
+    place-items: center;
+    top: 4px;
+    right: 4px;
+  }
+  [data-operacoes-folha] [data-erp-dialog-header] { padding-right: 32px; }
+  [data-operacoes-folha][data-state] { animation: none; }
+}
+
+@media screen and (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  [data-operacoes-folha][data-state=open] { animation: abrir-folha 180ms ease-out; }
+  [data-operacoes-folha][data-state=closed] { animation: abrir-folha 140ms ease-in reverse; }
+  :is(.agenda-flight, .operacoes-painel button) { transition: transform 120ms ease; }
+  :is(.agenda-flight, .operacoes-painel button):active { transform: scale(.985); }
+}
+@keyframes abrir-folha {
+  from { transform: translateY(32px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

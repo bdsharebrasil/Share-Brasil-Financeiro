@@ -7,6 +7,8 @@ import {
   MapPin,
   Pencil,
   Phone,
+  Power,
+  Trash2,
   UserRound,
   WalletCards,
 } from "lucide-react";

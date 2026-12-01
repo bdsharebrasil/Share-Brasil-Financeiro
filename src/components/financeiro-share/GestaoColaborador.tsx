@@ -23,6 +23,7 @@ import {
   criarUsuarioColaborador,
   enviarDocumentoGestao,
   enviarFotoGestao,
+  excluirGestaoColaborador,
   type ColaboradorGestao,
   type FeriasCorporativasResponse,
   type FichaColaborador,
@@ -77,6 +78,7 @@ export default function GestaoColaborador() {
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
   const [editandoFicha, setEditandoFicha] = useState(false);
+  const [acaoPerfil, setAcaoPerfil] = useState(false);
   const [etapaEdicao, setEtapaEdicao] = useState(0);
   const [versaoFoto, setVersaoFoto] = useState(0);
   const [erro, setErro] = useState("");

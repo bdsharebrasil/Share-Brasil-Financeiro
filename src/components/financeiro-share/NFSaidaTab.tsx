@@ -710,6 +710,8 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
             } : {}),
           });
           if (!nota?.id) throw new Error("O servidor não confirmou a gravação da nota fiscal.");
+          setEmailTarget(mapNota(nota));
+          setEmailOpen(true);
         }
         fetchNotas();
         avisarAtualizacaoFinanceiro();

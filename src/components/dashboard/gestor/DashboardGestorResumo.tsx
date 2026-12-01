@@ -62,6 +62,15 @@ const modulos: Array<{ id: Modulo; rotulo: string; detalhe: string; Icon: Lucide
   { id: "nf-saida", rotulo: "NF de saída", detalhe: "Notas e recibos de saída", Icon: FileText },
 ];
 
+const ABA_FINANCEIRO_SHARE_POR_MODULO: Record<Modulo, string> = {
+  entrada: "caixa-share",
+  saida: "caixa-share",
+  baixas: "baixa-cotista-portal",
+  holding: "caixa-holding",
+  folha: "folha-pagamento",
+  "nf-saida": "recibos-nf-saida",
+};
+
 const SITUACOES: SituacaoFiltro[] = ["PENDENTE", "ATRASADO", "PAGO", "CANCELADO"];
 
 /** Classes estáticas (o Tailwind precisa enxergar a string completa) — funcionam em light e dark. */
@@ -582,7 +591,13 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
             <CabecalhoSecao titulo="Acesso rápido" />
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {modulos.map(({ id, rotulo, detalhe, Icon }) => (
-                <AtalhoModulo key={id} rotulo={rotulo} detalhe={detalhe} Icon={Icon} onClick={() => abrir(id)} />
+                <AtalhoModulo
+                  key={id}
+                  rotulo={rotulo}
+                  detalhe={detalhe}
+                  Icon={Icon}
+                  onClick={() => aoNavegar("financeiro-share", ABA_FINANCEIRO_SHARE_POR_MODULO[id])}
+                />
               ))}
             </div>
           </section>

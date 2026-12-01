@@ -94,8 +94,18 @@ const SUB_ABAS_CAIXA_SHARE: Array<{ id: SubAbaCaixaShare; rotulo: string; Icon?:
   { id: "relatorio-mensal", rotulo: "Relatório Mensal", Icon: FileBarChart },
 ];
 
-export default function FinanceiroShare({ aoVoltar }: { aoVoltar?: () => void }) {
-  const [abaAtiva, setAbaAtiva] = useState<AbaFinanceiroShare>("caixa-share");
+function normalizarAbaInicial(aba?: string): AbaFinanceiroShare {
+  return ABAS_PRINCIPAIS.some((item) => item.id === aba) ? (aba as AbaFinanceiroShare) : "caixa-share";
+}
+
+export default function FinanceiroShare({
+  aoVoltar,
+  abaInicial,
+}: {
+  aoVoltar?: () => void;
+  abaInicial?: string;
+}) {
+  const [abaAtiva, setAbaAtiva] = useState<AbaFinanceiroShare>(() => normalizarAbaInicial(abaInicial));
   const [subAbaCaixa, setSubAbaCaixa] = useState<SubAbaCaixaShare>("unificado");
 
   const [solicitacoesBaixa, setSolicitacoesBaixa] = useState<SolicitacaoBaixaPortal[]>([]);

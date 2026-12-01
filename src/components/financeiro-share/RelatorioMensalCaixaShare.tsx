@@ -228,6 +228,7 @@ export function RelatorioMensalCaixaShare() {
   const resumoMes = useMemo(() => {
     return linhasMesBase.reduce(
       (acc, linha) => {
+        if (!correspondeSegmento(linha, segmento)) return acc;
         if (statusFiltro === "QUITADOS" && linha.situacao !== "PAGO") return acc;
         if (statusFiltro === "ABERTOS" && linha.situacao === "PAGO") return acc;
         if (fluxoLinha(linha) === "ENTRADA") {
@@ -242,7 +243,7 @@ export function RelatorioMensalCaixaShare() {
       },
       { entradas: 0, saidas: 0, despesasEmpresa: 0, impostos: 0, particulares: 0 },
     );
-  }, [linhasMesBase, statusFiltro]);
+  }, [linhasMesBase, segmento, statusFiltro]);
 
   const consolidadoPorGrupo = useMemo(() => {
     const mapa = new Map<string, { grupo: string; quantidade: number; entradas: number; saidas: number }>();

@@ -60,6 +60,7 @@ export default function LayoutInterno() {
   const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
   const [menuAtivo, setMenuAtivo] = useState(navegacaoInicial.menuAtivo);
+  const [abaFinanceiroShareInicial, setAbaFinanceiroShareInicial] = useState("caixa-share");
   const [tema, setTema] = useState<Tema>(() => (localStorage.getItem("share-brasil-theme-v2") as Tema) || "light");
   const [menuAberto, setMenuAberto] = useState(false);
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
@@ -429,7 +430,12 @@ export default function LayoutInterno() {
     setMenuAtivo(menu);
     if (menu === "enviar-pagamento") { setAmbiente("financeiro"); navegar("/financeiro/enviar-pagamento"); }
     else if (menu === "movimentacoes") { setAmbiente("financeiro"); navegar("/financeiro/movimentacoes"); }
-    else if (ambiente === "gestor" && menu === "financeiro-share") { setMenuAtivo("overview"); navegar(`/?modulo=${encodeURIComponent(aba || "entrada")}`); }
+    else if (ambiente === "gestor" && menu === "financeiro-share") {
+      setAmbiente("financeiro");
+      setMenuAtivo("financeiro-share");
+      setAbaFinanceiroShareInicial(aba || "caixa-share");
+      navegar("/");
+    }
     else if (ambiente === "gestor" && menu === "financeiro-cotista") navegar("/gestor/financeiro-cotista");
     else if (ambiente === "gestor" && menu === "overview" && localizacao.search) navegar("/");
     else if (menu === "recibos") navegar("/financeiro/emissao-recibo");
@@ -453,7 +459,7 @@ export default function LayoutInterno() {
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeAcessarMenuGestor) return <MenuGestor />;
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista />;
 
-    if (ambiente === "financeiro" && menuAtivo === "financeiro-share") return <FinanceiroShare aoVoltar={() => selecionarMenu("overview")} />;
+    if (ambiente === "financeiro" && menuAtivo === "financeiro-share") return <FinanceiroShare key={abaFinanceiroShareInicial} abaInicial={abaFinanceiroShareInicial} aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;
     if (ambiente === "financeiro" && menuAtivo === "movimentacoes") return <MovimentacoesFinanceiras aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "recibos") return <EmissaoRecibo aoVoltar={() => selecionarMenu("overview")} />;

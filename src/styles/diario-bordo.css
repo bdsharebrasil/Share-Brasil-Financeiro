@@ -1,0 +1,189 @@
+.diario-bordo {
+  container: diario-pagina / inline-size;
+  width: 100%;
+  max-width: 96rem;
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(.5rem, 1.5vw, 1.25rem);
+  color: var(--app-text);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.diario-bordo :is(button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.db-fleet-grid, .db-hours-grid, .db-fuel-grid {
+  display: grid;
+  gap: .75rem;
+}
+.db-fleet-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); }
+.db-hours-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.db-fuel-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+
+.db-month > * + * { margin-block-start: .875rem; }
+.db-topbar, .db-topbar .db-heading, .db-actions, .db-period,
+.db-toolbar, .db-editor-actions, .db-inline-editor, .db-table-heading, .db-flight-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.db-topbar, .db-table-heading { justify-content: space-between; }
+.db-topbar h1 { font-size: clamp(1.05rem, 2cqi, 1.35rem); font-weight: 650; }
+.db-period > span, .db-count, .db-stat-label, .db-search {
+  font-size: .8125rem;
+  color: var(--app-muted);
+}
+.db-period > span { font-weight: 600; }
+.db-btn, .db-period select, .db-search, .db-inline-editor input, .db-horimeter-input input {
+  min-height: 2.375rem;
+  border: 1px solid hsl(var(--input));
+  border-radius: .45rem;
+  padding: .375rem .65rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
+.db-btn, .db-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+.db-btn { font-weight: 550; }
+.db-btn:disabled { opacity: .5; cursor: not-allowed; }
+.db-btn:not(:disabled):hover { background: var(--app-soft); }
+.db-btn.db-cyan { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
+.db-btn.db-cyan:not(:disabled):hover { background: hsl(var(--primary) / .9); }
+
+.db-panel, .db-consumption, .db-records > section {
+  border: 1px solid var(--app-line);
+  border-radius: .625rem;
+  background: var(--app-surface);
+  box-shadow: var(--app-elevation);
+}
+.db-aircraft {
+  display: grid;
+  gap: .875rem;
+  padding: .875rem;
+}
+.db-section-title, .db-table-heading h2, .db-consumption summary, .db-table-heading > div {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.db-section-title, .db-table-heading h2 { font-size: .9375rem; font-weight: 650; }
+.db-section-title { flex-wrap: wrap; margin-bottom: .5rem; }
+.db-section-title button { text-decoration: underline dotted; text-underline-offset: .2em; }
+.db-stats { display: grid; gap: .375rem; }
+.db-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.db-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.db-stat {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: .125rem;
+  padding: .5rem .625rem;
+  text-align: left;
+  border-radius: .375rem;
+  background: var(--app-soft);
+}
+.db-stat strong { font-size: .9375rem; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+button.db-stat { padding-right: 1.25rem; }
+.db-stat svg { position: absolute; top: .625rem; right: .375rem; color: var(--app-muted); }
+.db-stat.db-overdue, .db-overdue .db-stat-label { color: var(--app-danger); background: var(--app-danger-soft); }
+.db-stat.db-available, .db-available .db-stat-label { color: var(--app-success); background: var(--app-success-soft); }
+.db-inline-editor, .db-editor-actions { margin-top: .5rem; align-items: end; }
+.db-inline-editor label { flex: 1 1 10rem; }
+.db-inline-editor input, .db-horimeter-input input { display: block; width: 100%; margin-top: .25rem; }
+.db-consumption summary { padding: .75rem; cursor: pointer; list-style: none; }
+.db-consumption summary::-webkit-details-marker, .db-flight summary::-webkit-details-marker { display: none; }
+.db-consumption strong, .db-consumption small { display: block; }
+.db-consumption small { color: var(--app-muted); font-size: .8125rem; }
+.db-consumption small span { margin-left: .5rem; }
+.db-consumption .db-fuel-icon { color: var(--app-warning); }
+.db-chevron { margin-left: auto; }
+.db-consumption[open] .db-chevron, .db-flight[open] summary svg { transform: rotate(180deg); }
+.db-consumption-body, .db-flight-actions { border-top: 1px solid var(--app-line); }
+.db-toolbar { margin-bottom: .65rem; }
+.db-search { flex: 1 1 12rem; justify-content: start; padding-block: 0; }
+.db-search:focus-within { outline: 2px solid hsl(var(--ring)); }
+.db-search input { width: 100%; min-width: 0; padding-block: .375rem; background: transparent; outline: none !important; }
+.db-table-heading, .db-table-options { padding: .625rem .75rem; border-bottom: 1px solid var(--app-line); }
+.db-table-options { display: flex; flex-wrap: wrap; gap: .25rem; background: var(--app-soft); }
+.db-count { font-variant-numeric: tabular-nums; }
+.db-month .db-table-scroll { max-width: 100%; overflow: auto; }
+.db-table-scroll :is(td, th) { font-size: .8125rem; }
+.db-table-scroll thead { background: var(--erp-section-head); }
+.db-table-scroll thead tr { color: var(--erp-section-text); }
+.db-mobile-entries { display: none; }
+.db-month-dialog[data-erp-dialog] { grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+.db-month-fields { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; }
+
+@container diario-pagina (min-width: 38rem) {
+  .db-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container diario-pagina (min-width: 62rem) {
+  .db-aircraft { grid-template-columns: 1.15fr 1.1fr .9fr; align-items: start; }
+  .db-aircraft .db-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .db-horimeter .db-three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
+}
+@container diario-pagina (max-width: 44rem) {
+  .db-topbar { align-items: start; }
+  .db-actions, .db-topbar .db-heading { width: 100%; }
+  .db-period { flex-basis: 100%; }
+  .db-btn, .db-period select, .db-search { min-height: 44px; }
+  .db-toolbar .db-search { flex-basis: 100%; }
+  .db-horimeter form .db-three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+  .db-desktop-entries { display: none; }
+  .db-mobile-entries { display: block; }
+  .db-flight { border-bottom: 1px solid var(--app-line); }
+  .db-flight summary { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; list-style: none; cursor: pointer; padding: .75rem; }
+  .db-flight small, .db-flight dt { display: block; font-size: .75rem; color: var(--app-muted); }
+  .db-flight strong, .db-flight dd { overflow-wrap: anywhere; }
+  .db-flight dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: .65rem; padding: .75rem; background: var(--app-soft); }
+  .db-flight dd, .db-flight b, .db-flight-totals { font-variant-numeric: tabular-nums; }
+  .db-flight-actions, .db-flight-totals { padding: .625rem .75rem; }
+  .db-flight-totals { font-size: .8125rem; background: var(--app-soft); }
+  .db-table-options button { flex: 1 1 8rem; border-radius: .375rem; }
+}
+
+@page diario-mensal { size: A4 landscape; margin: 8mm; }
+
+@media print {
+  body:has(.db-month) { page: diario-mensal; }
+  :where(body:has(.db-month)) * { visibility: hidden; }
+  .db-month, .db-month * { visibility: visible; }
+  .db-month.diario-bordo {
+    container-type: normal;
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-width: none;
+    width: 100%;
+    padding: 0;
+    overflow: visible;
+    color: black;
+    background: white;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .db-month :is(.db-actions, .db-back, .db-toolbar, .db-table-options, .db-inline-editor, .db-editor-actions, .db-mobile-entries, .db-entry) { display: none !important; }
+  .db-month .db-desktop-entries, .db-month .db-topbar { display: block; }
+  .db-month .db-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .db-month .db-table-scroll { overflow: visible; max-width: none; }
+  .db-month .db-table-scroll table { min-width: 0 !important; width: 100% !important; }
+  .db-month .db-table-scroll col { width: auto !important; }
+  .db-month .db-table-scroll :is(th, td) {
+    position: static !important;
+    width: auto !important;
+    padding: 3px 2px !important;
+    font-size: 7px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+  }
+  .db-month .db-panel, .db-month tr { break-inside: avoid; }
+  .db-month thead { display: table-header-group; }
+  .db-month tfoot { position: static !important; }
+}

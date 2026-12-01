@@ -15,7 +15,7 @@ export default function DiarioConsumo({ lancamentos, modo }: { lancamentos: Diar
     ["Litros abastecidos", numero(resumo.abastecido, "L")],
   ];
   return <div>
-    <section className="p-4 sm:p-5">
+    <section className="p-3 sm:p-4">
       <div>
         <p className="block text-sm font-bold">Combustível e custo por hora</p>
         <p className="mt-1 block text-xs text-muted-foreground">Aeronave e mês selecionados · Base: {modo === "celula" ? "tempo total (acionamento ao corte)" : "tempo de voo (decolagem ao pouso)"} · {numero(resumo.horas, "h")}</p>
@@ -23,14 +23,14 @@ export default function DiarioConsumo({ lancamentos, modo }: { lancamentos: Diar
 
       <div>
         <div>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="db-fuel-grid mt-3">
             {indicadores.map(([titulo, valor]) => (
               <div
                 key={titulo}
                 className="rounded-lg border border-border bg-muted/20 p-3"
               >
                 <p className="text-xs text-muted-foreground">{titulo}</p>
-                <p className="mt-2 text-lg font-semibold tabular-nums">
+                <p className="mt-1 text-base font-semibold tabular-nums">
                   {valor}
                 </p>
               </div>
@@ -44,7 +44,7 @@ export default function DiarioConsumo({ lancamentos, modo }: { lancamentos: Diar
           </p>
 
           {resumo.semConsumo > 0 && (
-            <p className="mt-2 text-xs text-amber-500">
+            <p className="mt-2 text-xs text-[var(--app-warning)]">
               Média parcial: {resumo.semConsumo} lançamento(s) com horas e sem
               consumo positivo informado foram excluídos da média.
             </p>

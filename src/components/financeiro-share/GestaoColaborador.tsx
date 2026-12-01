@@ -371,7 +371,7 @@ export default function GestaoColaborador() {
             <div className="rh-metric-top">
               <span>{titulo}</span>
               <span className="rh-metric-icon">
-                <Icon size={16} />
+                <Icon size={13} />
               </span>
             </div>
             <strong>{valor}</strong>

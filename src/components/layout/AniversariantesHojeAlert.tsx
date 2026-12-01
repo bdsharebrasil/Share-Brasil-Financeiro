@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cake, CalendarDays, Sparkles, X } from "lucide-react";
+import { Cake, CalendarDays, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { baixarFotoAniversariante } from "@/lib/colaborador-api";
 import type { AniversarioShare } from "@/lib/colaborador-api";
@@ -82,19 +82,19 @@ export default function AniversariantesHojeAlert({
         </>}
         <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-cyan-400/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-fuchsia-400/20 blur-3xl" />
-        <div className="relative border-b border-white/10 px-5 pb-4 pt-5 sm:px-6">
+        <div className="relative border-b border-white/10 bg-[rgba(7,13,22,0.73)] px-5 pb-4 pt-5 sm:px-6">
           <button type="button" onClick={onClose} aria-label="Fechar aviso" className="absolute right-4 top-4 rounded-full p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"><X size={18} /></button>
           <div className="flex items-center gap-3">
             <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 shadow-inner shadow-white/10"><Cake size={24} className="text-cyan-200" /></div>
             <div>
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200"><Sparkles size={13} /> Share Brasil</p>
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200">Share Brasil</p>
               <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">{eAniversariante ? `Feliz aniversário, ${aniversarianteAtual.nome}!` : `Aniversariante${aniversariantes.length > 1 ? "s" : ""} do dia`}</h2>
             </div>
             <span className="ml-auto self-start pt-1 text-xs tabular-nums text-white/60">{horaAtual()}</span>
           </div>
           <p className="mt-4 text-sm leading-relaxed text-white/75">{eAniversariante ? "Que seu novo ciclo seja cheio de alegrias, saúde e conquistas. Aproveite muito o seu dia!" : "Hoje é dia de celebrar quem faz parte da nossa equipe. Deixe uma mensagem especial!"}</p>
         </div>
-        <div className="relative space-y-2 p-4 sm:p-5">
+        <div className="relative space-y-2 bg-[rgba(3,3,10,1)] p-4 sm:p-5">
           {aniversariantes.map((item) => {
             const avatar = item.url_avatar && (/^https?:\/\//i.test(item.url_avatar) ? item.url_avatar : fotosPrivadas[item.id]);
             return (

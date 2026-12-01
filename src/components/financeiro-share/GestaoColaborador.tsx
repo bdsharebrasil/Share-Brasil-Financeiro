@@ -12,7 +12,6 @@ import {
   Users,
 } from "lucide-react";
 import { FichaColaboradorAbas } from "@/components/GestaoColaboradorAbas";
-import { EditorFichaColaborador } from "@/components/colaboradores/EditorFichaColaborador";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -23,6 +22,7 @@ import {
   buscarGestaoColaboradores,
   criarUsuarioColaborador,
   enviarDocumentoGestao,
+  enviarFotoGestao,
   type ColaboradorGestao,
   type FeriasCorporativasResponse,
   type FichaColaborador,
@@ -47,6 +47,23 @@ import {
 } from "@/components/colaboradores/FormularioColaborador";
 import "@/components/colaboradores/colaboradores.css";
 
+async function enviarArquivoCadastro(
+  colaboradorId: string,
+  enviados: Map<string, string>,
+  arquivo: File,
+  categoria: string,
+  nome: string,
+  chave: string,
+) {
+  const assinatura = `${chave}:${arquivo.name}:${arquivo.size}:${arquivo.lastModified}`;
+  const existente = enviados.get(assinatura);
+  if (existente) return existente;
+  const doc = await enviarDocumentoGestao(colaboradorId, arquivo, categoria, nome);
+  const id = String(doc.id);
+  enviados.set(assinatura, id);
+  return id;
+}
+
 export default function GestaoColaborador() {
   const [colaboradores, setColaboradores] = useState<ColaboradorGestao[]>([]);
   const [busca, setBusca] = useState("");
@@ -59,7 +76,8 @@ export default function GestaoColaborador() {
   const [salvando, setSalvando] = useState(false);
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
-  const [editorFicha, setEditorFicha] = useState<"pessoal" | "profissional" | null>(null);
+  const [editandoFicha, setEditandoFicha] = useState(false);
+  const [versaoFoto, setVersaoFoto] = useState(0);
   const [erro, setErro] = useState("");
   const [erroForm, setErroForm] = useState("");
   const [aviso, setAviso] = useState("");
@@ -76,6 +94,7 @@ export default function GestaoColaborador() {
   const travaSalvar = useRef(false);
   const travaFicha = useRef(false);
   const retornoFoco = useRef("");
+  const progressoEdicao = useRef(new Map<string, string>());
 
   const carregar = async () => {
     setCarregando(true);
@@ -205,26 +224,20 @@ export default function GestaoColaborador() {
         : await criarUsuarioColaborador(values);
       progresso.current.perfil = perfil;
       setParcial(true);
-      const enviar = async (
+      const enviar = (
         arquivo: File,
         categoria: string,
         nome: string,
         chave: string,
-      ) => {
-        const assinatura = `${chave}:${arquivo.name}:${arquivo.size}:${arquivo.lastModified}`;
-        let id = progresso.current.arquivos.get(assinatura);
-        if (!id) {
-          const doc = await enviarDocumentoGestao(
-            perfil.id,
-            arquivo,
-            categoria,
-            nome,
-          );
-          id = String(doc.id);
-          progresso.current.arquivos.set(assinatura, id);
-        }
-        return id;
-      };
+      ) =>
+        enviarArquivoCadastro(
+          perfil.id,
+          progresso.current.arquivos,
+          arquivo,
+          categoria,
+          nome,
+          chave,
+        );
       if (exame) {
         const id = await enviar(
           exame,
@@ -263,18 +276,72 @@ export default function GestaoColaborador() {
       travaSalvar.current = false;
     }
   };
-  const salvarEdicaoFicha = async (alteracoes: Record<string, unknown>) => {
-    if (!ficha) return;
+  const abrirEdicaoFicha = () => {
+    progressoEdicao.current = new Map();
+    setErroForm("");
+    setEditandoFicha(true);
+  };
+  const salvarEdicaoFicha = async ({
+    values,
+    exame,
+    anexos,
+    foto,
+  }: CadastroColaborador) => {
+    if (!ficha || travaSalvar.current) return;
+    travaSalvar.current = true;
+    setSalvando(true);
+    setErroForm("");
     const colaboradorId = ficha.perfil.id;
-    await atualizarGestaoColaborador(colaboradorId, alteracoes);
+    try {
+      if (Object.keys(values).length)
+        await atualizarGestaoColaborador(colaboradorId, values);
+      if (exame) {
+        const id = await enviarArquivoCadastro(
+          colaboradorId,
+          progressoEdicao.current,
+          exame,
+          "exame_admissional",
+          exame.name,
+          "exame",
+        );
+        await atualizarGestaoColaborador(colaboradorId, {
+          exame_admissional_documento_id: id,
+        });
+      }
+      for (const anexo of anexos)
+        await enviarArquivoCadastro(
+          colaboradorId,
+          progressoEdicao.current,
+          anexo.arquivo,
+          "documentos",
+          anexo.nome,
+          anexo.chave,
+        );
+      if (foto) {
+        await enviarFotoGestao(colaboradorId, foto);
+        setVersaoFoto((versao) => versao + 1);
+      }
+      setEditandoFicha(false);
+    } catch (cause) {
+      setErroForm(
+        mensagemGestao(
+          cause,
+          "Não foi possível salvar as alterações. Tente novamente.",
+        ),
+      );
+      return;
+    } finally {
+      setSalvando(false);
+      travaSalvar.current = false;
+    }
     await carregar();
+    carregarResumo();
     try {
       setFicha(await buscarFichaColaborador(colaboradorId));
       setAviso("Alterações salvas com sucesso.");
     } catch {
       setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
     }
-    carregarResumo();
   };
   const status = (item: ColaboradorGestao) => (
     <StatusColaborador
@@ -331,6 +398,45 @@ export default function GestaoColaborador() {
       onSave={salvar}
     />
   );
+  const fecharFicha = () => {
+    setFicha(null);
+    setEditandoFicha(false);
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLElement>(
+          `[data-colaborador-ficha="${CSS.escape(retornoFoco.current)}"]`,
+        )
+        ?.focus(),
+    );
+  };
+  if (ficha)
+    return (
+      <div className="rh rh-enter">
+        {erro && (
+          <AvisoGestao erro onClose={() => setErro("")}>
+            {erro}
+          </AvisoGestao>
+        )}
+        {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
+        <FichaColaboradorAbas
+          key={ficha.perfil.id}
+          ficha={ficha}
+          versaoFoto={versaoFoto}
+          onClose={fecharFicha}
+          onEditar={abrirEdicaoFicha}
+        />
+        {editandoFicha && (
+          <FormularioColaborador
+            inicial={ficha.perfil}
+            salvando={salvando}
+            erro={erroForm}
+            parcial={false}
+            onCancel={() => setEditandoFicha(false)}
+            onSave={salvarEdicaoFicha}
+          />
+        )}
+      </div>
+    );
   return (
     <div className="rh rh-enter">
       <header className="rh-top">
@@ -384,7 +490,7 @@ export default function GestaoColaborador() {
       )}
       {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
       <div className="rh-workspace rh-master-detail">
-        <section className={`rh-panel rh-master-list ${ficha ? "rh-master-list-selected" : ""}`} aria-label="Diretório de colaboradores">
+        <section className="rh-panel rh-master-list" aria-label="Diretório de colaboradores">
           <div className="rh-tabs" aria-label="Situação dos colaboradores">
             <button
               type="button"
@@ -523,7 +629,7 @@ export default function GestaoColaborador() {
                           <AvatarColaborador
                             nome={nomeColaborador(item)}
                             url={item.url_avatar}
-                            colaboradorId={item.id}
+                            colaboradorId={item.id} versao={versaoFoto}
                           />
                           <span>
                             <strong>{nomeColaborador(item)}</strong>
@@ -585,7 +691,7 @@ export default function GestaoColaborador() {
                     <AvatarColaborador
                       nome={nomeColaborador(item)}
                       url={item.url_avatar}
-                      colaboradorId={item.id}
+                      colaboradorId={item.id} versao={versaoFoto}
                     />
                     <span>
                       <strong>{nomeColaborador(item)}</strong>
@@ -644,37 +750,7 @@ export default function GestaoColaborador() {
             </div>
           </footer>
         </section>
-        <aside className={`rh-side rh-master-detail-pane ${ficha ? "rh-master-detail-pane-selected" : ""}`}>
-          {ficha ? (
-            <>
-              <FichaColaboradorAbas
-                key={ficha.perfil.id}
-                ficha={ficha}
-                onClose={() => {
-                  setFicha(null);
-                  setEditorFicha(null);
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLElement>(
-                        `[data-colaborador-ficha="${CSS.escape(retornoFoco.current)}"]`,
-                      )
-                      ?.focus(),
-                  );
-                }}
-                onEditPessoal={() => setEditorFicha("pessoal")}
-                onEditProfissional={() => setEditorFicha("profissional")}
-              />
-              {editorFicha && (
-                <EditorFichaColaborador
-                  perfil={ficha.perfil}
-                  escopo={editorFicha}
-                  onClose={() => setEditorFicha(null)}
-                  onSave={salvarEdicaoFicha}
-                />
-              )}
-            </>
-          ) : (
-            <>
+        <aside className="rh-side rh-master-detail-pane">
           <section className="rh-panel" aria-label="Aniversariantes do mês">
             <header className="rh-panel-head">
               <div>
@@ -699,7 +775,7 @@ export default function GestaoColaborador() {
                     <AvatarColaborador
                       nome={nomeColaborador(p)}
                       url={p.url_avatar}
-                      colaboradorId={p.id}
+                      colaboradorId={p.id} versao={versaoFoto}
                     />
                     <span>
                       <strong>{nomeColaborador(p)}</strong>
@@ -755,8 +831,6 @@ export default function GestaoColaborador() {
               )}
             </div>
           </section>
-            </>
-          )}
         </aside>
       </div>
       {formulario}

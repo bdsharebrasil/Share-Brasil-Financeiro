@@ -8,6 +8,7 @@ import {
 import {
   ArrowLeft,
   ArrowRight,
+  Camera,
   Eye,
   EyeOff,
   Loader2,
@@ -37,7 +38,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ColaboradorGestao } from "@/lib/colaborador-api";
-import { dataBr, hojeLocal, validarArquivo } from "@/lib/gestao-colaboradores";
+import {
+  dataBr,
+  hojeLocal,
+  nomeColaborador,
+  validarArquivo,
+} from "@/lib/gestao-colaboradores";
 import {
   aplicarMascara,
   formatarCpf,
@@ -45,12 +51,17 @@ import {
   TIPOS_CONTA,
   TIPOS_CHAVE_PIX,
 } from "@/lib/cadastro-colaborador";
-import { AvisoGestao, DadoFicha } from "./ComponentesColaboradores";
+import {
+  AvatarColaborador,
+  AvisoGestao,
+  DadoFicha,
+} from "./ComponentesColaboradores";
 
 export type CadastroColaborador = {
   values: Record<string, unknown>;
   exame?: File;
   anexos: Array<{ arquivo: File; nome: string; chave: string }>;
+  foto?: File;
 };
 const etapas = [
   "Dados pessoais",
@@ -141,6 +152,15 @@ export function FormularioColaborador({
   const bodyRef = useRef<HTMLDivElement>(null);
   const dirtyRef = useRef(false);
   const valoresIniciais = useRef<Record<string, unknown> | null>(null);
+  const [novaFoto, setNovaFoto] = useState<File | null>(null);
+  const [erroFoto, setErroFoto] = useState("");
+  const [previaFoto, setPreviaFoto] = useState("");
+  useEffect(() => {
+    if (!novaFoto) return;
+    const url = URL.createObjectURL(novaFoto);
+    setPreviaFoto(url);
+    return () => URL.revokeObjectURL(url);
+  }, [novaFoto]);
 
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
@@ -282,10 +302,18 @@ export function FormularioColaborador({
       }),
     );
   }
+  function escolherFoto(arquivo: File | undefined) {
+    if (!arquivo) return;
+    const problema = ["image/jpeg", "image/png", "image/webp"].includes(arquivo.type)
+      ? validarArquivo(arquivo)
+      : "Escolha uma imagem JPG, PNG ou WEBP.";
+    setErroFoto(problema ?? "");
+    setNovaFoto(problema ? null : arquivo);
+  }
   function ir(next: number) {
     if (salvando) return;
     const formData = dados();
-    if (!inicial && next > etapa) {
+    if (next > etapa) {
       const errors = validar(etapa, formData);
       if (Object.keys(errors).length) {
         setErros(errors);
@@ -308,7 +336,7 @@ export function FormularioColaborador({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (salvando) return;
-    if (!inicial && etapa < etapas.length - 1) {
+    if (etapa < etapas.length - 1) {
       ir(etapa + 1);
       return;
     }
@@ -342,6 +370,7 @@ export function FormularioColaborador({
     const exame = formData.get("exame_admissional_arquivo");
     await onSave({
       values,
+      foto: novaFoto ?? undefined,
       exame: exame instanceof File && exame.size ? exame : undefined,
       anexos: anexos.flatMap((id) => {
         const file = formData.get(`documento_arquivo_${id}`);
@@ -470,27 +499,11 @@ export function FormularioColaborador({
             </button>
           </header>
           <div className="rh-form-body" ref={bodyRef}>
-            {inicial ? (
-              <nav className="rh-tabs" aria-label="Seções do cadastro">
-                {etapas.map((titulo, i) => (
-                  <button
-                    key={titulo}
-                    type="button"
-                    aria-pressed={etapa === i}
-                    disabled={salvando || descartar}
-                    onClick={() => ir(i)}
-                  >
-                    {titulo}
-                  </button>
-                ))}
-              </nav>
-            ) : (
-              <AnimatedStepper
-                atual={etapa}
-                etapas={etapas.map((titulo, i) => ({ id: String(i), titulo }))}
-                ariaLabel="Etapas do cadastro do colaborador"
-              />
-            )}
+            <AnimatedStepper
+              atual={etapa}
+              etapas={etapas.map((titulo, i) => ({ id: String(i), titulo }))}
+              ariaLabel="Etapas do cadastro do colaborador"
+            />
             <div className="rh-form-content">
               {descartar ? (
                 <div className="rh-review-block" role="alert">
@@ -527,6 +540,34 @@ export function FormularioColaborador({
                   <p className="rh-section-desc">
                     Informações de identificação e contato.
                   </p>
+                  {inicial && (
+                    <div className="rh-foto-edicao">
+                      {novaFoto ? (
+                        <span className="rh-avatar rh-avatar-lg">
+                          <img src={previaFoto} alt="" />
+                        </span>
+                      ) : (
+                        <AvatarColaborador
+                          nome={nomeColaborador(inicial)}
+                          url={inicial.url_avatar}
+                          colaboradorId={inicial.id}
+                          grande
+                        />
+                      )}
+                      <label className="rh-btn">
+                        <Camera size={15} />
+                        {novaFoto ? novaFoto.name : "Alterar foto"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          disabled={salvando}
+                          onChange={(e) => escolherFoto(e.target.files?.[0])}
+                        />
+                      </label>
+                      {erroFoto && <AvisoGestao erro>{erroFoto}</AvisoGestao>}
+                    </div>
+                  )}
                   <fieldset className="rh-fields" disabled={salvando}>
                     {field("nome_completo", "Nome completo *", {
                       wide: true,
@@ -1196,14 +1237,14 @@ export function FormularioColaborador({
               type="button"
               className="rh-btn"
               disabled={salvando}
-              onClick={() => (!inicial && etapa ? ir(etapa - 1) : fechar())}
+              onClick={() => (etapa ? ir(etapa - 1) : fechar())}
             >
-              {!inicial && etapa ? <ArrowLeft size={15} /> : null}
-              {!inicial && etapa
+              {etapa ? <ArrowLeft size={15} /> : null}
+              {etapa
                 ? "Voltar"
                 : parcial ? "Concluir depois" : "Cancelar"}
             </button>
-            {!inicial && <small>Etapa {etapa + 1} de {etapas.length}</small>}
+            <small>Etapa {etapa + 1} de {etapas.length}</small>
             <button
               type="submit"
               disabled={salvando || descartar}
@@ -1211,21 +1252,19 @@ export function FormularioColaborador({
             >
               {salvando ? (
                 <Loader2 size={16} className="rh-spin" />
-              ) : inicial ? (
-                <Save size={16} />
               ) : etapa === etapas.length - 1 ? (
-                <UserPlus size={16} />
+                inicial ? <Save size={16} /> : <UserPlus size={16} />
               ) : null}
               {salvando
                 ? "Salvando..."
-                : inicial
-                  ? "Salvar alterações"
-                  : etapa === etapas.length - 1
-                  ? parcial
-                    ? "Concluir envio"
-                    : "Criar colaborador"
+                : etapa === etapas.length - 1
+                  ? inicial
+                    ? "Salvar alterações"
+                    : parcial
+                      ? "Concluir envio"
+                      : "Criar colaborador"
                   : "Continuar"}
-              {!inicial && etapa < etapas.length - 1 && <ArrowRight size={15} />}
+              {etapa < etapas.length - 1 && <ArrowRight size={15} />}
             </button>
           </footer>
         </form>

@@ -38,13 +38,13 @@ import "@/components/colaboradores/colaboradores.css";
 export function FichaColaboradorAbas({
   ficha,
   onClose,
-  onEditPessoal,
-  onEditProfissional,
+  onEditar,
+  versaoFoto,
 }: {
   ficha: FichaColaborador;
   onClose: () => void;
-  onEditPessoal: () => void;
-  onEditProfissional: () => void;
+  onEditar: () => void;
+  versaoFoto: number;
 }) {
   const { perfil } = ficha;
   const hoje = hojeLocal();
@@ -68,6 +68,7 @@ export function FichaColaboradorAbas({
                 nome={nomeColaborador(perfil)}
                 url={perfil.url_avatar}
                 colaboradorId={perfil.id}
+                versao={versaoFoto}
                 grande
               />
               <div className="rh-profile-details">
@@ -120,7 +121,7 @@ export function FichaColaboradorAbas({
                 </dl>
               </div>
             </div>
-            <button type="button" className="rh-btn" onClick={onEditPessoal}>
+            <button type="button" className="rh-btn" onClick={onEditar}>
               <Pencil size={15} /> Editar cadastro
             </button>
           </div>
@@ -240,13 +241,6 @@ export function FichaColaboradorAbas({
                     <h2>Vínculo profissional</h2>
                     <p>Lotação, admissão e registro profissional.</p>
                   </div>
-                  <button
-                    type="button"
-                    className="rh-btn"
-                    onClick={onEditProfissional}
-                  >
-                    <Pencil size={15} /> Editar profissional
-                  </button>
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha titulo="Departamento" valor={perfil.departamento} />

@@ -394,6 +394,13 @@
   border: 3px solid var(--rh-superficie);
   box-shadow: 0 0 0 1px var(--rh-linha);
 }
+.rh-foto-edicao {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
 .rh-status {
   display: inline-flex;
   align-items: center;

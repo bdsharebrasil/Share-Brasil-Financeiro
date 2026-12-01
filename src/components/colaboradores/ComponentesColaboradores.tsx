@@ -8,11 +8,13 @@ export function AvatarColaborador({
   url,
   colaboradorId,
   grande = false,
+  versao = 0,
 }: {
   nome: string;
   url?: string | null;
   colaboradorId?: string;
   grande?: boolean;
+  versao?: number;
 }) {
   const [foto, setFoto] = useState("");
   useEffect(() => {
@@ -31,7 +33,7 @@ export function AvatarColaborador({
       ativo = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [url, colaboradorId]);
+  }, [url, colaboradorId, versao]);
   return (
     <span
       className={`rh-avatar ${grande ? "rh-avatar-lg" : ""}`}

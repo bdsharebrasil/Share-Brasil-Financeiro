@@ -252,3 +252,25 @@ html, body { background-color: hsl(var(--background)); color: hsl(var(--foregrou
   display: inline-flex; align-items: center; gap: .25rem;
   padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600;
 }
+
+/* ---------- 11. BOTÕES EM DESTAQUE (SÓ MODO CLARO) ---------- */
+:root {
+  --botao-claro: #11448a;
+  --botao-claro-hover: #0d3670;
+}
+
+html:not(.dark) :is(
+  .agenda-primary,
+  .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
+  .app-topbar .menu-cabecalho[aria-pressed="true"],
+  .sb-toggle
+) {
+  background-color: var(--botao-claro);
+  border-color: var(--botao-claro);
+  color: var(--app-action-text);
+}
+
+html:not(.dark) :is(.agenda-primary:hover, .sb-toggle:hover):not(:disabled) {
+  background-color: var(--botao-claro-hover);
+  border-color: var(--botao-claro-hover);
+}

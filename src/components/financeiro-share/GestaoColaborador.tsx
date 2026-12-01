@@ -23,6 +23,7 @@ import {
   criarUsuarioColaborador,
   enviarDocumentoGestao,
   enviarFotoGestao,
+  excluirGestaoColaborador,
   type ColaboradorGestao,
   type FeriasCorporativasResponse,
   type FichaColaborador,
@@ -77,7 +78,7 @@ export default function GestaoColaborador() {
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
   const [editandoFicha, setEditandoFicha] = useState(false);
-  const [etapaEdicao, setEtapaEdicao] = useState(0);
+  const [acaoPerfil, setAcaoPerfil] = useState(false);
   const [versaoFoto, setVersaoFoto] = useState(0);
   const [erro, setErro] = useState("");
   const [erroForm, setErroForm] = useState("");
@@ -277,11 +278,10 @@ export default function GestaoColaborador() {
       travaSalvar.current = false;
     }
   };
-  const abrirEdicaoFicha = (etapaInicial = 0) => {
+  const abrirEdicaoFicha = () => {
     progressoEdicao.current = new Map();
     setErroForm("");
     setEditandoFicha(true);
-    setEtapaEdicao(etapaInicial);
   };
   const salvarEdicaoFicha = async ({
     values,
@@ -459,7 +459,6 @@ export default function GestaoColaborador() {
           versaoFoto={versaoFoto}
           onClose={fecharFicha}
           onEditar={abrirEdicaoFicha}
-          onEditarProfissional={() => abrirEdicaoFicha(1)}
           onInativar={() => void inativarPerfil()}
           onExcluir={() => void excluirPerfil()}
           acaoEmAndamento={acaoPerfil}
@@ -470,7 +469,6 @@ export default function GestaoColaborador() {
             salvando={salvando}
             erro={erroForm}
             parcial={false}
-            etapaInicial={etapaEdicao}
             onCancel={() => setEditandoFicha(false)}
             onSave={salvarEdicaoFicha}
           />

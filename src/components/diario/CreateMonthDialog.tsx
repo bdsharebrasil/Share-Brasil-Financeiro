@@ -231,7 +231,7 @@ export function CreateMonthDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent data-operacoes-folha="" className="max-w-2xl">
         <DialogHeader className="pr-8">
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"><Calendar size={16} /></span>

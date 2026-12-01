@@ -602,7 +602,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
       {/* Novo Agendamento */}
       <Dialog open={mostrarNovo} onOpenChange={(aberto) => { if (!aberto && !processando) setMostrarNovo(false); }}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto p-0">
+        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto p-0">
           <DialogTitle className="sr-only">Novo agendamento</DialogTitle>
           <DialogDescription className="sr-only">Cadastre um novo agendamento de voo</DialogDescription>
           <FormularioAgendamento emDialogo novo={novo} opcoes={opcoes} titulares={titulares} aerodromos={aerodromos} aerodromosCarregando={aerodromosCarregando} tripulacao={painel?.tripulacao || []} atualizando={processando} atualizar={atualizarNovo} aoCancelar={() => setMostrarNovo(false)} aoEnviar={criarNovo} />
@@ -611,7 +611,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
       {/* Disponibilidade na Escala */}
       <Dialog open={mostrarDisponibilidade} onOpenChange={(aberto) => { if (!aberto && !processando) setMostrarDisponibilidade(false); }}>
-        <DialogContent className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto p-0">
+        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto p-0">
           <DialogTitle className="sr-only">Criar escala</DialogTitle>
           <DialogDescription className="sr-only">Marque a disponibilidade de um tripulante</DialogDescription>
           <FormularioDisponibilidade emDialogo dados={novaDisponibilidade} tripulacao={painel?.tripulacao || []} atualizando={processando} aoCancelar={() => setMostrarDisponibilidade(false)} aoEnviar={salvarDisponibilidade} aoAlterar={(campo, valor) => setNovaDisponibilidade((atual) => ({ ...atual, [campo]: valor }))} />
@@ -620,7 +620,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
       {/* Extrato de Jornadas */}
       <Dialog open={!!extrato} onOpenChange={(aberto) => { if (!aberto) setExtrato(null); }}>
-        <DialogContent className="max-h-[88dvh] max-w-3xl overflow-y-auto">
+        <DialogContent data-operacoes-folha="" className="max-h-[88dvh] max-w-3xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Extrato de jornadas: {extrato?.tripulante.nome_completo}</DialogTitle>
             <DialogDescription>{extrato ? `${extrato.inicio.split("-").reverse().join("/")} a ${extrato.fim.split("-").reverse().join("/")} · horários em UTC` : ""}</DialogDescription>
@@ -647,7 +647,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           if (!aberto && !processando) setAgendamentoParaFinalizar(null);
         }}
       >
-        <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
+        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
               Finalizar agendamento {agendamentoParaFinalizar?.numero_voo || "sem número"}?
@@ -674,7 +674,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           if (!aberto && !excluindo) setAgendamentoParaExcluir(null);
         }}
       >
-        <DialogContent className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
+        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">Remover solicitação da lista?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

@@ -24,6 +24,7 @@ import {
   enviarDocumentoGestao,
   enviarFotoGestao,
   excluirGestaoColaborador,
+  solicitarMedicinaTrabalho,
   type ColaboradorGestao,
   type FeriasCorporativasResponse,
   type FichaColaborador,
@@ -78,6 +79,7 @@ export default function GestaoColaborador() {
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
   const [editandoFicha, setEditandoFicha] = useState(false);
+  const [etapaEdicao, setEtapaEdicao] = useState(0);
   const [acaoPerfil, setAcaoPerfil] = useState(false);
   const [versaoFoto, setVersaoFoto] = useState(0);
   const [erro, setErro] = useState("");
@@ -212,7 +214,7 @@ export default function GestaoColaborador() {
     }
     setParcial(false);
   };
-  const salvar = async ({ values, exame, anexos }: CadastroColaborador) => {
+  const salvar = async ({ values, exame, anexos, solicitacao }: CadastroColaborador) => {
     if (travaSalvar.current) return;
     travaSalvar.current = true;
     setSalvando(true);
@@ -251,8 +253,9 @@ export default function GestaoColaborador() {
           exame_admissional_documento_id: id,
         });
       }
-      for (const anexo of anexos)
-        await enviar(anexo.arquivo, "documentos", anexo.nome, anexo.chave);
+      const documentosEnviados = new Map<string, string>();
+      for (const anexo of anexos) documentosEnviados.set(anexo.chave, await enviar(anexo.arquivo, anexo.chave === "aso" ? "aso" : "documentos", anexo.nome, anexo.chave));
+      if (solicitacao) await solicitarMedicinaTrabalho(perfil.id, { empresa_id: solicitacao.empresaId, documento_ids: solicitacao.documentoChaves.map((chave) => documentosEnviados.get(chave)).filter(Boolean) as string[], data_exame: solicitacao.dataExame, cargo: solicitacao.cargo, riscos_ocupacionais: solicitacao.riscosOcupacionais, preferencia_agendamento: solicitacao.preferenciaAgendamento, unidade_atendimento: solicitacao.unidadeAtendimento });
       setFormAberto(false);
       setParcial(false);
       setAviso("Colaborador cadastrado. O acesso já está disponível.");
@@ -278,15 +281,17 @@ export default function GestaoColaborador() {
       travaSalvar.current = false;
     }
   };
-  const abrirEdicaoFicha = () => {
+  const abrirEdicaoFicha = (etapaInicial = 0) => {
     progressoEdicao.current = new Map();
     setErroForm("");
     setEditandoFicha(true);
+    setEtapaEdicao(etapaInicial);
   };
   const salvarEdicaoFicha = async ({
     values,
     exame,
     anexos,
+    solicitacao,
     foto,
   }: CadastroColaborador) => {
     if (!ficha || travaSalvar.current) return;
@@ -310,15 +315,12 @@ export default function GestaoColaborador() {
           exame_admissional_documento_id: id,
         });
       }
-      for (const anexo of anexos)
-        await enviarArquivoCadastro(
-          colaboradorId,
-          progressoEdicao.current,
-          anexo.arquivo,
-          "documentos",
-          anexo.nome,
-          anexo.chave,
-        );
+      const documentosEnviados = new Map<string, string>();
+      for (const anexo of anexos) {
+        const documentoId = await enviarArquivoCadastro(colaboradorId, progressoEdicao.current, anexo.arquivo, anexo.chave === "aso" ? "aso" : "documentos", anexo.nome, anexo.chave);
+        documentosEnviados.set(anexo.chave, documentoId);
+      }
+      if (solicitacao) await solicitarMedicinaTrabalho(colaboradorId, { empresa_id: solicitacao.empresaId, documento_ids: solicitacao.documentoChaves.map((chave) => documentosEnviados.get(chave)).filter(Boolean) as string[], data_exame: solicitacao.dataExame, cargo: solicitacao.cargo, riscos_ocupacionais: solicitacao.riscosOcupacionais, preferencia_agendamento: solicitacao.preferenciaAgendamento, unidade_atendimento: solicitacao.unidadeAtendimento });
       if (foto) {
         await enviarFotoGestao(colaboradorId, foto);
         setVersaoFoto((versao) => versao + 1);

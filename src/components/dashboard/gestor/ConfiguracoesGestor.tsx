@@ -60,9 +60,14 @@ export default function ConfiguracoesGestor() {
     setSalvando(true);
     setFeedback(null);
     try {
-      const dadosSalvar = modal.tipo === 'categorias_share'
-        ? { ...form, grupo: String(form.grupo || 'DESPESAS EMPRESA'), classificacao: form.classificacao === 'FIXO' ? 'FIXO' : 'VARIAVEL', reembolsavel: Number(form.reembolsavel) === 1 ? 1 : 0 }
-        : form;
+      const dadosSalvar: Record<string, any> = { ...form };
+      if (modal.tipo === 'categorias_share') {
+        dadosSalvar.grupo_categoria = String(form.grupo || 'DESPESAS EMPRESA');
+        dadosSalvar.tipo_despesa = form.classificacao === 'FIXO' ? 'FIXO' : 'VARIAVEL';
+        dadosSalvar.reembolsavel = Number(form.reembolsavel) === 1 ? 1 : 0;
+        delete dadosSalvar.grupo;
+        delete dadosSalvar.classificacao;
+      }
       await salvarConfiguracao(modal.tipo, dadosSalvar);
       setModal(null);
       setFeedback({ tipo: 'ok', texto: `${labelTipo(modal.tipo)} salvo com sucesso.` });

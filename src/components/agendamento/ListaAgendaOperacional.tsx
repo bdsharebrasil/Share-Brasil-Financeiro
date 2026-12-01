@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Folder, Plane, Plus, Radio } from "lucide-react";
+import { ArrowLeft, ChevronRight, Folder, Plane, Plus, Radio, X } from "lucide-react";
 import { useState, lazy, Suspense } from "react";
 import { buscarPlanosVoo, type PlanoVooSalvo, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
 import { useQuery } from "@tanstack/react-query";
@@ -86,6 +86,52 @@ export function LinhaAgenda({ item, aoAbrir, planos = [] }: { item: SolicitacaoV
   );
 }
 
+const mesesCurtos = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+export function LinhaSolicitacaoPendente({ item, aoAbrir, planos = [] }: { item: SolicitacaoVooInterna; aoAbrir: (item: SolicitacaoVooInterna) => void; planos?: PlanoVooSalvo[] }) {
+  const plano = planoAgenda(planos, item);
+  const inicio = instanteAgenda(item.data_agendada, item.horario_previsto_agendamento);
+  const minPlano = Number(plano?.payload?.minutos_voo);
+  const minutos = inicio != null && Number.isFinite(minPlano) && minPlano > 0 ? minPlano : null;
+  const chegada = inicio != null && minutos != null ? new Date(inicio + minutos * 60000).toISOString() : null;
+  const [, mes, dia] = item.data_agendada.slice(0, 10).split("-");
+  const cliente = item.cliente_razao_social || item.socio_nome || item.cliente_emprestimo_nome || item.socio_emprestimo_nome || "Cliente não informado";
+  const detalhes = [`${Number(dia)} ${mesesCurtos[Number(mes) - 1]}`, item.numero_passageiros ? `${item.numero_passageiros} pax` : null, item.modelo].filter(Boolean).join(" · ");
+
+  return (
+    <div className="agenda-panel flex items-center gap-3 p-3 sm:px-4">
+      <button type="button" onClick={() => aoAbrir(item)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+        <span className="w-44 shrink-0">
+          <span className="block text-[10px] font-semibold tracking-wider text-muted-foreground">{`SOL-${item.id.slice(0, 4).toUpperCase()}`}</span>
+          <strong className="block truncate text-base tracking-tight">{cliente}</strong>
+          <span className="block truncate text-xs text-muted-foreground">{detalhes}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="shrink-0 text-center">
+            <span className="block text-sm font-bold tabular-nums">{horaAgenda(item.horario_previsto_agendamento)}</span>
+            <span className="block text-xs font-semibold">{item.origem || "—"}</span>
+          </span>
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[color:var(--app-info)]" aria-hidden>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+            <span className="flex-1 border-t border-dashed border-current" />
+            <Plane size={15} className="shrink-0 rotate-45" />
+            <span className="flex-1 border-t border-dashed border-current" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          </span>
+          <span className="shrink-0 text-center">
+            <span className="block text-sm font-bold tabular-nums">{horaAgenda(chegada)}</span>
+            <span className="block text-xs font-semibold">{item.destino || "—"}</span>
+          </span>
+        </span>
+      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label="Reprovar solicitação" title="Reprovar solicitação" onClick={() => aoAbrir(item)} className="agenda-control grid h-9 w-9 place-items-center p-0"><X size={16} aria-hidden /></button>
+        <button type="button" className={botaoAgenda} onClick={() => aoAbrir(item)}>Aprovar</button>
+      </div>
+    </div>
+  );
+}
+
 export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregando }: { itens: SolicitacaoVooInterna[]; filtro: FiltroAgenda; aoFiltro: (f: FiltroAgenda) => void; aoAbrir: (v: SolicitacaoVooInterna) => void; aoNovo: () => void; carregando: boolean }) {
   const voos = filtrarAgenda(itens, filtro, hojeBrasilia());
   const { data: planos = [] } = useQuery({ queryKey:["agenda-shell-planos"],queryFn:buscarPlanosVoo,staleTime:30000 });
@@ -102,7 +148,7 @@ export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregan
         </div>
         <button type="button" className={botaoAgenda} onClick={aoNovo}><Plus size={16} aria-hidden /> Novo agendamento</button>
       </div>
-      <div className="space-y-2">{voos.map(item => <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
+      <div className="space-y-2">{voos.map(item => statusNormalizado(item.status) === "pendente" ? <LinhaSolicitacaoPendente key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} /> : <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
       {carregando ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">Carregando agendamentos…</p> :
         voos.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhum agendamento neste filtro.</p>}
     </section>

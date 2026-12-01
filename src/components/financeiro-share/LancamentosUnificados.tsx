@@ -1628,14 +1628,14 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-btn > svg { flex-shrink: 0; }
 .erp-financeiro .erp-btn-primario {
   padding: 0 13px;
-  background: #1d9bf0;
-  border-color: #1d9bf0;
-  color: #ffffff;
+  background: var(--app-action);
+  border-color: var(--app-action);
+  color: var(--app-action-text);
   font-weight: 600;
 }
 .erp-financeiro .erp-btn-primario:hover:not(:disabled) {
-  background: #0ea5e9;
-  border-color: #38bdf8;
+  background: var(--app-action-hover);
+  border-color: var(--app-action-hover);
 }
 .erp-financeiro .erp-btn-sutis {
   background: transparent;

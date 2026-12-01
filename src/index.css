@@ -51,7 +51,7 @@
   --popover-foreground: 215 35% 13%;
   --popover-border: 214 24% 85%;
 
-  --primary: 203.77 89.83% 34.71%;
+  --primary: 204 72% 30%;
   --primary-foreground: 0 0% 100%;
   --secondary: 214 29% 94%;
   --secondary-foreground: 215 35% 15%;
@@ -216,6 +216,17 @@
   --app-violet: #bea3e6;
   --app-violet-soft: #241e30;
   --app-violet-line: #4f3b69;
+}
+
+/* O azul claro continua nos textos e indicadores; ações usam o azul corporativo fechado. */
+:is(button, a).bg-primary {
+  background-color: var(--app-action);
+  border-color: var(--app-action);
+  color: var(--app-action-text);
+}
+:is(button, a).bg-primary:hover:not(:disabled) {
+  background-color: var(--app-action-hover);
+  border-color: var(--app-action-hover);
 }
 
 @layer base {
@@ -710,7 +721,7 @@ html:not(.dark) .app-topbar .bg-popover {
   --border: 214 24% 86%;
   --secondary: 214 28% 96.5%;
   --secondary-foreground: 215 35% 15%;
-  --primary: 203.77 89.83% 34.71%;
+  --primary: 204 72% 30%;
   --accent: 204 75% 94%;
   --accent-foreground: 203.77 89.83% 28%;
   background-color: hsl(var(--popover));

@@ -839,7 +839,7 @@ html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;heigh
 .nf-payment-requests .nf-subtitle{margin:0;color:var(--nf-muted);font-size:13px}
 .nf-payment-requests .nf-btn,.nf-payment-dialog .nf-btn,.nf-payment-requests .nf-icon,.nf-payment-dialog .nf-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px;border:1px solid var(--app-line);border-radius:9px;color:var(--app-text);background:var(--app-surface);font-size:12px;font-weight:600;text-decoration:none;transition:background .15s,box-shadow .15s}
 .nf-payment-requests .nf-btn:hover,.nf-payment-dialog .nf-btn:hover{background:var(--app-soft);box-shadow:0 2px 5px #162c4510}
-.nf-payment-requests .nf-btn.primary,.nf-payment-dialog .nf-btn.primary{background:var(--nf-blue);border-color:var(--nf-blue);color:var(--app-primary-text);box-shadow:0 2px 4px #245bd81a}
+.nf-payment-requests .nf-btn.primary,.nf-payment-dialog .nf-btn.primary{background:var(--app-action);border-color:var(--app-action);color:var(--app-action-text);box-shadow:none}
 .nf-payment-requests .nf-btn.primary:hover,.nf-payment-dialog .nf-btn.primary:hover{background:var(--app-info)}
 .nf-payment-requests .nf-btn svg,.nf-payment-dialog .nf-btn svg,.nf-payment-requests .nf-icon svg,.nf-payment-dialog .nf-icon svg{width:16px;height:16px;flex-shrink:0}
 .nf-payment-requests .nf-icon,.nf-payment-dialog .nf-icon{width:40px;padding:8px}

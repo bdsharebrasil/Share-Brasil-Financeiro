@@ -232,8 +232,8 @@ const DESPESAS_ESTILOS = `
 }
 .despesas-theme :focus-visible { outline:2px solid hsl(var(--ring)); outline-offset:2px; }
 .despesas-theme .despesa-ledger :focus-visible { outline:2px solid var(--ledger-accent); outline-offset:2px; }
-.despesas-theme .despesa-toolbar .despesa-primary { height:32px; padding:0 10px; background:#167fb5; border:1px solid var(--light-line, #167fb5); border-radius:4px; color:#fff; font-size:12px; font-weight:600; box-shadow:none; }
-.despesas-theme .despesa-toolbar .despesa-primary:hover { background:#167fb5; filter:brightness(.92); }
+.despesas-theme .despesa-toolbar .despesa-primary { height:32px; padding:0 10px; background:var(--app-action); border:1px solid var(--app-action); border-radius:4px; color:var(--app-action-text); font-size:12px; font-weight:600; box-shadow:none; }
+.despesas-theme .despesa-toolbar .despesa-primary:hover { background:var(--app-action-hover); border-color:var(--app-action-hover); }
 .despesas-theme .despesa-ledger { min-width:0; width:100%; max-width:100%; overflow:clip; border:1px solid var(--ledger-border); border-radius:4px; background:var(--bg-page); color:var(--text); font-size:13px; line-height:1.4; font-variant-numeric:tabular-nums; }
 .despesa-toolbar { display:flex; flex-direction:column; gap:6px; min-height:var(--toolbar-height); padding:6px 8px; border:1px solid var(--ledger-border); border-radius:4px; background:var(--light-soft, #0d131b); overflow:visible; }
 .despesa-toolbar-main { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; min-width:0; }

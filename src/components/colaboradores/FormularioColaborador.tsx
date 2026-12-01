@@ -114,7 +114,6 @@ export function FormularioColaborador({
   salvando,
   erro,
   parcial,
-  etapaInicial = 0,
   onCancel,
   onSave,
 }: {
@@ -122,11 +121,11 @@ export function FormularioColaborador({
   salvando: boolean;
   erro: string;
   parcial: boolean;
-  etapaInicial?: number;
   onCancel: () => void;
   onSave: (cadastro: CadastroColaborador) => Promise<void>;
 }) {
-  const [etapa, setEtapa] = useState(etapaInicial);
+  const [etapa, setEtapa] = useState(0);
+  const totalEtapas = inicial ? 1 : etapas.length;
   const [erros, setErros] = useState<Record<string, string>>({});
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [realizado, setRealizado] = useState(
@@ -338,12 +337,12 @@ export function FormularioColaborador({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (salvando) return;
-    if (etapa < etapas.length - 1) {
+    if (etapa < totalEtapas - 1) {
       ir(etapa + 1);
       return;
     }
     const formData = dados();
-    for (let i = 0; i < etapas.length - 1; i++) {
+    for (let i = 0; i < totalEtapas; i++) {
       const errors = validar(i, formData);
       if (Object.keys(errors).length) {
         setErros(errors);
@@ -486,7 +485,7 @@ export function FormularioColaborador({
               </DialogTitle>
               <DialogDescription id="rh-form-desc">
                 {inicial
-                  ? "Atualize o cadastro e as informações de admissão."
+                  ? "Atualize as informações pessoais do colaborador."
                   : "Cadastre a pessoa, prepare o acesso e organize a admissão."}
               </DialogDescription>
             </div>
@@ -501,11 +500,13 @@ export function FormularioColaborador({
             </button>
           </header>
           <div className="rh-form-body" ref={bodyRef}>
-            <AnimatedStepper
-              atual={etapa}
-              etapas={etapas.map((titulo, i) => ({ id: String(i), titulo }))}
-              ariaLabel="Etapas do cadastro do colaborador"
-            />
+            {!inicial && (
+              <AnimatedStepper
+                atual={etapa}
+                etapas={etapas.map((titulo, i) => ({ id: String(i), titulo }))}
+                ariaLabel="Etapas do cadastro do colaborador"
+              />
+            )}
             <div className="rh-form-content">
               {descartar ? (
                 <div className="rh-review-block" role="alert">
@@ -628,6 +629,8 @@ export function FormularioColaborador({
                     </Campo>
                   </fieldset>
                 </AnimatedStepPanel>
+                {!inicial && (
+                  <>
                 <AnimatedStepPanel
                   etapa={etapa}
                   ativo={etapa === 1}
@@ -1231,6 +1234,8 @@ export function FormularioColaborador({
                     </div>
                   </div>
                 </AnimatedStepPanel>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -1246,7 +1251,9 @@ export function FormularioColaborador({
                 ? "Voltar"
                 : parcial ? "Concluir depois" : "Cancelar"}
             </button>
-            <small>Etapa {etapa + 1} de {etapas.length}</small>
+            {!inicial && (
+              <small>Etapa {etapa + 1} de {etapas.length}</small>
+            )}
             <button
               type="submit"
               disabled={salvando || descartar}
@@ -1254,19 +1261,19 @@ export function FormularioColaborador({
             >
               {salvando ? (
                 <Loader2 size={16} className="rh-spin" />
-              ) : etapa === etapas.length - 1 ? (
+              ) : etapa === totalEtapas - 1 ? (
                 inicial ? <Save size={16} /> : <UserPlus size={16} />
               ) : null}
               {salvando
                 ? "Salvando..."
-                : etapa === etapas.length - 1
+                : etapa === totalEtapas - 1
                   ? inicial
                     ? "Salvar alterações"
                     : parcial
                       ? "Concluir envio"
                       : "Criar colaborador"
                   : "Continuar"}
-              {etapa < etapas.length - 1 && <ArrowRight size={15} />}
+              {etapa < totalEtapas - 1 && <ArrowRight size={15} />}
             </button>
           </footer>
         </form>

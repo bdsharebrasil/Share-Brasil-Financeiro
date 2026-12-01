@@ -41,7 +41,6 @@ export function FichaColaboradorAbas({
   ficha,
   onClose,
   onEditar,
-  onEditarProfissional,
   onInativar,
   onExcluir,
   versaoFoto,
@@ -50,7 +49,6 @@ export function FichaColaboradorAbas({
   ficha: FichaColaborador;
   onClose: () => void;
   onEditar: () => void;
-  onEditarProfissional: () => void;
   onInativar: () => void;
   onExcluir: () => void;
   versaoFoto: number;
@@ -261,9 +259,6 @@ export function FichaColaboradorAbas({
                     <h2>Vínculo profissional</h2>
                     <p>Lotação, admissão e registro profissional.</p>
                   </div>
-                  <button type="button" className="rh-btn" onClick={onEditarProfissional} disabled={acaoEmAndamento}>
-                    <Pencil size={15} /> Editar profissional
-                  </button>
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha titulo="Departamento" valor={perfil.departamento} />

@@ -85,7 +85,7 @@ export function CartaoKpi({ label, value, detail, tone = "blue", icon, trend, cl
 }
 
 export function AcaoRapida({ icon, label, detail, color = "blue", onClick, iconeClassName, iconeInternoClassName }: { icon: ReactNode; label: string; detail: string; color?: "blue" | "green" | "amber" | "violet"; onClick: () => void; iconeClassName?: string; iconeInternoClassName?: string }) {
-  const colors = { blue: "text-sky-700 border-sky-600/45 bg-sky-50 dark:text-sky-400 dark:border-sky-400/45 dark:bg-sky-500/15", green: "text-emerald-700 border-emerald-600/45 bg-emerald-50 dark:text-emerald-400 dark:border-emerald-400/45 dark:bg-emerald-500/15", amber: "text-amber-700 border-amber-600/45 bg-amber-50 dark:text-amber-400 dark:border-amber-400/45 dark:bg-amber-500/15", violet: "text-violet-700 border-violet-600/45 bg-violet-50 dark:text-violet-400 dark:border-violet-400/45 dark:bg-violet-500/15" };
+  const colors = { blue: "text-sky-800 border-sky-700/70 bg-sky-100 dark:text-sky-400 dark:border-sky-400/45 dark:bg-sky-500/15", green: "text-emerald-800 border-emerald-700/70 bg-emerald-100 dark:text-emerald-400 dark:border-emerald-400/45 dark:bg-emerald-500/15", amber: "text-amber-800 border-amber-700/70 bg-amber-100 dark:text-amber-400 dark:border-amber-400/45 dark:bg-amber-500/15", violet: "text-violet-800 border-violet-700/70 bg-violet-100 dark:text-violet-400 dark:border-violet-400/45 dark:bg-violet-500/15" };
   return (
     <button
       type="button"

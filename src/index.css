@@ -601,9 +601,9 @@ html:not(.dark) :is(.app-table-frame, .erp-tabela-container) {
 }
 html:not(.dark) main :where(table) { background-color: hsl(var(--card)); }
 html:not(.dark) main .bg-white { background-color: hsl(var(--card)) !important; }
-html:not(.dark) :where(main, [role="dialog"]) :where(thead) {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--muted-foreground));
+html:not(.dark) :where(main, [role="dialog"]) :where(thead, thead th) {
+  background-color: var(--erp-section-head, #243e58);
+  color: var(--erp-section-text, #f4f7fa);
 }
 html:not(.dark) :where(main, [role="dialog"]) :where(th, td) {
   border-color: hsl(var(--border));
@@ -707,6 +707,15 @@ html:not(.dark) .app-topbar {
   --foreground: 203 30% 94%;
   --muted-foreground: 200 15% 70%;
   --border: 205 30% 22%;
+  --secondary: 205 35% 17%;
+  --secondary-foreground: 203 30% 94%;
+  --accent: 205 45% 22%;
+  --accent-foreground: 200 80% 88%;
+  --primary: 202 80% 70%;
+}
+html:not(.dark) .app-topbar :is(button, a).tophead-control:hover {
+  background-color: hsl(205 35% 15%);
+  border-color: rgba(71, 140, 172, 0.55);
 }
 html:not(.dark) .app-topbar .tophead-control {
   background-color: hsl(204 27.78% 7.06%);

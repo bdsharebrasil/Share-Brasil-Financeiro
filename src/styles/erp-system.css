@@ -61,9 +61,14 @@ html:not(.dark) :is(.app-card, .financeiro-panel, .financeiro-kpi,
   border-color: hsl(var(--primary) / 0.35);
 }
 
-html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header) {
-  background-color: var(--erp-surface);
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header]) {
+  background-color: var(--erp-section-head);
+  color: var(--erp-section-text);
   border-bottom-color: var(--erp-stroke);
+  border-radius: calc(var(--erp-radius) - 1px) calc(var(--erp-radius) - 1px) 0 0;
+}
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header]) :is(h1, h2, h3, h4, h5, h6, [data-erp-card-title], [data-erp-card-description]) {
+  color: var(--erp-section-text);
 }
 
 /* Cards shadcn */
@@ -226,6 +231,13 @@ html:not(.dark) .atalho-card:not(:hover) {
 }
 html:not(.dark) .atalho-card:hover {
   box-shadow: 0 8px 20px rgb(9 105 168 / 0.12);
+}
+html:not(.dark) .atalho-card > span:first-child {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(15 23 42 / 0.12), 0 2px 5px rgb(15 23 42 / 0.2);
+}
+html:not(.dark) .atalho-card > span:first-child svg {
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 0.5px rgb(15 23 42 / 0.25));
 }
 
 /* Cabeçalhos de tabela com contraste nos dois temas */

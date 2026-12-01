@@ -90,19 +90,21 @@ export function SearchableCombobox({
       <PopoverTrigger asChild>
         <Button
           id={id}
+          data-erp-field=""
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          data-placeholder={!value ? "" : undefined}
           disabled={disabled}
           className={cn(
-            "w-full justify-between h-11 px-3 bg-card text-foreground hover:bg-secondary dark:hover:bg-[#172231] transition-colors touch-manipulation",
-            "border-border shadow-sm rounded-lg lg:h-10",
+            "w-full justify-between h-11 px-3 bg-card hover:bg-secondary transition-colors touch-manipulation",
+            "border-input rounded-lg lg:h-10",
             className,
-            !value ? "text-muted-foreground font-normal" : "text-foreground font-medium"
+            !value ? "data-[placeholder]:text-muted-foreground font-normal" : "text-foreground font-medium"
           )}
         >
           <div className={cn("flex min-w-0 flex-1 items-center gap-2", wrapSelectedLabel && "items-start")}>
-            {icon && <span className="flex-shrink-0 text-muted-foreground/70">{icon}</span>}
+            {icon && <span className="flex-shrink-0 text-muted-foreground">{icon}</span>}
             <span
               className={cn(
                 "min-w-0 truncate text-base tracking-tight lg:text-sm",
@@ -112,7 +114,7 @@ export function SearchableCombobox({
               {selectedItem ? (selectedLabel || selectedItem.label) : (value ? selectedLabel || value : placeholder)}
             </span>
           </div>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -169,7 +171,7 @@ export function SearchableCombobox({
                     setSearchValue("")
                     setOpen(false)
                   }}
-                  className="flex min-h-[2.75rem] items-center gap-2 px-3 py-2.5 text-sm rounded-lg cursor-pointer aria-selected:bg-primary/10 aria-selected:text-primary transition-colors touch-manipulation"
+                  className="flex min-h-[2.75rem] items-center gap-2 px-3 py-2.5 text-sm rounded-lg cursor-pointer aria-selected:bg-accent aria-selected:text-accent-foreground transition-colors touch-manipulation"
                 >
                   <Check
                     className={cn(
@@ -186,7 +188,7 @@ export function SearchableCombobox({
                       wrapItemLabels && "whitespace-normal break-words text-left",
                       (selectedValues ? selectedValues.includes(item.id) : value === item.id)
                         ? "font-semibold"
-                        : "font-medium text-foreground"
+                        : "font-medium"
                     )}
                   >
                     {item.label}

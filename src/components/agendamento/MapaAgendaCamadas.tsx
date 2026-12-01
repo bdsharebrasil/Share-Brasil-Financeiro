@@ -1,5 +1,6 @@
 import type { StyleSpecification } from "maplibre-gl";
 import { Layers3 } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API_BASE } from "@/lib/api";
 
 export type ModoMapaAgenda = "terrestre" | "satelite" | "alta" | "baixa";
@@ -23,10 +24,20 @@ export function estiloMapaAgenda(modo: ModoMapaAgenda): StyleSpecification {
   return { version: 8, sources: { imagem: raster("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", "Imagens © Esri"), rotulos: raster("https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", "Rótulos © Esri") }, layers: [{ id: "satelite", type: "raster", source: "imagem" }, { id: "nomes", type: "raster", source: "rotulos" }] };
 }
 export function SeletorMapaAgenda({ modo, aoMudar }: { modo: ModoMapaAgenda; aoMudar: (m: ModoMapaAgenda) => void }) {
-  return <label className="mx-[5px] inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-slate-950/80 px-[7px] py-[11px] text-[11px] font-extralight text-white"><Layers3 size={13}/><select aria-label="Modo de visualização do mapa" value={modo} onChange={e => aoMudar(e.target.value as ModoMapaAgenda)} className="max-w-[200px] bg-[rgba(178,186,189,1)] text-[rgba(50,52,53,1)] outline-none">{modosMapaAgenda.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}</select></label>;
+  return (
+    <Select value={modo} onValueChange={valor => aoMudar(valor as ModoMapaAgenda)}>
+      <SelectTrigger aria-label="Modo de visualização do mapa" className="w-[min(21rem,calc(100vw-5rem))] gap-2 text-left">
+        <Layers3 size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+        <span className="min-w-0 flex-1 truncate"><SelectValue /></span>
+      </SelectTrigger>
+      <SelectContent>
+        {modosMapaAgenda.map(m => <SelectItem key={m.id} value={m.id}>{m.nome}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
 }
 export function AvisoCartaAgenda({ modo, erro }: { modo: ModoMapaAgenda; erro?: boolean }) {
   if ((modo !== "alta" && modo !== "baixa") || !erro) return null;
   const nome = modo === "alta" ? "ENRC-H" : "ENRC-L";
-  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg bg-slate-950/95 p-3 text-xs text-white shadow-lg">Não foi possível carregar a carta {nome}. Consulte a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold text-sky-300 underline">GeoAISWEB</a>.</div>;
+  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg border border-[color:var(--app-warning-line)] bg-[var(--app-warning-soft)] p-3 text-xs text-[color:var(--app-warning)]">Não foi possível carregar a carta {nome}. Consulte a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">GeoAISWEB</a>.</div>;
 }

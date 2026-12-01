@@ -33,10 +33,10 @@
   /* Light mode — superfícies nítidas inspiradas na referência SkyForce, mantendo o azul #0969a8 */
   --background: 214 33% 95%;
   --foreground: 215 35% 13%;
-  --border: 214 24% 86%;
+  --border: 215 20% 81%;
   --card: 0 0% 100%;
   --card-foreground: 215 35% 13%;
-  --card-border: 214 25% 87%;
+  --card-border: 215 22% 83%;
 
   --sidebar: 208.57 56.76% 14.51%;
   --sidebar-foreground: 210 38.89% 92.94%;
@@ -53,15 +53,15 @@
 
   --primary: 203.77 89.83% 34.71%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 214 28% 96.5%;
+  --secondary: 214 29% 94%;
   --secondary-foreground: 215 35% 15%;
   --muted: 214 25% 92%;
-  --muted-foreground: 215 18% 39%;
+  --muted-foreground: 215 20% 34%;
   --accent: 204 75% 94%;
   --accent-foreground: 203.77 89.83% 28%;
   --destructive: 0 65% 48%;
   --destructive-foreground: 0 0% 100%;
-  --input: 214 22% 77%;
+  --input: 216 16% 55%;
   --ring: 203.77 89.83% 34.71%;
 
   --chart-1: 203.77 89.83% 34.71%;
@@ -80,7 +80,7 @@
   --app-color-scheme: light;
   --radius: 0.75rem;
 
-  --button-outline: rgba(15, 23, 42, 0.14);
+  --button-outline: hsl(var(--input));
   --elevate-1: rgba(15, 23, 42, 0.04);
   --elevate-2: rgba(15, 23, 42, 0.08);
   --primary-border: hsl(var(--primary));
@@ -99,7 +99,10 @@
   --app-line: hsl(var(--border));
   --app-text: hsl(var(--foreground));
   --app-muted: hsl(var(--muted-foreground));
-  --app-info: #0969a8;
+  --app-action: #155783;
+  --app-action-hover: #11466b;
+  --app-action-text: #ffffff;
+  --app-info: #155783;
   --app-primary-text: hsl(var(--primary-foreground));
   --app-info-soft: #e8f3fb;
   --app-info-line: #b6d8ee;
@@ -141,12 +144,12 @@
 }
 
 .dark {
-  --background: 205.71 41.18% 3.33%;
-  --foreground: 210 20% 95%;
-  --border: 202.5 20% 15.69%;
-  --card: 204 27.78% 7.06%;
-  --card-foreground: 210 20% 95%;
-  --card-border: 202.5 20% 15.69%;
+  --background: 216 15% 9%;
+  --foreground: 210 18% 96%;
+  --border: 215 12% 24%;
+  --card: 216 13% 13%;
+  --card-foreground: 210 18% 96%;
+  --card-border: 215 12% 24%;
 
   --sidebar: 208.57 56.76% 14.51%;
   --sidebar-foreground: 210 38.89% 92.94%;
@@ -157,22 +160,22 @@
   --sidebar-accent-foreground: 205 66.67% 96.47%;
   --sidebar-ring: 202.91 79.71% 72.94%;
 
-  --popover: 203.08 26.53% 9.61%;
-  --popover-foreground: 210 20% 95%;
-  --popover-border: 202.86 18.58% 22.16%;
+  --popover: 216 13% 16%;
+  --popover-foreground: 210 18% 96%;
+  --popover-border: 215 12% 29%;
 
-  --primary: 203.28 74.69% 48.04%;
-  --primary-foreground: 205.71 41.18% 3.33%;
-  --secondary: 203.08 26.53% 10.5%;
+  --primary: 209 52% 68%;
+  --primary-foreground: 216 21% 12%;
+  --secondary: 216 12% 18%;
   --secondary-foreground: 210 20% 95%;
-  --muted: 203.08 26.53% 10.5%;
-  --muted-foreground: 203 14% 62%;
-  --accent: 202.29 45.45% 15.1%;
-  --accent-foreground: 202.91 79.71% 72.94%;
+  --muted: 216 12% 18%;
+  --muted-foreground: 214 13% 72%;
+  --accent: 212 23% 21%;
+  --accent-foreground: 210 51% 82%;
   --destructive: 0 84.24% 60.2%;
   --destructive-foreground: 0 0% 100%;
-  --input: 203.08 20% 25.49%;
-  --ring: 203.28 74.69% 48.04%;
+  --input: 215 10% 48%;
+  --ring: 209 52% 68%;
 
   --chart-1: 203.28 74.69% 48.04%;
   --chart-2: 155.29 77.27% 43.14%;
@@ -180,7 +183,7 @@
   --chart-4: 271 65% 70%;
   --chart-5: 0 84.24% 60.2%;
 
-  --button-outline: rgba(190, 225, 240, 0.13);
+  --button-outline: hsl(var(--input));
   --elevate-1: rgba(190, 225, 240, 0.04);
   --elevate-2: rgba(190, 225, 240, 0.09);
   --brand-blue: #1f8fd6;
@@ -196,13 +199,15 @@
   color-scheme: dark;
   --app-elevation: none;
 
-  --app-info: #4eaee8;
-  --app-info-soft: #102738;
-  --app-info-line: #1f4d6b;
-  --app-success: #63c59c;
+  --app-action: #2f5c80;
+  --app-action-hover: #38698e;
+  --app-info: #a1bfda;
+  --app-info-soft: #23323f;
+  --app-info-line: #4a6379;
+  --app-success: #8ac8aa;
   --app-success-soft: #10291f;
   --app-success-line: #28533f;
-  --app-warning: #e5bb64;
+  --app-warning: #e0c18a;
   --app-warning-soft: #2b2415;
   --app-warning-line: #5f4c28;
   --app-danger: #f08d96;
@@ -684,6 +689,7 @@ html:not(.dark) :where(main, .app-topbar .bg-popover, [role="dialog"]) [class*="
 .app-topbar { --borda-controle-cabecalho: hsl(var(--border)); }
 .app-topbar .tophead-control { border-color: var(--borda-controle-cabecalho); background-color: hsl(var(--secondary) / 0.5); }
 .app-topbar .menu-cabecalho[aria-pressed="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); box-shadow: none; }
+.app-topbar select.tophead-control { color-scheme: dark; }
 .dark .app-topbar .tophead-control { background-color: hsl(var(--card)); }
 .dark .app-topbar .menu-cabecalho[aria-pressed="true"] { background-color: hsl(var(--secondary)); color: hsl(var(--primary)); box-shadow: none; }
 html:not(.dark) .app-topbar {

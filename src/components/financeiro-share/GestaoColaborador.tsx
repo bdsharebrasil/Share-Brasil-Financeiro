@@ -5,8 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Gift,
-  LayoutGrid,
-  List,
   Loader2,
   Plus,
   RefreshCw,
@@ -55,7 +53,7 @@ export default function GestaoColaborador() {
   const [departamento, setDepartamento] = useState("");
   const [ordem, setOrdem] = useState("nome");
   const [pagina, setPagina] = useState(1);
-  const [visual, setVisual] = useState<"lista" | "cards">("lista");
+  const [visual] = useState<"lista" | "cards">("lista");
   const [carregando, setCarregando] = useState(true);
   const [abrindo, setAbrindo] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -371,7 +369,7 @@ export default function GestaoColaborador() {
             <div className="rh-metric-top">
               <span>{titulo}</span>
               <span className="rh-metric-icon">
-                <Icon size={16} />
+                <Icon size={13} />
               </span>
             </div>
             <strong>{valor}</strong>
@@ -387,30 +385,6 @@ export default function GestaoColaborador() {
       {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
       <div className="rh-workspace rh-master-detail">
         <section className={`rh-panel rh-master-list ${ficha ? "rh-master-list-selected" : ""}`} aria-label="Diretório de colaboradores">
-          <div className="rh-panel-head">
-            <div>
-              <h2>Equipe Share Brasil</h2>
-              <p>Cadastro e acompanhamento dos colaboradores</p>
-            </div>
-            <div className="rh-view" aria-label="Visualização">
-              <button
-                type="button"
-                aria-label="Visualizar em lista"
-                aria-pressed={visual === "lista"}
-                onClick={() => setVisual("lista")}
-              >
-                <List size={17} />
-              </button>
-              <button
-                type="button"
-                aria-label="Visualizar em cartões"
-                aria-pressed={visual === "cards"}
-                onClick={() => setVisual("cards")}
-              >
-                <LayoutGrid size={17} />
-              </button>
-            </div>
-          </div>
           <div className="rh-tabs" aria-label="Situação dos colaboradores">
             <button
               type="button"
@@ -701,45 +675,6 @@ export default function GestaoColaborador() {
             </>
           ) : (
             <>
-          <section className="rh-panel" aria-label="Equipe por departamento">
-            <header className="rh-panel-head">
-              <h2>Equipe por departamento</h2>
-              <Users size={16} className="rh-text-muted" />
-            </header>
-            <div className="rh-side-body">
-              {grupos.length ? (
-                grupos.map((g) => (
-                  <button
-                    type="button"
-                    style={{ textAlign: "left" }}
-                    key={g.nome}
-                    onClick={() => {
-                      setDepartamento(g.nome);
-                      setAba("ativos");
-                    }}
-                  >
-                    <span className="rh-bar-label">
-                      <span>{g.nome}</span>
-                      <strong>{g.total}</strong>
-                    </span>
-                    <span className="rh-bar">
-                      <span
-                        style={{
-                          width: `${(g.total / Math.max(ativos.length, 1)) * 100}%`,
-                        }}
-                      />
-                    </span>
-                  </button>
-                ))
-              ) : (
-                <p className="rh-side-note">
-                  {carregando
-                    ? "Carregando equipe..."
-                    : "Nenhum departamento informado."}
-                </p>
-              )}
-            </div>
-          </section>
           <section className="rh-panel" aria-label="Aniversariantes do mês">
             <header className="rh-panel-head">
               <div>
@@ -777,6 +712,45 @@ export default function GestaoColaborador() {
                   {carregando
                     ? "Carregando aniversariantes..."
                     : "Nenhum aniversário informado neste mês."}
+                </p>
+              )}
+            </div>
+          </section>
+          <section className="rh-panel" aria-label="Equipe por departamento">
+            <header className="rh-panel-head">
+              <h2>Equipe por departamento</h2>
+              <Users size={16} className="rh-text-muted" />
+            </header>
+            <div className="rh-side-body">
+              {grupos.length ? (
+                grupos.map((g) => (
+                  <button
+                    type="button"
+                    style={{ textAlign: "left" }}
+                    key={g.nome}
+                    onClick={() => {
+                      setDepartamento(g.nome);
+                      setAba("ativos");
+                    }}
+                  >
+                    <span className="rh-bar-label">
+                      <span>{g.nome}</span>
+                      <strong>{g.total}</strong>
+                    </span>
+                    <span className="rh-bar">
+                      <span
+                        style={{
+                          width: `${(g.total / Math.max(ativos.length, 1)) * 100}%`,
+                        }}
+                      />
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="rh-side-note">
+                  {carregando
+                    ? "Carregando equipe..."
+                    : "Nenhum departamento informado."}
                 </p>
               )}
             </div>

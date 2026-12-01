@@ -152,15 +152,16 @@
 .rh-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
   padding-top: 0;
   padding-bottom: 0;
-  margin-bottom: 17px;
+  margin-top: -11px;
+  margin-bottom: 20px;
 }
 .rh-metric {
-  padding: 17px 19px;
+  padding: 9px 13px;
   border: 1px solid var(--rh-linha);
-  border-radius: 11px;
+  border-radius: 9px;
   background: var(--rh-superficie);
 }
 .rh-metric-top {
@@ -169,28 +170,28 @@
   align-items: center;
   color: var(--rh-muted);
   gap: 8px;
-  font-size: 12px;
+  font-size: 11px;
 }
 .rh-metric-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   background: var(--rh-acento-suave);
   color: var(--rh-acento);
 }
 .rh-metric strong {
   display: block;
-  font-size: 26px;
+  font-size: 19px;
   font-weight: 650;
-  letter-spacing: -0.035em;
-  margin: 4px 0;
+  letter-spacing: -0.03em;
+  margin: 1px 0;
   font-variant-numeric: tabular-nums;
 }
 .rh-metric small {
   color: var(--rh-muted);
-  font-size: 11px;
+  font-size: 10px;
 }
 .rh-workspace {
   display: grid;
@@ -444,7 +445,9 @@
 }
 .rh-side {
   display: grid;
-  gap: 16px;
+  gap: 20px;
+  margin-left: 19px;
+  margin-right: 19px;
 }
 .rh-side-body {
   padding: 17px 18px;
@@ -476,6 +479,12 @@
 .rh-side-note {
   font-size: 12px;
   color: var(--rh-muted);
+}
+.rh-master-list {
+  margin-left: -18px;
+  margin-right: -18px;
+  padding-left: 0;
+  padding-right: 0;
 }
 .rh-grid {
   display: grid;

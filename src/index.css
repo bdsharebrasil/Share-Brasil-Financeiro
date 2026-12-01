@@ -144,12 +144,12 @@
 }
 
 .dark {
-  --background: 216 15% 9%;
+  --background: 217 53% 6%;
   --foreground: 210 18% 96%;
-  --border: 215 12% 24%;
-  --card: 216 13% 13%;
+  --border: 215 36% 23%;
+  --card: 215 48% 10%;
   --card-foreground: 210 18% 96%;
-  --card-border: 215 12% 24%;
+  --card-border: 215 36% 23%;
 
   --sidebar: 208.57 56.76% 14.51%;
   --sidebar-foreground: 210 38.89% 92.94%;
@@ -160,21 +160,21 @@
   --sidebar-accent-foreground: 205 66.67% 96.47%;
   --sidebar-ring: 202.91 79.71% 72.94%;
 
-  --popover: 216 13% 16%;
+  --popover: 215 44% 13%;
   --popover-foreground: 210 18% 96%;
-  --popover-border: 215 12% 29%;
+  --popover-border: 215 33% 27%;
 
   --primary: 209 52% 68%;
   --primary-foreground: 216 21% 12%;
-  --secondary: 216 12% 18%;
+  --secondary: 215 43% 14%;
   --secondary-foreground: 210 20% 95%;
-  --muted: 216 12% 18%;
+  --muted: 215 43% 14%;
   --muted-foreground: 214 13% 72%;
-  --accent: 212 23% 21%;
+  --accent: 212 44% 18%;
   --accent-foreground: 210 51% 82%;
   --destructive: 0 84.24% 60.2%;
   --destructive-foreground: 0 0% 100%;
-  --input: 215 10% 48%;
+  --input: 214 22% 45%;
   --ring: 209 52% 68%;
 
   --chart-1: 203.28 74.69% 48.04%;
@@ -202,8 +202,8 @@
   --app-action: #2f5c80;
   --app-action-hover: #38698e;
   --app-info: #a1bfda;
-  --app-info-soft: #23323f;
-  --app-info-line: #4a6379;
+  --app-info-soft: #15283d;
+  --app-info-line: #3d5a77;
   --app-success: #8ac8aa;
   --app-success-soft: #10291f;
   --app-success-line: #28533f;

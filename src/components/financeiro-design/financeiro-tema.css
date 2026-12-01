@@ -12,14 +12,14 @@
   --fin-muted: var(--app-muted);
   --fin-accent: var(--app-info);
   --fin-accent-soft: var(--app-info-soft);
-  --fin-primary: var(--app-info);
+  --fin-primary: var(--app-action);
   --fin-success: var(--app-success);
   --fin-success-soft: var(--app-success-soft);
   --fin-warning: var(--app-warning);
   --fin-warning-soft: var(--app-warning-soft);
   --fin-danger: var(--app-danger);
   --fin-danger-soft: var(--app-danger-soft);
-  --fin-primary-hover: color-mix(in srgb, var(--app-info) 88%, var(--app-text));
+  --fin-primary-hover: var(--app-action-hover);
   color: var(--fin-text);
   color-scheme: var(--app-color-scheme);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;

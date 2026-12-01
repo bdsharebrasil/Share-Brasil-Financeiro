@@ -20,6 +20,7 @@ import {
   TriangleAlert, Plane, CalendarDays, MoreVertical,
 } from "lucide-react";
 import { formatBRL } from "@/lib/format";
+import { gerarModeloEmailDocumentoSaida } from "@/lib/email-documento-saida";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -998,7 +999,28 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       <ConteudoDocumento url={pdfViewer.url} titulo={pdfViewer.title} />
       <footer className="nf-modal-footer"><button className="nf-btn" onClick={() => setPdfViewer(null)}>Fechar</button><button className="nf-btn primary" disabled={pdfDownloading} onClick={() => void downloadPdf(pdfViewer.url,pdfViewer.title)}><Download />{pdfDownloading ? 'Baixando…' : 'Baixar arquivo'}</button></footer>
     </Modal>}
-    {emailTarget && <EnviarEmailClienteDialog open={emailOpen} onOpenChange={setEmailOpen} onSent={() => setEmailsEnviados(current => new Set(current).add(`${emailTarget.origem}:${emailTarget.id}`))} assuntoSugerido={`${emailTarget.origem === 'recibo_saida' ? 'Recibo' : 'Nota fiscal'} de saída ${emailTarget.numero || 'sem número'} — ${emailTarget.cliente_nome || ''}`} mensagemSugerida={`Olá${emailTarget.cliente_nome ? ` ${emailTarget.cliente_nome}` : ''},\n\nSegue a documentação de saída emitida pela Share.\n\nNúmero: ${emailTarget.numero || '—'}\nValor: ${formatBRL(num(emailTarget.valor))}\n\nAtenciosamente,\nEquipe Share Brasil`} destinatarioInicial={emailTarget.cliente_email || ''} referencias={[`${emailTarget.origem}:${emailTarget.id}`]} anexos={emailTarget.arquivo_pdf_url ? [{id:`${emailTarget.origem}:${emailTarget.id}`,url:emailTarget.arquivo_pdf_url,label:emailTarget.origem === 'recibo_saida' ? 'Recibo de saída' : 'Nota fiscal de saída',filename:getFileNameFromUrl(emailTarget.arquivo_pdf_url)}] : []} />}
+    {emailTarget && (() => {
+      const modeloEmail = gerarModeloEmailDocumentoSaida({
+        origem: emailTarget.origem === "recibo_saida" ? "recibo_saida" : "nf_saida",
+        numero: emailTarget.numero,
+        categoria: emailTarget.categoria,
+        descricao: emailTarget.descricao,
+        aeronave: emailTarget.aeronave,
+        dataCriacao: emailTarget.data_criacao,
+        dataVencimento: emailTarget.data_vencimento,
+        valor: emailTarget.valor,
+      });
+      return <EnviarEmailClienteDialog
+        open={emailOpen}
+        onOpenChange={setEmailOpen}
+        onSent={() => setEmailsEnviados(current => new Set(current).add(`${emailTarget.origem}:${emailTarget.id}`))}
+        assuntoSugerido={modeloEmail.assunto}
+        mensagemSugerida={modeloEmail.mensagem}
+        destinatarioInicial={emailTarget.cliente_email || ""}
+        referencias={[`${emailTarget.origem}:${emailTarget.id}`]}
+        anexos={emailTarget.arquivo_pdf_url ? [{ id: `${emailTarget.origem}:${emailTarget.id}`, url: emailTarget.arquivo_pdf_url, label: emailTarget.origem === "recibo_saida" ? "Recibo de saída" : "Nota fiscal de saída", filename: getFileNameFromUrl(emailTarget.arquivo_pdf_url) }] : []}
+      />;
+    })()}
     {deleteId && <Modal title="Excluir documento" onClose={() => setDeleteId(null)} busy={deleting}>{feedback}<div className="nf-confirm-icon"><Trash2 /></div><p className="nf-dialog-copy">O documento, o PDF e os lançamentos financeiros vinculados serão removidos. Esta ação não pode ser desfeita.</p><footer className="nf-modal-footer"><button className="nf-btn" disabled={deleting} onClick={() => setDeleteId(null)}>Manter documento</button><button className="nf-btn destructive" disabled={deleting} onClick={() => void confirmDelete()}>{deleting ? 'Excluindo…' : 'Excluir documento'}</button></footer></Modal>}
     {baixaTarget && <Modal title="Registrar recebimento" onClose={closeBaixa} busy={baixaSaving || baixaUploading} pagamento>
       <form onSubmit={e => {e.preventDefault(); void confirmBaixa();}}>{feedback}<BaixaResumo descricao={baixaTarget.descricao || "Documento de saída"} detalhe={`${baixaTarget.cliente_nome || "Cliente"} · Documento ${baixaTarget.numero || "sem número"}`} valor={formatBRL(num(baixaTarget.valor))} rotuloValor="Valor do recebimento" vencimento={formatDate(baixaTarget.data_vencimento)} categoria={baixaTarget.categoria || "—"} situacao={baixaTarget.status || "Em aberto"}/><p className="nf-info">Confirma o recebimento da Share e atualiza a despesa correspondente do cliente.</p><fieldset className="nf-fieldset" disabled={baixaSaving || baixaUploading}><div className="nf-form-grid two"><Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Data do pagamento *</FieldLabel><Input required type="date" value={baixaForm.data_pagamento} onChange={e => setBaixaForm({...baixaForm,data_pagamento:e.target.value})} className="h-10" /></Field><Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Forma de pagamento</FieldLabel><Select value={baixaForm.forma_pagamento} onValueChange={v => setBaixaForm({...baixaForm,forma_pagamento:v})}><SelectTrigger className="h-10"><SelectValue /></SelectTrigger><SelectContent>{FORMAS_PAGAMENTO.map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select></Field>{baixaTarget.socio_id && <Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Saída do pagamento</FieldLabel><Select value={baixaForm.saida_pagamento} onValueChange={v => setBaixaForm({...baixaForm,saida_pagamento:v as SaidaPagamento})}><SelectTrigger aria-label="Saída do pagamento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="DGA_BRADESCO">DGA - BRADESCO</SelectItem><SelectItem value="CONTA_COTISTA">CONTA COTISTA</SelectItem></SelectContent></Select><small className="text-[11px] text-muted-foreground">DGA - BRADESCO: pago pela conta da holding. CONTA COTISTA: pago diretamente pelo cotista.</small></Field>}<Field className="span-2 gap-1.5"><FieldLabel className="text-xs font-medium">Conta bancária</FieldLabel><Select value={baixaForm.conta_bancaria || "__NONE__"} onValueChange={v => setBaixaForm({...baixaForm,conta_bancaria:v === "__NONE__" ? "" : v})}><SelectTrigger className="h-10"><SelectValue placeholder="Selecione a conta" /></SelectTrigger><SelectContent><SelectItem value="__NONE__">Selecione a conta</SelectItem>{contasBancarias.filter(c => Boolean(c.id)).map(c => <SelectItem key={c.id} value={c.id}>{c.banco}{c.numero_conta ? ` • ${c.numero_conta}` : ''}</SelectItem>)}</SelectContent></Select></Field><label className="nf-upload span-2"><Upload /><span><strong>{baixaUploading ? 'Enviando…' : baixaForm.comprovante_url ? getFileNameFromUrl(baixaForm.comprovante_url) : 'Anexar comprovante de pagamento'}</strong><small>PDF, PNG, JPG ou WebP • até 20 MB</small></span><input type="file" accept="application/pdf,image/png,image/jpeg,image/webp" onChange={e => {const file=e.target.files?.[0]; if(file) {if(file.size > 20 * 1024 * 1024) setToast({type:'err',text:'O comprovante deve ter até 20 MB.'}); else void uploadComprovante(file);} e.target.value='';}} /></label></div></fieldset><footer className="nf-modal-footer"><button type="button" className="nf-btn" disabled={baixaSaving || baixaUploading} onClick={closeBaixa}>Cancelar</button><button type="submit" className="nf-btn primary" disabled={baixaSaving || baixaUploading}><CheckCircle2 />{baixaSaving ? 'Registrando…' : 'Confirmar recebimento'}</button></footer></form>

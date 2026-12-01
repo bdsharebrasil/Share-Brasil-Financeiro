@@ -1,0 +1,276 @@
+/* ==========================================================================
+   THEME UNIFICADO — Share Brasil Financeiro
+   Importado em src/main.tsx DEPOIS de index.css.
+   REGRA DE OURO: CSS de módulo NUNCA usa hex/rgb. Só var(--...).
+
+   Cada superfície tem um par: fundo + texto. Trocou um, usa o outro.
+     --background / --foreground        página
+     --card / --card-foreground         cards, painéis, tabelas
+     --popover / --popover-foreground   menus, dropdowns, tooltips
+     --secondary / --secondary-foreground  faixas, cabeçalho de tabela, hover
+     --primary / --primary-foreground   botão de ação
+   ========================================================================== */
+
+/* ---------- 1. TOKENS — MODO CLARO ---------- */
+:root {
+  color-scheme: light;
+
+  --background: 214 47% 97%;
+  --foreground: 216 50% 12%;
+  --card: 0 0% 100%;
+  --card-foreground: 216 50% 12%;
+  --card-border: 212 35% 93%;
+  --border: 212 35% 90%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 216 50% 12%;
+  --popover-border: 212 35% 88%;
+
+  --primary: 215 80% 42%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 214 40% 95%;
+  --secondary-foreground: 216 50% 14%;
+  --muted: 214 40% 94%;
+  --muted-foreground: 215 19% 35%;
+  --accent: 214 100% 97%;
+  --accent-foreground: 215 80% 36%;
+  --destructive: 0 65% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 214 20% 78%;
+  --ring: 215 77% 50%;
+
+  --sidebar: 216 50% 12%;
+  --sidebar-foreground: 215 51% 93%;
+  --sidebar-border: 217 35% 22%;
+  --sidebar-primary: 217 100% 68%;
+  --sidebar-primary-foreground: 216 50% 12%;
+  --sidebar-accent: 217 45% 20%;
+  --sidebar-accent-foreground: 215 51% 96%;
+  --sidebar-ring: 217 100% 68%;
+
+  --table-head: 214 40% 95%;
+  --table-head-fg: 216 50% 14%;
+  --table-row-alt: 214 47% 98%;
+  --table-row-hover: 215 77% 50% / 0.06;
+  --table-line: 212 35% 91%;
+
+  --app-elevation: 0 1px 2px rgb(15 27 45 / .05), 0 6px 18px rgb(15 27 45 / .04);
+  --app-action: #155bc0;
+  --app-action-hover: #0f468f;
+  --app-action-text: #ffffff;
+
+  --app-info: #155bc0;     --app-info-soft: #eef5ff;     --app-info-line: #c9ddfb;
+  --app-success: #047857;  --app-success-soft: #ecfdf5;  --app-success-line: #a7e3c8;
+  --app-warning: #92580a;  --app-warning-soft: #fffbeb;  --app-warning-line: #f1d38a;
+  --app-danger: #b42e3b;   --app-danger-soft: #fff1f2;   --app-danger-line: #fecdd3;
+  --app-violet: #6d3fc4;   --app-violet-soft: #f5f3ff;   --app-violet-line: #d8cbf5;
+}
+
+/* ---------- 2. TOKENS — MODO ESCURO ---------- */
+.dark {
+  color-scheme: dark;
+
+  --background: 219 50% 8%;
+  --foreground: 215 51% 93%;
+  --card: 218 46% 12%;
+  --card-foreground: 215 51% 93%;
+  --card-border: 218 35% 18%;
+  --border: 218 35% 18%;
+  --popover: 218 44% 14%;
+  --popover-foreground: 215 51% 93%;
+  --popover-border: 218 33% 24%;
+
+  --primary: 217 100% 68%;
+  --primary-foreground: 219 50% 8%;
+  --secondary: 218 40% 15%;
+  --secondary-foreground: 215 51% 93%;
+  --muted: 218 40% 15%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 50% 19%;
+  --accent-foreground: 215 100% 83%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 218 25% 30%;
+  --ring: 217 100% 68%;
+
+  --table-head: 218 40% 15%;
+  --table-head-fg: 215 51% 93%;
+  --table-row-alt: 218 40% 15% / 0.35;
+  --table-row-hover: 217 100% 68% / 0.08;
+  --table-line: 218 35% 18%;
+
+  --app-elevation: none;
+  --app-action: #1d6fe0;
+  --app-action-hover: #3b82f0;
+  --app-action-text: #ffffff;
+
+  --app-info: #8ab8ff;     --app-info-soft: rgb(29 111 224 / .16);   --app-info-line: rgb(76 141 240 / .35);
+  --app-success: #34d399;  --app-success-soft: rgb(16 185 129 / .12); --app-success-line: rgb(16 185 129 / .30);
+  --app-warning: #fbbf24;  --app-warning-soft: rgb(245 158 11 / .12); --app-warning-line: rgb(245 158 11 / .32);
+  --app-danger: #fb8f98;   --app-danger-soft: rgb(244 63 94 / .12);   --app-danger-line: rgb(244 63 94 / .34);
+  --app-violet: #b9a0f7;   --app-violet-soft: rgb(139 92 246 / .14);  --app-violet-line: rgb(139 92 246 / .34);
+}
+
+/* ---------- 3. ALIASES ---------- */
+:root, .dark {
+  --light-surface: var(--app-surface, hsl(var(--card)));
+  --light-canvas: hsl(var(--background));
+  --light-text: hsl(var(--foreground));
+  --light-line: hsl(var(--border));
+  --light-muted: hsl(var(--muted-foreground));
+  --light-soft: hsl(var(--secondary));
+  --light-info: var(--app-info);
+
+  --app-canvas: hsl(var(--background));
+  --app-surface: hsl(var(--card));
+  --app-raised: hsl(var(--popover));
+  --app-soft: hsl(var(--secondary));
+  --app-line: hsl(var(--border));
+  --app-text: hsl(var(--foreground));
+  --app-muted: hsl(var(--muted-foreground));
+  --app-selected: hsl(var(--primary) / .10);
+
+  --ink: hsl(var(--foreground));
+  --line: hsl(var(--border));
+  --green: var(--app-success);
+
+  --erp-workspace: hsl(var(--background));
+  --erp-surface: hsl(var(--card));
+  --erp-surface-soft: hsl(var(--table-head));
+  --erp-toolbar: hsl(var(--secondary));
+  --erp-section-head: hsl(var(--table-head));
+  --erp-section-text: hsl(var(--table-head-fg));
+  --erp-stroke: hsl(var(--border));
+  --erp-stroke-strong: hsl(var(--border));
+  --erp-row-even: hsl(var(--table-row-alt));
+  --erp-row-hover: hsl(var(--table-row-hover));
+  --erp-control: hsl(var(--card));
+  --erp-panel-shadow: var(--app-elevation);
+}
+
+/* --muted global é triplete HSL (shadcn); o balanço (.sb) usa como cor completa. */
+.sb { --muted: hsl(var(--muted-foreground)); }
+
+/* ---------- 4. FUNDO RAIZ ---------- */
+html, body { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
+
+/* ---------- 5. PAR FUNDO/TEXTO GARANTIDO ---------- */
+:where(.bg-background) { color: hsl(var(--foreground)); }
+:where(.bg-card) { color: hsl(var(--card-foreground)); }
+:where(.bg-popover) { color: hsl(var(--popover-foreground)); }
+:where(.bg-secondary) { color: hsl(var(--secondary-foreground)); }
+:where(.bg-muted) { color: hsl(var(--foreground)); }
+:where(.bg-primary) { color: hsl(var(--primary-foreground)); }
+:where(.bg-destructive) { color: hsl(var(--destructive-foreground)); }
+
+/* ---------- 6. CARDS ---------- */
+:where(.app-card, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi, .fb-card, .fb-kpi,
+       .cash-ledger-panel, .ac-card, .despesa-ledger) {
+  background-color: var(--app-surface);
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--card-border));
+  border-radius: 14px;
+  box-shadow: var(--app-elevation);
+}
+:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header]) {
+  background-color: hsl(var(--table-head));
+  color: hsl(var(--table-head-fg));
+  border-bottom: 1px solid hsl(var(--border));
+}
+:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header])
+  :is(h1, h2, h3, h4, h5, h6, [data-erp-card-title], [data-erp-card-description]) {
+  color: inherit;
+}
+
+/* ---------- 7. TABELAS ---------- */
+:where(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll,
+       .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) {
+  background-color: var(--app-surface);
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--table-line));
+  border-radius: 14px;
+  box-shadow: var(--app-elevation);
+}
+
+:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
+  table:not([role="grid"]):not([class*="rdp"]) {
+  background-color: transparent;
+  color: hsl(var(--foreground));
+  border-collapse: collapse;
+}
+:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
+  table:not([role="grid"]):not([class*="rdp"]) :is(thead, thead th) {
+  background-color: hsl(var(--table-head));
+  color: hsl(var(--table-head-fg));
+  border-color: hsl(var(--table-line));
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
+  table:not([role="grid"]):not([class*="rdp"]) tbody td {
+  color: hsl(var(--foreground));
+  border-color: hsl(var(--table-line));
+  font-size: .8125rem;
+}
+:where(.app-main-scroll, [role="dialog"]) table tbody tr:nth-child(even) { background-color: hsl(var(--table-row-alt)); }
+:where(.app-main-scroll, [role="dialog"]) table tbody tr:hover { background-color: hsl(var(--table-row-hover)); }
+:where(.app-main-scroll, [role="dialog"]) table tfoot :is(tr, td) {
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+  font-weight: 700;
+}
+
+/* ---------- 8. POPOVERS / MENUS / DROPDOWNS ---------- */
+:where([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] > *, [data-radix-toast]) {
+  background-color: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border-color: hsl(var(--popover-border));
+}
+
+/* ---------- 9. CORREÇÕES PONTUAIS ---------- */
+.cotista-columns-popover {
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border-color: hsl(var(--popover-border));
+  box-shadow: 0 12px 28px rgb(15 27 45 / .18);
+}
+.cotista-columns-item { border-bottom-color: hsl(var(--border) / .7); }
+.cotista-columns-footer { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
+.cotista-month-divider th { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+.cotista-btn-primary { background: var(--app-action); color: var(--app-action-text); }
+.cotista-badge-count { background: var(--app-info-soft); color: var(--app-info); }
+
+.sb { background: hsl(var(--background)); color: hsl(var(--foreground)); }
+
+/* ---------- 10. BADGES DE STATUS ---------- */
+.badge-info    { background: var(--app-info-soft);    color: var(--app-info);    border: 1px solid var(--app-info-line); }
+.badge-success { background: var(--app-success-soft); color: var(--app-success); border: 1px solid var(--app-success-line); }
+.badge-warning { background: var(--app-warning-soft); color: var(--app-warning); border: 1px solid var(--app-warning-line); }
+.badge-danger  { background: var(--app-danger-soft);  color: var(--app-danger);  border: 1px solid var(--app-danger-line); }
+.badge-violet  { background: var(--app-violet-soft);  color: var(--app-violet);  border: 1px solid var(--app-violet-line); }
+:where(.badge-info, .badge-success, .badge-warning, .badge-danger, .badge-violet) {
+  display: inline-flex; align-items: center; gap: .25rem;
+  padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600;
+}
+
+/* ---------- 11. BOTÕES EM DESTAQUE (SÓ MODO CLARO) ---------- */
+:root {
+  --botao-claro: #11448a;
+  --botao-claro-hover: #0d3670;
+}
+
+html:not(.dark) :is(
+  .agenda-primary,
+  .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
+  .app-topbar .menu-cabecalho[aria-pressed="true"],
+  .sb-toggle
+) {
+  background-color: var(--botao-claro);
+  border-color: var(--botao-claro);
+  color: var(--app-action-text);
+}
+
+html:not(.dark) :is(.agenda-primary:hover, .sb-toggle:hover):not(:disabled) {
+  background-color: var(--botao-claro-hover);
+  border-color: var(--botao-claro-hover);
+}

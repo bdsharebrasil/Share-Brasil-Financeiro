@@ -1,5 +1,5 @@
-import { ArrowLeft, ChevronRight, Folder, Plane, Plus, Radio } from "lucide-react";
-import { useState, lazy, Suspense } from "react";
+import { ArrowLeft, ChevronRight, Folder, Hourglass, Plane, Plus, Radio, X } from "lucide-react";
+import { useEffect, useState, lazy, Suspense } from "react";
 import { buscarPlanosVoo, type PlanoVooSalvo, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
 import { useQuery } from "@tanstack/react-query";
 import { vooComSinalNoAr } from "@/lib/rastreio";
@@ -86,6 +86,116 @@ export function LinhaAgenda({ item, aoAbrir, planos = [] }: { item: SolicitacaoV
   );
 }
 
+export function LinhaVooConfirmado({ item, aoAbrir }: { item: SolicitacaoVooInterna; aoAbrir: (item: SolicitacaoVooInterna) => void }) {
+  const origem = item.perna_atual_origem || item.origem;
+  const destino = item.perna_atual_destino || item.destino;
+  const partida = item.perna_atual_horario_dep || item.horario_previsto_agendamento;
+  const pouso = item.perna_atual_horario_pouso;
+  const tripulacao = [item.piloto_nome, item.copiloto_nome].filter(Boolean);
+
+  return (
+    <button type="button" onClick={() => aoAbrir(item)} className="agenda-panel agenda-flight w-full p-3 text-left sm:px-4">
+      <span className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+          <strong>{item.numero_voo || "Sem número"}</strong>
+          <time dateTime={item.data_agendada.slice(0, 10)} className="text-xs tabular-nums text-muted-foreground">{dataAgenda(item.data_agendada)}</time>
+        </span>
+        <span className="flex items-center gap-2">
+          <StatusAgenda item={item} />
+          <ChevronRight size={16} className="text-muted-foreground" aria-hidden />
+        </span>
+      </span>
+
+      <span className="grid grid-cols-[minmax(0,1fr)_minmax(48px,1.2fr)_minmax(0,1fr)] items-center gap-2 sm:gap-5">
+        <span>
+          <strong className="block break-words text-base tracking-tight">{origem || "—"}</strong>
+          <span className="block text-sm font-semibold tabular-nums">{horaAgenda(partida)}</span>
+          <span className="block text-xs text-muted-foreground">{item.perna_atual_horario_dep ? "Partida registrada" : "Partida prevista"}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-[color:var(--app-info)]" aria-hidden>
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          <span className="flex-1 border-t border-dashed border-current" />
+          <Plane size={15} className="shrink-0 rotate-45" />
+          <span className="flex-1 border-t border-dashed border-current" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+        </span>
+        <span className="text-right">
+          <strong className="block break-words text-base tracking-tight">{destino || "—"}</strong>
+          <span className="block text-sm font-semibold tabular-nums">{horaAgenda(pouso)}</span>
+          <span className="block text-xs text-muted-foreground">{pouso ? "Chegada registrada" : "Chegada não registrada"}</span>
+        </span>
+      </span>
+
+      <span className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-border pt-2 text-xs text-muted-foreground">
+        <strong className="text-foreground">{item.matricula_registro || "Sem aeronave"}</strong>
+        <span className="min-w-0 break-words">{tripulacao.length ? tripulacao.join(" / ") : "Tripulação não informada"}</span>
+        <span className="ml-auto shrink-0">UTC/Zulu</span>
+      </span>
+    </button>
+  );
+}
+
+function ContagemRegressiva({ alvo }: { alvo: number | null }) {
+  const [agora, setAgora] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setAgora(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (alvo == null) return null;
+  const restante = alvo - agora;
+  if (restante <= 0) return <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Hourglass size={12} aria-hidden />Data passada</span>;
+  const minutos = Math.floor(restante / 60000);
+  const dias = Math.floor(minutos / 1440);
+  const horas = Math.floor((minutos % 1440) / 60);
+  const texto = dias > 0 ? `${dias}d ${horas}h` : horas > 0 ? `${horas}h ${String(minutos % 60).padStart(2, "0")}min` : `${minutos % 60}min`;
+  return <span className="flex items-center gap-1 text-xs font-semibold tabular-nums text-[color:var(--app-warning)]"><Hourglass size={12} aria-hidden />{texto}</span>;
+}
+
+export function LinhaSolicitacaoPendente({ item, aoAbrir, planos = [] }: { item: SolicitacaoVooInterna; aoAbrir: (item: SolicitacaoVooInterna) => void; planos?: PlanoVooSalvo[] }) {
+  const plano = planoAgenda(planos, item);
+  const inicio = instanteAgenda(item.data_agendada, item.horario_previsto_agendamento);
+  const minPlano = Number(plano?.payload?.minutos_voo);
+  const minutos = inicio != null && Number.isFinite(minPlano) && minPlano > 0 ? minPlano : null;
+  const chegada = inicio != null && minutos != null ? new Date(inicio + minutos * 60000).toISOString() : null;
+  const cliente = item.cliente_razao_social || item.socio_nome || item.cliente_emprestimo_nome || item.socio_emprestimo_nome || "Cliente não informado";
+
+  return (
+    <div className="agenda-panel flex items-center gap-3 p-3 sm:px-4">
+      <button type="button" onClick={() => aoAbrir(item)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+        <span className="w-44 shrink-0">
+          <span className="block text-[10px] font-semibold tracking-wider text-muted-foreground">{dataAgenda(item.criado_em)}</span>
+          <strong className="block truncate text-base tracking-tight">{cliente}</strong>
+          <span className="block truncate text-xs text-muted-foreground">{item.matricula_registro || "—"}</span>
+        </span>
+        <span className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="shrink-0 text-center">
+            <span className="block text-sm font-bold tabular-nums">{horaAgenda(item.horario_previsto_agendamento)}</span>
+            <span className="block text-xs font-semibold">{item.origem || "—"}</span>
+          </span>
+          <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[color:var(--app-info)]" aria-hidden>
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+            <span className="flex-1 border-t border-dashed border-current" />
+            <Plane size={15} className="shrink-0 rotate-45" />
+            <span className="flex-1 border-t border-dashed border-current" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+          </span>
+          <span className="shrink-0 text-center">
+            <span className="block text-sm font-bold tabular-nums">{horaAgenda(chegada)}</span>
+            <span className="block text-xs font-semibold">{item.destino || "—"}</span>
+          </span>
+        </span>
+      </button>
+      <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Reprovar solicitação" title="Reprovar solicitação" onClick={() => aoAbrir(item)} className="agenda-control grid h-9 w-9 place-items-center p-0"><X size={16} aria-hidden /></button>
+          <button type="button" className={botaoAgenda} onClick={() => aoAbrir(item)}>Aprovar</button>
+        </div>
+        <ContagemRegressiva alvo={inicio} />
+      </div>
+    </div>
+  );
+}
+
 export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregando }: { itens: SolicitacaoVooInterna[]; filtro: FiltroAgenda; aoFiltro: (f: FiltroAgenda) => void; aoAbrir: (v: SolicitacaoVooInterna) => void; aoNovo: () => void; carregando: boolean }) {
   const voos = filtrarAgenda(itens, filtro, hojeBrasilia());
   const { data: planos = [] } = useQuery({ queryKey:["agenda-shell-planos"],queryFn:buscarPlanosVoo,staleTime:30000 });
@@ -102,7 +212,7 @@ export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregan
         </div>
         <button type="button" className={botaoAgenda} onClick={aoNovo}><Plus size={16} aria-hidden /> Novo agendamento</button>
       </div>
-      <div className="space-y-2">{voos.map(item => <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
+      <div className="space-y-2">{voos.map(item => statusNormalizado(item.status) === "pendente" ? <LinhaSolicitacaoPendente key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} /> : statusNormalizado(item.status) === "aprovada" ? <LinhaVooConfirmado key={item.id} item={item} aoAbrir={aoAbrir} /> : <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos} />)}</div>
       {carregando ? <p role="status" className="py-10 text-center text-sm text-muted-foreground">Carregando agendamentos…</p> :
         voos.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">Nenhum agendamento neste filtro.</p>}
     </section>

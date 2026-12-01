@@ -4,9 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Calendar as DateCalendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { DisponibilidadeTripulacao, EscalaAgendamento, TripulanteAgendamento } from "@/lib/colaborador-api";
-import { DIA, HORA, montarBlocos, posicionarColisoes, type BlocoEscala } from "@/lib/escala-tempo";
+import { DIA, HORA, ROTULO_STATUS, montarBlocos, posicionarColisoes, type BlocoEscala } from "@/lib/escala-tempo";
 
-type Visao = "mes" | "semana" | "dia" | "lista";
+type Visao = "equipe" | "mes" | "semana" | "dia" | "lista";
 type OrigemTripulacao = "todos" | TripulanteAgendamento["origem"];
 type Fuso = "UTC" | "BRT";
 type Coluna = { chave: string; titulo: string; subtitulo: string; hoje: boolean; inicio: number; blocos: BlocoEscala[] };
@@ -16,6 +16,7 @@ const HORAS = Array.from({ length: 24 }, (_, i) => i);
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const VISOES: Array<[Visao, string]> = [
+  ["equipe", "Equipe"],
   ["mes", "Mês"],
   ["semana", "Semana"],
   ["dia", "Dia"],
@@ -32,6 +33,16 @@ const COR: Record<string, string> = {
   aviso: "border-amber-600 bg-amber-100 text-amber-950 dark:border-amber-400 dark:bg-amber-500/25 dark:text-amber-100",
 };
 const corBloco = (b: BlocoEscala) => COR[b.variante] ?? COR.folga;
+const CHIP_EQUIPE: Record<string, string> = {
+  pic: "bg-blue-600 text-white",
+  sic: "bg-blue-600 text-white",
+  aviso: "bg-amber-400 text-amber-950",
+  folga: "bg-secondary text-muted-foreground",
+  ferias: "bg-rose-500 text-white",
+  atestado_medico: "bg-red-600 text-white",
+  treinamento: "bg-purple-400 text-purple-950",
+  acompanhando_manutencao: "bg-sky-500 text-white",
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const hhmm = (ms: number) => {
@@ -75,7 +86,7 @@ type Props = {
 };
 
 export default function EscalaCalendario({ tripulacao, escala, disponibilidades, aoCriarEscala, aoAbrirVoo, aoAbrirExtrato }: Props) {
-  const [visao, setVisao] = useState<Visao>("mes");
+  const [visao, setVisao] = useState<Visao>("equipe");
   const [fuso, setFuso] = useState<Fuso>("UTC");
   const [origemTripulacao, setOrigemTripulacao] = useState<OrigemTripulacao>("todos");
   const [tripulanteId, setTripulanteId] = useState("todos");
@@ -270,6 +281,9 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
       {(visao === "semana" || visao === "dia") && (
         <GradeHoraria key={visao} colunas={colunas} agora={agora} fuso={fuso} mostrarNome={mostrarNome} aoClicar={clicarBloco} />
       )}
+      {visao === "equipe" && (
+        <GradeEquipe tripulantes={tripulacaoFiltrada.filter((t) => todos || t.id === tripulanteId)} blocos={blocos} inicio={inicioPeriodo} hojeMs={hojeMs} aoClicar={clicarBloco} />
+      )}
       {visao === "mes" && (
         <VisaoMes
           inicio={inicioPeriodo}
@@ -396,6 +410,110 @@ function GradeHoraria({
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+function GradeEquipe({
+  tripulantes,
+  blocos,
+  inicio,
+  hojeMs,
+  aoClicar,
+}: {
+  tripulantes: TripulanteAgendamento[];
+  blocos: BlocoEscala[];
+  inicio: number;
+  hojeMs: number;
+  aoClicar: (b: BlocoEscala) => void;
+}) {
+  const dias = Array.from({ length: 7 }, (_, i) => inicio + i * DIA);
+  const fim = inicio + 7 * DIA;
+  const colunas = { gridTemplateColumns: "minmax(190px,220px) repeat(7,minmax(104px,1fr)) 96px" };
+
+  const linhas = tripulantes.map((t) => {
+    const doTripulante = blocos.filter((b) => b.tripulanteId === t.id);
+    const horas =
+      doTripulante
+        .filter((b) => !b.diaInteiro && (b.variante === "pic" || b.variante === "sic"))
+        .reduce((total, b) => total + Math.max(0, Math.min(b.fim, fim) - Math.max(b.inicio, inicio)), 0) / HORA;
+    return { t, doTripulante, horas };
+  });
+  const maiorHoras = Math.max(1, ...linhas.map((l) => l.horas));
+
+  return (
+    <div className="agenda-escala-equipe overflow-x-auto">
+      <div className="min-w-[960px]">
+        <div className="grid border-b border-border bg-secondary/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground" style={colunas}>
+          <div className="px-3 py-2">Tripulante</div>
+          {dias.map((dia) => (
+            <div key={dia} className={`border-l border-border/60 px-2 py-2 text-center ${dia === hojeMs ? "bg-primary/10 text-primary" : ""}`}>
+              {DIAS[dow(dia)]} {pad(new Date(dia).getUTCDate())}
+            </div>
+          ))}
+          <div className="border-l border-border/60 px-3 py-2 text-right">Horas</div>
+        </div>
+
+        {linhas.map(({ t, doTripulante, horas }) => {
+          const foto = t.foto_url || t.url_avatar;
+          const iniciais = t.nome_completo.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+          return (
+            <div key={t.id} className="grid min-h-[60px] border-b border-border last:border-b-0" style={colunas}>
+              <div className="flex min-w-0 items-center gap-2.5 px-3 py-2">
+                {foto ? (
+                  <img src={foto} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-bold">{iniciais}</span>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold">{t.nome_completo}</p>
+                  <p className="truncate text-[11px] text-muted-foreground">CANAC {t.canac} · {t.origem === "freelancer" ? "Externo" : "Share"}</p>
+                </div>
+              </div>
+              {dias.map((dia) => (
+                <div key={dia} className={`flex min-w-0 flex-col gap-1 border-l border-border/60 p-1.5 ${dia === hojeMs ? "bg-primary/5" : ""}`}>
+                  {doTripulante
+                    .filter((b) => b.inicio < dia + DIA && b.fim > dia)
+                    .sort((a, b) => a.inicio - b.inicio)
+                    .map((b) => (
+                      <ChipEquipe key={b.id} bloco={b} dia={dia} aoClicar={aoClicar} />
+                    ))}
+                </div>
+              ))}
+              <div className="flex flex-col justify-center gap-1.5 border-l border-border/60 px-3 py-2">
+                <span className="text-right text-sm font-bold">{Math.round(horas)}h</span>
+                <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                  <div className="h-full rounded-full bg-blue-600" style={{ width: `${(horas / maiorHoras) * 100}%` }} />
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ChipEquipe({ bloco: b, dia, aoClicar }: { bloco: BlocoEscala; dia: number; aoClicar: (b: BlocoEscala) => void }) {
+  const ini = Math.max(b.inicio, dia);
+  const fimDia = Math.min(b.fim, dia + DIA);
+  const horario = b.diaInteiro ? null : `${hhmm(ini)}–${hhmm(fimDia)}${b.estimado ? " ~" : ""}`;
+  const voo = Boolean(b.vooId);
+  const classe = `block w-full overflow-hidden rounded px-1.5 py-1 text-left text-[11px] leading-snug ${CHIP_EQUIPE[b.variante] ?? CHIP_EQUIPE.folga}`;
+  const conteudo = (
+    <>
+      <span className="block truncate font-bold">{voo ? horario : (ROTULO_STATUS[b.variante] ?? b.titulo)}</span>
+      {voo && <span className="block truncate text-[10px] opacity-80">{b.titulo}</span>}
+      {!voo && horario && <span className="block truncate text-[10px] opacity-80">{horario}</span>}
+    </>
+  );
+  return voo ? (
+    <button type="button" onClick={() => aoClicar(b)} title={`${b.titulo} · ${b.detalhe}`} className={`${classe} transition hover:opacity-90`}>
+      {conteudo}
+    </button>
+  ) : (
+    <div title={b.titulo} className={classe}>
+      {conteudo}
     </div>
   );
 }

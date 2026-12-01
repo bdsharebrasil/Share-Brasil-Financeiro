@@ -227,7 +227,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
   });
 
   return (
-    <header className="app-topbar safe-area-header relative z-40 flex h-[var(--app-header-height)] shrink-0 items-center justify-between gap-2 border-b border-border bg-[rgb(7,17,25)] px-3 [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[var(--sidebar-w,76px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:grid md:grid-cols-[1fr_auto_1fr] md:pr-7 md:pl-[104px]">
+    <header className="app-topbar safe-area-header relative z-40 flex h-[var(--app-header-height)] shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[var(--sidebar-w,76px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:grid md:grid-cols-[1fr_auto_1fr] md:pr-7 md:pl-[104px]">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <button
           type="button"
@@ -292,9 +292,9 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
         <div
           className={cn(
             "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors lg:flex",
-            pontoAtivo &&
-              ambiente === "share-brasil" &&
-              "border-emerald-400/40 bg-emerald-400/10 text-emerald-200",
+            pontoAtivo && ambiente === "share-brasil"
+              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
+              : "!border-[rgba(208,216,226,0.51)]",
           )}
           title="Horário local do dispositivo"
         >
@@ -319,7 +319,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           </span>
         </div>
         <div
-          className="tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground xl:flex"
+          className="tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground !border-[rgba(208,216,226,0.51)] xl:flex"
           title="Horário Universal Coordenado"
         >
           <Globe2 size={13} className="text-primary" />

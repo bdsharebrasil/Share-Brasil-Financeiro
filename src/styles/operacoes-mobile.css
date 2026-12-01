@@ -1,8 +1,8 @@
 @media screen and (max-width: 767px) {
-  html { background-color: #071119; }
+
   :root { --app-header-height: calc(58px + var(--safe-area-top)); }
   .app-shell .app-topbar {
-    background-color: #071119;
+    background-color: hsl(var(--sidebar));
     padding-top: var(--safe-area-top);
   }
 

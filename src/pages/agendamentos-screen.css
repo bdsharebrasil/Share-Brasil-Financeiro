@@ -1,467 +1,180 @@
-/* Agendamentos: Share Brasil Navy Command Shell + Master-Detail Workspace (Light & Dark) */
-.sb-ops {
-  --sb-navy: #10263a;
-  --sb-navy-deep: #0b1c2c;
-  --sb-blue: #0969a8;
-  --sb-gold: #efbd45;
-  --sb-canvas: #eef2f6;
-  --sb-panel: hsl(var(--card));
-  --sb-line: hsl(var(--border));
-  --sb-muted: hsl(var(--muted-foreground));
-  color: hsl(var(--foreground));
-  display: flex;
-  flex-direction: column;
+.agenda-shell {
   min-width: 0;
-  border-radius: 20px;
   overflow: hidden;
-  background: var(--sb-canvas);
-  border: 1px solid #d5dfe9;
-  box-shadow: 0 10px 28px rgba(16, 38, 58, 0.06);
+  border: 1px solid var(--erp-stroke);
+  border-radius: 12px;
+  background: var(--app-canvas);
+  color: var(--app-text);
 }
 
-.dark .sb-ops {
-  --sb-navy: #0c1d2e;
-  --sb-navy-deep: #081420;
-  --sb-canvas: hsl(var(--background));
-  border-color: hsl(var(--border));
-  box-shadow: none;
+.agenda-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 14px clamp(12px, 2vw, 24px);
+  border-bottom: 1px solid var(--erp-stroke);
+  background: var(--app-surface);
 }
 
-.sb-ops * {
-  box-sizing: border-box;
+.agenda-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.sb-ops button {
-  cursor: pointer;
+.agenda-content {
+  min-width: 0;
+  min-height: 420px;
+  padding: clamp(12px, 2vw, 24px);
 }
 
-.sb-ops button:disabled {
-  cursor: not-allowed;
+.agenda-panel,
+.agenda-inset {
+  min-width: 0;
+  border: 1px solid var(--erp-stroke);
+  border-radius: 10px;
+  background: var(--app-surface);
+  color: var(--app-text);
 }
 
-.sb-ops button:focus-visible,
-.sb-ops select:focus-visible,
-.sb-ops input:focus-visible {
-  outline: 2px solid var(--sb-blue);
+.agenda-inset {
+  border-radius: 8px;
+  background: var(--app-soft);
+}
+
+.agenda-control {
+  display: inline-flex;
+  min-height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--erp-control-border);
+  border-radius: 7px;
+  background: var(--erp-control);
+  color: var(--app-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+}
+
+.agenda-control:hover {
+  background: var(--app-soft);
+}
+
+.agenda-control svg {
+  flex-shrink: 0;
+}
+
+.agenda-control:focus-visible,
+.agenda-flight:focus-visible {
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
-/* Cabeçalho de Comando em Navy Share Brasil (compacto) */
-.sb-command-header {
-  background: linear-gradient(155deg, #132d45 0%, var(--sb-navy) 60%, var(--sb-navy-deep) 100%);
-  color: #f8fafc;
-  padding: 16px 18px 34px;
+.agenda-back {
+  width: 36px;
+  padding: 0;
 }
 
-@media (min-width: 640px) {
-  .sb-command-header {
-    padding: 18px 24px 38px;
-  }
-}
-
-/* Barra superior de navegação em pílulas (estilo Wireframe) */
-.sb-top-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 0;
-}
-
-.sb-top-nav::-webkit-scrollbar {
-  display: none;
-}
-
-.sb-top-nav button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.07);
-  color: #cbd5e1;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-}
-
-.sb-top-nav button:hover {
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
-}
-
-.sb-top-nav button.active {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: #10263a;
-  font-weight: 800;
-}
-
-/* Botões do cabeçalho */
-.sb-cta-gold {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 15px;
-  border-radius: 999px;
-  background: var(--sb-gold);
-  color: #10263a;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
-  transition: background 0.15s;
-}
-
-.sb-cta-gold:hover {
-  background: #f5ca5c;
-}
-
-.sb-cta-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: background 0.15s;
-}
-
-.sb-cta-ghost:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-/* Bento Cards compactos sobre o Navy */
-.sb-bento-card {
-  border-radius: 16px;
-  background: #f8fafc;
-  color: #10263a;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 6px 18px rgba(5, 16, 28, 0.14);
-}
-
-.dark .sb-bento-card {
-  background: #13293e;
-  color: #f1f5f9;
-  border-color: rgba(148, 163, 184, 0.16);
-  box-shadow: none;
-}
-
-.sb-bento-spotlight {
-  border-radius: 16px;
-  background: #ffffff;
-  color: #10263a;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 6px 18px rgba(5, 16, 28, 0.14);
-}
-
-.dark .sb-bento-spotlight {
-  background: #102336;
-  color: #f1f5f9;
-  border-color: rgba(148, 163, 184, 0.18);
-  box-shadow: none;
-}
-
-/* KPI clicável compacto */
-.sb-kpi-item {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.agenda-detail-tab {
+  min-width: 0;
+  justify-content: flex-start;
   text-align: left;
-  border-radius: 12px;
-  padding: 8px 10px;
-  transition: background 0.15s;
+  white-space: normal;
 }
 
-.sb-kpi-item:hover {
-  background: rgba(9, 105, 168, 0.08);
-}
-
-.dark .sb-kpi-item:hover {
-  background: rgba(56, 189, 248, 0.1);
-}
-
-.sb-kpi-item.active {
-  background: rgba(9, 105, 168, 0.12);
-}
-
-.dark .sb-kpi-item.active {
-  background: rgba(56, 189, 248, 0.16);
-}
-
-/* Workspace principal sobreposto */
-.sb-workspace-shell {
-  position: relative;
-  margin-top: -20px;
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-  background: var(--sb-canvas);
-  padding: 14px 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-@media (min-width: 640px) {
-  .sb-workspace-shell {
-    padding: 16px 24px 24px;
-    gap: 14px;
-  }
-}
-
-.sb-badge {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: #d97706;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Filtros integrados ao cabeçalho Navy */
-.sb-header-filter-input {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.96);
-  color: #10263a;
-}
-
-.dark .sb-header-filter-input {
-  background: #13293e;
-  color: #f1f5f9;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-}
-
-.sb-header-filter-input input {
+.agenda-tab {
+  border-color: transparent;
   background: transparent;
-  border: 0;
-  outline: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: inherit;
-  min-width: 0;
+  color: var(--app-muted);
 }
 
-.sb-header-filter-input input::placeholder {
-  color: #64748b;
+.agenda-control:is([aria-current="page"], [aria-pressed="true"]) {
+  border-color: var(--app-info);
+  background: var(--app-info-soft);
+  color: var(--app-info);
 }
 
-.dark .sb-header-filter-input input::placeholder {
-  color: #94a3b8;
+.agenda-primary {
+  border-color: var(--app-action);
+  background: var(--app-action);
+  color: var(--app-action-text);
 }
 
-.sb-date-input {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  -webkit-appearance: none;
-  appearance: none;
+.agenda-primary:hover {
+  border-color: var(--app-action-hover);
+  background: var(--app-action-hover);
 }
 
-/* Lista Mestre Lateral de Voos (estilo Wireframe .row / .row.sel) */
-.sb-flight-list {
-  display: flex;
-  flex-direction: column;
-  border-radius: 16px;
-  border: 1px solid #d5dfe9;
-  background: #ffffff;
-  overflow: hidden;
+.agenda-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
-.dark .sb-flight-list {
-  background: hsl(var(--card));
-  border-color: hsl(var(--border));
+.agenda-flight:hover {
+  border-color: var(--app-info);
 }
 
-.sb-flight-list-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border-bottom: 1px solid hsl(var(--border));
-  background: hsl(var(--secondary) / 0.35);
-}
-
-.sb-flight-list-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 6px;
-  max-height: 680px;
-  overflow-y: auto;
-}
-
-.sb-flight-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: hsl(var(--foreground));
-  transition: background 0.12s, border-color 0.12s;
-}
-
-.sb-flight-row:not(.selected) + .sb-flight-row:not(.selected) {
-  border-top: 1px dashed hsl(var(--border));
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-.sb-flight-row:hover:not(.selected) {
-  background: hsl(var(--secondary) / 0.55);
-}
-
-.sb-flight-row.selected {
-  background: #10263a;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(16, 38, 58, 0.18);
-}
-
-.dark .sb-flight-row.selected {
-  background: #0e3352;
-  border-color: rgba(56, 189, 248, 0.45);
-}
-
-/* Sub-abas dentro de Agenda */
-.sb-subtabs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.sb-subtabs button {
+.agenda-status {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 13px;
-  border: 1px solid #cdd8e4;
-  border-radius: 10px;
-  background: #ffffff;
-  color: #41556a;
-  font-size: 12px;
-  font-weight: 600;
-  transition: border-color 0.15s, background 0.15s, color 0.15s;
+  border: 1px solid var(--status-border, var(--erp-stroke));
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--status-background, var(--app-soft));
+  color: var(--status-text, var(--app-muted));
+  font-size: 0.75rem;
+  font-weight: 650;
 }
 
-.dark .sb-subtabs button {
-  background: hsl(var(--card));
-  border-color: hsl(var(--border));
-  color: hsl(var(--muted-foreground));
+.agenda-status[data-tone="info"] {
+  --status-border: var(--app-info-line);
+  --status-background: var(--app-info-soft);
+  --status-text: var(--app-info);
 }
 
-.sb-subtabs button.active {
-  border-color: #10263a;
-  background: #10263a;
-  color: #ffffff;
-  font-weight: 700;
+.agenda-status[data-tone="success"] {
+  --status-border: var(--app-success-line);
+  --status-background: var(--app-success-soft);
+  --status-text: var(--app-success);
 }
 
-.dark .sb-subtabs button.active {
-  border-color: hsl(var(--primary));
-  background: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
+.agenda-status[data-tone="warning"] {
+  --status-border: var(--app-warning-line);
+  --status-background: var(--app-warning-soft);
+  --status-text: var(--app-warning);
 }
 
-.sb-main {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sb-content-card {
-  min-width: 0;
-}
-
-.sb-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--sb-line);
-  border-radius: 10px;
-  background: var(--sb-panel);
-  color: hsl(var(--foreground));
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.sb-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border: 1px solid rgb(239 68 68 / 0.4);
-  background: rgb(239 68 68 / 0.1);
-  color: #b91c1c;
-  border-radius: 12px;
-  padding: 10px 14px;
-  font-size: 12px;
-}
-
-.dark .sb-error {
-  color: #fca5a5;
-}
-
-.sb-error button {
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-.sb-empty {
-  border: 1px dashed #c4d2e0;
-  border-radius: 16px;
-  background: #ffffff;
-  padding: 32px 18px;
-  color: var(--sb-muted);
-  text-align: center;
-  font-size: 13px;
-}
-
-.dark .sb-empty {
-  border-color: hsl(var(--border));
-  background: hsl(var(--card));
+.agenda-status[data-tone="danger"] {
+  --status-border: var(--app-danger-line);
+  --status-background: var(--app-danger-soft);
+  --status-text: var(--app-danger);
 }
 
 @media (max-width: 639px) {
-  .sb-ops {
-    border-radius: 14px;
+  .agenda-control {
+    min-height: 40px;
   }
 
-  .sb-flight-list-body {
-    max-height: 240px;
+  .agenda-nav {
+    width: 100%;
+    gap: 4px;
+  }
+
+  .agenda-tab {
+    padding-inline: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agenda-control {
+    transition: none;
   }
 }

@@ -5,17 +5,18 @@
  */
 
 :root {
-  --erp-workspace: #e1e6ebec;
+  --erp-workspace: #e7ecf2;
   --erp-surface: #ffffff;
   --erp-surface-soft: #e8eff5;
   --erp-toolbar: #f1f5f9;
-  --erp-section-head: #1d5e7c;
-  --erp-section-text: #d1dbeb;
+  --erp-section-head: #243e58;
+  --erp-section-text: #f4f7fa;
   --erp-stroke: #dfe7f0;
   --erp-stroke-strong: #c8d5e3;
   --erp-row-even: #fafcff;
   --erp-row-hover: #f5f1f0;
-  --erp-control: #f8fcff;
+  --erp-control: #f5f8fc;
+  --erp-control-border: hsl(var(--input));
   --erp-panel-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px rgb(15 23 42 / 0.03);
   --erp-radius: 14px;
   --erp-control-radius: 10px;
@@ -26,10 +27,10 @@
   --erp-surface: hsl(var(--card));
   --erp-surface-soft: hsl(var(--secondary));
   --erp-toolbar: hsl(var(--secondary));
-  --erp-section-head: #11212e;
+  --erp-section-head: hsl(var(--secondary));
   --erp-section-text: hsl(var(--foreground));
   --erp-stroke: hsl(var(--border));
-  --erp-stroke-strong: hsl(var(--input));
+  --erp-stroke-strong: hsl(var(--border));
   --erp-row-even: hsl(var(--secondary) / 0.28);
   --erp-row-hover: hsl(var(--primary) / 0.08);
   --erp-control: hsl(var(--card));
@@ -90,7 +91,7 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header)
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 [data-erp-button]:focus-visible {
-  outline: 2px solid hsl(var(--primary) / 0.4);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 
@@ -106,20 +107,19 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header)
 
 html:not(.dark) :is([data-erp-field], .campo) {
   background-color: var(--erp-control);
-  border-color: var(--erp-stroke-strong);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.02);
+  border-color: var(--erp-control-border);
   color: hsl(var(--foreground));
 }
 
 html:not(.dark) :is([data-erp-field], .campo):hover:not(:disabled) {
-  border-color: hsl(var(--primary) / 0.55);
+  border-color: hsl(var(--primary));
 }
 
 :is([data-erp-field], .campo):focus-visible,
 .campo:focus {
   border-color: hsl(var(--primary));
-  outline: none;
-  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.14);
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 :is([data-erp-field], .campo):disabled {
@@ -136,8 +136,10 @@ textarea.campo {
   padding-block: 0.625rem;
 }
 
+html:not(.dark) [data-erp-field][data-placeholder],
 html:not(.dark) :is([data-erp-field], .campo)::placeholder {
-  color: hsl(var(--muted-foreground) / 0.82);
+  color: hsl(var(--muted-foreground));
+  opacity: 1;
 }
 
 /* Inputs nativos fora do shadcn no modo claro */
@@ -149,7 +151,7 @@ html:not(.dark) .app-main-scroll :is(
   min-height: 40px;
   border-radius: var(--erp-control-radius);
   background-color: var(--erp-control);
-  border-color: var(--erp-stroke-strong);
+  border-color: var(--erp-control-border);
   color: hsl(var(--foreground));
   font-size: 0.84375rem;
 }
@@ -213,9 +215,9 @@ html:not(.dark) [data-erp-tabs-list] {
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 html:not(.dark) [data-erp-tabs-trigger][data-state="active"] {
-  background-color: var(--erp-surface);
-  color: hsl(var(--primary));
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+  background-color: var(--app-info-soft);
+  color: var(--app-info);
+  box-shadow: inset 0 -2px var(--app-info);
 }
 
 html:not(.dark) .atalho-card:not(:hover) {
@@ -226,7 +228,7 @@ html:not(.dark) .atalho-card:hover {
   box-shadow: 0 8px 20px rgb(9 105 168 / 0.12);
 }
 
-/* Tabelas limpas estilo SkyForce (sem cabeçalho azul-escuro pesado no modo claro) */
+/* Cabeçalhos de tabela com contraste nos dois temas */
 html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) {

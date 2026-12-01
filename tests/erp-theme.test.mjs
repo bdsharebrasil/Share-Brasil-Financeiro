@@ -27,7 +27,7 @@ function contraste(a, b) {
 test("modo claro não reintroduz tokens escuros em cartões e tabelas", () => {
   assert.doesNotMatch(temaBase, /Modo light: cards e tabelas usam #0D1317/);
   assert.doesNotMatch(temaBase, /background-color:\s*#DADDDD/);
-  assert.match(temaBase, /--background:\s*210 24% 93\.5%/);
+  assert.match(temaBase.split("\n.dark {", 1)[0], /--card:\s*0 0% 100%/);
 });
 
 test("tema ERP é carregado depois das regras base", () => {
@@ -47,5 +47,18 @@ test("superfícies de canvas e cartões são diferentes no modo claro", () => {
 test("inputs, abas e cartões têm seletores reutilizáveis", () => {
   for (const atributo of ["data-erp-field", "data-erp-tabs-list", "data-erp-card-title", "data-erp-dialog"]) {
     assert.ok(temaERP.includes(atributo), `Falta padrão global: ${atributo}`);
+  }
+});
+
+test("ações e estados da agenda mantêm contraste de texto nos dois temas", () => {
+  const [claro, escuro] = temaBase.split("\n.dark {");
+  const textoAcao = cor(claro, "--app-action-text");
+  for (const tema of [claro, escuro]) {
+    for (const token of ["--app-action", "--app-action-hover"]) {
+      assert.ok(contraste(cor(tema, token), textoAcao) >= 4.5, token);
+    }
+    for (const estado of ["info", "success", "warning", "danger"]) {
+      assert.ok(contraste(cor(tema, `--app-${estado}`), cor(tema, `--app-${estado}-soft`)) >= 4.5, estado);
+    }
   }
 });

@@ -2,6 +2,14 @@ import { Cake, CalendarDays, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AniversarioShare } from "@/lib/colaborador-api";
 
+const baloes = [
+  { left: "8%", color: "bg-rose-400", delay: "0s", duration: "7s" },
+  { left: "23%", color: "bg-amber-300", delay: "1.8s", duration: "8s" },
+  { left: "42%", color: "bg-sky-300", delay: "3.2s", duration: "6.5s" },
+  { left: "64%", color: "bg-fuchsia-400", delay: "0.8s", duration: "7.5s" },
+  { left: "84%", color: "bg-emerald-300", delay: "2.5s", duration: "8.5s" },
+];
+
 function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
   return (partes.length > 1 ? `${partes[0][0]}${partes.at(-1)?.[0]}` : partes[0]?.slice(0, 2) || "AN").toUpperCase();
@@ -13,15 +21,30 @@ function horaAtual() {
 
 export default function AniversariantesHojeAlert({
   aniversariantes,
+  aniversarianteAtual,
   onClose,
 }: {
   aniversariantes: AniversarioShare[];
+  aniversarianteAtual?: AniversarioShare | null;
   onClose: () => void;
 }) {
   if (!aniversariantes.length) return null;
+  const eAniversariante = Boolean(aniversarianteAtual);
+
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/35 p-4 backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-labelledby="aniversariantes-hoje-titulo">
       <div className="relative w-full max-w-lg overflow-hidden rounded-[24px] border border-white/35 bg-slate-950/75 text-white shadow-2xl shadow-cyan-950/30 backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-5 duration-500">
+        {eAniversariante && <>
+          <style>{`@keyframes share-brasil-balao-subindo { 0% { transform: translateY(18px) rotate(-5deg); opacity: 0; } 12% { opacity: .9; } 85% { opacity: .75; } 100% { transform: translateY(-330px) rotate(8deg); opacity: 0; } }`}</style>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 top-0 overflow-hidden" aria-hidden="true">
+            {baloes.map((balao) => (
+              <div key={balao.left} className="absolute bottom-[-24px] h-7 w-5 rounded-[50%] shadow-lg shadow-black/20" style={{ left: balao.left, animation: `share-brasil-balao-subindo ${balao.duration} ease-in ${balao.delay} infinite` }}>
+                <span className={`absolute inset-0 rounded-[50%] ${balao.color}`} />
+                <span className="absolute left-1/2 top-6 h-28 w-px -translate-x-1/2 bg-white/40" />
+              </div>
+            ))}
+          </div>
+        </>}
         <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-cyan-400/25 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-fuchsia-400/20 blur-3xl" />
         <div className="relative border-b border-white/10 px-5 pb-4 pt-5 sm:px-6">
@@ -30,11 +53,11 @@ export default function AniversariantesHojeAlert({
             <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 shadow-inner shadow-white/10"><Cake size={24} className="text-cyan-200" /></div>
             <div>
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200"><Sparkles size={13} /> Share Brasil</p>
-              <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">Aniversariante{aniversariantes.length > 1 ? "s" : ""} do dia</h2>
+              <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">{eAniversariante ? `Feliz aniversário, ${aniversarianteAtual.nome}!` : `Aniversariante${aniversariantes.length > 1 ? "s" : ""} do dia`}</h2>
             </div>
             <span className="ml-auto self-start pt-1 text-xs tabular-nums text-white/60">{horaAtual()}</span>
           </div>
-          <p className="mt-4 text-sm leading-relaxed text-white/75">Hoje é dia de celebrar quem faz parte da nossa equipe. Deixe uma mensagem especial!</p>
+          <p className="mt-4 text-sm leading-relaxed text-white/75">{eAniversariante ? "Que seu novo ciclo seja cheio de alegrias, saúde e conquistas. Aproveite muito o seu dia!" : "Hoje é dia de celebrar quem faz parte da nossa equipe. Deixe uma mensagem especial!"}</p>
         </div>
         <div className="relative space-y-2 p-4 sm:p-5">
           {aniversariantes.map((item) => (

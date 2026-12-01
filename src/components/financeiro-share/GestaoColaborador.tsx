@@ -5,8 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Gift,
-  LayoutGrid,
-  List,
   Loader2,
   Plus,
   RefreshCw,
@@ -55,7 +53,7 @@ export default function GestaoColaborador() {
   const [departamento, setDepartamento] = useState("");
   const [ordem, setOrdem] = useState("nome");
   const [pagina, setPagina] = useState(1);
-  const [visual, setVisual] = useState<"lista" | "cards">("lista");
+  const [visual] = useState<"lista" | "cards">("lista");
   const [carregando, setCarregando] = useState(true);
   const [abrindo, setAbrindo] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -387,30 +385,6 @@ export default function GestaoColaborador() {
       {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
       <div className="rh-workspace rh-master-detail">
         <section className={`rh-panel rh-master-list ${ficha ? "rh-master-list-selected" : ""}`} aria-label="Diretório de colaboradores">
-          <div className="rh-panel-head">
-            <div>
-              <h2>Equipe Share Brasil</h2>
-              <p>Cadastro e acompanhamento dos colaboradores</p>
-            </div>
-            <div className="rh-view" aria-label="Visualização">
-              <button
-                type="button"
-                aria-label="Visualizar em lista"
-                aria-pressed={visual === "lista"}
-                onClick={() => setVisual("lista")}
-              >
-                <List size={17} />
-              </button>
-              <button
-                type="button"
-                aria-label="Visualizar em cartões"
-                aria-pressed={visual === "cards"}
-                onClick={() => setVisual("cards")}
-              >
-                <LayoutGrid size={17} />
-              </button>
-            </div>
-          </div>
           <div className="rh-tabs" aria-label="Situação dos colaboradores">
             <button
               type="button"

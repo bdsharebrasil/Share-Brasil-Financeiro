@@ -1171,7 +1171,7 @@ function ConteudoAbaProximoVoo({
   tempoSoloMin,
   aoAbrir,
 }: {
-  proximo?: SolicitacaoVooInterna;
+  proximo?: SolicitacaoVooInterna | null;
   tempoSoloMin: number | null;
   aoAbrir: (v: SolicitacaoVooInterna) => void;
 }) {

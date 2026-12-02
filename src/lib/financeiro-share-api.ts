@@ -1467,6 +1467,8 @@ export type ReembolsoColaborador = CamposLancamento & {
 
 export type MovimentoHoldingPendente = {
 
+  receita_share_lancamento_id?: string | null;
+
   id: string;
 
   holding_id: string | null;

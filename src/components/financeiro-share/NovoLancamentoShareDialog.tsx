@@ -250,7 +250,7 @@ export function NovoLancamentoShareDialog({
         ? "saida"
         : somenteEntrada
           ? "entrada"
-          : String(lancamentoInicial.fluxo ?? fluxoInicial ?? "saida").toLowerCase() === "entrada"
+          : ["entrada", "receita", "entrada reembolso"].includes(String(lancamentoInicial.fluxo ?? fluxoInicial ?? "saida").toLowerCase().replace(/_/g, " "))
             ? "entrada"
             : "saida";
 

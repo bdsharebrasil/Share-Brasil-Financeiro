@@ -100,7 +100,7 @@ export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {
 export function linhasDeLancamentosHolding(lancamentos: Lancamento[], movimentos: MovimentoHoldingPendente[] = []): LinhaConta[] {
   const linhasLancamentos: LinhaConta[] = lancamentos.map((l): LinhaConta => {
     const status = String(l.status ?? "EM_ABERTO").trim().toUpperCase().replace(/[\s-]+/g, "_");
-    const entrada = l.fluxo === "ENTRADA";
+    const entrada = ["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO"].includes(String(l.fluxoOriginal || l.fluxo).trim().toUpperCase());
     const raw = {
       ...l,
       lancamentoId: l.id,
@@ -138,9 +138,15 @@ export function linhasDeLancamentosHolding(lancamentos: Lancamento[], movimentos
   return [...linhasLancamentos, ...linhasDeMovimentosHolding(movimentos.filter((movimento) => !idsExistentes.has(movimento.id)))];
 }
 
+export function movimentoImpactaCaixaShare(movimento: MovimentoHoldingPendente): boolean {
+  return !movimento.receita_share_lancamento_id
+    && ["PAGO", "RECEBIDO"].includes(String(movimento.status).toUpperCase())
+    && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE";
+}
+
 export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[], caixa: "HOLDING" | "SHARE" = "HOLDING"): LinhaConta[] {
   return movimentos.map((movimento) => {
-    const fluxo = String(movimento.fluxo ?? "SAIDA").trim().toUpperCase() === "ENTRADA" ? "ENTRADA" : "SAIDA";
+    const fluxo = ["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO"].includes(String(movimento.fluxo ?? "SAIDA").trim().toUpperCase()) ? "ENTRADA" : "SAIDA";
     const status = String(movimento.status ?? "EM_ABERTO").trim().toUpperCase().replace(/[\s-]+/g, "_");
     const raw = {
       ...movimento,
@@ -164,7 +170,7 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
     } as unknown as ContaAPagar;
     return {
       id: `holding:${movimento.id}`,
-      documento: null,
+      documento: movimento.numero_nf || movimento.numero_recibo || movimento.numero_doc || movimento.numero_demonstrativo || movimento.numero_boleto || null,
       fluxo,
       natureza: fluxo === "ENTRADA" ? "RECEITA" : "DESPESA",
       caixa,

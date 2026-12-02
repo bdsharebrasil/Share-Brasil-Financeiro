@@ -358,7 +358,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
         <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center gap-2 overflow-hidden rounded-[10px] border border-border bg-card/70 p-1">
             <span className="px-2 text-[11px] font-bold text-muted-foreground">Aparência</span>
-            <button type="button" onClick={tema === "dark" ? undefined : onAlternarTema} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold ${tema === "dark" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}><Moon size={13} /> Escuro</button>
+            <button type="button" onClick={tema === "dark" ? undefined : onAlternarTema} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold ${tema === "dark" ? "bg-[#183C5F] text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}><Moon size={13} /> Escuro</button>
             <button type="button" onClick={tema === "light" ? undefined : onAlternarTema} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-bold ${tema === "light" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"}`}><Sun size={13} /> Claro</button>
           </div>
           <Button type="button" variant="outline" onClick={() => void sair()} disabled={saindo} className="gap-2 border-[#e77b80]/40 text-[#d96b72] hover:bg-[#e77b80]/10 hover:text-[#c9545d]">

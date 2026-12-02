@@ -233,7 +233,7 @@
 .rh-view button[aria-pressed="true"] {
   color: var(--rh-acento);
   background: var(--rh-superficie);
-  box-shadow: 0 1px 3px #00000012;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--paleta-black-0) 7.0588%, transparent);
 }
 .rh-toolbar {
   padding: 16px 20px;
@@ -623,7 +623,7 @@
   background: var(--rh-superficie) !important;
   border: 1px solid var(--rh-linha) !important;
   border-radius: 16px !important;
-  box-shadow: 0 24px 90px #0005;
+  box-shadow: 0 24px 90px color-mix(in srgb, var(--paleta-black-0) 33.333%, transparent);
 }
 .rh-dialog > button:last-child {
   display: none;
@@ -706,7 +706,7 @@
   border-radius: 9px;
   border: 1px solid var(--rh-linha);
   background: var(--rh-superficie);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 8%, transparent);
 }
 .sliding-tabs-label {
   position: relative;

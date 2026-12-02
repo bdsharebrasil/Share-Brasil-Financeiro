@@ -1,11 +1,5 @@
 @media screen and (max-width: 767px) {
 
-  :root { --app-header-height: calc(58px + var(--safe-area-top)); }
-  .app-shell .app-topbar {
-    background-color: hsl(var(--sidebar));
-    padding-top: var(--safe-area-top);
-  }
-
   .agenda-shell .agenda-header { gap: 8px; padding: 12px; }
   .agenda-shell .agenda-nav {
     min-width: 0;

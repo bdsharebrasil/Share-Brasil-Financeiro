@@ -55,7 +55,7 @@ html :is(.nf-workspace, .nf-modal) .nf-btn.primary:hover { background: var(--fin
 html :is(.nf-workspace, .nf-modal) .nf-btn:not(.primary):hover,
 html :is(.nf-workspace, .nf-modal) .nf-icon:hover { background: var(--fin-hover); color: var(--fin-accent); }
 html .nf-modal { border: 1px solid var(--fin-border); border-radius: 10px; }
-html .nf-modal::backdrop { background: #0b142766; backdrop-filter: blur(3px); }
+html .nf-modal::backdrop { background: color-mix(in srgb, var(--paleta-black-10-4) 40%, transparent); backdrop-filter: blur(3px); }
 html .nf-modal :is(.nf-modal-head, .nf-modal-footer) { padding: 18px 24px; background: var(--fin-soft); border-color: var(--fin-border); }
 html .nf-modal .nf-modal-body { padding: 24px; }
 html .nf-modal :is(input, select, textarea) { background: var(--fin-surface); color: var(--fin-text); border-color: var(--fin-border); font-size: 13px; }

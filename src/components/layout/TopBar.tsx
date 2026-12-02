@@ -268,7 +268,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
 
   return (
     <header className="app-topbar safe-area-header relative z-40 flex h-[var(--app-header-height)] shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-3 [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[var(--sidebar-w,76px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:grid md:grid-cols-[1fr_auto_1fr] md:pr-7 md:pl-[104px]">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3">
         <button
           type="button"
           onClick={aoAbrirMenu}
@@ -277,9 +277,6 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
         >
           <Menu size={20} />
         </button>
-        <div className="md:hidden">
-          <LogoShare compacto />
-        </div>
         <label className="sr-only" htmlFor="dashboard-mobile">
           Selecionar dashboard
         </label>
@@ -287,7 +284,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           id="dashboard-mobile"
           value={ambiente}
           onChange={(event) => aoTrocarAmbiente(event.target.value as Ambiente)}
-          className="tophead-control h-9 max-w-[128px] rounded-[6px] border border-border bg-card px-2 text-[10px] font-bold text-foreground outline-none focus:border-primary md:hidden"
+          className="tophead-control min-w-0 h-11 max-w-[128px] rounded-[6px] border border-border bg-card px-2 text-xs font-bold text-sidebar-foreground outline-none focus:border-primary md:hidden"
         >
           {(
             [
@@ -328,7 +325,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           </button>
         ))}
       </div>
-      <div className="flex flex-1 items-center justify-end gap-2">
+      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-2">
         <div
           className={cn(
             "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors lg:flex",
@@ -386,7 +383,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
             )}
           </button>
           {notificacoesAbertas && (
-            <section className="absolute right-0 top-[calc(100%+10px)] z-[1000] w-[min(90vw,390px)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
+            <section className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] md:absolute md:inset-x-auto md:right-0 md:top-[calc(100%+10px)] md:w-[390px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
               <header className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
                   <h2 className="text-sm font-bold">Notificações</h2>

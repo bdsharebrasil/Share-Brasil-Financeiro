@@ -1,40 +1,13 @@
 /*
  * Share Brasil — Design System Global (ERP / Aviação)
- * Inspirado na clareza da referência SkyForce mantendo o azul institucional (#0969a8).
+ * Inspirado na clareza da referência SkyForce mantendo o azul institucional.
  * Padroniza superfícies, formulários, botões, tabelas, abas e diálogos em todas as páginas.
  */
 
 :root {
-  --erp-workspace: #e7ecf2;
-  --erp-surface: #ffffff;
-  --erp-surface-soft: #e8eff5;
-  --erp-toolbar: #f1f5f9;
-  --erp-section-head: #243e58;
-  --erp-section-text: #f4f7fa;
-  --erp-stroke: #dfe7f0;
-  --erp-stroke-strong: #c8d5e3;
-  --erp-row-even: #fafcff;
-  --erp-row-hover: #f5f1f0;
-  --erp-control: #f5f8fc;
   --erp-control-border: hsl(var(--input));
-  --erp-panel-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px rgb(15 23 42 / 0.03);
   --erp-radius: 14px;
   --erp-control-radius: 10px;
-}
-
-.dark {
-  --erp-workspace: hsl(var(--background));
-  --erp-surface: hsl(var(--card));
-  --erp-surface-soft: hsl(var(--secondary));
-  --erp-toolbar: hsl(var(--secondary));
-  --erp-section-head: hsl(var(--secondary));
-  --erp-section-text: hsl(var(--foreground));
-  --erp-stroke: hsl(var(--border));
-  --erp-stroke-strong: hsl(var(--border));
-  --erp-row-even: hsl(var(--secondary) / 0.28);
-  --erp-row-hover: hsl(var(--primary) / 0.08);
-  --erp-control: hsl(var(--card));
-  --erp-panel-shadow: none;
 }
 
 /* Superfície de trabalho suave no modo claro para destacar os painéis brancos */
@@ -183,7 +156,7 @@ html:not(.dark) :where(main, [role="dialog"]) label {
 }
 html:not(.dark) [data-erp-dialog] {
   background-color: var(--erp-surface);
-  box-shadow: 0 20px 60px rgb(15 23 42 / 0.16);
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-11-2) 16%, transparent);
 }
 [data-erp-dialog-title] {
   font-size: 1.0625rem;
@@ -227,23 +200,23 @@ html:not(.dark) [data-erp-tabs-trigger][data-state="active"] {
 
 html:not(.dark) .atalho-card:not(:hover) {
   border-color: var(--erp-stroke-strong);
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 4px 12px rgb(15 23 42 / 0.07);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--paleta-black-11-2) 6%, transparent), 0 4px 12px color-mix(in srgb, var(--paleta-black-11-2) 7%, transparent);
 }
 html:not(.dark) .atalho-card:hover {
-  box-shadow: 0 8px 20px rgb(9 105 168 / 0.12);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--paleta-darkcyan-35-2) 12%, transparent);
 }
 html:not(.dark) .atalho-card > span:first-child {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(15 23 42 / 0.12), 0 2px 5px rgb(15 23 42 / 0.2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paleta-white-100) 85%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paleta-black-11-2) 12%, transparent), 0 2px 5px color-mix(in srgb, var(--paleta-black-11-2) 20%, transparent);
 }
 html:not(.dark) .atalho-card > span:first-child svg {
   stroke-width: 2.2;
-  filter: drop-shadow(0 1px 0.5px rgb(15 23 42 / 0.25));
+  filter: drop-shadow(0 1px 0.5px color-mix(in srgb, var(--paleta-black-11-2) 25%, transparent));
 }
 html:not(.dark) .recados-card {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(15 23 42 / 0.12), 0 2px 5px rgb(15 23 42 / 0.2);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paleta-white-100) 85%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paleta-black-11-2) 12%, transparent), 0 2px 5px color-mix(in srgb, var(--paleta-black-11-2) 20%, transparent);
 }
 html:not(.dark) :is(.bg-card, .bg-card\/65, .bg-card\/75, .bg-card\/80, .atalho-card, .menu-cabecalho, .menu-dashboard, .aba-dashboard, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll):not(.border-0, .border-none, .border-transparent, [aria-selected="true"], [aria-current="page"], [data-state="active"]) {
-  border: 1px solid #d0d8e2;
+  border: 1px solid var(--paleta-gainsboro-85-2);
 }
 
 /* Cabeçalhos de tabela com contraste nos dois temas */
@@ -332,7 +305,7 @@ html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger.
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-menu {
   background: var(--erp-surface);
   border-color: var(--erp-stroke-strong);
-  box-shadow: 0 12px 28px rgb(15 23 42 / 0.18);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--paleta-black-11-2) 18%, transparent);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-menu button {
   background: transparent;

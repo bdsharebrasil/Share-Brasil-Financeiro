@@ -11,7 +11,7 @@
  */
 
 :root {
-  --ui-accent: #4f46e5;
+  --ui-accent: var(--paleta-royalblue-59);
 
   --ui-radius-control: 10px;
   --ui-radius-card: 14px;
@@ -33,108 +33,108 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --ui-page: #fafafa;
-  --ui-surface: #ffffff;
-  --ui-subtle: #f4f4f5;
-  --ui-hover: #f4f4f5;
-  --ui-active: #e4e4e7;
-  --ui-border: #e4e4e7;
+  --ui-page: var(--paleta-snow-98);
+  --ui-surface: var(--paleta-white-100);
+  --ui-subtle: var(--paleta-whitesmoke-96-3);
+  --ui-hover: var(--paleta-whitesmoke-96-3);
+  --ui-active: var(--paleta-gainsboro-90-2);
+  --ui-border: var(--paleta-gainsboro-90-2);
   /* Text field outlines: at least 3:1 against the surface (WCAG 1.4.11). */
-  --ui-border-input: #8a8a93;
-  --ui-text: #18181b;
-  --ui-text-muted: #52525b;
+  --ui-border-input: var(--paleta-lightslategrey-56);
+  --ui-text: var(--paleta-black-10-8);
+  --ui-text-muted: var(--paleta-dimgrey-34-4);
   /* Secondary metadata. 4.5:1 on --ui-surface and --ui-page only; on --ui-subtle use --ui-text-muted. */
-  --ui-text-subtle: #71717a;
-  --ui-accent-fg: #ffffff;
+  --ui-text-subtle: var(--paleta-dimgrey-46);
+  --ui-accent-fg: var(--paleta-white-100);
   --ui-accent-hover: color-mix(in oklab, var(--ui-accent) 86%, black);
   --ui-accent-soft: color-mix(in oklab, var(--ui-accent) 9%, var(--ui-surface));
   --ui-accent-text: color-mix(in oklab, var(--ui-accent) 88%, black);
   --ui-focus: var(--ui-accent);
-  --ui-danger: #dc2626;
-  --ui-danger-fg: #ffffff;
-  --ui-danger-soft: #fef2f2;
-  --ui-success: #15803d;
-  --ui-success-soft: #f0fdf4;
-  --ui-warning: #b45309;
-  --ui-code-bg: #f4f4f5;
-  --ui-scrim: rgb(9 9 11 / 0.32);
-  --ui-shadow-float: 0 1px 2px rgb(24 24 27 / 0.06), 0 12px 32px -8px rgb(24 24 27 / 0.18);
-  --ui-shadow-raise: 0 1px 2px rgb(24 24 27 / 0.05);
+  --ui-danger: var(--paleta-firebrick-51);
+  --ui-danger-fg: var(--paleta-white-100);
+  --ui-danger-soft: var(--paleta-lavenderblush-97);
+  --ui-success: var(--paleta-forestgreen-29);
+  --ui-success-soft: var(--paleta-honeydew-97);
+  --ui-warning: var(--paleta-sienna-37);
+  --ui-code-bg: var(--paleta-whitesmoke-96-3);
+  --ui-scrim: color-mix(in srgb, var(--paleta-black-4-2) 32%, transparent);
+  --ui-shadow-float: 0 1px 2px color-mix(in srgb, var(--paleta-black-10-8) 6%, transparent), 0 12px 32px -8px color-mix(in srgb, var(--paleta-black-10-8) 18%, transparent);
+  --ui-shadow-raise: 0 1px 2px color-mix(in srgb, var(--paleta-black-10-8) 5%, transparent);
   /* Syntax colors for code blocks. */
-  --ui-code-keyword: #7c3aed;
-  --ui-code-string: #15803d;
-  --ui-code-number: #b45309;
-  --ui-code-comment: #5f5f68;
-  --ui-code-fn: #1d4ed8;
+  --ui-code-keyword: var(--paleta-blueviolet-58);
+  --ui-code-string: var(--paleta-forestgreen-29);
+  --ui-code-number: var(--paleta-sienna-37);
+  --ui-code-comment: var(--paleta-dimgrey-39);
+  --ui-code-fn: var(--paleta-royalblue-48);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --ui-page: #09090b;
-  --ui-surface: #131316;
-  --ui-subtle: #1c1c20;
-  --ui-hover: #1f1f23;
-  --ui-active: #2a2a2f;
-  --ui-border: #27272a;
-  --ui-border-input: #6e6e78;
-  --ui-text: #fafafa;
-  --ui-text-muted: #a1a1aa;
-  --ui-text-subtle: #8b8b94;
-  --ui-accent-fg: #ffffff;
+  --ui-page: var(--paleta-black-4-2);
+  --ui-surface: var(--paleta-black-8-4);
+  --ui-subtle: var(--paleta-black-12-3);
+  --ui-hover: var(--paleta-black-13-5);
+  --ui-active: var(--paleta-darkslategrey-17-3);
+  --ui-border: var(--paleta-darkslategrey-16-3);
+  --ui-border-input: var(--paleta-dimgrey-45);
+  --ui-text: var(--paleta-snow-98);
+  --ui-text-muted: var(--paleta-darkgray-65);
+  --ui-text-subtle: var(--paleta-lightslategrey-56-2);
+  --ui-accent-fg: var(--paleta-white-100);
   --ui-accent-hover: color-mix(in oklab, var(--ui-accent) 84%, white);
   --ui-accent-soft: color-mix(in oklab, var(--ui-accent) 18%, var(--ui-surface));
   --ui-accent-text: color-mix(in oklab, var(--ui-accent) 42%, white);
   --ui-focus: color-mix(in oklab, var(--ui-accent) 50%, white);
-  --ui-danger: #f87171;
-  --ui-danger-fg: #18181b;
-  --ui-danger-soft: #2a1414;
-  --ui-success: #4ade80;
-  --ui-success-soft: #0f2418;
-  --ui-warning: #fbbf24;
-  --ui-code-bg: #0c0c0e;
-  --ui-scrim: rgb(0 0 0 / 0.6);
-  --ui-shadow-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 40px -12px rgb(0 0 0 / 0.7);
-  --ui-shadow-raise: 0 1px 2px rgb(0 0 0 / 0.4);
-  --ui-code-keyword: #c4b5fd;
-  --ui-code-string: #86efac;
-  --ui-code-number: #fcd34d;
-  --ui-code-comment: #8b8b94;
-  --ui-code-fn: #93c5fd;
+  --ui-danger: var(--paleta-salmon-71);
+  --ui-danger-fg: var(--paleta-black-10-8);
+  --ui-danger-soft: var(--paleta-black-12-4);
+  --ui-success: var(--paleta-mediumseagreen-58);
+  --ui-success-soft: var(--paleta-black-10-9);
+  --ui-warning: var(--paleta-goldenrod-56);
+  --ui-code-bg: var(--paleta-black-5-3);
+  --ui-scrim: color-mix(in srgb, var(--paleta-black-0) 60%, transparent);
+  --ui-shadow-float: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 50%, transparent), 0 16px 40px -12px color-mix(in srgb, var(--paleta-black-0) 70%, transparent);
+  --ui-shadow-raise: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 40%, transparent);
+  --ui-code-keyword: var(--paleta-lightsteelblue-85);
+  --ui-code-string: var(--paleta-palegreen-73);
+  --ui-code-number: var(--paleta-sandybrown-65);
+  --ui-code-comment: var(--paleta-lightslategrey-56-2);
+  --ui-code-fn: var(--paleta-lightskyblue-78);
 }
 
 /* System dark when no theme was picked. Keep in sync with [data-theme="dark"]. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --ui-page: #09090b;
-    --ui-surface: #131316;
-    --ui-subtle: #1c1c20;
-    --ui-hover: #1f1f23;
-    --ui-active: #2a2a2f;
-    --ui-border: #27272a;
-    --ui-border-input: #6e6e78;
-    --ui-text: #fafafa;
-    --ui-text-muted: #a1a1aa;
-    --ui-text-subtle: #8b8b94;
-    --ui-accent-fg: #ffffff;
+    --ui-page: var(--paleta-black-4-2);
+    --ui-surface: var(--paleta-black-8-4);
+    --ui-subtle: var(--paleta-black-12-3);
+    --ui-hover: var(--paleta-black-13-5);
+    --ui-active: var(--paleta-darkslategrey-17-3);
+    --ui-border: var(--paleta-darkslategrey-16-3);
+    --ui-border-input: var(--paleta-dimgrey-45);
+    --ui-text: var(--paleta-snow-98);
+    --ui-text-muted: var(--paleta-darkgray-65);
+    --ui-text-subtle: var(--paleta-lightslategrey-56-2);
+    --ui-accent-fg: var(--paleta-white-100);
     --ui-accent-hover: color-mix(in oklab, var(--ui-accent) 84%, white);
     --ui-accent-soft: color-mix(in oklab, var(--ui-accent) 18%, var(--ui-surface));
     --ui-accent-text: color-mix(in oklab, var(--ui-accent) 42%, white);
     --ui-focus: color-mix(in oklab, var(--ui-accent) 50%, white);
-    --ui-danger: #f87171;
-    --ui-danger-fg: #18181b;
-    --ui-danger-soft: #2a1414;
-    --ui-success: #4ade80;
-    --ui-success-soft: #0f2418;
-    --ui-warning: #fbbf24;
-    --ui-code-bg: #0c0c0e;
-    --ui-scrim: rgb(0 0 0 / 0.6);
-    --ui-shadow-float: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 40px -12px rgb(0 0 0 / 0.7);
-    --ui-shadow-raise: 0 1px 2px rgb(0 0 0 / 0.4);
-    --ui-code-keyword: #c4b5fd;
-    --ui-code-string: #86efac;
-    --ui-code-number: #fcd34d;
-    --ui-code-comment: #8b8b94;
-    --ui-code-fn: #93c5fd;
+    --ui-danger: var(--paleta-salmon-71);
+    --ui-danger-fg: var(--paleta-black-10-8);
+    --ui-danger-soft: var(--paleta-black-12-4);
+    --ui-success: var(--paleta-mediumseagreen-58);
+    --ui-success-soft: var(--paleta-black-10-9);
+    --ui-warning: var(--paleta-goldenrod-56);
+    --ui-code-bg: var(--paleta-black-5-3);
+    --ui-scrim: color-mix(in srgb, var(--paleta-black-0) 60%, transparent);
+    --ui-shadow-float: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 50%, transparent), 0 16px 40px -12px color-mix(in srgb, var(--paleta-black-0) 70%, transparent);
+    --ui-shadow-raise: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 40%, transparent);
+    --ui-code-keyword: var(--paleta-lightsteelblue-85);
+    --ui-code-string: var(--paleta-palegreen-73);
+    --ui-code-number: var(--paleta-sandybrown-65);
+    --ui-code-comment: var(--paleta-lightslategrey-56-2);
+    --ui-code-fn: var(--paleta-lightskyblue-78);
   }
 }

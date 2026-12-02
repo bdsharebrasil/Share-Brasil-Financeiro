@@ -138,9 +138,9 @@ function CelulaFluxo({ rotulo, total, quantidade, carregando, onClick }: CelulaF
       type="button"
       onClick={onClick}
       aria-label={`${rotulo}: ${carregando ? "carregando" : texto}, ${titulos(quantidade)}`}
-      className={`menu-hover-escuro flex min-w-0 flex-col justify-center border-l border-border px-3 py-2 text-left transition-colors hover:bg-muted/50 motion-reduce:transition-none sm:px-4 ${FOCO} focus-visible:ring-inset focus-visible:ring-offset-0`}
+      className={`menu-hover-escuro flex min-w-0 flex-col justify-center border-l border-border px-2 py-2 text-left transition-colors hover:bg-muted/50 motion-reduce:transition-none sm:px-4 ${FOCO} focus-visible:ring-inset focus-visible:ring-offset-0`}
     >
-      <Valor carregando={carregando} className="block truncate text-sm font-bold tabular-nums leading-tight text-foreground sm:text-base">
+      <Valor carregando={carregando} className="block break-words text-[13px] font-bold tabular-nums leading-tight text-foreground sm:text-base">
         <span title={texto}>{texto}</span>
       </Valor>
       <span className="mt-0.5 block truncate text-[11px] leading-none text-muted-foreground">
@@ -538,17 +538,17 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
             <section className="min-w-0 xl:col-span-7 2xl:col-span-8" aria-busy={carregando}>
               <CabecalhoSecao titulo="" />
               <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                <div className="grid grid-cols-[4rem_1fr_1fr] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
+                <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
                   <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-3 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
+                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
                     <TrendingUp size={12} /> A receber
                   </span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-3 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
+                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
                     <TrendingDown size={12} /> A pagar
                   </span>
                 </div>
                 {linhasFluxo.map((linha) => (
-                  <div key={linha.titulo} className="grid grid-cols-[4rem_1fr_1fr] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
+                  <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
                     <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
                     {linha.celulas.map((c) => (
                       <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />

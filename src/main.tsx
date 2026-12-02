@@ -5,8 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { ErrorBoundary } from "@/components/error-boundary";
 import "./index.css";
-import "./styles/theme-unificado.css";
 import "./styles/erp-system.css";
+import "./styles/theme-unificado.css";
 import "./styles/operacoes-mobile.css";
 
 // Proteção global de cota do Google Maps Platform (Tier 1)

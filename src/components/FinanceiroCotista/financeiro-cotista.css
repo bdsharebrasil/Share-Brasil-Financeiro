@@ -27,7 +27,7 @@ html .financeiro-profissional .financeiro-tab {
 }
 html .financeiro-profissional .financeiro-tab:hover { background: var(--fin-hover); color: var(--fin-text); }
 html .financeiro-profissional .financeiro-tab.is-active {
-  background: var(--fin-surface); border-color: rgba(43, 96, 158, 1); color: var(--fin-accent);
+  background: var(--fin-surface); border-color: var(--paleta-steelblue-39); color: var(--fin-accent);
   box-shadow: none;
 }
 html .financeiro-profissional .financeiro-tab[data-aba="fechamento-balanco"]:not(.is-active) {
@@ -113,7 +113,7 @@ html .financeiro-profissional .erp-financeiro .erp-ordenar {
 html .financeiro-profissional .erp-financeiro .erp-ordenar small { display: block; font-size: 10px; line-height: 1.5; font-weight: 400; letter-spacing: 0; }
 html .financeiro-profissional .erp-financeiro .erp-status-filtro-trigger { color: var(--fin-muted); }
 html .financeiro-profissional .erp-financeiro .erp-status-filtro-trigger:hover { color: var(--fin-accent); background: var(--fin-accent-soft); }
-html .financeiro-profissional .erp-financeiro .erp-status-filtro-menu { border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 8px 24px #0002; }
+html .financeiro-profissional .erp-financeiro .erp-status-filtro-menu { border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 8px 24px color-mix(in srgb, var(--paleta-black-0) 13.333%, transparent); }
 html .financeiro-profissional .erp-financeiro .erp-status-filtro-menu button { min-height: 32px; font-size: 12px; color: var(--fin-text); }
 html .financeiro-profissional .erp-financeiro .erp-tabela td { padding: 12px; border-color: var(--fin-grid); line-height: 1.5; }
 html .financeiro-profissional .erp-financeiro .erp-linha { height: 52px; background: var(--fin-surface); }
@@ -143,7 +143,7 @@ html .financeiro-profissional .expanded-support-grid { gap: 20px; padding: 16px 
 html .financeiro-profissional .expanded-heading { font-size: 12px; line-height: 1.5; padding-bottom: 12px; }
 html .financeiro-profissional .cotista-expanded :is(p, dt, dd, li, small, label) { font-size: 11px; line-height: 1.6; }
 html .financeiro-profissional .cotista-expanded :is(.document-list, .support-facts, .support-note) { padding: 14px; border-color: var(--fin-border); background: var(--fin-surface); }
-html .despesas-theme.despesa-dialog { padding: 24px; border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 20px 60px #0004; }
+html .despesas-theme.despesa-dialog { padding: 24px; border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-0) 26.667%, transparent); }
 .despesas-theme.despesa-dialog :is(input, select, textarea) { font-size: 13px; line-height: 1.5; }
 
 /* Análises e páginas complementares; o fechamento tem CSS próprio. */
@@ -229,7 +229,7 @@ html .financeiro-profissional .erp-financeiro .erp-periodo { display: flex; flex
 html .financeiro-profissional .erp-financeiro .erp-navegacao-mes { display: flex; align-items: center; gap: 8px; }
 html .financeiro-profissional .erp-financeiro .erp-rotulo-periodo { min-width: 144px; padding: 0 4px; text-align: center; }
 html .financeiro-profissional .despesa-period-label { font-size: 12px; line-height: 1.5; font-weight: 500; text-decoration: none; color: var(--fin-text); }
-html .financeiro-profissional .erp-financeiro .erp-colunas-lista { min-width: 220px; max-width: min(280px, calc(100vw - 48px)); border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 8px 24px #0002; }
+html .financeiro-profissional .erp-financeiro .erp-colunas-lista { min-width: 220px; max-width: min(280px, calc(100vw - 48px)); border-color: var(--fin-border); background: var(--fin-surface); box-shadow: 0 8px 24px color-mix(in srgb, var(--paleta-black-0) 13.333%, transparent); }
 html .financeiro-profissional .erp-financeiro .erp-colunas-lista button { min-height: 32px; font-size: 12px; }
 html .financeiro-profissional .erp-financeiro .erp-btn-primario:hover:not(:disabled) { background: var(--fin-primary-hover); color: var(--app-primary-text); }
 html .financeiro-profissional .erp-financeiro .erp-status-sucesso { color: var(--fin-success); background: var(--fin-success-soft); border-color: color-mix(in srgb, var(--fin-success) 24%, transparent); }

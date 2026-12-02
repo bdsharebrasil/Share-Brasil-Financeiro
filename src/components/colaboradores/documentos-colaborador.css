@@ -71,36 +71,36 @@
   width: 51px;
   height: 43px;
   flex-shrink: 0;
-  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.12));
+  filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--paleta-black-0) 12%, transparent));
 }
 .rh-folder-tone-0 {
-  --pasta-frente: #238bd0;
-  --pasta-fundo: #146aa5;
+  --pasta-frente: var(--paleta-steelblue-48-2);
+  --pasta-fundo: var(--paleta-darkcyan-36);
 }
 .rh-folder-tone-1 {
-  --pasta-frente: #ba6570;
-  --pasta-fundo: #934d58;
+  --pasta-frente: var(--paleta-indianred-56);
+  --pasta-fundo: var(--paleta-maroon-44);
 }
 .rh-folder-tone-2 {
-  --pasta-frente: #677a8f;
-  --pasta-fundo: #43566a;
+  --pasta-frente: var(--paleta-slategrey-48);
+  --pasta-fundo: var(--paleta-darkslategrey-34);
 }
 .rh-folder-tone-3 {
-  --pasta-frente: #45967c;
-  --pasta-fundo: #306c5a;
+  --pasta-frente: var(--paleta-mediumseagreen-43);
+  --pasta-fundo: var(--paleta-darkslategrey-31);
 }
 .rh-folder-back {
   fill: var(--pasta-fundo);
 }
 .rh-folder-paper {
-  fill: #f5f8fc;
-  stroke: rgb(0 0 0 / 0.08);
+  fill: var(--paleta-ghostwhite-97);
+  stroke: color-mix(in srgb, var(--paleta-black-0) 8%, transparent);
 }
 .rh-folder-front {
   fill: var(--pasta-frente);
 }
 .rh-folder-shine {
-  stroke: rgb(255 255 255 / 0.3);
+  stroke: color-mix(in srgb, var(--paleta-white-100) 30%, transparent);
   stroke-width: 1.5;
   stroke-linecap: round;
 }
@@ -138,7 +138,7 @@
 .rh-documento-card:hover,
 .rh-documento-card:focus-visible {
   border-color: var(--rh-acento);
-  box-shadow: 0 3px 12px rgb(0 0 0 / 0.06);
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--paleta-black-0) 6%, transparent);
 }
 .rh-documento-thumb {
   position: relative;
@@ -158,7 +158,7 @@
   height: 100%;
   object-fit: contain;
   border-radius: 3px;
-  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.1));
+  filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--paleta-black-0) 10%, transparent));
 }
 .rh-documento-expand {
   position: absolute;

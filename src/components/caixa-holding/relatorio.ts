@@ -1,5 +1,5 @@
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
-import { dataDoMovimento, ROTULO_DATA, type LinhaCaixaHolding, type ModoData } from "./movimentos";
+import { dataDoMovimento, datasDoMovimento, ROTULO_DATA, type LinhaCaixaHolding, type ModoData } from "./movimentos";
 
 export async function exportarExtratoHolding(linhas: LinhaCaixaHolding[], modoData: ModoData, periodo: string) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
@@ -15,7 +15,7 @@ export async function exportarExtratoHolding(linhas: LinhaCaixaHolding[], modoDa
       const { movimento } = linha;
       const valor = formatarCentavos(movimento.valor_centavos);
       return [
-        formatarData(dataDoMovimento(linha, modoData)),
+        datasDoMovimento(linha, modoData).map(formatarData).join(" · ") || formatarData(dataDoMovimento(linha, modoData)),
         movimento.descricao,
         movimento.holding_nome || "—",
         movimento.categoria_nome || "—",

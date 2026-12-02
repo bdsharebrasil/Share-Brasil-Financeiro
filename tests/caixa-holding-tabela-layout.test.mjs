@@ -8,16 +8,29 @@ const [page, table] = await Promise.all([
 ]);
 
 test('extrato holding mantém padrões de tabela e acessibilidade responsiva', () => {
-  assert.match(table, /role="region" aria-label="Tabela do extrato da holding/);
-  assert.match(table, /tabIndex=\{0\} className="hidden max-w-full overflow-x-auto/);
-  assert.match(table, /<caption className="sr-only">Movimentações financeiras da holding<\/caption>/);
-  assert.match(table, /sticky top-0 z-\[1\] border-b border-border bg-muted/);
+  assert.match(table, /role="region" aria-label="Tabela de lançamentos da holding; arraste para rolar horizontalmente"/);
+  assert.match(table, /tabIndex=\{0\}[\s\S]*cn\("max-w-full overflow-x-auto/);
+  assert.match(table, /onPointerDown=\{\(evento\) =>/);
+  assert.match(table, /scrollLeft = arrasto\.scrollLeft - deslocamento/);
+  assert.match(table, /onClickCapture=\{\(evento\) =>/);
+  assert.match(table, /<caption className="sr-only">Lançamentos do movimento Holding<\/caption>/);
+  assert.match(table, /min-w-\[1450px\] table-fixed/);
+  assert.match(table, /\{ chave: "data", rotulo: "Emissão"/);
+  assert.ok(table.indexOf('{ chave: "data"') < table.indexOf('{ chave: "socio"'));
+  assert.match(table, /\{ chave: "periodicidade", rotulo: "Periodicidade"/);
+  assert.match(table, /\{ chave: "documento", rotulo: "DOC"/);
+  assert.match(table, /aria-label="Filtrar por data"/);
+  assert.match(table, /aoMudarModoData\(modo\)/);
+  assert.match(table, /aria-label="Filtrar por fluxo"/);
+  assert.match(table, /aoMudarFiltroFluxo\(filtro\)/);
   assert.match(table, /odd:bg-background even:bg-muted\/20 hover:bg-muted\/50/);
-  assert.match(table, /className="divide-y divide-border lg:hidden"/);
 });
 
 test('extrato holding oferece estado vazio, contagem e paginação ajustável', () => {
-  assert.match(page, /Nenhum movimento encontrado para os filtros selecionados/);
+  assert.match(table, /Nenhum movimento encontrado para os filtros selecionados/);
+  assert.match(page, /aria-label="Selecionar meses"/);
+  assert.match(page, /aria-pressed=\{mesesSelecionados\.includes\(mesItem\)\}/);
+  assert.match(page, /Todos os meses/);
   assert.match(page, /Exibindo \$\{\(paginaAtual - 1\) \* porPagina \+ 1\}/);
   assert.match(page, /aria-label="Páginas do extrato"/);
   assert.match(page, /aria-label="Movimentos por página"/);
@@ -28,6 +41,8 @@ test('extrato holding oferece estado vazio, contagem e paginação ajustável', 
 test('mudanças visuais preservam ações específicas de movimentação holding', () => {
   assert.match(table, /aoEditar\(linha\)/);
   assert.match(table, /aoBaixar\(linha\)/);
-  assert.match(table, /aoMarcar\(movimento\.id, event\.target\.checked\)/);
+  assert.match(table, /aoMarcar\(movimento\.id, evento\.target\.checked\)/);
+  assert.match(table, /MoreVertical size=\{14\}/);
   assert.match(table, /const podeBaixar = !linha\.legado && !linha\.cancelado && !linha\.efetivado/);
+  assert.match(page, /useState<ModoData>\("emissao"\)/);
 });

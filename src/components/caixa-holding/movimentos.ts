@@ -2,7 +2,8 @@ import type { Lancamento } from "@/components/financeiro-share/tipos";
 import type { MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
 
 export type FiltroCaixaHolding = "todos" | "banco" | "banco-entradas" | "despesas" | "socios" | "pendentes";
-export type ModoData = "emissao" | "vencimento" | "pagamento";
+export type FiltroFluxoHolding = "todos" | "entradas" | "saidas";
+export type ModoData = "emissao" | "vencimento" | "pagamento" | "ambas";
 
 export type LinhaCaixaHolding = {
   movimento: MovimentoHoldingPendente;
@@ -21,6 +22,7 @@ export const ROTULO_DATA: Record<ModoData, string> = {
   emissao: "Emissão",
   vencimento: "Vencimento",
   pagamento: "Pagamento",
+  ambas: "Emissão + Vencimento",
 };
 
 const FLUXOS_ENTRADA = new Set(["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO", "ENTRADA REEMBOLSO"]);
@@ -129,9 +131,18 @@ export function correspondeAoDock(linha: LinhaCaixaHolding, filtro: FiltroCaixaH
   }
 }
 
-export function dataDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
+export function correspondeAoFluxo(linha: LinhaCaixaHolding, filtro: FiltroFluxoHolding) {
+  return filtro === "todos" || (filtro === "entradas" ? linha.entrada : !linha.entrada);
+}
+
+export function datasDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
   const movimento = linha.movimento;
-  const data = modo === "emissao" ? movimento.data_emissao
-    : modo === "vencimento" ? movimento.data_vencimento : movimento.data_pagamento;
-  return data?.slice(0, 10) ?? "";
+  const datas = modo === "ambas"
+    ? [movimento.data_emissao, movimento.data_vencimento]
+    : [modo === "emissao" ? movimento.data_emissao : modo === "vencimento" ? movimento.data_vencimento : movimento.data_pagamento];
+  return datas.flatMap((data) => data ? [data.slice(0, 10)] : []);
+}
+
+export function dataDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
+  return datasDoMovimento(linha, modo)[0] ?? "";
 }

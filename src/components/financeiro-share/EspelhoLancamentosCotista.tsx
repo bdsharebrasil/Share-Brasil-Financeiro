@@ -73,12 +73,15 @@ export function EspelhoLancamentosCotista() {
     () => (aeronaveFiltro ? lancamentos.filter((lancamento) => lancamento.aeronaveId === aeronaveFiltro) : lancamentos),
     [aeronaveFiltro, lancamentos],
   );
+  const cotistasVisiveis = useMemo(
+    () => (aeronaveFiltro ? cotistas.filter((cotista) => cotista.aeronave_id === aeronaveFiltro) : cotistas),
+    [aeronaveFiltro, cotistas],
+  );
 
   return (
-    <section aria-label="Lançamentos Mensais" className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+    <section className="space-y-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Lançamentos Mensais</h2>
           <p className="text-xs text-muted-foreground">Financeiro Cotista · {aeronaveFiltro ? "aeronave selecionada" : "todas as aeronaves"}</p>
         </div>
         <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -101,7 +104,7 @@ export function EspelhoLancamentosCotista() {
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       <LancamentosDespesaCotista
         lancamentos={lancamentosVisiveis}
-        cotistasAeronave={cotistas}
+        cotistasAeronave={cotistasVisiveis}
         aoNovo={semAcao}
         aoAtualizar={semAcaoAsync}
         aoAtualizarFornecedores={semAcao}

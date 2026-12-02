@@ -4,12 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const ler = (caminho) => readFile(new URL(caminho, import.meta.url), "utf8");
 
-const [navegacao, layout, dashboard, pagina, relatorio] = await Promise.all([
+const [navegacao, layout, dashboard, pagina, relatorio, lancamentos] = await Promise.all([
   ler("../src/types/navegacao.ts"),
   ler("../src/components/layout/LayoutInterno.tsx"),
   ler("../src/components/dashboard/gestor/DashboardGestorResumo.tsx"),
   ler("../src/pages/FinanceiroShare.tsx"),
   ler("../src/components/financeiro-share/RelatorioMensalCaixaShare.tsx"),
+  ler("../src/components/financeiro-share/LancamentosUnificados.tsx"),
 ]);
 
 test("Financeiro Share fica no sidebar do Gestor e abre a página dedicada", () => {
@@ -44,8 +45,31 @@ test("Caixa Holding mantém as abas do Financeiro Share visíveis", () => {
   assert.match(pagina, /<CaixaHolding aoVoltar=/);
 });
 
+test("dock do Caixa Share só aparece nas telas de movimentos do Financeiro Share", () => {
+  assert.match(lancamentos, /mostrarDock\?: boolean/);
+  assert.match(lancamentos, /\{mostrarDock && <DockFinanceiroMac itens=\{itensDock\} \/>}/);
+  assert.match(pagina, /fluxo="TODOS"\s+mostrarDock/);
+  assert.match(pagina, /fluxo="SAIDA"\s+mostrarDock\s+segmentoFixo="PARTICULAR"/);
+  assert.doesNotMatch(dashboard, /mostrarDock/);
+});
+
+test("relatório mensal reutiliza o componente próprio e é exibido inline", () => {
+  assert.match(lancamentos, /\) && !relatorioMensalAberto && <div className="erp-tela">/);
+  assert.match(lancamentos, /import \{ RelatorioMensalCaixaShare \} from "\.\/RelatorioMensalCaixaShare";/);
+  assert.match(lancamentos, /relatorioMensalAberto && \([\s\S]*?<RelatorioMensalCaixaShare[\s\S]*?mesInicial=\{mes\}/);
+  assert.doesNotMatch(lancamentos, /CAMPOS_RELATORIO_MENSAL|exportarRelatorioMensalPdf|linhasRelatorioMensal/);
+  assert.match(relatorio, /aoVoltar\?: \(\) => void/);
+  assert.match(relatorio, /mesInicial && \/\^\\d\{4\}-\\d\{2\}\$\//);
+  assert.doesNotMatch(relatorio, /Consolidado por grupo de categoria/);
+});
+
 test("KPIs mensais aplicam o mesmo filtro de segmento usado na tabela e no PDF", () => {
-  const resumo = relatorio.slice(relatorio.indexOf("const resumoMes = useMemo"), relatorio.indexOf("const consolidadoPorGrupo"));
-  assert.match(resumo, /if \(!correspondeSegmento\(linha, segmento\)\) return acc/);
-  assert.match(resumo, /\[linhasMesBase, segmento, statusFiltro\]/);
+  const filtros = relatorio.slice(relatorio.indexOf("const linhasAntesDoGrupo"), relatorio.indexOf("const consolidadoPorGrupo"));
+  const totais = relatorio.slice(relatorio.indexOf("const totaisFiltrados"), relatorio.indexOf("function alternarOrdenacao"));
+  const pdf = relatorio.slice(relatorio.indexOf("async function exportarPdf"), relatorio.indexOf("const carregando ="));
+  assert.match(filtros, /if \(!correspondeSegmento\(linha, segmento\)\) return false/);
+  assert.match(filtros, /if \(segmentoFixo && !correspondeSegmento\(linha, segmentoFixo\)\) return false/);
+  assert.match(totais, /linhasFiltradas\.reduce/);
+  assert.match(pdf, /linhasFiltradas/);
+  assert.match(pdf, /totaisFiltrados\.entradas/);
 });

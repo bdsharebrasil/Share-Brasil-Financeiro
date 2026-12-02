@@ -224,6 +224,7 @@ export default function FinanceiroShare({
             <LancamentosUnificados
               key="caixa-share-unificado"
               fluxo="TODOS"
+              mostrarDock
               tituloPersonalizado="Caixa Share · Entradas e Saídas"
               ocultarSolicitacoesSaida
               espelhoCotista
@@ -234,6 +235,7 @@ export default function FinanceiroShare({
             <LancamentosUnificados
               key="caixa-share-particulares"
               fluxo="SAIDA"
+              mostrarDock
               segmentoFixo="PARTICULAR"
               tituloPersonalizado="Caixa Share · Despesas Particulares"
               ocultarSolicitacoesSaida

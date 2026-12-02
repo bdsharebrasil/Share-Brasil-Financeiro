@@ -19,10 +19,18 @@ test("selecionar Financeiro Cotista substitui a tabela Caixa Share, sem sobrepos
     "o espelho não deve ser renderizado novamente junto com a tabela Share");
 });
 
+test("dock fecha o espelho ao navegar para outra lista", () => {
+  const dock = unificados.slice(unificados.indexOf("const itensDock"), unificados.indexOf("useEffect(() => { setPagina"));
+  assert.equal((dock.match(/setEspelhoCotistaAberto\(false\)/g) || []).length, 4);
+  assert.match(dock, /aoClicar: \(\) => setEspelhoCotistaAberto\(\(atual\) => !atual\)/);
+});
+
 test("o espelho apresenta somente lançamentos econômicos cotista nos meses e aeronave selecionados", () => {
   assert.match(espelho, /buscarDashboardCotista\(periodo\.inicio, periodo\.fim, aeronave\.id, undefined, meses\)/);
   assert.match(espelho, /lancamento\.aeronaveId === aeronave\.id && meses\.includes\(lancamento\.data\.slice\(0, 7\)\)/);
   assert.match(espelho, /lancamento\.aeronaveId === aeronaveFiltro/);
+  assert.match(espelho, /cotista\.aeronave_id === aeronaveFiltro/);
+  assert.match(espelho, /cotistasAeronave=\{cotistasVisiveis\}/);
   assert.match(espelho, /somenteLeitura/);
 });
 

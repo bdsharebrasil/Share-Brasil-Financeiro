@@ -49,9 +49,6 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
-import logoShare from "@/assets/share-signature-logo.png";
 import { anexosFinanceiros, rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { API_BASE } from "@/lib/api";
@@ -93,6 +90,7 @@ import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
+import { RelatorioMensalCaixaShare } from "./RelatorioMensalCaixaShare";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
@@ -109,6 +107,7 @@ export type SegmentoCaixaShare = "TODOS" | "EMPRESA" | "PARTICULAR" | "IMPOSTOS"
 
 type Props = {
   fluxo: FluxoLinha | "TODOS";
+  mostrarDock?: boolean;
   tituloPersonalizado?: string;
   segmentoFixo?: SegmentoCaixaShare;
   ocultarSolicitacoesSaida?: boolean;
@@ -124,9 +123,6 @@ type Coluna = { chave: ChaveColuna; rotulo: string; largura?: number };
 type FiltroSituacao = "TODAS" | "EM_ABERTO" | "PAGO" | "EM_ATRASO" | "RECEBIDO" | "AGUARDANDO_REEMBOLSO" | "REEMBOLSADO" | "CANCELADO";
 type FiltroColuna = "contaBancaria" | "documento" | "data";
 type ModoData = "EMISSAO" | "VENCIMENTO" | "PAGAMENTO" | "AMBAS";
-type CampoRelatorioMensal = "data" | "descricao" | "categoria" | "tipoCaixa" | "status" | "entrada" | "saida";
-type FiltroSegmentoRelatorio = "TODOS" | "ENTRADA" | "SAIDA" | "EMPRESA" | "IMPOSTOS" | "PARTICULAR" | "FOLHA" | "REEMBOLSOS";
-
 type ItemDock = {
   id: string;
   rotulo: string;
@@ -138,15 +134,6 @@ type ItemDock = {
 
 const TIPOS_DOCUMENTO: TipoDocumento[] = ["RECIBO", "RELATORIO VIAGEM", "DEMONSTRATIVO", "NOTA FISCAL", "COMANDA", "BOLETO"];
 const ROTULOS_MODO_DATA: Record<ModoData, string> = { EMISSAO: "DATA EMISSÃO", VENCIMENTO: "VENCIMENTO", PAGAMENTO: "PAGAMENTO", AMBAS: "EMISSÃO + VENCIMENTO" };
-const CAMPOS_RELATORIO_MENSAL: Array<{ chave: CampoRelatorioMensal; rotulo: string }> = [
-  { chave: "data", rotulo: "Data" }, { chave: "descricao", rotulo: "Descrição" },
-  { chave: "categoria", rotulo: "Categoria / Grupo" },
-  { chave: "tipoCaixa", rotulo: "Tipo de caixa" },
-  { chave: "status", rotulo: "Status" },
-  { chave: "entrada", rotulo: "Entrada" },
-  { chave: "saida", rotulo: "Saída" },
-];
-
 function tipoDocumento(linha: LinhaConta): TipoDocumento | null {
   return linha.raw.tipoDocumento ?? null;
 }
@@ -225,11 +212,6 @@ function ehReembolso(linha: LinhaConta) {
   const grupo = String(raw.grupoCategoria ?? raw.grupo_categoria ?? "").trim().toUpperCase();
   return raw.reembolsavel === true || raw.reembolsavel === 1 || raw.reembolsavel === "1"
     || origem.includes("REEMBOLSO") || categoria.includes("REEMBOLSO") || grupo.includes("REEMBOLS");
-}
-function tipoCaixaRelatorio(linha: LinhaConta) {
-  const raw = linha.raw as unknown as Record<string, unknown>;
-  const valor = raw.tipoCaixa ?? raw.tipo_caixa ?? raw.conta_tipo_caixa ?? linha.caixa;
-  return String(valor ?? linha.caixa).trim().toUpperCase() || linha.caixa;
 }
 function ehEmAberto(linha: LinhaConta) {
   return linha.situacao === "PENDENTE" || linha.situacao === "ATRASADO";
@@ -612,7 +594,7 @@ function BotaoNovoLancamento({ aoClicar }: { aoClicar: () => void }) {
   );
 }
 
-export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
+export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
   const ehEntrada = fluxo === "ENTRADA";
@@ -728,32 +710,6 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
-  const [mesRelatorio, setMesRelatorio] = useState(mesAtualIso);
-  const [segmentoRelatorio, setSegmentoRelatorio] = useState<FiltroSegmentoRelatorio>("TODOS");
-  const [camposRelatorio, setCamposRelatorio] = useState<CampoRelatorioMensal[]>(CAMPOS_RELATORIO_MENSAL.map((campo) => campo.chave));
-  const linhasRelatorioMensal = useMemo(() => {
-    const unicas = new Map<string, LinhaConta>();
-    for (const linha of todasLinhasShareUnificadas) {
-      if (segmentoFixo && segmentoFixo !== "TODOS" && !correspondeAoSegmentoCaixa(linha, segmentoFixo)) continue;
-      if (segmentoRelatorio === "ENTRADA" && fluxoRelatorio(linha) !== "ENTRADA") continue;
-      if (segmentoRelatorio === "SAIDA" && fluxoRelatorio(linha) !== "SAIDA") continue;
-      if (["EMPRESA", "IMPOSTOS", "PARTICULAR", "FOLHA", "REEMBOLSOS"].includes(segmentoRelatorio) && !correspondeAoSegmentoCaixa(linha, segmentoRelatorio)) continue;
-      const chave = `${linha.caixa}:${linha.id}:${linha.fluxo}`;
-      if (!unicas.has(chave) && (linha.dataLancamento || "").slice(0, 7) === mesRelatorio) unicas.set(chave, linha);
-    }
-    return [...unicas.values()].sort((a, b) => a.dataLancamento.localeCompare(b.dataLancamento, "pt-BR") || a.descricao.localeCompare(b.descricao, "pt-BR"));
-  }, [todasLinhasShareUnificadas, mesRelatorio, segmentoFixo, segmentoRelatorio]);
-  const totaisRelatorioMensal = useMemo(() => linhasRelatorioMensal.reduce((totais, linha) => {
-    if (fluxoRelatorio(linha) === "ENTRADA") totais.entrada += linha.valor;
-    else {
-      totais.saida += linha.valor;
-      if (correspondeAoSegmentoCaixa(linha, "EMPRESA")) totais.despesasEmpresa += linha.valor;
-      if (ehImposto(linha)) totais.impostos += linha.valor;
-      if (ehParticular(linha)) totais.particulares += linha.valor;
-    }
-    return totais;
-  }, { entrada: 0, saida: 0, despesasEmpresa: 0, impostos: 0, particulares: 0 }), [linhasRelatorioMensal]);
-  const carregandoRelatorioMensal = pagar.carregando || receber.carregando;
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [situacaoFiltro, setSituacaoFiltro] = useState<FiltroSituacao>(situacaoFiltroInicial(filtroInicial?.situacao));
   const [statusFiltroAberto, setStatusFiltroAberto] = useState(false);
@@ -1076,6 +1032,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         cor: "bg-[rgb(6,45,64)]",
         ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS",
         aoClicar: () => {
+          setEspelhoCotistaAberto(false);
           setFluxoFiltro("TODOS");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
@@ -1088,6 +1045,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         cor: "bg-[rgb(5,58,41)]",
         ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS",
         aoClicar: () => {
+          setEspelhoCotistaAberto(false);
           setFluxoFiltro("ENTRADA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
@@ -1100,6 +1058,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         cor: "bg-[rgb(84,8,22)]",
         ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS",
         aoClicar: () => {
+          setEspelhoCotistaAberto(false);
           setFluxoFiltro("SAIDA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
@@ -1115,6 +1074,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         cor: "bg-[rgb(98,63,6)]",
         ativo: caixaFiltro === "PARTICULAR",
         aoClicar: () => {
+          setEspelhoCotistaAberto(false);
           setCaixaFiltro((atual) => (atual === "PARTICULAR" ? "TODOS" : "PARTICULAR"));
           setFluxoFiltro("TODOS");
           setTotalFiltro(null);
@@ -1176,81 +1136,6 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
   function limparFiltros() {
     setBusca(""); setSituacaoFiltro("TODAS"); setCaixaFiltro("TODOS"); setFluxoFiltro("TODOS"); setTotalFiltro(null);
     setContaFiltro(null); setDocFiltro(null); setModoData("EMISSAO");
-  }
-  function alternarCampoRelatorio(campo: CampoRelatorioMensal) {
-    setCamposRelatorio((atuais) => atuais.includes(campo) ? atuais.filter((item) => item !== campo) : [...atuais, campo]);
-  }
-  async function exportarRelatorioMensalPdf() {
-    if (camposRelatorio.length === 0) {
-      toast.error("Marque ao menos um campo para exportar o relatório.");
-      return;
-    }
-    const campos = CAMPOS_RELATORIO_MENSAL.filter(({ chave }) => camposRelatorio.includes(chave));
-    try {
-      const respostaLogo = await fetch(logoShare);
-      if (!respostaLogo.ok) throw new Error("Não foi possível carregar a logo da Share.");
-      const blobLogo = await respostaLogo.blob();
-      const logoData = await new Promise<string>((resolve, reject) => {
-        const leitor = new FileReader();
-        leitor.onload = () => resolve(String(leitor.result));
-        leitor.onerror = () => reject(new Error("Não foi possível preparar a logo da Share para o PDF."));
-        leitor.readAsDataURL(blobLogo);
-      });
-      const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-      const emitirCabecalho = () => {
-        doc.addImage(logoData, "PNG", 14, 6, 34, 18);
-        doc.setTextColor(23, 61, 96);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(15);
-        doc.text("FINANCEIRO SHARE", 55, 13);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        doc.text(`Relatório mensal · ${rotuloMes(mesRelatorio)}`, 55, 19);
-        doc.setTextColor(95, 108, 122);
-        doc.setFontSize(8);
-        doc.text(`Movimentações do mês completo · Emitido em ${new Date().toLocaleDateString("pt-BR")}`, 55, 24);
-        doc.setDrawColor(34, 91, 132);
-        doc.setLineWidth(0.6);
-        doc.line(14, 29, doc.internal.pageSize.getWidth() - 14, 29);
-      };
-      const body = linhasRelatorioMensal.map((linha) => campos.map(({ chave }) => {
-        switch (chave) {
-          case "data": return dataOuTraco(linha.dataLancamento);
-          case "descricao": return linha.descricao || "—";
-          case "categoria": return linha.grupoCategoria ? `${linha.categoria} (${linha.grupoCategoria})` : (linha.categoria || "—");
-          case "tipoCaixa": return tipoCaixaRelatorio(linha);
-          case "status": return ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha));
-          case "entrada": return fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "";
-          case "saida": return fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "";
-        }
-      }));
-      const rodape = campos.map(({ chave }, indice) => {
-        if (indice === 0) return "TOTAL DO MÊS";
-        if (chave === "entrada") return formatarMoeda(totaisRelatorioMensal.entrada);
-        if (chave === "saida") return formatarMoeda(totaisRelatorioMensal.saida);
-        return "";
-      });
-      autoTable(doc, {
-        head: [campos.map(({ rotulo }) => rotulo)], body, foot: [rodape], startY: 34,
-        margin: { top: 34, bottom: 16, left: 14, right: 14 },
-        styles: { fontSize: 8, cellPadding: 2.5 }, headStyles: { fillColor: [31, 64, 104] },
-        footStyles: { fillColor: [235, 240, 246], textColor: [20, 35, 55], fontStyle: "bold" },
-        didDrawPage: emitirCabecalho,
-      });
-      const totalPaginas = doc.getNumberOfPages();
-      const saldoMes = totaisRelatorioMensal.entrada - totaisRelatorioMensal.saida;
-      for (let paginaPdf = 1; paginaPdf <= totalPaginas; paginaPdf += 1) {
-        doc.setPage(paginaPdf);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(95, 108, 122);
-        doc.text(`Entradas: ${formatarMoeda(totaisRelatorioMensal.entrada)} · Saídas: ${formatarMoeda(totaisRelatorioMensal.saida)} · Saldo: ${formatarMoeda(saldoMes)} · Desp. Empresa: ${formatarMoeda(totaisRelatorioMensal.despesasEmpresa)} · Impostos: ${formatarMoeda(totaisRelatorioMensal.impostos)}`, 14, doc.internal.pageSize.getHeight() - 7);
-        doc.text(`Página ${paginaPdf} de ${totalPaginas}`, doc.internal.pageSize.getWidth() - 14, doc.internal.pageSize.getHeight() - 7, { align: "right" });
-      }
-      doc.save(`financeiro-share-${mesRelatorio}.pdf`);
-    } catch (erro) {
-      toast.error(userFacingMessage(erro, "Não foi possível gerar o PDF."));
-    }
   }
   async function excluirLinha(linha: LinhaConta) {
     const lancamentoId = linha.raw.lancamentoId;
@@ -1409,11 +1294,11 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
       </div>}
       {espelhoCotista && espelhoCotistaAberto ? (
         <EspelhoLancamentosCotista />
-      ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
+      ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && !relatorioMensalAberto && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
-            <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
+            <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
             </button>
@@ -1784,68 +1669,13 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         </table>
       </div>
 
-      <Dialog open={relatorioMensalAberto} onOpenChange={setRelatorioMensalAberto}>
-        <DialogContent className="flex max-h-[92dvh] max-w-6xl flex-col gap-4 overflow-hidden">
-          <div className="flex flex-wrap items-start justify-between gap-3 pr-7">
-            <div><DialogTitle>Movimentação mensal · {rotuloMes(mesRelatorio)}</DialogTitle><DialogDescription>Entradas, saídas, despesas da empresa, impostos e despesas particulares do mês completo.</DialogDescription></div>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-2 text-sm font-medium">Filtro
-                <select value={segmentoRelatorio} onChange={(evento) => setSegmentoRelatorio(evento.target.value as FiltroSegmentoRelatorio)} className="rounded-md border border-input bg-background px-3 py-2 text-sm">
-                  <option value="TODOS">Todos os lançamentos</option>
-                  <option value="ENTRADA">Somente Entradas</option>
-                  <option value="SAIDA">Somente Saídas</option>
-                  <option value="EMPRESA">Somente Despesas Empresa</option>
-                  <option value="IMPOSTOS">Somente Impostos</option>
-                  <option value="PARTICULAR">Somente Despesas Particulares</option>
-                  <option value="FOLHA">Somente Folha</option>
-                  <option value="REEMBOLSOS">Somente Reembolsos</option>
-                </select>
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium">Mês
-                <input aria-label="Mês do relatório" type="month" value={mesRelatorio} onChange={(evento) => setMesRelatorio(evento.target.value)} className="rounded-md border border-input bg-background px-3 py-2 text-sm" />
-              </label>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Lançamentos</div><strong className="tabular-nums">{linhasRelatorioMensal.length}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Entradas</div><strong className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatarMoeda(totaisRelatorioMensal.entrada)}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Saídas</div><strong className="tabular-nums text-rose-600 dark:text-rose-400">{formatarMoeda(totaisRelatorioMensal.saida)}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Saldo do mês</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.entrada - totaisRelatorioMensal.saida)}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Desp. Empresa</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.despesasEmpresa)}</strong></div>
-            <div className="rounded-lg border border-border px-3 py-2"><div className="text-xs text-muted-foreground">Impostos</div><strong className="tabular-nums">{formatarMoeda(totaisRelatorioMensal.impostos)}</strong></div>
-          </div>
-          <fieldset className="flex flex-wrap gap-x-4 gap-y-2 rounded-lg border border-border p-3">
-            <legend className="px-1 text-xs font-semibold">Marque os campos para exibir e exportar</legend>
-            {CAMPOS_RELATORIO_MENSAL.map(({ chave, rotulo }) => <label key={chave} className="flex cursor-pointer items-center gap-2 text-sm">
-              <input type="checkbox" checked={camposRelatorio.includes(chave)} onChange={() => alternarCampoRelatorio(chave)} />{rotulo}
-            </label>)}
-          </fieldset>
-          <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
-            {carregandoRelatorioMensal ? <p className="p-6 text-center text-sm text-muted-foreground">Carregando entradas e saídas do mês…</p>
-              : camposRelatorio.length === 0 ? <p className="p-6 text-center text-sm text-muted-foreground">Marque ao menos um campo para exibir o relatório.</p>
-                : <table className="w-full min-w-[640px] border-collapse text-sm">
-                  <thead className="sticky top-0 bg-muted"><tr>{CAMPOS_RELATORIO_MENSAL.filter(({ chave }) => camposRelatorio.includes(chave)).map(({ chave, rotulo }) => <th key={chave} className="border-b border-border px-3 py-2 text-left">{rotulo}</th>)}</tr></thead>
-                  <tbody>{linhasRelatorioMensal.map((linha) => <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`} className="odd:bg-muted/30">
-                    {camposRelatorio.includes("data") && <td className="border-b border-border/60 px-3 py-2 whitespace-nowrap tabular-nums">{dataOuTraco(linha.dataLancamento)}</td>}
-                    {camposRelatorio.includes("descricao") && <td className="border-b border-border/60 px-3 py-2">{linha.descricao}</td>}
-                    {camposRelatorio.includes("categoria") && <td className="border-b border-border/60 px-3 py-2">{linha.grupoCategoria ? `${linha.categoria} · ${linha.grupoCategoria}` : linha.categoria}</td>}
-                    {camposRelatorio.includes("tipoCaixa") && <td className="border-b border-border/60 px-3 py-2">{tipoCaixaRelatorio(linha)}</td>}
-                    {camposRelatorio.includes("status") && <td className="border-b border-border/60 px-3 py-2">{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td>}
-                    {camposRelatorio.includes("entrada") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "—"}</td>}
-                    {camposRelatorio.includes("saida") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "—"}</td>}
-                  </tr>)}
-                    {!linhasRelatorioMensal.length && <tr><td colSpan={camposRelatorio.length} className="px-3 py-8 text-center text-muted-foreground">Nenhum lançamento encontrado neste mês.</td></tr>}
-                  </tbody>
-                </table>}
-          </div>
-          <div className="flex flex-wrap items-center justify-start gap-[25px] mx-[3px] px-[14px]">
-            <button type="button" className="erp-btn border border-[rgba(194,18,36,1)] rounded-[7px] overflow-hidden max-w-[105%] mx-[23px] px-[15px] py-[5px]" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
-            <button type="button" className="erp-btn erp-btn-primario ml-[13px] mr-[13px] px-4 py-1 flex flex-col justify-start items-start overflow-hidden rounded-[6px] border border-[rgba(23,81,173,1)]" disabled={carregandoRelatorioMensal || !linhasRelatorioMensal.length || !camposRelatorio.length} onClick={exportarRelatorioMensalPdf}>
-              Exportar PDF
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {relatorioMensalAberto && (
+        <RelatorioMensalCaixaShare
+          mesInicial={mes}
+          segmentoFixo={segmentoFixo}
+          aoVoltar={() => setRelatorioMensalAberto(false)}
+        />
+      )}
 
       {movimentoEditando && <ModalMovimentoHolding key={`editar:${movimentoEditando.id}`} movimento={movimentoEditando} modo="editar" caixaOrigem="SHARE" aoFechar={() => setMovimentoEditando(null)} aoSalvar={async () => { await recarregar(); setMovimentoEditando(null); }} />}
       {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}:SHARE`} movimento={movimentoBaixa} modo="baixa" caixaOrigem="SHARE" aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
@@ -1901,7 +1731,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
           await recarregar(); toast.success("Baixa registrada.");
         }} />}
 
-      <DockFinanceiroMac itens={itensDock} />
+      {mostrarDock && <DockFinanceiroMac itens={itensDock} />}
     </section>
   );
 }

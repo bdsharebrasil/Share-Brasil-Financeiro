@@ -1,15 +1,13 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  ArrowLeft,
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
   FileDown,
-  FileSpreadsheet,
   Loader2,
-  RefreshCw,
   RotateCcw,
-  Search,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -50,6 +48,14 @@ type FiltroSegmento =
 type FiltroStatus = "TODOS" | "QUITADOS" | "ABERTOS";
 type ModoDataRelatorio = "COMPETENCIA" | "VENCIMENTO";
 type ChaveOrdenacao = "data" | "descricao" | "categoria" | "parte" | "status" | "valor";
+
+/* ---------- Estilos reutilizáveis ---------- */
+const CONTROLE =
+  "h-8 rounded-md border border-border bg-background px-2 text-[11px] font-medium text-foreground outline-none transition-colors focus:border-primary";
+
+const TH = "px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide";
+const TH_BTN = "inline-flex items-center gap-1 transition-colors hover:text-foreground";
+const TD = "px-3 py-1.5";
 
 function mesAtualIso() {
   const agora = new Date();
@@ -165,13 +171,19 @@ const SEGMENTOS: Array<{ id: FiltroSegmento; label: string }> = [
   { id: "REEMBOLSOS", label: "Reembolsos" },
 ];
 
-export function RelatorioMensalCaixaShare() {
+type Props = {
+  mesInicial?: string;
+  segmentoFixo?: FiltroSegmento;
+  aoVoltar?: () => void;
+};
+
+export function RelatorioMensalCaixaShare({ mesInicial, segmentoFixo, aoVoltar }: Props = {}) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
 
-  const [mes, setMes] = useState(mesAtualIso);
+  const [mes, setMes] = useState(() => mesInicial && /^\d{4}-\d{2}$/.test(mesInicial) ? mesInicial : mesAtualIso());
   const [modoData, setModoData] = useState<ModoDataRelatorio>("COMPETENCIA");
-  const [segmento, setSegmento] = useState<FiltroSegmento>("TODOS");
+  const [segmento, setSegmento] = useState<FiltroSegmento>(segmentoFixo ?? "TODOS");
   const [statusFiltro, setStatusFiltro] = useState<FiltroStatus>("TODOS");
   const [grupoSelecionado, setGrupoSelecionado] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
@@ -220,6 +232,7 @@ export function RelatorioMensalCaixaShare() {
     receber.recarregar();
     void carregarAuxiliares();
   };
+  void atualizar;
 
   const limparFiltros = () => {
     setBusca("");
@@ -299,6 +312,7 @@ export function RelatorioMensalCaixaShare() {
   const linhasAntesDoGrupo = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
     return linhasMesBase.filter((linha) => {
+      if (segmentoFixo && !correspondeSegmento(linha, segmentoFixo)) return false;
       if (!correspondeSegmento(linha, segmento)) return false;
       if (statusFiltro === "QUITADOS" && linha.situacao !== "PAGO") return false;
       if (statusFiltro === "ABERTOS" && linha.situacao === "PAGO") return false;
@@ -318,7 +332,7 @@ export function RelatorioMensalCaixaShare() {
         .toLocaleLowerCase("pt-BR");
       return alvo.includes(termo);
     });
-  }, [linhasMesBase, segmento, statusFiltro, busca]);
+  }, [linhasMesBase, segmento, segmentoFixo, statusFiltro, busca]);
 
   const consolidadoPorGrupo = useMemo(() => {
     const mapa = new Map<
@@ -335,6 +349,7 @@ export function RelatorioMensalCaixaShare() {
     }
     return [...mapa.values()].sort((a, b) => b.saidas + b.entradas - (a.saidas + a.entradas));
   }, [linhasAntesDoGrupo, obterRotuloGrupo]);
+  void consolidadoPorGrupo;
 
   const linhasFiltradas = useMemo(() => {
     const base = grupoSelecionado
@@ -457,6 +472,7 @@ export function RelatorioMensalCaixaShare() {
     URL.revokeObjectURL(url);
     toast.success("Planilha CSV exportada.");
   }
+  void exportarCsv;
 
   async function exportarPdf() {
     if (!linhasFiltradas.length) {
@@ -584,39 +600,52 @@ export function RelatorioMensalCaixaShare() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
-        <div className="space-y-1">
-          <h3 className="text-sm font-bold text-foreground">Relatório Mensal · Caixa Share</h3>
-          <p className="text-xs text-muted-foreground">
-            Consolidado de entradas, saídas, despesas da empresa, impostos e despesas particulares em{" "}
-            <strong className="font-semibold text-foreground">{rotuloMes(mes)}</strong>.
-          </p>
+      {/* Cabeçalho compacto */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm">
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold leading-tight text-foreground">
+            Relatório Mensal · Caixa Share
+          </h3>
+          <p className="text-[11px] text-muted-foreground">{rotuloMes(mes)}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg border border-border bg-background p-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 lg:flex-nowrap">
+          {aoVoltar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={aoVoltar}
+              className="h-8 gap-1 px-2 text-[11px]"
+            >
+              <ArrowLeft size={12} />
+              Voltar
+            </Button>
+          )}
+
+          <div className="flex h-8 items-center rounded-md border border-border bg-background">
             <button
               type="button"
               onClick={() => setMes((atual) => deslocarMes(atual, -1))}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="px-1.5 text-muted-foreground transition-colors hover:text-foreground"
               aria-label="Mês anterior"
             >
-              <ChevronLeft size={15} />
+              <ChevronLeft size={14} />
             </button>
             <input
               type="month"
               aria-label="Competência do relatório"
               value={mes}
               onChange={(e) => e.target.value && setMes(e.target.value)}
-              className="bg-transparent px-2 py-1 text-xs font-semibold text-foreground outline-none"
+              className="bg-transparent px-1 text-[11px] font-semibold text-foreground outline-none"
             />
             <button
               type="button"
               onClick={() => setMes((atual) => deslocarMes(atual, 1))}
-              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="px-1.5 text-muted-foreground transition-colors hover:text-foreground"
               aria-label="Próximo mês"
             >
-              <ChevronRight size={15} />
+              <ChevronRight size={14} />
             </button>
           </div>
 
@@ -624,7 +653,7 @@ export function RelatorioMensalCaixaShare() {
             aria-label="Tipo de data do relatório"
             value={modoData}
             onChange={(e) => setModoData(e.target.value as ModoDataRelatorio)}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground outline-none focus:border-primary"
+            className={CONTROLE}
           >
             <option value="COMPETENCIA">Data de lançamento</option>
             <option value="VENCIMENTO">Data de vencimento</option>
@@ -634,7 +663,7 @@ export function RelatorioMensalCaixaShare() {
             aria-label="Segmento do relatório"
             value={segmento}
             onChange={(e) => setSegmento(e.target.value as FiltroSegmento)}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground outline-none focus:border-primary"
+            className={CONTROLE}
           >
             {SEGMENTOS.map((item) => (
               <option key={item.id} value={item.id}>
@@ -647,77 +676,27 @@ export function RelatorioMensalCaixaShare() {
             aria-label="Status dos lançamentos"
             value={statusFiltro}
             onChange={(e) => setStatusFiltro(e.target.value as FiltroStatus)}
-            className="h-9 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground outline-none focus:border-primary"
+            className={CONTROLE}
           >
             <option value="TODOS">Todos os status</option>
-            <option value="QUITADOS">Somente Pagos / Recebidos</option>
-            <option value="ABERTOS">Somente Em aberto / Atrasados</option>
+            <option value="QUITADOS">Pagos / Recebidos</option>
+            <option value="ABERTOS">Em aberto / Atrasados</option>
           </select>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={atualizar}
-            disabled={carregando}
-            className="h-9 gap-1.5 text-xs"
-          >
-            <RefreshCw size={13} className={carregando ? "animate-spin" : ""} />
-            Atualizar
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={exportarCsv}
-            disabled={carregando || !linhasFiltradas.length}
-            className="h-9 gap-1.5 text-xs"
-          >
-            <FileSpreadsheet size={13} />
-            CSV
-          </Button>
 
           <Button
             type="button"
             size="sm"
             onClick={() => void exportarPdf()}
             disabled={carregando || exportando || !linhasFiltradas.length}
-            className="h-9 gap-1.5 text-xs"
+            className="h-8 gap-1 px-2.5 text-[11px]"
           >
-            {exportando ? <Loader2 size={13} className="animate-spin" /> : <FileDown size={13} />}
+            {exportando ? <Loader2 size={12} className="animate-spin" /> : <FileDown size={12} />}
             Exportar PDF
           </Button>
         </div>
       </div>
 
-      {/* Barra de busca rápida e filtros ativos */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-2.5">
-        <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
-          <Search
-            size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            type="search"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar descrição, categoria, fornecedor ou conta…"
-            aria-label="Buscar no relatório"
-            className="h-8 w-full rounded-lg border border-border bg-background pl-8 pr-7 text-xs text-foreground outline-none focus:border-primary"
-          />
-          {busca && (
-            <button
-              type="button"
-              onClick={() => setBusca("")}
-              aria-label="Limpar busca"
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-            >
-              <X size={13} />
-            </button>
-          )}
-        </div>
-
+      {(grupoSelecionado || temFiltroAtivo) && (
         <div className="flex flex-wrap items-center gap-2">
           {grupoSelecionado && (
             <button
@@ -740,7 +719,7 @@ export function RelatorioMensalCaixaShare() {
             </button>
           )}
         </div>
-      </div>
+      )}
 
       {erroAux && (
         <div
@@ -797,155 +776,58 @@ export function RelatorioMensalCaixaShare() {
         </div>
       </div>
 
-      {/* Consolidado por grupo */}
-      {consolidadoPorGrupo.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              Consolidado por grupo de categoria ({consolidadoPorGrupo.length})
-            </h4>
-            <span className="text-[11px] text-muted-foreground">
-              Clique em um grupo para filtrar o detalhamento
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/20 text-muted-foreground">
-                  <th className="px-4 py-2 text-left font-semibold">Grupo</th>
-                  <th className="px-4 py-2 text-right font-semibold">Lançamentos</th>
-                  <th className="px-4 py-2 text-right font-semibold">Entradas</th>
-                  <th className="px-4 py-2 text-right font-semibold">Saídas</th>
-                  <th className="px-4 py-2 text-right font-semibold">Saldo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {consolidadoPorGrupo.map((item) => {
-                  const saldo = item.entradas - item.saidas;
-                  const selecionado = grupoSelecionado === item.grupo;
-                  return (
-                    <tr
-                      key={item.grupo}
-                      onClick={() =>
-                        setGrupoSelecionado((atual) => (atual === item.grupo ? null : item.grupo))
-                      }
-                      className={`cursor-pointer transition-colors ${
-                        selecionado ? "bg-primary/10 font-medium" : "hover:bg-muted/30"
-                      }`}
-                    >
-                      <td className="px-4 py-2 font-semibold text-foreground">{item.grupo}</td>
-                      <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
-                        {item.quantidade}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
-                        {item.entradas > 0 ? formatarMoeda(item.entradas) : "—"}
-                      </td>
-                      <td className="px-4 py-2 text-right tabular-nums text-rose-600 dark:text-rose-400">
-                        {item.saidas > 0 ? formatarMoeda(item.saidas) : "—"}
-                      </td>
-                      <td className="px-4 py-2 text-right font-semibold tabular-nums text-foreground">
-                        {formatarMoeda(saldo)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       {/* Tabela detalhada */}
       <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
-          <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-            Detalhamento do período ({linhasFiltradas.length}{" "}
-            {linhasFiltradas.length === 1 ? "lançamento" : "lançamentos"})
-          </h4>
-          <div className="flex items-center gap-4 text-xs tabular-nums">
-            <span>
-              Entradas:{" "}
-              <strong className="text-emerald-600 dark:text-emerald-400">
-                {formatarMoeda(totaisFiltrados.entradas)}
-              </strong>
-            </span>
-            <span>
-              Saídas:{" "}
-              <strong className="text-rose-600 dark:text-rose-400">
-                {formatarMoeda(totaisFiltrados.saidas)}
-              </strong>
-            </span>
-          </div>
-        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] border-collapse text-xs">
             <thead>
-              <tr className="border-b border-border bg-muted/20 text-muted-foreground">
-                <th className="px-3 py-2.5 text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => alternarOrdenacao("data")}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
+              <tr className="divide-x divide-border/40 border-b border-border bg-muted/30 text-muted-foreground">
+                <th className={TH}>
+                  <button type="button" onClick={() => alternarOrdenacao("data")} className={TH_BTN}>
                     {modoData === "VENCIMENTO" ? "Vencimento" : "Data"}
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => alternarOrdenacao("descricao")}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
+                <th className={TH}>
+                  <button type="button" onClick={() => alternarOrdenacao("descricao")} className={TH_BTN}>
                     Descrição
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => alternarOrdenacao("categoria")}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
+                <th className={TH}>
+                  <button type="button" onClick={() => alternarOrdenacao("categoria")} className={TH_BTN}>
                     Categoria / Grupo
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => alternarOrdenacao("parte")}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
+                <th className={TH}>
+                  <button type="button" onClick={() => alternarOrdenacao("parte")} className={TH_BTN}>
                     Favorecido / Fornecedor
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-left font-semibold">Conta</th>
-                <th className="px-3 py-2.5 text-left font-semibold">
-                  <button
-                    type="button"
-                    onClick={() => alternarOrdenacao("status")}
-                    className="inline-flex items-center gap-1 hover:text-foreground"
-                  >
+                <th className={TH}>Conta</th>
+                <th className={TH}>
+                  <button type="button" onClick={() => alternarOrdenacao("status")} className={TH_BTN}>
                     Status
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-right font-semibold">
+                <th className={`${TH} text-right`}>
                   <button
                     type="button"
                     onClick={() => alternarOrdenacao("valor")}
-                    className="ml-auto inline-flex items-center gap-1 hover:text-foreground"
+                    className={`${TH_BTN} ml-auto`}
                   >
                     Entrada
-                    <ArrowUpDown size={11} />
+                    <ArrowUpDown size={10} />
                   </button>
                 </th>
-                <th className="px-3 py-2.5 text-right font-semibold">Saída</th>
+                <th className={`${TH} text-right`}>Saída</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+
+            <tbody className="divide-y divide-border/50">
               {carregando ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">
@@ -965,34 +847,37 @@ export function RelatorioMensalCaixaShare() {
                   const ehEntrada = fluxoLinha(linha) === "ENTRADA";
                   const dt = dataBaseLinha(linha, modoData);
                   return (
-                    <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`} className="hover:bg-muted/30">
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">
+                    <tr
+                      key={`${linha.caixa}:${linha.id}:${linha.fluxo}`}
+                      className="divide-x divide-border/40 transition-colors hover:bg-muted/30"
+                    >
+                      <td className={`${TD} whitespace-nowrap tabular-nums text-muted-foreground`}>
                         {dt ? formatarData(dt.slice(0, 10)) : "—"}
                       </td>
                       <td
-                        className="max-w-[260px] truncate px-3 py-2 font-medium text-foreground"
+                        className={`${TD} max-w-[260px] truncate font-medium text-foreground`}
                         title={linha.descricao}
                       >
                         {linha.descricao}
                       </td>
-                      <td className="px-3 py-2 text-muted-foreground">
+                      <td className={`${TD} text-muted-foreground`}>
                         {linha.grupoCategoria
                           ? `${linha.categoria || "—"} · ${linha.grupoCategoria}`
                           : linha.categoria || "—"}
                       </td>
-                      <td className="max-w-[180px] truncate px-3 py-2 text-muted-foreground">
+                      <td className={`${TD} max-w-[180px] truncate text-muted-foreground`}>
                         {(ehEntrada ? linha.favorecido : linha.fornecedor) || "—"}
                       </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {linha.contaBancaria || "—"}
-                      </td>
-                      <td className="px-3 py-2 font-semibold text-foreground">
-                        {rotuloSituacao(linha)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+                      <td className={`${TD} text-muted-foreground`}>{linha.contaBancaria || "—"}</td>
+                      <td className={`${TD} font-semibold text-foreground`}>{rotuloSituacao(linha)}</td>
+                      <td
+                        className={`${TD} text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400`}
+                      >
                         {ehEntrada ? formatarMoeda(linha.valor) : "—"}
                       </td>
-                      <td className="px-3 py-2 text-right font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                      <td
+                        className={`${TD} text-right font-semibold tabular-nums text-rose-600 dark:text-rose-400`}
+                      >
                         {!ehEntrada ? formatarMoeda(linha.valor) : "—"}
                       </td>
                     </tr>
@@ -1000,16 +885,20 @@ export function RelatorioMensalCaixaShare() {
                 })
               )}
             </tbody>
+
             {linhasFiltradas.length > 0 && (
               <tfoot className="border-t border-border bg-muted/30 font-bold">
-                <tr>
-                  <td colSpan={6} className="px-3 py-2.5 text-muted-foreground">
-                    TOTAIS DO PERÍODO FILTRADO
+                <tr className="divide-x divide-border/40">
+                  <td
+                    colSpan={6}
+                    className="px-3 py-2 text-[11px] uppercase tracking-wide text-muted-foreground"
+                  >
+                    Totais do período filtrado
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
+                  <td className="px-3 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400">
                     {formatarMoeda(totaisFiltrados.entradas)}
                   </td>
-                  <td className="px-3 py-2.5 text-right tabular-nums text-rose-600 dark:text-rose-400">
+                  <td className="px-3 py-2 text-right tabular-nums text-rose-600 dark:text-rose-400">
                     {formatarMoeda(totaisFiltrados.saidas)}
                   </td>
                 </tr>

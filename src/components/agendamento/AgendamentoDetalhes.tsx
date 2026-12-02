@@ -17,7 +17,7 @@ import {
 } from "@/lib/colaborador-api";
 import { useToast } from "@/hooks/use-toast";
 import { conflitosDoTripulante, montarBlocos } from "@/lib/escala-tempo";
-import { edicaoEstruturalPermitida, pendenciasParaAprovar } from "@/components/agendamento/agendamentoFluxo";
+import { pendenciasParaAprovar } from "@/components/agendamento/agendamentoFluxo";
 import { ajustarPeriodoAoAlterarDataSaida } from "@/lib/agendamento-periodo";
 
 function horarioUtc(data: string, hora?: string) {
@@ -323,8 +323,7 @@ export function DetalhesSolicitacao({
 
   const statusPendente = !somenteLeitura && String(selecionada.status || "").trim().toLowerCase() === "pendente";
   const podeConfirmar = statusPendente && !selecionada.numero_voo;
-  const estrutural = edicaoEstruturalPermitida(selecionada.status);
-  const podeEditar = !somenteLeitura && !["encerrada", "concluida", "cancelada", "reprovada", "pendente"].includes(String(selecionada.status).toLowerCase());
+  const podeEditar = !somenteLeitura;
   const statusOperacional = String(selecionada.status || "").trim().toLowerCase();
   const rotuloStatus: Record<string, string> = {
     aprovada: "Confirmado", acionado: "Acionado", decolado: "Decolado",
@@ -400,28 +399,34 @@ export function DetalhesSolicitacao({
                 const dataSaida = dataSomenteIso(dadosAgendamento.data_agendada) || dataSomenteIso(selecionada.data_agendada);
                 const dataFimBruta = dataSomenteIso(dadosAgendamento.data_fim) || dataSaida;
                 const dataFim = dataFimBruta >= dataSaida ? dataFimBruta : dataSaida;
-                if (estrutural && (!dataSaida || !dataFim || dataFim < dataSaida)) {
+                if (!dataSaida || !dataFim || dataFim < dataSaida) {
                   setErroEdicao("Informe datas válidas (a data final não pode ser anterior à saída).");
                   return;
                 }
-                const payload: AtualizacaoAgendamento = {
-                  numero_passageiros: Number(dadosAgendamento.numero_passageiros) || Number(selecionada.numero_passageiros) || 1,
-                  piloto_id: dadosAgendamento.piloto_id || "",
-                  copiloto_id: dadosAgendamento.copiloto_id || "",
-                  observacoes: dadosAgendamento.observacoes || "",
-                  ...(estrutural
-                    ? {
-                        aeronave_id: dadosAgendamento.aeronave_id || selecionada.aeronave_id || "",
-                        origem: String(dadosAgendamento.origem || selecionada.origem || "").trim().toUpperCase(),
-                        destino: String(dadosAgendamento.destino || selecionada.destino || "").trim().toUpperCase(),
-                        data_agendada: dataSaida,
-                        data_fim: dataFim,
-                        horario_previsto_agendamento: dadosAgendamento.horario_previsto_agendamento
-                          ? horarioUtc(dataSaida, dadosAgendamento.horario_previsto_agendamento) || null
-                          : null,
-                      }
-                    : {}),
-                };
+                const payload: AtualizacaoAgendamento = {};
+                const aeronaveId = dadosAgendamento.aeronave_id || selecionada.aeronave_id || "";
+                const origem = String(dadosAgendamento.origem || selecionada.origem || "").trim().toUpperCase();
+                const destino = String(dadosAgendamento.destino || selecionada.destino || "").trim().toUpperCase();
+                const passageiros = Number(dadosAgendamento.numero_passageiros);
+                const pilotoId = dadosAgendamento.piloto_id || "";
+                const copilotoId = dadosAgendamento.copiloto_id || "";
+                const observacoes = dadosAgendamento.observacoes || "";
+                const horario = dadosAgendamento.horario_previsto_agendamento
+                  ? horarioUtc(dataSaida, dadosAgendamento.horario_previsto_agendamento) || null
+                  : null;
+                if (aeronaveId !== (selecionada.aeronave_id || "")) payload.aeronave_id = aeronaveId;
+                if (origem !== String(selecionada.origem || "").trim().toUpperCase()) payload.origem = origem;
+                if (destino !== String(selecionada.destino || "").trim().toUpperCase()) payload.destino = destino;
+                if (dataSaida !== dataSomenteIso(selecionada.data_agendada)) payload.data_agendada = dataSaida;
+                const dataFimAtual = dataSomenteIso(selecionada.data_fim) || dataSomenteIso(selecionada.data_agendada);
+                if (dataFim !== dataFimAtual) payload.data_fim = dataFim;
+                if (dadosAgendamento.horario_previsto_agendamento !== horaParaCampo(selecionada.horario_previsto_agendamento)) {
+                  payload.horario_previsto_agendamento = horario;
+                }
+                if (passageiros !== Number(selecionada.numero_passageiros || 1)) payload.numero_passageiros = passageiros;
+                if (pilotoId !== (selecionada.piloto_id || "")) payload.piloto_id = pilotoId;
+                if (copilotoId !== (selecionada.copiloto_id || "")) payload.copiloto_id = copilotoId;
+                if (observacoes !== (selecionada.observacoes || "")) payload.observacoes = observacoes;
                 const sucesso = await aoAtualizar(payload);
                 if (sucesso === true) {
                   setEditandoAgendamento(false);
@@ -436,15 +441,9 @@ export function DetalhesSolicitacao({
                   {erroEdicao}
                 </p>
               )}
-              {!estrutural && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300 sm:col-span-2">
-                  Voo já iniciado: aeronave, rota, datas e horário previsto ficam bloqueados. Ajuste a tripulação, os passageiros e as observações aqui.
-                </p>
-              )}
               <label className="space-y-1 text-xs font-medium">
                 Aeronave
                 <SearchableCombobox
-                  disabled={!estrutural}
                   items={aeronaves}
                   value={dadosAgendamento.aeronave_id || ""}
                   onChange={(valor) => setDadosAgendamento((atual) => ({ ...atual, aeronave_id: valor }))}
@@ -465,7 +464,6 @@ export function DetalhesSolicitacao({
                   {rotulo}
                   <Input
                     type={tipo}
-                    disabled={!estrutural && campo !== "numero_passageiros"}
                     value={dadosAgendamento[campo] ?? ""}
                     required={campo !== "horario_previsto_agendamento"}
                     min={campo === "numero_passageiros" ? 1 : campo === "data_fim" ? dadosAgendamento.data_agendada : undefined}

@@ -375,7 +375,7 @@ export default function DashboardFinanceiro({
         />
         
         <div className="flex flex-wrap gap-1 px-4" role="tablist" aria-label="Abas de movimentações financeiras">
-          <button id="tab-movimentacoes" type="button" role="tab" aria-selected={abaMovimentacoes === "movimentacoes"} aria-controls="painel-movimentacoes" onClick={() => setAbaMovimentacoes("movimentacoes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>
+          <button id="tab-movimentacoes" type="button" role="tab" aria-selected={abaMovimentacoes === "movimentacoes"} aria-controls="painel-movimentacoes" onClick={() => setAbaMovimentacoes("movimentacoes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "movimentacoes" ? "border border-[rgba(29,31,32,0)] rounded-none overflow-hidden !shadow-none text-primary" : "text-muted-foreground hover:text-foreground"}`}>
             Movimentações
           </button>
           <button id="tab-abastecimentos-pendentes" type="button" role="tab" aria-selected={abaMovimentacoes === "abastecimentos_pendentes"} aria-controls="painel-abastecimentos-pendentes" onClick={() => setAbaMovimentacoes("abastecimentos_pendentes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "abastecimentos_pendentes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>

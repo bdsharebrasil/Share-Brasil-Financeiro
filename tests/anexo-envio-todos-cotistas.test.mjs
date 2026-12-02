@@ -12,3 +12,21 @@ test("anexo sem cotista individual fica compartilhado somente com os cotistas se
   assert.match(pagina, /const cotistasParaEmail = cotistasParaCriar\.filter/);
   assert.match(pagina, /anexosSelecionadosDoCotista\(anexosEnvioEmail, cotistaEmailDialogo\.id/);
 });
+
+test("selecionar todos cria payload individual por cotista preservando os mesmos anexos e números", () => {
+  assert.match(pagina, /const todosCotistasSelecionados = cotistas\.length > 0/);
+  assert.match(pagina, /const anexosDoCotista = todosCotistasSelecionados[\s\S]*payload\.anexos\.map\(\(\{ cotista_id: _cotistaId, \.\.\.anexo \}\) => anexo\)/);
+  assert.match(pagina, /idempotency_key: `\$\{idempotency_key\}:\$\{cotistaId\}`/);
+  assert.match(pagina, /cotista_aeronave_id: cotistaId/);
+});
+
+test("modo somente programar não inicia o fluxo de e-mail", () => {
+  assert.match(pagina, /Somente programar pagamento/);
+  assert.match(pagina, /Programar e enviar por email/);
+  assert.match(pagina, /if \(exigeCliente && modoConclusao === "programar_email"\)/);
+  assert.match(pagina, /modoConclusao === "programar_email" && envioRecemCriado && envioRecemCriado\.tipo !== "share"/);
+});
+
+test("programação direta sem e-mail converte cotistas Holding em despesas abertas", () => {
+  assert.match(pagina, /if \(modoConclusao === "programar" && tipo === "cliente"\)[\s\S]*filter\(\(cotista\) => cotista\.eh_holding\)[\s\S]*await converterEnvio\(envio\)/);
+});

@@ -26,7 +26,6 @@ import {
   Eye,
   EyeOff,
   FileBarChart2,
-  FileDown,
   Filter,
   Layers,
   List,
@@ -1837,10 +1836,10 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
                   </tbody>
                 </table>}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className="erp-btn" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
-            <button type="button" className="erp-btn erp-btn-primario" disabled={carregandoRelatorioMensal || !linhasRelatorioMensal.length || !camposRelatorio.length} onClick={exportarRelatorioMensalPdf}>
-              <FileDown size={14} aria-hidden="true" />Exportar PDF
+          <div className="flex flex-wrap items-center justify-start gap-[25px] mx-[3px] px-[14px]">
+            <button type="button" className="erp-btn border border-[rgba(194,18,36,1)] rounded-[7px] overflow-hidden max-w-[105%] mx-[23px] px-[15px] py-[5px]" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
+            <button type="button" className="erp-btn erp-btn-primario ml-[13px] mr-[13px] px-4 py-1 flex flex-col justify-start items-start overflow-hidden rounded-[6px] border border-[rgba(23,81,173,1)]" disabled={carregandoRelatorioMensal || !linhasRelatorioMensal.length || !camposRelatorio.length} onClick={exportarRelatorioMensalPdf}>
+              Exportar PDF
             </button>
           </div>
         </DialogContent>

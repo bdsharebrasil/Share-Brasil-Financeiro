@@ -245,7 +245,7 @@ export function FechamentoBalancoReferencia({
     fontSize: 12,
   };
 
-  if (carregando)
+  if (carregando && !d)
     return (
       <div className="fb" role="status">
         <div className="fb-empty">Carregando fechamento…</div>

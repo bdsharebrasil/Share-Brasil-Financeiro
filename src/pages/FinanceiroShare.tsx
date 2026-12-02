@@ -6,9 +6,11 @@ import {
   FileBarChart,
   FileText,
   Landmark,
+  LayoutGrid,
   RefreshCw,
   Settings,
   Users,
+  ArrowRight,
 } from "lucide-react";
 import { IndicadorPagina } from "@/components/dashboard/ComponentesDashboard";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ import {
 import { cn } from "@/lib/utils";
 
 type AbaFinanceiroShare =
+  | "inicio"
   | "caixa-share"
   | "folha-pagamento"
   | "recibos-nf-saida"
@@ -46,6 +49,12 @@ const ABAS_PRINCIPAIS: Array<{
   descricao: string;
   Icon: typeof Landmark;
 }> = [
+  {
+    id: "inicio",
+    rotulo: "Início",
+    descricao: "Escolha um módulo para começar.",
+    Icon: LayoutGrid,
+  },
   {
     id: "caixa-share",
     rotulo: "Caixa Share",
@@ -91,7 +100,7 @@ const SUB_ABAS_CAIXA_SHARE: Array<{ id: SubAbaCaixaShare; rotulo: string; Icon?:
 ];
 
 function normalizarAbaInicial(aba?: string): AbaFinanceiroShare {
-  return ABAS_PRINCIPAIS.some((item) => item.id === aba) ? (aba as AbaFinanceiroShare) : "caixa-share";
+  return ABAS_PRINCIPAIS.some((item) => item.id === aba) ? (aba as AbaFinanceiroShare) : "inicio";
 }
 
 export default function FinanceiroShare({
@@ -156,6 +165,41 @@ export default function FinanceiroShare({
         )}
       </header>
 
+      {abaAtiva === "inicio" && (
+        <section className="min-w-0" aria-label="Menus do Financeiro Share">
+          <h2 className="mb-1.5 text-[13px] font-semibold tracking-tight text-foreground">Acesso rápido</h2>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {ABAS_PRINCIPAIS.filter((item) => item.id !== "inicio").map(({ id, rotulo, descricao, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                title={descricao}
+                onClick={() => {
+                  setAbaAtiva(id);
+                  aoSelecionarAba?.(id);
+                }}
+                className="menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
+                  <Icon size={16} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate text-[13px] font-semibold leading-tight text-foreground">{rotulo}</strong>
+                  <span className="block truncate text-[11px] leading-tight text-muted-foreground">{descricao}</span>
+                </span>
+                {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
+                  <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
+                    {solicitacoesBaixa.length}
+                  </span>
+                )}
+                <ArrowRight size={14} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary motion-reduce:transition-none" />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {abaAtiva !== "inicio" && (
       <nav
         aria-label="Módulos do Financeiro Share"
         className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-sm"
@@ -194,6 +238,7 @@ export default function FinanceiroShare({
           );
         })}
       </nav>
+      )}
 
       {abaAtiva === "caixa-share" && (
         <section className="min-w-0 space-y-4" aria-label="Caixa Share">

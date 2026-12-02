@@ -71,7 +71,7 @@ export default function LayoutInterno() {
   const localizacao = useLocation();
   const rotaRecibo = localizacao.pathname === "/financeiro/emissao-recibo";
   const rotaFinanceiroShare = localizacao.pathname.startsWith("/gestor/financeiro-share");
-  const abaFinanceiroShareInicial = rotaFinanceiroShare ? localizacao.pathname.split("/").filter(Boolean).pop() || "caixa-share" : "caixa-share";
+  const abaFinanceiroShareInicial = rotaFinanceiroShare ? localizacao.pathname.split("/").filter(Boolean).pop() || "inicio" : "inicio";
   const moduloLegado = (() => { const aba = new URLSearchParams(localizacao.search).get("aba"); if (localizacao.pathname.endsWith("/contas-a-pagar") || aba === "contas-apagar" || aba === "caixa-empresa") return "saida"; if (localizacao.pathname.endsWith("/contas-a-receber") || aba === "contas-areceber") return "entrada"; if (localizacao.pathname.endsWith("/nota-fiscal-saida") || localizacao.pathname.endsWith("/recibo-saida") || aba === "nota-fiscal-saida") return "nf-saida"; if (aba === "baixas-portal") return "baixas"; if (aba === "holdings") return "holding"; if (aba === "salarios") return "folha"; return null; })();
   const rotaUrlFinanceiraLegada = ["/contas-a-pagar", "/contas-a-receber", "/nota-fiscal-saida", "/recibo-saida"].includes(localizacao.pathname);
   const rotaFinanceiroCotista = localizacao.pathname === "/gestor/financeiro-cotista";
@@ -92,7 +92,7 @@ export default function LayoutInterno() {
     if (rotaFinanceiroShare) {
       setAmbiente("gestor");
       setMenuAtivo("financeiro-share");
-      if (localizacao.pathname === "/gestor/financeiro-share") navegar("/gestor/financeiro-share/caixa-share", { replace: true });
+      if (localizacao.pathname === "/gestor/financeiro-share") navegar("/gestor/financeiro-share/inicio", { replace: true });
     }
     else if (rotaUrlFinanceiraLegada) { setAmbiente("gestor"); setMenuAtivo("overview"); navegar(`/?modulo=${moduloLegado || "entrada"}`, { replace: true }); }
     else if (rotaFinanceiroCotista) { setAmbiente("gestor"); setMenuAtivo("financeiro-cotista"); }
@@ -100,7 +100,7 @@ export default function LayoutInterno() {
   useEffect(() => {
     if (!navegacaoFinanceiroShareMigrada.current && navegacaoFinanceiroShareLegada && !rotaFinanceiroShare && localizacao.pathname === "/") {
       navegacaoFinanceiroShareMigrada.current = true;
-      navegar("/gestor/financeiro-share/caixa-share", { replace: true });
+      navegar("/gestor/financeiro-share/inicio", { replace: true });
     }
   }, [navegacaoFinanceiroShareLegada, rotaFinanceiroShare, localizacao.pathname, navegar]);
   useEffect(() => {
@@ -445,7 +445,7 @@ export default function LayoutInterno() {
     else if (menu === "movimentacoes") { setAmbiente("financeiro"); navegar("/financeiro/movimentacoes"); }
     else if (ambiente === "gestor" && menu === "financeiro-share") {
       setAmbiente("gestor");
-      navegar(`/gestor/financeiro-share/${aba || "caixa-share"}`);
+      navegar(`/gestor/financeiro-share/${aba || "inicio"}`);
     }
     else if (ambiente === "gestor" && menu === "financeiro-cotista") navegar("/gestor/financeiro-cotista");
     else if (ambiente === "gestor" && menu === "overview" && localizacao.search) navegar("/");

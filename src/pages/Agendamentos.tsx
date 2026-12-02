@@ -4,6 +4,7 @@ import { AgendamentoShell, cardAgenda, type AreaAgendamento } from "@/components
 import { ListaAgenda, HistoricoAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
 import FichaAgendaOperacional from "@/components/agendamento/FichaAgendaOperacional";
 import { historicoAgenda, type FiltroAgenda } from "@/components/agendamento/agendaOperacionalModel";
+import { CalendarioAgendamento, type VisaoEscala } from "@/components/agendamento/AgendamentoCalendario";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -53,6 +54,7 @@ function normalizarAgendamentos(itens: SolicitacaoVooInterna[] | null | undefine
   for (const item of Array.isArray(itens) ? itens : []) {
     if (!item?.id) continue;
     const status = String(item.status || "").trim().toLowerCase().replace(/\s+/g, "_");
+    if (status === "excluida") continue;
     const normalizado = { ...item, status };
     const existente = porId.get(normalizado.id);
     if (!existente || String(normalizado.atualizado_em || normalizado.criado_em) >= String(existente.atualizado_em || existente.criado_em)) {
@@ -65,6 +67,24 @@ function normalizarAgendamentos(itens: SolicitacaoVooInterna[] | null | undefine
 function dataIso(data: Date) {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 }
+
+function primeiroDiaMes(data: Date) {
+  return new Date(data.getFullYear(), data.getMonth(), 1);
+}
+
+function inicioSemana(data: Date) {
+  const inicio = new Date(data.getFullYear(), data.getMonth(), data.getDate());
+  inicio.setDate(inicio.getDate() - ((inicio.getDay() + 6) % 7));
+  return inicio;
+}
+
+function diasDoCalendario(data: Date) {
+  const inicio = inicioSemana(primeiroDiaMes(data));
+  return Array.from({ length: 42 }, (_, indice) =>
+    new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + indice),
+  );
+}
+
 const hojeUtc = () => hojeBrasilia();
 
 function horaUtcCurta(valor?: string | null) {
@@ -89,6 +109,11 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const { voos: voosAoVivo, carregando: carregandoAoVivo, erro: erroAoVivo, atualizadoEm: atualizadoAoVivo } = useVoosEmOperacao();
   const [aba, setAba] = useState<AbaAgendamento>("cronograma");
   const [filtroAgenda, setFiltroAgenda] = useState<FiltroAgenda>("todos");
+  const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("calendario");
+  const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
+  const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
+  const [visaoCalendario, setVisaoCalendario] = useState<VisaoEscala>("semanal");
+  const [buscaCalendario, setBuscaCalendario] = useState("");
   const [clienteHistorico, setClienteHistorico] = useState<string | null>(null);
   const [painel, setPainel] = useState<PainelAgendamentoResponse | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesAgendamentoResponse>({ clientes: [], socios: [], aeronaves: [], vinculos: [] });
@@ -171,6 +196,15 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
   const agendaCompleta = useMemo(() => normalizarAgendamentos(painel?.agendamentos), [painel?.agendamentos]);
   const agendamentos = useMemo(() => agendaCompleta.filter(item => !item.solicitacao_origem_id), [agendaCompleta]);
+  const confirmadosCalendario = useMemo(
+    () => agendaCompleta.filter((item) => item.status !== "pendente" && !["cancelada", "reprovada", "excluida"].includes(item.status)),
+    [agendaCompleta],
+  );
+  const pendentesCalendario = useMemo(
+    () => agendamentos.filter((item) => item.status === "pendente"),
+    [agendamentos],
+  );
+  const diasVisiveisCalendario = useMemo(() => diasDoCalendario(mesCalendario), [mesCalendario]);
   const referenciaHoras = hojeBrasilia();
   const anoHoras = Number(referenciaHoras.slice(0, 4));
   const mesHoras = Number(referenciaHoras.slice(5, 7));
@@ -528,6 +562,27 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     setMostrarNovo(true);
   };
 
+  const navegarParaDataCalendario = (data: string) => {
+    const dataVoo = new Date(`${data.slice(0, 10)}T12:00:00`);
+    if (Number.isNaN(dataVoo.getTime())) return;
+    setMesCalendario(primeiroDiaMes(dataVoo));
+    setSemanaCalendario(inicioSemana(dataVoo));
+  };
+
+  const mudarMesCalendario = (delta: number) => {
+    setMesCalendario((atual) => new Date(atual.getFullYear(), atual.getMonth() + delta, 1));
+  };
+
+  const mudarSemanaCalendario = (delta: number) => {
+    setSemanaCalendario((atual) => new Date(atual.getFullYear(), atual.getMonth(), atual.getDate() + delta * 7));
+  };
+
+  const mudarVisaoCalendario = (visao: VisaoEscala) => {
+    setVisaoCalendario(visao);
+    if (visao === "mensal") setMesCalendario(primeiroDiaMes(semanaCalendario));
+    else setSemanaCalendario(inicioSemana(mesCalendario));
+  };
+
   const abrirExtrato = (tripulante: TripulanteAgendamento, inicio: string, fim: string) => {
     setExtrato({ tripulante, inicio, fim, carregando: true, erro: null, jornadas: [] });
     void buscarExtratoJornadaTripulante(tripulante.id, inicio, fim)
@@ -589,7 +644,35 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           <FichaAgendaOperacional key={selecionada.id} item={selecionada} operacao={operacaoSelecionada} aeronave={painel?.aeronaves.find(a => a.id === selecionada.aeronave_id)} itens={agendaCompleta} voosAoVivo={voosAoVivo} erroAoVivo={erroAoVivo}
             detalhes={renderizarDetalhes(selecionada, historicoAgenda(selecionada))} processando={processando} aoAbrir={abrirSolicitacao} aoAbrirPlano={aoAbrirPlano} aoAtualizar={() => carregar(true)} aoFinalizar={finalizar} aoExcluir={excluir} />
         ) : areaAtual === "agenda" ? (
-          <ListaAgenda itens={agendaCompleta} filtro={filtroAgenda} aoFiltro={setFiltroAgenda} aoAbrir={abrirSolicitacao} aoNovo={() => abrirNovoAgendamento()} carregando={carregando} />
+          <div className="space-y-3">
+            <div className="flex justify-end">
+              <div role="group" aria-label="Visualização da agenda de voos" className="inline-flex rounded-lg border border-border bg-secondary/60 p-1">
+                <button type="button" aria-pressed={visualizacaoAgenda === "calendario"} onClick={() => setVisualizacaoAgenda("calendario")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${visualizacaoAgenda === "calendario" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Calendário</button>
+                <button type="button" aria-pressed={visualizacaoAgenda === "lista"} onClick={() => setVisualizacaoAgenda("lista")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${visualizacaoAgenda === "lista" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Lista operacional</button>
+              </div>
+            </div>
+            {visualizacaoAgenda === "calendario" ? (
+              <CalendarioAgendamento
+                mes={mesCalendario}
+                semana={semanaCalendario}
+                dias={diasVisiveisCalendario}
+                visao={visaoCalendario}
+                confirmados={confirmadosCalendario}
+                pendentes={pendentesCalendario}
+                aeronaves={painel?.aeronaves || []}
+                buscaVoo={buscaCalendario}
+                aoMudarBuscaVoo={setBuscaCalendario}
+                aoNavegarParaData={navegarParaDataCalendario}
+                aoMudarMes={mudarMesCalendario}
+                aoMudarSemana={mudarSemanaCalendario}
+                aoMudarVisao={mudarVisaoCalendario}
+                aoAbrir={abrirSolicitacao}
+                aoNovoAgendamento={abrirNovoAgendamento}
+              />
+            ) : (
+              <ListaAgenda itens={agendaCompleta} filtro={filtroAgenda} aoFiltro={setFiltroAgenda} aoAbrir={abrirSolicitacao} aoNovo={() => abrirNovoAgendamento()} carregando={carregando} />
+            )}
+          </div>
         ) : areaAtual === "historico" ? (
           <HistoricoAgenda clienteSelecionado={clienteHistorico} aoSelecionarCliente={setClienteHistorico} itens={agendaCompleta} clientes={opcoes.clientes} socios={opcoes.socios} aoAbrir={abrirSolicitacao} carregando={carregando} />
         ) : areaAtual === "ao-vivo" ? (

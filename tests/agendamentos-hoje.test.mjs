@@ -30,9 +30,15 @@ test('a tela inicial não renderiza filtros repetidos e mantém aprovação some
   const cronograma = await readFile(new URL('../src/components/agendamento/AgendamentoCronograma.tsx', import.meta.url), 'utf8');
   const lista = await readFile(new URL("../src/components/agendamento/ListaAgendaOperacional.tsx", import.meta.url), "utf8");
   const modelo = await readFile(new URL("../src/components/agendamento/agendaOperacionalModel.ts", import.meta.url), "utf8");
+  const calendario = await readFile(new URL('../src/components/agendamento/AgendamentoCalendario.tsx', import.meta.url), 'utf8');
   assert.match(pagina, /<AgendamentoShell/);
   assert.match(pagina, /<ListaAgenda itens=\{agendaCompleta\}/);
-  assert.doesNotMatch(pagina, /<CalendarioAgendamento|<Cronograma/);
+  assert.match(pagina, /<CalendarioAgendamento/);
+  assert.match(pagina, /setVisualizacaoAgenda\("lista"\)/);
+  assert.match(pagina, /if \(status === "excluida"\) continue/);
+  assert.match(calendario, /useState<"lista-periodos" \| "grade-calendario">\("grade-calendario"\)/);
+  assert.match(calendario, /Semana/);
+  assert.match(calendario, /Mês/);
   assert.match(lista, /filtrarAgenda\(itens, filtro, hojeBrasilia\(\)\)/);
   assert.match(modelo, /operacaoNaData\(item, hoje\)/);
   assert.match(detalhes, /const podeConfirmar = statusPendente && !selecionada\.numero_voo/);

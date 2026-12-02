@@ -92,7 +92,7 @@ export function CalendarioAgendamento({
   aoAbrir,
   aoNovoAgendamento,
 }: CalendarioAgendamentoProps) {
-  const [modoExibicao, setModoExibicao] = useState<"lista-periodos" | "grade-calendario">("lista-periodos");
+  const [modoExibicao, setModoExibicao] = useState<"lista-periodos" | "grade-calendario">("grade-calendario");
   const [periodoFiltro, setPeriodoFiltro] = useState<FiltroPeriodoAgenda>("Hoje");
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
 

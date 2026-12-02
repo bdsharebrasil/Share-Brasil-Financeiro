@@ -1413,7 +1413,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
-            <button type="button" className="erp-btn" onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
+            <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
             </button>

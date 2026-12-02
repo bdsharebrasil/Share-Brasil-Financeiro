@@ -517,6 +517,10 @@ html:not(.dark) :is(.agenda-primary,
   border-color: var(--botao-claro);
   color: var(--app-action-text);
 }
+html:not(.dark) .app-topbar .menu-cabecalho[aria-pressed="true"] {
+  border-color: rgba(38, 95, 177, 1);
+  box-shadow: inset 0 0 0 1px rgba(35, 69, 126, 1);
+}
 @media (hover: hover) and (pointer: fine) {
   html:not(.dark) :is(.agenda-primary, .sb-toggle):hover:not(:disabled):not([aria-disabled="true"]) {
     background-color: var(--botao-claro-hover);

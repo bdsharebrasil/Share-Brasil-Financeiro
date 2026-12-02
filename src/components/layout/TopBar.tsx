@@ -72,7 +72,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[rgb(5,9,14)] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
         {loading ? <LoaderCircle size={14} className="animate-spin text-primary" /> : <WeatherIcon size={14} className={weatherIconClass} />}
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -300,7 +300,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           ))}
         </select>
       </div>
-      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 md:flex md:-translate-x-10 [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
+      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
         {(
           [
             "share-brasil",

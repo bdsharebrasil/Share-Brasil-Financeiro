@@ -1,19 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ArrowLeft,
   Building2,
   CheckCircle2,
   FileBarChart,
   FileText,
   Landmark,
   LayoutGrid,
-  RefreshCw,
   Settings,
   Users,
-  ArrowRight,
 } from "lucide-react";
 import { IndicadorPagina } from "@/components/dashboard/ComponentesDashboard";
-import { Button } from "@/components/ui/button";
 import { LancamentosUnificados } from "@/components/financeiro-share/LancamentosUnificados";
 import { RelatorioMensalCaixaShare } from "@/components/financeiro-share/RelatorioMensalCaixaShare";
 import { AbaSalarios } from "@/components/financeiro-share/AbaSalarios";
@@ -48,48 +44,56 @@ const ABAS_PRINCIPAIS: Array<{
   rotulo: string;
   descricao: string;
   Icon: typeof Landmark;
+  corIcone: string;
 }> = [
   {
     id: "inicio",
     rotulo: "Início",
     descricao: "Escolha um módulo para começar.",
     Icon: LayoutGrid,
+    corIcone: "bg-primary/10 text-primary",
   },
   {
     id: "caixa-share",
     rotulo: "Caixa Share",
     descricao: "Entradas e saídas unificadas, despesas particulares e relatório mensal.",
     Icon: Landmark,
+    corIcone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   },
   {
     id: "folha-pagamento",
     rotulo: "Folha de Pagamento",
     descricao: "Salários calculados, encargos, benefícios e pagamentos mensais da equipe.",
     Icon: Users,
+    corIcone: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
   },
   {
     id: "recibos-nf-saida",
     rotulo: "Recibos e NFs Saída",
     descricao: "Emissão, controle de recebimentos e envio de recibos e notas fiscais de saída.",
     Icon: FileText,
+    corIcone: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
   },
   {
     id: "baixa-cotista-portal",
     rotulo: "Baixa Cotista Portal",
     descricao: "Conferência e aprovação dos comprovantes de pagamento enviados pelos cotistas no portal.",
     Icon: CheckCircle2,
+    corIcone: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
   },
   {
     id: "caixa-holding",
     rotulo: "Caixa Holding",
     descricao: "Movimentações financeiras consolidadas das contas de holding.",
     Icon: Building2,
+    corIcone: "bg-teal-500/15 text-teal-600 dark:text-teal-400",
   },
   {
     id: "configuracoes",
     rotulo: "Configurações",
     descricao: "Fornecedores favoritos, contas bancárias e categorias financeiras.",
     Icon: Settings,
+    corIcone: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
   },
 ];
 
@@ -104,11 +108,9 @@ function normalizarAbaInicial(aba?: string): AbaFinanceiroShare {
 }
 
 export default function FinanceiroShare({
-  aoVoltar,
   abaInicial,
   aoSelecionarAba,
 }: {
-  aoVoltar?: () => void;
   abaInicial?: string;
   aoSelecionarAba?: (aba: AbaFinanceiroShare) => void;
 }) {
@@ -141,35 +143,18 @@ export default function FinanceiroShare({
     void carregarBaixasPortal();
   }, [carregarBaixasPortal]);
 
-  const abaAtual = ABAS_PRINCIPAIS.find((item) => item.id === abaAtiva) ?? ABAS_PRINCIPAIS[0];
-
   return (
     <div className="route-enter mx-auto w-full min-w-0 max-w-[1520px] space-y-5 pb-8">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="min-w-0 space-y-1">
-          <IndicadorPagina>Gestor / Financeiro Share</IndicadorPagina>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-extrabold tracking-[-.03em] text-foreground md:text-[28px]">
-              Financeiro Share
-            </h1>
-          </div>
-          <p className="text-xs text-muted-foreground sm:text-[13px]">
-            {abaAtual.descricao}
-          </p>
+          <IndicadorPagina className="text-[rgba(80,196,227,1)]">Gestor / Financeiro Share</IndicadorPagina>
         </div>
-
-        {aoVoltar && (
-          <Button type="button" variant="outline" size="sm" onClick={aoVoltar} className="h-9 gap-2 text-xs">
-            <ArrowLeft size={14} /> Voltar à visão geral
-          </Button>
-        )}
       </header>
 
       {abaAtiva === "inicio" && (
         <section className="min-w-0" aria-label="Menus do Financeiro Share">
-          <h2 className="mb-1.5 text-[13px] font-semibold tracking-tight text-foreground">Acesso rápido</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {ABAS_PRINCIPAIS.filter((item) => item.id !== "inicio").map(({ id, rotulo, descricao, Icon }) => (
+          <div className="mx-auto grid w-full max-w-[560px] grid-cols-3 justify-items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-3.5">
+            {ABAS_PRINCIPAIS.filter((item) => item.id !== "inicio").map(({ id, rotulo, descricao, Icon, corIcone }) => (
               <button
                 key={id}
                 type="button"
@@ -178,21 +163,17 @@ export default function FinanceiroShare({
                   setAbaAtiva(id);
                   aoSelecionarAba?.(id);
                 }}
-                className="menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="menu-dashboard atalho-card relative flex aspect-[6/5] min-h-[112px] w-full max-w-[168px] min-w-0 flex-col items-center justify-center gap-3.5 rounded-xl border border-border bg-card px-2 py-3 text-center text-card-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-[140px] sm:px-3"
               >
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
-                  <Icon size={16} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <strong className="block truncate text-[13px] font-semibold leading-tight text-foreground">{rotulo}</strong>
-                  <span className="block truncate text-[11px] leading-tight text-muted-foreground">{descricao}</span>
+                <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-black/5 shadow-sm dark:border-white/10", corIcone)}>
+                  <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
-                  <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
+                  <span className="absolute right-2 top-2 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
                     {solicitacoesBaixa.length}
                   </span>
                 )}
-                <ArrowRight size={14} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary motion-reduce:transition-none" />
+                <span className="block text-xs font-bold leading-snug text-foreground sm:text-[13px]">{rotulo}</span>
               </button>
             ))}
           </div>
@@ -241,11 +222,11 @@ export default function FinanceiroShare({
       )}
 
       {abaAtiva === "caixa-share" && (
-        <section className="min-w-0 space-y-4" aria-label="Caixa Share">
+        <section className="min-w-0 space-y-4 px-0 -mr-[33px] -ml-[11px]" aria-label="Caixa Share">
           <div
             role="tablist"
             aria-label="Visões do Caixa Share"
-            className="flex flex-wrap items-center gap-1.5 border-b border-border pb-3"
+            className="flex flex-wrap items-center justify-center gap-1.5 border-b border-border pb-3"
           >
             {SUB_ABAS_CAIXA_SHARE.map(({ id, rotulo, Icon }) => {
               const selecionada = subAbaCaixa === id;
@@ -295,43 +276,18 @@ export default function FinanceiroShare({
 
       {abaAtiva === "folha-pagamento" && (
         <section className="min-w-0 space-y-4" aria-label="Folha de Pagamento">
-          <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm">
-            <h2 className="text-base font-bold text-foreground">Folha de Pagamento</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Salários calculados pelo RH, encargos, benefícios e controle de pagamentos mensais.
-            </p>
-          </div>
           <AbaSalarios />
         </section>
       )}
 
       {abaAtiva === "recibos-nf-saida" && (
         <section className="min-w-0" aria-label="Recibos e NFs Saída">
-          <NFSaidaTab aoVoltar={() => setAbaAtiva("caixa-share")} />
+          <NFSaidaTab />
         </section>
       )}
 
       {abaAtiva === "baixa-cotista-portal" && (
         <section className="min-w-0 space-y-4" aria-label="Baixa Cotista Portal">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-4 shadow-sm">
-            <div>
-              <h2 className="text-base font-bold text-foreground">Baixa Cotista Portal</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Solicitações de baixa enviadas pelos cotistas aguardando conferência financeira.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void carregarBaixasPortal()}
-              disabled={carregandoBaixas}
-              className="h-9 gap-2 text-xs"
-            >
-              <RefreshCw size={13} className={carregandoBaixas ? "animate-spin" : ""} />
-              Atualizar
-            </Button>
-          </div>
           <AbaSolicitacoesBaixaPortal
             solicitacoes={solicitacoesBaixa}
             carregando={carregandoBaixas}
@@ -344,12 +300,6 @@ export default function FinanceiroShare({
 
       {abaAtiva === "caixa-holding" && (
         <section className="min-w-0 space-y-4" aria-label="Caixa Holding">
-          <div className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm">
-            <h2 className="text-base font-bold text-foreground">Caixa Holding</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Lançamentos e movimentações financeiras das empresas holding.
-            </p>
-          </div>
           <AbaHolding />
         </section>
       )}

@@ -1407,7 +1407,9 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
       {!ehEntrada && !ehTodos && !ocultarSolicitacoesSaida && <div style={{ display: abaSaida === "solicitacoes" ? "block" : "none" }}>
         <AbaSolicitacoesPagamento contasBancarias={contasBancarias} aoAlterarQuantidade={atualizarSolicitacoesPendentes} />
       </div>}
-      {(ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
+      {espelhoCotista && espelhoCotistaAberto ? (
+        <EspelhoLancamentosCotista />
+      ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
@@ -1898,8 +1900,6 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
           concluirBaixa();
           await recarregar(); toast.success("Baixa registrada.");
         }} />}
-
-      {espelhoCotista && espelhoCotistaAberto && <EspelhoLancamentosCotista />}
 
       <DockFinanceiroMac itens={itensDock} />
     </section>

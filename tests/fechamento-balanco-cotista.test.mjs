@@ -1,9 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { CabecalhoRateioCotista, CelulaRateioCotista } from "../src/components/FinanceiroCotista/RateioCotistaTableCells.tsx";
 
 const base = new URL("../src/components/FinanceiroCotista/", import.meta.url);
 const [financeiro, dashboard, pdf, calculo, referencia, acertoResumo, acertoHelper] = await Promise.all([
@@ -19,19 +16,23 @@ const lancamentosUi = await import("../src/lib/financeiro-cotista-lancamentos.ts
 
 test("aba Fechamento Balanço usa dados do dashboard e transmite cotista e competências selecionados", () => {
   assert.match(financeiro, /abaAtiva === "fechamento-balanco"[\s\S]*?<FechamentoBalancoReferencia/);
-  assert.match(financeiro, /cotistaId=\{cotistaVisaoId\}/);
+  assert.match(financeiro, /cotistaId=\{cotistaVisaoId === "__todos__" \? undefined : cotistaVisaoId\}/);
   assert.match(financeiro, /fornecedores=\{fornecedoresEdicao\}/);
   assert.match(financeiro, /mesesSelecionados=\{mesesAplicados\}/);
   assert.doesNotMatch(financeiro, /<FechamentoBalancoCotista\s*\/>/);
 });
 
-test("fechamento segue as seis abas solicitadas com valores derivados do dashboard", () => {
+test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
   const blocoAbas = /const ABAS:[\s\S]*?;\n/.exec(referencia)?.[0];
   assert.ok(blocoAbas, "lista principal de abas não encontrada");
   assert.deepEqual(
     [...blocoAbas.matchAll(/nome: "([^"]+)"/g)].map(([, nome]) => nome),
-    ["Balanço", "Acerto de contas", "Lançamentos", "Custo por hora", "Diário de bordo", "Seu período em voo"],
+    ["Balanço", "Acerto de contas", "Lançamentos", "Diário de bordo", "Seu período em voo"],
   );
+  assert.match(referencia, /<TabsTrigger value="resumo-voo">Resumo do período/);
+  assert.match(referencia, /<TabsTrigger value="custo-hora">Custo por hora/);
+  assert.match(referencia, /<TabsContent value="resumo-voo"[\s\S]*?<CuriosidadesVooCotista/);
+  assert.match(referencia, /<TabsContent value="custo-hora"[\s\S]*?Projeção por hora/);
   assert.match(referencia, /montarBalanco\(d, cotistas, mesesSelecionados\)/);
   assert.match(referencia, /projetarCustos\(total, totalHoras, b\.meses\.length/);
   assert.match(referencia, /d\?\.lancamentos/);
@@ -52,10 +53,12 @@ test("BALANÇO COTISTA abre direto o fechamento, sem navegação de módulos ext
 
 test("voos empréstimo são uma subaba do Diário de bordo e respeitam cotista e meses selecionados", () => {
   assert.match(referencia, /aria-label="Diário de bordo e voos empréstimo"/);
-  assert.match(referencia, /id="fb-subtab-emprestimos"[\s\S]*?>Voos empréstimo/);
+  assert.match(referencia, /id="fb-subtab-emprestimos"[\s\S]*?>\s*Voos empréstimo/);
   assert.match(referencia, /dashboard\?\.emprestimos_aeronave/);
   assert.match(referencia, /b\?\.meses\.includes\(String\(voo\.data/);
-  assert.match(referencia, /Filtrar voos empréstimo por cotista/);
+  assert.match(referencia, /voo\.tomador_socio_id === cadastroCotista\.socio_id/);
+  assert.match(referencia, /voo\.tomador_cliente_id === cadastroCotista\.cliente_id/);
+  assert.doesNotMatch(referencia, /Filtrar voos empréstimo por cotista/);
 });
 
 test("Gráficos e Fechamento usam o mesmo resumo de acerto baseado no ledger detalhado", () => {
@@ -91,34 +94,20 @@ test("diário lista voos operacionais da aeronave e identifica para quem foram",
 test("lançamentos incluem despesas da aeronave e exibem uma coluna rateio por cotista", () => {
   assert.match(referencia, /d\?\.lancamentos \?\?/);
   assert.match(referencia, /numerosDocumentosDoLancamento\(lancamento\)/);
-  assert.match(referencia, /<td className="fb-doc">\{numeroDocLancamento\(origem\) \|\| "—"\}<\/td>/);
-  assert.match(referencia, /cotistas\.map\(\(cotista, i\) =>\s*\(?\s*<CabecalhoRateioCotista/);
-  assert.match(referencia, /cotistas\.map\(\(cotista, i\) =>\s*\(?\s*<CelulaRateioCotista/);
-  assert.match(referencia, /total rateado por cotista/);
-
-  const cotista = { id: "cotista-1", cliente_id: null, socio_id: null, cotista_ids: [], nome: "Marina Costa", percentual_sociedade: 50 };
-  const lancamento = {
-    id: "lancamento-rateado",
-    valorCentavos: 10000,
-    rateios: [{ cotistaId: cotista.id, cotista: cotista.nome, percentual: 50, valorCentavos: 5000 }],
-  };
-  const markup = renderToStaticMarkup(createElement("table", null,
-    createElement("thead", null, createElement("tr", null,
-      createElement(CabecalhoRateioCotista, { cotista, indice: 0 }))),
-    createElement("tbody", null, createElement("tr", null,
-      createElement(CelulaRateioCotista, { lancamento, cotista, cotistas: [cotista], indice: 0 }))),
-  ));
-  assert.match(markup, /Marina Costa/);
-  assert.match(markup, /50%/);
-  assert.ok(markup.replace(/\s/g, "").includes("R$50,00"), `valor do rateio não renderizado: ${markup}`);
+  assert.match(referencia, /\{numeroDocLancamento\(origem\) \|\| "—"\}/);
+  assert.match(referencia, /renderizarOrdenacao\(`cotista:\$\{cotista\.id\}`, cotista\.nome/);
+  assert.match(referencia, /rateioDoCotista\(origem, cotista, cotistas\)/);
+  assert.match(referencia, /Rateio por Cotista/);
 });
 
-test("tabela de lançamentos resolve fornecedor/pagador, normaliza tipo e não tem expansão", () => {
-  assert.match(referencia, /<th>Tipo Rateio<\/th>/);
+test("tabela de lançamentos resolve fornecedor, pagador e valor e permite abrir os detalhes", () => {
+  assert.match(referencia, /renderizarOrdenacao\("tipoRateio", "Tipo Rateio"\)/);
   assert.match(referencia, /nomeFornecedorLancamento\(origem, fornecedores\)/);
   assert.match(referencia, /nomePagadoresDoLancamento\(origem, cotistas\)/);
   assert.match(referencia, /valorPagoLancamento\(origem\)/);
-  assert.doesNotMatch(referencia, /aria-expanded|expandidos|LancamentoExpandido/);
+  assert.match(referencia, /aria-expanded=\{expandido\}/);
+  assert.match(referencia, /documentosDoLancamento\(lancamento, cotistas\)/);
+  assert.match(referencia, /origem\.baixaDireta[\s\S]*?<DropdownMenuItem onSelect=\{\(\) => setAlvoBaixa\(origem\)\}>Dar baixa/);
 
   const uuidFornecedor = "71dc1815-86bd-48a7-82aa-b59e7aa7c341";
   const uuidCotista = "9bac2d07-e847-4f74-8c64-7c654de5d58c";

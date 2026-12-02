@@ -74,7 +74,7 @@ export function opcaoFornecedorLancamento(
   );
 }
 
-export function nomePagadoresDoLancamento(
+export function pagadoresDoLancamento(
   item: LancamentoEconomico,
   cotistas: CotistaAeronave[],
 ) {
@@ -91,7 +91,11 @@ export function nomePagadoresDoLancamento(
     .map((rateio) => rateio.pagoPor?.trim())
     .filter((pagador): pagador is string => Boolean(pagador));
   if (!pagadores.length && item.pagoPor?.trim()) pagadores.push(item.pagoPor.trim());
-  return [...new Set(pagadores.map(resolveNome).filter(Boolean))].join(", ") || "—";
+  return [...new Set(pagadores.map(resolveNome).filter(Boolean))];
+}
+
+export function nomePagadoresDoLancamento(item: LancamentoEconomico, cotistas: CotistaAeronave[]) {
+  return pagadoresDoLancamento(item, cotistas).join(", ") || "—";
 }
 
 export function documentoDoLancamento(lancamento: LancamentoEconomico) {

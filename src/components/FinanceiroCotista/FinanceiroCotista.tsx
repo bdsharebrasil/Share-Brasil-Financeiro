@@ -1607,7 +1607,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
   const [cotistaVisaoId, setCotistaVisaoId] = useState("");
   useEffect(() => {
     setCotistaVisaoId((atual) =>
-      cotistasAeronave.some((cotista) => cotista.id === atual)
+      atual === "__todos__" || cotistasAeronave.some((cotista) => cotista.id === atual)
         ? atual
         : (cotistasAeronave[0]?.id ?? ""),
     );
@@ -1734,7 +1734,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
   const aeronaveAtual = aeronaves.find((a) => a.id === aeronaveSelecionada);
 
   const controlesMesesCotista = (
-    <div className={`cotista-meses flex flex-wrap items-center px-0 -mx-[9px] ${modoFechamento ? "gap-1.5" : "gap-2"}`}>
+    <div className={`cotista-meses flex flex-wrap items-center px-0 ${modoFechamento ? "gap-1.5" : "-mx-[9px] gap-2"}`}>
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMesSelecionado}
@@ -1991,15 +1991,18 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
                 cotistas={cotistasAeronave}
                 fornecedores={fornecedoresEdicao}
                 mesesSelecionados={mesesAplicados}
-                cotistaId={cotistaVisaoId}
+                cotistaId={cotistaVisaoId === "__todos__" ? undefined : cotistaVisaoId}
                 filtrosAbas={
                   <>
                     <SearchableCombobox
-                      items={cotistasAeronave.map((cotista) => ({
-                        id: cotista.id,
-                        label: cotista.nome,
-                        descricao: `${cotista.eh_holding ? "Holding" : "Cotista"} · ${cotista.percentual_sociedade}%`,
-                      }))}
+                      items={[
+                        { id: "__todos__", label: "Todos os cotistas" },
+                        ...cotistasAeronave.map((cotista) => ({
+                          id: cotista.id,
+                          label: cotista.nome,
+                          descricao: `${cotista.eh_holding ? "Holding" : "Cotista"} · ${cotista.percentual_sociedade}%`,
+                        })),
+                      ]}
                       value={cotistaVisaoId}
                       onChange={setCotistaVisaoId}
                       placeholder="Selecione um cotista"
@@ -2007,7 +2010,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
                       emptyMessage="Nenhum cotista encontrado."
                       icon={<User size={15} />}
                       disabled={!cotistasAeronave.length}
-                      className="h-8 w-56 max-w-full mx-[14px] px-[5px] rounded-md border-border bg-background text-foreground hover:bg-muted"
+                      className="h-8 w-48 max-w-full rounded-md border-border bg-background text-foreground hover:bg-muted"
                       popoverClassName="border-border bg-popover text-popover-foreground"
                     />
                     {controlesMesesCotista}

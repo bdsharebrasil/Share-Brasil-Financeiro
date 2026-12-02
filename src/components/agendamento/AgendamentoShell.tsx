@@ -40,7 +40,7 @@ export function AgendamentoShell({
 
   return (
     <div className="agenda-shell">
-      <header className="agenda-header">
+      <header className="agenda-header dark:bg-[rgba(12,16,27,1)]">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"

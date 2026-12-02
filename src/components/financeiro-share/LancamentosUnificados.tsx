@@ -39,6 +39,7 @@ import {
   Search,
   Trash2,
   User,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -92,6 +93,7 @@ import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
+import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
@@ -113,6 +115,7 @@ type Props = {
   ocultarSolicitacoesSaida?: boolean;
   filtroInicial?: { situacao?: SituacaoLinha; inicio?: string; fim?: string };
   obterDetalhes?: (linha: LinhaConta) => DetalhesLancamento;
+  espelhoCotista?: boolean;
 };
 
 type ChaveColuna =
@@ -610,7 +613,7 @@ function BotaoNovoLancamento({ aoClicar }: { aoClicar: () => void }) {
   );
 }
 
-export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes }: Props) {
+export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
   const ehEntrada = fluxo === "ENTRADA";
@@ -725,6 +728,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
   }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
+  const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
   const [mesRelatorio, setMesRelatorio] = useState(mesAtualIso);
   const [segmentoRelatorio, setSegmentoRelatorio] = useState<FiltroSegmentoRelatorio>("TODOS");
   const [camposRelatorio, setCamposRelatorio] = useState<CampoRelatorioMensal[]>(CAMPOS_RELATORIO_MENSAL.map((campo) => campo.chave));
@@ -1071,12 +1075,11 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         rotulo: "Todos os Lançamentos",
         icone: <Layers size={20} className="text-sky-300" />,
         cor: "bg-sky-500/20",
-        ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("TODOS");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
       {
@@ -1084,12 +1087,11 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         rotulo: "Entradas",
         icone: <ArrowUpCircle size={20} className="text-emerald-300" />,
         cor: "bg-emerald-500/20",
-        ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("ENTRADA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
       {
@@ -1097,12 +1099,11 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         rotulo: "Saídas",
         icone: <ArrowDownCircle size={20} className="text-rose-300" />,
         cor: "bg-rose-500/20",
-        ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("SAIDA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
     ];
@@ -1113,30 +1114,28 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         rotulo: "Despesas Particulares",
         icone: <User size={20} className="text-amber-300" />,
         cor: "bg-amber-500/20",
-        ativo: caixaFiltro === "PARTICULAR" && !relatorioMensalAberto,
+        ativo: caixaFiltro === "PARTICULAR",
         aoClicar: () => {
           setCaixaFiltro((atual) => (atual === "PARTICULAR" ? "TODOS" : "PARTICULAR"));
           setFluxoFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       });
     }
 
-    lista.push({
-      id: "relatorios",
-      rotulo: "Relatórios Mensais",
-      icone: <FileBarChart2 size={20} className="text-indigo-300" />,
-      cor: "bg-indigo-500/20",
-      ativo: relatorioMensalAberto,
-      aoClicar: () => {
-        setMesRelatorio(mes);
-        setRelatorioMensalAberto(true);
-      },
-    });
+    if (espelhoCotista) {
+      lista.push({
+        id: "financeiro-cotista",
+        rotulo: "Financeiro Cotista",
+        icone: <Wallet size={20} className="text-cyan-300" />,
+        cor: "bg-cyan-500/20",
+        ativo: espelhoCotistaAberto,
+        aoClicar: () => setEspelhoCotistaAberto((atual) => !atual),
+      });
+    }
 
     return lista;
-  }, [fluxoFiltro, caixaFiltro, relatorioMensalAberto, segmentoFixo, mes]);
+  }, [fluxoFiltro, caixaFiltro, segmentoFixo, espelhoCotista, espelhoCotistaAberto]);
 
   useEffect(() => { setPagina((atual) => Math.min(atual, paginas)); }, [paginas]);
 
@@ -1413,6 +1412,10 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
+            <button type="button" className="erp-btn" onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
+              <FileBarChart2 size={15} aria-hidden="true" />
+              Relatórios Mensais
+            </button>
           </div>
             <div className="erp-cabecalho-direita">
               {ehTodos ? (
@@ -1896,6 +1899,8 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
           concluirBaixa();
           await recarregar(); toast.success("Baixa registrada.");
         }} />}
+
+      {espelhoCotista && espelhoCotistaAberto && <EspelhoLancamentosCotista />}
 
       <DockFinanceiroMac itens={itensDock} />
     </section>

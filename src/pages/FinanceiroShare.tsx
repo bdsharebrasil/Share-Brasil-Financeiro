@@ -226,6 +226,7 @@ export default function FinanceiroShare({
               fluxo="TODOS"
               tituloPersonalizado="Caixa Share · Entradas e Saídas"
               ocultarSolicitacoesSaida
+              espelhoCotista
             />
           )}
 

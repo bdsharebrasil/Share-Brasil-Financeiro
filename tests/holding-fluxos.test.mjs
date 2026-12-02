@@ -50,6 +50,25 @@ test('resumo da holding separa banco, aportes e saídas de todos os lançamentos
   assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'pendentes')).map((linha) => linha.movimento.id), ['saida-aberta']);
 });
 
+test('filtros do Banco separam entradas e saídas efetivadas', () => {
+  const linhas = extrato([
+    { ...movimento, id: 'aporte', fluxo: 'APORTE', status: 'RECEBIDO', conta_tipo_caixa: 'HOLDING' },
+    { ...movimento, id: 'saida', fluxo: 'SAIDA', status: 'PAGO', conta_tipo_caixa: 'HOLDING' },
+    { ...movimento, id: 'pendente', fluxo: 'SAIDA', status: 'EM_ABERTO', conta_tipo_caixa: 'HOLDING' },
+  ]);
+  assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'banco')).map((linha) => linha.movimento.id), ['aporte', 'saida']);
+  assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'banco-entradas')).map((linha) => linha.movimento.id), ['aporte']);
+  assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'despesas')).map((linha) => linha.movimento.id), ['saida']);
+});
+
+test('despesas em aberto excluem entradas pendentes', () => {
+  const linhas = extrato([
+    { ...movimento, id: 'saida-aberta', fluxo: 'SAIDA', status: 'EM_ABERTO' },
+    { ...movimento, id: 'entrada-aberta', fluxo: 'ENTRADA', status: 'EM_ABERTO' },
+  ]);
+  assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'pendentes')).map((linha) => linha.movimento.id), ['saida-aberta']);
+});
+
 test('receita vinculada usa a origem das parcelas, inclusive com baixa parcial ou mista', () => {
   const linhas = extrato([
     { ...movimento, id: 'nota-antiga', fluxo: 'SAIDA', status: 'PAGO', conta_tipo_caixa: 'SHARE', receita_share_lancamento_id: 'receita', valor_centavos: 2000 },

@@ -1,7 +1,7 @@
 import type { Lancamento } from "@/components/financeiro-share/tipos";
 import type { MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
 
-export type FiltroCaixaHolding = "todos" | "aportes" | "banco" | "despesas" | "socios" | "pendentes";
+export type FiltroCaixaHolding = "todos" | "banco" | "banco-entradas" | "despesas" | "socios" | "pendentes";
 export type ModoData = "emissao" | "vencimento" | "pagamento";
 
 export type LinhaCaixaHolding = {
@@ -121,11 +121,11 @@ export function resumirCaixaHolding(linhas: LinhaCaixaHolding[]) {
 export function correspondeAoDock(linha: LinhaCaixaHolding, filtro: FiltroCaixaHolding) {
   switch (filtro) {
     case "todos": return true;
-    case "aportes": return linha.valorBancoCentavos > 0 && linha.aporte;
     case "banco": return linha.valorBancoCentavos > 0;
+    case "banco-entradas": return linha.valorBancoCentavos > 0 && linha.entrada;
     case "despesas": return linha.valorBancoCentavos > 0 && !linha.entrada;
     case "socios": return linha.valorDiretoCentavos > 0;
-    case "pendentes": return !linha.efetivado && !linha.cancelado;
+    case "pendentes": return !linha.entrada && !linha.efetivado && !linha.cancelado;
   }
 }
 

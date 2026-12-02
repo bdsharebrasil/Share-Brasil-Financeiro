@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type DragEvent as ReactDragEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
@@ -35,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import logoShare from "@/assets/share-signature-logo.png";
@@ -82,6 +84,7 @@ import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamen
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
+import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 
 /** Campos opcionais: conecte aos nomes reais do seu backend via obterDetalhes. */
 export type DetalhesLancamento = {
@@ -208,6 +211,9 @@ function tipoCaixaRelatorio(linha: LinhaConta) {
   const raw = linha.raw as unknown as Record<string, unknown>;
   const valor = raw.tipoCaixa ?? raw.tipo_caixa ?? raw.conta_tipo_caixa ?? linha.caixa;
   return String(valor ?? linha.caixa).trim().toUpperCase() || linha.caixa;
+}
+function ehEmAberto(linha: LinhaConta) {
+  return linha.situacao === "PENDENTE" || linha.situacao === "ATRASADO";
 }
 function fluxoRelatorio(linha: LinhaConta): "ENTRADA" | "SAIDA" {
   return linha.fluxo === "ENTRADA" || linha.fluxo === "ENTRADA REEMBOLSO" || linha.fluxo === "RECEITA" ? "ENTRADA" : "SAIDA";
@@ -469,6 +475,49 @@ function celulaLancamento(chave: ChaveColuna, linha: LinhaConta, modoData: ModoD
   }
 }
 
+function BotaoNovoLancamento({ aoClicar }: { aoClicar: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const [sobre, setSobre] = useState(false);
+  const [focado, setFocado] = useState(false);
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const x = useSpring(mouseX, { stiffness: 260, damping: 26 });
+  const y = useSpring(mouseY, { stiffness: 260, damping: 26 });
+  const brilho = useMotionTemplate`radial-gradient(100px circle at ${x}px ${y}px, #656fe288, #00000026)`;
+
+  function moverMouse(e: ReactMouseEvent<HTMLButtonElement>) {
+    if (!ref.current || focado) return;
+    const retangulo = ref.current.getBoundingClientRect();
+    mouseX.set(e.clientX - retangulo.left);
+    mouseY.set(e.clientY - retangulo.top);
+  }
+
+  return (
+    <button
+      ref={ref}
+      type="button"
+      className="erp-btn erp-btn-primario erp-btn-novo"
+      onClick={aoClicar}
+      onMouseMove={moverMouse}
+      onMouseEnter={() => setSobre(true)}
+      onMouseLeave={() => setSobre(false)}
+      onFocus={() => setFocado(true)}
+      onBlur={() => setFocado(false)}
+    >
+      <motion.span
+        className="erp-btn-novo-brilho"
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: sobre || focado ? 1 : 0 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        style={{ background: brilho }}
+      />
+      <Plus size={15} aria-hidden="true" />
+      <span className="erp-btn-novo-texto">Novo</span>
+    </button>
+  );
+}
+
 export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes }: Props) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
@@ -649,6 +698,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   const [statusFiltroAberto, setStatusFiltroAberto] = useState(false);
   const [caixaFiltro, setCaixaFiltro] = useState("TODOS");
   const [fluxoFiltro, setFluxoFiltro] = useState<"TODOS" | FluxoLinha>("TODOS");
+  const [totalFiltro, setTotalFiltro] = useState<"A_RECEBER" | "A_PAGAR" | null>(null);
   const [mes, setMes] = useState(mesAtualIso);
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [mesAtualIso()]);
   const [seletorMesAberto, setSeletorMesAberto] = useState(false);
@@ -727,7 +777,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   useEffect(() => { setSituacaoFiltro(situacaoFiltroInicial(filtroInicial?.situacao)); }, [filtroInicial?.situacao]);
   useEffect(() => {
     setPagina(1);
-  }, [busca, situacaoFiltro, caixaFiltro, fluxoFiltro, mesesSelecionados, modoData,
+  }, [busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados, modoData,
     porPagina, fluxo, filtroInicial?.inicio, filtroInicial?.fim]);
   useEffect(() => () => { pararResizeRef.current?.(); stopDragRef.current?.(); }, []);
 
@@ -905,6 +955,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       if (situacaoFiltro !== "TODAS" && statusParaFiltro(linha) !== situacaoFiltro) return false;
       if (!correspondeAoSegmentoCaixa(linha, caixaFiltro)) return false;
       if (!correspondeAoFluxo(linha, fluxoFiltro)) return false;
+      if (totalFiltro !== null && !(ehEmAberto(linha) && fluxoRelatorio(linha) === (totalFiltro === "A_RECEBER" ? "ENTRADA" : "SAIDA"))) return false;
       if (contaFiltro !== null && linha.contaBancaria !== contaFiltro) return false;
       if (docFiltro !== null && tipoDocumento(linha) !== docFiltro) return false;
       const texto = [linha.documento, ...(linha.raw.numerosDocumento ?? []), linha.descricao, linha.categoria, linha.favorecido,
@@ -917,7 +968,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
           String(chave === "data" ? dataParaOrdenacao(b, modoData) : b[chave] ?? ""), "pt-BR", { numeric: true });
       return ordenacao.crescente ? comparacao : -comparacao;
     });
-  }, [lancamentos, busca, situacaoFiltro, caixaFiltro, fluxoFiltro, mesesSelecionados,
+  }, [lancamentos, busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados,
     filtroInicial?.inicio, filtroInicial?.fim, temPeriodoInicial, ordenacao, modoData, contaFiltro, docFiltro]);
 
   const selecao = useMemo(() => new Set(selecionados), [selecionados]);
@@ -936,10 +987,15 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   const itensRelatorio = selecionadosVisiveis.length ? selecionadosVisiveis : filtrados;
   const totalRelatorio = itensRelatorio.reduce((soma, linha) => soma + linha.valor, 0);
   const totaisFluxoVisiveis = useMemo(() => itensRelatorio.reduce((acc, linha) => {
-    if (fluxoRelatorio(linha) === "ENTRADA") acc.entradas += linha.valor;
-    else acc.saidas += linha.valor;
+    if (fluxoRelatorio(linha) === "ENTRADA") {
+      if (linha.situacao === "PAGO") acc.entradas += linha.valor;
+      else if (ehEmAberto(linha)) acc.aReceber += linha.valor;
+    } else {
+      acc.saidas += linha.valor;
+      if (ehEmAberto(linha)) acc.aPagar += linha.valor;
+    }
     return acc;
-  }, { entradas: 0, saidas: 0 }), [itensRelatorio]);
+  }, { entradas: 0, saidas: 0, aReceber: 0, aPagar: 0 }), [itensRelatorio]);
   const anoSeletor = Number(mes.slice(0, 4));
   const mesesDoAno = Array.from({ length: 12 }, (_, indice) => `${anoSeletor}-${String(indice + 1).padStart(2, "0")}`);
   const periodo = temPeriodoInicial
@@ -947,7 +1003,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
     : mesesSelecionados.length === 1 ? rotuloMes(mesesSelecionados[0]) : `${mesesSelecionados.length} meses selecionados`;
   const periodoImpressao = temPeriodoInicial ? periodo : [...mesesSelecionados].sort().map(rotuloMes).join(", ");
   const filtrosAtivos = Number(situacaoFiltro !== "TODAS")
-    + Number(caixaFiltro !== "TODOS") + Number(fluxoFiltro !== "TODOS")
+    + Number(caixaFiltro !== "TODOS") + Number(fluxoFiltro !== "TODOS") + Number(totalFiltro !== null)
     + Number(contaFiltro !== null) + Number(docFiltro !== null) + Number(modoData !== "EMISSAO");
 
   useEffect(() => { setPagina((atual) => Math.min(atual, paginas)); }, [paginas]);
@@ -988,7 +1044,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
     botaoPeriodoRef.current?.focus();
   }
   function limparFiltros() {
-    setBusca(""); setSituacaoFiltro("TODAS"); setCaixaFiltro("TODOS"); setFluxoFiltro("TODOS");
+    setBusca(""); setSituacaoFiltro("TODAS"); setCaixaFiltro("TODOS"); setFluxoFiltro("TODOS"); setTotalFiltro(null);
     setContaFiltro(null); setDocFiltro(null); setModoData("EMISSAO");
   }
   function alternarCampoRelatorio(campo: CampoRelatorioMensal) {
@@ -1210,56 +1266,46 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   }
 
   return (
-    <section className={`erp-financeiro ${ehEntrada ? "erp-entrada" : ehTodos ? "erp-todos" : "erp-saida"}`} aria-labelledby={`${id}-titulo`}>
+    <section className={`erp-financeiro ${ehEntrada ? "erp-entrada" : ehTodos ? "erp-todos" : "erp-saida"}`} aria-label={titulo}>
       <style>{ESTILOS_FINANCEIRO}</style>
       {!ehEntrada && !ehHolding && !ehTodos && !ocultarSolicitacoesSaida && <nav className="erp-abas" aria-label="Registro de saída">
-        <button type="button" className={abaSaida === "lancamentos" ? "ativo" : ""} onClick={() => setAbaSaida("lancamentos")}>Lançamentos</button>
-        {solicitacoesPendentes > 0 && <button type="button" className={abaSaida === "solicitacoes" ? "ativo" : ""} onClick={() => setAbaSaida("solicitacoes")}>Solicitações de pagamento <span>{solicitacoesPendentes}</span></button>}
+        <TabsProvider defaultValue="lancamentos" value={abaSaida} onValueChange={(valor) => setAbaSaida(valor as "lancamentos" | "solicitacoes")}>
+          <TabsBtn value="lancamentos" className="inline-flex items-center gap-[7px] min-h-[30px] px-3 rounded-[5px] text-[11.5px] font-semibold text-[color:var(--erp-muted)] hover:text-[color:var(--erp-text)] data-[active=true]:text-[color:var(--erp-text)]">Lançamentos</TabsBtn>
+          {solicitacoesPendentes > 0 && <TabsBtn value="solicitacoes" className="inline-flex items-center gap-[7px] min-h-[30px] px-3 rounded-[5px] text-[11.5px] font-semibold text-[color:var(--erp-muted)] hover:text-[color:var(--erp-text)] data-[active=true]:text-[color:var(--erp-text)]">Solicitações de pagamento <span className="min-w-[18px] rounded-[9px] bg-[#e11d48] px-[5px] py-px text-center text-[10px] text-white">{solicitacoesPendentes}</span></TabsBtn>}
+        </TabsProvider>
       </nav>}
       {!ehEntrada && !ehHolding && !ehTodos && !ocultarSolicitacoesSaida && <div style={{ display: abaSaida === "solicitacoes" ? "block" : "none" }}>
         <AbaSolicitacoesPagamento contasBancarias={contasBancarias} aoAlterarQuantidade={atualizarSolicitacoesPendentes} />
       </div>}
       {(ehEntrada || ehTodos || ehHolding || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
         <header className="erp-cabecalho">
-          <div className="erp-titulo">
-            <h2 id={`${id}-titulo`}>{titulo}</h2>
-          </div>
           <div className="erp-cabecalho-acoes">
-            <div className="erp-periodo" ref={periodoRef}>
-              {!temPeriodoInicial && <button type="button" ref={botaoPeriodoRef} className="erp-btn erp-btn-periodo" aria-expanded={seletorMesAberto}
-                aria-haspopup="dialog" aria-controls={`${id}-meses`} onClick={() => setSeletorMesAberto((atual) => !atual)}>
-                Mês Atual<ChevronDown size={12} aria-hidden="true" />
-              </button>}
-              <div className="erp-navegacao-mes">
-                {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={15} /></button>}
-                <span className="erp-rotulo-periodo">{periodo}</span>
-                {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={15} /></button>}
-              </div>
-              {seletorMesAberto && !temPeriodoInicial && (
-                <div id={`${id}-meses`} ref={dialogoPeriodoRef} className="erp-seletor-mes" role="dialog" aria-label="Selecionar meses">
-                  <div className="erp-seletor-cabecalho">
-                    <button type="button" className="erp-btn erp-btn-icone" aria-label="Ano anterior" onClick={() => setMes(`${anoSeletor - 1}-${mes.slice(5)}`)}><ChevronLeft size={15} /></button>
-                    <strong>{anoSeletor}</strong>
-                    <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo ano" onClick={() => setMes(`${anoSeletor + 1}-${mes.slice(5)}`)}><ChevronRight size={15} /></button>
-                  </div>
-                  <div className="erp-meses">{mesesDoAno.map((valor) => (
-                    <button type="button" key={valor} aria-pressed={mesesSelecionados.includes(valor)} onClick={() => alternarMes(valor)}>{nomeMes(valor, "short").replace(".", "")}</button>
-                  ))}</div>
-                  <div className="erp-seletor-rodape"><span>Selecione um ou mais meses.</span><button type="button" className="erp-btn" onClick={irParaMesAtual}>Mês atual</button></div>
-                </div>
-              )}
-            </div>
+            {!ehHolding && (
+              <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
+            )}
             {ehTodos ? (
               <div className="erp-resumo-grupo">
                 <div className="erp-resumo erp-resumo-entrada">
-                  <span>Entradas</span>
+                  <span>ENTRADA</span>
                   <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.entradas)}</strong>
                 </div>
-                <div className="erp-resumo erp-resumo-saida">
+                <button type="button" className="erp-resumo erp-resumo-botao erp-resumo-receber" aria-pressed={totalFiltro === "A_RECEBER"}
+                  title="Mostrar somente o que tem a receber em aberto"
+                  onClick={() => setTotalFiltro(totalFiltro === "A_RECEBER" ? null : "A_RECEBER")}>
+                  <span>A RECEBER</span>
+                  <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.aReceber)}</strong>
+                </button>
+                <div className="erp-resumo erp-resumo-saida-borda">
                   <span>Saídas</span>
                   <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.saidas)}</strong>
                 </div>
-                <div className="erp-resumo">
+                <button type="button" className="erp-resumo erp-resumo-saida erp-resumo-botao" aria-pressed={totalFiltro === "A_PAGAR"}
+                  title="Mostrar somente as despesas em aberto para pagar"
+                  onClick={() => setTotalFiltro(totalFiltro === "A_PAGAR" ? null : "A_PAGAR")}>
+                  <span>A PAGAR</span>
+                  <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.aPagar)}</strong>
+                </button>
+                <div className="erp-resumo erp-resumo-saldo">
                   <span>Saldo</span>
                   <strong>{carregando ? "—" : formatarMoeda(totaisFluxoVisiveis.entradas - totaisFluxoVisiveis.saidas)}</strong>
                 </div>
@@ -1290,11 +1336,30 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
                 </button>
               )}
             </label>
-            {!ehHolding && (
-              <button type="button" className="erp-btn erp-btn-primario" onClick={() => setNovo(true)}>
-                <Plus size={15} aria-hidden="true" />Novo
-              </button>
-            )}
+            <div className="erp-periodo" ref={periodoRef}>
+              {!temPeriodoInicial && <button type="button" ref={botaoPeriodoRef} className="erp-btn erp-btn-periodo" aria-expanded={seletorMesAberto}
+                aria-haspopup="dialog" aria-controls={`${id}-meses`} onClick={() => setSeletorMesAberto((atual) => !atual)}>
+                Mês Atual<ChevronDown size={12} aria-hidden="true" />
+              </button>}
+              <div className="erp-navegacao-mes">
+                {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={15} /></button>}
+                <span className="erp-rotulo-periodo">{periodo}</span>
+                {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={15} /></button>}
+              </div>
+              {seletorMesAberto && !temPeriodoInicial && (
+                <div id={`${id}-meses`} ref={dialogoPeriodoRef} className="erp-seletor-mes" role="dialog" aria-label="Selecionar meses">
+                  <div className="erp-seletor-cabecalho">
+                    <button type="button" className="erp-btn erp-btn-icone" aria-label="Ano anterior" onClick={() => setMes(`${anoSeletor - 1}-${mes.slice(5)}`)}><ChevronLeft size={15} /></button>
+                    <strong>{anoSeletor}</strong>
+                    <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo ano" onClick={() => setMes(`${anoSeletor + 1}-${mes.slice(5)}`)}><ChevronRight size={15} /></button>
+                  </div>
+                  <div className="erp-meses">{mesesDoAno.map((valor) => (
+                    <button type="button" key={valor} aria-pressed={mesesSelecionados.includes(valor)} onClick={() => alternarMes(valor)}>{nomeMes(valor, "short").replace(".", "")}</button>
+                  ))}</div>
+                  <div className="erp-seletor-rodape"><span>Selecione um ou mais meses.</span><button type="button" className="erp-btn" onClick={irParaMesAtual}>Mês atual</button></div>
+                </div>
+              )}
+            </div>
             <button type="button" className={`erp-btn ${mostrarFiltros ? "erp-btn-ativo" : ""}`} aria-expanded={mostrarFiltros}
               aria-controls={`${id}-filtros`} onClick={() => setMostrarFiltros((atual) => !atual)}>
               <Filter size={14} aria-hidden="true" />Filtrar{filtrosAtivos > 0 && <span className="erp-contador">{filtrosAtivos}</span>}
@@ -1304,9 +1369,6 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
             </button>
             <button type="button" className="erp-btn erp-btn-sutis" onClick={() => { setLarguras({}); setOrdemColunas([]); setColunasOcultas([]); }} title="Restaurar colunas">
               <Columns2 size={14} aria-hidden="true" />Restaurar
-            </button>
-            <button type="button" className="erp-btn" onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
-              <FileDown size={14} aria-hidden="true" />Ver mês / PDF
             </button>
             <div className="erp-controles-tabela">
               <ControleZoomTabela zoom={zoom} alterar={alterarZoom} restaurar={() => definirZoom(100)} />
@@ -1338,13 +1400,31 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
                   </div>
                 )}
               </div>
-              <button type="button" className="erp-btn" disabled={carregando || !filtrados.length} onClick={() => window.print()}>
+              <button type="button" className="erp-btn erp-btn-imprimir" disabled={carregando || !filtrados.length} onClick={() => window.print()}>
                 <Printer size={14} aria-hidden="true" />Imprimir
               </button>
             </div>
           </div>
 
           <div className="erp-toolbar-direita">
+            {mostrarFiltros && <div className="erp-filtros" id={`${id}-filtros`}>
+              {!segmentoFixo && (
+                <label className="erp-filtro-caixa"><span className="erp-sr-only">Caixa</span><select value={caixaFiltro} onChange={(e) => setCaixaFiltro(e.target.value)}>
+                  <option value="TODOS">Todos os grupos / caixas</option>
+                  <option value="EMPRESA">Despesas empresa</option>
+                  <option value="IMPOSTOS">Impostos e tributos</option>
+                  <option value="PARTICULAR">Despesas particulares</option>
+                  <option value="FOLHA">Folha de pagamento</option>
+                  <option value="REEMBOLSOS">Reembolsos</option>
+                  <option value="SHARE">Somente Share</option>
+                  {ehHolding && <option value="HOLDING">Holding</option>}
+                </select></label>
+              )}
+              <label className="erp-filtro-fluxo"><span className="erp-sr-only">Fluxo</span><select value={fluxoFiltro} onChange={(e) => setFluxoFiltro(e.target.value as "TODOS" | FluxoLinha)}>
+                <option value="TODOS">Todos os fluxos</option>{fluxosFiltro.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select></label>
+              <button type="button" className="erp-btn erp-btn-sutis" onClick={limparFiltros}><X size={14} aria-hidden="true" />Limpar filtros</button>
+            </div>}
             <div className="erp-paginacao-topo" aria-label="Paginação">
               <span className="erp-paginacao-resumo">
                 {filtrados.length ? `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, filtrados.length)} de ${filtrados.length}` : "0 registros"}
@@ -1385,25 +1465,6 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
             </button>
           </div>
         )}
-        {mostrarFiltros && <div className="erp-filtros" id={`${id}-filtros`}>
-          {!segmentoFixo && (
-            <label><span className="erp-sr-only">Caixa</span><select value={caixaFiltro} onChange={(e) => setCaixaFiltro(e.target.value)}>
-              <option value="TODOS">Todos os grupos / caixas</option>
-              <option value="EMPRESA">Despesas empresa</option>
-              <option value="IMPOSTOS">Impostos e tributos</option>
-              <option value="PARTICULAR">Despesas particulares</option>
-              <option value="FOLHA">Folha de pagamento</option>
-              <option value="REEMBOLSOS">Reembolsos</option>
-              <option value="SHARE">Somente Share</option>
-              {ehHolding && <option value="HOLDING">Holding</option>}
-            </select></label>
-          )}
-          <label><span className="erp-sr-only">Fluxo</span><select value={fluxoFiltro} onChange={(e) => setFluxoFiltro(e.target.value as "TODOS" | FluxoLinha)}>
-            <option value="TODOS">Todos os fluxos</option>{fluxosFiltro.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select></label>
-          <button type="button" className="erp-btn erp-btn-sutis" onClick={limparFiltros}><X size={14} aria-hidden="true" />Limpar filtros</button>
-        </div>}
-
         {erro && <div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div>}
 
         <div
@@ -1747,34 +1808,40 @@ export const ESTILOS_FINANCEIRO = `
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 .erp-financeiro.erp-saida { --erp-total: var(--light-danger, #fb7185); }
+.erp-financeiro.erp-todos { margin: 13px 18px 0 -12px; padding-right: 15px; }
 .erp-financeiro *, .erp-financeiro *::before, .erp-financeiro *::after { box-sizing: border-box; }
 .erp-financeiro button, .erp-financeiro input, .erp-financeiro select { font: inherit; }
 .erp-financeiro button { cursor: pointer; }
 .erp-financeiro button:disabled { opacity: .42; cursor: not-allowed; }
 .erp-financeiro button:focus-visible, .erp-financeiro a:focus-visible, .erp-financeiro input:focus-visible,
 .erp-financeiro select:focus-visible, .erp-financeiro [tabindex]:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-.erp-financeiro .erp-tela { margin: 0; padding: 0; }
+.erp-financeiro .erp-tela { margin: 0 -15px; padding: 0; }
 
 /* Abas */
 .erp-financeiro .erp-abas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding: 4px; border: 1px solid var(--erp-border); border-radius: 7px; background: var(--erp-head); }
-.erp-financeiro .erp-abas button { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 12px; border: 1px solid transparent; border-radius: 5px; color: var(--erp-muted); background: transparent; font-size: 11.5px; font-weight: 600; }
-.erp-financeiro .erp-abas button:hover, .erp-financeiro .erp-abas button.ativo { color: var(--erp-text); border-color: var(--erp-accent-border); background: var(--erp-accent-bg); }
-.erp-financeiro .erp-abas button span { min-width: 18px; padding: 1px 5px; border-radius: 9px; color: #fff; background: #e11d48; font-size: 10px; text-align: center; }
 
 /* Cabeçalho */
-.erp-financeiro .erp-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0 0 10px; }
-.erp-financeiro .erp-titulo { grid-column: 1; min-width: 0; }
-.erp-financeiro .erp-titulo h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.erp-financeiro .erp-titulo h2 { color: var(--light-text, #f8fafc); margin: 0; font-size: 18px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; border: 0; padding: 0; }
-.erp-financeiro .erp-cabecalho-acoes { grid-column: 2; justify-self: center; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.erp-financeiro .erp-resumo-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.erp-financeiro .erp-cabecalho { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; margin: 0 -14px 10px -31px; }
+.erp-financeiro .erp-cabecalho-acoes { grid-column: 2; justify-self: center; display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; margin: 0 1px; padding: 0; }
+.erp-financeiro .erp-resumo-grupo { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 7px; padding: 0 4px; margin: 0 -14px; }
 .erp-financeiro .erp-resumo { display: flex; align-items: baseline; gap: 8px; padding: 5px 12px; border: 1px solid var(--erp-border); border-radius: 6px; background: var(--erp-panel); white-space: nowrap; }
 .erp-financeiro .erp-resumo > span { color: var(--erp-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; }
 .erp-financeiro .erp-resumo strong { color: var(--erp-total); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: var(--erp-success-bg); }
-.erp-financeiro .erp-resumo-entrada strong { color: var(--erp-success); }
-.erp-financeiro .erp-resumo-saida { border-color: var(--erp-danger-border); background: var(--erp-danger-bg); }
-.erp-financeiro .erp-resumo-saida strong { color: var(--erp-danger); }
+.erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: rgba(52, 211, 153, 0.04); margin-left: 6px; margin-right: 6px; padding-left: 7px; padding-right: 7px; }
+.erp-financeiro .erp-resumo-entrada > span { line-height: 13.175px; }
+.erp-financeiro .erp-resumo-entrada strong { color: rgba(126, 211, 33, 1); font-weight: 400; font-size: 16px; }
+.erp-financeiro .erp-resumo-saida { border-color: var(--erp-danger-border); background: rgba(211, 28, 28, 0.12); }
+.erp-financeiro .erp-resumo-saida strong { color: rgba(230, 22, 22, 1); }
+.erp-financeiro .erp-resumo-botao { cursor: pointer; font: inherit; color: inherit; }
+.erp-financeiro .erp-resumo-botao:hover { filter: brightness(0.97); }
+.erp-financeiro .erp-resumo-botao[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--erp-total); }
+.erp-financeiro .erp-resumo-receber { border-color: #facc15; background: rgba(250, 204, 21, .15); padding-left: 11px; padding-right: 11px; }
+.erp-financeiro .erp-resumo-receber strong { color: #eab308; }
+.erp-financeiro .erp-cabecalho-acoes > .erp-resumo strong { color: #d0021b; }
+.erp-financeiro .erp-resumo-saida-borda { border-color: var(--erp-danger); }
+.erp-financeiro .erp-resumo-saida-borda strong { color: rgba(235, 56, 79, 1); }
+.erp-financeiro .erp-resumo-saldo { border-color: #3b82f6; gap: 11px; padding-left: 13px; padding-right: 13px; margin: 0 3px; }
+.erp-financeiro .erp-resumo-saldo strong { color: #3b82f6; }
 
 /* Toolbar principal estilo referência */
 .erp-financeiro .erp-toolbar {
@@ -1796,7 +1863,8 @@ export const ESTILOS_FINANCEIRO = `
   gap: 7px;
 }
 .erp-financeiro .erp-toolbar-direita { justify-content: flex-end; margin-left: auto; }
-.erp-financeiro .erp-controles-tabela { display: flex; flex-wrap: nowrap; align-items: center; gap: 7px; }
+.erp-financeiro .erp-acoes { margin: 0 17px; justify-content: center; gap: 12px; padding: 0; }
+.erp-financeiro .erp-controles-tabela { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; }
 
 /* Busca inline na toolbar */
 .erp-financeiro .erp-busca-inline {
@@ -1804,7 +1872,10 @@ export const ESTILOS_FINANCEIRO = `
   display: inline-flex;
   align-items: center;
   width: 210px;
+  margin: 0;
+  padding: 0;
 }
+.erp-financeiro .erp-busca-inline .erp-sr-only { padding: 23px; margin: 20px; top: 23.5px; }
 .erp-financeiro .erp-busca-inline > svg {
   position: absolute;
   left: 10px;
@@ -1870,6 +1941,9 @@ export const ESTILOS_FINANCEIRO = `
   color: var(--app-action-text);
   font-weight: 600;
 }
+.erp-financeiro .erp-btn-novo { max-width: 121%; margin: 0 20px; gap: 1px; padding-left: 26px; padding-right: 26px; background: rgba(32, 63, 107, 1); border-color: rgba(32, 63, 107, 1); position: relative; overflow: hidden; isolation: isolate; }
+.erp-financeiro .erp-btn-novo > svg, .erp-financeiro .erp-btn-novo-texto { position: relative; z-index: 1; }
+.erp-financeiro .erp-btn-novo-brilho { position: absolute; inset: -1px; z-index: 0; pointer-events: none; }
 .erp-financeiro .erp-btn-primario:hover:not(:disabled) {
   background: var(--app-action-hover);
   border-color: var(--app-action-hover);
@@ -1905,7 +1979,8 @@ export const ESTILOS_FINANCEIRO = `
 }
 
 /* Dropdown de Colunas igual à imagem de referência */
-.erp-financeiro .erp-colunas-ancora { position: relative; display: inline-flex; }
+.erp-financeiro .erp-colunas-ancora { position: relative; display: inline-flex; gap: 5px; margin: 0 6px; }
+.erp-financeiro .erp-btn-imprimir { margin: 0 -4px; }
 .erp-financeiro .erp-colunas-lista {
   position: absolute;
   top: calc(100% + 5px);
@@ -1966,7 +2041,9 @@ export const ESTILOS_FINANCEIRO = `
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding-left: 4px;
+  padding-left: 0;
+  padding-right: 39px;
+  margin: 0 -24px;
   color: var(--erp-muted);
   font-size: 11.5px;
 }
@@ -2017,8 +2094,9 @@ export const ESTILOS_FINANCEIRO = `
 }
 
 /* Seletor de Período */
-.erp-financeiro .erp-periodo { position: relative; display: flex; align-items: center; gap: 6px; }
-.erp-financeiro .erp-navegacao-mes { display: flex; align-items: center; gap: 4px; }
+.erp-financeiro .erp-periodo { position: relative; display: flex; align-items: center; gap: 12px; margin: 0 -1px; padding: 0; }
+.erp-financeiro .erp-btn-periodo { margin: 0 3px; justify-content: flex-start; gap: 8px; padding: 0 1px; }
+.erp-financeiro .erp-navegacao-mes { display: flex; align-items: center; gap: 4px; margin: 0 -4px; padding: 0; }
 .erp-financeiro .erp-rotulo-periodo { display: block; min-width: 104px; text-align: center; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--erp-text); }
 .erp-financeiro .erp-seletor-mes { position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; width: 276px; padding: 12px; border: 1px solid var(--erp-border-strong); border-radius: 7px; background: var(--erp-panel); box-shadow: 0 16px 38px rgba(0,0,0,.28); }
 .erp-financeiro .erp-seletor-cabecalho { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -2035,6 +2113,11 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-barra-selecao > span { margin-right: auto; color: var(--erp-text); font-size: 12px; font-weight: 600; }
 .erp-financeiro .erp-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin: 0 0 8px; background: var(--erp-panel); border: 1px solid var(--erp-border); border-radius: 6px; }
 .erp-financeiro .erp-filtros label { min-width: 170px; }
+.erp-financeiro .erp-toolbar-direita .erp-filtros { display: inline-flex; flex-wrap: nowrap; gap: 16px; padding: 0; margin: 0 -7px; background: transparent; border: 0; }
+.erp-financeiro .erp-toolbar-direita .erp-filtros label.erp-filtro-caixa { display: flex; flex-flow: wrap; align-items: flex-start; justify-content: flex-start; margin: 0 6px; min-width: 149px; gap: 1px; }
+.erp-financeiro .erp-toolbar-direita .erp-filtros label.erp-filtro-caixa select { display: flex; flex-direction: row; align-items: flex-start; justify-content: flex-start; }
+.erp-financeiro .erp-toolbar-direita .erp-filtros label.erp-filtro-fluxo { margin: 0; padding: 0; }
+.erp-financeiro .erp-toolbar-direita .erp-filtros label { min-width: 150px; }
 .erp-financeiro .erp-filtros select { width: 100%; height: 32px; background: var(--erp-head); color: var(--erp-text); border: 1px solid var(--erp-border-strong); border-radius: 5px; padding: 0 10px; font-size: 12px; }
 .erp-financeiro .erp-erro { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 9px 12px; border: 1px solid var(--erp-danger-border); border-radius: 6px; color: var(--erp-danger); background: var(--erp-danger-bg); }
 
@@ -2312,11 +2395,15 @@ export const ESTILOS_FINANCEIRO = `
 }
 @media (max-width: 640px) {
   .erp-financeiro .erp-cabecalho { grid-template-columns: minmax(0, 1fr); }
-  .erp-financeiro .erp-cabecalho-acoes { grid-column: 1; justify-self: center; }
+  .erp-financeiro .erp-cabecalho-acoes { grid-column: 1; justify-self: center; flex-wrap: wrap; justify-content: center; }
+  .erp-financeiro .erp-resumo-grupo { flex-wrap: wrap; justify-content: center; }
   .erp-financeiro { padding: 10px; }
   .erp-financeiro .erp-busca-inline { width: 100%; }
   .erp-financeiro .erp-acoes, .erp-financeiro .erp-toolbar-direita { width: 100%; justify-content: flex-end; }
   .erp-financeiro .erp-controles-tabela { flex-wrap: wrap; }
+  .erp-financeiro .erp-acoes { gap: 6px; }
+  .erp-financeiro .erp-acoes > .erp-btn { flex: 1 1 0; min-width: 0; }
+  .erp-financeiro .erp-controles-tabela { width: 100%; flex-basis: 100%; justify-content: center; }
   .erp-financeiro .erp-detalhes-campos { grid-template-columns: minmax(0, 1fr); }
 }
 @media print {

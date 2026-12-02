@@ -29,7 +29,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import FolderCard from "@/components/ui/folder-card";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -336,7 +335,7 @@ export function Modal({
 
 /* ─────────────────────────── main ─────────────────────────── */
 
-export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
+export default function NFSaidaTab() {
   const [notas, setNotas] = useState<NFSaida[]>([]);
   const [view, setView] = useState<"list" | "folders">("folders");
   const [page, setPage] = useState(1);
@@ -903,20 +902,6 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     <style>{STYLES}</style>
 
     <header className="nf-header nf-documents-header">
-      <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={aoVoltar}
-          className="size-8 shrink-0"
-          aria-label="Voltar ao dashboard"
-          title="Voltar ao dashboard"
-        >
-          <ArrowLeft size={16} />
-        </Button>
-        <div className="nf-eyebrow"><span className="nf-dot" /> FINANCEIRO / DOCUMENTOS DE SAÍDA</div>
-      </div>
       <div className="nf-header-actions"><button className="nf-btn primary" onClick={documentTab === "recibo" ? openNewReceipt : openNew}><Plus />{documentTab === "recibo" ? "Emitir recibo" : "Nova nota fiscal"}</button></div>
     </header>
     {!showForm && !baixaTarget && !deleteId && feedback}

@@ -205,7 +205,7 @@ export function ListaAgenda({ itens, filtro, aoFiltro, aoAbrir, aoNovo, carregan
       <div className={cardAgenda + " flex flex-wrap items-center justify-between gap-2.5 p-2.5"}>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar agendamentos">
           {filtros.map(f => (
-            <button key={f.id} type="button" aria-pressed={filtro === f.id} className="agenda-control dark:aria-pressed:!border-[rgba(77,108,131,1)] dark:aria-pressed:!bg-accent dark:aria-pressed:!text-[rgba(195,211,228,1)] dark:aria-pressed:!shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]" onClick={() => aoFiltro(f.id)}>
+            <button key={f.id} type="button" aria-pressed={filtro === f.id} className="agenda-control dark:aria-pressed:!border-[rgba(69,126,168,1)] dark:aria-pressed:!bg-accent dark:aria-pressed:!text-[rgba(195,211,228,1)] dark:aria-pressed:!shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]" onClick={() => aoFiltro(f.id)}>
               {f.label}
             </button>
           ))}

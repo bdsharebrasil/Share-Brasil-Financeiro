@@ -386,6 +386,7 @@ export function LancamentosDespesaCotista({
   fornecedoresEdicao,
   categoriasClienteEdicao,
   carregando = false,
+  somenteLeitura = false,
 }: {
   lancamentos: LancamentoEconomico[];
   cotistasAeronave: CotistaAeronave[];
@@ -398,6 +399,7 @@ export function LancamentosDespesaCotista({
   fornecedoresEdicao: OpcaoEdicao[];
   categoriasClienteEdicao: OpcaoEdicao[];
   carregando?: boolean;
+  somenteLeitura?: boolean;
 }) {
   const [baixaSelecionada, setBaixaSelecionada] = useState<LancamentoEconomico | null>(null);
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
@@ -1335,10 +1337,12 @@ export function LancamentosDespesaCotista({
             />
           </div>
 
-          <button type="button" className="cotista-btn cotista-btn-primary" onClick={aoNovo}>
-            <Plus size={15} aria-hidden="true" />
-            Novo lançamento
-          </button>
+          {!somenteLeitura && (
+            <button type="button" className="cotista-btn cotista-btn-primary" onClick={aoNovo}>
+              <Plus size={15} aria-hidden="true" />
+              Novo lançamento
+            </button>
+          )}
 
           <button
             type="button"
@@ -1624,14 +1628,16 @@ export function LancamentosDespesaCotista({
             <tr>
               <th scope="col" className="cotista-sticky-left">
                 <div className="flex items-center justify-center gap-1.5">
-                  <input
-                    type="checkbox"
-                    checked={todosDaPaginaSelecionados}
-                    disabled={carregando || !itensDaPagina.length}
-                    aria-label="Selecionar todos desta página"
-                    onChange={alternarSelecaoDaPagina}
-                    className="h-3.5 w-3.5 accent-primary"
-                  />
+                  {!somenteLeitura && (
+                    <input
+                      type="checkbox"
+                      checked={todosDaPaginaSelecionados}
+                      disabled={carregando || !itensDaPagina.length}
+                      aria-label="Selecionar todos desta página"
+                      onChange={alternarSelecaoDaPagina}
+                      className="h-3.5 w-3.5 accent-primary"
+                    />
+                  )}
                 </div>
               </th>
               {colunasVisiveis.map((coluna) => (
@@ -1741,21 +1747,25 @@ export function LancamentosDespesaCotista({
                                 className={`transition-transform ${aberto ? "rotate-90" : ""}`}
                               />
                             </button>
-                            <input
-                              type="checkbox"
-                              checked={selecionado}
-                              aria-label={`Selecionar ${item.descricao}`}
-                              onChange={() => alternarSelecao(item.id)}
-                              className="h-3.5 w-3.5 accent-primary"
-                            />
-                            <button
-                              type="button"
-                              title="Editar"
-                              onClick={() => abrirAcao("editar", item)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
-                            >
-                              <MoreHorizontal size={14} />
-                            </button>
+                            {!somenteLeitura && (
+                              <>
+                                <input
+                                  type="checkbox"
+                                  checked={selecionado}
+                                  aria-label={`Selecionar ${item.descricao}`}
+                                  onChange={() => alternarSelecao(item.id)}
+                                  className="h-3.5 w-3.5 accent-primary"
+                                />
+                                <button
+                                  type="button"
+                                  title="Editar"
+                                  onClick={() => abrirAcao("editar", item)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
+                                >
+                                  <MoreHorizontal size={14} />
+                                </button>
+                              </>
+                            )}
                           </div>
                         </td>
                         {colunasVisiveis.map((coluna) => (

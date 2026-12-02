@@ -162,13 +162,6 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   }
 
   const visaoBanco = filtro === "banco" || filtro === "banco-entradas" || filtro === "despesas";
-  const tituloMenu = filtro === "todos"
-    ? `Lançamentos Mês${filtrarPorMes && mes ? ` · ${rotuloMes(mes)}` : ""}`
-    : visaoBanco ? "Banco · Aportes e Saídas da Conta Holding" : "Despesas em Aberto";
-  const subtituloMenu = filtro === "todos"
-    ? "Visão unificada dos lançamentos da holding no período selecionado."
-    : visaoBanco ? "Acompanhe aportes, entradas e saídas na conta bancária da holding."
-      : "Despesas pendentes de pagamento nas holdings com baixa rápida.";
 
   return (
     <section aria-label="Caixa Holding" className="min-w-0 space-y-3 pb-24">
@@ -176,11 +169,6 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             {aoVoltar && <Button variant="ghost" size="icon" aria-label="Voltar ao Financeiro Share" onClick={aoVoltar}><ArrowLeft size={17} aria-hidden="true" /></Button>}
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.12em] text-sky-600 dark:text-sky-400">Gestor / Financeiro Share · Caixa Holding</p>
-              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{tituloMenu}</h1>
-              <p className="mt-0.5 text-xs text-muted-foreground">{subtituloMenu}</p>
-            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {holdings.length > 1 && <select aria-label="Selecionar holding" className={SELECT_CLASS} value={holding} onChange={(e) => { setHolding(e.target.value); setPagina(1); }}>

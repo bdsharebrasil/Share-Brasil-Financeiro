@@ -26,7 +26,6 @@ import {
   Eye,
   EyeOff,
   FileBarChart2,
-  FileDown,
   Filter,
   Layers,
   List,
@@ -39,6 +38,7 @@ import {
   Search,
   Trash2,
   User,
+  Wallet,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -92,6 +92,7 @@ import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
+import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
@@ -113,6 +114,7 @@ type Props = {
   ocultarSolicitacoesSaida?: boolean;
   filtroInicial?: { situacao?: SituacaoLinha; inicio?: string; fim?: string };
   obterDetalhes?: (linha: LinhaConta) => DetalhesLancamento;
+  espelhoCotista?: boolean;
 };
 
 type ChaveColuna =
@@ -392,7 +394,7 @@ function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
       <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]"
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgba(8,17,32,1)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]"
       >
         {itens.map((item) => (
           <DockItemMac key={item.id} mouseX={mouseX} item={item} />
@@ -610,7 +612,7 @@ function BotaoNovoLancamento({ aoClicar }: { aoClicar: () => void }) {
   );
 }
 
-export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes }: Props) {
+export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
   const ehEntrada = fluxo === "ENTRADA";
@@ -725,6 +727,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
   }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
+  const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
   const [mesRelatorio, setMesRelatorio] = useState(mesAtualIso);
   const [segmentoRelatorio, setSegmentoRelatorio] = useState<FiltroSegmentoRelatorio>("TODOS");
   const [camposRelatorio, setCamposRelatorio] = useState<CampoRelatorioMensal[]>(CAMPOS_RELATORIO_MENSAL.map((campo) => campo.chave));
@@ -1070,39 +1073,36 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "todos",
         rotulo: "Todos os Lançamentos",
         icone: <Layers size={20} className="text-sky-300" />,
-        cor: "bg-sky-500/20",
-        ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        cor: "bg-[rgba(8,66,92,0.7)]",
+        ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("TODOS");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
       {
         id: "entrada",
         rotulo: "Entradas",
         icone: <ArrowUpCircle size={20} className="text-emerald-300" />,
-        cor: "bg-emerald-500/20",
-        ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        cor: "bg-[rgba(7,85,59,0.7)]",
+        ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("ENTRADA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
       {
         id: "saida",
         rotulo: "Saídas",
         icone: <ArrowDownCircle size={20} className="text-rose-300" />,
-        cor: "bg-rose-500/20",
-        ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        cor: "bg-[rgba(117,9,28,0.2)]",
+        ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("SAIDA");
           setCaixaFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       },
     ];
@@ -1112,31 +1112,29 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "particulares",
         rotulo: "Despesas Particulares",
         icone: <User size={20} className="text-amber-300" />,
-        cor: "bg-amber-500/20",
-        ativo: caixaFiltro === "PARTICULAR" && !relatorioMensalAberto,
+        cor: "bg-[rgba(155,101,10,0.2)]",
+        ativo: caixaFiltro === "PARTICULAR",
         aoClicar: () => {
           setCaixaFiltro((atual) => (atual === "PARTICULAR" ? "TODOS" : "PARTICULAR"));
           setFluxoFiltro("TODOS");
           setTotalFiltro(null);
-          setRelatorioMensalAberto(false);
         },
       });
     }
 
-    lista.push({
-      id: "relatorios",
-      rotulo: "Relatórios Mensais",
-      icone: <FileBarChart2 size={20} className="text-indigo-300" />,
-      cor: "bg-indigo-500/20",
-      ativo: relatorioMensalAberto,
-      aoClicar: () => {
-        setMesRelatorio(mes);
-        setRelatorioMensalAberto(true);
-      },
-    });
+    if (espelhoCotista) {
+      lista.push({
+        id: "financeiro-cotista",
+        rotulo: "Financeiro Cotista",
+        icone: <Wallet size={20} className="text-cyan-300" />,
+        cor: "bg-[rgba(13,74,85,0.95)]",
+        ativo: espelhoCotistaAberto,
+        aoClicar: () => setEspelhoCotistaAberto((atual) => !atual),
+      });
+    }
 
     return lista;
-  }, [fluxoFiltro, caixaFiltro, relatorioMensalAberto, segmentoFixo, mes]);
+  }, [fluxoFiltro, caixaFiltro, segmentoFixo, espelhoCotista, espelhoCotistaAberto]);
 
   useEffect(() => { setPagina((atual) => Math.min(atual, paginas)); }, [paginas]);
 
@@ -1413,6 +1411,10 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
+            <button type="button" className="erp-btn" onClick={() => { setMesRelatorio(mes); setRelatorioMensalAberto(true); }}>
+              <FileBarChart2 size={15} aria-hidden="true" />
+              Relatórios Mensais
+            </button>
           </div>
             <div className="erp-cabecalho-direita">
               {ehTodos ? (
@@ -1834,10 +1836,10 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
                   </tbody>
                 </table>}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <button type="button" className="erp-btn" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
-            <button type="button" className="erp-btn erp-btn-primario" disabled={carregandoRelatorioMensal || !linhasRelatorioMensal.length || !camposRelatorio.length} onClick={exportarRelatorioMensalPdf}>
-              <FileDown size={14} aria-hidden="true" />Exportar PDF
+          <div className="flex flex-wrap items-center justify-start gap-[25px] mx-[3px] px-[14px]">
+            <button type="button" className="erp-btn border border-[rgba(194,18,36,1)] rounded-[7px] overflow-hidden max-w-[105%] mx-[23px] px-[15px] py-[5px]" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
+            <button type="button" className="erp-btn erp-btn-primario ml-[13px] mr-[13px] px-4 py-1 flex flex-col justify-start items-start overflow-hidden rounded-[6px] border border-[rgba(23,81,173,1)]" disabled={carregandoRelatorioMensal || !linhasRelatorioMensal.length || !camposRelatorio.length} onClick={exportarRelatorioMensalPdf}>
+              Exportar PDF
             </button>
           </div>
         </DialogContent>
@@ -1896,6 +1898,8 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
           concluirBaixa();
           await recarregar(); toast.success("Baixa registrada.");
         }} />}
+
+      {espelhoCotista && espelhoCotistaAberto && <EspelhoLancamentosCotista />}
 
       <DockFinanceiroMac itens={itensDock} />
     </section>

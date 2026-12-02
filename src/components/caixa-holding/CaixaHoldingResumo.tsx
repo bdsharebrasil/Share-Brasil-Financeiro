@@ -57,7 +57,7 @@ export function CaixaHoldingDock({ filtro, aoFiltrar }: { filtro: FiltroCaixaHol
   return (
     <nav aria-label="Dock do Caixa Holding" className="sticky bottom-4 z-40 mx-auto w-fit print:hidden">
       <motion.div onMouseMove={(event) => mouseX.set(event.pageX)} onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgb(5,5,10)]">
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[#0a121d]">
         {ABAS.map((item) => {
           const ativo = filtro === item.id || (item.id === "banco" && filtroBancoAtivo);
           return <ItemDockHolding key={item.id} item={item} mouseX={mouseX} ativo={ativo} aoClicar={() => aoFiltrar(item.id)} />;

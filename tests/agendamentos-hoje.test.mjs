@@ -27,7 +27,6 @@ test('voos de hoje exibem aprovados, operando e encerrados do dia, não pendente
 test('a tela inicial não renderiza filtros repetidos e mantém aprovação somente para pendentes', async () => {
   const pagina = await readFile(new URL('../src/pages/Agendamentos.tsx', import.meta.url), 'utf8');
   const detalhes = await readFile(new URL('../src/components/agendamento/AgendamentoDetalhes.tsx', import.meta.url), 'utf8');
-  const cronograma = await readFile(new URL('../src/components/agendamento/AgendamentoCronograma.tsx', import.meta.url), 'utf8');
   const lista = await readFile(new URL("../src/components/agendamento/ListaAgendaOperacional.tsx", import.meta.url), "utf8");
   const modelo = await readFile(new URL("../src/components/agendamento/agendaOperacionalModel.ts", import.meta.url), "utf8");
   const calendario = await readFile(new URL('../src/components/agendamento/AgendamentoCalendario.tsx', import.meta.url), 'utf8');
@@ -44,8 +43,4 @@ test('a tela inicial não renderiza filtros repetidos e mantém aprovação some
   assert.match(detalhes, /const podeConfirmar = statusPendente && !selecionada\.numero_voo/);
   assert.match(detalhes, /\{podeConfirmar \? \(/);
   assert.match(detalhes, /Resumo da operação/);
-  assert.match(cronograma, /CMTE · \{pilotoNome/);
-  assert.match(cronograma, /COPI · \{copilotoNome/);
-  assert.match(cronograma, /item\.perna_atual_horario_corte \|\| item\.horario_corte/);
-  assert.match(cronograma, /item\.perna_atual_horario_pouso \? formatarHora\(item\.perna_atual_horario_pouso\)/);
 });

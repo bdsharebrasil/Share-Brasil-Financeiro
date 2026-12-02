@@ -5,9 +5,9 @@ import { ArrowDownRight, ArrowRight, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, type Ambiente } from "@/types/navegacao";
 
-export function IndicadorPagina({ children }: { children: ReactNode }) {
+export function IndicadorPagina({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="-mt-[3px] mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-primary sm:mb-3 sm:gap-2.5 sm:text-[11px] sm:tracking-[.16em]">
+    <div className={cn("-mt-[3px] mb-2.5 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-primary sm:mb-3 sm:gap-2.5 sm:text-[11px] sm:tracking-[.16em]", className)}>
       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
       <span className="-my-[9px] truncate py-[6px]">{children}</span>
     </div>

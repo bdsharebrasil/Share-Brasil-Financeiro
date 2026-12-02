@@ -21,8 +21,9 @@ export function CaixaHoldingExtrato({ linhas, modoData, marcados, aoMarcar, aoEd
   const [expandido, setExpandido] = useState<string | null>(null);
   return (
     <>
-      <div className="hidden overflow-x-auto lg:block">
+      <div role="region" aria-label="Tabela do extrato da holding; role para rolar horizontalmente" tabIndex={0} className="hidden max-w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:block">
         <table aria-label="Movimentações da holding" className="w-full min-w-[1050px] table-fixed border-collapse text-left text-xs">
+          <caption className="sr-only">Movimentações financeiras da holding</caption>
           <colgroup>
             <col style={{ width: "7.5rem" }} />
             <col style={{ width: "28%" }} />
@@ -33,7 +34,7 @@ export function CaixaHoldingExtrato({ linhas, modoData, marcados, aoMarcar, aoEd
             <col style={{ width: "8.5rem" }} />
             <col style={{ width: "8rem" }} />
           </colgroup>
-          <thead className="border-b border-border bg-muted/50 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <thead className="sticky top-0 z-[1] border-b border-border bg-muted text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             <tr>
               <th scope="col" className="px-3 py-2.5">{ROTULO_DATA[modoData]}</th>
               <th scope="col" className="px-3 py-2.5">Descrição</th>
@@ -53,7 +54,7 @@ export function CaixaHoldingExtrato({ linhas, modoData, marcados, aoMarcar, aoEd
               const pagador = linha.pagoDireto ? movimento.socio_nome || "Conta do sócio" : movimento.holding_nome;
               return (
                 <Fragment key={movimento.id}>
-                  <tr className="transition-colors odd:bg-background even:bg-muted/20 hover:bg-muted/50">
+                  <tr className="border-b border-border/70 transition-colors odd:bg-background even:bg-muted/20 hover:bg-muted/50">
                     <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted-foreground">{formatarData(dataDoMovimento(linha, modoData))}</td>
                     <td className="min-w-0 px-3 py-2.5">
                       <button type="button" aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}

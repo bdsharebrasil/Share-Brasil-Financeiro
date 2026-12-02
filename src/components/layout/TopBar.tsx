@@ -325,7 +325,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           </button>
         ))}
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-2 md:mx-[-19px] md:px-3">
+      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-2 md:mx-px md:px-3">
         <div
           className={cn(
             "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors [html:not(.dark)_&]:bg-[#1c2e4a] lg:flex lg:mx-px",

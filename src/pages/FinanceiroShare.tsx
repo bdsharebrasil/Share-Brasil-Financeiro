@@ -223,34 +223,6 @@ export default function FinanceiroShare({
 
       {abaAtiva === "caixa-share" && (
         <section className="min-w-0 space-y-4 px-0 -mr-[33px] -ml-[11px]" aria-label="Caixa Share">
-          <div
-            role="tablist"
-            aria-label="Visões do Caixa Share"
-            className="flex flex-wrap items-center justify-center gap-1.5 border-b border-border pb-3"
-          >
-            {SUB_ABAS_CAIXA_SHARE.map(({ id, rotulo, Icon }) => {
-              const selecionada = subAbaCaixa === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selecionada}
-                  onClick={() => setSubAbaCaixa(id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    selecionada
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {Icon && <Icon size={13} aria-hidden="true" />}
-                  {rotulo}
-                </button>
-              );
-            })}
-          </div>
-
           {subAbaCaixa === "unificado" && (
             <LancamentosUnificados
               key="caixa-share-unificado"

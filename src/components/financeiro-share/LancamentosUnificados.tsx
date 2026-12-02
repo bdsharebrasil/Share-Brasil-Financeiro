@@ -398,7 +398,7 @@ function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
       <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-slate-800 [html:not(.dark)_&]:bg-slate-950/95"
       >
         {itens.map((item) => (
           <DockItemMac key={item.id} mouseX={mouseX} item={item} />

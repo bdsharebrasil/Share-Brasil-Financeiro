@@ -393,7 +393,7 @@ function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
   return (
     <nav
       aria-label="Menu rápido financeiro"
-      className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 print:hidden"
+      className="sticky bottom-4 z-40 mx-auto w-fit print:hidden"
     >
       <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}

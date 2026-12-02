@@ -18,7 +18,7 @@ import { useFornecedores } from "@/hooks/useFornecedores";
 import { HistoricoEnvios } from "@/components/envio-pagamento/historico/HistoricoEnvios";
 import { usePaginaHistorico } from "@/components/envio-pagamento/historico/usePaginaHistorico";
 import AnexosDinamicosField, { type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
-import { registrarEmailEnvioPagamento, converterEnvioPagamento, buscarCentralEmail, buscarEnviosPagamento, buscarMinhaAssinatura, buscarOpcoesEnvioPagamento, buscarOpcoesAnexosEnvioPagamento, buscarCotistasAeronave, criarEnvioPagamento, criarContatoShare, criarFornecedorCombustivel, enviarAnexoEnvioPagamento, buscarRascunhosEnvioPagamento, buscarRascunhoEnvioPagamento, excluirRascunhoEnvioPagamento, salvarRascunhoEnvioPagamento, type RascunhoEnvioPagamento, type DestinatarioRascunhoEnvio, type AssinaturaEmail, type ContatoEmail, type EnvioPagamento, type OpcaoEnvioPagamento, type OpcoesAnexosEnvioPagamento, type CotistaAeronave, buscarDespesasOrigemEnvio, type OrigemDespesaEnvio, type DespesaOrigemEnvio } from "@/lib/colaborador-api";
+import { registrarEmailEnvioPagamento, converterEnvioPagamento, buscarCentralEmail, buscarEnviosPagamento, buscarMinhaAssinatura, buscarOpcoesEnvioPagamento, buscarOpcoesAnexosEnvioPagamento, buscarCotistasAeronave, buscarOpcoesRecibos, criarEnvioPagamento, criarContatoShare, criarFornecedorCombustivel, enviarAnexoEnvioPagamento, buscarRascunhosEnvioPagamento, buscarRascunhoEnvioPagamento, excluirRascunhoEnvioPagamento, salvarRascunhoEnvioPagamento, type RascunhoEnvioPagamento, type DestinatarioRascunhoEnvio, type AssinaturaEmail, type ContatoEmail, type EnvioPagamento, type OpcaoEnvioPagamento, type OpcoesAnexosEnvioPagamento, type CotistaAeronave, buscarDespesasOrigemEnvio, type OrigemDespesaEnvio, type DespesaOrigemEnvio, type RecebedorRecibo } from "@/lib/colaborador-api";
 import { allocateCentavos, parseReaisToCentavos } from "@/lib/money";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
@@ -52,6 +52,7 @@ type Formulario = {
   grupo_categoria: Categoria;
   tipo_despesa: "fixo" | "variável";
   pago_por: string;
+  colaborador_id: string;
   anexos: AnexoLinha[];
 };
 type OpcaoEnvio = {
@@ -126,6 +127,7 @@ const inicial: Formulario = {
   grupo_categoria: "DESPESAS EMPRESA",
   tipo_despesa: "variável",
   pago_por: "",
+  colaborador_id: "",
   anexos: [],
 };
 
@@ -223,6 +225,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const [envios, setEnvios] = useState<EnvioPagamento[]>([]);
   const [dadosOpcoes, setDadosOpcoes] = useState<OpcaoEnvioPagamento>({ fornecedores: [], fornecedores_combustivel: [], aeronaves: [], voos: [], categorias: [], categorias_cliente: [] });
   const [cotistas, setCotistas] = useState<CotistaAeronave[]>([]);
+  const [perfisColaboradores, setPerfisColaboradores] = useState<RecebedorRecibo[]>([]);
   const [origemDespesa, setOrigemDespesa] = useState<OrigemDespesaEnvio | "">("");
   const [vincularDespesaExistente, setVincularDespesaExistente] = useState(false);
   const [despesasOrigem, setDespesasOrigem] = useState<DespesaOrigemEnvio[]>([]);
@@ -303,9 +306,10 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
 
   const carregarOpcoes = async () => {
     try {
-      const [dadosFinanceiros, fontes] = await Promise.all([buscarOpcoesEnvioPagamento(), buscarOpcoesAnexosEnvioPagamento()]);
+      const [dadosFinanceiros, fontes, recibos] = await Promise.all([buscarOpcoesEnvioPagamento(), buscarOpcoesAnexosEnvioPagamento(), buscarOpcoesRecibos()]);
       setDadosOpcoes(dadosFinanceiros);
       setFontesAnexos(fontes);
+      setPerfisColaboradores(recibos.recebedores.filter((perfil) => perfil.origem === "user_profiles"));
     } catch {
       setErro("Não foi possível carregar as opções financeiras.");
     }
@@ -502,6 +506,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const exigeCliente = tipo !== null && tipo !== "share";
   const cotistasSelecionados = cotistas.filter((c) => form.cotista_ids.includes(c.id));
   const categoriaSelecionada = dadosOpcoes.categorias_cliente.find((categoria) => categoria.id === form.categoria_id);
+  const categoriaShareSelecionada = dadosOpcoes.categorias.find((categoria) => categoria.id === form.categoria_id);
   const subcategorias = [categoriaSelecionada?.subcategoria_1, categoriaSelecionada?.subcategoria_2, categoriaSelecionada?.subcategoria_3, categoriaSelecionada?.subcategoria_4].filter((item): item is string => Boolean(item));
   const anexosEncontrados = useMemo(() => {
     const registros: any[] = origemAnexo === "recibos"
@@ -985,8 +990,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       const payload = tipo === "share" ? {
         idempotency_key,
         tipo, descricao: form.descricao, valor_centavos: valorCentavos, data_despesa: form.data_despesa, data_vencimento: form.vencimento,
-        fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id, categoria_id: form.categoria_id,
-        categoria_nome: form.categoria_nome, grupo_categoria: "DESPESAS EMPRESA", periodicidade: form.periodicidade,
+        fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id, categoria_id: form.categoria_id, categoria_cliente_id: null, colaborador_id: form.colaborador_id || null,
+        categoria_nome: form.categoria_nome, grupo_categoria: categoriaShareSelecionada?.grupo_categoria || form.grupo_categoria, periodicidade: form.periodicidade,
         aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_aeronave_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo, observacoes: form.observacoes, pago_por: form.pago_por || "share",
         anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, cotista_id }) => ({ id, tipo: anexoTipo, numero, url, cotista_id })),
@@ -1363,7 +1368,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                   <Campo label="Fornecedor"><div className="flex items-center gap-2"><SearchableCombobox items={fornecedoresItems} value={fornecedorSelecionadoId} onChange={(id, label) => { const fornecedor = fornecedores.find((item) => item.id === id); setForm((atual) => ({ ...atual, fornecedor_id: fornecedor ? id.slice(fornecedor.origem.length + 1) : "", fornecedor: label })); }} placeholder="Selecione ou digite o fornecedor" searchPlaceholder="Buscar fornecedor" emptyMessage="Nenhum fornecedor correspondente encontrado." allowFreeText />{Boolean(form.fornecedor.trim()) && !form.fornecedor_id && <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-sm" onClick={() => setDialogoFornecedor(true)} aria-label="Adicionar fornecedor ao cadastro" title="Adicionar fornecedor ao cadastro">{salvandoFornecedor ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}</Button>}</div></Campo>
                   {tipo === "cliente" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, centro_custo: "", subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
                   {tipo === "reembolso" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
-                  {tipo === "share" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, grupo_categoria: "DESPESAS EMPRESA" }))} placeholder="Selecione a categoria" searchPlaceholder="Buscar categoria" emptyMessage="Nenhuma categoria de despesas empresa encontrada." /></Campo>}
+                  {tipo === "share" && <><Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias.map((c) => ({ id: c.id, label: c.grupo_categoria ? `${c.grupo_categoria} · ${c.nome}` : c.nome }))} value={form.categoria_id} onChange={(id) => { const categoria = dadosOpcoes.categorias.find((item) => item.id === id); setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: categoria?.nome || "", grupo_categoria: (categoria?.grupo_categoria || "DESPESAS EMPRESA") as Categoria })); }} placeholder="Selecione a categoria" searchPlaceholder="Buscar categoria" emptyMessage="Nenhuma categoria Share encontrada." /></Campo><Campo label="Colaborador a reembolsar"><SearchableCombobox items={perfisColaboradores.map((perfil) => ({ id: perfil.id.replace(/^perfil:/, ""), label: `${perfil.nome}${perfil.email ? ` · ${perfil.email}` : ""}` }))} value={form.colaborador_id} onChange={(id) => alterar("colaborador_id", id)} placeholder="Opcional — selecione um colaborador" searchPlaceholder="Buscar colaborador" emptyMessage="Nenhum perfil encontrado." clearable /></Campo>{form.colaborador_id && <p className="text-xs text-muted-foreground sm:col-span-2">O colaborador ficará associado à despesa e ao respectivo pagamento.</p>}</>}
                   {tipo !== "share" && subcategorias.length > 0 && <Campo label="Subcategoria"><SearchableCombobox items={subcategorias.map((subcategoria) => ({ id: subcategoria, label: subcategoria }))} value={[form.subcategoria_1, form.subcategoria_2, form.subcategoria_3, form.subcategoria_4].find(Boolean) || ""} onChange={(id) => { const nivel = (["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const).find((campo) => categoriaSelecionada?.[campo] === id); setForm((atual) => ({ ...atual, subcategoria_1: nivel === "subcategoria_1" ? id : "", subcategoria_2: nivel === "subcategoria_2" ? id : "", subcategoria_3: nivel === "subcategoria_3" ? id : "", subcategoria_4: nivel === "subcategoria_4" ? id : "" })); }} placeholder="Selecione a subcategoria" searchPlaceholder="Buscar subcategoria" /></Campo>}
                   {tipo !== "share" && <Campo label="Periodicidade"><SearchableCombobox items={opcoesPeriodicidadeEnvio} value={form.periodicidade} onChange={(id) => alterar("periodicidade", id as Periodicidade)} placeholder="Selecione a periodicidade" searchPlaceholder="Buscar periodicidade" /></Campo>}
                   </div>

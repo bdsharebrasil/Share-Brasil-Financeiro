@@ -2,36 +2,36 @@
 
 /* Superfícies do assistente e do seletor: contraste sem depender de fundos brancos iguais. */
 html .envio-pagamento {
-  --envio-sombra: 0 2px 4px #13223a06, 0 8px 24px #13223a0a;
+  --envio-sombra: 0 2px 4px color-mix(in srgb, var(--paleta-midnightblue-15) 2.3529%, transparent), 0 8px 24px color-mix(in srgb, var(--paleta-midnightblue-15) 3.9216%, transparent);
   padding: 35px 28px; margin: 18px 5px; background: var(--fin-canvas); border-radius: 12px;
   font-size: 13px; line-height: 1.5;
 }
-html.dark .envio-pagamento { --envio-sombra: 0 4px 20px #0003; background: var(--fin-canvas); }
+html.dark .envio-pagamento { --envio-sombra: 0 4px 20px color-mix(in srgb, var(--paleta-black-0) 20%, transparent); background: var(--fin-canvas); }
 html .envio-pagamento .envio-pagina-header {
   margin: -9px 0; padding: 18px 24px; border: 1px solid var(--fin-border); border-radius: 10px;
   background: var(--fin-surface); background-image: none; box-shadow: var(--envio-sombra);
 }
 html .envio-pagamento .envio-pagina-header > div > div:first-child { font-size: 10px; }
 html .envio-pagamento .envio-pagina-header h1 { font-size: 21px; font-weight: 500; line-height: 1.4; }
-html.dark .envio-pagamento .envio-pagina-header { background: rgba(12, 19, 27, 1) !important; }
+html.dark .envio-pagamento .envio-pagina-header { background: var(--paleta-black-8) !important; }
 html body .envio-pagamento .envio-fluxo.border {
   border: 1px solid var(--fin-border); border-radius: 10px;
   background: var(--fin-surface); box-shadow: var(--envio-sombra);
 }
-html.dark body .envio-pagamento .envio-fluxo.border { border-color: rgba(8, 14, 19, 1); }
+html.dark body .envio-pagamento .envio-fluxo.border { border-color: var(--paleta-black-5); }
 html .envio-pagamento .envio-fluxo-header { padding: 16px 20px; background: var(--fin-soft); border-color: var(--fin-border); }
 html .envio-pagamento .envio-fluxo-footer { padding: 24px 20px; background: var(--fin-soft); border-color: var(--fin-border); }
 html.dark .envio-pagamento .envio-fluxo-header,
-html.dark .envio-pagamento .envio-fluxo-footer { background: rgba(14, 21, 31, 1); }
+html.dark .envio-pagamento .envio-fluxo-footer { background: var(--paleta-black-9-3); }
 html .envio-pagamento .envio-fluxo-conteudo { padding: 20px; gap: 16px; }
-html .envio-pagamento .envio-stepper { background: #0d1726; }
+html .envio-pagamento .envio-stepper { background: var(--paleta-black-10-3); }
 html .envio-pagamento .envio-stepper,
-html .envio-pagamento .envio-stepper * { color: rgba(252, 255, 255, 1) !important; }
+html .envio-pagamento .envio-stepper * { color: var(--paleta-white-99) !important; }
 html .envio-pagamento .envio-stepper .envio-stepper-numero,
-html .envio-pagamento .envio-stepper .envio-stepper-check { color: #0d1726 !important; }
+html .envio-pagamento .envio-stepper .envio-stepper-check { color: var(--paleta-black-10-3) !important; }
 html .envio-pagamento .envio-modo {
   padding: 18px 40px 18px 16px; border: 1px solid var(--fin-border); border-radius: 8px;
-  background: var(--fin-soft); box-shadow: 0 1px 3px #13223a08; color: var(--fin-text);
+  background: var(--fin-soft); box-shadow: 0 1px 3px color-mix(in srgb, var(--paleta-midnightblue-15) 3.1373%, transparent); color: var(--fin-text);
 }
 html .envio-pagamento .envio-modo:hover { background: var(--fin-hover); border-color: var(--fin-accent); }
 html .envio-pagamento .envio-modo[aria-pressed="true"] { background: var(--fin-accent-soft); border-color: var(--fin-accent); box-shadow: inset 3px 0 var(--fin-accent); }
@@ -49,7 +49,7 @@ html .envio-cotista-selector {
   display: flex; flex-direction: column; gap: 20px; width: calc(100vw - 32px); max-width: 640px;
   max-height: calc(100dvh - 48px); padding: 24px; overflow-y: auto;
   border: 1px solid var(--fin-border); border-radius: 10px; background: var(--fin-surface);
-  box-shadow: 0 20px 60px #0b142733;
+  box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-10-4) 20%, transparent);
 }
 .envio-seletor-kicker { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--fin-accent); font-size: 10px; font-weight: 600; letter-spacing: .08em; }
 .envio-destinatarios { display: grid; gap: 10px; }
@@ -75,7 +75,7 @@ html .envio-cotista-selector {
   .envio-destinatario { padding: 12px; gap: 8px; }
   .envio-destinatario-avatar { display: none; }
 }
-html .envio-pagamento .envio-bloco { padding: 18px; border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-soft); box-shadow: 0 1px 3px #13223a08; }
+html .envio-pagamento .envio-bloco { padding: 18px; border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-soft); box-shadow: 0 1px 3px color-mix(in srgb, var(--paleta-midnightblue-15) 3.1373%, transparent); }
 html .envio-pagamento [role="progressbar"] > span { height: 4px; overflow: hidden; border-radius: 4px; background: var(--fin-border); }
 
-html:not(.dark) body :is(.envio-pagamento, .envio-cotista-selector).despesas-theme { --fin-border: #c8d3e0; --fin-soft: #f3f6fa; }
+html:not(.dark) body :is(.envio-pagamento, .envio-cotista-selector).despesas-theme { --fin-border: var(--paleta-lightgray-83); --fin-soft: var(--paleta-whitesmoke-97); }

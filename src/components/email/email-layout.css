@@ -6,12 +6,12 @@
   --email-line: hsl(var(--border));
   --email-selected: hsl(var(--primary) / 0.1);
   --email-shadow:
-    0 1px 3px rgb(20 34 52 / 0.04), 0 8px 28px rgb(20 34 52 / 0.05);
+    0 1px 3px color-mix(in srgb, var(--paleta-darkslategrey-14) 4%, transparent), 0 8px 28px color-mix(in srgb, var(--paleta-darkslategrey-14) 5%, transparent);
   color: hsl(var(--foreground));
 }
 .dark .email-central,
 .dark .email-compositor {
-  --email-shadow: 0 2px 16px rgb(0 0 0 / 0.16);
+  --email-shadow: 0 2px 16px color-mix(in srgb, var(--paleta-black-0) 16%, transparent);
 }
 .email-central {
   display: flex;
@@ -72,10 +72,10 @@
   font-size: 13px;
 }
 .email-menu .email-escrever {
-  background: rgba(17, 70, 83, 0.95);
-  border-color: rgba(24, 84, 110, 1);
+  background: color-mix(in srgb, var(--paleta-darkslategrey-20-3) 95%, transparent);
+  border-color: var(--paleta-darkslategrey-26);
   border-style: ridge;
-  color: rgba(235, 242, 250, 1);
+  color: var(--paleta-aliceblue-95);
   margin-right: -4px;
   overflow: hidden;
 }
@@ -103,7 +103,7 @@
 }
 .email-item-menu.is-active {
   background: var(--email-selected);
-  border-color: rgba(3, 113, 163, 0.22);
+  border-color: color-mix(in srgb, var(--paleta-darkcyan-33) 22%, transparent);
   border-radius: 15px;
   border-style: inset;
   overflow: hidden;
@@ -340,16 +340,16 @@ a.email-remetente-endereco:hover {
   border-radius: 999px !important;
 }
 .email-categoria[data-categoria="Financeiro"] {
-  border-color: #10b981;
-  background-color: rgb(16 185 129 / 0.12);
+  border-color: var(--paleta-lightseagreen-39);
+  background-color: color-mix(in srgb, var(--paleta-lightseagreen-39) 12%, transparent);
 }
 .email-categoria[data-categoria="Operacional"] {
-  border-color: #3b82f6;
-  background-color: rgb(59 130 246 / 0.12);
+  border-color: var(--paleta-royalblue-60);
+  background-color: color-mix(in srgb, var(--paleta-royalblue-60) 12%, transparent);
 }
 .email-categoria[data-categoria="Urgente"] {
-  border-color: #ef4444;
-  background-color: rgb(239 68 68 / 0.12);
+  border-color: var(--paleta-tomato-60);
+  background-color: color-mix(in srgb, var(--paleta-tomato-60) 12%, transparent);
 }
 .email-corpo,
 .email-texto {
@@ -454,14 +454,14 @@ a.email-remetente-endereco:hover {
   color: hsl(var(--destructive));
 }
 .email-aviso--sucesso {
-  border-color: #a1cdb5;
-  background: #e8f5ee;
-  color: #176846;
+  border-color: var(--paleta-grey-72);
+  background: var(--paleta-honeydew-94);
+  color: var(--paleta-darkslategrey-25);
 }
 .dark .email-aviso--sucesso {
-  border-color: #27694c;
-  background: #0b3020;
-  color: #a7f3d0;
+  border-color: var(--paleta-darkslategrey-28-2);
+  background: var(--paleta-black-12-2);
+  color: var(--paleta-powderblue-80);
 }
 .email-compositor {
   height: min(860px, calc(100dvh - 2rem));

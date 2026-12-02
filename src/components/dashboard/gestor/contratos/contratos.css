@@ -5,7 +5,7 @@
   --ct-suave: hsl(var(--muted));
   --ct-secundario: hsl(var(--muted-foreground));
   --ct-borda: hsl(var(--border));
-  --ct-acento: #2584b5;
+  --ct-acento: var(--paleta-steelblue-43);
   color: var(--ct-texto);
   padding: 22px;
   border: 1px solid var(--ct-borda);
@@ -73,12 +73,12 @@
   cursor: wait;
 }
 .ct-botao.ct-primario {
-  background: #176b9b;
-  color: #fff;
-  border-color: #237fad;
+  background: var(--paleta-darkcyan-35);
+  color: var(--paleta-white-100);
+  border-color: var(--paleta-steelblue-41-2);
 }
 .ct-botao.ct-primario:hover {
-  background: #1c7bad;
+  background: var(--paleta-steelblue-39-2);
 }
 .ct-central :is(input, select, textarea, [role="combobox"]):focus-visible,
 .ct-central button:focus-visible {
@@ -186,30 +186,30 @@
   align-items: center;
   font-size: 11px;
   padding: 5px 9px;
-  border: 1px solid #7890a32e;
+  border: 1px solid color-mix(in srgb, var(--paleta-lightslategrey-55) 18.039%, transparent);
   border-radius: 5px;
-  background: #7890a310;
-  color: #7890a3;
+  background: color-mix(in srgb, var(--paleta-lightslategrey-55) 6.2745%, transparent);
+  color: var(--paleta-lightslategrey-55);
   white-space: nowrap;
 }
 .ct-status-EM_REVISAO,
 .ct-status-ENVIADO {
-  color: #429ec9;
-  background: #2584b514;
-  border-color: #2584b533;
+  color: var(--paleta-steelblue-52);
+  background: color-mix(in srgb, var(--paleta-steelblue-43) 7.8431%, transparent);
+  border-color: color-mix(in srgb, var(--paleta-steelblue-43) 20%, transparent);
 }
 .ct-status-ASSINADO,
 .ct-status-EM_VIGENCIA,
 .ct-status-CONCLUIDO {
-  color: #3c9f7c;
-  background: #3c9f7c14;
-  border-color: #3c9f7c33;
+  color: var(--paleta-mediumseagreen-43-2);
+  background: color-mix(in srgb, var(--paleta-mediumseagreen-43-2) 7.8431%, transparent);
+  border-color: color-mix(in srgb, var(--paleta-mediumseagreen-43-2) 20%, transparent);
 }
 .ct-status-RESCINDIDO,
 .ct-status-CANCELADO {
-  color: #cb7c7c;
-  background: #cb7c7c14;
-  border-color: #cb7c7c33;
+  color: var(--paleta-palevioletred-64);
+  background: color-mix(in srgb, var(--paleta-palevioletred-64) 7.8431%, transparent);
+  border-color: color-mix(in srgb, var(--paleta-palevioletred-64) 20%, transparent);
 }
 .ct-vazio {
   display: flex;
@@ -229,9 +229,9 @@
   margin-top: 7px;
 }
 .ct-erro {
-  border: 1px solid #ba626244;
-  background: #ba626211;
-  color: #cd7777;
+  border: 1px solid color-mix(in srgb, var(--paleta-indianred-56-2) 26.667%, transparent);
+  background: color-mix(in srgb, var(--paleta-indianred-56-2) 6.6667%, transparent);
+  color: var(--paleta-palevioletred-64-2);
   border-radius: 7px;
   padding: 12px 15px;
   margin-bottom: 18px;
@@ -563,7 +563,7 @@
   height: 82vh;
   min-height: 600px;
   border: 0;
-  background: #525659;
+  background: var(--paleta-dimgrey-34-3);
 }
 @media (max-width: 800px) {
   .ct-pdf-barra {

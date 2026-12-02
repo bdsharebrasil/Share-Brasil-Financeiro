@@ -36,14 +36,14 @@ export function HeroDashboard({ ambiente, title, subtitle, children }: { ambient
       <img src={heroImage} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,12,22,.94)_0%,rgba(5,12,22,.68)_45%,rgba(5,12,22,.28)_100%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(5,12,22,.45)_0%,transparent_60%)]" />
-      <div className="relative flex min-h-[84px] items-center justify-between gap-3 px-4 py-3 sm:min-h-[96px] sm:gap-6 sm:px-6 sm:py-4 md:px-8">
+      <div className="relative flex min-h-[84px] flex-col items-start sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 sm:min-h-[96px] sm:gap-6 sm:px-6 sm:py-4 md:px-8">
         <div className="min-w-0">
           <p className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[hsl(var(--sidebar-primary))]">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             <span className="truncate">Dashboard {nomesAmbiente[ambiente]}</span>
           </p>
-          <h1 className="truncate text-xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-2xl md:text-[28px]">{title}</h1>
-          {subtitle && <p className="mt-0.5 truncate text-[11px] font-medium text-white/65 sm:text-xs">{subtitle}</p>}
+          <h1 className="break-words text-xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-2xl md:text-[28px]">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-xs font-medium text-white/65 sm:text-xs">{subtitle}</p>}
         </div>
         {children && <div className="shrink-0">{children}</div>}
       </div>

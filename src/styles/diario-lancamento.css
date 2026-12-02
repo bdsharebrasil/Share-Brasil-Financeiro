@@ -328,7 +328,7 @@
   color: var(--db-text);
   font-size: 16px;
   font-weight: 400;
-  box-shadow: 0 1px 0 rgba(255,255,255,.015) inset;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--paleta-white-100) 1.5%, transparent) inset;
   transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
 }
 .db-entry .db-input,
@@ -494,7 +494,7 @@
   height: 24px;
   border-radius: 50%;
   background: var(--app-surface);
-  box-shadow: 0 2px 4px rgba(0,0,0,.24);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--paleta-black-0) 24%, transparent);
   transition: transform .2s ease;
 }
 .db-switch input:checked + .db-switch-track {
@@ -635,7 +635,7 @@
 .db-segmented button.is-active {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--paleta-black-0) 15%, transparent);
 }
 .db-fuel-selected {
   margin-top: 16px;

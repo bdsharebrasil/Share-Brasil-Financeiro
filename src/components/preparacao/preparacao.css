@@ -6,9 +6,9 @@
   --pv-muted: hsl(var(--muted-foreground));
   --pv-line: hsl(var(--border));
   --pv-accent: hsl(var(--primary));
-  --pv-ok: #15803d;
-  --pv-alerta: #b45309;
-  --pv-erro: #b91c1c;
+  --pv-ok: var(--paleta-forestgreen-29);
+  --pv-alerta: var(--paleta-sienna-37);
+  --pv-erro: var(--paleta-firebrick-42);
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
@@ -23,9 +23,9 @@
 
 .dark .pv,
 .pv[data-escuro="true"] {
-  --pv-ok: #4ade80;
-  --pv-alerta: #fbbf24;
-  --pv-erro: #f87171;
+  --pv-ok: var(--paleta-mediumseagreen-58);
+  --pv-alerta: var(--paleta-goldenrod-56);
+  --pv-erro: var(--paleta-salmon-71);
 }
 
 .pv * {

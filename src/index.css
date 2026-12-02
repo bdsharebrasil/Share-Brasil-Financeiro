@@ -198,7 +198,7 @@
 
 @media (max-width: 767px) {
   :root {
-    --app-header-height: calc(96px + var(--safe-area-top));
+    --app-header-height: calc(68px + var(--safe-area-top));
   }
 }
 
@@ -303,8 +303,8 @@
 
   @media (max-width: 767px) {
     .safe-area-header {
-      padding-top: calc(var(--safe-area-top) + 26px);
-      padding-bottom: 14px;
+      padding-top: calc(var(--safe-area-top) + 12px);
+      padding-bottom: 12px;
     }
   }
 
@@ -773,99 +773,6 @@
 
 @keyframes accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
 @keyframes accordion-up { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
-
-/* ==========================================================================
-   7. ADAPTADOR DE CONTRASTE (MODO CLARO)
-   ========================================================================== */
-html:not(.dark) .menu-hover-escuro:hover {
-  background-color: hsl(var(--secondary)) !important;
-  color: hsl(var(--foreground));
-}
-
-/* TopBar mantém paleta escura mesmo no tema claro, mas popovers internos são claros */
-html:not(.dark) .app-topbar {
-  --foreground: 203 30% 94%;
-  --muted-foreground: 200 15% 70%;
-  --border: 205 30% 22%;
-  --secondary: 205 35% 17%;
-  --secondary-foreground: 203 30% 94%;
-  --accent: 205 45% 22%;
-  --accent-foreground: 200 80% 88%;
-  --primary: 202 80% 70%;
-}
-
-html:not(.dark) .app-topbar .tophead-control {
-  background-color: hsl(204 27.78% 7.06%);
-  border-color: hsl(202.5 20% 15.69%);
-}
-
-html:not(.dark) .app-topbar :is(button, a).tophead-control:hover {
-  background-color: hsl(205 35% 15%);
-  border-color: rgba(71, 140, 172, 0.55);
-}
-
-html:not(.dark) .app-topbar :is(.text-emerald-200, .text-emerald-300) { color: #63c59c; }
-html:not(.dark) .app-topbar :is(.text-rose-200, .text-rose-300) { color: #f08d96; }
-
-html:not(.dark) .app-topbar .bg-popover {
-  --background: 214 33% 95%;
-  --foreground: 215 35% 13%;
-  --muted-foreground: 215 18% 39%;
-  --border: 214 24% 86%;
-  --secondary: 214 28% 96.5%;
-  --secondary-foreground: 215 35% 15%;
-  --primary: 204 72% 30%;
-  --accent: 204 75% 94%;
-  --accent-foreground: 203.77 89.83% 28%;
-  background-color: hsl(var(--popover));
-  border-color: hsl(var(--popover-border));
-  color: hsl(var(--popover-foreground));
-  box-shadow: 0 18px 45px rgb(15 23 42 / 0.14);
-}
-html:not(.dark) .app-topbar .bg-popover :is(.text-rose-200, .text-rose-300) { color: var(--app-danger); }
-
-html:not(.dark) .app-tabs-list {
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--secondary));
-}
-html:not(.dark) .ac-btn--primary { color: #fff; }
-html:not(.dark) .nf-btn.primary:hover { background: hsl(var(--primary)); color: #fff; }
-html:not(.dark) .nf-btn.destructive { background: hsl(var(--destructive)); color: #fff; }
-html:not(.dark) .nf-icon:hover { color: hsl(var(--foreground)); }
-html:not(.dark) .despesas-theme { --bg-hover: var(--app-soft); }
-
-/* Nitidez tipográfica e mapeamento de badges pastel no modo claro */
-html:not(.dark) :where(main, .app-topbar .bg-popover, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper], [data-radix-toast]) {
-  & :is(.text-slate-100, .text-slate-200, .text-\[\#dde2e9\]) { color: hsl(var(--foreground)); }
-  & :is(.text-slate-300, .text-slate-400, .text-slate-500, .text-gray-300, .text-gray-400, .text-gray-500, .text-zinc-500, .text-neutral-500) { color: hsl(var(--muted-foreground)); }
-  & :is(.font-thin, .font-extralight, .font-light) { font-weight: 400; }
-  & [class*="text-muted-foreground/"] { color: hsl(var(--muted-foreground)); opacity: 1; }
-
-  /* Success */
-  & :is([class*="bg-emerald-"][class*="/"], [class*="bg-green-"][class*="/"], [class*="bg-teal-"][class*="/"], [class*="bg-lime-"][class*="/"]) { background-color: var(--app-success-soft); }
-  & :is([class*="border-emerald-"][class*="/"], [class*="border-green-"][class*="/"], [class*="border-teal-"][class*="/"], [class*="border-lime-"][class*="/"]) { border-color: var(--app-success-line); }
-  & :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-emerald-400, .text-emerald-500, .text-green-100, .text-green-200, .text-green-300, .text-green-400, .text-green-500, .text-teal-100, .text-teal-200, .text-teal-300, .text-teal-400, .text-teal-500, .text-lime-100, .text-lime-200, .text-lime-300, .text-lime-400, .text-lime-500) { color: var(--app-success); }
-
-  /* Warning */
-  & :is([class*="bg-amber-"][class*="/"], [class*="bg-yellow-"][class*="/"], [class*="bg-orange-"][class*="/"]) { background-color: var(--app-warning-soft); }
-  & :is([class*="border-amber-"][class*="/"], [class*="border-yellow-"][class*="/"], [class*="border-orange-"][class*="/"]) { border-color: var(--app-warning-line); }
-  & :is(.text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400, .text-amber-500, .text-yellow-100, .text-yellow-200, .text-yellow-300, .text-yellow-400, .text-yellow-500, .text-orange-100, .text-orange-200, .text-orange-300, .text-orange-400, .text-orange-500) { color: var(--app-warning); }
-
-  /* Danger */
-  & :is([class*="bg-red-"][class*="/"], [class*="bg-rose-"][class*="/"]) { background-color: var(--app-danger-soft); }
-  & :is([class*="border-red-"][class*="/"], [class*="border-rose-"][class*="/"]) { border-color: var(--app-danger-line); }
-  & :is(.text-red-100, .text-red-200, .text-red-300, .text-red-400, .text-red-500, .text-rose-100, .text-rose-200, .text-rose-300, .text-rose-400, .text-rose-500) { color: var(--app-danger); }
-
-  /* Info */
-  & :is([class*="bg-sky-"][class*="/"], [class*="bg-cyan-"][class*="/"], [class*="bg-blue-"][class*="/"], [class*="bg-indigo-"][class*="/"]) { background-color: var(--app-info-soft); }
-  & :is([class*="border-sky-"][class*="/"], [class*="border-cyan-"][class*="/"], [class*="border-blue-"][class*="/"], [class*="border-indigo-"][class*="/"]) { border-color: var(--app-info-line); }
-  & :is(.text-sky-100, .text-sky-200, .text-sky-300, .text-sky-400, .text-sky-500, .text-cyan-100, .text-cyan-200, .text-cyan-300, .text-cyan-400, .text-cyan-500, .text-blue-100, .text-blue-200, .text-blue-300, .text-blue-400, .text-blue-500, .text-indigo-100, .text-indigo-200, .text-indigo-300, .text-indigo-400, .text-indigo-500) { color: var(--app-info); }
-
-  /* Violet */
-  & :is([class*="bg-violet-"][class*="/"], [class*="bg-purple-"][class*="/"], [class*="bg-fuchsia-"][class*="/"]) { background-color: var(--app-violet-soft); }
-  & :is([class*="border-violet-"][class*="/"], [class*="border-purple-"][class*="/"], [class*="border-fuchsia-"][class*="/"]) { border-color: var(--app-violet-line); }
-  & :is(.text-violet-100, .text-violet-200, .text-violet-300, .text-violet-400, .text-violet-500, .text-purple-100, .text-purple-200, .text-purple-300, .text-purple-400, .text-purple-500, .text-fuchsia-100, .text-fuchsia-200, .text-fuchsia-300, .text-fuchsia-400, .text-fuchsia-500) { color: var(--app-violet); }
-}
 
 /* ==========================================================================
    8. IMPRESSÃO

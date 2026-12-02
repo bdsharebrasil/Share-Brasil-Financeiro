@@ -189,7 +189,7 @@
 .cotista-btn-primary {
   background: var(--grid-accent);
   border-color: var(--grid-accent);
-  color: #ffffff;
+  color: var(--paleta-white-100);
   font-weight: 600;
 }
 
@@ -211,8 +211,8 @@
   height: 18px;
   padding: 0 5px;
   border-radius: 3px;
-  background: rgba(29, 126, 194, 0.25);
-  color: #7cc4fa;
+  background: color-mix(in srgb, var(--paleta-steelblue-44) 25%, transparent);
+  color: var(--paleta-lightskyblue-73);
   font-size: 11px;
   font-weight: 700;
 }
@@ -300,10 +300,10 @@
   width: 245px;
   max-height: 380px;
   overflow-y: auto;
-  background: #131c2b;
+  background: var(--paleta-black-12);
   border: 1px solid var(--grid-border-strong);
   border-radius: 5px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--paleta-black-0) 55%, transparent);
 }
 
 .cotista-columns-item {
@@ -314,7 +314,7 @@
   width: 100%;
   padding: 8px 12px;
   border: 0;
-  border-bottom: 1px solid rgba(33, 48, 68, 0.7);
+  border-bottom: 1px solid color-mix(in srgb, var(--paleta-darkslategrey-20) 70%, transparent);
   background: transparent;
   color: var(--grid-text);
   font-size: 12px;
@@ -337,7 +337,7 @@
 
 .cotista-columns-footer {
   padding: 6px 10px;
-  background: #0e1520;
+  background: var(--paleta-black-9);
   display: flex;
   justify-content: flex-end;
 }
@@ -392,7 +392,7 @@
   background: var(--grid-header);
   border-right: 1px solid var(--grid-border);
   border-bottom: 1px solid var(--grid-border-strong);
-  color: #f1f5f9;
+  color: var(--paleta-whitesmoke-96);
   font-size: 11.5px;
   font-weight: 600;
   text-align: left;
@@ -426,7 +426,7 @@
 
 .cotista-grid-table thead th.is-cotista-first,
 .cotista-grid-table tbody td.is-cotista-first {
-  border-left: 2px solid rgba(29, 126, 194, 0.55);
+  border-left: 2px solid color-mix(in srgb, var(--paleta-steelblue-44) 55%, transparent);
 }
 
 .cotista-grid-table tbody td.is-cotista-col {
@@ -458,7 +458,7 @@
 }
 
 .cotista-sort-btn[data-active="true"] {
-  color: #5cb8ff;
+  color: var(--paleta-cornflowerblue-68);
 }
 
 .cotista-th-title {
@@ -476,7 +476,7 @@
 .cotista-th-title > small {
   font-size: 10px;
   font-weight: 500;
-  color: #7cc4fa;
+  color: var(--paleta-lightskyblue-73);
   line-height: 1.1;
 }
 
@@ -492,7 +492,7 @@
 }
 
 .cotista-resizer:hover {
-  background: rgba(29, 126, 194, 0.5);
+  background: color-mix(in srgb, var(--paleta-steelblue-44) 50%, transparent);
 }
 
 /* Linhas zebradas e divisórias limpas */
@@ -564,8 +564,8 @@
   gap: 2px;
   padding: 1px 5px;
   border-radius: 3px;
-  background: rgba(63, 178, 127, 0.16);
-  color: #4ade80;
+  background: color-mix(in srgb, var(--paleta-mediumseagreen-47) 16%, transparent);
+  color: var(--paleta-mediumseagreen-58);
   font-size: 10px;
   font-weight: 600;
 }
@@ -581,11 +581,11 @@
 .cotista-month-divider th {
   height: 32px;
   padding: 0 12px;
-  background: #162336;
+  background: var(--paleta-darkslategrey-15);
   border-bottom: 1px solid var(--grid-border-strong);
   font-size: 12px;
   font-weight: 600;
-  color: #cbd5e1;
+  color: var(--paleta-lightgray-84);
   text-align: left;
 }
 
@@ -617,12 +617,12 @@
   gap: 6px;
   padding: 4px 9px;
   border-radius: 4px;
-  background: rgba(29, 126, 194, 0.12);
-  border: 1px solid rgba(29, 126, 194, 0.35);
+  background: color-mix(in srgb, var(--paleta-steelblue-44) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--paleta-steelblue-44) 35%, transparent);
   font-size: 11.5px;
 }
 
 .cotista-summary-chip strong {
   font-family: var(--font-mono);
-  color: #7cc4fa;
+  color: var(--paleta-lightskyblue-73);
 }

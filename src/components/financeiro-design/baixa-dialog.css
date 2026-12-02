@@ -3,7 +3,7 @@ html .baixa-dialog {
   display: flex; flex-direction: column; gap: 0; width: min(44rem, calc(100vw - 2rem)) !important;
   max-width: 44rem !important; max-height: 92dvh !important; height: auto !important;
   padding: 0 !important; overflow: hidden; border: 1px solid var(--fin-border); border-radius: 12px;
-  background: var(--fin-surface); color: var(--fin-text); box-shadow: 0 20px 60px #0004;
+  background: var(--fin-surface); color: var(--fin-text); box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-0) 26.667%, transparent);
 }
 .baixa-dialog .baixa-header { flex-shrink: 0; padding: 16px 20px 14px; border-bottom: 1px solid var(--fin-border); text-align: left; }
 .baixa-dialog .baixa-kicker { margin-bottom: 8px; color: var(--fin-accent); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }

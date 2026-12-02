@@ -149,13 +149,13 @@
   border: 1px solid color-mix(in srgb, var(--fb-navy) 82%, white);
   border-radius: 12px;
   padding: 5px 24px;
-  box-shadow: 0 6px 20px rgba(15, 61, 110, 0.1);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--paleta-midnightblue-25) 10%, transparent);
 }
 
 .fb-hero small {
   display: block;
   font-size: 12px;
-  color: rgba(255, 255, 255, 1);
+  color: var(--paleta-white-100);
   opacity: 0.82;
 }
 
@@ -176,7 +176,7 @@
 
 .fb-hero-stat {
   padding-left: 18px;
-  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  border-left: 1px solid color-mix(in srgb, var(--paleta-white-100) 18%, transparent);
   font-size: 11.5px;
 }
 
@@ -210,7 +210,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #93c5fd;
+  color: var(--paleta-lightskyblue-78);
   font-size: 11px;
   font-weight: 600;
   text-decoration: underline;
@@ -218,7 +218,7 @@
 }
 
 .fb .fb-hero-link:hover {
-  color: #ffffff;
+  color: var(--paleta-white-100);
 }
 
 /* Grids e Cards */
@@ -440,7 +440,7 @@
 .fb-subtabs button[aria-pressed="true"] {
   background: var(--fb-card);
   color: var(--fb-blue);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 8%, transparent);
 }
 
 /* Notas e rodapé metodológico */
@@ -680,13 +680,13 @@
 
 @media print {
   .fb {
-    --fb-bg: #fff;
-    --fb-card: #fff;
-    --fb-text: #14202e;
-    --fb-muted: #5d6b7b;
-    --fb-border: #d9dfe5;
-    --fb-navy: #0f3d6e;
-    background: #fff;
+    --fb-bg: var(--paleta-white-100);
+    --fb-card: var(--paleta-white-100);
+    --fb-text: var(--paleta-black-13);
+    --fb-muted: var(--paleta-dimgrey-42);
+    --fb-border: var(--paleta-gainsboro-87);
+    --fb-navy: var(--paleta-midnightblue-25);
+    background: var(--paleta-white-100);
     max-width: none;
     padding: 0;
   }

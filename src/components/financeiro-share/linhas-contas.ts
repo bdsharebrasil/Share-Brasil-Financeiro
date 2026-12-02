@@ -97,54 +97,13 @@ export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {
   }));
 }
 
-export function linhasDeLancamentosHolding(lancamentos: Lancamento[], movimentos: MovimentoHoldingPendente[] = []): LinhaConta[] {
-  const linhasLancamentos: LinhaConta[] = lancamentos.map((l): LinhaConta => {
-    const status = String(l.status ?? "EM_ABERTO").trim().toUpperCase().replace(/[\s-]+/g, "_");
-    const entrada = ["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO"].includes(String(l.fluxoOriginal || l.fluxo).trim().toUpperCase());
-    const raw = {
-      ...l,
-      lancamentoId: l.id,
-      fonteLancamento: true,
-      valor: l.valorCentavos / 100,
-      dataEmissao: l.data,
-      dataVencimento: l.prazo ?? l.data,
-      categoriaNome: l.categoria,
-    } as unknown as ContaAPagar;
-    return {
-      id: l.id,
-      documento: l.documento || l.numeroDoc || null,
-      fluxo: (entrada ? "ENTRADA" : "SAIDA") as FluxoLinha,
-      natureza: entrada ? "RECEITA" : "DESPESA",
-      caixa: "HOLDING" as const,
-      descricao: l.descricao || "—",
-      categoria: l.categoria || "—",
-      grupoCategoria: l.grupoCategoria || null,
-      favorecido: l.cotistaNome || l.cotista || l.fornecedor || "—",
-      favorecidoPessoa: l.cotistaNome || l.cotista || null,
-      fornecedor: l.fornecedorId ? l.fornecedor : null,
-      contaBancaria: l.contaBancaria || l.contaBancariaId || "—",
-      aeronaveId: l.aeronaveId || null,
-      aeronave: null,
-      dataLancamento: l.data || l.criadoEm || "",
-      dataVencimento: l.prazo || null,
-      periodicidade: l.periodicidade ?? null,
-      situacao: situacaoDaConta(status, l.prazo || null),
-      statusOriginal: status,
-      valor: l.valorCentavos / 100,
-      raw,
-    };
-  });
-  const idsExistentes = new Set(lancamentos.map((lancamento) => lancamento.id));
-  return [...linhasLancamentos, ...linhasDeMovimentosHolding(movimentos.filter((movimento) => !idsExistentes.has(movimento.id)))];
-}
-
 export function movimentoImpactaCaixaShare(movimento: MovimentoHoldingPendente): boolean {
   return !movimento.receita_share_lancamento_id
     && ["PAGO", "RECEBIDO"].includes(String(movimento.status).toUpperCase())
     && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE";
 }
 
-export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[], caixa: "HOLDING" | "SHARE" = "HOLDING"): LinhaConta[] {
+export function linhasDeMovimentosHoldingNoCaixaShare(movimentos: MovimentoHoldingPendente[]): LinhaConta[] {
   return movimentos.map((movimento) => {
     const fluxo = ["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO"].includes(String(movimento.fluxo ?? "SAIDA").trim().toUpperCase()) ? "ENTRADA" : "SAIDA";
     const status = String(movimento.status ?? "EM_ABERTO").trim().toUpperCase().replace(/[\s-]+/g, "_");
@@ -174,7 +133,7 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
       documento: movimento.numero_nf || movimento.numero_recibo || movimento.numero_doc || movimento.numero_demonstrativo || movimento.numero_boleto || null,
       fluxo,
       natureza: fluxo === "ENTRADA" ? "RECEITA" : "DESPESA",
-      caixa,
+      caixa: "SHARE",
       descricao: movimento.descricao || "—",
       categoria: movimento.categoria_nome || "—",
       grupoCategoria: lerGrupoCategoria(movimento),
@@ -193,47 +152,6 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
       raw,
     };
   });
-}
-
-export type ResumoCaixaHolding = {
-  aportesCentavos: number;
-  entradasBancoCentavos: number;
-  saidasBancoCentavos: number;
-  saldoBancoCentavos: number;
-  saidasLancadasCentavos: number;
-};
-
-export function resumirCaixaHolding(
-  lancamentos: Lancamento[],
-  movimentos: MovimentoHoldingPendente[],
-  saldoBancoCentavos: number,
-): ResumoCaixaHolding {
-  const resumo: ResumoCaixaHolding = {
-    aportesCentavos: 0,
-    entradasBancoCentavos: 0,
-    saidasBancoCentavos: 0,
-    saldoBancoCentavos,
-    saidasLancadasCentavos: 0,
-  };
-  for (const linha of linhasDeLancamentosHolding(lancamentos, movimentos)) {
-    const raw = linha.raw as unknown as Record<string, unknown>;
-    const fluxoOriginal = String(raw.fluxoOriginal ?? raw.fluxo ?? linha.fluxo).trim().toUpperCase().replace(/_/g, " ");
-    const status = String(raw.status ?? linha.statusOriginal).trim().toUpperCase().replace(/[\s-]+/g, "_");
-    const valorCentavos = Math.round(linha.valor * 100);
-    const pagoCentavos = Number(raw.pago_centavos ?? 0);
-    const valorEfetivadoCentavos = pagoCentavos > 0 ? pagoCentavos : valorCentavos;
-    const pagamentoDireto = raw.pagoDiretamente === true || raw.pagoDiretamente === 1 || raw.pagoDiretamente === "1"
-      || raw.pago_diretamente === true || raw.pago_diretamente === 1 || raw.pago_diretamente === "1";
-    const tipoConta = String(raw.conta_tipo_caixa ?? "").trim().toUpperCase();
-    const pertenceAoBancoHolding = !pagamentoDireto && (!tipoConta || ["HOLDING", "HOLD"].includes(tipoConta));
-    const efetivado = ["PAGO", "RECEBIDO", "REEMBOLSADO"].includes(status);
-
-    if (fluxoOriginal === "APORTE" && efetivado && pertenceAoBancoHolding) resumo.aportesCentavos += valorEfetivadoCentavos;
-    if (linha.fluxo === "ENTRADA" && efetivado && pertenceAoBancoHolding) resumo.entradasBancoCentavos += valorEfetivadoCentavos;
-    if (linha.fluxo === "SAIDA" && efetivado && pertenceAoBancoHolding) resumo.saidasBancoCentavos += valorEfetivadoCentavos;
-    if (linha.fluxo === "SAIDA" && status !== "CANCELADO") resumo.saidasLancadasCentavos += valorCentavos;
-  }
-  return resumo;
 }
 
 export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {

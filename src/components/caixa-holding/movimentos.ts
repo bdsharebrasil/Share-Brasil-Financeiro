@@ -1,0 +1,137 @@
+import type { Lancamento } from "@/components/financeiro-share/tipos";
+import type { MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
+
+export type FiltroCaixaHolding = "todos" | "aportes" | "banco" | "despesas" | "socios" | "pendentes";
+export type ModoData = "emissao" | "vencimento" | "pagamento";
+
+export type LinhaCaixaHolding = {
+  movimento: MovimentoHoldingPendente;
+  legado: boolean;
+  entrada: boolean;
+  aporte: boolean;
+  pagoDireto: boolean;
+  efetivado: boolean;
+  cancelado: boolean;
+  valorBancoCentavos: number;
+  valorDiretoCentavos: number;
+  situacao: "Recebido" | "Pago" | "Cancelado" | "Atrasado" | "Em aberto";
+};
+
+export const ROTULO_DATA: Record<ModoData, string> = {
+  emissao: "Emissão",
+  vencimento: "Vencimento",
+  pagamento: "Pagamento",
+};
+
+const FLUXOS_ENTRADA = new Set(["ENTRADA", "RECEITA", "APORTE", "ESTORNO", "REEMBOLSO", "ENTRADA REEMBOLSO"]);
+const STATUS_EFETIVADOS = new Set(["PAGO", "RECEBIDO", "REEMBOLSADO", "ENTRADA", "APORTE_MENSAL", "RENDIMENTO_BANCARIO"]);
+const normalizar = (valor: string | null | undefined) => (valor ?? "").trim().toUpperCase();
+
+export function movimentoEhEntradaHolding(fluxo: string | null | undefined) {
+  return FLUXOS_ENTRADA.has(normalizar(fluxo).replace(/_/g, " "));
+}
+
+function adaptarLegado(lancamento: Lancamento): MovimentoHoldingPendente {
+  return {
+    id: lancamento.id,
+    holding_id: null,
+    holding_nome: null,
+    socio_id: null,
+    socio_nome: lancamento.cotistaNome || lancamento.cotista || null,
+    aeronave_id: lancamento.aeronaveId ?? null,
+    aeronave: null,
+    descricao: lancamento.descricao,
+    categoria_nome: lancamento.categoria || null,
+    fornecedor_nome: lancamento.fornecedor || null,
+    fluxo: lancamento.fluxoOriginal || lancamento.fluxo,
+    status: lancamento.status,
+    valor_centavos: lancamento.valorCentavos,
+    rateado_centavos: 0,
+    pago_centavos: 0,
+    data_emissao: lancamento.data || lancamento.criadoEm || null,
+    data_vencimento: lancamento.prazo || null,
+    data_pagamento: lancamento.dataPagamento ?? lancamento.dataRecebimento,
+    conta_bancaria_id: lancamento.contaBancariaId,
+    conta_bancaria_nome: lancamento.contaBancaria,
+    comprovante_url: lancamento.comprovanteUrl,
+    pago_diretamente: lancamento.pagoDiretamente,
+    numero_doc: lancamento.numeroDoc || lancamento.documento,
+    url_doc: lancamento.url_doc || lancamento.documentoUrl,
+    numero_nf: lancamento.numeroNf,
+    url_nf: lancamento.url_nf,
+    numero_recibo: lancamento.numeroRecibo,
+    url_recibo: lancamento.url_recibo,
+    numero_demonstrativo: lancamento.numeroDemonstrativo,
+    url_demonstrativo: lancamento.url_demonstrativo,
+    url_boleto: lancamento.url_boleto,
+  };
+}
+
+export function montarExtratoHolding(movimentos: MovimentoHoldingPendente[], legados: Lancamento[], hoje: string): LinhaCaixaHolding[] {
+  const ids = new Set(movimentos.map(({ id }) => id));
+  const fontes = [
+    ...movimentos.map((movimento) => ({ movimento, legado: false })),
+    ...legados.filter(({ id }) => !ids.has(id)).map((item) => ({ movimento: adaptarLegado(item), legado: true })),
+  ];
+  return fontes.map(({ movimento, legado }) => {
+    const fluxo = normalizar(movimento.fluxo).replace(/_/g, " ");
+    const status = normalizar(movimento.status).replace(/[\s-]+/g, "_");
+    const tipoConta = normalizar(movimento.conta_tipo_caixa);
+    const entrada = movimentoEhEntradaHolding(fluxo);
+    const pagoDireto = !entrada && Number(movimento.pago_diretamente) === 1;
+    const cancelado = status === "CANCELADO";
+    const efetivado = STATUS_EFETIVADOS.has(status);
+    const pertenceAoBancoHolding = !tipoConta || ["HOLDING", "HOLD"].includes(tipoConta) || Boolean(movimento.receita_share_lancamento_id);
+    const valorEfetivado = efetivado ? movimento.valor_centavos : 0;
+    const valorBancoCentavos = legado || cancelado ? 0 : movimento.pago_banco_holding_centavos
+      ?? (pertenceAoBancoHolding && !pagoDireto ? valorEfetivado : 0);
+    const valorDiretoCentavos = legado || entrada || cancelado ? 0 : movimento.pago_direto_centavos
+      ?? (pagoDireto ? valorEfetivado : 0);
+    const atrasado = ["ATRASADO", "EM_ATRASO"].includes(status)
+      || Boolean(movimento.data_vencimento && movimento.data_vencimento.slice(0, 10) < hoje);
+    return {
+      movimento,
+      legado,
+      entrada,
+      aporte: fluxo === "APORTE" || status === "APORTE_MENSAL",
+      pagoDireto,
+      efetivado,
+      cancelado,
+      valorBancoCentavos,
+      valorDiretoCentavos,
+      situacao: cancelado ? "Cancelado" : efetivado ? (entrada ? "Recebido" : "Pago") : atrasado ? "Atrasado" : "Em aberto",
+    };
+  });
+}
+
+export function resumirCaixaHolding(linhas: LinhaCaixaHolding[]) {
+  let aportes = 0;
+  let entradas = 0;
+  let despesasBanco = 0;
+  let pagamentosSocios = 0;
+  for (const linha of linhas) {
+    if (linha.entrada) entradas += linha.valorBancoCentavos;
+    else despesasBanco += linha.valorBancoCentavos;
+    if (linha.aporte) aportes += linha.valorBancoCentavos;
+    pagamentosSocios += linha.valorDiretoCentavos;
+  }
+  return { saldoBanco: entradas - despesasBanco, aportes, entradas, despesasBanco, pagamentosSocios };
+}
+
+export function correspondeAoDock(linha: LinhaCaixaHolding, filtro: FiltroCaixaHolding) {
+  switch (filtro) {
+    case "todos": return true;
+    case "aportes": return linha.valorBancoCentavos > 0 && linha.aporte;
+    case "banco": return linha.valorBancoCentavos > 0;
+    case "despesas": return linha.valorBancoCentavos > 0 && !linha.entrada;
+    case "socios": return linha.valorDiretoCentavos > 0;
+    case "pendentes": return !linha.efetivado && !linha.cancelado;
+  }
+}
+
+export function dataDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
+  const movimento = linha.movimento;
+  const data = modo === "emissao" ? movimento.data_emissao
+    : modo === "vencimento" ? movimento.data_vencimento : movimento.data_pagamento;
+  return data?.slice(0, 10) ?? "";
+}

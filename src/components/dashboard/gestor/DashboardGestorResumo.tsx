@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@/lib/errors";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -40,13 +40,15 @@ import {
   type FluxoLinha,
 } from "@/components/financeiro-share/linhas-contas";
 import { AbaSolicitacoesBaixaPortal } from "@/components/financeiro-share/AbaSolicitacoesBaixaPortal";
-import { AbaHolding } from "@/components/financeiro-share/AbaHolding";
+
 import { AbaSalarios } from "@/components/financeiro-share/AbaSalarios";
 import NFSaidaTab from "@/components/financeiro-share/NFSaidaTab";
 
 /* -------------------------------------------------------------------------- */
 /*  Tipos e constantes                                                        */
 /* -------------------------------------------------------------------------- */
+
+const CaixaHolding = lazy(() => import("@/pages/CaixaHolding"));
 
 type Modulo = "entrada" | "saida" | "baixas" | "holding" | "folha" | "nf-saida";
 type SituacaoFiltro = "PENDENTE" | "ATRASADO" | "PAGO" | "CANCELADO";
@@ -525,7 +527,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
                 }}
               />
             )}
-            {modulo === "holding" && <AbaHolding />}
+            {modulo === "holding" && <CaixaHolding />}
             {modulo === "folha" && <AbaSalarios />}
             {modulo === "nf-saida" && <NFSaidaTab />}
           </div>

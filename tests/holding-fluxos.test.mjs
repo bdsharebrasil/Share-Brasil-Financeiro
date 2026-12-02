@@ -1,22 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linhasDeMovimentosHolding, movimentoImpactaCaixaShare, resumirCaixaHolding } from '../src/components/financeiro-share/linhas-contas.ts';
+import { movimentoImpactaCaixaShare } from '../src/components/financeiro-share/linhas-contas.ts';
+import { correspondeAoDock, montarExtratoHolding, resumirCaixaHolding } from '../src/components/caixa-holding/movimentos.ts';
 
 const movimento = { id: 'holding-mov', holding_id: 'h', holding_nome: 'Holding', socio_id: null, socio_nome: null, aeronave_id: null, aeronave: null, descricao: 'Movimento', categoria_nome: null, valor_centavos: 12345, data_emissao: '2026-12-01', data_vencimento: '2026-12-05', fornecedor_nome: null, rateado_centavos: 0, pago_centavos: 0 };
 
+const extrato = (movimentos, legados = []) => montarExtratoHolding(movimentos, legados, '2026-12-02');
+
 test('aportes, estornos e reembolsos são entradas da holding; despesas são saídas', () => {
   for (const fluxo of ['ENTRADA', 'APORTE', 'ESTORNO', 'REEMBOLSO']) {
-    const [linha] = linhasDeMovimentosHolding([{ ...movimento, fluxo, status: 'RECEBIDO' }]);
-    assert.equal(linha.fluxo, 'ENTRADA'); assert.equal(linha.situacao, 'PAGO');
-    assert.equal(linha.valor, 123.45); assert.equal(linha.raw.movimentoHoldingId, 'holding-mov');
+    const [linha] = extrato([{ ...movimento, fluxo, status: 'RECEBIDO' }]);
+    assert.equal(linha.entrada, true); assert.equal(linha.situacao, 'Recebido');
+    assert.equal(linha.movimento.valor_centavos, 12345); assert.equal(linha.movimento.id, 'holding-mov');
   }
-  assert.equal(linhasDeMovimentosHolding([{ ...movimento, fluxo: 'SAIDA', status: 'EM_ABERTO' }])[0].fluxo, 'SAIDA');
+  assert.equal(extrato([{ ...movimento, fluxo: 'SAIDA', status: 'EM_ABERTO' }])[0].entrada, false);
 });
 
 test('pagamento da holding que liquida receita Share não volta ao Caixa Share como despesa', () => {
   const pagamento = { ...movimento, fluxo: 'SAIDA', status: 'PAGO', conta_tipo_caixa: 'SHARE', receita_share_lancamento_id: 'receita' };
   assert.equal(movimentoImpactaCaixaShare(pagamento), false);
-  assert.equal(linhasDeMovimentosHolding([pagamento])[0].fluxo, 'SAIDA', 'continua uma saída no caixa de origem');
+  assert.equal(extrato([pagamento])[0].entrada, false, 'continua uma saída no caixa de origem');
 });
 
 test('despesa de holding paga pela Share continua compondo o caixa Share', () => {
@@ -36,11 +39,36 @@ test('resumo da holding separa banco, aportes e saídas de todos os lançamentos
     { ...movimento, id: 'saida-cancelada', fluxo: 'SAIDA', status: 'CANCELADO', valor_centavos: 7000, conta_tipo_caixa: null },
   ];
 
-  assert.deepEqual(resumirCaixaHolding([], movimentos, 90000), {
-    aportesCentavos: 50000,
-    entradasBancoCentavos: 60000,
-    saidasBancoCentavos: 12000,
-    saldoBancoCentavos: 90000,
-    saidasLancadasCentavos: 24000,
+  const linhas = extrato(movimentos);
+  assert.deepEqual(resumirCaixaHolding(linhas), {
+    saldoBanco: 48000,
+    aportes: 50000,
+    entradas: 60000,
+    despesasBanco: 12000,
+    pagamentosSocios: 3000,
   });
+  assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'pendentes')).map((linha) => linha.movimento.id), ['saida-aberta']);
+});
+
+test('receita vinculada usa a origem das parcelas, inclusive com baixa parcial ou mista', () => {
+  const linhas = extrato([
+    { ...movimento, id: 'nota-antiga', fluxo: 'SAIDA', status: 'PAGO', conta_tipo_caixa: 'SHARE', receita_share_lancamento_id: 'receita', valor_centavos: 2000 },
+    { ...movimento, id: 'nota-parcial', fluxo: 'SAIDA', status: 'EM_ABERTO', conta_tipo_caixa: 'SHARE', receita_share_lancamento_id: 'outra', valor_centavos: 10000, pago_banco_holding_centavos: 3000, pago_direto_centavos: 2000 },
+  ]);
+  assert.deepEqual(resumirCaixaHolding(linhas), {
+    saldoBanco: -5000, aportes: 0, entradas: 0, despesasBanco: 5000, pagamentosSocios: 2000,
+  });
+  assert.equal(correspondeAoDock(linhas[1], 'socios'), true);
+  assert.equal(correspondeAoDock(linhas[1], 'despesas'), true);
+  assert.equal(correspondeAoDock(linhas[1], 'pendentes'), true);
+});
+
+test('extrato mantém registros legados e prioriza o movimento bancário com o mesmo ID', () => {
+  const legados = [
+    { id: 'holding-mov', fluxo: 'SAIDA', status: 'PAGO', valorCentavos: 12345 },
+    { id: 'legado', fluxo: 'SAIDA', status: 'PAGO', valorCentavos: 999 },
+  ];
+  const linhas = extrato([{ ...movimento, fluxo: 'SAIDA', status: 'PAGO' }], legados);
+  assert.deepEqual(linhas.map((linha) => [linha.movimento.id, linha.legado]), [['holding-mov', false], ['legado', true]]);
+  assert.equal(resumirCaixaHolding(linhas).saldoBanco, -12345);
 });

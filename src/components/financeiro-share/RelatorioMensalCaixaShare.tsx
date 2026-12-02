@@ -28,7 +28,7 @@ import {
   linhasDeContasAPagar,
   linhasDeContasAReceber,
   linhasDeLancamentosEntradaShare,
-  linhasDeMovimentosHolding,
+  linhasDeMovimentosHoldingNoCaixaShare,
   type LinhaConta,
 } from "./linhas-contas";
 
@@ -187,14 +187,13 @@ export function RelatorioMensalCaixaShare() {
     const entradasReceber = linhasDeContasAReceber(receber.contas);
     const entradasDiretas = linhasDeLancamentosEntradaShare(lancamentosDiretos).filter((l) => !idsReceber.has(l.id));
     const saidasPagar = linhasDeContasAPagar(pagar.contas);
-    const movimentosShare = linhasDeMovimentosHolding(
+    const movimentosShare = linhasDeMovimentosHoldingNoCaixaShare(
       movimentosHolding.filter(
         (m) =>
           String(m.status).toUpperCase() === "PAGO" &&
           String(m.conta_tipo_caixa).toUpperCase() === "SHARE" &&
           !pagar.contas.some((c) => c.movimentoHoldingId === m.id),
       ),
-      "SHARE",
     );
 
     const unicas = new Map<string, LinhaConta>();

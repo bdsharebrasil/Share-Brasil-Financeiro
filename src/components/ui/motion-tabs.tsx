@@ -158,7 +158,7 @@ export const TabsBtn = ({ children, className, value }: TabsBtnProps) => {
             },
           }}
           layoutId={instanceId}
-          className="absolute inset-0 z-0 rounded-md bg-card shadow-xs"
+          className="absolute inset-0 z-0 rounded-md border border-foreground/20 bg-foreground/[0.09] shadow-2xs dark:border-border/80 dark:bg-background/90"
         />
       )}
 
@@ -172,7 +172,7 @@ export const TabsBtn = ({ children, className, value }: TabsBtnProps) => {
             },
           }}
           layoutId={`${instanceId}-wobble`}
-          className="tab-shadow absolute inset-0 z-0 rounded-md bg-card/80"
+          className="tab-shadow absolute inset-0 z-0 rounded-md border border-foreground/10 bg-foreground/[0.03] dark:border-border/40 dark:bg-background/50"
         />
       )}
     </motion.button>

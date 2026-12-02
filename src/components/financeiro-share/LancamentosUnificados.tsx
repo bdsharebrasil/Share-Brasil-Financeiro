@@ -10,8 +10,11 @@ import {
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 import {
+  ArrowDownCircle,
+  ArrowUpCircle,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -22,8 +25,10 @@ import {
   Columns2,
   Eye,
   EyeOff,
+  FileBarChart2,
   FileDown,
   Filter,
+  Layers,
   List,
   Loader2,
   MoreVertical,
@@ -33,10 +38,17 @@ import {
   RotateCw,
   Search,
   Trash2,
+  User,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { motion, useMotionTemplate, useMotionValue, useSpring } from "motion/react";
+import {
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import logoShare from "@/assets/share-signature-logo.png";
@@ -118,6 +130,15 @@ type FiltroColuna = "contaBancaria" | "documento" | "data";
 type ModoData = "EMISSAO" | "VENCIMENTO" | "PAGAMENTO" | "AMBAS";
 type CampoRelatorioMensal = "data" | "descricao" | "categoria" | "tipoCaixa" | "status" | "entrada" | "saida";
 type FiltroSegmentoRelatorio = "TODOS" | "ENTRADA" | "SAIDA" | "EMPRESA" | "IMPOSTOS" | "PARTICULAR" | "FOLHA" | "REEMBOLSOS";
+
+type ItemDock = {
+  id: string;
+  rotulo: string;
+  icone: ReactNode;
+  cor: string;
+  ativo: boolean;
+  aoClicar: () => void;
+};
 
 const TIPOS_DOCUMENTO: TipoDocumento[] = ["RECIBO", "RELATORIO VIAGEM", "DEMONSTRATIVO", "NOTA FISCAL", "COMANDA", "BOLETO"];
 const ROTULOS_MODO_DATA: Record<ModoData, string> = { EMISSAO: "DATA EMISSÃO", VENCIMENTO: "VENCIMENTO", PAGAMENTO: "PAGAMENTO", AMBAS: "EMISSÃO + VENCIMENTO" };
@@ -312,6 +333,81 @@ function reunirAnexos(linha: LinhaConta, dados: DetalhesLancamento = {}): AnexoL
   });
 }
 
+function DockItemMac({
+  mouseX,
+  item,
+}: {
+  mouseX: ReturnType<typeof useMotionValue<number>>;
+  item: ItemDock;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+
+  const distancia = useTransform(mouseX, (val) => {
+    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
+    return val - bounds.x - bounds.width / 2;
+  });
+
+  const tamanhoSync = useTransform(distancia, [-110, 0, 110], [42, 60, 42]);
+  const tamanho = useSpring(tamanhoSync, {
+    mass: 0.1,
+    stiffness: 170,
+    damping: 13,
+  });
+
+  return (
+    <div className="group relative flex flex-col items-center">
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/15 bg-slate-900/95 px-2.5 py-1 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
+      >
+        {item.rotulo}
+      </span>
+
+      <motion.button
+        ref={ref}
+        type="button"
+        aria-label={item.rotulo}
+        aria-pressed={item.ativo}
+        onClick={item.aoClicar}
+        style={{ width: tamanho, height: tamanho }}
+        className={`flex aspect-square items-center justify-center rounded-xl border transition-colors ${item.cor} ${item.ativo
+            ? "ring-2 ring-sky-400/80 shadow-lg"
+            : "border-white/15 hover:border-white/30"
+          }`}
+      >
+        {item.icone}
+      </motion.button>
+
+      <span
+        aria-hidden="true"
+        className={`mt-1 h-1 w-1 rounded-full transition-opacity ${item.ativo ? "bg-sky-400 opacity-100" : "opacity-0"
+          }`}
+      />
+    </div>
+  );
+}
+
+function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
+  const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
+
+  return (
+    <nav
+      aria-label="Menu rápido financeiro"
+      className="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 print:hidden"
+    >
+      <motion.div
+        onMouseMove={(e) => mouseX.set(e.pageX)}
+        onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
+      >
+        {itens.map((item) => (
+          <DockItemMac key={item.id} mouseX={mouseX} item={item} />
+        ))}
+      </motion.div>
+    </nav>
+  );
+}
+
 function Checkbox({
   marcado, parcial = false, desabilitado = false, rotulo, aoMudar,
 }: {
@@ -345,10 +441,10 @@ function VisualizadorAnexo({ titulo, href, mime, aoFechar }: { titulo: string; h
         <div className="min-h-0 flex-1 overflow-hidden rounded-md bg-muted">
           {mime.startsWith("image/") ? <img src={href} alt={titulo} className="mx-auto h-full object-contain" />
             : mime === "application/pdf" ? <iframe src={href} title={titulo} className="h-full w-full border-0" />
-            : <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
-              Este arquivo não pode ser exibido aqui.
-              <a href={href} target="_blank" rel="noopener noreferrer" className="underline">Abrir em nova aba</a>
-            </div>}
+              : <div className="flex h-full flex-col items-center justify-center gap-3 text-sm text-muted-foreground">
+                Este arquivo não pode ser exibido aqui.
+                <a href={href} target="_blank" rel="noopener noreferrer" className="underline">Abrir em nova aba</a>
+              </div>}
         </div>
       </DialogContent>
     </Dialog>
@@ -658,11 +754,11 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
         : ehEntrada
           ? linhasDeContasAReceber(receber.contas).map(enriquecerLinha)
           : [
-              ...linhasDeContasAPagar(pagar.contas),
-              ...linhasDeMovimentosHolding(movimentosHoldingShare.filter((movimento) =>
-                movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
-                && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)), "SHARE"),
-            ].map(enriquecerLinha);
+            ...linhasDeContasAPagar(pagar.contas),
+            ...linhasDeMovimentosHolding(movimentosHoldingShare.filter((movimento) =>
+              movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
+              && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)), "SHARE"),
+          ].map(enriquecerLinha);
     return segmentoFixo && segmentoFixo !== "TODOS"
       ? base.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
       : base;
@@ -970,7 +1066,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       if (contaFiltro !== null && linha.contaBancaria !== contaFiltro) return false;
       if (docFiltro !== null && tipoDocumento(linha) !== docFiltro) return false;
       const texto = [linha.documento, ...(linha.raw.numerosDocumento ?? []), linha.descricao, linha.categoria, linha.favorecido,
-        linha.favorecidoPessoa, linha.fornecedor, linha.aeronave, linha.contaBancaria, linha.fluxo].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
+      linha.favorecidoPessoa, linha.fornecedor, linha.aeronave, linha.contaBancaria, linha.fluxo].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
       return texto.includes(textoBusca);
     }).sort((a, b) => {
       const chave = ordenacao.chave;
@@ -1016,6 +1112,80 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   const filtrosAtivos = Number(situacaoFiltro !== "TODAS")
     + Number(caixaFiltro !== "TODOS") + Number(fluxoFiltro !== "TODOS") + Number(totalFiltro !== null)
     + Number(contaFiltro !== null) + Number(docFiltro !== null) + Number(modoData !== "EMISSAO");
+
+  const itensDock = useMemo<ItemDock[]>(() => {
+    const lista: ItemDock[] = [
+      {
+        id: "todos",
+        rotulo: "Todos os Lançamentos",
+        icone: <Layers size={20} className="text-sky-300" />,
+        cor: "bg-sky-500/20",
+        ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        aoClicar: () => {
+          setFluxoFiltro("TODOS");
+          setCaixaFiltro("TODOS");
+          setTotalFiltro(null);
+          setRelatorioMensalAberto(false);
+        },
+      },
+      {
+        id: "entrada",
+        rotulo: "Entradas",
+        icone: <ArrowUpCircle size={20} className="text-emerald-300" />,
+        cor: "bg-emerald-500/20",
+        ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        aoClicar: () => {
+          setFluxoFiltro("ENTRADA");
+          setCaixaFiltro("TODOS");
+          setTotalFiltro(null);
+          setRelatorioMensalAberto(false);
+        },
+      },
+      {
+        id: "saida",
+        rotulo: "Saídas",
+        icone: <ArrowDownCircle size={20} className="text-rose-300" />,
+        cor: "bg-rose-500/20",
+        ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS" && !relatorioMensalAberto,
+        aoClicar: () => {
+          setFluxoFiltro("SAIDA");
+          setCaixaFiltro("TODOS");
+          setTotalFiltro(null);
+          setRelatorioMensalAberto(false);
+        },
+      },
+    ];
+
+    if (!segmentoFixo) {
+      lista.push({
+        id: "particulares",
+        rotulo: "Despesas Particulares",
+        icone: <User size={20} className="text-amber-300" />,
+        cor: "bg-amber-500/20",
+        ativo: caixaFiltro === "PARTICULAR" && !relatorioMensalAberto,
+        aoClicar: () => {
+          setCaixaFiltro((atual) => (atual === "PARTICULAR" ? "TODOS" : "PARTICULAR"));
+          setFluxoFiltro("TODOS");
+          setTotalFiltro(null);
+          setRelatorioMensalAberto(false);
+        },
+      });
+    }
+
+    lista.push({
+      id: "relatorios",
+      rotulo: "Relatórios Mensais",
+      icone: <FileBarChart2 size={20} className="text-indigo-300" />,
+      cor: "bg-indigo-500/20",
+      ativo: relatorioMensalAberto,
+      aoClicar: () => {
+        setMesRelatorio(mes);
+        setRelatorioMensalAberto(true);
+      },
+    });
+
+    return lista;
+  }, [fluxoFiltro, caixaFiltro, relatorioMensalAberto, segmentoFixo, mes]);
 
   useEffect(() => { setPagina((atual) => Math.min(atual, paginas)); }, [paginas]);
 
@@ -1726,20 +1896,20 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
           <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
             {carregandoRelatorioMensal ? <p className="p-6 text-center text-sm text-muted-foreground">Carregando entradas e saídas do mês…</p>
               : camposRelatorio.length === 0 ? <p className="p-6 text-center text-sm text-muted-foreground">Marque ao menos um campo para exibir o relatório.</p>
-              : <table className="w-full min-w-[640px] border-collapse text-sm">
-                <thead className="sticky top-0 bg-muted"><tr>{CAMPOS_RELATORIO_MENSAL.filter(({ chave }) => camposRelatorio.includes(chave)).map(({ chave, rotulo }) => <th key={chave} className="border-b border-border px-3 py-2 text-left">{rotulo}</th>)}</tr></thead>
-                <tbody>{linhasRelatorioMensal.map((linha) => <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`} className="odd:bg-muted/30">
-                  {camposRelatorio.includes("data") && <td className="border-b border-border/60 px-3 py-2 whitespace-nowrap tabular-nums">{dataOuTraco(linha.dataLancamento)}</td>}
-                  {camposRelatorio.includes("descricao") && <td className="border-b border-border/60 px-3 py-2">{linha.descricao}</td>}
-                  {camposRelatorio.includes("categoria") && <td className="border-b border-border/60 px-3 py-2">{linha.grupoCategoria ? `${linha.categoria} · ${linha.grupoCategoria}` : linha.categoria}</td>}
-                  {camposRelatorio.includes("tipoCaixa") && <td className="border-b border-border/60 px-3 py-2">{tipoCaixaRelatorio(linha)}</td>}
-                  {camposRelatorio.includes("status") && <td className="border-b border-border/60 px-3 py-2">{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td>}
-                  {camposRelatorio.includes("entrada") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "—"}</td>}
-                  {camposRelatorio.includes("saida") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "—"}</td>}
-                </tr>)}
-                {!linhasRelatorioMensal.length && <tr><td colSpan={camposRelatorio.length} className="px-3 py-8 text-center text-muted-foreground">Nenhum lançamento encontrado neste mês.</td></tr>}
-                </tbody>
-              </table>}
+                : <table className="w-full min-w-[640px] border-collapse text-sm">
+                  <thead className="sticky top-0 bg-muted"><tr>{CAMPOS_RELATORIO_MENSAL.filter(({ chave }) => camposRelatorio.includes(chave)).map(({ chave, rotulo }) => <th key={chave} className="border-b border-border px-3 py-2 text-left">{rotulo}</th>)}</tr></thead>
+                  <tbody>{linhasRelatorioMensal.map((linha) => <tr key={`${linha.caixa}:${linha.id}:${linha.fluxo}`} className="odd:bg-muted/30">
+                    {camposRelatorio.includes("data") && <td className="border-b border-border/60 px-3 py-2 whitespace-nowrap tabular-nums">{dataOuTraco(linha.dataLancamento)}</td>}
+                    {camposRelatorio.includes("descricao") && <td className="border-b border-border/60 px-3 py-2">{linha.descricao}</td>}
+                    {camposRelatorio.includes("categoria") && <td className="border-b border-border/60 px-3 py-2">{linha.grupoCategoria ? `${linha.categoria} · ${linha.grupoCategoria}` : linha.categoria}</td>}
+                    {camposRelatorio.includes("tipoCaixa") && <td className="border-b border-border/60 px-3 py-2">{tipoCaixaRelatorio(linha)}</td>}
+                    {camposRelatorio.includes("status") && <td className="border-b border-border/60 px-3 py-2">{ROTULOS[statusParaFiltro(linha)] ?? rotuloStatus(statusParaFiltro(linha))}</td>}
+                    {camposRelatorio.includes("entrada") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "ENTRADA" ? formatarMoeda(linha.valor) : "—"}</td>}
+                    {camposRelatorio.includes("saida") && <td className="border-b border-border/60 px-3 py-2 text-right tabular-nums">{fluxoRelatorio(linha) === "SAIDA" ? formatarMoeda(linha.valor) : "—"}</td>}
+                  </tr>)}
+                    {!linhasRelatorioMensal.length && <tr><td colSpan={camposRelatorio.length} className="px-3 py-8 text-center text-muted-foreground">Nenhum lançamento encontrado neste mês.</td></tr>}
+                  </tbody>
+                </table>}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
             <button type="button" className="erp-btn" onClick={() => setRelatorioMensalAberto(false)}>Fechar</button>
@@ -1804,6 +1974,8 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
           concluirBaixa();
           await recarregar(); toast.success("Baixa registrada.");
         }} />}
+
+      <DockFinanceiroMac itens={itensDock} />
     </section>
   );
 }
@@ -1841,7 +2013,7 @@ export const ESTILOS_FINANCEIRO = `
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 14px 16px 12px;
+  padding: 14px 16px 88px;
   color: var(--erp-text);
   color-scheme: var(--app-color-scheme, dark);
   background: var(--erp-bg);
@@ -2460,7 +2632,7 @@ export const ESTILOS_FINANCEIRO = `
   .erp-financeiro .erp-toolbar-direita { margin-left: 0; }
 }
 @media (max-width: 640px) {
-  .erp-financeiro { padding: 10px; }
+  .erp-financeiro { padding: 10px 10px 88px; }
   .erp-financeiro .erp-cabecalho-esquerda,
   .erp-financeiro .erp-cabecalho-direita,
   .erp-financeiro .erp-toolbar-esquerda,

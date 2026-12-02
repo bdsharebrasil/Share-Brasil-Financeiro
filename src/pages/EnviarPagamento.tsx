@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento/AnimatedStepper";
 import { anexosSelecionadosDoCotista, cotistasDoEnvio } from "@/components/envio-pagamento/email-cotista";
 import "@/components/envio-pagamento/envio-pagamento.css";
@@ -443,7 +444,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       await carregar();
       toast.success("Rateio da despesa do cliente criado.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível criar o rateio da despesa.");
+      toast.error(userFacingMessage(cause, "Não foi possível criar o rateio da despesa."));
     } finally {
       setConvertendoEnvioId(null);
     }
@@ -573,7 +574,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       notificarEnvioCliente("success", tipoFornecedor === "agenda" ? "Fornecedor registrado na agenda." : "Fornecedor de combustível salvo com sucesso.");
       setDialogoFornecedor(false);
     } catch (error) {
-      notificarEnvioCliente("error", error instanceof Error ? error.message : "Erro ao salvar fornecedor.");
+      notificarEnvioCliente("error", userFacingMessage(error, "Erro ao salvar fornecedor."));
     } finally {
       setSalvandoFornecedor(false);
     }
@@ -662,7 +663,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setModalEmail(false);
       fecharHistorico();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível abrir o rascunho.");
+      toast.error(userFacingMessage(cause, "Não foi possível abrir o rascunho."));
     } finally {
       setRestaurandoRascunho(false);
     }
@@ -691,7 +692,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       toast.success("Rascunho excluído.");
     } catch (cause) {
       rascunhosExcluidosRef.current.delete(rascunho.id);
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível excluir o rascunho.");
+      toast.error(userFacingMessage(cause, "Não foi possível excluir o rascunho."));
     } finally {
       setExcluindoRascunhoId(null);
     }
@@ -793,7 +794,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       fecharHistorico();
       toast.success("Envio pendente aberto com os dados salvos.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível retomar o envio pendente.");
+      toast.error(userFacingMessage(cause, "Não foi possível retomar o envio pendente."));
     } finally {
       setEnvioEmRestauracaoId(null);
     }
@@ -867,7 +868,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setDespesasOrigem(resposta.registros);
       if (!resposta.registros.length) toast.info(`Não há despesas dessa origem para ${form.numero_voo ? "este voo e " : ""}esta aeronave.`);
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível buscar as despesas da origem.");
+      toast.error(userFacingMessage(cause, "Não foi possível buscar as despesas da origem."));
     } finally {
       setCarregandoOrigem(false);
     }
@@ -1039,7 +1040,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         return;
       }
       confirmarDuplicidadeRef.current = false;
-      setErro(cause instanceof Error ? cause.message : "Não foi possível criar o lançamento.");
+      setErro(userFacingMessage(cause, "Não foi possível criar o lançamento."));
     } finally {
       setSalvando(false);
     }
@@ -1093,7 +1094,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       }
       setCotistaEmailAberto(cotistaId);
     } catch (cause) {
-      setErroEmail(cause instanceof Error ? cause.message : "Não foi possível preparar o envio.");
+      setErroEmail(userFacingMessage(cause, "Não foi possível preparar o envio."));
     } finally {
       preparandoCotistaRef.current = false;
       setPreparandoCotistaId(null);
@@ -1141,7 +1142,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       notificarEnvioCliente("success", "Envio concluído para todos os cotistas selecionados.");
       fecharModalEmail();
     } catch (cause) {
-      const mensagem = `O e-mail já foi enviado. Use “Concluir registro do envio” para atualizar o registro sem reenviar: ${cause instanceof Error ? cause.message : "erro desconhecido"}`;
+      const mensagem = `O e-mail já foi enviado. Use “Concluir registro do envio” para atualizar o registro sem reenviar: ${userFacingMessage(cause, "erro desconhecido")}`;
       setErroEmail(mensagem);
       notificarEnvioCliente("warning", mensagem);
     } finally {

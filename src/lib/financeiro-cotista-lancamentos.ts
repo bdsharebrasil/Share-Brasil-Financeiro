@@ -140,7 +140,7 @@ export function documentosDoLancamento(
   for (const documento of lancamento.documentos ?? []) adicionar(documento);
   for (const rateio of lancamento.rateios ?? []) {
     const cotista = rateio.cotistaId ? cotistas.find((item) =>
-      [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids ?? [])].includes(rateio.cotistaId),
+      [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids ?? [])].includes(rateio.cotistaId ?? null),
     ) : undefined;
     const responsavel = cotista?.nome || rateio.cotista || "Cotista não identificado";
     for (const documento of rateio.documentos ?? []) adicionar(documento, responsavel);

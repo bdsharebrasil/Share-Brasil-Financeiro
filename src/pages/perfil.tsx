@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import { supabase } from "@/lib/supabase";
 import { useNavigate } from "react-router-dom";
 import {
@@ -325,9 +326,9 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
       await carregar();
       toast({ title: "Solicitação enviada", description: "Aguarde a análise do departamento responsável." });
     } catch (error) {
-      const message = error instanceof Error && error.message === "saldo_de_ferias_insuficiente"
+      const message = errorCode(error) === "saldo_de_ferias_insuficiente"
         ? "O período solicitado ultrapassa seu saldo disponível."
-        : "Confira as datas e tente novamente.";
+        : userFacingMessage(error, "Confira as datas e tente novamente.");
       toast({ title: "Não foi possível solicitar férias", description: message, variant: "destructive" });
     } finally {
       setSolicitandoFerias(false);

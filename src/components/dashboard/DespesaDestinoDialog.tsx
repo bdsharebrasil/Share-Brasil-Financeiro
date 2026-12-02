@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -36,7 +37,7 @@ export function DespesaDestinoDialog({ item, open, onOpenChange, onCompleted }: 
       setPeriodicidade(resposta.periodicidade || "EVENTUAL");
       setPercentuais(Object.fromEntries(resposta.cotistas.map((cotista) => [cotista.id, String(cotista.percentual_sugerido || 0)])));
       setEtapa("rateio");
-    } catch (cause) { setErro(cause instanceof Error ? cause.message : "Não foi possível carregar os cotistas para o rateio."); }
+    } catch (cause) { setErro(userFacingMessage(cause, "Não foi possível carregar os cotistas para o rateio.")); }
     finally { setCarregando(false); }
   };
 
@@ -48,11 +49,15 @@ export function DespesaDestinoDialog({ item, open, onOpenChange, onCompleted }: 
     try {
       await criarRateioMovimentacao(item.origem_tipo, item.origem_id, { data_vencimento: dataVencimento, periodicidade, tipo_rateio: tipoRateio, linhas: selecionados.map((cotista) => ({ cotista_id: cotista.id, percentual: Number(percentuais[cotista.id]) })) });
       setEmailOpen(true);
-    } catch (cause) { setErro(cause instanceof Error ? cause.message : "Não foi possível salvar o rateio."); }
+    } catch (cause) { setErro(userFacingMessage(cause, "Não foi possível salvar o rateio.")); }
     finally { setSalvando(false); }
   };
   if (!open || !item) return null;
-  const anexos: AnexoEmail[] = (item.anexos || []).map((anexo) => ({ id: anexo.id, label: anexo.nome || anexo.filename, filename: anexo.nome || anexo.filename }));
+  const anexos: AnexoEmail[] = (item.anexos || []).map((anexo) => ({
+    id: anexo.id,
+    label: anexo.nome || anexo.filename || undefined,
+    filename: anexo.nome || anexo.filename || undefined,
+  }));
   const destinatario = item.destinatario_email || "";
   const referencias = [`${item.origem_tipo === "lancamentos" ? "lancamento" : item.origem_tipo === "abastecimentos" ? "abastecimento" : "movimento_holding"}:${item.origem_id}`, ...item.referencias];
   return <>

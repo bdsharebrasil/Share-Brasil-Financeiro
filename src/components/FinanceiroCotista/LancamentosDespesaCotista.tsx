@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import {
@@ -1259,7 +1260,7 @@ export function LancamentosDespesaCotista({
       await aoAtualizar();
     } catch (error) {
       const mensagem =
-        error instanceof Error ? error.message : "Não foi possível concluir a operação.";
+        userFacingMessage(error, "Não foi possível concluir a operação.");
       setErroAcao(mensagem);
       toast.error(mensagem);
     } finally {

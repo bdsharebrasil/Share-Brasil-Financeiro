@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, MapPin, Save, Smartphone, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ export default function MinhaAssinaturaEmail({ embedded = false }: { embedded?: 
   useEffect(() => {
     void buscarMinhaAssinatura()
       .then((v) => setDados({ ...padrao, ...(v || {}) }))
-      .catch((e) => setErro(e instanceof Error ? e.message : "Falha ao carregar assinatura"))
+      .catch((e) => setErro(userFacingMessage(e, "Falha ao carregar assinatura")))
       .finally(() => setBusy(false));
   }, []);
 
@@ -27,7 +28,7 @@ export default function MinhaAssinaturaEmail({ embedded = false }: { embedded?: 
       setDados({ ...padrao, ...(await salvarMinhaAssinatura({ nome: dados.nome })) });
       setOk("Nome salvo com sucesso.");
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Falha ao salvar assinatura");
+      setErro(userFacingMessage(e, "Falha ao salvar assinatura"));
     }
   };
 

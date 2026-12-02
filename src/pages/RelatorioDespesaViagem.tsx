@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { podeRetornarRelatorioRascunho } from "@/lib/relatorio-viagem-rascunho";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -350,9 +351,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível carregar os relatórios.",
+          userFacingMessage(error, "Não foi possível carregar os relatórios."),
       });
     } finally {
       setCarregando(false);
@@ -458,9 +457,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível carregar os anexos do relatório.",
+          userFacingMessage(error, "Não foi possível carregar os anexos do relatório."),
       });
     }
     setRelatorio(item);
@@ -619,9 +616,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível salvar o relatório.",
+          userFacingMessage(error, "Não foi possível salvar o relatório."),
       });
       return null;
     } finally {
@@ -647,7 +642,7 @@ export default function RelatorioDespesaViagem({
       setPdfPreview((atual) => { if (atual) URL.revokeObjectURL(atual.url); return null; });
       setMensagem({ tipo: "ok", texto: "Relatório retornou a rascunho. O PDF e os links de aprovação anteriores foram invalidados; finalize novamente para gerar uma nova versão." });
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível voltar o relatório para rascunho." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível voltar o relatório para rascunho.") });
     } finally {
       setSalvando(false);
     }
@@ -672,9 +667,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível excluir o rascunho.",
+          userFacingMessage(error, "Não foi possível excluir o rascunho."),
       });
     } finally {
       setSalvando(false);
@@ -737,7 +730,7 @@ export default function RelatorioDespesaViagem({
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível baixar o PDF." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível baixar o PDF.") });
     }
   };
   const abrirPdf = async (id: string) => {
@@ -749,9 +742,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível abrir o PDF.",
+          userFacingMessage(error, "Não foi possível abrir o PDF."),
       });
     }
   };
@@ -792,9 +783,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível finalizar o relatório.",
+          userFacingMessage(error, "Não foi possível finalizar o relatório."),
       });
     } finally {
       setSalvando(false);
@@ -807,7 +796,7 @@ export default function RelatorioDespesaViagem({
       await gerarPdf(relatorio);
       setMensagem({ tipo: "ok", texto: "PDF gerado e salvo. Use Baixar PDF para fazer o download." });
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível gerar o PDF." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível gerar o PDF.") });
     } finally { setSalvando(false); }
   };
   const visualizarPreviaRascunho = async () => {
@@ -823,7 +812,7 @@ export default function RelatorioDespesaViagem({
         return { item: salvo, blob, url };
       });
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível gerar a prévia do PDF." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível gerar a prévia do PDF.") });
     } finally {
       setSalvando(false);
     }
@@ -868,9 +857,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível enviar para aprovação.",
+          userFacingMessage(error, "Não foi possível enviar para aprovação."),
       });
     } finally {
       setSalvando(false);
@@ -918,7 +905,7 @@ export default function RelatorioDespesaViagem({
         prefill,
       });
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível iniciar o envio." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível iniciar o envio.") });
     }
   };
   const confirmarReembolso = async () => {
@@ -948,7 +935,7 @@ export default function RelatorioDespesaViagem({
       toast.success(texto);
       setMensagem({ tipo: "ok", texto });
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: error instanceof Error ? error.message : "Não foi possível registrar o envio da despesa." });
+      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível registrar o envio da despesa.") });
       setReembolsoForm((atual) => ({ ...atual, aberto: true }));
     } finally { setSalvando(false); }
   };
@@ -980,9 +967,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível anexar o comprovante.",
+          userFacingMessage(error, "Não foi possível anexar o comprovante."),
       });
     } finally {
       setAnexando(false);
@@ -1003,9 +988,7 @@ export default function RelatorioDespesaViagem({
       setMensagem({
         tipo: "erro",
         texto:
-          error instanceof Error
-            ? error.message
-            : "Não foi possível visualizar o comprovante.",
+          userFacingMessage(error, "Não foi possível visualizar o comprovante."),
       });
     } finally {
       setCarregandoAnexo(false);

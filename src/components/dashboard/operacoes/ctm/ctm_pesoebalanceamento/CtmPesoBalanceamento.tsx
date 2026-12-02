@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardList, Loader2, Pencil, Plus, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ export default function CtmPesoBalanceamento({
       const painel = await buscarPainelAgendamento();
       setVoos(painel.agendamentos.filter((item) => item.aeronave_id === aeronaveId));
     } catch (erro) {
-      setErroVoos(erro instanceof Error ? erro.message : "Não foi possível carregar os agendamentos.");
+      setErroVoos(userFacingMessage(erro, "Não foi possível carregar os agendamentos."));
     } finally {
       setCarregandoVoos(false);
     }

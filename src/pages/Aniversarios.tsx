@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Building2, Cake, CalendarDays, Pencil, Plus, RefreshCw, Trash2, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
@@ -61,7 +62,7 @@ export default function Aniversarios() {
       const resposta = await buscarAniversariosShare();
       setAniversarios(Array.isArray(resposta?.aniversarios) ? resposta.aniversarios : []);
     } catch (error) {
-      toast({ title: "Não foi possível carregar aniversários", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível carregar aniversários", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setCarregando(false);
       setAtualizando(false);
@@ -112,7 +113,7 @@ export default function Aniversarios() {
       setEditando(null);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Erro ao salvar aniversário", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro ao salvar aniversário", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setSalvando(false);
     }
@@ -124,7 +125,7 @@ export default function Aniversarios() {
       toast({ title: "Aniversário excluído", description: "O registro foi removido do D1." });
       await carregar(true);
     } catch (error) {
-      toast({ title: "Erro ao excluir aniversário", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro ao excluir aniversário", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     }
   };
 

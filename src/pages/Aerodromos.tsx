@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { Edit3, MapPin, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +33,7 @@ export default function Aerodromos({ aoVoltar }: { aoVoltar?: () => void }) {
       setItems((await buscarAerodromosCadastro()).aerodromos);
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível carregar os aeródromos.");
+      setError(userFacingMessage(e, "Não foi possível carregar os aeródromos."));
     } finally {
       setLoading(false);
     }
@@ -64,7 +65,7 @@ export default function Aerodromos({ aoVoltar }: { aoVoltar?: () => void }) {
       cancelar();
       await carregar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível salvar o aeródromo.");
+      setError(userFacingMessage(e, "Não foi possível salvar o aeródromo."));
     } finally {
       setSaving(false);
     }
@@ -78,7 +79,7 @@ export default function Aerodromos({ aoVoltar }: { aoVoltar?: () => void }) {
       await excluirAerodromoCadastro(item.id);
       await carregar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível excluir o aeródromo.");
+      setError(userFacingMessage(e, "Não foi possível excluir o aeródromo."));
     } finally {
       setDeletingId(null);
     }

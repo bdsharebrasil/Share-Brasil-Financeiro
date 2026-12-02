@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useState } from "react";
 import {
   enviarDocumentoInterno, enviarDocumentoCliente, enviarDocumentoSocioShare,
@@ -36,7 +37,7 @@ function AnexoGerenciado({ enviarArquivo, aoConcluir, comCategoria, accept, labe
       await enviarArquivo(arquivo, categoria);
       setArquivo(undefined); setSucesso("Arquivo enviado.");
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível enviar o arquivo.");
+      setErro(userFacingMessage(e, "Não foi possível enviar o arquivo."));
       setEnviando(false);
       return;
     }

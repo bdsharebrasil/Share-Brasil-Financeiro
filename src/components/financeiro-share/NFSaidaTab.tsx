@@ -1,3 +1,4 @@
+import { httpErrorFromResponse, userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import "./nf-saida.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -213,13 +214,13 @@ function ConteudoDocumento({ url, titulo }: { url: string; titulo: string }) {
     if (token && new URL(alvo, window.location.origin).origin === new URL(API_ORIGIN || window.location.origin, window.location.origin).origin) headers.set("Authorization", `Bearer ${token}`);
     void fetch(alvo, { headers, credentials: "omit", signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) throw new Error(`Documento indisponível (${response.status}).`);
+        if (!response.ok) throw await httpErrorFromResponse(response, "Documento de saída");
         const blob = await tipificarBlobDocumento(await response.blob(), alvo);
         if (!blob.size) throw new Error("O documento está vazio.");
         objectUrl = URL.createObjectURL(blob);
         setArquivo({ href: objectUrl, imagem: blob.type.startsWith("image/") });
       })
-      .catch((e: unknown) => { if (!controller.signal.aborted) setErro(e instanceof Error ? e.message : "Não foi possível carregar o documento."); });
+      .catch((e: unknown) => { if (!controller.signal.aborted) setErro(userFacingMessage(e, "Não foi possível carregar o documento.")); });
     return () => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
   }, [url]);
   if (erro) return <p role="alert" className="nf-dialog-copy">{erro}</p>;
@@ -396,7 +397,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       const token = getAuthToken();
       if (token && new URL(resolveArquivoUrl(url), window.location.origin).origin === new URL(API_ORIGIN, window.location.origin).origin) headers.set("Authorization", `Bearer ${token}`);
       const response = await fetch(resolveArquivoUrl(url), { headers, credentials: "omit" });
-      if (!response.ok) throw new Error(`PDF indisponível (${response.status})`);
+      if (!response.ok) throw await httpErrorFromResponse(response, "PDF do documento de saída");
       const blobUrl = URL.createObjectURL(await response.blob());
       const anchor = document.createElement("a");
       anchor.href = blobUrl;
@@ -406,7 +407,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
     } catch (error) {
-      setToast({ type: "err", text: error instanceof Error ? error.message : "Não foi possível baixar o PDF." });
+      setToast({ type: "err", text: userFacingMessage(error, "Não foi possível baixar o PDF.") });
     } finally {
       setPdfDownloading(false);
     }
@@ -417,11 +418,11 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     origem: "nf_saida",
     numero: n.numero ?? null,
     cotista_aeronave_id: n.cotista_aeronave_id ?? null,
-    cliente_id: n.cliente_id,
-    socio_id: n.socio_id,
+    cliente_id: n.cliente_id ?? null,
+    socio_id: n.socio_id ?? null,
     holding_id: n.holding_id ?? null,
-    cliente_nome: n.cliente_nome,
-    cliente_cnpj: n.cliente_cnpj,
+    cliente_nome: n.cliente_nome ?? null,
+    cliente_cnpj: n.cliente_cnpj ?? null,
     cliente_endereco: n.cliente_endereco ?? null,
     cliente_cidade: n.cliente_cidade ?? null,
     cliente_uf: n.cliente_uf ?? null,
@@ -437,8 +438,8 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     criado_em: n.criado_em,
     atualizado_em: n.atualizado_em,
     aeronave: n.aeronave_matricula ?? null,
-    aircraft_id: n.aeronave_id,
-    contas_areceber_id: n.contas_areceber_id,
+    aircraft_id: n.aeronave_id ?? null,
+    contas_areceber_id: n.contas_areceber_id ?? null,
   });
 
   const mapRecibo = (r: NotaOuReciboSaidaRow): NFSaida => ({
@@ -446,11 +447,11 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     origem: "recibo_saida",
     numero: r.numero_recibo ?? null,
     cotista_aeronave_id: r.cotista_id ?? null,
-    cliente_id: r.cliente_id,
-    socio_id: r.socio_id,
+    cliente_id: r.cliente_id ?? null,
+    socio_id: r.socio_id ?? null,
     holding_id: r.holding_id ?? null,
-    cliente_nome: r.cliente_nome,
-    cliente_cnpj: r.cliente_cnpj,
+    cliente_nome: r.cliente_nome ?? null,
+    cliente_cnpj: r.cliente_cnpj ?? null,
     cliente_endereco: r.cliente_endereco ?? null,
     cliente_cidade: r.cliente_cidade ?? null,
     cliente_uf: r.cliente_uf ?? null,
@@ -466,8 +467,8 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     criado_em: r.criado_em,
     atualizado_em: r.atualizado_em,
     aeronave: r.aeronave_matricula ?? null,
-    aircraft_id: r.aeronave_id,
-    contas_areceber_id: r.contas_areceber_id,
+    aircraft_id: r.aeronave_id ?? null,
+    contas_areceber_id: r.contas_areceber_id ?? null,
   });
 
   const fetchNotas = useCallback(async () => {
@@ -491,8 +492,8 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
           .map((nota) => `${nota.origem}:${nota.id}`),
       ]));
     } catch (e: any) {
-      setToast({ type: "err", text: e.message || "Erro ao carregar notas." });
-      setLoadError(e.message || "Não foi possível carregar os documentos.");
+      setToast({ type: "err", text: userFacingMessage(e, "Não foi possível carregar as notas.") });
+      setLoadError(userFacingMessage(e, "Não foi possível carregar os documentos."));
     } finally {
       setLoading(false);
     }
@@ -510,7 +511,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
         setDespesaOptions(buildDespesaOptions(opcoes.categoriasDespesa || []));
         setContasBancarias(opcoes.contasBancarias || []);
       } catch (e: any) {
-        setToast({ type: "err", text: e.message || "Erro ao carregar opções do formulário." });
+        setToast({ type: "err", text: userFacingMessage(e, "Não foi possível carregar as opções do formulário.") });
       }
     };
     loadFormData();
@@ -606,7 +607,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
       setForm((current) => ({ ...current, arquivo_pdf_url: url }));
       setToast({ type: "ok", text: "Arquivo enviado com sucesso." });
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao enviar arquivo." });
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o arquivo.") });
     } finally { setUploading(false); }
   };
 
@@ -618,7 +619,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
     try {
       const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
       setPagamentoInicial(current => ({ ...current, comprovante_url: url }));
-    } catch (error: any) { setToast({ type: "err", text: error.message || "Erro ao enviar comprovante." }); }
+    } catch (error: any) { setToast({ type: "err", text: userFacingMessage(error, "Não foi possível enviar o comprovante.") }); }
     finally { setComprovanteUploading(false); }
   };
 
@@ -717,7 +718,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
         avisarAtualizacaoFinanceiro();
       }
       closeForm();
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao salvar." });
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar a nota.") });
     } finally { mutationLock.current = false; setSaving(false); }
   };
 
@@ -758,7 +759,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       const atualizado = await nfSaidaApi.atualizarReciboSaida(recibo.id, { pdf_url: reciboUrl });
       setReciboSavedUrl(reciboUrl); setEmailTarget(mapRecibo(atualizado.recibo)); avisarAtualizacaoFinanceiro();
       setToast({ type: "ok", text: `Recibo ${numeroRecibo} salvo com PDF e lançamentos financeiros gerados.` }); fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao salvar o recibo." }); }
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar o recibo.") }); }
     finally { mutationLock.current = false; setSaving(false); }
   };
   const closeReciboPreview = () => {
@@ -780,7 +781,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       await nfSaidaApi.excluirNotaOuReciboSaida(deleteId, target?.origem === "recibo_saida" ? "recibo_saida" : "nf_saida");
       setToast({ type: "ok", text: target?.origem === "recibo_saida" ? "Recibo de saída excluído." : "Nota fiscal excluída." });
       setDeleteId(null); fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao excluir." });
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível excluir o documento.") });
     } finally { mutationLock.current = false; setDeleting(false); }
   };
 
@@ -796,7 +797,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
       setBaixaForm((current) => ({ ...current, comprovante_url: url }));
       setToast({ type: "ok", text: "Comprovante enviado." });
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao enviar comprovante." });
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o comprovante.") });
     } finally { setBaixaUploading(false); }
   };
 
@@ -836,7 +837,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       closeBaixa();
       avisarAtualizacaoFinanceiro();
       fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: e.message || "Erro ao dar baixa." });
+    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível registrar a baixa.") });
     } finally { mutationLock.current = false; setBaixaSaving(false); }
   };
 
@@ -996,7 +997,7 @@ export default function NFSaidaTab({ aoVoltar }: { aoVoltar: () => void }) {
       </form>
     </Modal>}
 
-    <ReciboSaidaPreviewModal open={!!reciboPreview} data={reciboPreview?.pdfData ?? null} saving={saving} savedUrl={reciboSavedUrl} onClose={closeReciboPreview} onConfirm={confirmReciboSave} onError={error => setToast({type:'err',text:error instanceof Error ? error.message : 'Não foi possível gerar o PDF.'})} onSendEmail={() => {if (emailTarget) setEmailOpen(true);}} />
+    <ReciboSaidaPreviewModal open={!!reciboPreview} data={reciboPreview?.pdfData ?? null} saving={saving} savedUrl={reciboSavedUrl} onClose={closeReciboPreview} onConfirm={confirmReciboSave} onError={error => setToast({type:'err',text:userFacingMessage(error, 'Não foi possível gerar o PDF.')})} onSendEmail={() => {if (emailTarget) setEmailOpen(true);}} />
     {pdfViewer && <Modal title={pdfViewer.title} onClose={() => setPdfViewer(null)} wide>
       <ConteudoDocumento url={pdfViewer.url} titulo={pdfViewer.title} />
       <footer className="nf-modal-footer"><button className="nf-btn" onClick={() => setPdfViewer(null)}>Fechar</button><button className="nf-btn primary" disabled={pdfDownloading} onClick={() => void downloadPdf(pdfViewer.url,pdfViewer.title)}><Download />{pdfDownloading ? 'Baixando…' : 'Baixar arquivo'}</button></footer>

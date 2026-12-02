@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from 'react';
 import { buscarContasAPagar, buscarContasBancariasPorLancamento, buscarLancamentosComContasBancarias, darBaixaContaAPagar } from '../lib/financeiro-share-api';
 import type { ContaAPagar, FiltrosContasAPagar, Lancamento, StatusContaFinanceira } from '../components/financeiro-share/tipos';
@@ -121,7 +122,7 @@ export function useContasAPagar(filtros: FiltrosContasAPagar = {}): RetornoUseCo
         .map(comoContaAPagar);
       setContas([...contas, ...adicionais]);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível carregar as contas a pagar.");
+      setErro(userFacingMessage(e, "Não foi possível carregar as contas a pagar."));
     } finally {
       setCarregando(false);
     }

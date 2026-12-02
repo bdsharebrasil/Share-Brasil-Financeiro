@@ -1,3 +1,4 @@
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import "./financeiro-cotista.css";
 import "./fechamento-compacto.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -776,9 +777,7 @@ export function NovoLancamentoCotistaDialog({
       await aoCriar();
     } catch (error) {
       setErroLocal(
-        error instanceof Error
-          ? error.message
-          : "Erro ao registrar lançamento.",
+        userFacingMessage(error, "Erro ao registrar lançamento."),
       );
     } finally {
       salvandoRef.current = false;
@@ -1465,9 +1464,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
       if (requestId === dashboardRequestId.current) {
         setDashboard(null);
         setErroDashboard(
-          error instanceof Error
-            ? error.message
-            : "Falha inesperada ao carregar o financeiro.",
+          userFacingMessage(error, "Falha inesperada ao carregar o financeiro."),
         );
       }
     } finally {
@@ -1528,7 +1525,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
       await Promise.all([carregarCotistas(aeronaveSelecionada), carregar()]);
       toast.success("Participação atualizada.");
     } catch (error) {
-      const codigo = error instanceof Error ? error.message : "";
+      const codigo = errorCode(error) ?? "";
       const mensagens: Record<string, string> = {
         cotista_ja_vinculado_a_aeronave:
           "Esse cotista já possui vínculo ativo com a aeronave selecionada.",
@@ -1536,7 +1533,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
           "Não é possível mudar a aeronave deste vínculo porque ele já possui histórico financeiro.",
       };
       toast.error(
-        mensagens[codigo] || "Não foi possível atualizar a participação.",
+        mensagens[codigo] || userFacingMessage(error, "Não foi possível atualizar a participação."),
       );
     } finally {
       setSalvandoParticipacao(false);
@@ -1555,9 +1552,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
       toast.success("Vínculo desativado; o histórico foi preservado.");
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Não foi possível desativar o vínculo.",
+        userFacingMessage(error, "Não foi possível desativar o vínculo."),
       );
     }
   };

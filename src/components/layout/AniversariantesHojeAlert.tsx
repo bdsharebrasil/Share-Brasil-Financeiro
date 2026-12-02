@@ -88,7 +88,7 @@ export default function AniversariantesHojeAlert({
             <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 shadow-inner shadow-white/10"><Cake size={24} className="text-cyan-200" /></div>
             <div>
               <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-200">Share Brasil</p>
-              <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">{eAniversariante ? `Feliz aniversário, ${aniversarianteAtual.nome}!` : `Aniversariante${aniversariantes.length > 1 ? "s" : ""} do dia`}</h2>
+              <h2 id="aniversariantes-hoje-titulo" className="mt-1 text-xl font-bold tracking-tight">{eAniversariante ? `Feliz aniversário, ${aniversarianteAtual?.nome}!` : `Aniversariante${aniversariantes.length > 1 ? "s" : ""} do dia`}</h2>
             </div>
             <span className="ml-auto self-start pt-1 text-xs tabular-nums text-white/60">{horaAtual()}</span>
           </div>

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useState } from "react";
 import { ArrowLeft, Pencil, Plane, Plus, Save, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,13 +27,13 @@ export default function GestaoTripulacaoExternos({ freelancers, aeronaves, onCha
       if (selecionado) await atualizarTripulanteFreelancer(selecionado.id, formulario);
       else await criarTripulanteFreelancer(formulario);
       onChanged(); onOk(selecionado ? "Tripulante externo atualizado." : "Tripulante externo cadastrado."); setSelecionado(null); setEmFormulario(false);
-    } catch (e) { onError(e instanceof Error ? e.message : "Não foi possível salvar o tripulante externo."); } finally { setSalvando(false); }
+    } catch (e) { onError(userFacingMessage(e, "Não foi possível salvar o tripulante externo.")); } finally { setSalvando(false); }
   };
   const excluir = async () => {
     if (!selecionado || !window.confirm(`Excluir ${selecionado.nome_completo}? Esta ação não pode ser desfeita.`)) return;
     setSalvando(true); onError(null);
     try { await excluirTripulanteFreelancer(selecionado.id); onChanged(); onOk("Tripulante externo excluído."); setSelecionado(null); setEmFormulario(false); }
-    catch (e) { onError(e instanceof Error ? e.message : "Não foi possível excluir o tripulante externo."); } finally { setSalvando(false); }
+    catch (e) { onError(userFacingMessage(e, "Não foi possível excluir o tripulante externo.")); } finally { setSalvando(false); }
   };
   const preencher = (campo: keyof Formulario, valor: string) => setFormulario((atual) => ({ ...atual, [campo]: valor }));
 

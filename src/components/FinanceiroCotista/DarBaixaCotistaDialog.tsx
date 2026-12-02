@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, Receipt, UploadCloud } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -45,7 +46,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido }: Pro
       setContexto(ctx); setOpcoes(opts);
       setSelecionado((ctx.rateios.find(r => !quitado(r)) || ctx.rateios[0])?.id || '');
       setParcelas(Object.fromEntries(ctx.rateios.map(r => [r.id,novaParcela(r)])));
-    }).catch(e => { if (sessao.current === versao) setErro(e instanceof Error ? e.message : 'Falha ao carregar a obrigação.'); })
+    }).catch(e => { if (sessao.current === versao) setErro(userFacingMessage(e, 'Falha ao carregar a obrigação.')); })
       .finally(() => { if (sessao.current === versao) setLoading(false); });
     return () => { ++sessao.current; };
   },[lancamento?.id]);
@@ -73,7 +74,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido }: Pro
       const {url} = await enviarAnexoEnvioPagamento(file, `baixa-${lancamento.id}-${id}-${crypto.randomUUID()}`);
       if (versao === sessao.current) setParcelas(v=>({...v,[id]:{...v[id],comprovante:url}}));
     } catch(e) {
-      if (versao === sessao.current) { setParcelas(v=>({...v,[id]:{...v[id],arquivo:null,comprovante:''}})); setErro(e instanceof Error?e.message:'Falha ao enviar o comprovante.'); }
+      if (versao === sessao.current) { setParcelas(v=>({...v,[id]:{...v[id],arquivo:null,comprovante:''}})); setErro(userFacingMessage(e, 'Falha ao enviar o comprovante.')); }
     } finally { if (versao === sessao.current) setUploading(false); }
   }
 
@@ -112,7 +113,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido }: Pro
         avisarAtualizacaoFinanceiro();
       }
       await atualizar();
-    } catch(e) {setErro(`${registrado?'Pagamento salvo. Atualize os saldos antes de continuar: ':''}${e instanceof Error?e.message:'Falha ao registrar pagamento.'}`);}
+    } catch(e) {setErro(`${registrado?'Pagamento salvo. Atualize os saldos antes de continuar: ':''}${userFacingMessage(e, 'Falha ao registrar pagamento.')}`);}
     finally {trava.current=false;setEnviando(false);}
   }
 

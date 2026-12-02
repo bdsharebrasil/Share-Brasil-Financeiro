@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, Copy, Eye, EyeOff, Folder, KeyRound, LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { AeronavePasta } from "@/components/ui/aeronavepasta";
@@ -20,7 +21,7 @@ export default function SenhasPastas() {
   const refresh = () => {
     void buscarSenhas()
       .then(setItems)
-      .catch((cause) => setError(cause instanceof Error ? cause.message : "Não foi possível carregar as senhas."));
+      .catch((cause) => setError(userFacingMessage(cause, "Não foi possível carregar as senhas.")));
   };
 
   useEffect(refresh, []);
@@ -49,7 +50,7 @@ export default function SenhasPastas() {
       const item = await revelarSenha(id);
       setVisible((current) => ({ ...current, [id]: item.senha || "" }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível revelar a senha.");
+      setError(userFacingMessage(cause, "Não foi possível revelar a senha."));
     }
   };
 
@@ -67,7 +68,7 @@ export default function SenhasPastas() {
       setError(null);
       refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar a credencial.");
+      setError(userFacingMessage(cause, "Não foi possível salvar a credencial."));
     }
   };
 
@@ -76,7 +77,7 @@ export default function SenhasPastas() {
       await excluirSenha(id);
       refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível excluir a credencial.");
+      setError(userFacingMessage(cause, "Não foi possível excluir a credencial."));
     }
   };
 

@@ -308,15 +308,22 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
   useEffect(() => {
     const instancia = mapa.current;
     if (!instancia || !estiloPronto.current) return;
+    const cartaAerea = estilo === "aeronautico" || estilo === "baixa";
     const chave = pontos.map(p => `${p.nome}:${p.lat}:${p.lon}`).join("|");
     if (enquadramento.current === chave) return;
     enquadramento.current = chave;
     if (pontos.length >= 2) {
       const limites = new maplibregl.LngLatBounds();
       pontos.forEach(p => limites.extend([p.lon, p.lat]));
-      instancia.fitBounds(limites, { padding: 70, maxZoom: 8, duration: 600 });
-    } else if (pontos.length === 1) instancia.easeTo({ center: [pontos[0]!.lon, pontos[0]!.lat], zoom: 9 });
-  }, [pontos, revisaoEstilo]);
+      instancia.fitBounds(limites, { padding: 70, maxZoom: cartaAerea ? 6 : 8, duration: 600 });
+    } else if (pontos.length === 1) instancia.easeTo({ center: [pontos[0]!.lon, pontos[0]!.lat], zoom: cartaAerea ? 6 : 9 });
+  }, [pontos, revisaoEstilo, estilo]);
+
+  useEffect(() => {
+    const instancia = mapa.current;
+    if (!instancia || (estilo !== "aeronautico" && estilo !== "baixa")) return;
+    if (instancia.getZoom() > 6) instancia.easeTo({ zoom: 6, duration: 450 });
+  }, [estilo, revisaoEstilo]);
 
   // Régua de navegação
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from 'react';
 import { buscarContasAReceber, buscarContasBancariasPorLancamento, darBaixaContaAReceber } from '../lib/financeiro-share-api';
 import type { ContaAReceber, FiltrosContasAReceber } from '../components/financeiro-share/tipos';
@@ -41,7 +42,7 @@ export function useContasAReceber(filtros: FiltrosContasAReceber = {}): RetornoU
     setErro(null);
     carregarContas()
       .then(setContas)
-      .catch((e: Error) => setErro(e.message))
+      .catch((e: Error) => setErro(userFacingMessage(e, "Não foi possível carregar as contas a receber.")))
       .finally(() => setCarregando(false));
   }, [carregarContas]);
 
@@ -61,7 +62,7 @@ export function useContasAReceber(filtros: FiltrosContasAReceber = {}): RetornoU
       await darBaixaContaAReceber(id, dados);
       // Payment succeeded: a refresh failure must not be reported as a payment failure.
       try { setContas(await carregarContas()); }
-      catch (e) { setErro(`Recebimento salvo; falha ao atualizar: ${e instanceof Error ? e.message : 'Recarregue a lista.'}`); }
+      catch (e) { setErro(`Recebimento salvo; falha ao atualizar: ${userFacingMessage(e, 'Recarregue a lista.')}`); }
     },
     [carregarContas]
   );

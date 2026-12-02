@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import "@/styles/diario-bordo.css";
 import DiarioConsumo, { DiarioDiscrepancias } from "@/components/diario/DiarioConsumo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -57,7 +58,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
       const summary = await buscarResumoDiario(ano);
       setAeronaves(Array.isArray(summary.aeronaves) ? summary.aeronaves : []);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível carregar os diários de bordo.");
+      setError(userFacingMessage(cause, "Não foi possível carregar os diários de bordo."));
     } finally { setLoading(false); setRefreshing(false); }
   }, [ano]);
 
@@ -69,7 +70,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
     const request = buscarOpcoesDiario()
       .then((loaded) => { setOptions(loaded); return true; })
       .catch((cause) => {
-        setOptionsError(cause instanceof Error ? cause.message : "Não foi possível carregar as opções do formulário.");
+        setOptionsError(userFacingMessage(cause, "Não foi possível carregar as opções do formulário."));
         return false;
       })
       .finally(() => {
@@ -88,7 +89,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   const loadDetails = useCallback(async (aircraft: DiarioAeronaveResumo, target = period) => {
     setDetailsLoading(true); setError(null);
     try { setDetails(await buscarDetalhesDiario(aircraft.id, target.ano, target.mes)); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível carregar este diário."); }
+    catch (cause) { setError(userFacingMessage(cause, "Não foi possível carregar este diário.")); }
     finally { setDetailsLoading(false); }
   }, [period]);
 
@@ -116,7 +117,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
     try {
       if (id) await atualizarMesDiario(id, payload); else await criarMesDiario(payload);
       const next = { ano: Number(payload.ano), mes: Number(payload.mes) }; setPeriod(next); setMonthEditor(false); setNotice(id ? "Parâmetros do diário atualizados." : "Diário mensal aberto."); await loadDetails(selected, next); await loadList(true);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível salvar o diário mensal."); }
+    } catch (cause) { setError(userFacingMessage(cause, "Não foi possível salvar o diário mensal.")); }
     finally { setSaving(false); }
   };
 
@@ -130,7 +131,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
         : await criarLancamentoDiario(payload);
       abastecimentoId = salvo.abastecimento_id || null;
     } catch (cause) {
-      const message = cause instanceof Error && cause.message.trim() ? cause.message : "Não foi possível salvar o lançamento.";
+      const message = userFacingMessage(cause, "Não foi possível salvar o lançamento.");
       setError(message);
       setSaving(false);
       return;
@@ -185,7 +186,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
       await atualizarHorimetroDiario(details.diario_mes.id, { horimetro_inicio: inicio, horimetro_final: final, horimetro_ativo: ativo });
       setEditingHorimeter(false); setNotice("Horímetro atualizado.");
       await loadDetails(selected, period); await loadList(true);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível atualizar o horímetro."); }
+    } catch (cause) { setError(userFacingMessage(cause, "Não foi possível atualizar o horímetro.")); }
     finally { setSaving(false); }
   };
 
@@ -193,7 +194,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
     if (!window.confirm(`Excluir o lançamento ${entry.numero_sequencial || "selecionado"}? Esta ação não pode ser desfeita.`)) return;
     setError(null);
     try { await excluirLancamentoDiario(entry.id); setNotice("Lançamento excluído."); if (selected) await loadDetails(selected, period); await loadList(true); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível excluir o lançamento."); }
+    catch (cause) { setError(userFacingMessage(cause, "Não foi possível excluir o lançamento.")); }
   };
 
   if (selected) {
@@ -233,7 +234,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
         await atualizarMesDiario(month.id, { [field]: value });
         setCellEditor(null); setNotice("Célula atualizada.");
         await loadDetails(selected, period); await loadList(true);
-      } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível atualizar a célula."); }
+      } catch (cause) { setError(userFacingMessage(cause, "Não foi possível atualizar a célula.")); }
       finally { setSaving(false); }
     };
     return (

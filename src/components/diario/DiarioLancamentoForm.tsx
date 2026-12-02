@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import "@/styles/diario-lancamento.css";
 import {
   useCallback,
@@ -489,9 +490,7 @@ export default function DiarioLancamentoForm({
         if (!active) return;
 
         setVoosError(
-          cause instanceof Error
-            ? cause.message
-            : "Não foi possível carregar os voos.",
+          userFacingMessage(cause, "Não foi possível carregar os voos."),
         );
       })
       .finally(() => {
@@ -520,9 +519,7 @@ export default function DiarioLancamentoForm({
         if (!active) return;
 
         setAbastecimentosError(
-          cause instanceof Error
-            ? cause.message
-            : "Não foi possível carregar os abastecimentos.",
+          userFacingMessage(cause, "Não foi possível carregar os abastecimentos."),
         );
       })
       .finally(() => {
@@ -1204,9 +1201,7 @@ export default function DiarioLancamentoForm({
       await onSubmit(payload, { comanda: arquivoComanda, nota: arquivoNota });
     } catch (cause: unknown) {
       mostrarErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível salvar o lançamento. Tente novamente.",
+        userFacingMessage(cause, "Não foi possível salvar o lançamento. Tente novamente."),
       );
     } finally {
       submitLock.current = false;

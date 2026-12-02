@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, FileText, Loader2, Receipt, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -397,7 +398,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
       const tipoAviso = resultado.tipo_detectado && resultado.tipo_detectado !== tipo ? ` Tipo detectado no documento: ${resultado.tipo_detectado}.` : "";
       setSucesso(`${novasLinhas.length} operação(ões) lida(s). Revise as atribuições antes de gerar os recibos.${tipoAviso}`);
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : "Não foi possível ler o demonstrativo.");
+      setErro(userFacingMessage(cause, "Não foi possível ler o demonstrativo."));
     } finally {
       setCarregandoLeitura(false);
     }
@@ -457,7 +458,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
       await enviarDemonstrativoRecibo(gerarPdfDemonstrativo());
       setSucesso("Demonstrativo salvo em recibos e no R2.");
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : "Não foi possível salvar o demonstrativo.");
+      setErro(userFacingMessage(cause, "Não foi possível salvar o demonstrativo."));
     } finally {
       setProgresso("");
       setGerando(false);
@@ -523,7 +524,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
       setSucesso(`${criados.length} recibo(s) foram gerados e estão disponíveis no histórico.`);
     } catch (cause) {
       setRecibosGerados(criados);
-      setErro(`${cause instanceof Error ? cause.message : "Não foi possível concluir a geração."} Os recibos já concluídos permanecem disponíveis no histórico.`);
+      setErro(`${userFacingMessage(cause, "Não foi possível concluir a geração.")} Os recibos já concluídos permanecem disponíveis no histórico.`);
     } finally {
       setProgresso("");
       setGerando(false);
@@ -653,7 +654,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
                                   min="0"
                                   max="100"
                                   step="0.01"
-                                  value={Number(linha.percentuaisCotistas[cotista.id] || 0).toFixed(2)}
+                                  value={Number(linha.percentuaisCotistas?.[cotista.id] || 0).toFixed(2)}
                                   onChange={(event) => atualizarPercentualCotista(indice, cotista.id, Number(event.target.value) || 0)}
                                   className="campo w-20 text-right font-mono"
                                   aria-label={`Percentual de uso de ${cotista.nome}`}

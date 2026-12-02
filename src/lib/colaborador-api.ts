@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 import type { Periodicidade } from "@/types/financeiro";
+import { connectionError, httpError, httpErrorFromResponse, UserFacingError } from "@/lib/errors";
 
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
@@ -108,19 +109,21 @@ export type MensagensNaoLidasResponse = {
 
 async function fetchColaborador(url: string, init: RequestInit): Promise<Response> {
   const podeRetentar = (init.method ?? "GET") === "GET";
+  let ultimaFalha: unknown;
   try {
     return await fetch(url, init);
-  } catch {
-    if (podeRetentar) {
-      await new Promise((resolve) => setTimeout(resolve, 800));
-      try {
-        return await fetch(url, init);
-      } catch {
-        /* cai no erro de conexão abaixo */
-      }
-    }
-    throw new Error("Sem conexão com o servidor. Tente novamente.");
+  } catch (error) {
+    ultimaFalha = error;
   }
+  if (podeRetentar) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      ultimaFalha = error;
+    }
+  }
+  throw connectionError(ultimaFalha, "API do colaborador");
 }
 
 export async function colaboradorRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -146,8 +149,10 @@ export async function colaboradorRequest<T>(path: string, init: RequestInit = {}
     }
   }
   if (!response.ok) {
-    const diagnostico = [data?.message, data?.detail, data?.numero_voo ? `voo=${data.numero_voo}` : data?.solicitacao_id && `solicitacao=${data.solicitacao_id}`, data?.tripulante_nome ? `tripulante=${data.tripulante_nome}` : data?.tripulante_id && `tripulante_id=${data.tripulante_id}`, data?.cliente_id && `cliente=${data.cliente_id}`, data?.socio_id && `socio=${data.socio_id}`, data?.aeronave_id && `aeronave=${data.aeronave_id}`].filter(Boolean).join(" | ");
-    throw Object.assign(new Error([data?.error || `api_${response.status}`, diagnostico].filter(Boolean).join(" — ")), { rateiosDuplicados: data?.rateios });
+    throw Object.assign(
+      httpError(response.status, data ?? rawText, `API do colaborador ${path}`),
+      { rateiosDuplicados: data?.rateios },
+    );
   }
   return data as T;
 }
@@ -187,8 +192,9 @@ export function enviarMensagemInterna(payload: { destinatario_id: string; assunt
 export async function baixarAnexoMensagem(mensagemId: string, anexoId: string) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new Error("sessao_nao_encontrada");
-  const response = await fetch(`${API_BASE}/api/mensagens/${encodeURIComponent(mensagemId)}/anexos/${encodeURIComponent(anexoId)}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-  if (!response.ok) throw new Error(`api_${response.status}`);
+  const path = `/api/mensagens/${encodeURIComponent(mensagemId)}/anexos/${encodeURIComponent(anexoId)}`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 
@@ -201,18 +207,21 @@ export function atualizarPerfilColaborador(dados: Partial<Pick<PerfilColaborador
 
 export async function atualizarSenhaColaborador(novaSenha: string) {
   const { error } = await supabase.auth.updateUser({ password: novaSenha });
-  if (error) throw error;
+  if (error) {
+    console.error("Updating collaborator password failed", error);
+    throw new UserFacingError("Não foi possível atualizar a senha. Tente novamente.");
+  }
 }
 
 export async function carregarArquivoColaborador(path: string) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) { await supabase.auth.signOut({ scope: "local" }).catch(() => undefined); throw new Error("sessao_expirada"); }
   if (!session?.access_token) throw new Error("sessao_nao_encontrada");
-  const response = await fetch(`${API_BASE}${path}`, {
+  const response = await fetchColaborador(`${API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${session.access_token}` },
     credentials: "omit",
   });
-  if (!response.ok) throw new Error(`api_${response.status}`);
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 
@@ -275,8 +284,9 @@ export function limparNotificacoesInternas() { return colaboradorRequest<{ succe
 export async function baixarAnexoRejeicaoRelatorio(relatorioId: string, anexoId: string) {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || !session?.access_token) throw new Error(error ? "sessao_expirada" : "sessao_nao_encontrada");
-  const response = await fetch(`${API_BASE}/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(relatorioId)}/anexos-rejeicao/${encodeURIComponent(anexoId)}/arquivo`, { headers: { Authorization: `Bearer ${session.access_token}` } });
-  if (!response.ok) throw new Error(`api_${response.status}`);
+  const path = `/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(relatorioId)}/anexos-rejeicao/${encodeURIComponent(anexoId)}/arquivo`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } });
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 export type MaterialTreinamento = { id: string; titulo: string; descricao: string; video_url: string | null; conteudo_html: string | null; categoria: "TUTORIAL" | "TREINAMENTO" | string; tema: string | null; ordem: number; criado_por: string | null; criado_em: string; atualizado_em: string; arquivo_url: string | null; tipo_arquivo: string | null; tamanho_arquivo: number | null; publicado: boolean };
@@ -400,14 +410,14 @@ export async function baixarArquivoAbastecimento(id: string, tipo: "comanda" | "
   }
   if (!session?.access_token) throw new Error("sessao_nao_encontrada");
 
-  const response = await fetch(`${API_BASE}/api/interno/abastecimentos/${encodeURIComponent(id)}/arquivo/${tipo}`, {
+  const path = `/api/interno/abastecimentos/${encodeURIComponent(id)}/arquivo/${tipo}`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${session.access_token}` },
     credentials: "omit",
   });
 
   if (!response.ok) {
-    const data = await response.json().catch(() => null) as { error?: string; detail?: string } | null;
-    throw new Error([data?.error || `api_${response.status}`, data?.detail].filter(Boolean).join(" — "));
+    throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   }
   return response.blob();
 }
@@ -725,7 +735,25 @@ export function criarAgendamento(dados: NovoAgendamento) {
   });
 }
 
-export type AtualizacaoAgendamento = Partial<Pick<NovoAgendamento, 'aeronave_id' | 'origem' | 'destino' | 'data_agendada' | 'data_fim' | 'horario_previsto_agendamento' | 'numero_passageiros' | 'passageiros' | 'piloto_id' | 'copiloto_id' | 'observacoes'>>;
+export type AtualizacaoAgendamento = Omit<
+  Partial<
+    Pick<
+      NovoAgendamento,
+      | "aeronave_id"
+      | "origem"
+      | "destino"
+      | "data_agendada"
+      | "data_fim"
+      | "horario_previsto_agendamento"
+      | "numero_passageiros"
+      | "passageiros"
+      | "piloto_id"
+      | "copiloto_id"
+      | "observacoes"
+    >
+  >,
+  "horario_previsto_agendamento"
+> & { horario_previsto_agendamento?: string | null };
 export function atualizarAgendamento(id: string, dados: AtualizacaoAgendamento) {
   return colaboradorRequest<{ success: boolean; id: string }>(`/api/interno/agendamento/${encodeURIComponent(id)}`, {
     method: 'PATCH',
@@ -1491,16 +1519,18 @@ export function excluirAnexoRelatorio(id: string, anexoId: string) { return cola
 export async function baixarAnexoRelatorio(id: string, anexoId: string) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session?.access_token) throw new Error(sessionError ? "sessao_expirada" : "sessao_nao_encontrada");
-  const response = await fetch(`${API_BASE}/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/anexos/${encodeURIComponent(anexoId)}/arquivo`, { headers: { Authorization: `Bearer ${session.access_token}` }, credentials: "omit" });
-  if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data?.error || `api_${response.status}`); }
+  const path = `/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/anexos/${encodeURIComponent(anexoId)}/arquivo`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${session.access_token}` }, credentials: "omit" });
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 export function enviarPdfRelatorio(id: string, arquivo: File) { const body = new FormData(); body.append("arquivo", arquivo, arquivo.name); return colaboradorRequest<{ pdf_url: string; pdf_path: string }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/pdf`, { method: "POST", body }); }
 export async function baixarPdfRelatorio(id: string) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session?.access_token) throw new Error(sessionError ? "sessao_expirada" : "sessao_nao_encontrada");
-  const response = await fetch(`${API_BASE}/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/pdf`, { headers: { Authorization: `Bearer ${session.access_token}` }, credentials: "omit" });
-  if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data?.error || `api_${response.status}`); }
+  const path = `/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/pdf`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${session.access_token}` }, credentials: "omit" });
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 export function buscarProgramacaoReembolsoRelatorio(id: string) { return colaboradorRequest<{ descricao: string; valor: number; fornecedor: string; grupo_categoria_id: string; subcategoria: string; aeronave_id: string; aeronave_matricula: string | null; cliente_id: string | null; socio_id: string | null; data_vencimento_reembolso: string | null; periodicidade: Periodicidade; tipo_rateio: string; pdf_url: string | null; pdf_path: string | null }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/programacao-reembolso`); }
@@ -1556,6 +1586,10 @@ export type Recibo = {
   observacoes: string | null;
   grupo_categoria: string;
   categoria_id?: string | null;
+  subcategoria_1?: string | null;
+  subcategoria_2?: string | null;
+  subcategoria_3?: string | null;
+  subcategoria_4?: string | null;
   natureza_despesa?: "aeronave" | "empresa" | null;
   tipo_caixa: "SHARE" | "CLIENTE" | "HOLDING";
   status: StatusRecibo;
@@ -1605,6 +1639,10 @@ export type CriarReciboPayload = {
   forma_pagamento?: string | null;
   categoria_movimentacao_id: string;
   categoria_despesa_subcategoria?: string | null;
+  subcategoria_1?: string | null;
+  subcategoria_2?: string | null;
+  subcategoria_3?: string | null;
+  subcategoria_4?: string | null;
   numero_voo?: string | null;
   categoria_nome?: string | null;
   categoria_lancamento_id?: string | null;
@@ -1844,8 +1882,9 @@ export async function baixarFotoAniversariante(id: string) {
   if (!session?.access_token) throw new Error("sessao_nao_encontrada");
   const headers = new Headers({ Authorization: `Bearer ${session.access_token}` });
   if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
-  const response = await fetch(`${API_BASE}/api/sharebrasil/aniversariantes/${encodeURIComponent(id)}/foto`, { headers, cache: "no-store" });
-  if (!response.ok) throw new Error(`api_${response.status}`);
+  const path = `/api/sharebrasil/aniversariantes/${encodeURIComponent(id)}/foto`;
+  const response = await fetchColaborador(`${API_BASE}${path}`, { headers, cache: "no-store" });
+  if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
 }
 export function buscarAniversariosShare() { return colaboradorRequest<{ aniversarios: AniversarioShare[] }>("/api/interno/aniversarios"); }

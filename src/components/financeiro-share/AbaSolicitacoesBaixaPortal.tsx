@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { AlertCircle, Bell, CheckCircle2, Download, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -52,7 +53,7 @@ export function AbaSolicitacoesBaixaPortal({ solicitacoes, carregando, erro, con
       const blob = await carregarDocumentoFinanceiro(alvo.comprovante_path);
       setPreview({ url: URL.createObjectURL(blob), tipo: blob.type });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível abrir o comprovante.");
+      toast.error(userFacingMessage(error, "Não foi possível abrir o comprovante."));
     } finally {
       setCarregandoAnexo(false);
     }
@@ -73,7 +74,7 @@ export function AbaSolicitacoesBaixaPortal({ solicitacoes, carregando, erro, con
       await aoAtualizar();
       toast.success("Solicitação aprovada e baixa conciliada.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível aprovar a solicitação.");
+      toast.error(userFacingMessage(error, "Não foi possível aprovar a solicitação."));
     } finally {
       setSalvando(false);
     }

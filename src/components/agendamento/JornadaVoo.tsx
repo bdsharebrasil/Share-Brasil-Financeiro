@@ -1,3 +1,4 @@
+import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, CheckCircle2, ChevronDown, Clock3, FileText, Flag, Folder, FolderOpen, Gauge, Loader2, MapPin, Pencil, Plane, Route, Save, Timer, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -157,7 +158,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
 
   const opcoesAerodromos = useMemo(() => aerodromos, [aerodromos]);
   const carregar = useCallback(async () => {
-    const atual = await buscarJornadaVoo(item.id).catch(error => { setErroCarregamento(error instanceof Error ? error.message : "Falha ao carregar jornada."); throw error; });
+    const atual = await buscarJornadaVoo(item.id).catch(error => { setErroCarregamento(userFacingMessage(error, "Falha ao carregar jornada.")); throw error; });
     setErroCarregamento("");
     setErro("");
     const jornadaNormalizada = atual ? {
@@ -217,7 +218,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       setAgendandoProximaJornada(false);
       setMensagem("Agendamento confirmado na mesma operação. Abra o voo para preencher a preparação.");
       await aoAtualizarAgendamento?.();
-    } catch (error) { setErro(error instanceof Error ? error.message : "Não foi possível salvar o planejamento."); }
+    } catch (error) { setErro(userFacingMessage(error, "Não foi possível salvar o planejamento.")); }
     finally { setSalvando(false); }
   };
   const iniciarPlanejada = useCallback((planejada: PernaPlanejada) => {
@@ -237,7 +238,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
   const cancelarPlanejamento = async (planejada: PernaPlanejada) => {
     setSalvando(true); setErro("");
     try { await cancelarPernaPlanejada(item.id, planejada.id); await aoAtualizarAgendamento?.(); }
-    catch (error) { setErro(error instanceof Error ? error.message : "Não foi possível cancelar o planejamento."); }
+    catch (error) { setErro(userFacingMessage(error, "Não foi possível cancelar o planejamento.")); }
     finally { setSalvando(false); }
   };
   const iniciarEdicaoPernaAtual = () => {
@@ -261,7 +262,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       setPlanejadaIniciandoId(null); await carregar();
       await aoAtualizarAgendamento?.(horarioDep ? "decolado" : "acionado");
       setMensagem(horarioDep ? "Check-in, AC e DEP salvos." : "Acionamento registrado. A jornada foi iniciada.");
-    } catch (error) { setErro(error instanceof Error ? error.message : "Não foi possível iniciar a jornada."); }
+    } catch (error) { setErro(userFacingMessage(error, "Não foi possível iniciar a jornada.")); }
     finally { setSalvando(false); }
   };
   const salvarDecolagem = async () => {
@@ -274,7 +275,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       await carregar();
       await aoAtualizarAgendamento?.("decolado");
       setMensagem("Decolagem registrada. O status do voo foi atualizado para Decolado.");
-    } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível registrar a decolagem."); }
+    } catch (e) { setErro(userFacingMessage(e, "Não foi possível registrar a decolagem.")); }
     finally { setSalvando(false); }
   };
   const salvarCorte = async () => {
@@ -284,7 +285,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     const horarioCorte = utcDepois(horarioPouso?.slice(0, 10) || jornada.data, perna.horario_corte, horarioPouso);
     if (!horarioPouso || !horarioCorte) { setErro("Os horários POU/COR não são válidos em UTC."); setSalvando(false); return; }
     try { const atualizada = await atualizarPernaJornada(jornada.id, ultimaPerna.id, { numero_passageiros: Number(perna.numero_passageiros), horario_pouso: horarioPouso, tempo_pou: horarioPouso, horario_corte: horarioCorte, tempo_cor: horarioCorte }); await carregar(); await aoAtualizarAgendamento?.(atualizada.status_agendamento || "em_solo"); setMensagem("POU e corte salvos. Você pode agendar outro voo ou encerrar a jornada."); }
-    catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível salvar pouso e corte."); } finally { setSalvando(false); }
+    catch (e) { setErro(userFacingMessage(e, "Não foi possível salvar pouso e corte.")); } finally { setSalvando(false); }
   };
   const salvarNovaPerna = async (confirmar = false) => {
     if (!jornada) return;
@@ -301,11 +302,10 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
         ? (perna.horario_dep ? "Nova perna decolada com excedente confirmado." : "Nova perna acionada com excedente confirmado. Registre a DEP quando decolar.")
         : (perna.horario_dep ? "Nova perna decolada. Registre POU e COR após o pouso." : "Nova perna acionada. Registre a DEP quando a aeronave decolar."));
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (!confirmar && msg.startsWith("limite_jornada_excedido")) {
+      if (!confirmar && errorCode(e)?.startsWith("limite_jornada_excedido")) {
         setConfirmarExcedente({ tipo: "perna", mensagem: "Este tripulante já está no limite configurado de jornada. Deseja iniciar esta perna mesmo assim?" });
       } else {
-        setErro(msg || "Não foi possível iniciar a nova perna.");
+        setErro(userFacingMessage(e, "Não foi possível iniciar a nova perna."));
       }
     } finally { setSalvando(false); }
   };
@@ -326,30 +326,30 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       await aoAtualizarAgendamento?.(atualizada.status_agendamento || "em_solo");
       setMensagem(confirmar ? "Jornada encerrada com excedente confirmado." : "Jornada encerrada.");
     } catch (e) {
-      const mensagemErro = e instanceof Error ? e.message : "";
+      const mensagemErro = errorTechnicalDetails(e) ?? "";
       const tripulanteId = mensagemErro.match(/tripulante_id=([^\s|]+)/)?.[1];
       const nome = tripulanteId ? nomesTripulantes.get(tripulanteId) : undefined;
-      if (!confirmar && mensagemErro.startsWith("limite_jornada")) {
-        const aviso = nome ? `${nome} (${tripulanteId}) ultrapassa o limite configurado. Registrar mesmo assim?` : "Um tripulante ultrapassa o limite configurado. Registrar mesmo assim?";
+      if (!confirmar && errorCode(e)?.startsWith("limite_jornada")) {
+        const aviso = nome ? `${nome} ultrapassa o limite configurado. Registrar mesmo assim?` : "Um tripulante ultrapassa o limite configurado. Registrar mesmo assim?";
         setConfirmarExcedente({ tipo: "encerrar", mensagem: aviso });
       } else {
-        setErro(mensagemErro || "Não foi possível encerrar a jornada.");
+        setErro(userFacingMessage(e, "Não foi possível encerrar a jornada."));
       }
     } finally { setSalvando(false); }
   };
   const salvarEdicaoJornada = async (registro: Jornada, form: JornadaEditForm) => {
     if (!form.data || !form.apresentacao || !form.acionamento) { setErro("Informe data, check-in e acionamento da jornada."); return; }
     setSalvando(true); setErro(""); setMensagem("");
-    try { await atualizarJornadaVoo(registro.id, { data: form.data, horario_apresentacao: utc(form.data, form.apresentacao), horario_acionamento: form.acionamento, horario_pouso: form.pouso || null, horario_corte: form.corte || null }); await carregar(); setMensagem(`Jornada ${registro.numero_jornada} atualizada.`); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível editar a jornada."); } finally { setSalvando(false); }
+    try { await atualizarJornadaVoo(registro.id, { data: form.data, horario_apresentacao: utc(form.data, form.apresentacao), horario_acionamento: form.acionamento, horario_pouso: form.pouso || null, horario_corte: form.corte || null }); await carregar(); setMensagem(`Jornada ${registro.numero_jornada} atualizada.`); } catch (e) { setErro(userFacingMessage(e, "Não foi possível editar a jornada.")); } finally { setSalvando(false); }
   };
   const salvarEdicaoPerna = async (registro: Jornada, alvo: Jornada["pernas"][number], form: PernaForm) => {
     if (!form.origem || !form.destino) { setErro("Informe origem e destino da perna."); return; }
     setSalvando(true); setErro(""); setMensagem("");
-    try { await atualizarPernaJornada(alvo.jornada_id || registro.id, alvo.id, { origem: form.origem, destino: form.destino, numero_passageiros: Number(form.numero_passageiros), horario_ac: form.horario_ac || null, horario_dep: form.horario_dep || null, horario_pouso: form.horario_pouso || null, horario_corte: form.horario_corte || null }); await carregar(); setMensagem(`Perna ${alvo.numero} atualizada.`); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível editar a perna."); } finally { setSalvando(false); }
+    try { await atualizarPernaJornada(alvo.jornada_id || registro.id, alvo.id, { origem: form.origem, destino: form.destino, numero_passageiros: Number(form.numero_passageiros), horario_ac: form.horario_ac || null, horario_dep: form.horario_dep || null, horario_pouso: form.horario_pouso || null, horario_corte: form.horario_corte || null }); await carregar(); setMensagem(`Perna ${alvo.numero} atualizada.`); } catch (e) { setErro(userFacingMessage(e, "Não foi possível editar a perna.")); } finally { setSalvando(false); }
   };
   const pedirExclusaoJornada = (registro: Jornada) => setExclusao({ tipo: "jornada", jornadaId: registro.id, resumo: `Jornada ${registro.numero_jornada} · ${dataBr(registro.data)} · ${registro.tripulante_nome || registro.funcao_tripulante} · ${registro.pernas?.length || 0} perna(s)` });
   const pedirExclusaoPerna = (registro: Jornada, alvo: Jornada["pernas"][number]) => setExclusao({ tipo: "perna", jornadaId: alvo.jornada_id || registro.id, pernaId: alvo.id, resumo: `Perna ${alvo.numero} · ${alvo.origem} → ${alvo.destino} · ${alvo.numero_passageiros} passageiro(s)` });
-  const confirmarExclusao = async () => { if (!exclusao || excluindo) return; setExcluindo(true); setErro(""); try { if (exclusao.tipo === "jornada") await excluirJornadaVoo(exclusao.jornadaId); else await excluirPernaJornada(exclusao.jornadaId, exclusao.pernaId!); await carregar(); setMensagem(exclusao.tipo === "jornada" ? "Jornada excluída." : "Perna excluída."); setExclusao(null); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível excluir o registro."); } finally { setExcluindo(false); } };
+  const confirmarExclusao = async () => { if (!exclusao || excluindo) return; setExcluindo(true); setErro(""); try { if (exclusao.tipo === "jornada") await excluirJornadaVoo(exclusao.jornadaId); else await excluirPernaJornada(exclusao.jornadaId, exclusao.pernaId!); await carregar(); setMensagem(exclusao.tipo === "jornada" ? "Jornada excluída." : "Perna excluída."); setExclusao(null); } catch (e) { setErro(userFacingMessage(e, "Não foi possível excluir o registro.")); } finally { setExcluindo(false); } };
   const alterarPerna = (campo: keyof PernaForm, valor: string) => setPerna((atual) => ({ ...atual, [campo]: valor }));
   const horas = (min: number) => `${Math.floor(Math.abs(min) / 60)}h${String(Math.abs(min) % 60).padStart(2, "0")}`;
   if (carregando) return <div className={box}><Loader2 className="animate-spin" size={16} /></div>;

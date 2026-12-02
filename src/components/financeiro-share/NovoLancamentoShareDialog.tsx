@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Calendar,
@@ -447,7 +448,7 @@ export function NovoLancamentoShareDialog({
             await darBaixaPagamentoShare(lancamento.id, dadosBaixa);
           }
         } catch (erro) {
-          erroBaixaInicial = erro instanceof Error ? erro.message : "Não foi possível confirmar a baixa.";
+          erroBaixaInicial = userFacingMessage(erro, "Não foi possível confirmar a baixa.");
         }
       }
 

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -527,7 +528,7 @@ export function FechamentoBalancoReferencia({
       setDialogPdfAberto(false);
       toast.success("Relatório completo gerado e baixado.");
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível gerar o relatório PDF.");
+      toast.error(userFacingMessage(cause, "Não foi possível gerar o relatório PDF."));
     } finally {
       setGerandoPdf(false);
     }

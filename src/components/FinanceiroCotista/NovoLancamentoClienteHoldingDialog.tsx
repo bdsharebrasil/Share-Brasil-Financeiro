@@ -38,6 +38,7 @@
  * Todas as funções recebem/retornam valores em centavos (inteiros).
  * ----------------------------------------------------------------------------
  */
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { Check, CircleAlert, HandCoins, Loader2, Landmark, Plus, Users, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
@@ -380,7 +381,7 @@ function FormularioCliente({
       toast.success("Lançamento do cliente registrado.");
       await aoSalvar();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao registrar lançamento.");
+      setErro(userFacingMessage(e, "Erro ao registrar lançamento."));
     } finally {
       setSalvando(false);
     }
@@ -603,7 +604,7 @@ function FormularioHolding({
       toast.success("Lançamento do holding registrado.");
       await aoSalvar();
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Erro ao registrar lançamento.");
+      setErro(userFacingMessage(e, "Erro ao registrar lançamento."));
     } finally {
       setSalvando(false);
     }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { userFacingMessage } from '@/lib/errors';
 import { calcularBalancoMensal, simularProximaDespesa, type ParticipanteBalanco, type RateioBalanco, type PagamentoBalanco, type AjusteBalanco } from '@/lib/balanco-cotistas';
 
 type Fontes = { versao: number; aeronaveId: string; participantes: ParticipanteBalanco[]; rateios: RateioBalanco[]; pagamentos: PagamentoBalanco[]; ajustes: AjusteBalanco[] };
@@ -28,7 +29,7 @@ export function DespesasAcertosCotistas({dashboard,mesesSelecionados}:Props) {
       const ultimo=meses[meses.length-1];const [ano,mes]=ultimo.split('-').map(Number);
       const fim=new Date(Date.UTC(ano,mes,0)).toISOString().slice(0,10);
       return {balanco:calcularBalancoMensal(f.participantes,f.rateios,f.pagamentos,f.ajustes,`${meses[0]}-01`,fim,meses),erro:null};
-    }catch(e){return {balanco:null,erro:e instanceof Error?e.message:String(e)}}
+    }catch(e){return {balanco:null,erro:userFacingMessage(e,'Não foi possível calcular o balanço dos cotistas.')}}
   // assinatura representa os meses ordenados e sem duplicidade.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[d.balanco_fontes,assinatura]);
@@ -45,7 +46,7 @@ export function DespesasAcertosCotistas({dashboard,mesesSelecionados}:Props) {
     if(totalSemRateio>0) return {dados:null,erro:'Distribua as despesas sem rateio antes de simular o equilíbrio.'};
     const entradas=clientes.map(c=>({id:c.id,peso:Number((pesos[c.id]??'').replace(',','.'))}));
     if(entradas.some(p=>!Number.isFinite(p.peso)||p.peso<0)||Math.abs(entradas.reduce((s,p)=>s+p.peso,0)-100)>0.000001) return {dados:null,erro:'Informe os percentuais da nova despesa, somando 100%.'};
-    try{return {dados:simularProximaDespesa(b,parser(valor),entradas),erro:null}}catch(e){return {dados:null,erro:e instanceof Error?e.message:String(e)}}
+    try{return {dados:simularProximaDespesa(b,parser(valor),entradas),erro:null}}catch(e){return {dados:null,erro:userFacingMessage(e,'Não foi possível simular o equilíbrio da próxima despesa.')}}
   },[b,valor,pesos,totalSemRateio]); // clientes deriva de b.
   const filtradas=(b?.despesas??[]).filter(r=>(!busca||`${r.descricao} ${r.categoria} ${r.chave}`.toLocaleLowerCase('pt-BR').includes(busca.toLocaleLowerCase('pt-BR')))&&(!pessoa||r.rateios.some(p=>p.participanteId===pessoa)||r.pagamentos.some(p=>p.pagadorId===pessoa))&&(!situacao||(situacao==='pendente'?r.pendenteCentavos>0:situacao==='excesso'?r.excessoCentavos>0:r.pendenteCentavos===0&&r.excessoCentavos===0)));
   const paginas=Math.max(1,Math.ceil(filtradas.length/20));const atual=Math.min(pagina,paginas);

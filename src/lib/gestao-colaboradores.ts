@@ -62,6 +62,7 @@ export function mensagemGestao(
   cause: unknown,
   fallback = "Não foi possível concluir a ação. Tente novamente.",
 ) {
+  console.error("Collaborator management operation failed", cause);
   const raw = cause instanceof Error ? cause.message : String(cause || "");
   if (mensagens[raw]) return mensagens[raw];
   if (

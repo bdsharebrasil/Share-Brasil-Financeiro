@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, RefreshCw, Timer, Users } from "lucide-react";
 import { buscarResumoJornadaOperacao, type PeriodoResumo, type ResumoJornadaOperacao } from "@/lib/colaborador-api";
@@ -58,7 +59,11 @@ export default function ResumoJornadaOperacaoCard({ solicitacaoId }: { solicitac
       if (!dados || dados.solicitacao_id !== solicitacaoId || !Array.isArray(dados.tripulantes)) throw new Error("O resumo retornado não corresponde à operação selecionada.");
       setResumo(dados);
       setTripulanteId((atual) => dados.tripulantes.some((tripulante) => tripulante.id === atual) ? atual : dados.tripulantes[0]?.id || "");
-    }).catch((falha) => { if (ativo) setErro(falha instanceof Error ? falha.message : "Não foi possível carregar o resumo da jornada."); }).finally(() => { if (ativo) setCarregando(false); });
+    }).catch((falha) => {
+      if (ativo) setErro(userFacingMessage(falha, "Não foi possível carregar o resumo da jornada."));
+    }).finally(() => {
+      if (ativo) setCarregando(false);
+    });
     return () => { ativo = false; };
   }, [solicitacaoId, revisao]);
   const tripulante = useMemo(() => resumo?.tripulantes.find((item) => item.id === tripulanteId), [resumo, tripulanteId]);

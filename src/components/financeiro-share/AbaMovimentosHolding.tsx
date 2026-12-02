@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Building2, CalendarDays, CheckCircle2, FileText, Plane, RefreshCw, Search, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -61,7 +62,7 @@ export function AbaMovimentosHolding() {
       setContas(opcoes);
       setContaId((atual) => opcoes.some((item) => item.id === atual) ? atual : opcoes[0]?.id ?? "");
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : "Não foi possível carregar pagamentos de holdings.");
+      setErro(userFacingMessage(cause, "Não foi possível carregar pagamentos de holdings."));
     } finally {
       setCarregando(false);
     }
@@ -97,7 +98,7 @@ export function AbaMovimentosHolding() {
       setComprovanteArquivo(null);
       await carregar();
     } catch (cause) {
-      toast.error(cause instanceof Error ? cause.message : "Não foi possível baixar o movimento da holding.");
+      toast.error(userFacingMessage(cause, "Não foi possível baixar o movimento da holding."));
     } finally {
       setSalvando(false);
     }

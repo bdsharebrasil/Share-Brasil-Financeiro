@@ -8,6 +8,7 @@ import type {
 } from "./balanco-cotistas";
 
 import { API_BASE } from "./api";
+import { connectionError, httpError, httpErrorFromResponse } from "./errors";
 import type { Periodicidade } from "@/types/financeiro";
 
 import { supabase } from "./supabase";
@@ -54,13 +55,15 @@ async function financeiroRequest<T>(path: string, init: RequestInit = {}): Promi
 
   if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
 
-  const response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "omit", cache: "no-store" });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { ...init, headers, credentials: "omit", cache: "no-store" });
+  } catch (error) {
+    throw connectionError(error, `API financeira ${path}`);
+  }
 
-  const data = await response.json().catch(() => null) as T & { error?: string } | null;
-
-  if (!response.ok) throw new Error(data?.error || `api_${response.status}`);
-
-  return data as T;
+  if (!response.ok) throw await httpErrorFromResponse(response, `API financeira ${path}`);
+  return await response.json() as T;
 
 }
 
@@ -78,13 +81,16 @@ export async function buscarDocumentoFinanceiro(path: string): Promise<Blob> {
 
   if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
 
-  const response = await fetch(`${API_BASE}${path}`, { headers, credentials: "omit", cache: "no-store" });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { headers, credentials: "omit", cache: "no-store" });
+  } catch (error) {
+    throw connectionError(error, `Documento financeiro ${path}`);
+  }
 
   if (!response.ok) {
 
-    const data = await response.json().catch(() => null) as { error?: string } | null;
-
-    throw new Error(data?.error || `api_${response.status}`);
+    throw await httpErrorFromResponse(response, `Documento financeiro ${path}`);
 
   }
 
@@ -210,7 +216,14 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
     const headers = new Headers();
     headers.set("Authorization", `Bearer ${session.access_token}`);
     if (supabasePublishableKey) headers.set("apikey", supabasePublishableKey);
-    return fetch(destino.href, { headers, signal, credentials: "omit", redirect: "follow" });
+    try {
+      return await fetch(destino.href, { headers, signal, credentials: "omit", redirect: "follow" });
+    } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+        throw error;
+      }
+      throw connectionError(error, "Documento financeiro");
+    }
   };
 
   let response: Response;
@@ -226,11 +239,20 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
     proxyUrl.searchParams.set("key", chavePublica);
     response = await buscarComAutenticacao(proxyUrl);
   } else {
-    response = privado
-      ? await buscarComAutenticacao(url)
-      : await fetch(url.href, { signal, credentials: "omit", redirect: "follow" });
+    if (privado) {
+      response = await buscarComAutenticacao(url);
+    } else {
+      try {
+        response = await fetch(url.href, { signal, credentials: "omit", redirect: "follow" });
+      } catch (error) {
+        if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+          throw error;
+        }
+        throw connectionError(error, "Documento financeiro");
+      }
+    }
   }
-  if (!response.ok) throw new Error(`Não foi possível abrir o documento (${response.status}).`);
+  if (!response.ok) throw await httpErrorFromResponse(response, "Documento financeiro");
 
   const blob = await response.blob();
 

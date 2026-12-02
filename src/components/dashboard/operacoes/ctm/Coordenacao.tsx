@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReducedMotion } from "framer-motion";
@@ -69,7 +70,7 @@ const nome: Record<string, string> = {
 const rotulo = (v: string) => nome[v] || v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const dia = (v: unknown) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "—");
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-const aviso = (e: unknown) => (e instanceof Error ? e.message : "Falha ao acessar o CTM.");
+const aviso = (e: unknown) => (userFacingMessage(e, "Falha ao acessar o CTM."));
 const base = (id: string) => raiz + "/aeronaves/" + encodeURIComponent(id);
 const select = "rounded-xl border border-input bg-background p-2 text-sm";
 type Campo = { nome: string; tipo: string; opcoes?: string[]; obrigatorio: boolean };

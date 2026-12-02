@@ -10,7 +10,6 @@
     "moduleResolution": "bundler",
     "noEmit": true,
     "noFallthroughCasesInSwitch": false,
-    "noImplicitAny": false,
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "paths": {
@@ -18,8 +17,7 @@
     },
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
-    "strict": false,
-    "strictNullChecks": false,
+    "strict": true,
     "target": "ES2020",
     "useDefineForClassFields": true
   },

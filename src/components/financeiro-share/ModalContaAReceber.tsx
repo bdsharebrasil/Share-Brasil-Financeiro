@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import { useId, useRef, useState } from 'react';
 import {
@@ -326,7 +327,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
     try {
       envio = prepararEnvio(pagamentos, rateios, bancos, conta, saldo);
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Revise os dados do recebimento.');
+      setErro(userFacingMessage(falha, 'Revise os dados do recebimento.'));
       return;
     }
 
@@ -350,7 +351,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
       });
       setStatus('concluido');
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : 'Não foi possível registrar o recebimento.');
+      setErro(userFacingMessage(falha, 'Não foi possível registrar o recebimento.'));
       setStatus('editando');
       return;
     } finally {

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { Plus, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export default function FormularioPesoBalanceamento({ aeronaves, inicial, salvar
       await salvar({ ...dados, aeronave_id: String(dados.aeronave_id), envelope_pontos_json: envelope, validado: revisado ? 1 : 0 });
       fechar();
     } catch (causa) {
-      setErro(causa instanceof Error ? causa.message : "Não foi possível salvar.");
+      setErro(userFacingMessage(causa, "Não foi possível salvar."));
     } finally { setSalvando(false); }
   };
 

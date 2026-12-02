@@ -1,3 +1,5 @@
+import { connectionError, httpError } from "./errors";
+
 const DEFAULT_API_ORIGIN = "https://api.share-brasil.com";
 const configuredApiBase = (import.meta.env.VITE_API_URL || "").trim().replace(/\/+$/, "");
 
@@ -57,11 +59,16 @@ async function request(path: string, init: RequestInit = {}, token?: string | nu
   if (!headers.has("Content-Type") && init.body) headers.set("Content-Type", "application/json");
   if (authToken) headers.set("Authorization", `Bearer ${authToken}`);
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers,
-    credentials: "omit",
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers,
+      credentials: "omit",
+    });
+  } catch (error) {
+    throw connectionError(error, `API ${path}`);
+  }
 
   const text = await response.text();
   let data: unknown = null;
@@ -72,14 +79,7 @@ async function request(path: string, init: RequestInit = {}, token?: string | nu
   }
 
   if (!response.ok) {
-    const errorMessage = typeof data === "object" && data !== null && "message" in data
-      ? String((data as { message?: unknown }).message ?? `API ${path} falhou: ${response.status}`)
-      : typeof data === "object" && data !== null && "error" in data
-        ? String((data as { error?: unknown }).error ?? `API ${path} falhou: ${response.status}`)
-      : `API ${path} falhou: ${response.status}`;
-    const error = new Error(errorMessage);
-    (error as Error & { status?: number }).status = response.status;
-    throw error;
+    throw httpError(response.status, data, `API ${path}`);
   }
 
   return data;
@@ -96,7 +96,7 @@ export async function login(login: string, senha: string): Promise<AuthSession> 
   ) as AuthSession;
 
   if (!data?.token || !data?.user?.id) {
-    throw new Error("Resposta de autenticação inválida");
+    throw new Error("Não foi possível entrar. Verifique seus dados e tente novamente.");
   }
 
   writeSession(data);

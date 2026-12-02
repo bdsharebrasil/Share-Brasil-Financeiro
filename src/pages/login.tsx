@@ -156,6 +156,7 @@ export default function Login() {
       limparNavegacao(window.sessionStorage);
       navigate("/", { replace: true });
     } catch (error) {
+      console.error("User sign-in failed", error);
       const message = error instanceof Error ? error.message.toLowerCase() : "";
       toast({
         title: "Acesso negado",

@@ -1,3 +1,4 @@
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -319,7 +320,7 @@ export function CrewProfile({
       onChanged();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível atualizar o perfil.",
+        userFacingMessage(e, "Não foi possível atualizar o perfil."),
       );
     } finally {
       setSaving(false);
@@ -627,12 +628,9 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
       })
       .catch((e) =>
         setError(
-          e instanceof Error &&
-            e.message.includes("extrato_horas_indisponivel")
+          errorCode(e)?.includes("extrato_horas_indisponivel")
             ? "O serviço de horas de voo está temporariamente indisponível. Tente novamente em instantes."
-            : e instanceof Error
-              ? e.message
-              : "Não foi possível carregar o extrato de horas.",
+            : userFacingMessage(e, "Não foi possível carregar o extrato de horas."),
         ),
       )
       .finally(() => setLoading(false));
@@ -988,7 +986,7 @@ function HabilitacoesTab({
       onOk("Registro atualizado.");
       onChanged();
     } catch (e) {
-      onError(e instanceof Error ? e.message : "Não foi possível atualizar o registro.");
+      onError(userFacingMessage(e, "Não foi possível atualizar o registro."));
     }
   };
   const addHabilitation = async () => {
@@ -1000,7 +998,7 @@ function HabilitacoesTab({
       onOk("Habilitação adicionada.");
       onChanged();
     } catch (e) {
-      onError(e instanceof Error ? e.message : "Não foi possível adicionar a habilitação.");
+      onError(userFacingMessage(e, "Não foi possível adicionar a habilitação."));
     }
   };
   const addCma = async () => {
@@ -1012,7 +1010,7 @@ function HabilitacoesTab({
       onOk("CMA adicionado.");
       onChanged();
     } catch (e) {
-      onError(e instanceof Error ? e.message : "Não foi possível adicionar o CMA.");
+      onError(userFacingMessage(e, "Não foi possível adicionar o CMA."));
     }
   };
   const cma = habilitations.find(isCma);
@@ -1050,9 +1048,7 @@ function EscalaTripulanteTab({ crew }: { crew: TripulanteGestao }) {
       } catch (e) {
         if (!active) return;
         setError(
-          e instanceof Error
-            ? e.message
-            : "Não foi possível carregar a escala do tripulante.",
+          userFacingMessage(e, "Não foi possível carregar a escala do tripulante."),
         );
       } finally {
         if (active) setLoading(false);

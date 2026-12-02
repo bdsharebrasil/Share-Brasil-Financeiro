@@ -81,7 +81,13 @@ function HotelMarkerLookup({
       region: "BR",
       maxResultCount: 1,
     })
-      .then((response) => {
+      .then((response: {
+        places?: Array<{
+          location?: { lat: () => number; lng: () => number } | null;
+          displayName?: string;
+          formattedAddress?: string;
+        }>;
+      }) => {
         if (!active) return;
         const first = response?.places?.[0];
         const loc = first?.location;
@@ -104,6 +110,7 @@ function HotelMarkerLookup({
       })
       .catch((error: unknown) => {
         if (!active) return;
+        console.error("Google Places search failed", error);
         if (isQuotaError(error)) {
           window.dispatchEvent(new CustomEvent("gmp-quota-exceeded"));
         }

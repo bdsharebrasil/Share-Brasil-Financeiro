@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, CloudSun, FilePlus2, FolderOpen, MapPin, Route, Save } from "lucide-react";
 
@@ -47,7 +48,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
     try {
       setPlanosSalvos(await buscarPlanosVoo());
     } catch (error) {
-      setErroPlanos(error instanceof Error ? error.message : "Não foi possível carregar os planos salvos.");
+      setErroPlanos(userFacingMessage(error, "Não foi possível carregar os planos salvos."));
     } finally {
       setCarregandoPlanos(false);
     }
@@ -110,7 +111,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
       setSalvo(true);
       setMensagem("Plano de voo salvo com sucesso.");
     } catch (error) {
-      setMensagem(error instanceof Error ? error.message : "Não foi possível salvar o plano de voo.");
+      setMensagem(userFacingMessage(error, "Não foi possível salvar o plano de voo."));
     } finally {
       setSalvando(false);
     }

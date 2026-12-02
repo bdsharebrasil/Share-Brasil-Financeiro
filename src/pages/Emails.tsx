@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -182,9 +183,7 @@ export default function Emails({
         setMensagemInternaSelecionada(null);
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível carregar as mensagens.",
+        userFacingMessage(cause, "Não foi possível carregar as mensagens."),
       );
     }
   };
@@ -229,9 +228,7 @@ export default function Emails({
       setContagemNaoLidas(Number(naoLidas?.unread || 0));
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível carregar a central de e-mail.",
+        userFacingMessage(cause, "Não foi possível carregar a central de e-mail."),
       );
     } finally {
       setCarregando(false);
@@ -376,9 +373,7 @@ export default function Emails({
     } catch (cause) {
       setToast(null);
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível enviar o e-mail.",
+        userFacingMessage(cause, "Não foi possível enviar o e-mail."),
       );
     } finally {
       setEnviando(false);
@@ -423,9 +418,7 @@ export default function Emails({
       ]);
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível atualizar a mensagem.",
+        userFacingMessage(cause, "Não foi possível atualizar a mensagem."),
       );
     }
   };
@@ -445,9 +438,7 @@ export default function Emails({
       });
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível abrir o anexo.",
+        userFacingMessage(cause, "Não foi possível abrir o anexo."),
       );
     }
   };
@@ -467,9 +458,7 @@ export default function Emails({
       });
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível abrir o anexo do e-mail.",
+        userFacingMessage(cause, "Não foi possível abrir o anexo do e-mail."),
       );
     }
   };

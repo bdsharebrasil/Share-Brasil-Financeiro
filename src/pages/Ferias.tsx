@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock3, RefreshCw, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ export default function Ferias() {
   const [atualizandoId, setAtualizandoId] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
-  const carregar = useCallback(async () => { setCarregando(true); setErro(""); try { setDados(await buscarFeriasCorporativas(referencia)); } catch (cause) { setErro(cause instanceof Error ? cause.message : "Não foi possível carregar o quadro corporativo."); } finally { setCarregando(false); } }, [referencia]);
+  const carregar = useCallback(async () => { setCarregando(true); setErro(""); try { setDados(await buscarFeriasCorporativas(referencia)); } catch (cause) { setErro(userFacingMessage(cause, "Não foi possível carregar o quadro corporativo.")); } finally { setCarregando(false); } }, [referencia]);
   useEffect(() => { void carregar(); }, [carregar]);
   const registros = useMemo(() => dados?.registros || [], [dados]);
   const periodos = useMemo(() => dados?.periodos || [], [dados]);
@@ -28,7 +29,7 @@ export default function Ferias() {
     const motivo = next === "reprovada" ? window.prompt("Informe o motivo da reprovação:")?.trim() : undefined;
     if (next === "reprovada" && !motivo) return;
     setAtualizandoId(item.id); setErro(""); setAviso("");
-    try { await atualizarFeriasGestor(item.id, { status: next, ...(motivo ? { motivo_reprovacao: motivo } : {}) }); setAviso(next === "aprovada" ? "Solicitação aprovada." : "Solicitação reprovada."); await carregar(); } catch (cause) { setErro(cause instanceof Error ? cause.message : "Não foi possível atualizar a solicitação."); } finally { setAtualizandoId(null); }
+    try { await atualizarFeriasGestor(item.id, { status: next, ...(motivo ? { motivo_reprovacao: motivo } : {}) }); setAviso(next === "aprovada" ? "Solicitação aprovada." : "Solicitação reprovada."); await carregar(); } catch (cause) { setErro(userFacingMessage(cause, "Não foi possível atualizar a solicitação.")); } finally { setAtualizandoId(null); }
   };
   return <div className="route-enter space-y-6"><div className="flex flex-wrap items-end justify-between gap-3"><div><IndicadorPagina>Gestor / RH / calendário</IndicadorPagina><h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-[-.04em] md:text-[30px]"><CalendarDays className="text-primary" size={26} /> Férias</h1><p className="mt-1.5 text-xs text-muted-foreground">Quadro geral da empresa, análise de solicitações e calendário de períodos.</p></div><div className="flex items-center gap-2"><input aria-label="Data de referência" type="date" value={referencia} onChange={(event) => setReferencia(event.target.value)} className="h-9 rounded-lg border border-border bg-card px-3 text-xs" /><Button type="button" variant="outline" onClick={() => void carregar()} disabled={carregando} className="h-9 gap-1.5 text-[11px]"><RefreshCw size={13} className={carregando ? "animate-spin" : ""} /> Atualizar</Button></div></div>
     {(erro || aviso) && <div className={`rounded-lg border p-3 text-[11px] ${erro ? "border-red-400/30 bg-red-400/10 text-red-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}>{erro || aviso}</div>}

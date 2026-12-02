@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Building2, CalendarDays, Fuel, Loader2, Plus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -225,7 +226,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         setPercentuais((atual) => Object.fromEntries(lista.map((cotista) => [cotista.id, atual[cotista.id] || "0"])));
       })
       .catch((cause) => {
-        if (!cancelado) setErro(cause instanceof Error ? cause.message : "Não foi possível carregar os cotistas da aeronave.");
+        if (!cancelado) setErro(userFacingMessage(cause, "Não foi possível carregar os cotistas da aeronave."));
       })
       .finally(() => {
         if (!cancelado) setCarregandoCotistas(false);
@@ -338,7 +339,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
       setFornecedorNome(nome);
       setCadastroFornecedorAberto(false);
     } catch (cause) {
-      setErroCadastroFornecedor(cause instanceof Error ? cause.message : "Não foi possível cadastrar o fornecedor.");
+      setErroCadastroFornecedor(userFacingMessage(cause, "Não foi possível cadastrar o fornecedor."));
     } finally {
       setSalvandoFornecedor(false);
     }
@@ -422,7 +423,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
       onSaved();
       onOpenChange(false);
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : rateioDireto ? "Não foi possível enviar a despesa para o rateio." : "Não foi possível programar a conta a pagar.");
+      setErro(userFacingMessage(cause, rateioDireto ? "Não foi possível enviar a despesa para o rateio." : "Não foi possível programar a conta a pagar."));
     } finally {
       setSalvando(false);
     }

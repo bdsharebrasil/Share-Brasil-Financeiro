@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Eye, Mail, MapPin, Pencil, Phone, Plus, Save, Search, Trash2, Users, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -186,7 +187,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
     if (salvando) return;
     let payload: FormularioContato;
     try { payload = prepararContato(form); }
-    catch (e) { setErroLocal(e instanceof Error ? e.message : "Revise os dados do formulário."); return; }
+    catch (e) { setErroLocal(userFacingMessage(e, "Revise os dados do formulário.")); return; }
     await aoSalvar(payload);
   }
   const campo = (key: keyof FormularioContato, label: string, props: InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -360,7 +361,7 @@ export function AgendaContatos() {
     const id = ++requestId.current;
     setCarregando(true);
     try { const items = await buscarContatosShare(); if (id === requestId.current) { setContatos(items); setErro(null); } }
-    catch (e) { if (id === requestId.current) setErro(e instanceof Error ? e.message : "Não foi possível carregar a agenda."); }
+    catch (e) { if (id === requestId.current) setErro(userFacingMessage(e, "Não foi possível carregar a agenda.")); }
     finally { if (id === requestId.current) setCarregando(false); }
   }, []);
   useEffect(() => { void carregar(); return () => { requestId.current++; }; }, [carregar]);
@@ -380,14 +381,14 @@ export function AgendaContatos() {
       if (editando) await atualizarContatoShare(editando.id, dados); else await criarContatoShare(dados);
       setCadastro(false); setEditando(undefined); setAviso(editando ? "Contato atualizado." : "Contato cadastrado.");
       await carregar();
-    } catch (e) { setErroForm(e instanceof Error ? e.message : "Não foi possível salvar o contato."); }
+    } catch (e) { setErroForm(userFacingMessage(e, "Não foi possível salvar o contato.")); }
     finally { mutationLock.current = false; setSalvando(false); }
   }
   async function excluir() {
     if (!excluindo || mutationLock.current) return;
     mutationLock.current = true; setRemovendo(true); setErroExclusao(null);
     try { await excluirContatoShare(excluindo.id); setExcluindo(undefined); setAviso("Contato removido."); await carregar(); }
-    catch (e) { setErroExclusao(e instanceof Error ? e.message : "Não foi possível remover o contato."); }
+    catch (e) { setErroExclusao(userFacingMessage(e, "Não foi possível remover o contato.")); }
     finally { mutationLock.current = false; setRemovendo(false); }
   }
 

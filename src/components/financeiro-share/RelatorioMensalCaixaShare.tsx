@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
@@ -362,7 +363,7 @@ export function RelatorioMensalCaixaShare() {
       doc.save(`relatorio-caixa-share-${mes}-${segmento.toLowerCase()}.pdf`);
       toast.success("Relatório mensal exportado em PDF.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível gerar o PDF.");
+      toast.error(userFacingMessage(error, "Não foi possível gerar o PDF."));
     } finally {
       setExportando(false);
     }

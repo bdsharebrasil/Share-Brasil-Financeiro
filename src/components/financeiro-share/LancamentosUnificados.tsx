@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import {
   Fragment,
   useCallback,
@@ -253,7 +254,7 @@ function contaAPagarDaLinha(linha: LinhaConta, contas: ContaAPagar[]) {
     ?? exata
     ?? raw;
 }
-function dataOuTraco(valor?: string) {
+function dataOuTraco(valor?: string | null) {
   return valor ? formatarData(valor.slice(0, 10)) : "—";
 }
 function lerTexto(raw: Record<string, unknown>, ...chaves: string[]) {
@@ -491,7 +492,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       setLancamentosHolding(lancamentos);
       setMovimentosHolding(movimentos);
     } catch (causa) {
-      setErroHolding(causa instanceof Error ? causa.message : "Não foi possível carregar os lançamentos da holding.");
+      setErroHolding(userFacingMessage(causa, "Não foi possível carregar os lançamentos da holding."));
     } finally {
       setCarregandoHolding(false);
     }
@@ -1054,7 +1055,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       }
       doc.save(`financeiro-share-${mesRelatorio}.pdf`);
     } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível gerar o PDF.");
+      toast.error(userFacingMessage(erro, "Não foi possível gerar o PDF."));
     }
   }
   async function excluirLinha(linha: LinhaConta) {
@@ -1068,7 +1069,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       await recarregar();
       toast.success("Lançamento excluído.");
     } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível excluir o lançamento.");
+      toast.error(userFacingMessage(erro, "Não foi possível excluir o lançamento."));
     }
   }
 
@@ -1085,7 +1086,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       }
       toast.success(`${excluidos} ${excluidos === 1 ? "lançamento excluído" : "lançamentos excluídos"}.`);
     } catch (erro) {
-      toast.error(`${excluidos} de ${alvos.length} excluídos. ${erro instanceof Error ? erro.message : "Não foi possível excluir o restante."}`);
+      toast.error(`${excluidos} de ${alvos.length} excluídos. ${userFacingMessage(erro, "Não foi possível excluir o restante.")}`);
     } finally {
       await recarregar();
     }

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, Edit, LayoutGrid, List, Mail, MapPin,
@@ -47,7 +48,7 @@ export default function Contatos() {
       setError(null);
       setContatos(await buscarContatosShare());
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Não foi possível carregar os contatos.";
+      const message = userFacingMessage(err, "Não foi possível carregar os contatos.");
       setError(message);
       setContatos([]);
     } finally {
@@ -79,7 +80,7 @@ export default function Contatos() {
       setDialogOpen(false);
       await load();
     } catch (err) {
-      toast({ title: "Erro ao salvar", description: err instanceof Error ? err.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro ao salvar", description: userFacingMessage(err, "Tente novamente."), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -93,7 +94,7 @@ export default function Contatos() {
       setDeleteTarget(null);
       await load();
     } catch (err) {
-      toast({ title: "Erro ao excluir", description: err instanceof Error ? err.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Erro ao excluir", description: userFacingMessage(err, "Tente novamente."), variant: "destructive" });
     }
   }
 

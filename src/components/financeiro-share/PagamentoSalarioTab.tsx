@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from 'react'
 import { Calendar, ChevronDown, Eye, FileText, Loader2, Receipt, Save, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -118,7 +119,7 @@ export function PagamentoSalarioTab() {
         ))
       })
       .catch((cause: unknown) => {
-        if (ativo) setErroBase(cause instanceof Error ? cause.message : 'Não foi possível carregar os dados do Financeiro Share.')
+        if (ativo) setErroBase(userFacingMessage(cause, 'Não foi possível carregar os dados do Financeiro Share.'))
       })
       .finally(() => { if (ativo) setCarregandoBase(false) })
     return () => { ativo = false }
@@ -145,7 +146,7 @@ export function PagamentoSalarioTab() {
       setLinhas(novasLinhas)
       setExpandido(null)
     } catch (cause) {
-      toast.error(`Não foi possível carregar os pagamentos: ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(userFacingMessage(cause, "Não foi possível carregar os pagamentos."))
     } finally {
       setCarregando(false)
     }
@@ -193,7 +194,7 @@ export function PagamentoSalarioTab() {
       return true
     } catch (cause) {
       patch(userId, { loading: false })
-      toast.error(`Não foi possível salvar ${linha.nome}: ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(userFacingMessage(cause, `Não foi possível salvar os pagamentos de ${linha.nome}.`))
       return false
     }
   }
@@ -218,7 +219,7 @@ export function PagamentoSalarioTab() {
       toast.success(`Pagamentos de ${linha.nome} excluídos.`)
     } catch (cause) {
       patch(linha.userId, { loading: false })
-      toast.error(`Não foi possível excluir: ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(userFacingMessage(cause, "Não foi possível excluir os pagamentos."))
     }
   }
 
@@ -288,7 +289,7 @@ export function PagamentoSalarioTab() {
       }
     } catch (cause) {
       patch(linha.userId, { loading: false })
-      toast.error(`Não foi possível processar o anexo: ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(userFacingMessage(cause, "Não foi possível processar o anexo."))
     }
   }
 
@@ -297,7 +298,7 @@ export function PagamentoSalarioTab() {
       const arquivo = await carregarAnexoPagamentoFolha(url)
       setPreview({ url: URL.createObjectURL(arquivo), pdf: arquivo.type === 'application/pdf', tipo })
     } catch (cause) {
-      toast.error(`Não foi possível abrir o arquivo: ${cause instanceof Error ? cause.message : String(cause)}`)
+      toast.error(userFacingMessage(cause, "Não foi possível abrir o arquivo."))
     }
   }
 

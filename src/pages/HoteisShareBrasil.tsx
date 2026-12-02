@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { interpretarCafe } from "@/lib/cafe-manha";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +20,7 @@ function Stars({ count }: { count: number }) { return <div className="flex gap-0
 
 export default function HoteisShareBrasil() {
   const [hotels, setHotels] = useState<HotelShare[]>([]); const [search, setSearch] = useState(""); const [order, setOrder] = useState("nome"); const [view, setView] = useState<"grid" | "list">("grid"); const [manager, setManager] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [notice, setNotice] = useState(""); const [reservation, setReservation] = useState<HotelShare | null>(null); const [mapHotel, setMapHotel] = useState<HotelShare | null>(null); const [editor, setEditor] = useState<HotelShare | null | false>(false); const [saving, setSaving] = useState(false);
-  const load = useCallback(async () => { setLoading(true); try { const [list, profile] = await Promise.all([buscarHoteisShare(search, order), buscarPerfilColaborador()]); setHotels(list); setManager(isManager(profile.perfil.tipo_user)); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível carregar os hotéis."); } finally { setLoading(false); } }, [search, order]);
+  const load = useCallback(async () => { setLoading(true); try { const [list, profile] = await Promise.all([buscarHoteisShare(search, order), buscarPerfilColaborador()]); setHotels(list); setManager(isManager(profile.perfil.tipo_user)); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível carregar os hotéis.")); } finally { setLoading(false); } }, [search, order]);
   useEffect(() => { const timer = window.setTimeout(() => void load(), 220); return () => window.clearTimeout(timer); }, [load]);
   const saveHotel = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,12 +65,12 @@ export default function HoteisShareBrasil() {
       setNotice("Hotel salvo com sucesso.");
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível salvar o hotel.");
+      setError(userFacingMessage(cause, "Não foi possível salvar o hotel."));
     } finally {
       setSaving(false);
     }
   };
-  const deleteHotel = async (hotel: HotelShare) => { if (!window.confirm(`Excluir o hotel “${hotel.nome}”?`)) return; try { await excluirHotelShare(hotel.id); setHotels((current) => current.filter((item) => item.id !== hotel.id)); setNotice("Hotel excluído."); } catch (cause) { setError(cause instanceof Error ? cause.message : "Não foi possível excluir o hotel."); } };
+  const deleteHotel = async (hotel: HotelShare) => { if (!window.confirm(`Excluir o hotel “${hotel.nome}”?`)) return; try { await excluirHotelShare(hotel.id); setHotels((current) => current.filter((item) => item.id !== hotel.id)); setNotice("Hotel excluído."); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível excluir o hotel.")); } };
   const copy = async (value: string | null) => { if (!value) return; await navigator.clipboard?.writeText(value); setNotice("Contato copiado."); };
   return <div className="route-enter space-y-6"><div className="flex flex-col gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center"><div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-center lg:col-start-2 lg:w-auto"><div className="relative w-full sm:w-64"><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, cidade ou contato..." aria-label="Buscar hotéis" className="h-10 pl-9 text-sm" /></div><Select value={order} onValueChange={setOrder}><SelectTrigger aria-label="Ordenar hotéis" className="h-10 w-full sm:w-[190px] text-sm"><SelectValue placeholder="Ordenar por" /></SelectTrigger><SelectContent><SelectItem value="nome">Ordenar por nome</SelectItem><SelectItem value="cidade">Ordenar por cidade</SelectItem><SelectItem value="estrelas">Ordenar por estrelas</SelectItem></SelectContent></Select><Button type="button" onClick={() => { setError(""); setEditor(null); }} className="h-10 gap-2 text-xs whitespace-nowrap"><Plus size={14} /> Novo Hotel</Button></div><div className="flex lg:col-start-3 lg:justify-end"><div role="group" aria-label="Visualização dos hotéis" className="flex h-10 items-center gap-1 rounded-lg border border-border bg-card p-1"><button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label="Lista" className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${view === "list" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}><List size={14} /></button><button type="button" onClick={() => setView("grid")} aria-pressed={view === "grid"} aria-label="Grade" className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${view === "grid" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}><Grid2X2 size={14} /></button></div></div></div>
     {(error || notice) && <div className={`rounded-lg border p-3 text-xs font-medium ${error ? "border-destructive/40 bg-destructive/10 text-destructive" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>{error || notice}</div>}
@@ -222,7 +223,7 @@ function ReservationModal({ hotel, onClose, onSuccess }: { hotel: HotelShare; on
       const result = await reservarHotelShare(hotel.id, payload);
       onSuccess(`Solicitação enviada para ${result.destinatario_email}.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível enviar a reserva.");
+      setError(userFacingMessage(cause, "Não foi possível enviar a reserva."));
     } finally {
       setSaving(false);
     }

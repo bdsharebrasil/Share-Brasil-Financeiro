@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -250,7 +251,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       setBaixas(baixasResp?.solicitacoes || []);
       setFerias(feriasResp?.registros || []);
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível atualizar o resumo.");
+      setErro(userFacingMessage(e, "Não foi possível atualizar o resumo."));
     } finally {
       setCarregando(false);
       setAtualizando(false);

@@ -30,6 +30,7 @@ import { SearchableCombobox, type ComboboxItem } from '@/components/ui/searchabl
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { errorCode, userFacingMessage } from '@/lib/errors';
 import { mesclar } from './mesclar';
 import './preparacao.css';
 
@@ -107,11 +108,9 @@ const mensagens: Record<string, string> = {
   aerodromo_nao_cadastrado: 'Cadastre o aeroporto antes de registrar o abastecimento realizado.',
 };
 
-const mensagemErro = (e: any) =>
-  mensagens[String(e?.message)] ||
-  (/network|fetch/i.test(String(e?.message))
-    ? 'Confira sua conexão. As alterações ainda não foram enviadas.'
-    : 'Não foi possível concluir a ação. Tente novamente.');
+const mensagemErro = (e: unknown) =>
+  mensagens[errorCode(e) ?? ''] ||
+  userFacingMessage(e, 'Não foi possível concluir a ação. Tente novamente.');
 
 function normalizarAbaInicial(aba?: string): AbaPreparacao {
   if (aba === 'tripulacao' || aba === 'coordenacao') return 'coordenacao';
@@ -128,6 +127,7 @@ export default function PreparacaoVoo({
   escuro = false,
   abaInicial = 'aeronave',
   painelAeronave,
+  abrirPendenciasInicial = false,
 }: {
   vooId: string;
   api: TransportePreparacao;
@@ -136,6 +136,7 @@ export default function PreparacaoVoo({
   escuro?: boolean;
   abaInicial?: string;
   painelAeronave?: ReactNode;
+  abrirPendenciasInicial?: boolean;
 }) {
   const root = `/api/interno/agendamento/${encodeURIComponent(vooId)}/preparacao`;
   const [registro, setRegistro] = useState<any>(null);
@@ -154,7 +155,7 @@ export default function PreparacaoVoo({
   const [combustivel, setCombustivel] = useState<any>(null);
   const [novoFornecedor, setNovoFornecedor] = useState<any>(null);
   const [todos, setTodos] = useState(false);
-  const [mostrarPendencias, setMostrarPendencias] = useState(false);
+  const [mostrarPendencias, setMostrarPendencias] = useState(abrirPendenciasInicial);
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
   const [hotelAberto, setHotelAberto] = useState(false);
   const [hangarAberto, setHangarAberto] = useState(false);
@@ -278,6 +279,17 @@ export default function PreparacaoVoo({
   }, [carregar]);
 
   useEffect(() => {
+    if (!abrirPendenciasInicial) return;
+    setAba('resumo');
+    setMostrarPendencias(true);
+  }, [abrirPendenciasInicial]);
+
+  useEffect(() => {
+    if (!mostrarPendencias || !registro || !dados) return;
+    requestAnimationFrame(() => pendenciasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }, [mostrarPendencias, registro, dados]);
+
+  useEffect(() => {
     if (!sujo || conflito || offline) return;
     const t = setTimeout(() => void enviarRef.current(false), 1000);
     return () => clearTimeout(t);
@@ -342,7 +354,7 @@ export default function PreparacaoVoo({
       return r;
     } catch (e: any) {
       if (!vivo.current) return null;
-      if (e.message === 'versao_desatualizada') {
+      if (errorCode(e) === 'versao_desatualizada') {
         const remoto = await api.json(root).catch(() => null);
         if (remoto) {
           const local = mesclar(base.current, ref.current, remoto.dados);
@@ -1130,7 +1142,10 @@ export default function PreparacaoVoo({
               key={id}
               type="button"
               aria-pressed={ativa}
-              onClick={() => setAba(id)}
+              onClick={() => {
+                setAba(id);
+                if (id === 'resumo' && pendencias > 0) setMostrarPendencias(true);
+              }}
               className={cn(
                 'flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:flex-1 sm:justify-center',
                 ativa
@@ -2356,7 +2371,6 @@ export default function PreparacaoVoo({
             onClick={() => {
               const abrir = !mostrarPendencias;
               setMostrarPendencias(abrir);
-              if (abrir) requestAnimationFrame(() => pendenciasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
             }}
             className="text-xs font-semibold text-primary hover:underline"
           >

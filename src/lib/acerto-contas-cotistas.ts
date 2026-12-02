@@ -47,9 +47,10 @@ export function calcularAcertoContasCotistas(
     );
     return { balanco, erro: null, fim };
   } catch (error) {
+    console.error("Calculating shareholder balance failed", error);
     return {
       balanco: null,
-      erro: error instanceof Error ? error.message : String(error),
+      erro: "Não foi possível calcular o balanço dos cotistas. Revise os lançamentos e tente novamente.",
       fim,
     };
   }

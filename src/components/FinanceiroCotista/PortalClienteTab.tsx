@@ -1,3 +1,4 @@
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Building2, CircleAlert, Copy, KeyRound, Loader2, Mail, Pencil, RefreshCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -46,7 +47,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       const resposta = await buscarAcessosPortalCliente(aeronaveId);
       setCotistas(resposta.cotistas || []);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível carregar os acessos do Portal Cliente.");
+      setErro(userFacingMessage(error, "Não foi possível carregar os acessos do Portal Cliente."));
     } finally {
       setCarregando(false);
     }
@@ -76,7 +77,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
           const enviado = await enviarAcessoPortalCliente(cotista.cotista_aeronave_id, { senha: senhaCriacao, destinatario: emailAoCriar.trim() });
           toast.success(`Senha enviada para ${enviado.destinatario}.`);
         } catch (error) {
-          toast.error(`Acesso criado, mas o e-mail não foi enviado: ${error instanceof Error ? error.message : "verifique o destinatário e tente novamente."}`);
+          toast.error(`Acesso criado, mas o e-mail não foi enviado: ${userFacingMessage(error, "verifique o destinatário e tente novamente.")}`);
         }
       }
       setSenhaCriacao("");
@@ -84,7 +85,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       setEmailAoCriar("");
       await carregar();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível criar o acesso.");
+      toast.error(userFacingMessage(error, "Não foi possível criar o acesso."));
     } finally {
       setProcessando(null);
     }
@@ -111,7 +112,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       setEmailDestinatario("");
       await carregar();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível enviar o acesso por e-mail.");
+      toast.error(userFacingMessage(error, "Não foi possível enviar o acesso por e-mail."));
     } finally {
       setProcessando(null);
     }
@@ -137,14 +138,14 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       setSenhaNova("");
       await carregar();
     } catch (error) {
-      const codigo = error instanceof Error ? error.message : "";
+      const codigo = errorCode(error) ?? "";
       const mensagens: Record<string, string> = {
         login_ja_em_uso: "Esse login já está sendo usado por outro cotista.",
         login_invalido: "Use de 3 a 80 caracteres: letras, números, ponto, hífen ou sublinhado.",
         senha_deve_ter_entre_1_e_128_caracteres: "Informe uma senha com até 128 caracteres.",
         portal_usuario_alterado_tente_novamente: "As credenciais mudaram em outra sessão. Atualize e tente novamente.",
       };
-      toast.error(mensagens[codigo] || "Não foi possível salvar as novas credenciais.");
+      toast.error(mensagens[codigo] || userFacingMessage(error, "Não foi possível salvar as novas credenciais."));
     } finally {
       setProcessando(null);
     }

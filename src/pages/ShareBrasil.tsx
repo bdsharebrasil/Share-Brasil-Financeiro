@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
@@ -312,7 +313,7 @@ export function PontoShareBrasil() {
     setLoading(true);
     void buscarPonto(month)
       .then(setData)
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar os registros de ponto.")))
       .finally(() => setLoading(false));
   };
   useEffect(() => {
@@ -352,7 +353,7 @@ export function PontoShareBrasil() {
       load();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível registrar o ponto.",
+        userFacingMessage(e, "Não foi possível registrar o ponto."),
       );
     }
   };
@@ -368,9 +369,7 @@ export function PontoShareBrasil() {
       load();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível anexar a justificativa.",
+        userFacingMessage(e, "Não foi possível anexar a justificativa."),
       );
     }
   };
@@ -414,7 +413,7 @@ export function PontoShareBrasil() {
       load();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível enviar o ajuste.",
+        userFacingMessage(e, "Não foi possível enviar o ajuste."),
       );
     }
   };
@@ -470,7 +469,7 @@ export function PontoShareBrasil() {
                   </Button>
                 )}
                 {pontoValor(todayEntry?.entrada_hora) &&
-                  !pontoValor(todayEntry.inicio_almoco) && (
+                  !pontoValor(todayEntry?.inicio_almoco) && (
                     <Button
                       type="button"
                       variant="outline"
@@ -481,7 +480,7 @@ export function PontoShareBrasil() {
                     </Button>
                   )}
                 {pontoValor(todayEntry?.inicio_almoco) &&
-                  !pontoValor(todayEntry.fim_almoco) && (
+                  !pontoValor(todayEntry?.fim_almoco) && (
                     <Button
                       type="button"
                       variant="outline"
@@ -695,7 +694,7 @@ export function DocumentosShareBrasil() {
         setFolders(p);
         setDocs(d);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar os documentos.")));
   };
   useEffect(refresh, [selectedFolderId]);
   const visibleFolders = folders.filter(
@@ -722,7 +721,7 @@ export function DocumentosShareBrasil() {
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível criar a pasta.",
+        userFacingMessage(e, "Não foi possível criar a pasta."),
       );
     }
   };
@@ -737,7 +736,7 @@ export function DocumentosShareBrasil() {
       URL.revokeObjectURL(url);
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível abrir o documento.",
+        userFacingMessage(e, "Não foi possível abrir o documento."),
       );
     }
   };
@@ -960,7 +959,7 @@ export function SenhasShareBrasil() {
   const refresh = () => {
     void buscarSenhas()
       .then(setItems)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar as credenciais.")));
   };
   useEffect(refresh, []);
   const reveal = async (id: string) => {
@@ -1212,7 +1211,7 @@ export function ContatosClientesShareBrasil({
         setAircraft(data.aeronaves);
         setDocuments([...data.documentos, ...(data.documentos_socios || [])]);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar os documentos.")));
   };
   useEffect(refresh, []);
   useEffect(() => {
@@ -1220,7 +1219,7 @@ export function ContatosClientesShareBrasil({
     setFuelLoading(true);
     void buscarAbastecimentoOpcoes()
       .then((data) => setFuelSuppliers(data.fornecedores || []))
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar os fornecedores.")))
       .finally(() => setFuelLoading(false));
   }, [tab]);
 
@@ -1377,7 +1376,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setContactError(
-        e instanceof Error ? e.message : "Não foi possível salvar o contato.",
+        userFacingMessage(e, "Não foi possível salvar o contato."),
       );
     } finally {
       setSavingContact(false);
@@ -1395,7 +1394,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível remover o contato.",
+        userFacingMessage(e, "Não foi possível remover o contato."),
       );
     }
   };
@@ -1405,7 +1404,7 @@ export function ContatosClientesShareBrasil({
       setFuelSuppliers((current) => current.filter((supplier) => supplier.id !== id));
       setOk("Fornecedor removido.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível remover o fornecedor.");
+      setError(userFacingMessage(e, "Não foi possível remover o fornecedor."));
     }
   };
   const openSupplierEditor = (supplier?: FornecedorCombustivel) => {
@@ -1452,7 +1451,7 @@ export function ContatosClientesShareBrasil({
       const data = await buscarAbastecimentoOpcoes();
       setFuelSuppliers(data.fornecedores || []);
     } catch (e) {
-      setSupplierError(e instanceof Error ? e.message : "Não foi possível salvar o fornecedor.");
+      setSupplierError(userFacingMessage(e, "Não foi possível salvar o fornecedor."));
     } finally {
       setSupplierSaving(false);
     }
@@ -1468,7 +1467,7 @@ export function ContatosClientesShareBrasil({
       setOk(hangarEditor ? "Hangar atualizado." : "Hangar criado.");
       refresh();
     } catch (e) {
-      setHangarError(e instanceof Error ? e.message : "Não foi possível salvar o hangar.");
+      setHangarError(userFacingMessage(e, "Não foi possível salvar o hangar."));
     } finally {
       setHangarSaving(false);
     }
@@ -1552,7 +1551,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível criar o cotista.",
+        userFacingMessage(e, "Não foi possível criar o cotista."),
       );
     }
   };
@@ -1571,9 +1570,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível atualizar o cadastro.",
+        userFacingMessage(e, "Não foi possível atualizar o cadastro."),
       );
     }
   };
@@ -1595,7 +1592,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível atualizar o status.",
+        userFacingMessage(e, "Não foi possível atualizar o status."),
       );
     }
   };
@@ -1611,7 +1608,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível atualizar o sócio.",
+        userFacingMessage(e, "Não foi possível atualizar o sócio."),
       );
     }
   };
@@ -1629,9 +1626,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível atualizar o status do sócio.",
+        userFacingMessage(e, "Não foi possível atualizar o status do sócio."),
       );
     }
   };
@@ -1655,9 +1650,7 @@ export function ContatosClientesShareBrasil({
       refresh();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível vincular a aeronave.",
+        userFacingMessage(e, "Não foi possível vincular a aeronave."),
       );
     }
   };
@@ -3537,9 +3530,7 @@ export function TarefasShareBrasil() {
       setNotifications(data.notificacoes);
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível carregar as tarefas.",
+        userFacingMessage(e, "Não foi possível carregar as tarefas."),
       );
     }
   };
@@ -3553,9 +3544,7 @@ export function TarefasShareBrasil() {
       setEvents(reminders);
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível carregar o calendário.",
+        userFacingMessage(e, "Não foi possível carregar o calendário."),
       );
     }
   };
@@ -3591,7 +3580,7 @@ export function TarefasShareBrasil() {
       await refreshTasks();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível criar a tarefa.",
+        userFacingMessage(e, "Não foi possível criar a tarefa."),
       );
     } finally {
       setBusy(false);
@@ -3615,7 +3604,7 @@ export function TarefasShareBrasil() {
       await refreshTasks();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível atualizar a tarefa.",
+        userFacingMessage(e, "Não foi possível atualizar a tarefa."),
       );
     }
   };
@@ -3628,9 +3617,7 @@ export function TarefasShareBrasil() {
       await refreshTasks();
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível adicionar o comentário.",
+        userFacingMessage(e, "Não foi possível adicionar o comentário."),
       );
     }
   };
@@ -3644,9 +3631,7 @@ export function TarefasShareBrasil() {
       );
     } catch (e) {
       setError(
-        e instanceof Error
-          ? e.message
-          : "Não foi possível atualizar a notificação.",
+        userFacingMessage(e, "Não foi possível atualizar a notificação."),
       );
     }
   };
@@ -3661,7 +3646,7 @@ export function TarefasShareBrasil() {
       setCategoryName("");
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível criar a categoria.",
+        userFacingMessage(e, "Não foi possível criar a categoria."),
       );
     }
   };
@@ -3681,7 +3666,7 @@ export function TarefasShareBrasil() {
       await refreshCalendar();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Não foi possível criar o evento.",
+        userFacingMessage(e, "Não foi possível criar o evento."),
       );
     }
   };

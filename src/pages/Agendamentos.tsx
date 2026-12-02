@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import "@/pages/agendamentos-screen.css";
 import { AgendamentoShell, cardAgenda, type AreaAgendamento } from "@/components/agendamento/AgendamentoShell";
 import { ListaAgenda, HistoricoAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
@@ -144,7 +145,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
         vinculos: Array.isArray(opcoesAtuais?.vinculos) ? opcoesAtuais.vinculos : [],
       });
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível carregar o módulo de agendamento.");
+      setErro(userFacingMessage(error, "Não foi possível carregar o módulo de agendamento."));
     } finally { if (idCarregamento === carregamentoAtual.current) setCarregando(false); }
   }, []);
 
@@ -181,7 +182,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setDadosHoras(resposta);
     } catch (erro) {
       setDadosHoras(null);
-      setErroHoras(erro instanceof Error ? erro.message : "Falha ao carregar horas voadas.");
+      setErroHoras(userFacingMessage(erro, "Falha ao carregar horas voadas."));
     } finally {
       setCarregandoHoras(false);
     }
@@ -255,7 +256,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setSelecionada((atual) => atual ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível aprovar", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível aprovar", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setProcessando(false);
     }
@@ -273,7 +274,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setSelecionada(null);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível reprovar", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível reprovar", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setProcessando(false);
     }
@@ -394,7 +395,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setNovo({ aeronave_id: "", origem: "", destino: "", data_agendada: hojeUtc(), data_fim: hojeUtc(), horario_previsto_agendamento: "", numero_passageiros: 1, passageiros: [""], piloto_id: "", copiloto_id: "", observacoes: "" });
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível criar o agendamento", description: error instanceof Error ? error.message : "Confira os campos e tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível criar o agendamento", description: userFacingMessage(error, "Confira os campos e tente novamente."), variant: "destructive" });
     } finally {
       setProcessando(false);
     }
@@ -419,7 +420,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       toast({ title: 'Agendamento finalizado', description: 'A operação foi concluída e saiu do cronograma.' });
       await carregar(true);
     } catch (error) {
-      toast({ title: 'Não foi possível finalizar', description: error instanceof Error ? error.message : 'Encerre todas as jornadas antes de finalizar.', variant: 'destructive' });
+      toast({ title: 'Não foi possível finalizar', description: userFacingMessage(error, 'Encerre todas as jornadas antes de finalizar.'), variant: 'destructive' });
     } finally {
       setProcessando(false);
     }
@@ -437,7 +438,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       toast({ title: "Solicitação removida", description: "Ela saiu da lista; os registros operacionais vinculados foram preservados." });
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível excluir", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível excluir", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setExcluindo(false);
     }
@@ -478,7 +479,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       await carregar(true);
       return true;
     } catch (error) {
-      toast({ title: "Não foi possível atualizar", description: error instanceof Error ? error.message : "Confira os dados e tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível atualizar", description: userFacingMessage(error, "Confira os dados e tente novamente."), variant: "destructive" });
       return false;
     } finally {
       setProcessando(false);
@@ -516,7 +517,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setMostrarDisponibilidade(false);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível salvar", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setProcessando(false);
     }
@@ -531,7 +532,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     setExtrato({ tripulante, inicio, fim, carregando: true, erro: null, jornadas: [] });
     void buscarExtratoJornadaTripulante(tripulante.id, inicio, fim)
       .then((resposta) => setExtrato((atual) => atual && atual.tripulante.id === tripulante.id ? { ...atual, carregando: false, jornadas: resposta.jornadas || [] } : atual))
-      .catch((falha) => setExtrato((atual) => atual ? { ...atual, carregando: false, erro: falha instanceof Error ? falha.message : "Não foi possível carregar o extrato." } : atual));
+      .catch((falha) => setExtrato((atual) => atual ? { ...atual, carregando: false, erro: userFacingMessage(falha, "Não foi possível carregar o extrato.") } : atual));
   };
 
   const abrirCriacaoEscala = () => {

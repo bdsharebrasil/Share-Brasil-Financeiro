@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { cn } from "@/lib/utils";
+import { userFacingMessage } from "@/lib/errors";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 
 export type AnexoTipoId = "comprovante" | "recibo" | "nf" | "boleto" | "demonstrativo" | "outro" | "comanda";
@@ -56,7 +57,7 @@ export default function AnexosDinamicosField({
       const storageKey = typeof uploaded === "string" ? undefined : uploaded.key;
       updateLinha(id, { url, storage_key: storageKey, uploading: false });
     } catch (error) {
-      toast.error(`Erro no upload: ${error instanceof Error ? error.message : String(error)}`);
+      toast.error(userFacingMessage(error, "Não foi possível enviar o anexo."));
       updateLinha(id, { uploading: false, file: null });
     }
   };

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { AlertCircle, Building2, Check, ChevronDown, Eye, Mail, Paperclip, Pencil, Search, Send, X } from "lucide-react";
@@ -489,7 +490,7 @@ export function EnviarEmailClienteDialog({
       if (atual !== sessao.current) return;
       envioEmCurso.current = false;
       setStatus("idle");
-      setErro(causa instanceof Error ? causa.message : "Não foi possível enviar o e-mail. Tente novamente.");
+      setErro(userFacingMessage(causa, "Não foi possível enviar o e-mail. Tente novamente."));
       return;
     }
     if (atual !== sessao.current) return;

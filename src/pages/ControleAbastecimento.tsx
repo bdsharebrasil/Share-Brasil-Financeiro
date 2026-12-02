@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Building2, ChevronLeft, CalendarRange, FolderOpen, MoreVertical, Edit3, Fuel, MapPin, Plane, Plus, Search, Trash2, Upload, X, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -92,7 +93,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       });
       setRecords(Array.isArray(list?.abastecimentos) ? list.abastecimentos : []);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível carregar os abastecimentos.");
+      setError(userFacingMessage(reason, "Não foi possível carregar os abastecimentos."));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
     let ativo = true;
     void buscarNumerosVooAeronave(form.aeronave_id)
       .then((resposta) => { if (ativo) setVoosDisponiveis(resposta.voos || []); })
-      .catch((reason) => { if (ativo) setError(reason instanceof Error ? reason.message : "Não foi possível buscar os números de voo."); });
+      .catch((reason) => { if (ativo) setError(userFacingMessage(reason, "Não foi possível buscar os números de voo.")); });
     return () => { ativo = false; };
   }, [form.aeronave_id, formOpen]);
 
@@ -117,7 +118,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
     let ativo = true;
     void buscarAbastecimentoOpcoes(form.aeronave_id)
       .then((op) => { if (ativo) setOptions((atual) => atual && { ...atual, diarios: Array.isArray(op?.diarios) ? op.diarios : [] }); })
-      .catch((reason) => { if (ativo) setError(reason instanceof Error ? reason.message : "Não foi possível buscar os lançamentos do diário de bordo."); });
+      .catch((reason) => { if (ativo) setError(userFacingMessage(reason, "Não foi possível buscar os lançamentos do diário de bordo.")); });
     return () => { ativo = false; };
   }, [form.aeronave_id, formOpen]);
 
@@ -297,7 +298,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       closeForm();
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível salvar o abastecimento.");
+      setError(userFacingMessage(reason, "Não foi possível salvar o abastecimento."));
     } finally {
       setSaving(false);
     }
@@ -310,7 +311,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       setMessage("Abastecimento excluído.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível excluir o abastecimento.");
+      setError(userFacingMessage(reason, "Não foi possível excluir o abastecimento."));
     }
   };
 
@@ -321,7 +322,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       setMessage("Arquivo anexado.");
       await load();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível anexar o arquivo.");
+      setError(userFacingMessage(reason, "Não foi possível anexar o arquivo."));
     }
   };
 
@@ -330,7 +331,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       const blob = await baixarArquivoAbastecimento(id, type);
       setPreview({ url: URL.createObjectURL(blob), mime: blob.type, tipo: type });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Não foi possível abrir o anexo.");
+      setError(userFacingMessage(reason, "Não foi possível abrir o anexo."));
     }
   };
   const closePreview = () => {
@@ -712,7 +713,7 @@ function FornecedorTab({ options, onSaved, onError }: { options: AbastecimentoOp
       closeForm();
       onSaved();
     } catch (reason) {
-      onError(reason instanceof Error ? reason.message : "Não foi possível salvar o fornecedor.");
+      onError(userFacingMessage(reason, "Não foi possível salvar o fornecedor."));
     } finally {
       setSaving(false);
     }

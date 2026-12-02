@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronRight, CircleAlert, Landmark, Loader2, Plus, RefreshCw, Scale, WalletCards, X } from "lucide-react";
 import { toast } from "sonner";
@@ -77,7 +78,7 @@ export default function DashboardGestorFinanceiro() {
         }
       }
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível carregar os dados financeiros reais.");
+      setErro(userFacingMessage(error, "Não foi possível carregar os dados financeiros reais."));
     } finally {
       setCarregando(false);
       setAtualizando(false);
@@ -230,7 +231,7 @@ function NovoLancamentoDialog({ aberto, aoFechar, opcoes, aoCriar }: NovoLancame
       setDescricao(""); setValor(""); setObservacoes("");
       await aoCriar();
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível registrar o lançamento.");
+      setErro(userFacingMessage(error, "Não foi possível registrar o lançamento."));
     } finally {
       setSalvando(false);
     }

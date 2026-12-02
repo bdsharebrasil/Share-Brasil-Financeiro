@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -9,7 +10,7 @@ export function AbaSalarios() {
   const [erro, setErro] = useState<string | null>(null)
   const carregar = () => {
     setErro(null)
-    void buscarResumoSalarios().then(setData).catch((cause) => setErro(cause instanceof Error ? cause.message : 'Folha indisponível'))
+    void buscarResumoSalarios().then(setData).catch((cause) => setErro(userFacingMessage(cause, 'Folha indisponível')))
   }
   useEffect(carregar, [])
   const resumo = data?.resumo

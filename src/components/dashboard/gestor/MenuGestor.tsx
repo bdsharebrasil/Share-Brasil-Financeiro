@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { ContratosGerenciamento } from './contratos/ContratosGerenciamento';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, FileDown, FileText, RefreshCw, Save, Search, Upload, WalletCards } from "lucide-react";
@@ -318,7 +319,7 @@ function PrevisaoFinanceira() {
       setPagar(contasPagar);
       setReceber(contasReceber);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível carregar as contas previstas.");
+      setErro(userFacingMessage(error, "Não foi possível carregar as contas previstas."));
     } finally { setCarregando(false); setAtualizando(false); }
   }, []);
   useEffect(() => { void carregar(); }, [carregar]);
@@ -475,7 +476,7 @@ function Contratos() {
       setContratos(lista.filter((contrato) => contrato.dados_adicionais?.modelo !== "PROPOSTA_GERENCIAMENTO"));
       setOpcoes(cadastros);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível carregar os contratos.");
+      toast.error(userFacingMessage(error, "Não foi possível carregar os contratos."));
     } finally { setCarregando(false); }
   }, []);
   useEffect(() => { void carregar(); }, [carregar]);
@@ -590,14 +591,14 @@ function Contratos() {
       setArquivosPendentes([]); await carregar();
       const atualizado = await colaboradorRequest<Contrato>(`/api/gestor/contratos/${encodeURIComponent(id)}`);
       editarContrato(atualizado); toast.success("Contrato salvo.");
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível salvar o contrato."); }
+    } catch (error) { toast.error(userFacingMessage(error, "Não foi possível salvar o contrato.")); }
     finally { setSalvando(false); }
   };
   const baixarAnexo = async (anexo: AnexoContrato) => {
     try {
       const blob = await carregarArquivoColaborador(anexo.arquivo_url);
       const url = URL.createObjectURL(blob); const link = document.createElement("a"); link.href = url; link.download = anexo.nome; document.body.appendChild(link); link.click(); link.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    } catch (error) { toast.error(error instanceof Error ? error.message : "Não foi possível baixar o anexo."); }
+    } catch (error) { toast.error(userFacingMessage(error, "Não foi possível baixar o anexo.")); }
   };
   const salvarComoPdf = async () => {
     const elemento = document.getElementById("contrato-preview");
@@ -613,7 +614,7 @@ function Contratos() {
       await gerarPdfDaPrevia(elemento, `contrato-${baseNome}.pdf`);
       toast.success("PDF do contrato salvo.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Não foi possível gerar o PDF do contrato.");
+      toast.error(userFacingMessage(error, "Não foi possível gerar o PDF do contrato."));
     } finally { setGerandoPdf(false); }
   };
   const atribuirForm = (campo: keyof FormContrato, valor: string) => setForm((atual) => ({ ...atual, [campo]: valor }));

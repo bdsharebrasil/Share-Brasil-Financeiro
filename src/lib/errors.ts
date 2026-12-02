@@ -1,0 +1,98 @@
+export class UserFacingError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly code?: string,
+    readonly technicalDetails?: string,
+  ) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
+function messageForStatus(status: number): string {
+  if (status === 400 || status === 422) {
+    return "Confira os dados informados e tente novamente.";
+  }
+  if (status === 401) return "Sua sessão expirou. Entre novamente.";
+  if (status === 403) return "Você não tem permissão para realizar esta ação.";
+  if (status === 404) return "O item solicitado não foi encontrado.";
+  if (status === 409) {
+    return "Não foi possível concluir porque os dados foram atualizados. Atualize e tente novamente.";
+  }
+  if (status === 413) return "O arquivo é muito grande. Escolha um arquivo menor.";
+  if (status === 429) return "Muitas solicitações. Aguarde um momento e tente novamente.";
+  if (status >= 500) {
+    return "Não foi possível concluir a operação agora. Tente novamente em instantes.";
+  }
+  return "Não foi possível concluir a operação. Tente novamente.";
+}
+
+export function httpError(
+  status: number,
+  details: unknown,
+  context: string,
+  friendlyMessage?: string,
+): UserFacingError {
+  console.error(`${context} failed`, { status, details });
+  const body =
+    typeof details === "object" && details !== null
+      ? (details as Record<string, unknown>)
+      : null;
+  const rawDetails = [body?.error, body?.message, body?.detail]
+    .filter((value): value is string => typeof value === "string")
+    .join(" | ");
+  const codeCandidate =
+    [body?.code, body?.codigo, body?.error_code, body?.error, body?.message]
+      .find((value): value is string => typeof value === "string")
+      ?.match(/^[a-z][a-z0-9_]*(?=$|[\s:|])/)?.[0];
+  return new UserFacingError(
+    friendlyMessage ?? messageForStatus(status),
+    status,
+    codeCandidate,
+    rawDetails || undefined,
+  );
+}
+
+export async function httpErrorFromResponse(
+  response: Response,
+  context: string,
+  friendlyMessage?: string,
+): Promise<UserFacingError> {
+  let details: unknown = null;
+  try {
+    const text = await response.text();
+    if (text) {
+      try {
+        details = JSON.parse(text);
+      } catch {
+        details = text;
+      }
+    }
+  } catch (error) {
+    console.error(`${context} response read failed`, error);
+  }
+  return httpError(response.status, details, context, friendlyMessage);
+}
+
+export function connectionError(details: unknown, context: string): UserFacingError {
+  console.error(`${context} connection failed`, details);
+  return new UserFacingError(
+    "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.",
+  );
+}
+
+export function userFacingMessage(error: unknown, fallback: string): string {
+  if (error instanceof UserFacingError) return error.message;
+  console.error("Operation failed", error);
+  return fallback;
+}
+
+export function errorCode(error: unknown): string | undefined {
+  return error instanceof UserFacingError ? error.code : undefined;
+}
+
+export function errorTechnicalDetails(error: unknown): string | undefined {
+  if (error instanceof UserFacingError) return error.technicalDetails;
+  return error instanceof Error ? error.message : undefined;
+}

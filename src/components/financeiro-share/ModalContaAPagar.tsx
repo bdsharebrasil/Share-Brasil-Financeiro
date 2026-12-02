@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import { useRef, useState } from "react";
 import {
@@ -114,7 +115,7 @@ export function ModalContaAPagar({
       setComprovanteUrl(resultado.url);
     } catch (error) {
       setArquivo(null);
-      setErro(error instanceof Error ? error.message : "Não foi possível enviar o comprovante.");
+      setErro(userFacingMessage(error, "Não foi possível enviar o comprovante."));
     } finally {
       setEnviandoComprovante(false);
     }
@@ -148,7 +149,7 @@ export function ModalContaAPagar({
         observacoes: observacoes.trim() || undefined,
       });
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Falha ao dar baixa na conta.");
+      setErro(userFacingMessage(error, "Falha ao dar baixa na conta."));
     } finally {
       trava.current = false;
       setEnviando(false);

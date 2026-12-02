@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useState } from "react";
 import { Download, X } from "lucide-react";
 import { formatBRL } from "@/lib/format";
@@ -33,7 +34,7 @@ export function ReciboSaidaPreviewModal({ open, data, saving, savedUrl, onClose,
       const blob = await makePdf();
       await onConfirm(blob);
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Não foi possível gerar o PDF do recibo.";
+      const message = userFacingMessage(error, "Não foi possível gerar o PDF do recibo.");
       setGenerationError(message);
       onError?.(error);
     } finally {

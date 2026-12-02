@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { GraficoEnvelope, envelopeGeometriaValida, pontosEnvelope } from "@/components/dashboard/operacoes/ctm/ctm_pesoebalanceamento/componentes/GraficoEnvelope";
 import { ACAO_CONCLUIDA, ACAO_A_REALIZAR } from "./agendamentoVisual";
 import { cn } from "@/lib/utils";
@@ -152,7 +153,7 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
           setItens(itensPadrao(nomes, dados.piloto?.nome, dados.copiloto?.nome));
         }
       })
-      .catch((causa) => { if (ativo) setErro(causa instanceof Error ? causa.message : "Não foi possível carregar a ficha."); })
+      .catch((causa) => { if (ativo) setErro(userFacingMessage(causa, "Não foi possível carregar a ficha.")); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
   }, [aberto, item.id, item.passageiros]);
@@ -249,7 +250,7 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
       });
       setContexto((atual) => (atual ? { ...atual, ficha: resposta.ficha } : atual));
     } catch (causa) {
-      setErro(causa instanceof Error ? causa.message : "Não foi possível salvar a ficha.");
+      setErro(userFacingMessage(causa, "Não foi possível salvar a ficha."));
     } finally {
       setSalvando(false);
     }

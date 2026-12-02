@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
@@ -165,7 +166,7 @@ export default function HistoricoRecibos({
       await onReativar(reativando.id, texto);
       setReativando(null);
     } catch (error) {
-      setErroReativacao(error instanceof Error ? error.message : "Não foi possível reativar o recibo.");
+      setErroReativacao(userFacingMessage(error, "Não foi possível reativar o recibo."));
     } finally {
       setSalvandoReativacao(false);
     }

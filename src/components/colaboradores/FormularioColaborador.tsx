@@ -138,9 +138,6 @@ export function FormularioColaborador({
     Boolean(inicial?.exame_admissional_realizado),
   );
   const [uf, setUf] = useState(inicial?.uf?.toUpperCase() || "");
-  const [statusColab, setStatusColab] = useState(
-    inicial?.status?.toLowerCase() || "ativo",
-  );
   const [tipoConta, setTipoConta] = useState(
     inicial?.tipo_conta || "corrente",
   );
@@ -694,39 +691,16 @@ export function FormularioColaborador({
                       `CANAC${departamento === "Tripulante" ? " *" : ""}`,
                       { help: "Obrigatório para tripulantes." },
                     )}
-                    {inicial && (
-                      <Campo nome="status" titulo="Situação">
-                        <Select
-                          name="status"
-                          value={statusColab}
-                          onValueChange={(v) => {
-                            setStatusColab(v);
-                            dirtyRef.current = true;
-                          }}
-                        >
-                          <SelectTrigger id="rh-status">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ativo">Ativo</SelectItem>
-                            <SelectItem value="inativo">Inativo</SelectItem>
-                            <SelectItem value="ferias">Férias</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </Campo>
-                    )}
-                    {!inicial ? (
-                      <>
-                        <div className="rh-field-wide rh-form-divider">
-                          <h4>Acesso ao sistema</h4>
-                          <ShieldCheck size={18} className="rh-text-muted" />
-                        </div>
-                        <Campo
-                          nome="email"
-                          titulo="E-mail corporativo *"
-                          erro={erros.email}
-                          wide
-                        >
+                    <div className="rh-field-wide rh-form-divider">
+                      <h4>Acesso ao sistema</h4>
+                      <ShieldCheck size={18} className="rh-text-muted" />
+                    </div>
+                    <Campo
+                      nome="email"
+                      titulo="E-mail corporativo *"
+                      erro={erros.email}
+                      wide
+                    >
                           <div className="rh-input-group">
                             <Input
                               id="rh-email"
@@ -743,14 +717,14 @@ export function FormularioColaborador({
                             />
                             <span>@share-brasil.com</span>
                           </div>
-                        </Campo>
-                        <Campo
-                          nome="senha"
-                          titulo="Senha inicial *"
-                          erro={erros.senha}
-                          help="Pelo menos 6 caracteres."
-                          wide
-                        >
+                    </Campo>
+                    <Campo
+                      nome="senha"
+                      titulo="Senha inicial *"
+                      erro={erros.senha}
+                      help="Pelo menos 6 caracteres."
+                      wide
+                    >
                           <div className="rh-input-group">
                             <Input
                               id="rh-senha"
@@ -779,16 +753,7 @@ export function FormularioColaborador({
                               )}
                             </button>
                           </div>
-                        </Campo>
-                      </>
-                    ) : (
-                      <div className="rh-field-wide">
-                        <DadoFicha
-                          titulo="E-mail corporativo"
-                          valor={inicial.email}
-                        />
-                      </div>
-                    )}
+                    </Campo>
                   </fieldset>
                 </AnimatedStepPanel>
                 <AnimatedStepPanel
@@ -822,14 +787,6 @@ export function FormularioColaborador({
                               {item.label}
                             </SelectItem>
                           ))}
-                          {inicial?.tipo_conta &&
-                            !TIPOS_CONTA.some(
-                              (t) => t.value === inicial.tipo_conta,
-                            ) && (
-                              <SelectItem value={inicial.tipo_conta}>
-                                {inicial.tipo_conta}
-                              </SelectItem>
-                            )}
                         </SelectContent>
                       </Select>
                     </Campo>
@@ -1113,10 +1070,7 @@ export function FormularioColaborador({
                         />
                         <DadoFicha
                           titulo="E-mail"
-                          valor={
-                            inicial?.email ||
-                            `${revisao.email || ""}@share-brasil.com`
-                          }
+                          valor={`${revisao.email || ""}@share-brasil.com`}
                         />
                         <DadoFicha
                           titulo="CANAC"

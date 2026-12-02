@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
 import { buscarConfiguracoesPesoBalanceamento, salvarConfiguracaoPesoBalanceamento, type ConfiguracaoPesoBalanceamento } from "@/lib/colaborador-api";
 
@@ -8,7 +9,7 @@ export function usePesoBalanceamento(aeronaveId?: string) {
   const carregar = useCallback(async () => {
     setCarregando(true); setErro("");
     try { setConfiguracoes((await buscarConfiguracoesPesoBalanceamento(aeronaveId)).configuracoes); }
-    catch (causa) { setErro(causa instanceof Error ? causa.message : "Não foi possível carregar as configurações."); }
+    catch (causa) { setErro(userFacingMessage(causa, "Não foi possível carregar as configurações.")); }
     finally { setCarregando(false); }
   }, [aeronaveId]);
   useEffect(() => { void carregar(); }, [carregar]);

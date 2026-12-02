@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buscarRotaerOperacao, buscarVoosEmOperacao, type VooEmOperacao } from "@/lib/colaborador-api";
 import { coordenadaRastreioValida, type CoordenadaRastreio } from "@/lib/rastreio-mapa";
@@ -129,7 +130,7 @@ export function useVoosEmOperacao(): Estado {
       backoff.current = Math.min(LIMITE_BACKOFF, backoff.current ? backoff.current * 2 : 1000);
       setEstado((atual) => ({
         ...atual, carregando: false,
-        erro: erro instanceof Error ? erro.message : "Falha ao carregar rastreio",
+        erro: userFacingMessage(erro, "Falha ao carregar rastreio"),
       }));
     }
   }, [resolverAerodromo]);

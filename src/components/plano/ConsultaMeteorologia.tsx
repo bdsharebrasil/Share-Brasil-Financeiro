@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { useState } from "react";
 import { CloudSun, LoaderCircle } from "lucide-react";
@@ -37,7 +38,7 @@ export default function ConsultaMeteorologia() {
       setDados({ icao: codigo, met, aeroporto: ficha.airport });
     } catch (error) {
       setDados(null);
-      setErro(error instanceof Error ? error.message : "Não foi possível consultar a meteorologia do aeródromo.");
+      setErro(userFacingMessage(error, "Não foi possível consultar a meteorologia do aeródromo."));
     } finally {
       setCarregando(false);
     }

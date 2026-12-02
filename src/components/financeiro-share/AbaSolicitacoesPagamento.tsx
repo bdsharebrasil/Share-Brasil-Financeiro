@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, useId, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Download, Eye, EyeOff, FileText, List, MoreVertical, Pencil, Printer, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
@@ -314,7 +315,7 @@ export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade 
         ),
       );
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : "Não foi possível carregar as solicitações de pagamento.");
+      setErro(userFacingMessage(cause, "Não foi possível carregar as solicitações de pagamento."));
     } finally {
       setCarregando(false);
     }
@@ -800,7 +801,7 @@ function VisualizadorDocumento({ documento, onClose }: { documento: DocumentoAbe
       blobUrl = URL.createObjectURL(blob);
       setArquivo({ url: blobUrl, tipo });
     }).catch((error: unknown) => {
-      if (ativo && !controller.signal.aborted) setErroDocumento(error instanceof Error ? error.message : "Não foi possível carregar o documento.");
+      if (ativo && !controller.signal.aborted) setErroDocumento(userFacingMessage(error, "Não foi possível carregar o documento."));
     });
     return () => { ativo = false; controller.abort(); if (blobUrl) URL.revokeObjectURL(blobUrl); };
   }, [documento.url]);

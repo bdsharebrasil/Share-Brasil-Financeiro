@@ -1,3 +1,4 @@
+import { httpErrorFromResponse, userFacingMessage } from "@/lib/errors";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -87,7 +88,8 @@ type ComprovanteSelecionado = Anexo & {
   descricaoDespesa: string;
 };
 
-const ROTULOS_FILTRO: Record<Exclude<FiltroDespesas, "total">, string> = {
+const ROTULOS_FILTRO: Record<FiltroDespesas, string> = {
+  total: "Total",
   tripulante: "Você",
   cliente: "Cliente",
   sharebrasil: "Share Brasil",
@@ -138,11 +140,14 @@ async function buscarAprovacaoPublica(token: string): Promise<ApprovalData> {
   const response = await fetch(
     `${API_BASE}/api/public/relatorios-despesa-viagem/aprovacao/${encodeURIComponent(token)}`,
   );
-  const json = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(json?.message || json?.error || "Link inválido ou expirado.");
+    throw await httpErrorFromResponse(
+      response,
+      "Public report approval",
+      "Link inválido ou expirado.",
+    );
   }
-  return json as ApprovalData;
+  return await response.json() as ApprovalData;
 }
 
 function isImagem(anexo: Anexo) {
@@ -322,9 +327,7 @@ export default function AprovacaoRelatorioViagem() {
         if (!ativo) return;
         setErro(true);
         setMensagem(
-          error instanceof Error
-            ? error.message
-            : "Link inválido ou expirado.",
+          userFacingMessage(error, "Link inválido ou expirado."),
         );
       });
 
@@ -603,13 +606,14 @@ export default function AprovacaoRelatorioViagem() {
         { method: "POST", body: payload },
       );
 
-      const json = await response.json().catch(() => ({}));
-
       if (!response.ok) {
-        throw new Error(
-          json?.message || json?.error || "Não foi possível registrar sua decisão.",
+        throw await httpErrorFromResponse(
+          response,
+          "Public report decision",
+          "Não foi possível registrar sua decisão.",
         );
       }
+      const json = await response.json();
 
       setData((atual) =>
         atual
@@ -634,9 +638,7 @@ export default function AprovacaoRelatorioViagem() {
       });
     } catch (error) {
       const mensagemErro =
-        error instanceof Error
-          ? error.message
-          : "Não foi possível registrar sua decisão.";
+        userFacingMessage(error, "Não foi possível registrar sua decisão.");
       if (aprovado) {
         try {
           setData(await buscarAprovacaoPublica(token));

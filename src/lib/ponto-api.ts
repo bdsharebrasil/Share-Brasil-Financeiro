@@ -1,3 +1,4 @@
+import { connectionError, httpErrorFromResponse, userFacingMessage } from "./errors";
 import { colaboradorRequest } from "./colaborador-api";
 import { supabase } from "./supabase";
 import { API_BASE } from "./api";
@@ -287,11 +288,16 @@ export async function baixarAnexoSolicitacaoPonto(id: string) {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) throw new Error("Sessão encerrada.");
-  const r = await fetch(
-    `${API_BASE}/api/sharebrasil/ponto/solicitacoes/${encodeURIComponent(id)}/anexo`,
-    { headers: { Authorization: `Bearer ${session.access_token}` } },
-  );
-  if (!r.ok) throw new Error("Não foi possível acessar o anexo.");
+  const path = `/api/sharebrasil/ponto/solicitacoes/${encodeURIComponent(id)}/anexo`;
+  let r: Response;
+  try {
+    r = await fetch(`${API_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+  } catch (error) {
+    throw connectionError(error, "Anexo de ponto");
+  }
+  if (!r.ok) throw await httpErrorFromResponse(r, "Anexo de ponto");
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a");
   a.href = url;
@@ -343,7 +349,7 @@ export const rotulosPonto: Record<string, string> = {
   SAIDA: "Saída",
 };
 export function mensagemErroPonto(e: unknown) {
-  const codigo = e instanceof Error ? e.message : "Falha ao processar ponto";
+  const codigo = userFacingMessage(e, "Falha ao processar ponto");
   const mensagens: Record<string, string> = {
     departamento_sem_registro_de_ponto:
       "Este departamento não utiliza o registro de ponto.",

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { buscarAerodromos, buscarRotaer, calcularPlanoVoo } from "@/lib/flightplan-api";
@@ -240,7 +241,7 @@ export function usePlanoVoo() {
           modelo: aeronave.modelo,
           tipo_aeronave: aeronave.tipo_aeronave,
           consumo_combustivel: Number(aeronave.consumo_combustivel) || null,
-          velocidade_cruzeiro: aeronave.velocidade_cruzeiro,
+          velocidade_cruzeiro: aeronave.velocidade_cruzeiro ?? null,
           performance_velocidade_cruzeiro_kt: aeronave.performance_velocidade_cruzeiro_kt,
           performance_categoria: aeronave.performance_categoria,
           base: aeronave.base,
@@ -284,7 +285,7 @@ export function usePlanoVoo() {
       setFormulario(selecionada ? formularioDaPerna(base, selecionada, (abrirAgendamentoExato || pernasDoVoo[0]?.id === selecionada.id) && selecionada.data.slice(0, 10) === solicitacao.data_agendada.slice(0, 10) ? solicitacao.horario_previsto_agendamento : null) : base);
     } catch (e) {
       if (sequencia !== consulta.current) return;
-      setErro(e instanceof Error ? e.message : "Falha ao consultar o voo.");
+      setErro(userFacingMessage(e, "Falha ao consultar o voo."));
     } finally {
       if (sequencia === consulta.current) setCarregando(false);
     }

@@ -47,12 +47,6 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
         <p className="mt-2 text-sm text-muted-foreground">
           {recurso?'Confira sua conexão e atualize o aplicativo para tentar novamente.':'Tente novamente. Se o problema continuar, entre em contato com a equipe.'}
         </p>
-        {/* Dev only: messages can carry API responses and other internals. */}
-        {import.meta.env.DEV ? (
-          <pre className="mt-4 overflow-x-auto rounded bg-gray-100 p-3 text-left text-xs text-gray-800">
-            {error.message || String(error)}
-          </pre>
-        ) : null}
         <button
           type="button"
           onClick={()=>{if(recurso){if(!recuperarRecursos(true))window.location.reload();}else resetError();}}

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowDownToLine, CalendarDays, CheckCircle2, Clock3, Eye, FileCheck2, FileText, Image as ImageIcon, Loader2, Pencil, Plus, RefreshCw, Trash2, UploadCloud, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -113,7 +114,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
       const resposta = await buscarCtmDocumentosAeronave(aeronaveId);
       setDocumentos(Array.isArray(resposta.documentos) ? resposta.documentos : []);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : "Não foi possível carregar os documentos desta aeronave.");
+      setErro(userFacingMessage(error, "Não foi possível carregar os documentos desta aeronave."));
     } finally {
       setCarregando(false);
       setAtualizando(false);
@@ -171,7 +172,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
       setDialogFormulario(false);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível salvar", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível salvar", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setSalvando(false);
     }
@@ -185,7 +186,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
       setExclusaoPendente(null);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível excluir", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Não foi possível excluir", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setExcluindo(false);
     }
@@ -196,7 +197,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
       const blob = await carregarArquivoCtmDocumentoAeronave(aeronaveId, documento.id);
       setPreview({ documento, url: URL.createObjectURL(blob) });
     } catch (error) {
-      toast({ title: "Falha ao abrir o arquivo", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+      toast({ title: "Falha ao abrir o arquivo", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setCarregandoPreview("");
     }

@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -406,9 +407,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       setRecibos(dadosRecibos.recibos);
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível carregar os dados de emissão.",
+        userFacingMessage(cause, "Não foi possível carregar os dados de emissão."),
       );
     } finally {
       setCarregando(false);
@@ -441,9 +440,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       .catch((cause: unknown) => {
         if (ativo) {
           setErroVoos(
-            cause instanceof Error
-              ? cause.message
-              : "Não foi possível carregar os voos da aeronave.",
+            userFacingMessage(cause, "Não foi possível carregar os voos da aeronave."),
           );
         }
       })
@@ -464,9 +461,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       setRecibos(dados.recibos);
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível buscar os recibos.",
+        userFacingMessage(cause, "Não foi possível buscar os recibos."),
       );
     } finally {
       setCarregando(false);
@@ -565,7 +560,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       setCadastroFornecedorAberto(false);
       setNovoFornecedorDocumento("");
     } catch (cause) {
-      setErro(cause instanceof Error ? cause.message : "Não foi possível cadastrar o fornecedor.");
+      setErro(userFacingMessage(cause, "Não foi possível cadastrar o fornecedor."));
     } finally {
       setSalvandoFornecedor(false);
     }
@@ -744,7 +739,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     } catch (cause) {
       setErro(
         cause instanceof Error
-          ? `Não foi possível abrir o PDF: ${cause.message}`
+          ? `Não foi possível abrir o PDF: ${userFacingMessage(cause, "Tente novamente.")}`
           : "Não foi possível abrir o PDF.",
       );
     } finally {
@@ -902,7 +897,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           await atualizarStatusRecibo(resposta.recibo.id, "ERRO_ANEXO").catch(
             () => undefined,
           );
-          avisoAnexo = ` O recibo foi criado, mas o anexo não pôde ser salvo${anexoError instanceof Error ? `: ${anexoError.message}` : "."}`;
+          avisoAnexo = ` O recibo foi criado, mas o anexo não pôde ser salvo: ${userFacingMessage(anexoError, "Tente novamente.")}`;
         }
       }
 
@@ -940,7 +935,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         await atualizarStatusRecibo(resposta.recibo.id, "ERRO_PDF").catch(
           () => undefined,
         );
-        avisoPdf = ` O recibo foi criado, mas o PDF não pôde ser salvo${pdfError instanceof Error ? `: ${pdfError.message}` : "."}`;
+        avisoPdf = ` O recibo foi criado, mas o PDF não pôde ser salvo: ${userFacingMessage(pdfError, "Tente novamente.")}`;
       }
 
       if (!avisoAnexo && !avisoPdf) setEstadoEmissao("EMITIDO");
@@ -968,9 +963,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       setPreviewAberta(false);
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível emitir o recibo.",
+        userFacingMessage(cause, "Não foi possível emitir o recibo."),
       );
     } finally {
       setSalvando(false);
@@ -991,9 +984,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       );
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível confirmar o reembolso.",
+        userFacingMessage(cause, "Não foi possível confirmar o reembolso."),
       );
     }
   };
@@ -1010,9 +1001,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       setMensagem("Recibo cancelado corretamente.");
     } catch (cause) {
       setErro(
-        cause instanceof Error
-          ? cause.message
-          : "Não foi possível cancelar o recibo.",
+        userFacingMessage(cause, "Não foi possível cancelar o recibo."),
       );
     }
   };
@@ -1081,9 +1070,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           "erro",
           rateioPendente
             ? "EMAIL ENVIADO E RATEIO CRIADO, MAS O STATUS DO RECIBO NÃO FOI ATUALIZADO"
-            : erroStatus instanceof Error
-              ? erroStatus.message
-              : "Não foi possível atualizar o status do e-mail.",
+            : userFacingMessage(erroStatus, "Não foi possível atualizar o status do e-mail."),
         );
         return;
       }
@@ -1101,10 +1088,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       mostrarFeedback(
         "erro",
         rateioPendente
-          ? `EMAIL ENVIADO, MAS O RATEIO NÃO FOI GRAVADO: ${cause instanceof Error ? cause.message : "falha ao criar despesa/rateio"}`
-          : cause instanceof Error
-            ? cause.message
-            : "Não foi possível atualizar o status do e-mail.",
+          ? `EMAIL ENVIADO, MAS O RATEIO NÃO FOI GRAVADO: ${userFacingMessage(cause, "falha ao criar despesa/rateio")}`
+          : userFacingMessage(cause, "Não foi possível atualizar o status do e-mail."),
       );
     }
   };

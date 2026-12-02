@@ -55,13 +55,13 @@ function VooCard({ voo, aoAbrir }: { voo: VooEmOperacao; aoAbrir: () => void }) 
   return <article className="overflow-hidden rounded-2xl border border-border bg-card">
     <header className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-2.5">
       <div className="flex min-w-0 items-center gap-2"><Plane size={15} className="shrink-0 text-primary" /><div className="min-w-0"><p className="truncate text-xs font-bold">{voo.matricula_registro || "Aeronave"} · {voo.origem || "—"} → {voo.destino || "—"}</p><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{voo.numero_voo || "Voo sem número"} · {voo.modelo || "Modelo não informado"}</p></div></div>
-      <div className="flex shrink-0 items-center gap-1"><EtiquetaStatus tone={tomStatus(voo.status)}>{textoStatus(voo.status)}</EtiquetaStatus><EtiquetaStatus tone={tons[sinal]}>{rotulos[sinal]}</EtiquetaStatus><button type="button" aria-label={aberto ? "Recolher voo" : "Expandir voo"} onClick={() => setAberto((valorAtual) => !valorAtual)} className="rounded p-1 text-muted-foreground hover:bg-secondary">{aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button></div>
+      <div className="flex shrink-0 items-center gap-1">{voo.sem_agendamento && <EtiquetaStatus tone="amber">Sem operação associada</EtiquetaStatus>}<EtiquetaStatus tone={tomStatus(voo.status)}>{textoStatus(voo.status)}</EtiquetaStatus><EtiquetaStatus tone={tons[sinal]}>{rotulos[sinal]}</EtiquetaStatus><button type="button" aria-label={aberto ? "Recolher voo" : "Expandir voo"} onClick={() => setAberto((valorAtual) => !valorAtual)} className="rounded p-1 text-muted-foreground hover:bg-secondary">{aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}</button></div>
     </header>
     {aberto && <>
       <div className="grid items-start gap-4 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(330px,480px)]">
         <div className="min-w-0 space-y-3">
-          <p className="text-[10px] text-muted-foreground">Programado: {planejado.utc} UTC · {planejado.brasilia} Brasília</p>
-          <HistoricoRastreioVoo voo={voo} />
+          {!voo.sem_agendamento && <p className="text-[10px] text-muted-foreground">Programado: {planejado.utc} UTC · {planejado.brasilia} Brasília</p>}
+          {!voo.sem_agendamento && <HistoricoRastreioVoo voo={voo} />}
           {aoVivo && <Telemetria voo={voo} />}
         </div>
         <aside className="min-w-0 overflow-hidden rounded-xl border border-border">
@@ -73,7 +73,7 @@ function VooCard({ voo, aoAbrir }: { voo: VooEmOperacao; aoAbrir: () => void }) 
           </Suspense>
         </aside>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2.5 text-[10px] text-muted-foreground"><span><Radio size={11} className="mr-1 inline" />{voo.cotista_nome || "Cotista não informado"} · {voo.piloto_nome || "Piloto não informado"}{voo.copiloto_nome ? ` / ${voo.copiloto_nome}` : ""}</span><span>{voo.fonte_rastreio ? `Fonte: ${voo.fonte_rastreio === "airplanes_live" ? "airplanes.live" : voo.fonte_rastreio === "adsb_lol" ? "adsb.lol" : voo.fonte_rastreio} · ` : ""}Idade da posição: {desde(voo.rastreio?.visto_ha_s)} <button type="button" onClick={aoAbrir} className="ml-2 inline-flex items-center gap-1 font-bold text-primary hover:underline">Abrir agendamento <ExternalLink size={11} /></button></span></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2.5 text-[10px] text-muted-foreground"><span><Radio size={11} className="mr-1 inline" />{voo.sem_agendamento ? "Aeronave detectada pelo radar; sem operação em andamento associada." : <>{voo.cotista_nome || "Cotista não informado"} · {voo.piloto_nome || "Piloto não informado"}{voo.copiloto_nome ? ` / ${voo.copiloto_nome}` : ""}</>}</span><span>{voo.fonte_rastreio ? `Fonte: ${voo.fonte_rastreio === "airplanes_live" ? "airplanes.live" : voo.fonte_rastreio === "adsb_lol" ? "adsb.lol" : voo.fonte_rastreio} · ` : ""}Idade da posição: {desde(voo.rastreio?.visto_ha_s)} {!voo.sem_agendamento && <button type="button" onClick={aoAbrir} className="ml-2 inline-flex items-center gap-1 font-bold text-primary hover:underline">Abrir agendamento <ExternalLink size={11} /></button>}</span></div>
     </>}
   </article>;
 }

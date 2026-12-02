@@ -63,6 +63,10 @@ export default function VooEmOperacaoMapa({
   const posicaoAoVivo: Coord | null = useMemo(() => pernaAtualVisivel && !historico && vooComSinalNoAr(voo) && voo.rastreio
     && coordenadaRastreioValida(voo.rastreio)
     ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [historico, pernaAtualVisivel, voo]);
+  const ultimaPosicaoSemAgendamento: Coord | null = useMemo(() => pernaAtualVisivel && voo.sem_agendamento && voo.rastreio
+    && voo.rastreio.visto_ha_s !== null && voo.rastreio.visto_ha_s >= 0 && voo.rastreio.visto_ha_s <= 120
+    && coordenadaRastreioValida(voo.rastreio)
+    ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [pernaAtualVisivel, voo]);
   const trilhaVisivel = useMemo(() => (voo.trilha || []).filter((ponto) => !pernaId || ponto.trilha_id === pernaId), [voo.trilha, pernaId]);
 
   // Cada ponto do mapa é de uma fonte conhecida: aeródromo, trilha ou ADS-B atual.
@@ -164,7 +168,7 @@ export default function VooEmOperacaoMapa({
     <div
       className={`${compacto ? "h-[250px]" : "h-[340px]"} relative w-full overflow-hidden rounded-xl bg-slate-900`}
       style={altura ? { height: altura } : undefined}
-      aria-label={posicaoAoVivo ? "Posição real e percurso ADS-B da aeronave" : "Mapa da rota planejada e sinais captados"}
+      aria-label={posicaoAoVivo ? "Posição real e percurso ADS-B da aeronave" : ultimaPosicaoSemAgendamento ? "Última posição ADS-B da aeronave cadastrada" : "Mapa da rota planejada e sinais captados"}
     >
       <MapLibre
         ref={mapaRef}
@@ -222,6 +226,19 @@ export default function VooEmOperacaoMapa({
           ) : null;
         })()}
 
+        {!posicaoAoVivo && ultimaPosicaoSemAgendamento && voo.rastreio && (
+          <Marker longitude={ultimaPosicaoSemAgendamento.lon} latitude={ultimaPosicaoSemAgendamento.lat} anchor="center">
+            <div className="relative flex items-center justify-center" title="Última posição recebida do ADS-B">
+              <span className="absolute -top-9 whitespace-nowrap rounded-md border border-amber-300/50 bg-slate-950/90 px-2 py-1 font-mono text-[10px] font-bold text-white shadow-lg">
+                {voo.matricula_registro || "Aeronave"} · última posição {Math.max(0, Math.round(voo.rastreio.visto_ha_s ?? 0))}s atrás
+              </span>
+              <div style={{ transform: `rotate(${(voo.rastreio.rumo_graus ?? 0) - 45}deg)` }}>
+                <Plane size={27} fill="#f59e0b" className="text-white drop-shadow-[0_1px_4px_rgba(0,0,0,.8)]" />
+              </div>
+            </div>
+          </Marker>
+        )}
+
         {posicaoAoVivo && (
           <Marker longitude={posicaoAoVivo.lon} latitude={posicaoAoVivo.lat} anchor="center">
             <div className="relative flex items-center justify-center" title="Posição ADS-B atual">
@@ -257,7 +274,7 @@ export default function VooEmOperacaoMapa({
 
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2">
         <span className="rounded-md border border-white/20 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow">
-          {posicaoAoVivo ? "● Posição ADS-B ao vivo" : temTrilha ? "Histórico ADS-B"
+          {posicaoAoVivo ? "● Posição ADS-B ao vivo" : ultimaPosicaoSemAgendamento && voo.rastreio ? `Última posição ADS-B · ${Math.max(0, Math.round(voo.rastreio.visto_ha_s ?? 0))}s atrás` : temTrilha ? "Histórico ADS-B"
             : temRota ? "Rota prevista" : "Aguardando coordenadas dos aeródromos"}
         </span>
         {temRota && <span className="rounded-md bg-slate-950/80 px-2 py-1.5 text-[10px] font-semibold text-amber-300">

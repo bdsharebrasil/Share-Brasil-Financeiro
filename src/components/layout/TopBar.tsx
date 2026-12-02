@@ -317,7 +317,9 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
             className={cn(
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
               ambiente === item
-                ? "border-[rgba(38,95,177,1)] bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_rgba(35,69,126,1)]"
+                ? item === "operacoes"
+                  ? "!border-[rgba(77,108,131,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]"
+                  : "border-[rgba(38,95,177,1)] bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_rgba(35,69,126,1)]"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >

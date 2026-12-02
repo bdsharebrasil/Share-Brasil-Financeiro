@@ -171,6 +171,7 @@ const opcoes: OpcaoEnvio[] = [
 ];
 const normalizarStatus = (status?: string | null) => String(status || "").toLowerCase();
 const statusChaveConvertido = (status?: string | null) => normalizarStatus(status) === "convertido";
+const idsEnviosPorCotista = (mapa: Record<string, EnvioPagamento>) => Object.fromEntries(Object.entries(mapa).map(([cotistaId, envio]) => [cotistaId, envio.id]));
 
 function dataBr(valor?: string | null) {
   return valor ? new Date(`${valor.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR") : "—";
@@ -288,6 +289,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const emailsConfirmadosRef = useRef(new Map<string, Record<string, string>>());
   const rascunhosFinalizadosRef = useRef(new Set<string>());
   const enviosConvertidosRef = useRef(new Set<string>());
+  const enviosConvertidosIdsRef = useRef(new Set<string>());
+  const [enviosPorCotista, setEnviosPorCotista] = useState<Record<string, EnvioPagamento>>({});
   const [cotistaEmailAberto, setCotistaEmailAberto] = useState<string | null>(null);
   const [erroEmail, setErroEmail] = useState("");
   const [sucessoEmail, setSucessoEmail] = useState("");
@@ -354,6 +357,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     origemDespesa,
     vincularDespesaExistente,
     envioId: envioRecemCriado?.id || null,
+    enviosPorCotista: idsEnviosPorCotista(enviosPorCotista),
     envioConvertido,
     assunto,
     corpoEmail,
@@ -436,6 +440,20 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
 
   const atualizarStatusLocal = (id: string, status: string) =>
     setEnvios((atual) => atual.map((envio) => (envio.id === id ? ({ ...envio, status } as EnvioPagamento) : envio)));
+
+  const envioDoCotista = (cotistaId: string) => enviosPorCotista[cotistaId] ?? envioRecemCriado;
+  const enviosDoRascunho = () => {
+    const lista = Object.values(enviosPorCotista);
+    if (!lista.length) return envioRecemCriado ? [envioRecemCriado] : [];
+    return lista.filter((envio, indice) => lista.findIndex((item) => item.id === envio.id) === indice);
+  };
+  const envioEstaConvertido = (envio: EnvioPagamento) => enviosConvertidosIdsRef.current.has(envio.id) || Boolean(envio.lancamento_id) || statusChaveConvertido(envio.status);
+  const converterEnvio = async (envio: EnvioPagamento) => {
+    if (envioEstaConvertido(envio)) return;
+    await converterEnvioPagamento(envio.id);
+    enviosConvertidosIdsRef.current.add(envio.id);
+    atualizarStatusLocal(envio.id, "CONVERTIDO");
+  };
 
   const recuperarConversao = async (envio: EnvioPagamento) => {
     setConvertendoEnvioId(envio.id);
@@ -614,11 +632,19 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       const formSalvo = dados.form as Formulario;
       if (!formSalvo) throw new Error("O formulário salvo está incompleto.");
       const envioId = String(dados.envioId || rascunho.envio_id || "") || null;
+      const idsPorCotista = (dados.enviosPorCotista || {}) as Record<string, string>;
       let envioSalvo: EnvioPagamento | null = null;
-      if (envioId) {
+      const enviosSalvos: Record<string, EnvioPagamento> = {};
+      if (envioId || Object.keys(idsPorCotista).length) {
         const resposta = await buscarEnviosPagamento();
-        envioSalvo = resposta.envios.find((envio) => envio.id === envioId) || null;
-        if (!envioSalvo) throw new Error("A solicitação vinculada ao rascunho não foi encontrada.");
+        const porId = new Map<string, EnvioPagamento>(resposta.envios.map((envio) => [envio.id, envio] as const));
+        for (const [cotistaId, id] of Object.entries(idsPorCotista)) {
+          const encontrado = porId.get(id);
+          if (!encontrado) throw new Error("Uma das solicitações vinculadas ao rascunho não foi encontrada.");
+          enviosSalvos[cotistaId] = encontrado;
+        }
+        envioSalvo = envioId ? porId.get(envioId) || null : null;
+        if (envioId && !envioSalvo) throw new Error("A solicitação vinculada ao rascunho não foi encontrada.");
       }
       setTipo(rascunho.tipo_envio);
       setEtapa(rascunho.etapa_atual);
@@ -628,6 +654,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setOrigemDespesa(dados.origemDespesa || "");
       setVincularDespesaExistente(dados.vincularDespesaExistente ?? Boolean(dados.origemDespesa));
       setEnvioRecemCriado(envioSalvo ? { ...envioSalvo, tipo: rascunho.tipo_envio } : null);
+      setEnviosPorCotista(Object.fromEntries(Object.entries(enviosSalvos).map(([cotistaId, envio]) => [cotistaId, { ...envio, tipo: rascunho.tipo_envio }])));
       setEnvioConvertido(Boolean(dados.envioConvertido || String(envioSalvo?.status).toUpperCase() === "CONVERTIDO"));
       setAssunto(dados.assunto || "");
       setCorpoEmail(dados.corpoEmail || "");
@@ -680,6 +707,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       if (rascunhoId === rascunho.id) {
         setTipo(null);
         setEnvioRecemCriado(null);
+        setEnviosPorCotista({});
         setEnvioConvertido(false);
         setModalEmail(false);
         setRascunhoId(null);
@@ -763,6 +791,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setModoNumeroVooCliente(envio.tipo === "cliente" ? (formRestaurado.numero_voo ? "com_voo" : "sem_voo") : null);
       setOrigemDespesa("");
       setEnvioRecemCriado(envio);
+      setEnviosPorCotista({});
       setEnvioConvertido(Boolean(envio.lancamento_id) || statusChaveConvertido(envio.status));
       setRascunhoId(null);
       setChaveRascunho(null);
@@ -943,6 +972,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     }
     setSalvando(true);
     setErro("");
+    const criados: Record<string, EnvioPagamento> = { ...enviosPorCotista };
+    const cotistasParaCriar = tipo === "share" ? [] : cotistasSelecionados.filter((cotista) => linhasAlocadas.some((linha) => linha.cotista_id === cotista.id));
     try {
       const { id: idRascunho, chave: idempotency_key } = garantirIdentidadeRascunho();
       await persistirRascunho({ etapa: totalEtapas, status: "PREENCHIMENTO" });
@@ -972,13 +1003,38 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         rateio_linhas: montarRateioLinhas(),
         ...(confirmarDuplicidadeRef.current ? { confirmar_duplicidade: true } : {}),
       };
-      const registro = await criarEnvioPagamento(payload);
+      const payloadDoCotista = (cotistaId: string) => {
+        const linha = linhasAlocadas.find((item) => item.cotista_id === cotistaId)!;
+        return {
+          ...payload,
+          idempotency_key: `${idempotency_key}:${cotistaId}`,
+          valor_centavos: linha.valor_centavos,
+          cotista_aeronave_id: cotistaId,
+          rateio_linhas: [{ ...linha, percentual: 100 }],
+          anexos: payload.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId),
+        };
+      };
+      let registros: EnvioPagamento[];
+      if (tipo === "share") {
+        const registroShare = await criarEnvioPagamento(payload);
+        setEnvios((atual) => [registroShare, ...atual]);
+        registros = [registroShare];
+      } else {
+        for (const cotista of cotistasParaCriar) {
+          if (criados[cotista.id]) continue;
+          const criado: EnvioPagamento = { ...(await criarEnvioPagamento(payloadDoCotista(cotista.id))), tipo };
+          criados[cotista.id] = criado;
+          setEnviosPorCotista({ ...criados });
+          setEnvios((atual) => [criado, ...atual]);
+        }
+        registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
+      }
       confirmarDuplicidadeRef.current = false;
-      setEnvios((atual) => [registro, ...atual]);
+      const registro = registros[0];
       setMensagem(exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
 
       if (exigeCliente) {
-        const cotistasParaEmail = cotistasDoEnvio(cotistas, form.cotista_ids).filter(cotista => tipo !== "cliente" || form.anexos.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
+        const cotistasParaEmail = cotistasParaCriar.filter(cotista => tipo !== "cliente" || form.anexos.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
         const emails = Object.fromEntries(cotistasParaEmail.map((cotista) => [
           cotista.id,
           cotista.email || contatos.find((contato) => contato.cliente_id === cotista.cliente_id)?.email || "",
@@ -990,7 +1046,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         setEnvioRecemCriado({ ...registro, tipo });
         setEnvioConvertido(false);
         setAssunto(`Solicitação de pagamento — ${registro.descricao}`);
-        setCorpoEmail(montarCorpoEmail(registro));
+        setCorpoEmail(montarCorpoEmail({ ...registro, valor: valorInformado }));
         setAnexosSelecionados(form.anexos.map((anexo) => anexo.id).filter(Boolean));
         setAnexosEnvioEmail(form.anexos);
         setAnexosPorCotista({});
@@ -1015,8 +1071,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           dados: {
             ...construirDadosRascunho(),
             envioId: registro.id,
+            enviosPorCotista: idsEnviosPorCotista(criados),
             assunto: `Solicitação de pagamento — ${registro.descricao}`,
-            corpoEmail: montarCorpoEmail(registro),
+            corpoEmail: montarCorpoEmail({ ...registro, valor: valorInformado }),
             anexosPorCotista: {},
             anexosSelecionados: form.anexos.map((anexo) => anexo.id).filter(Boolean),
             anexosEnvioEmail: form.anexos.map(({ file: _file, uploading: _uploading, ...anexo }) => anexo),
@@ -1040,7 +1097,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         return;
       }
       confirmarDuplicidadeRef.current = false;
-      setErro(userFacingMessage(cause, "Não foi possível criar o lançamento."));
+      const criadosNaTentativa = cotistasParaCriar.filter((cotista) => criados[cotista.id]).length;
+      setErro(userFacingMessage(cause, "Não foi possível criar o lançamento.") + (criadosNaTentativa > 0 ? ` ${criadosNaTentativa} de ${cotistasParaCriar.length} lançamentos foram criados. Clique em Programar para criar os restantes.` : ""));
     } finally {
       setSalvando(false);
     }
@@ -1086,12 +1144,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     setSucessoEmail("");
     try {
       // Cliente direto mantém a conversão antes da revisão. Reembolso converte após o envio confirmado.
-      if (envioRecemCriado?.tipo === "cliente" && !envioConvertido) {
-        await converterEnvioPagamento(envioRecemCriado.id);
-        setEnvioConvertido(true);
-        if (rascunhoId) enviosConvertidosRef.current.add(rascunhoId);
-        atualizarStatusLocal(envioRecemCriado.id, "CONVERTIDO");
-      }
+      const envioAlvo = envioDoCotista(cotistaId);
+      if (envioAlvo?.tipo === "cliente") await converterEnvio(envioAlvo);
       setCotistaEmailAberto(cotistaId);
     } catch (cause) {
       setErroEmail(userFacingMessage(cause, "Não foi possível preparar o envio."));
@@ -1127,13 +1181,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         return;
       }
       // O backend exige EMAIL_ENVIADO antes de converter um reembolso do colaborador.
-      await registrarEmailEnvioPagamento(envioRecemCriado.id);
-      if (!envioConvertido && !enviosConvertidosRef.current.has(idRascunhoAtual)) {
-        await converterEnvioPagamento(envioRecemCriado.id);
-        enviosConvertidosRef.current.add(idRascunhoAtual);
-        setEnvioConvertido(true);
-        atualizarStatusLocal(envioRecemCriado.id, "CONVERTIDO");
+      for (const envio of enviosDoRascunho()) {
+        await registrarEmailEnvioPagamento(envio.id);
+        await converterEnvio(envio);
       }
+      enviosConvertidosRef.current.add(idRascunhoAtual);
+      setEnvioConvertido(true);
       rascunhosFinalizadosRef.current.add(idRascunhoAtual);
       await persistirRascunho({ status: "CONCLUIDO", envioId: envioRecemCriado.id,
         dados: { ...construirDadosRascunho(), cotistasEmail: selecionados, envioConvertido: true, statusEmailCotista: statusConfirmados } });
@@ -1156,6 +1209,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const todosEmailsConfirmados = destinatariosObrigatorios.length > 0 && destinatariosObrigatorios.every(c => emailsEnviados.includes(c.id) || statusEmailCotista[c.id] === "ENVIADO");
 
   const cotistaEmailDialogo = cotistasEmail.find((cotista) => cotista.id === cotistaEmailAberto) ?? null;
+  const envioEmailAtual = cotistaEmailDialogo ? envioDoCotista(cotistaEmailDialogo.id) : envioRecemCriado;
   const anexosCotistaEmailDialogo: AnexoEmail[] = cotistaEmailDialogo
     ? anexosSelecionadosDoCotista(anexosEnvioEmail, cotistaEmailDialogo.id, anexosSelecionados, anexosPorCotista)
       .map((anexo) => ({ id: anexo.id, label: anexo.file?.name || anexo.numero || anexo.tipo }))
@@ -1470,7 +1524,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           setRascunhosEmailPorCotista(textos);
           void persistirRascunho({ dados: { ...construirDadosRascunho(), emailsPorCotista: emails, rascunhosEmailPorCotista: textos } }).catch(() => toast.error("Não foi possível salvar a revisão do e-mail."));
         }}
-        referencias={envioRecemCriado ? [`envio_despesa:${envioRecemCriado.id}`] : []}
+        referencias={envioEmailAtual ? [`envio_despesa:${envioEmailAtual.id}`] : []}
         envioExtra={cotistaEmailDialogo ? {
           rascunho_id: rascunhoId || undefined,
           cotista_id: cotistaEmailDialogo.id,

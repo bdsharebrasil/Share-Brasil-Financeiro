@@ -1,0 +1,108 @@
+import { TrechosDoVoo } from "./TrechosDoVoo";
+import { useState } from "react";
+import { Route } from "lucide-react";
+import type { usePlanoVoo } from "@/hooks/usarPlanoVoo";
+import { codigoAerodromoValido } from "@/lib/plano-voo";
+import { Secao } from "./Secao";
+import { Aviso } from "./AvisoPlano";
+import MapaRota from "@/components/plano/MapaRota";
+import { PainelAerodromos } from "@/components/plano/PainelAerodromos";
+import { TabelaSegmentos } from "@/components/plano/TabelaSegmentos";
+
+export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlanoVoo>; icaos: string[] }) {
+  const origem = plano.formulario.adep;
+  const destino = plano.formulario.ades;
+  const [validacao, setValidacao] = useState("");
+
+  const consultar = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const adep = origem.trim().toUpperCase();
+    const ades = destino.trim().toUpperCase();
+    if (!codigoAerodromoValido(adep) || !codigoAerodromoValido(ades) || adep === ades) {
+      setValidacao("Informe dois códigos ICAO válidos e diferentes para os pontos A e B.");
+      return;
+    }
+    setValidacao("");
+    plano.atualizar("adep", adep);
+    plano.atualizar("ades", ades);
+    await plano.consultarRotaAisweb(adep, ades);
+  };
+
+  return (
+    <div className="grid min-w-0 gap-3">
+      <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={plano.selecionarPerna} />
+      <Secao titulo="Pontos A e B" descricao="Consulte a rota publicada e veja o trecho no mapa">
+        <form onSubmit={consultar} className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end">
+          <label className="text-xs font-semibold text-muted-foreground">Ponto A · ADEP
+            <input value={origem} onChange={(e) => plano.atualizar("adep", e.target.value.toUpperCase())} maxLength={4} placeholder="SBGR" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
+          </label>
+          <Route className="hidden h-5 w-5 text-primary sm:block" />
+          <label className="text-xs font-semibold text-muted-foreground">Ponto B · ADES
+            <input value={destino} onChange={(e) => plano.atualizar("ades", e.target.value.toUpperCase())} maxLength={4} placeholder="SBRJ" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
+          </label>
+          <button type="submit" disabled={plano.carregando} className="h-11 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">{plano.carregando ? "Consultando..." : "Consultar rota"}</button>
+        </form>
+        {(validacao || plano.erro) && <Aviso erro>{validacao || plano.erro}</Aviso>}
+        {plano.rotaAisweb?.routes[0] && (
+          <div className="mt-4 rounded-lg border border-primary/25 bg-primary/[.06] p-3 text-sm">
+            <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Rota sugerida · {plano.rotaAisweb.source}</p>
+            <p className="mt-1 break-words font-mono text-xs">{plano.rotaAisweb.routes[0].route}</p>
+          </div>
+        )}
+      </Secao>
+
+      {plano.segmentos.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Metric label="Distância" value={`${plano.distanciaTotalNM.toFixed(1)} NM`} />
+          <Metric label="Tempo estimado" value={`${Math.floor(plano.minutosVoo / 60).toString().padStart(2, "0")}:${Math.round(plano.minutosVoo % 60).toString().padStart(2, "0")}`} />
+          <Metric label="Velocidade" value={plano.velocidadeKt ? `${plano.velocidadeKt} kt` : "—"} />
+        </div>
+      )}
+      <Secao titulo="Mapa, régua e coordenadas" descricao="Altere o estilo do mapa, meça um trecho e consulte as coordenadas dos pontos">
+        <p className="mb-3 text-xs text-muted-foreground">Traçado direto entre os aeródromos. Aerovias e procedimentos devem ser consultados nas cartas publicadas.</p>
+        {plano.pontos.length ? <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} /> : <p className="text-sm text-muted-foreground">Consulte uma rota com ADEP e ADES válidos para carregar as coordenadas e o mapa.</p>}
+      </Secao>
+      {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
+      <Secao titulo="Informações AISWEB/DECEA da rota" descricao="Ficha dos aeródromos, METAR/TAF, NOTAM e cartas publicadas">
+        <PainelAerodromos icaos={icaos} selecionado={plano.aerodromoAtivo} aoSelecionar={plano.setAerodromoAtivo} />
+      </Secao>
+    </div>
+  );
+}
+
+export function ConsultaAerodromo({ plano, icaos }: { plano: ReturnType<typeof usePlanoVoo>; icaos: string[] }) {
+  const [icao, setIcao] = useState(plano.consultaAerodromo);
+  const consultado = plano.consultaAerodromo;
+  const [erro, setErro] = useState("");
+
+  const buscar = (event: React.FormEvent) => {
+    event.preventDefault();
+    const codigo = icao.trim().toUpperCase();
+    if (!codigoAerodromoValido(codigo)) {
+      setErro("Informe um código de aeródromo com quatro letras ou números, por exemplo SN9T.");
+      return;
+    }
+    setErro("");
+    plano.setConsultaAerodromo(codigo);
+    plano.setAerodromoAtivo(codigo);
+  };
+
+  return (
+    <section className="grid min-w-0 gap-3">
+      <div>
+        <h2 className="text-base font-extrabold text-foreground">Informações do aeródromo</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Consulte dados publicados no AISWEB/DECEA, incluindo ficha, pistas, frequências, meteorologia, NOTAM e cartas.</p>
+      </div>
+      <form onSubmit={buscar} className="flex gap-2">
+        <input value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} maxLength={4} placeholder="Código ICAO · ex.: SBGR" aria-label="Código ICAO do aeródromo" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
+        <button type="submit" className="h-11 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground">Consultar</button>
+      </form>
+      {erro && <Aviso erro>{erro}</Aviso>}
+      <PainelAerodromos icaos={[...icaos, consultado]} selecionado={plano.aerodromoAtivo} aoSelecionar={plano.setAerodromoAtivo} />
+    </section>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-lg border border-border bg-card px-3 py-1.5"><p className="text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{label}</p><p className="font-mono text-base font-bold text-primary">{value}</p></div>;
+}

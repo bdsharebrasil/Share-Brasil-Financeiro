@@ -6,7 +6,7 @@ import type { ContextoVoo, FormularioIcao, PernaPlanoVoo } from "@/lib/tipos";
 export function ResumoVoo({ contexto, perna, formulario }: { contexto: ContextoVoo; perna?: PernaPlanoVoo; formulario?: FormularioIcao }) {
   const { solicitacao, aeronave, cliente, cotista, tripulacao } = contexto;
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+    <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr))]">
       <Dado rotulo="Voo" valor={solicitacao.numero_voo ?? "—"} />
       <Dado rotulo="Aeronave" valor={aeronave?.matricula_registro ?? "—"} />
       <Dado rotulo="Modelo" valor={`${aeronave?.fabricante ?? ""} ${aeronave?.modelo ?? ""}`.trim() || "—"} />

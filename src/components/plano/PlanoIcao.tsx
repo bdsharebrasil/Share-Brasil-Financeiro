@@ -2,7 +2,7 @@ import { Campo } from "./Secao";
 import type { FormularioIcao } from "@/lib/tipos";
 
 export const classeEntrada =
-  "h-[30px] w-full min-w-0 rounded-md border border-input bg-background px-2.5 py-1 font-mono text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary";
+  "min-h-11 w-full min-w-0 rounded-md border border-input bg-background px-2.5 py-1 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary";
 
 interface Props {
   formulario: FormularioIcao;
@@ -20,7 +20,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-3">
       <Bloco titulo="Item 7 — Identificação da aeronave">
         <Campo rotulo="Identificação / número do voo">{texto("identificacao", "SB123")}</Campo>
       </Bloco>
@@ -97,7 +97,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
       <Bloco titulo="Item 15 — Cruzeiro">
         <Campo rotulo="Velocidade">{texto("velocidade", "N0250")}</Campo>
         <Campo rotulo="Nível">{texto("nivel", "F250")}</Campo>
-        <Campo rotulo="Rota" extra="sm:col-span-3">
+        <Campo rotulo="Rota" extra="col-span-full">
           <textarea
             value={formulario.rota}
             onChange={(e) => atualizar("rota", e.target.value.toUpperCase())}
@@ -119,7 +119,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
         <Campo
           rotulo="Outras informações"
           ajuda="Indicadores disponíveis: RMK/ RALT/ TYP/ REG/ OPR/ PBN/ NAV/ DAT/. Nada é gerado automaticamente sem dado confiável."
-          extra="sm:col-span-3"
+          extra="col-span-full"
         >
           <textarea
             value={formulario.outrasInformacoes}
@@ -140,7 +140,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
         <Campo rotulo="Botes">{texto("botes")}</Campo>
         <Campo rotulo="Cor e marcas da aeronave">{texto("corAeronave")}</Campo>
         <Campo rotulo="Piloto em comando">{texto("piloto")}</Campo>
-        <Campo rotulo="Observações" extra="sm:col-span-3">
+        <Campo rotulo="Observações" extra="col-span-full">
           <textarea
             value={formulario.observacoes}
             onChange={(e) => atualizar("observacoes", e.target.value.toUpperCase())}
@@ -155,9 +155,9 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
 
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0 rounded-lg border border-border bg-background p-3">
       <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-primary">{titulo}</h3>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">{children}</div>
+      <div className="plano-campos">{children}</div>
     </div>
   );
 }

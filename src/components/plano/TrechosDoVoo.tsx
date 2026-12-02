@@ -11,7 +11,7 @@ export function TrechosDoVoo({ pernas, selecionada, aoSelecionar }: { pernas: Pe
       <h2 className="text-sm font-semibold text-foreground">Trechos do voo</h2>
       <p className="text-xs text-muted-foreground">Selecione o trecho para preencher o plano.</p>
     </div>
-    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
       {pernas.map((perna, indice) => <button key={perna.id} type="button" aria-pressed={perna.id === selecionada} disabled={!pernaPodePlanejar(perna)} onClick={() => aoSelecionar(perna.id)}
         className={`min-w-0 rounded-md border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${perna.id === selecionada ? "border-primary/50 bg-accent text-accent-foreground" : "border-border bg-background text-foreground hover:bg-secondary"}`}>
         <span className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>Trecho {indice + 1}</span><span>{formatarData(perna.data)}</span></span>

@@ -358,10 +358,10 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       : null;
 
   return (
-    <div className={`relative w-full overflow-hidden rounded-xl border border-border ${classeAltura}`}>
-      <div ref={container} className="h-full w-full" />
+    <div className={`plano-mapa relative w-full overflow-hidden rounded-xl border border-border ${classeAltura}`}>
+      <div data-superficie-mapa ref={container} className="h-full w-full" />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-2 sm:p-3">
+      <div data-ferramentas-mapa className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-2 sm:p-3">
         <div className="pointer-events-auto flex flex-wrap gap-1 rounded-lg bg-card/90 p-1 backdrop-blur">
           {ESTILOS.map((item) => (
             <button

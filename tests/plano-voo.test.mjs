@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
+import { createServer } from 'vite';
 
 async function modulo(path, substituir = {}) {
   let codigo = await readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -12,7 +13,7 @@ async function modulo(path, substituir = {}) {
 const format = await modulo('src/lib/format.ts');
 const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
-const { provedorContingencia, aeronauticoDisponivel } = await import(await modulo('src/components/plano/provedor.ts', { 'import.meta.env': '{}' }));
+
 
 test('localiza por ID e normaliza o número sem escolher um agendamento ambíguo', () => {
   const voo = { id: 'a', numero_voo: 'EBL-0003/26' };
@@ -54,13 +55,16 @@ test('régua mede também pontos no mesmo meridiano e mantém os extremos do tra
   assert.equal(interpretarCoordenadas('91 00 S / 046 28 W'), null);
   assert.equal(interpretarCoordenadas('23 99 S / 046 28 W'), null);
 });
-test('mapa, terreno e satélite usam bases distintas mesmo sem chave; não simula carta aeronáutica', () => {
-  const tiles = ['padrao', 'terreno', 'satelite'].map(estilo => provedorContingencia.estilo(estilo).sources.base.tiles[0]);
-  assert.equal(new Set(tiles).size, 3);
-  assert.ok(tiles[1].includes('opentopomap'));
-  assert.ok(tiles[2].includes('World_Imagery'));
-  assert.equal(aeronauticoDisponivel, false);
-  assert.throws(() => provedorContingencia.estilo('aeronautico'), /indisponíveis/);
+test('bases e cartas de alta e baixa selecionam as fontes correspondentes', async (t) => {
+  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+  t.after(() => server.close());
+  const { provedorContingencia } = await server.ssrLoadModule('/src/components/plano/provedor.ts');
+  const fontes = modo => provedorContingencia.estilo(modo).sources;
+  assert.match(fontes('padrao').base.tiles[0], /openstreetmap/);
+  assert.match(fontes('terreno').base.tiles[0], /opentopomap/);
+  assert.match(fontes('satelite').imagem.tiles[0], /World_Imagery/);
+  assert.match(fontes('aeronautico').carta.tiles[0], /enrc\/alta/);
+  assert.match(fontes('baixa').carta.tiles[0], /enrc\/baixa/);
 });
 
 const trecho = (id, numero, extra = {}) => ({ id, jornada_id: 'j1', numero_jornada: 1, data: '2026-11-18', numero, origem: 'SBGR', destino: 'SN9T', numero_passageiros: 3, status: 'programada', horario_ac: null, horario_dep: null, horario_pouso: null, horario_corte: null, ...extra });

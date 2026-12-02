@@ -38,8 +38,6 @@ type AbaFinanceiroShare =
 type SubAbaCaixaShare =
   | "unificado"
   | "particulares"
-  | "empresa"
-  | "impostos"
   | "relatorio-mensal";
 
 const ABAS_PRINCIPAIS: Array<{
@@ -51,7 +49,7 @@ const ABAS_PRINCIPAIS: Array<{
   {
     id: "caixa-share",
     rotulo: "Caixa Share",
-    descricao: "Entradas e saídas unificadas, despesas particulares, despesas da empresa, impostos e relatório mensal.",
+    descricao: "Entradas e saídas unificadas, despesas particulares e relatório mensal.",
     Icon: Landmark,
   },
   {
@@ -89,8 +87,6 @@ const ABAS_PRINCIPAIS: Array<{
 const SUB_ABAS_CAIXA_SHARE: Array<{ id: SubAbaCaixaShare; rotulo: string; Icon?: typeof FileBarChart }> = [
   { id: "unificado", rotulo: "Entradas e Saídas" },
   { id: "particulares", rotulo: "Despesas Particulares" },
-  { id: "empresa", rotulo: "Despesas Empresa" },
-  { id: "impostos", rotulo: "Impostos" },
   { id: "relatorio-mensal", rotulo: "Relatório Mensal", Icon: FileBarChart },
 ];
 
@@ -244,26 +240,6 @@ export default function FinanceiroShare({
               fluxo="SAIDA"
               segmentoFixo="PARTICULAR"
               tituloPersonalizado="Caixa Share · Despesas Particulares"
-              ocultarSolicitacoesSaida
-            />
-          )}
-
-          {subAbaCaixa === "empresa" && (
-            <LancamentosUnificados
-              key="caixa-share-empresa"
-              fluxo="SAIDA"
-              segmentoFixo="EMPRESA"
-              tituloPersonalizado="Caixa Share · Despesas Empresa"
-              ocultarSolicitacoesSaida
-            />
-          )}
-
-          {subAbaCaixa === "impostos" && (
-            <LancamentosUnificados
-              key="caixa-share-impostos"
-              fluxo="SAIDA"
-              segmentoFixo="IMPOSTOS"
-              tituloPersonalizado="Caixa Share · Impostos"
               ocultarSolicitacoesSaida
             />
           )}

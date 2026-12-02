@@ -21,6 +21,7 @@ export function ModalMovimentoHolding({ movimento, modo, aoFechar, aoSalvar }: P
   const [vencimento, setVencimento] = useState(movimento.data_vencimento?.slice(0, 10) ?? "");
   const [data, setData] = useState(movimento.data_pagamento?.slice(0, 10) || hoje());
   const [contaId, setContaId] = useState(movimento.conta_bancaria_id ?? "");
+  const [pagamentoDireto, setPagamentoDireto] = useState(movimento.pago_diretamente === true || Number(movimento.pago_diretamente) === 1);
   const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
@@ -39,7 +40,8 @@ export function ModalMovimentoHolding({ movimento, modo, aoFechar, aoSalvar }: P
     if (salvando) return;
     setSalvando(true); setErro(null);
     try {
-      if (mostrarBaixa && (!data || !contaId)) throw new Error("Informe a data e a conta bancária da holding.");
+      const saidaDireta = modo === "editar" && baixado && !entrada && pagamentoDireto;
+      if (mostrarBaixa && (!data || (!saidaDireta && !contaId))) throw new Error(saidaDireta ? "Informe a data do pagamento." : "Informe a data e a conta bancária da holding.");
       const centavos = Math.round(Number(valor.replace(",", ".")) * 100);
       if (modo === "editar" && (!descricao.trim() || !emissao || !Number.isSafeInteger(centavos) || centavos <= 0)) throw new Error("Informe a descrição, a emissão e um valor válido.");
       let comprovanteUrl = movimento.comprovante_url || undefined;
@@ -47,7 +49,7 @@ export function ModalMovimentoHolding({ movimento, modo, aoFechar, aoSalvar }: P
       if (modo === "baixa") await darBaixaMovimentoHolding(movimento.id, { dataPagamento: data, contaBancariaId: contaId, comprovanteUrl });
       else await editarLancamento(movimento.id, {
         descricao: descricao.trim(), fluxo, valor_centavos: centavos, data_emissao: emissao, data_vencimento: vencimento || null,
-        ...(baixado ? { data_pagamento: data, conta_bancaria_id: contaId } : {}),
+        ...(baixado ? { data_pagamento: data, conta_bancaria_id: saidaDireta ? null : contaId, ...(!entrada ? { pago_diretamente: pagamentoDireto } : {}) } : {}),
         ...(comprovanteUrl ? { comprovante_url: comprovanteUrl } : {}),
       });
       await aoSalvar(); toast.success(modo === "editar" ? "Movimento da holding atualizado." : entrada ? "Recebimento da holding registrado." : "Pagamento da holding registrado.");
@@ -69,9 +71,10 @@ export function ModalMovimentoHolding({ movimento, modo, aoFechar, aoSalvar }: P
             <div className="space-y-1.5"><Label htmlFor="mh-vencimento">Vencimento</Label><Input id="mh-vencimento" type="date" value={vencimento} onChange={e => setVencimento(e.target.value)} /></div>
           </div>
         </> : <p className="text-sm font-medium">{movimento.descricao}</p>}
+        {modo === "editar" && baixado && !entrada && <div className="space-y-1.5"><Label htmlFor="mh-saida-pagamento">Tipo de saída</Label><select id="mh-saida-pagamento" className={classeSelect} value={pagamentoDireto ? "CONTA_COTISTA" : "DGA_BRADESCO"} onChange={e => setPagamentoDireto(e.target.value === "CONTA_COTISTA")}><option value="DGA_BRADESCO">Pagamento pela conta da holding</option><option value="CONTA_COTISTA">Pagamento direto pela conta do sócio</option></select></div>}
         {mostrarBaixa && <>
           <div className="space-y-1.5"><Label htmlFor="mh-data">Data do {entrada ? "recebimento" : "pagamento"}</Label><Input id="mh-data" type="date" value={data} onChange={e => setData(e.target.value)} /></div>
-          <div className="space-y-1.5"><Label htmlFor="mh-conta">Conta bancária da holding</Label><select id="mh-conta" className={classeSelect} value={contaId} onChange={e => setContaId(e.target.value)}><option value="">Selecione a conta</option>{contas.map(c => <option key={c.id} value={c.id}>{c.banco}{c.numero_conta ? ` · ${c.numero_conta}` : ""}</option>)}</select></div>
+          {!(modo === "editar" && baixado && !entrada && pagamentoDireto) && <div className="space-y-1.5"><Label htmlFor="mh-conta">Conta bancária da holding</Label><select id="mh-conta" className={classeSelect} value={contaId} onChange={e => setContaId(e.target.value)}><option value="">Selecione a conta</option>{contas.map(c => <option key={c.id} value={c.id}>{c.banco}{c.numero_conta ? ` · ${c.numero_conta}` : ""}</option>)}</select></div>}
           <AnexosDinamicos file={arquivo} onFileChange={setArquivo} accept="application/pdf,image/*" maxSizeMb={20} label="Comprovante" existingUrl={movimento.comprovante_url} existingName={movimento.comprovante_url ? "Comprovante atual" : null} onView={url => window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")} />
         </>}
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}

@@ -1982,8 +1982,8 @@ export const ESTILOS_FINANCEIRO = `
 }
 .erp-financeiro.erp-todos .erp-cabecalho-esquerda {
   justify-content: center;
-  margin-left: 21px;
-  margin-right: 21px;
+  margin-left: 11px;
+  margin-right: 11px;
   padding-left: 8px;
   padding-right: 8px;
 }
@@ -1993,7 +1993,8 @@ export const ESTILOS_FINANCEIRO = `
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  margin-left: auto;
+  margin-left: 5.9px;
+  margin-right: -7px;
 }
 .erp-financeiro .erp-resumo-grupo {
   display: flex;

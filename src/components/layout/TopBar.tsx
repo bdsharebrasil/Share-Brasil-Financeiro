@@ -72,7 +72,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
         {loading ? <LoaderCircle size={14} className="animate-spin text-primary" /> : <WeatherIcon size={14} className={weatherIconClass} />}
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -267,8 +267,8 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
   });
 
   return (
-    <header className="app-topbar safe-area-header relative z-40 mt-[-1px] mb-[-4px] flex h-[var(--app-header-height)] !min-h-[73px] shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar dark:!bg-[#050c15] px-3 !pt-[6px] pb-[20px] [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[var(--sidebar-w,76px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:grid md:grid-cols-[1fr_auto_1fr] md:pr-7 md:pl-[104px]">
-      <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3">
+    <header className="app-topbar safe-area-header relative z-40 mt-[-1px] md:mt-[-2px] mb-[-4px] flex h-[var(--app-header-height)] !min-h-[73px] md:!min-h-[74px] shrink-0 items-center justify-between md:justify-center gap-2 border-b border-border bg-sidebar dark:!bg-[#050c15] px-3 !pt-[6px] md:!pt-[21px] pb-[20px] [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
+      <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3 md:justify-center">
         <button
           type="button"
           onClick={aoAbrirMenu}
@@ -300,7 +300,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           ))}
         </select>
       </div>
-      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
+      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
         {(
           [
             "share-brasil",
@@ -325,10 +325,10 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           </button>
         ))}
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-2">
+      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-2 md:mx-[-19px] md:px-3">
         <div
           className={cn(
-            "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors [html:not(.dark)_&]:bg-[#1c2e4a] lg:flex",
+            "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors [html:not(.dark)_&]:bg-[#1c2e4a] lg:flex lg:mx-px",
             pontoAtivo && ambiente === "share-brasil"
               ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
               : "!border-[rgba(208,216,226,0.51)]",

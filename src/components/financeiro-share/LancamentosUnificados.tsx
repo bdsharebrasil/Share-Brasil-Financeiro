@@ -820,7 +820,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
     { chave: "data", rotulo: ROTULOS_MODO_DATA[modoData], largura: modoData === "AMBAS" ? 150 : 126 },
     { chave: "periodicidade", rotulo: "Periodicidade", largura: 120 },
     { chave: "documento", rotulo: "DOC", largura: 106 },
-    { chave: "aeronave", rotulo: "Aeronave", largura: 94 },
+    ...(segmentoFixo !== "PARTICULAR" ? [{ chave: "aeronave" as const, rotulo: "Aeronave", largura: 94 }] : []),
     { chave: "descricao", rotulo: "Descrição", largura: 220 },
     ...((ehHolding || ehTodos || segmentoFixo) ? [{ chave: "categoria" as const, rotulo: "Categoria", largura: 150 }] : []),
     ...((ehHolding || ehTodos) ? [{ chave: "fluxo" as const, rotulo: "Fluxo", largura: 92 }] : []),

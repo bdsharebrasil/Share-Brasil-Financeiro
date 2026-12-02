@@ -209,6 +209,9 @@
   --erp-row-hover: hsl(var(--table-row-hover));
   --erp-control: var(--app-surface);
   --erp-panel-shadow: var(--app-elevation);
+  --erp-radius: 14px;
+  --erp-control-radius: 10px;
+  --erp-control-border: hsl(var(--input));
 }
 
 /* 04. BASE E TIPOGRAFIA */

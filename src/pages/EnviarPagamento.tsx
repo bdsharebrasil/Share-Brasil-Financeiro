@@ -240,6 +240,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const [convertendoEnvioId, setConvertendoEnvioId] = useState<string | null>(null);
   const [rascunhoParaExcluir, setRascunhoParaExcluir] = useState<RascunhoEnvioPagamento | null>(null);
   const [etapa, setEtapa] = useState(0);
+  const [modoConclusao, setModoConclusao] = useState<"programar" | "programar_email">("programar");
   const [vincularAeronave, setVincularAeronave] = useState<boolean | null>(null);
   const [modoNumeroVooCliente, setModoNumeroVooCliente] = useState<"com_voo" | "sem_voo" | null>(null);
   const opcoesVisiveis = apenasCaixaShare ? opcoes.filter((opcao) => opcao.tipo !== "cliente") : opcoes;
@@ -354,6 +355,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     form: { ...formAtual, anexos: formAtual.anexos.map(({ file: _file, uploading: _uploading, ...anexo }) => anexo) },
     vincularAeronave,
     modoNumeroVooCliente,
+    modoConclusao,
     origemDespesa,
     vincularDespesaExistente,
     envioId: envioRecemCriado?.id || null,
@@ -607,6 +609,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       return;
     }
     setModoNumeroVooCliente(null);
+    setModoConclusao("programar");
     setTipo(novoTipo);
     const novoId = crypto.randomUUID();
     const novaChave = crypto.randomUUID();
@@ -651,6 +654,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setForm({ ...formSalvo, anexos: (formSalvo.anexos || []).map((anexo) => ({ ...anexo, file: null, uploading: false })) });
       setVincularAeronave(dados.vincularAeronave ?? null);
       setModoNumeroVooCliente(dados.modoNumeroVooCliente ?? null);
+      setModoConclusao(dados.modoConclusao ?? (dados.envioId || rascunho.envio_id ? "programar_email" : "programar"));
       setOrigemDespesa(dados.origemDespesa || "");
       setVincularDespesaExistente(dados.vincularDespesaExistente ?? Boolean(dados.origemDespesa));
       setEnvioRecemCriado(envioSalvo ? { ...envioSalvo, tipo: rascunho.tipo_envio } : null);
@@ -789,6 +793,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setForm(formRestaurado);
       setVincularAeronave(Boolean(formRestaurado.aeronave_id));
       setModoNumeroVooCliente(envio.tipo === "cliente" ? (formRestaurado.numero_voo ? "com_voo" : "sem_voo") : null);
+      setModoConclusao("programar_email");
       setOrigemDespesa("");
       setEnvioRecemCriado(envio);
       setEnviosPorCotista({});
@@ -1003,15 +1008,19 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         rateio_linhas: montarRateioLinhas(),
         ...(confirmarDuplicidadeRef.current ? { confirmar_duplicidade: true } : {}),
       };
+      const todosCotistasSelecionados = cotistas.length > 0 && form.cotista_ids.length === cotistas.length && cotistas.every((cotista) => form.cotista_ids.includes(cotista.id));
       const payloadDoCotista = (cotistaId: string) => {
         const linha = linhasAlocadas.find((item) => item.cotista_id === cotistaId)!;
+        const anexosDoCotista = todosCotistasSelecionados
+          ? payload.anexos.map(({ cotista_id: _cotistaId, ...anexo }) => anexo)
+          : payload.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId);
         return {
           ...payload,
           idempotency_key: `${idempotency_key}:${cotistaId}`,
           valor_centavos: linha.valor_centavos,
           cotista_aeronave_id: cotistaId,
           rateio_linhas: [{ ...linha, percentual: 100 }],
-          anexos: payload.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId),
+          anexos: anexosDoCotista,
         };
       };
       let registros: EnvioPagamento[];
@@ -1029,11 +1038,18 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         }
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
+      if (modoConclusao === "programar" && tipo === "cliente") {
+        const enviosHolding = cotistasParaCriar
+          .filter((cotista) => cotista.eh_holding)
+          .map((cotista) => criados[cotista.id])
+          .filter((envio): envio is EnvioPagamento => Boolean(envio));
+        for (const envio of enviosHolding) await converterEnvio(envio);
+      }
       confirmarDuplicidadeRef.current = false;
       const registro = registros[0];
       setMensagem(exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
 
-      if (exigeCliente) {
+      if (exigeCliente && modoConclusao === "programar_email") {
         const cotistasParaEmail = cotistasParaCriar.filter(cotista => tipo !== "cliente" || form.anexos.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
         const emails = Object.fromEntries(cotistasParaEmail.map((cotista) => [
           cotista.id,
@@ -1085,6 +1101,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         });
       } else {
         await persistirRascunho({ etapa: totalEtapas, envioId: registro.id, status: "CONCLUIDO" });
+        setEnvioRecemCriado(null);
+        setEnviosPorCotista({});
       }
 
       setTipo(null);
@@ -1225,7 +1243,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         </div>
       </header>
 
-      {envioRecemCriado && envioRecemCriado.tipo !== "share" && <section className="envio-continuar-email" aria-label="Envio de e-mail da solicitação">
+      {modoConclusao === "programar_email" && envioRecemCriado && envioRecemCriado.tipo !== "share" && <section className="envio-continuar-email" aria-label="Envio de e-mail da solicitação">
         <div><strong>Documentos prontos para envio</strong><p>{envioRecemCriado.descricao} · Escolha o cotista e revise a prévia antes de enviar.</p></div>
         <Button type="button" onClick={() => { if (todosEmailsConfirmados) { void concluirEnvioCotista(); return; } setModalEmail(true); if (!contatos.length) void carregarContatosEmail(); }} disabled={rascunhoConcluido || enviandoEmail} className="gap-2"><Mail size={15} /> {rascunhoConcluido ? "Envio concluído" : enviandoEmail ? "Concluindo registro…" : todosEmailsConfirmados ? "Concluir registro do envio" : "SEGUIR PARA ENVIAR EMAIL PARA ESSE CLIENTE"}</Button>
       </section>}
@@ -1373,6 +1391,17 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       {tipo === "reembolso" && <Resumo label="Pagamento direto" valor="Não — Share antecipou" />}
                     </div>
                   </div>
+                  {exigeCliente && <fieldset className="envio-bloco space-y-2 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4">
+                    <legend className="px-1 text-[11px] font-semibold">Após programar</legend>
+                    <label className="flex cursor-pointer items-start gap-2 text-[11px]">
+                      <input type="radio" name="modo-conclusao-envio" value="programar" checked={modoConclusao === "programar"} onChange={() => setModoConclusao("programar")} className="mt-0.5 accent-primary" />
+                      <span><strong className="block">Somente programar pagamento</strong><span className="text-muted-foreground">Criar um lançamento por cotista, sem abrir ou enviar e-mail.</span></span>
+                    </label>
+                    <label className="flex cursor-pointer items-start gap-2 text-[11px]">
+                      <input type="radio" name="modo-conclusao-envio" value="programar_email" checked={modoConclusao === "programar_email"} onChange={() => setModoConclusao("programar_email")} className="mt-0.5 accent-primary" />
+                      <span><strong className="block">Programar e enviar por email</strong><span className="text-muted-foreground">Após criar os lançamentos, revisar destinatários e documentos.</span></span>
+                    </label>
+                  </fieldset>}
                   <Campo label="Observações"><textarea value={form.observacoes} onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações para o financeiro, rateio ou reembolso..." className="campo min-h-24 resize-y" /></Campo>
                   <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4"><div><p className="text-[11px] font-semibold">Deseja vincular documentos à despesa?</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Os arquivos serão vinculados ao lançamento. Deixe “Todos os cotistas da aeronave” para compartilhar o anexo com os cotistas selecionados neste envio.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setDialogoAnexos(true)}>Selecionar arquivos</Button><Button type="button" size="sm" variant="ghost" onClick={() => setForm((atual) => ({ ...atual, anexos: [] }))}>Remover todos</Button></div>{anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}</div><AnexosDinamicosField anexos={anexos} onChange={(next) => setForm((atual) => ({ ...atual, anexos: next }))} cotistas={tipo === "cliente" || tipo === "reembolso" ? cotistasSelecionados.map((cotista) => ({ id: cotista.id, label: `${cotista.nome} · ${cotista.id.slice(0, 8)}` })) : []} uploadFile={async (arquivo, anexoId) => enviarAnexoEnvioPagamento(arquivo, anexoId)} /></div>
                   {uploadsPendentes && <p role="status" className="rounded-lg border border-primary/20 bg-primary/[.05] px-3 py-2 text-[11px] text-primary">Enviando anexos para armazenamento. A programação será liberada ao concluir.</p>}

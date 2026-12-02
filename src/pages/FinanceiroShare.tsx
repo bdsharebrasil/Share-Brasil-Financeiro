@@ -143,8 +143,12 @@ export default function FinanceiroShare({
     void carregarBaixasPortal();
   }, [carregarBaixasPortal]);
 
+  useEffect(() => {
+    setAbaAtiva(normalizarAbaInicial(abaInicial));
+  }, [abaInicial]);
+
   return (
-    <div className="route-enter mx-auto w-full min-w-0 max-w-[1520px] space-y-5 pb-8">
+    <div className="route-enter mx-[4px] w-full min-w-0 max-w-[1520px] space-y-5 pb-8 pl-0 pr-[30px]">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="min-w-0 space-y-1">
           <IndicadorPagina className="text-[rgba(80,196,227,1)]">Gestor / Financeiro Share</IndicadorPagina>

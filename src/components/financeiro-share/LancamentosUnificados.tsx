@@ -398,7 +398,7 @@ function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
       <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-slate-800 [html:not(.dark)_&]:bg-slate-950/95"
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]"
       >
         {itens.map((item) => (
           <DockItemMac key={item.id} mouseX={mouseX} item={item} />
@@ -2033,6 +2033,7 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro button:focus-visible, .erp-financeiro a:focus-visible, .erp-financeiro input:focus-visible,
 .erp-financeiro select:focus-visible, .erp-financeiro [tabindex]:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
 .erp-financeiro .erp-tela { margin: 0; padding: 0; }
+.erp-financeiro.erp-todos { margin: 0 -9px; padding-right: 32px; }
 
 /* Abas */
 .erp-financeiro .erp-abas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; padding: 4px; border: 1px solid var(--erp-border); border-radius: 7px; background: var(--erp-head); }
@@ -2052,6 +2053,13 @@ export const ESTILOS_FINANCEIRO = `
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.erp-financeiro.erp-todos .erp-cabecalho-esquerda {
+  justify-content: center;
+  margin-left: 21px;
+  margin-right: 21px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 .erp-financeiro .erp-cabecalho-direita {
   display: flex;

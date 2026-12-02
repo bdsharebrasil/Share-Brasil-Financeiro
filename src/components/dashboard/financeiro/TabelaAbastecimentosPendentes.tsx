@@ -17,7 +17,7 @@ export function TabelaAbastecimentosPendentes({
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
       <table className="w-full min-w-[950px] border-collapse text-left text-xs">
-        <thead className="bg-muted/20 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        <thead className="bg-muted/20 dark:bg-[#0a101a] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Data</th>
             <th className="px-4 py-3">Voo</th>

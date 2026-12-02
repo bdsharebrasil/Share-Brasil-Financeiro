@@ -143,8 +143,12 @@ export default function FinanceiroShare({
     void carregarBaixasPortal();
   }, [carregarBaixasPortal]);
 
+  useEffect(() => {
+    setAbaAtiva(normalizarAbaInicial(abaInicial));
+  }, [abaInicial]);
+
   return (
-    <div className="route-enter mx-auto w-full min-w-0 max-w-[1520px] space-y-5 pb-8">
+    <div className="route-enter mx-[4px] w-full min-w-0 max-w-[1520px] space-y-5 pb-8 pl-0 pr-[30px]">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div className="min-w-0 space-y-1">
           <IndicadorPagina className="text-[rgba(80,196,227,1)]">Gestor / Financeiro Share</IndicadorPagina>
@@ -223,34 +227,6 @@ export default function FinanceiroShare({
 
       {abaAtiva === "caixa-share" && (
         <section className="min-w-0 space-y-4 px-0 -mr-[33px] -ml-[11px]" aria-label="Caixa Share">
-          <div
-            role="tablist"
-            aria-label="Visões do Caixa Share"
-            className="flex flex-wrap items-center justify-center gap-1.5 border-b border-border pb-3"
-          >
-            {SUB_ABAS_CAIXA_SHARE.map(({ id, rotulo, Icon }) => {
-              const selecionada = subAbaCaixa === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selecionada}
-                  onClick={() => setSubAbaCaixa(id)}
-                  className={cn(
-                    "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    selecionada
-                      ? "border-primary/40 bg-primary/10 text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {Icon && <Icon size={13} aria-hidden="true" />}
-                  {rotulo}
-                </button>
-              );
-            })}
-          </div>
-
           {subAbaCaixa === "unificado" && (
             <LancamentosUnificados
               key="caixa-share-unificado"

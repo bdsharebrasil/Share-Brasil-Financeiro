@@ -34,7 +34,7 @@ export function httpError(
   context: string,
   friendlyMessage?: string,
 ): UserFacingError {
-  console.error(`${context} failed`, { status, details });
+  console.error(`${context} failed with status ${status}: ${JSON.stringify(details)}`);
   const body =
     typeof details === "object" && details !== null
       ? (details as Record<string, unknown>)

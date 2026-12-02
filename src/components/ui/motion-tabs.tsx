@@ -152,13 +152,13 @@ export const TabsBtn = ({ children, className, value }: TabsBtnProps) => {
         <motion.div
           transition={{
             layout: {
-              duration: wobbly ? 0.35 : 0.22,
-              ease: 'easeInOut',
-              delay: wobbly ? 0.04 : 0,
+              duration: wobbly ? 0.18 : 0.15,
+              ease: 'easeOut',
+              delay: 0,
             },
           }}
           layoutId={instanceId}
-          className="absolute inset-0 z-0 rounded-md border border-foreground/20 bg-foreground/[0.09] shadow-2xs dark:border-border/80 dark:bg-background/90"
+          className="absolute inset-0 z-0 rounded-md border border-foreground/20 bg-foreground/[0.09] dark:border-border/80 dark:bg-background/90"
         />
       )}
 
@@ -166,13 +166,13 @@ export const TabsBtn = ({ children, className, value }: TabsBtnProps) => {
         <motion.div
           transition={{
             layout: {
-              duration: 0.42,
+              duration: 0.2,
               ease: 'easeOut',
-              delay: 0.14,
+              delay: 0.03,
             },
           }}
           layoutId={`${instanceId}-wobble`}
-          className="tab-shadow absolute inset-0 z-0 rounded-md border border-foreground/10 bg-foreground/[0.03] dark:border-border/40 dark:bg-background/50"
+          className="tab-shadow absolute inset-0 z-0 rounded-md border border-foreground/10 bg-foreground/[0.02] dark:border-border/30 dark:bg-background/30"
         />
       )}
     </motion.button>

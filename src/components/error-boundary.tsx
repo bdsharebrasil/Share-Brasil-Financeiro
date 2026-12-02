@@ -50,7 +50,7 @@ function DefaultFallback({ error, resetError }: ErrorFallbackProps) {
         <button
           type="button"
           onClick={()=>{if(recurso){if(!recuperarRecursos(true))window.location.reload();}else resetError();}}
-          className="mt-4 rounded bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90"
+          className="mt-4 rounded bg-primary px-[6px] py-2 text-sm text-primary-foreground hover:opacity-90"
         >
           {recurso?'Atualizar aplicativo':'Tentar novamente'}
         </button>

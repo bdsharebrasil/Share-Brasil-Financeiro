@@ -166,7 +166,7 @@
   --app-violet-soft: rgb(139 92 246 / .14);
   --app-violet-line: rgb(139 92 246 / .34);
 
-  --app-action: hsl(210 50% 46%);
+  --app-action: #19658D;
   --app-action-text: #ffffff;
   --app-cabecalho: hsl(var(--sidebar));
 }
@@ -516,6 +516,10 @@ html:not(.dark) :is(.agenda-primary,
   background-color: var(--botao-claro);
   border-color: var(--botao-claro);
   color: var(--app-action-text);
+}
+html:not(.dark) .app-topbar .menu-cabecalho[aria-pressed="true"] {
+  border-color: rgba(38, 95, 177, 1);
+  box-shadow: inset 0 0 0 1px rgba(35, 69, 126, 1);
 }
 @media (hover: hover) and (pointer: fine) {
   html:not(.dark) :is(.agenda-primary, .sb-toggle):hover:not(:disabled):not([aria-disabled="true"]) {

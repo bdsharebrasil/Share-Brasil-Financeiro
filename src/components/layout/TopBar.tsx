@@ -72,7 +72,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-2 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 [html:not(.dark)_&]:border-[rgba(115,124,133,1)] [html:not(.dark)_&]:bg-[rgb(5,9,14)] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,25,36)] [html:not(.dark)_&]:bg-[rgb(14,25,36)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors hover:border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[rgb(5,9,14)] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
         {loading ? <LoaderCircle size={14} className="animate-spin text-primary" /> : <WeatherIcon size={14} className={weatherIconClass} />}
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -317,7 +317,7 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
             className={cn(
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
               ambiente === item
-                ? "border-primary/25 bg-accent text-accent-foreground"
+                ? "border-[rgba(38,95,177,1)] bg-accent text-accent-foreground shadow-[inset_0_0_0_1px_rgba(35,69,126,1)]"
                 : "text-muted-foreground hover:bg-secondary hover:text-foreground",
             )}
           >

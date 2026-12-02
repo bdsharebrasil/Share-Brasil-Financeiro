@@ -1567,13 +1567,13 @@ export async function buscarMovimentosHolding() {
 
 }
 
-export function darBaixaMovimentoHolding(id: string, dados: { dataPagamento: string; contaBancariaId: string; formaPagamento?: string; comprovanteUrl?: string }) {
+export function darBaixaMovimentoHolding(id: string, dados: { dataPagamento: string; contaBancariaId: string; formaPagamento?: string; comprovanteUrl?: string; caixaOrigem?: "SHARE" | "HOLDING"; pagoDiretamente?: boolean }) {
 
   return financeiroRequest<Record<string, unknown>>(`/api/financeiro/movimentos-holding/${encodeURIComponent(id)}/baixa`, {
 
     method: "POST",
 
-    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId, forma_pagamento: dados.formaPagamento, comprovante_url: dados.comprovanteUrl }),
+    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || null, forma_pagamento: dados.formaPagamento, comprovante_url: dados.comprovanteUrl, caixa_origem: dados.caixaOrigem ?? "HOLDING", pago_diretamente: dados.pagoDiretamente ?? false }),
 
   });
 

@@ -81,6 +81,7 @@ import { ModalMovimentoHolding } from "./ModalMovimentoHolding";
 import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
+import { NovoMovimentoHoldingDialog } from "./NovoMovimentoHoldingDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
@@ -715,6 +716,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   const [docFiltro, setDocFiltro] = useState<TipoDocumento | null>(null);
   const [modoData, setModoData] = useState<ModoData>(() => filtroInicial?.inicio || filtroInicial?.fim ? "VENCIMENTO" : "EMISSAO");
   const [novo, setNovo] = useState(false);
+  const [novoHolding, setNovoHolding] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
@@ -1280,9 +1282,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       {(ehEntrada || ehTodos || ehHolding || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-acoes">
-            {!ehHolding && (
-              <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
-            )}
+            {ehHolding ? <button type="button" className="erp-btn erp-btn-novo" onClick={() => setNovoHolding(true)}><Plus size={15} aria-hidden="true" />Novo lançamento</button> : <BotaoNovoLancamento aoClicar={() => setNovo(true)} />}
             {ehTodos ? (
               <div className="erp-resumo-grupo">
                 <div className="erp-resumo erp-resumo-entrada">
@@ -1706,13 +1706,14 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       </Dialog>
 
       {movimentoEditando && <ModalMovimentoHolding key={`editar:${movimentoEditando.id}`} movimento={movimentoEditando} modo="editar" aoFechar={() => setMovimentoEditando(null)} aoSalvar={async () => { await recarregar(); setMovimentoEditando(null); }} />}
-      {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}`} movimento={movimentoBaixa} modo="baixa" aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
+      {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}:${ehHolding ? "HOLDING" : "SHARE"}`} movimento={movimentoBaixa} modo="baixa" caixaOrigem={ehHolding ? "HOLDING" : "SHARE"} aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
       {movimentoBaixa && recebivelHolding && <ModalContaAReceber key={`receita-holding:${recebivelHolding.id}`} conta={recebivelHolding} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias} progresso={progressoBaixa}
         onConfirmar={async dados => { await darBaixaContaAReceber(recebivelHolding.id, dados); concluirBaixa(); await recarregar(); toast.success("Pagamento da holding e recebimento da Share conciliados."); }} />}
       {movimentoBaixa?.receita_share_lancamento_id && !recebivelHolding && <Dialog open onOpenChange={aberto => { if (!aberto) fecharBaixa(); }}><DialogContent><DialogTitle>Recebimento vinculado</DialogTitle><DialogDescription>Não foi possível carregar a conta a receber desta operação. Atualize a lista ou abra a nota em Recibos e NFs Saída para registrar o recebimento.</DialogDescription><button type="button" className="erp-btn" onClick={fecharBaixa}>Fechar</button></DialogContent></Dialog>}
       <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
         aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />
+      <NovoMovimentoHoldingDialog aberto={novoHolding} aoFechar={() => setNovoHolding(false)} aoSalvar={async () => { await recarregar(); setNovoHolding(false); }} />
       {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
           progresso={progressoBaixa}

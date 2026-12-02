@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Building2, CalendarDays, CheckCircle2, FileText, Plane, RefreshCw, Search, Wallet } from "lucide-react";
+import { Building2, CalendarDays, CheckCircle2, FileText, Plane, Plus, RefreshCw, Search, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buscarContasBancariasHolding, buscarMovimentosHoldingPendentes, darBaixaMovimentoHolding, formatarCentavos, formatarData, type ContaBancaria, type MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
+import { NovoMovimentoHoldingDialog } from "@/components/financeiro-share/NovoMovimentoHoldingDialog";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
@@ -50,6 +51,8 @@ export function AbaMovimentosHolding() {
   const [alvo, setAlvo] = useState<MovimentoHoldingPendente | null>(null);
   const [data, setData] = useState(hojeLocal);
   const [contaId, setContaId] = useState("");
+  const [pagamentoDireto, setPagamentoDireto] = useState(false);
+  const [novoAberto, setNovoAberto] = useState(false);
   const [comprovanteArquivo, setComprovanteArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -79,7 +82,7 @@ export function AbaMovimentosHolding() {
   const valorTotal = movimentosFiltrados.reduce((soma, movimento) => soma + movimento.valor_centavos, 0);
 
   async function confirmarBaixa() {
-    if (!alvo || !contaId) return;
+    if (!alvo || (!movimentoEhEntrada(alvo) && pagamentoDireto === false && !contaId) || (movimentoEhEntrada(alvo) && !contaId)) return;
     setSalvando(true);
     try {
       let comprovanteUrl = alvo.comprovante_url || undefined;
@@ -92,7 +95,7 @@ export function AbaMovimentosHolding() {
           documentoId: alvo.id,
         })).url;
       }
-      await darBaixaMovimentoHolding(alvo.id, { dataPagamento: data, contaBancariaId: contaId, formaPagamento: "TRANSFERENCIA", comprovanteUrl });
+      await darBaixaMovimentoHolding(alvo.id, { dataPagamento: data, contaBancariaId: pagamentoDireto ? "" : contaId, formaPagamento: "TRANSFERENCIA", comprovanteUrl, caixaOrigem: "HOLDING", pagoDiretamente: pagamentoDireto && !movimentoEhEntrada(alvo) });
       toast.success(movimentoEhEntrada(alvo) ? "Recebimento e rateios da holding registrados." : "Pagamento e rateios da holding atualizados.");
       setAlvo(null);
       setComprovanteArquivo(null);
@@ -109,6 +112,7 @@ export function AbaMovimentosHolding() {
     setData(hojeLocal());
     setComprovanteArquivo(null);
     setContaId(contas.find((conta) => conta.holding_id === movimento.holding_id)?.id ?? "");
+    setPagamentoDireto(false);
   }
 
   return <section className="min-w-0 space-y-4" aria-labelledby="holding-pendentes-titulo" aria-busy={carregando}>
@@ -118,9 +122,12 @@ export function AbaMovimentosHolding() {
         <h2 id="holding-pendentes-titulo" className="mt-1 text-base font-bold tracking-tight">Movimentos pendentes</h2>
         <p className="mt-1 text-xs text-muted-foreground">Registre pagamentos e recebimentos nas contas conjuntas das holdings.</p>
       </div>
-      <Button variant="outline" size="sm" onClick={() => void carregar()} disabled={carregando} className="h-9 shrink-0 gap-2 self-start sm:self-auto">
-        <RefreshCw size={14} className={carregando ? "animate-spin" : ""} aria-hidden="true" />Atualizar
-      </Button>
+      <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-auto">
+        <Button size="sm" onClick={() => setNovoAberto(true)} className="h-9 gap-2"><Plus size={14} aria-hidden="true" />Novo lançamento</Button>
+        <Button variant="outline" size="sm" onClick={() => void carregar()} disabled={carregando} className="h-9 gap-2">
+          <RefreshCw size={14} className={carregando ? "animate-spin" : ""} aria-hidden="true" />Atualizar
+        </Button>
+      </div>
     </header>
 
     {erro && <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive sm:flex-row sm:items-center sm:justify-between">
@@ -189,11 +196,12 @@ export function AbaMovimentosHolding() {
 
     <Dialog open={Boolean(alvo)} onOpenChange={(aberto) => { if (!aberto) setAlvo(null); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader><DialogTitle>{movimentoEhEntrada(alvo) ? "Registrar recebimento da holding" : "Dar baixa no pagamento da holding"}</DialogTitle><DialogDescription>Confirme os dados do movimento na conta bancária da própria Holding.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{movimentoEhEntrada(alvo) ? "Registrar recebimento da holding" : "Dar baixa no pagamento da holding"}</DialogTitle><DialogDescription>{pagamentoDireto ? "Registre a despesa como paga diretamente pelo sócio, sem movimentar o caixa da holding." : "Confirme a entrada ou saída na conta bancária da própria Holding."}</DialogDescription></DialogHeader>
         <div className="space-y-4">
           <div className="rounded-lg bg-muted/40 p-3"><p className="break-words text-sm font-semibold">{alvo?.descricao}</p><p className="mt-1 text-xs text-muted-foreground">{alvo?.holding_nome} · {formatarCentavos(alvo?.valor_centavos ?? 0)}</p></div>
           <div className="grid gap-2"><Label htmlFor="holding-data">{movimentoEhEntrada(alvo) ? "Data do recebimento" : "Data do pagamento"}</Label><Input id="holding-data" type="date" value={data} onChange={(event) => setData(event.target.value)} /></div>
-          <div className="grid gap-2"><Label htmlFor="holding-conta">Conta bancária da holding</Label><Select value={contaId} onValueChange={setContaId}><SelectTrigger id="holding-conta"><SelectValue placeholder="Selecione a conta" /></SelectTrigger><SelectContent>{contas.filter((conta) => conta.holding_id === alvo?.holding_id).map((conta) => <SelectItem key={conta.id} value={conta.id}>{conta.banco}{conta.numero_conta ? ` · ${conta.numero_conta}` : ""}</SelectItem>)}</SelectContent></Select></div>
+          {!movimentoEhEntrada(alvo) && <div className="grid gap-2"><Label htmlFor="holding-tipo-saida">Tipo de saída</Label><Select value={pagamentoDireto ? "DIRETO" : "HOLDING"} onValueChange={value => setPagamentoDireto(value === "DIRETO")}><SelectTrigger id="holding-tipo-saida"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="HOLDING">Pagamento pela conta da holding</SelectItem><SelectItem value="DIRETO">Pagamento direto pela conta do sócio</SelectItem></SelectContent></Select></div>}
+          {(!pagamentoDireto || movimentoEhEntrada(alvo)) && <div className="grid gap-2"><Label htmlFor="holding-conta">Conta bancária da holding</Label><Select value={contaId} onValueChange={setContaId}><SelectTrigger id="holding-conta"><SelectValue placeholder="Selecione a conta" /></SelectTrigger><SelectContent>{contas.filter((conta) => conta.holding_id === alvo?.holding_id).map((conta) => <SelectItem key={conta.id} value={conta.id}>{conta.banco}{conta.numero_conta ? ` · ${conta.numero_conta}` : ""}</SelectItem>)}</SelectContent></Select></div>}
           <AnexosDinamicos
             file={comprovanteArquivo}
             onFileChange={(file) => {
@@ -212,8 +220,9 @@ export function AbaMovimentosHolding() {
             onView={(url) => window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")}
           />
         </div>
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0"><Button variant="outline" onClick={() => setAlvo(null)}>Cancelar</Button><Button disabled={salvando || !contaId} onClick={() => void confirmarBaixa()}><CheckCircle2 size={15} className="mr-2" />{salvando ? "Salvando…" : movimentoEhEntrada(alvo) ? "Confirmar recebimento" : "Confirmar baixa"}</Button></DialogFooter>
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0"><Button variant="outline" onClick={() => setAlvo(null)}>Cancelar</Button><Button disabled={salvando || (!pagamentoDireto && !contaId)} onClick={() => void confirmarBaixa()}><CheckCircle2 size={15} className="mr-2" />{salvando ? "Salvando…" : movimentoEhEntrada(alvo) ? "Confirmar recebimento" : "Confirmar baixa"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
+    <NovoMovimentoHoldingDialog aberto={novoAberto} aoFechar={() => setNovoAberto(false)} aoSalvar={carregar} />
   </section>;
 }

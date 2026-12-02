@@ -527,7 +527,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
             )}
             {modulo === "holding" && <AbaHolding />}
             {modulo === "folha" && <AbaSalarios />}
-            {modulo === "nf-saida" && <NFSaidaTab aoVoltar={voltar} />}
+            {modulo === "nf-saida" && <NFSaidaTab />}
           </div>
         </section>
       ) : (

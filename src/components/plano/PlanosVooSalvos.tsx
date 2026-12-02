@@ -171,7 +171,7 @@ export default function PlanosVooSalvos({ planos, carregando, erro, onRecarregar
         </div>
         <div className="relative w-full sm:w-80">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={busca} onChange={(event) => { setBusca(event.target.value); setAeronaveAberta(null); setMesAberto(null); }} placeholder="Buscar matrícula, voo, rota ou ICAO" className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" />
+          <input aria-label="Buscar planos salvos" value={busca} onChange={(event) => { setBusca(event.target.value); setAeronaveAberta(null); setMesAberto(null); }} placeholder="Buscar matrícula, voo, rota ou ICAO" className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" />
         </div>
       </div>
 
@@ -183,7 +183,7 @@ export default function PlanosVooSalvos({ planos, carregando, erro, onRecarregar
                 : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{aeronaves.map((item) => <Pasta key={item.id} icon={<Plane size={21} />} titulo={item.matricula} detalhe={`${item.planos.length} ${item.planos.length === 1 ? "plano salvo" : "planos salvos"}`} onClick={() => setAeronaveAberta(item.id)} />)}</div>}
 
       <Dialog open={!!selecionado} onOpenChange={(aberto) => !aberto && setSelecionado(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[min(85dvh,calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-1rem))] overflow-y-auto sm:max-w-2xl">
           <DialogHeader><DialogTitle>{selecionado?.numero_voo || "Plano de voo"} · {selecionado?.adep} → {selecionado?.ades}</DialogTitle></DialogHeader>
           {selecionado && (
             <div className="space-y-4">

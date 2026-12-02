@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 interface Props {
   titulo: string;
@@ -9,14 +9,17 @@ interface Props {
 }
 
 export function Secao({ titulo, descricao, acessorio, children, abertaInicialmente = true }: Props) {
+  const painelId = useId();
   const [aberta, setAberta] = useState(abertaInicialmente);
   return (
-    <section className="overflow-hidden rounded-lg border border-border bg-card">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-2">
+    <section className="min-w-0 rounded-xl border border-border bg-card">
+      <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <button
           type="button"
+          aria-expanded={aberta}
+          aria-controls={aberta ? painelId : undefined}
           onClick={() => setAberta((v) => !v)}
-          className="flex min-w-0 items-center gap-2 text-left"
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
         >
           <span
             className={`shrink-0 text-xs text-muted-foreground transition-transform ${aberta ? "rotate-90" : ""}`}
@@ -25,15 +28,15 @@ export function Secao({ titulo, descricao, acessorio, children, abertaInicialmen
             ▶
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-xs font-semibold uppercase tracking-wide text-foreground">
+            <span className="block text-sm font-semibold text-foreground">
               {titulo}
             </span>
-            {descricao && <span className="block truncate text-xs text-muted-foreground">{descricao}</span>}
+            {descricao && <span className="block text-xs text-muted-foreground">{descricao}</span>}
           </span>
         </button>
         {acessorio && <div className="shrink-0">{acessorio}</div>}
       </header>
-      {aberta && <div className="p-2.5 sm:p-3">{children}</div>}
+      {aberta && <div id={painelId} className="plano-corpo p-3 sm:p-4">{children}</div>}
     </section>
   );
 }
@@ -51,7 +54,7 @@ export function Campo({
 }) {
   return (
     <label className={`block min-w-0 ${extra ?? ""}`}>
-      <span className="mb-0.5 block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {rotulo}
       </span>
       {children}
@@ -63,8 +66,8 @@ export function Campo({
 export function Dado({ rotulo, valor }: { rotulo: string; valor: ReactNode }) {
   return (
     <div className="min-w-0 rounded-md border border-border bg-background px-2 py-1.5">
-      <p className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
-      <p className="truncate font-mono text-xs font-semibold text-foreground">{valor ?? "—"}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{rotulo}</p>
+      <p className="break-words tabular-nums text-xs font-semibold text-foreground">{valor ?? "—"}</p>
     </div>
   );
 }

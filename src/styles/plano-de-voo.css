@@ -1,0 +1,63 @@
+.plano-pagina {
+  container-type: inline-size;
+  min-width: 0;
+  font-family: Inter, system-ui, sans-serif;
+  color: var(--app-text);
+  --mk-dur-enter: 200ms;
+  --mk-dur-exit: 140ms;
+}
+.plano-cabecalho, .plano-novo { display: flex; align-items: center; gap: .5rem; }
+.plano-cabecalho { justify-content: space-between; flex-wrap: wrap; margin-bottom: 1rem; }
+.plano-cabecalho h1 { font-size: clamp(1.375rem, 3cqi, 1.875rem); font-weight: 700; letter-spacing: -.035em; }
+.plano-novo, .plano-pagina .plano-menu {
+  border: 1px solid var(--app-line);
+  background: var(--app-surface);
+  box-shadow: var(--app-elevation);
+}
+.plano-novo { min-height: 44px; padding-inline: 1rem; border-radius: .625rem; font-weight: 600; font-size: .875rem; }
+.plano-novo:hover { background: var(--app-soft); }
+.plano-pagina .plano-menu {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: .25rem;
+  border-radius: .875rem;
+  margin-bottom: .875rem;
+}
+.plano-pagina .plano-submenu { background: var(--app-soft); border-radius: .75rem; margin-bottom: .75rem; }
+.plano-pagina [role="tab"] { min-height: 44px; border-radius: .5rem; color: var(--app-muted); }
+.plano-pagina [role="tab"][aria-selected="true"] { color: var(--app-action-text); }
+.plano-pagina [data-tabs-indicator] { background: var(--app-action); }
+.plano-pagina :is([role="tab"], .plano-novo):focus-visible { outline: 2px solid var(--app-action); outline-offset: -2px; }
+.plano-colunas, .plano-contexto, .plano-editor, .plano-campos { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+.plano-campos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+@container (min-width: 60rem) {
+  .plano-colunas { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.5fr); align-items: start; gap: 1rem; }
+}
+@container (max-width: 37rem) {
+  .plano-pagina .plano-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plano-pagina .plano-submenu { align-self: stretch; }
+  .plano-submenu [role="tab"] { flex: 1; }
+  .plano-pagina :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; min-width: 0; }
+  .plano-editor button:has(svg) { min-height: 44px; }
+  .plano-editor > div:last-child > button { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plano-corpo { animation: plano-abrir .16s ease-out; }
+}
+@keyframes plano-abrir {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@container (max-width: 37rem) {
+  .plano-mapa { display: flex; flex-direction: column; }
+  .plano-mapa [data-ferramentas-mapa] {
+    position: static;
+    order: -1;
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-line);
+  }
+  .plano-mapa [data-ferramentas-mapa] > div { max-width: 100%; flex-wrap: wrap; }
+  .plano-mapa [data-ferramentas-mapa] button { min-height: 44px; }
+  .plano-mapa [data-superficie-mapa] { flex: 1; min-height: 0; height: auto; }
+}

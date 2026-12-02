@@ -23,6 +23,13 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 export const buscarContextoBaixa = (id: string) => request<ContextoBaixa>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/contexto-baixa`);
 export const confirmarBaixaConciliada = (id: string, pagamento: PagamentoConciliado) => request(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/baixa-conciliada`, { pagamentos: [pagamento] });
+export type TabelaBaixaFechamento = 'rateio_despesas' | 'rateio_hold';
+const caminhoBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string) =>
+  `/api/financeiro/fechamento-cotista/baixa/${tabela}/${encodeURIComponent(id)}`;
+export const buscarContextoBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string) =>
+  request<ContextoBaixa>(caminhoBaixaFechamento(tabela, id));
+export const confirmarBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string, pagamento: PagamentoConciliado) =>
+  request(caminhoBaixaFechamento(tabela, id), { pagamentos: [pagamento] });
 export function avisarAtualizacaoFinanceiro() {
   window.dispatchEvent(new Event('financeiro-atualizado'));
   try { localStorage.setItem('financeiro-atualizado', `${Date.now()}-${crypto.randomUUID()}`); } catch { /* Same-tab refresh still works. */ }

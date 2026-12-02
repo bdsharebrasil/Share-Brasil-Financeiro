@@ -952,6 +952,8 @@ export type LancamentoEconomico = {
 
   id: string;
 
+  baixaDireta?: boolean;
+
   aeronaveId?: string | null;
 
   participanteId?: string | null;

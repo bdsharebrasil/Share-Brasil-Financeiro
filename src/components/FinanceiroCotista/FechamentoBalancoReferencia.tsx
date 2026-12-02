@@ -1,12 +1,15 @@
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, ChevronsUpDown, FileDown, Search } from "lucide-react";
+import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Search } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -27,13 +30,15 @@ import {
   YAxis,
 } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
-import { formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
+import { buscarDocumentoFinanceiro, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import {
   documentoDoLancamento,
+  documentosDoLancamento,
   nomeFornecedorLancamento,
   nomePagadoresDoLancamento,
   numerosDocumentosDoLancamento,
+  pagadoresDoLancamento,
   rateioDoCotista,
   tipoRateioLancamento,
   valorPagoLancamento,
@@ -57,6 +62,7 @@ import { BalancoClientePdf } from "./BalancoClientePdf";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
+import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 
 type Props = {
   dashboard: DashboardCotista | null;
@@ -69,20 +75,32 @@ type Props = {
   filtrosAbas?: ReactNode;
 };
 
-type Aba = "balanco" | "acerto" | "lancamentos" | "custo-hora" | "diario" | "curiosidades";
+type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 
 const ABAS: { id: Aba; nome: string }[] = [
   { id: "balanco", nome: "Balanço" },
   { id: "acerto", nome: "Acerto de contas" },
   { id: "lancamentos", nome: "Lançamentos" },
-  { id: "custo-hora", nome: "Custo por hora" },
   { id: "diario", nome: "Diário de bordo" },
-  { id: "curiosidades", nome: "Seu período em voo" },
+  { id: "periodo-voo", nome: "Seu período em voo" },
 ];
+
+const TIPOS_DATA = [
+  { id: "vencimento", nome: "Vencimento" },
+  { id: "pagamento", nome: "Pagamento" },
+  { id: "emissao", nome: "Emissão" },
+] as const;
+type TipoData = (typeof TIPOS_DATA)[number]["id"];
+const dataDoLancamento = (item: LancamentoDoBalanco, tipo: TipoData) => {
+  if (tipo === "vencimento") return item.prazo;
+  if (tipo === "pagamento") return item.dataPagamento;
+  return item.dataEmissao || item.data;
+};
 
 const MESES_PROJECAO = Array.from({ length: 45 }, (_, index) => index + 1);
 const COLUNAS_LANCAMENTOS = {
-  data: { largura: 96, minimo: 96 },
+  acoes: { largura: 78, minimo: 78 },
+  data: { largura: 132, minimo: 120 },
   doc: { largura: 110, minimo: 88 },
   descricao: { largura: 240, minimo: 150 },
   favorecido: { largura: 170, minimo: 130 },
@@ -112,18 +130,20 @@ export function FechamentoBalancoReferencia({
   const [aba, setAba] = useState<Aba>("balanco");
   const [horasProjetadas, setHorasProjetadas] = useState(10);
   const [fatorFixo, setFatorFixo] = useState(1);
-  const [categoria, setCategoria] = useState("Todas");
+  const [tipoData, setTipoData] = useState<TipoData>("emissao");
+  const [categoria, setCategoria] = useState("");
+  const [pagador, setPagador] = useState("");
+  const [valorMinimo, setValorMinimo] = useState("");
+  const [valorMaximo, setValorMaximo] = useState("");
   const [busca, setBusca] = useState("");
+  const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
+  const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
   const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [subMes, setSubMes] = useState<"custos" | "uso">("custos");
+  const [subAbaPeriodoVoo, setSubAbaPeriodoVoo] = useState("resumo-voo");
   const [subAbaDiario, setSubAbaDiario] = useState<"voos" | "emprestimos">("voos");
-  const [filtroCotistaEmprestimo, setFiltroCotistaEmprestimo] = useState(cotistaId || "__todos__");
-
-  useEffect(() => {
-    setFiltroCotistaEmprestimo(cotistaId || "__todos__");
-  }, [cotistaId]);
 
   const [larguras, setLarguras] = useState<Record<string, number>>({});
   const [arrastandoLancamentos, setArrastandoLancamentos] = useState(false);
@@ -162,7 +182,8 @@ export function FechamentoBalancoReferencia({
       (item) =>
         b?.meses.includes((item.dataEmissao || item.data).slice(0, 7)) &&
         norm(item.fluxo) === "SAIDA" &&
-        !["CANCELADO", "CANCELADA"].includes(norm(item.status)),
+        !["CANCELADO", "CANCELADA"].includes(norm(item.status)) &&
+        (!cadastroCotista || Boolean(rateioDoCotista(item, cadastroCotista, cotistas))),
     )
     .slice()
     .sort(
@@ -174,14 +195,22 @@ export function FechamentoBalancoReferencia({
   const categorias = [...new Set(lancamentos.map((item) => item.categoria || "Sem categoria"))].sort(
     (a, z) => a.localeCompare(z, "pt-BR"),
   );
-
-  const lancamentosFiltrados = lancamentos.filter(
-    (origem) =>
-      (categoria === "Todas" || (origem.categoria || "Sem categoria") === categoria) &&
-      `${nomeFornecedorLancamento(origem, fornecedores)} ${origem.descricao}`
-        .toLocaleLowerCase("pt-BR")
-        .includes(busca.toLocaleLowerCase("pt-BR")),
+  const pagadores = [...new Set(lancamentos.flatMap((item) => pagadoresDoLancamento(item, cotistas)))].sort(
+    (a, z) => a.localeCompare(z, "pt-BR"),
   );
+  const minimoCentavos = valorMinimo === "" ? -Infinity : Math.round(Number(valorMinimo) * 100);
+  const maximoCentavos = valorMaximo === "" ? Infinity : Math.round(Number(valorMaximo) * 100);
+  const termoBusca = busca.trim().toLocaleLowerCase("pt-BR");
+
+  const lancamentosFiltrados = lancamentos.filter((origem) => {
+    const valorPago = valorPagoLancamento(origem);
+    const pagoPor = pagadoresDoLancamento(origem, cotistas);
+    return (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
+      (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
+      valorPago >= minimoCentavos && valorPago <= maximoCentavos &&
+      `${nomeFornecedorLancamento(origem, fornecedores)} ${origem.descricao} ${numeroDocLancamento(origem) ?? ""}`
+        .toLocaleLowerCase("pt-BR").includes(termoBusca);
+  });
 
   const totalListado = lancamentosFiltrados.reduce(
     (soma, item) => soma + (item.valorCentavos ?? 0),
@@ -221,18 +250,17 @@ export function FechamentoBalancoReferencia({
   const voosParaCuriosidades = voos;
   const diarioDisponivel = Boolean(b?.fonteVoos || voosOperacionais.length);
 
-  const cotistaFiltroEmprestimo = cotistas.find((cotista) => cotista.id === filtroCotistaEmprestimo);
   const emprestimosAeronave = (dashboard?.emprestimos_aeronave ?? [])
     .filter((voo) => b?.meses.includes(String(voo.data ?? "").slice(0, 7)))
     .filter((voo) => {
-      if (filtroCotistaEmprestimo === "__todos__") return true;
-      if (!cotistaFiltroEmprestimo) return false;
+      if (!cotistaId) return true;
+      if (!cadastroCotista) return false;
       const clienteTomador =
-        Boolean(cotistaFiltroEmprestimo.cliente_id) &&
-        voo.tomador_cliente_id === cotistaFiltroEmprestimo.cliente_id;
+        Boolean(cadastroCotista.cliente_id) &&
+        voo.tomador_cliente_id === cadastroCotista.cliente_id;
       const socioTomador =
-        Boolean(cotistaFiltroEmprestimo.socio_id) &&
-        voo.tomador_socio_id === cotistaFiltroEmprestimo.socio_id;
+        Boolean(cadastroCotista.socio_id) &&
+        voo.tomador_socio_id === cadastroCotista.socio_id;
       return clienteTomador || socioTomador;
     })
     .sort((a, z) => (a.data ?? "").localeCompare(z.data ?? "") || a.id.localeCompare(z.id));
@@ -319,7 +347,7 @@ export function FechamentoBalancoReferencia({
     }
     switch (chave) {
       case "data":
-        return origem.dataEmissao || origem.data;
+        return dataDoLancamento(origem, tipoData)?.slice(0, 10) ?? "";
       case "doc":
         return numeroDocLancamento(origem) || "";
       case "descricao":
@@ -343,6 +371,7 @@ export function FechamentoBalancoReferencia({
     ? [...lancamentosFiltrados].sort((a, z) => {
         const esquerda = valorParaOrdenacaoLancamento(a, ordenacaoLancamentos.chave);
         const direita = valorParaOrdenacaoLancamento(z, ordenacaoLancamentos.chave);
+        if (ordenacaoLancamentos.chave === "data" && Boolean(esquerda) !== Boolean(direita)) return esquerda ? -1 : 1;
         const comparacao =
           typeof esquerda === "number" && typeof direita === "number"
             ? esquerda - direita
@@ -447,7 +476,7 @@ export function FechamentoBalancoReferencia({
       return atual.direcao === "asc" ? { chave, direcao: "desc" } : null;
     });
 
-  const renderizarOrdenacao = (chave: string, rotulo: string, subtitulo?: string) => {
+  const renderizarOrdenacao = (chave: string, rotulo: string, subtitulo?: string, filtro?: ReactNode) => {
     const direcao = ordenacaoLancamentos?.chave === chave ? ordenacaoLancamentos.direcao : null;
     const Icone = direcao === "asc" ? ChevronUp : direcao === "desc" ? ChevronDown : ChevronsUpDown;
     return (
@@ -465,6 +494,7 @@ export function FechamentoBalancoReferencia({
           </span>
           <Icone size={12} className="shrink-0" aria-hidden="true" />
         </button>
+        {filtro}
       </div>
     );
   };
@@ -484,6 +514,13 @@ export function FechamentoBalancoReferencia({
     setCotistasPdfSelecionados(selecionado);
     setDialogPdfAberto(true);
   };
+
+  const alternarDetalhes = (id: string) => setLancamentosExpandidos((atuais) => {
+    const proximos = new Set(atuais);
+    if (proximos.has(id)) proximos.delete(id);
+    else proximos.add(id);
+    return proximos;
+  });
 
   const gerarRelatorioPdf = async () => {
     const participantesDoRelatorio = b.participantes.filter((item) =>
@@ -536,6 +573,42 @@ export function FechamentoBalancoReferencia({
 
   return (
     <div className="fb">
+      <div className="fb-controles">
+        {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
+        {aba === "lancamentos" && (
+          <label className="fb-search fb-busca-lancamentos">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              placeholder="Buscar fornecedor, descrição ou doc…"
+              value={busca}
+              onChange={(event) => setBusca(event.target.value)}
+              aria-label="Buscar lançamentos"
+            />
+          </label>
+        )}
+        <button
+          type="button"
+          className="fb-button fb-export"
+          onClick={abrirDialogPdf}
+          disabled={!b.participantes.length}
+        >
+          <FileDown size={15} /> Gerar PDF
+        </button>
+        {aba === "lancamentos" && (
+          <div className="cotista-ledger-kpis fb-lancamentos-kpis">
+            <div className="cotista-kpi-item">
+              <span>Lançamentos</span>
+              <strong>{lancamentosFiltrados.length}</strong>
+            </div>
+            <div className="cotista-kpi-item">
+              <span>Total listado</span>
+              <strong>{formatarCentavos(totalListado)}</strong>
+            </div>
+          </div>
+        )}
+      </div>
+
       {b.voosSemVinculo.length > 0 && (
         <p className="fb-warning-banner" role="status">
           <strong>Atenção:</strong> {b.voosSemVinculo.length} voo(s) sem titular identificado entram
@@ -560,16 +633,6 @@ export function FechamentoBalancoReferencia({
           ))}
         </nav>
 
-        {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
-
-        <button
-          type="button"
-          className="fb-button fb-export"
-          onClick={abrirDialogPdf}
-          disabled={!b.participantes.length}
-        >
-          <FileDown size={15} /> Gerar PDF
-        </button>
       </div>
 
       {aba === "balanco" && (
@@ -894,53 +957,6 @@ export function FechamentoBalancoReferencia({
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
           <section className="cotista-ledger-shell" aria-label="Lançamentos do fechamento">
-            <header className="cotista-ledger-header">
-              <div className="cotista-ledger-title">
-                <h2>Despesas consideradas no período</h2>
-              </div>
-              <div className="cotista-ledger-kpis">
-                <div className="cotista-kpi-item">
-                  <span>Lançamentos</span>
-                  <strong>{lancamentosFiltrados.length}</strong>
-                </div>
-                <div className="cotista-kpi-item">
-                  <span>Total listado</span>
-                  <strong>{formatarCentavos(totalListado)}</strong>
-                </div>
-              </div>
-            </header>
-
-            <div className="cotista-toolbar" role="group" aria-label="Controles dos lançamentos do fechamento">
-              <div className="cotista-toolbar-left">
-                <div className="cotista-search-box">
-                  <Search size={14} aria-hidden="true" />
-                  <input
-                    type="search"
-                    placeholder="Buscar fornecedor ou descrição..."
-                    value={busca}
-                    onChange={(event) => setBusca(event.target.value)}
-                    aria-label="Buscar lançamentos"
-                  />
-                </div>
-                <select
-                  className="cotista-btn"
-                  value={categoria}
-                  onChange={(event) => setCategoria(event.target.value)}
-                  aria-label="Filtrar por categoria"
-                >
-                  <option>Todas</option>
-                  {categorias.map((item) => (
-                    <option key={item}>{item}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="cotista-toolbar-right">
-                <span className="cotista-top-pagination">
-                  <strong className="text-slate-200">{lancamentosFiltrados.length}</strong> lançamentos
-                </span>
-              </div>
-            </div>
-
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
@@ -971,14 +987,57 @@ export function FechamentoBalancoReferencia({
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col" className="cotista-sticky-left">{renderizarOrdenacao("data", "Data")}{renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}</th>
+                    <th scope="col" className="cotista-sticky-left" aria-label="Detalhes e ações" />
+                    <th scope="col">
+                      {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
+                        <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
+                          <select value={tipoData} aria-label="Tipo de data" onChange={(event) => setTipoData(event.target.value as TipoData)}>
+                            {TIPOS_DATA.map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nome}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}
+                    </th>
                     <th scope="col">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>
                     <th scope="col">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>
                     <th scope="col">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>
-                    <th scope="col">{renderizarOrdenacao("categoria", "Categoria")}{renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}</th>
+                    <th scope="col">
+                      {renderizarOrdenacao("categoria", "Categoria", undefined,
+                        <FiltroColuna rotulo="Filtrar por categoria" ativo={Boolean(categoria)}>
+                          <select value={categoria} aria-label="Filtrar por categoria" onChange={(event) => setCategoria(event.target.value)}>
+                            <option value="">Todas as categorias</option>
+                            {categorias.map((item) => <option key={item}>{item}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
+                    </th>
                     <th scope="col">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>
-                    <th scope="col" className="text-right">{renderizarOrdenacao("valorPago", "Valor pago")}{renderizarRedimensionador("valorPago", COLUNAS_LANCAMENTOS.valorPago)}</th>
-                    <th scope="col">{renderizarOrdenacao("pagoPor", "Pago por")}{renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}</th>
+                    <th scope="col" className="text-right">
+                      {renderizarOrdenacao("valorPago", "Valor pago", undefined,
+                        <FiltroColuna rotulo="Filtrar por valor pago" ativo={Boolean(valorMinimo || valorMaximo)}>
+                          <div className="grid grid-cols-2 gap-2">
+                            <label>Mínimo (R$)<input type="number" min="0" step="0.01" value={valorMinimo} onChange={(event) => setValorMinimo(event.target.value)} /></label>
+                            <label>Máximo (R$)<input type="number" min="0" step="0.01" value={valorMaximo} onChange={(event) => setValorMaximo(event.target.value)} /></label>
+                          </div>
+                          {maximoCentavos < minimoCentavos && <p role="alert">O máximo deve ser igual ou maior que o mínimo.</p>}
+                          <Button type="button" size="sm" variant="ghost" onClick={() => { setValorMinimo(""); setValorMaximo(""); }}>Limpar valores</Button>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("valorPago", COLUNAS_LANCAMENTOS.valorPago)}
+                    </th>
+                    <th scope="col">
+                      {renderizarOrdenacao("pagoPor", "Pago por", undefined,
+                        <FiltroColuna rotulo="Filtrar por pagador" ativo={Boolean(pagador)}>
+                          <select value={pagador} aria-label="Filtrar por pagador" onChange={(event) => setPagador(event.target.value)}>
+                            <option value="">Todos os pagadores</option>
+                            <option value="__sem_pagador__">Pagador não informado</option>
+                            {pagadores.map((item) => <option key={item}>{item}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}
+                    </th>
                     {cotistas.map((cotista, indice) => (
                       <th
                         key={cotista.id}
@@ -992,94 +1051,116 @@ export function FechamentoBalancoReferencia({
                   </tr>
                 </thead>
                 <tbody>
-                  {lancamentosExibidos.map((origem) => (
-                    <tr key={origem.id} className="cotista-row">
-                      <td className="cotista-sticky-left">
-                        <div className="flex flex-col gap-0.5 font-mono text-[11.5px] text-slate-200">
-                          <span className="whitespace-nowrap">
-                            <small className="mr-1 text-[9.5px] uppercase text-slate-400">Em.</small>
-                            {formatarDataSemAno(origem.dataEmissao || origem.data)}
-                          </span>
-                          <span className="whitespace-nowrap">
-                            <small className="mr-1 text-[9.5px] uppercase text-slate-400">Venc.</small>
-                            {formatarDataSemAno(origem.prazo)}
-                          </span>
-                        </div>
-                      </td>
-                      <td>
-                        <span
-                          className="cotista-cell-ellipsis font-mono text-[11.5px] text-slate-300"
-                          title={numeroDocLancamento(origem) || undefined}
-                        >
-                          {numeroDocLancamento(origem) || "—"}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className="cotista-cell-ellipsis font-medium text-slate-100"
-                          title={origem.descricao || undefined}
-                        >
-                          {origem.descricao || "—"}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className="cotista-cell-ellipsis text-slate-300"
-                          title={nomeFornecedorLancamento(origem, fornecedores) || undefined}
-                        >
-                          {nomeFornecedorLancamento(origem, fornecedores) || "Não informado"}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className="cotista-cell-ellipsis text-slate-300"
-                          title={origem.categoria || undefined}
-                        >
-                          {origem.categoria || "Sem categoria"}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="cotista-cell-ellipsis text-[11.5px] text-slate-300">
-                          {tipoRateioLancamento(origem)}
-                        </span>
-                      </td>
-                      <td>
-                        <span className="cotista-cell-money text-slate-100">
-                          {formatarCentavos(valorPagoLancamento(origem))}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className="cotista-cell-ellipsis text-slate-200"
-                          title={nomePagadoresDoLancamento(origem, cotistas) || undefined}
-                        >
-                          {nomePagadoresDoLancamento(origem, cotistas)}
-                        </span>
-                      </td>
-                      {cotistas.map((cotista, indice) => {
-                        const rateio = rateioDoCotista(origem, cotista, cotistas);
-                        return (
-                          <td
-                            key={cotista.id}
-                            className={`is-cotista-col ${indice === 0 ? "is-cotista-first" : ""}`}
-                          >
-                            {rateio ? (
-                              <div className="cotista-rateio-box">
-                                <span className="cotista-rateio-meta">
-                                  {rateio.percentual == null ? "—" : `${fmt(rateio.percentual)}%`}
-                                </span>
-                                <span className="cotista-rateio-amount">
-                                  {money(rateio.valorCentavos)}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="cotista-rateio-meta">—</span>
-                            )}
+                  {lancamentosExibidos.map((origem) => {
+                    const expandido = lancamentosExpandidos.has(origem.id);
+                    const detalhesId = `fb-lancamento-${origem.id}`;
+                    return (
+                      <Fragment key={origem.id}>
+                        <tr className="cotista-row">
+                          <td className="cotista-sticky-left">
+                            <div className="fb-lancamento-acoes">
+                              <button type="button" className="fb-acao-icone" aria-expanded={expandido}
+                                aria-controls={expandido ? detalhesId : undefined}
+                                aria-label={`${expandido ? "Recolher" : "Expandir"} detalhes de ${origem.descricao}`}
+                                onClick={() => alternarDetalhes(origem.id)}>
+                                {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                              </button>
+                              {origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold") && (
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button type="button" className="fb-acao-icone" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="start">
+                                    <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              )}
+                            </div>
                           </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                          <td className="whitespace-nowrap font-mono">{formatarData(dataDoLancamento(origem, tipoData))}</td>
+                          <td>
+                            <span
+                              className="cotista-cell-ellipsis font-mono text-[11.5px] text-slate-300"
+                              title={numeroDocLancamento(origem) || undefined}
+                            >
+                              {numeroDocLancamento(origem) || "—"}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className="cotista-cell-ellipsis font-medium text-slate-100"
+                              title={origem.descricao || undefined}
+                            >
+                              {origem.descricao || "—"}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className="cotista-cell-ellipsis text-slate-300"
+                              title={nomeFornecedorLancamento(origem, fornecedores) || undefined}
+                            >
+                              {nomeFornecedorLancamento(origem, fornecedores) || "Não informado"}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className="cotista-cell-ellipsis text-slate-300"
+                              title={origem.categoria || undefined}
+                            >
+                              {origem.categoria || "Sem categoria"}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="cotista-cell-ellipsis text-[11.5px] text-slate-300">
+                              {tipoRateioLancamento(origem)}
+                            </span>
+                          </td>
+                          <td>
+                            <span className="cotista-cell-money text-slate-100">
+                              {formatarCentavos(valorPagoLancamento(origem))}
+                            </span>
+                          </td>
+                          <td>
+                            <span
+                              className="cotista-cell-ellipsis text-slate-200"
+                              title={nomePagadoresDoLancamento(origem, cotistas) || undefined}
+                            >
+                              {nomePagadoresDoLancamento(origem, cotistas)}
+                            </span>
+                          </td>
+                          {cotistas.map((cotista, indice) => {
+                            const rateio = rateioDoCotista(origem, cotista, cotistas);
+                            return (
+                              <td
+                                key={cotista.id}
+                                className={`is-cotista-col ${indice === 0 ? "is-cotista-first" : ""}`}
+                              >
+                                {rateio ? (
+                                  <div className="cotista-rateio-box">
+                                    <span className="cotista-rateio-meta">
+                                      {rateio.percentual == null ? "—" : `${fmt(rateio.percentual)}%`}
+                                    </span>
+                                    <span className="cotista-rateio-amount">
+                                      {money(rateio.valorCentavos)}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className="cotista-rateio-meta">—</span>
+                                )}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                        {expandido && (
+                          <tr id={detalhesId}>
+                            <td colSpan={Object.keys(COLUNAS_LANCAMENTOS).length + cotistas.length} className="fb-lancamento-detalhes-celula">
+                              <DetalhesLancamentoFechamento lancamento={origem} cotistas={cotistas} />
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -1120,13 +1201,18 @@ export function FechamentoBalancoReferencia({
         </section>
       )}
 
-      {aba === "custo-hora" && (
-        <section
-          id="fb-panel-custo-hora"
-          role="tabpanel"
-          aria-labelledby="fb-tab-custo-hora"
-          className="fb-section-stack"
-        >
+      {aba === "periodo-voo" && <Tabs
+        id="fb-panel-periodo-voo"
+        role="tabpanel"
+        aria-labelledby="fb-tab-periodo-voo"
+        value={subAbaPeriodoVoo}
+        onValueChange={setSubAbaPeriodoVoo}
+      >
+        <TabsList aria-label="Seu período em voo">
+          <TabsTrigger value="resumo-voo">Resumo do período</TabsTrigger>
+          <TabsTrigger value="custo-hora">Custo por hora</TabsTrigger>
+        </TabsList>
+        <TabsContent value="custo-hora" className="fb-section-stack">
           <div className="fb-grid fb-g2">
             <Kpi
               titulo="Custo/hora da aeronave no período"
@@ -1317,8 +1403,21 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           )}
-        </section>
-      )}
+        </TabsContent>
+        <TabsContent value="resumo-voo">
+          {voosParaCuriosidades.length || (totalHoras ?? 0) > 0 ? (
+            <div className="bcp">
+              <CuriosidadesVooCotista
+                voos={voosParaCuriosidades}
+                horas={totalHoras}
+                periodo={periodo}
+              />
+            </div>
+          ) : (
+            <Vazio>Não há dados de voo detalhados para os meses selecionados.</Vazio>
+          )}
+        </TabsContent>
+      </Tabs>}
 
       {aba === "diario" && (
         <section
@@ -1408,21 +1507,6 @@ export function FechamentoBalancoReferencia({
                   <span className="fb-kicker">Diário de bordo</span>
                   <h2>Voos empréstimo ({emprestimosAeronave.length})</h2>
                 </div>
-                <label className="fb-search">
-                  <Search size={15} aria-hidden="true" />
-                  <select
-                    value={filtroCotistaEmprestimo}
-                    onChange={(event) => setFiltroCotistaEmprestimo(event.target.value)}
-                    aria-label="Filtrar voos empréstimo por cotista"
-                  >
-                    <option value="__todos__">Todos os cotistas</option>
-                    {cotistas.map((cotista) => (
-                      <option key={cotista.id} value={cotista.id}>
-                        {cotista.nome}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </header>
 
               {emprestimosAeronave.length ? (
@@ -1483,20 +1567,12 @@ export function FechamentoBalancoReferencia({
         </section>
       )}
 
-      {aba === "curiosidades" && (
-        <section id="fb-panel-curiosidades" role="tabpanel" aria-labelledby="fb-tab-curiosidades">
-          {voosParaCuriosidades.length || (totalHoras ?? 0) > 0 ? (
-            <div className="bcp">
-              <CuriosidadesVooCotista
-                voos={voosParaCuriosidades}
-                horas={totalHoras}
-                periodo={periodo}
-              />
-            </div>
-          ) : (
-            <Vazio>Não há dados de voo detalhados para os meses selecionados.</Vazio>
-          )}
-        </section>
+      {alvoBaixa && (alvoBaixa.tipo === "rateio_despesas" || alvoBaixa.tipo === "rateio_hold") && (
+        <DarBaixaCotistaDialog
+          lancamento={alvoBaixa}
+          fechamento={{ tabela: alvoBaixa.tipo, cotistas, cotistaId }}
+          onFechar={() => setAlvoBaixa(null)}
+        />
       )}
 
       <Dialog open={dialogPdfAberto} onOpenChange={setDialogPdfAberto}>
@@ -1602,11 +1678,91 @@ function Vazio({ children }: { children: ReactNode }) {
   return <div className="fb-empty">{children}</div>;
 }
 
-function formatarDataSemAno(valor: string | null | undefined) {
-  return formatarData(valor).replace(/\/\d{4}$/, "");
+type LancamentoDoBalanco = DashboardBalanco["lancamentos"][number];
+
+function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: boolean; children: ReactNode }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="fb-acao-icone" data-filtro-ativo={ativo} aria-label={rotulo} title={rotulo}>
+          <Filter size={13} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="fb-filtro-coluna" align="start" aria-label={rotulo}>
+        {children}
+      </PopoverContent>
+    </Popover>
+  );
 }
 
-type LancamentoDoBalanco = DashboardBalanco["lancamentos"][number];
+function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
+  lancamento: LancamentoDoBalanco;
+  cotistas: CotistaAeronave[];
+}) {
+  const documentos = documentosDoLancamento(lancamento, cotistas).flatMap((documento) => {
+    try {
+      const url = new URL(documento.url, window.location.origin);
+      return documento.url && ["http:", "https:"].includes(url.protocol) ? [{ documento, url }] : [];
+    } catch {
+      return [];
+    }
+  });
+
+  async function baixarDocumento(url: URL, nome: string) {
+    try {
+      const arquivo = await buscarDocumentoFinanceiro(`${url.pathname}${url.search}`);
+      const local = URL.createObjectURL(arquivo);
+      const link = document.createElement("a");
+      link.href = local;
+      link.download = nome;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(local), 1000);
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível abrir o anexo."));
+    }
+  }
+
+  const rotulos = [
+    ...TIPOS_DATA.map(({ id, nome }) => [nome, formatarData(dataDoLancamento(lancamento, id))]),
+    ["Situação", lancamento.status?.replace(/_/g, " ") || "—"],
+    ["Observações", lancamento.observacoes || "—"],
+  ];
+
+  return (
+    <div className="fb-lancamento-detalhes">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {rotulos.map(([rotulo, valor]) => (
+          <div key={rotulo} className={rotulo === "Observações" ? "col-span-full" : undefined}>
+            <dt className="text-muted-foreground">{rotulo}</dt>
+            <dd className="whitespace-pre-wrap break-words font-medium">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-3 border-t border-border pt-3">
+        <h3 className="mb-2 font-semibold">Anexos e documentos</h3>
+        {documentos.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {documentos.map(({ documento, url }) => {
+              const nome = [documento.nome, documento.numero, documento.responsaveis.join(", ")].filter(Boolean).join(" · ");
+              const conteudo = <><Paperclip size={13} />{nome}</>;
+              return (
+                <li key={documento.url}>
+                  {url.pathname.startsWith("/api/financeiro/") ? (
+                    <button type="button" className="fb-anexo" onClick={() => void baixarDocumento(url, documento.nome)}>{conteudo}</button>
+                  ) : (
+                    <a className="fb-anexo" href={url.href} target="_blank" rel="noopener noreferrer">{conteudo}</a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="text-muted-foreground">Nenhum anexo vinculado.</p>}
+      </div>
+    </div>
+  );
+}
 
 function numeroDocLancamento(lancamento: LancamentoDoBalanco) {
   return numerosDocumentosDoLancamento(lancamento) || documentoDoLancamento(lancamento) || null;

@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
-import { AlertCircle, Bell, CheckCircle2, Download, FileText, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Download, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   aprovarSolicitacaoBaixaPortal,
@@ -81,11 +81,6 @@ export function AbaSolicitacoesBaixaPortal({ solicitacoes, carregando, erro, con
   }
 
   return <section className="space-y-4">
-    <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/60 p-4">
-      <div className="flex items-center gap-3"><span className="rounded-lg bg-primary/10 p-2 text-primary"><Bell size={17} /></span><div><h2 className="text-sm font-bold">Baixas solicitadas pelo Portal Cliente</h2><p className="mt-0.5 text-[11px] text-muted-foreground">Comprovantes enviados aguardando conferência e aprovação.</p></div></div>
-      <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-300">{solicitacoes.length} pendente(s)</span>
-    </header>
-
     {erro && <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-300"><AlertCircle size={15} /> Não foi possível carregar as solicitações do portal. Atualize a tela ou confira suas permissões.</div>}
     {carregando && !solicitacoes.length ? <div className="flex items-center justify-center gap-2 p-10 text-xs text-muted-foreground"><Loader2 size={16} className="animate-spin" /> Buscando solicitações…</div>
       : solicitacoes.length ? <div className="grid gap-3 lg:grid-cols-2">{solicitacoes.map((solicitacao) => <article key={solicitacao.id} className="rounded-xl border border-amber-500/20 bg-card/60 p-4 shadow-sm">

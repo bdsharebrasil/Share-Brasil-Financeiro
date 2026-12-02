@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Building2, Check, CreditCard, Landmark, Pencil, Plus, ReceiptText, RefreshCw, Search, Tag, Trash2, Truck, Users } from 'lucide-react';
+import { Building2, Check, CreditCard, Landmark, Pencil, Plus, ReceiptText, Search, Tag, Trash2, Truck, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { buscarConfiguracoesFinanceiras, excluirConfiguracao, salvarConfiguracao, type ConfiguracaoFinanceira, type ConfiguracoesFinanceiras } from '@/lib/configuracoes-financeiras-api';
@@ -89,7 +89,6 @@ export default function ConfiguracoesGestor() {
 
   const fornecedores = useMemo(() => dados.fornecedores.filter((item) => display(item, 'fornecedores').toLowerCase().includes(busca.toLowerCase())), [dados.fornecedores, busca]);
   return <div className="route-enter space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><IndicadorPagina>Gestor / Configurações</IndicadorPagina><h1 className="mt-1 text-2xl font-extrabold tracking-[-.04em] md:text-[30px]">Preferências do sistema</h1><p className="mt-1.5 text-xs text-muted-foreground">Cadastros financeiros usados nos lançamentos, recibos e baixas.</p></div><Button type="button" variant="outline" onClick={() => void carregar()} disabled={carregando} className="h-9 gap-2 text-[10px]"><RefreshCw size={13} className={carregando ? 'animate-spin' : ''} /> Atualizar</Button></div>
     {feedback && <div className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-semibold ${feedback.tipo === 'ok' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-300'}`}>{feedback.tipo === 'ok' ? <Check size={15} /> : <span>!</span>}{feedback.texto}</div>}
     <nav className="flex flex-wrap gap-2" aria-label="Seções de configuração">{ABAS.map(({ id, label, icon: Icon }) => <Button key={id} type="button" size="sm" variant={aba === id ? "default" : "outline"} aria-current={aba === id ? "page" : undefined} onClick={() => setAba(id)}><Icon size={14} aria-hidden />{label}</Button>)}</nav>
     {carregando ? <div className="h-72 animate-pulse rounded-xl border border-border bg-card/60" /> : <div className="grid gap-4">

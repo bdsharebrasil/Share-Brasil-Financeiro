@@ -224,8 +224,19 @@ export function HistoricoAgenda({ itens, clientes, socios, aoAbrir, carregando, 
   const grupo = grupos.find(([id]) => id === clienteSelecionado)?.[1];
   const { data: planos = [] } = useQuery({ queryKey:["agenda-shell-planos"],queryFn:buscarPlanosVoo,staleTime:30000,enabled:Boolean(grupo) });
   return <section className="mx-auto max-w-5xl space-y-2.5">
-    {clienteSelecionado ? <><button type="button" onClick={() => aoSelecionarCliente(null)} className="agenda-control"><ArrowLeft size={14} className="mr-1 inline"/> Voltar aos clientes</button><h2 className="py-1 text-lg font-bold">{grupo?.nome || "Cliente"} <span className="text-xs font-normal text-muted-foreground">· {grupo?.voos.length || 0} voo(s)</span></h2>{grupo?.voos.map(item => <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos}/>)}{!grupo?.voos.length && <p className="py-6 text-sm text-muted-foreground">Nenhum voo neste cliente.</p>}</> :
-    <>{grupos.map(([id, g]) => <button type="button" key={id} onClick={() => aoSelecionarCliente(id)} className={cardAgenda+" flex w-full items-center gap-3 p-4 text-left font-semibold agenda-flight"}><Folder size={21} className="text-[color:var(--app-info)]"/><span className="flex-1">{g.nome}</span><span className="text-xs font-normal text-muted-foreground">{g.voos.length} voo(s)</span><ChevronRight size={16}/></button>)}{!grupos.length && <p className="py-10 text-center text-sm text-muted-foreground">{carregando ? "Carregando histórico…" : "Nenhum voo no histórico."}</p>}</>}
+    {clienteSelecionado ? <><button type="button" onClick={() => aoSelecionarCliente(null)} className="agenda-control"><ArrowLeft size={14} className="mr-1 inline"/> Voltar aos clientes</button><h2 className="py-1 text-lg font-bold">{grupo?.nome || "Cliente"} <span className="text-xs font-normal text-muted-foreground">· {grupo?.reservas.length || 0} solicitação(ões)</span></h2>{grupo?.reservas.map(reserva => <article key={reserva.id} className={cardAgenda+" space-y-2 p-2.5 sm:p-3"}>
+      <LinhaAgenda item={reserva.solicitacao} aoAbrir={aoAbrir} planos={planos}/>
+      {reserva.agendamentos.filter(item => item.id !== reserva.solicitacao.id).length > 0 && <div className="ml-2 space-y-2 border-l-2 border-[color:var(--app-info)]/30 pl-2 sm:ml-4 sm:pl-3" aria-label="Outros agendamentos da mesma solicitação">
+        {reserva.agendamentos.filter(item => item.id !== reserva.solicitacao.id).map(item => <LinhaAgenda key={item.id} item={item} aoAbrir={aoAbrir} planos={planos}/>)}
+      </div>}
+    </article>)}{!grupo?.reservas.length && <p className="py-6 text-sm text-muted-foreground">Nenhum voo neste cliente.</p>}</> :
+    <>{grupos.length > 0 && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {grupos.map(([id, g]) => <button type="button" key={id} onClick={() => aoSelecionarCliente(id)} aria-label={`Abrir pasta de ${g.nome}, ${g.reservas.length} ${g.reservas.length === 1 ? "solicitação" : "solicitações"}`} className={cardAgenda+" agenda-flight flex min-h-28 flex-col items-center justify-center gap-2 p-3 text-center transition-colors hover:border-[color:var(--app-info)] sm:min-h-32 sm:p-4"}>
+        <Folder size={36} strokeWidth={1.7} className="shrink-0 fill-[color:var(--app-info)] text-[color:var(--app-info)]" aria-hidden />
+        <span className="line-clamp-2 w-full break-words text-sm font-semibold">{g.nome}</span>
+        <span className="text-xs font-normal text-muted-foreground">{g.reservas.length} {g.reservas.length === 1 ? "solicitação" : "solicitações"}</span>
+      </button>)}
+    </div>}{!grupos.length && <p className="py-10 text-center text-sm text-muted-foreground">{carregando ? "Carregando histórico…" : "Nenhum voo no histórico."}</p>}</>}
   </section>;
 }
 

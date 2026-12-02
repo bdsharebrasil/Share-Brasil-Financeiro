@@ -52,6 +52,7 @@ import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha, type AnexoTipoId
 import type { Lancamento } from "@/components/financeiro-share/tipos";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
 
 export type LancamentoEdicao = {
   id: string;
@@ -622,31 +623,21 @@ export function NovoLancamentoShareDialog({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="nl-data-emissao" className={LABEL_CLASS}>
-                  DATA DE EMISSÃO
-                </Label>
-                <Input
-                  id="nl-data-emissao"
-                  type="date"
-                  className={`${INPUT_CLASS} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                  value={dataEmissao}
-                  onChange={(evento) => setDataEmissao(evento.target.value)}
-                />
-              </div>
+              <DataLancamentoField
+                id="nl-data-emissao"
+                label="DATA DE EMISSÃO"
+                value={dataEmissao}
+                onChange={setDataEmissao}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
 
-              <div className="space-y-1.5">
-                <Label htmlFor="nl-data-vencimento" className={LABEL_CLASS}>
-                  VENCIMENTO
-                </Label>
-                <Input
-                  id="nl-data-vencimento"
-                  type="date"
-                  className={`${INPUT_CLASS} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                  value={dataVencimento}
-                  onChange={(evento) => setDataVencimento(evento.target.value)}
-                />
-              </div>
+              <DataLancamentoField
+                id="nl-data-vencimento"
+                label="VENCIMENTO"
+                value={dataVencimento}
+                onChange={setDataVencimento}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
 
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>PERIODICIDADE</Label>
@@ -718,19 +709,14 @@ export function NovoLancamentoShareDialog({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="nl-data-pagamento" className={LABEL_CLASS}>
-                  DATA DO {fluxo === "entrada" ? "RECEBIMENTO" : "PAGAMENTO"}{!editando && registrarBaixaInicial ? " *" : ""}
-                </Label>
-                <Input
-                  id="nl-data-pagamento"
-                  type="date"
-                  required={!editando && registrarBaixaInicial}
-                  className={`${INPUT_CLASS} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                  value={dataPagamento}
-                  onChange={(evento) => setDataPagamento(evento.target.value)}
-                />
-              </div>
+              <DataLancamentoField
+                id="nl-data-pagamento"
+                label={`DATA DO ${fluxo === "entrada" ? "RECEBIMENTO" : "PAGAMENTO"}`}
+                required={!editando && registrarBaixaInicial}
+                value={dataPagamento}
+                onChange={setDataPagamento}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
 
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>CONTA BANCÁRIA{!editando && registrarBaixaInicial ? " *" : ""}</Label>

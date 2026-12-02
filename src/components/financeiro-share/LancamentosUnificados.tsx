@@ -48,6 +48,7 @@ import { IconeAnexo } from "./IconeAnexo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   buscarCaixaEmpresa,
+  buscarBalancoEconomico,
   buscarLancamentosComContasBancarias,
   buscarMovimentosHolding,
   buscarOpcoesFinanceiroShare,
@@ -73,6 +74,7 @@ import {
   linhasDeLancamentosHolding,
   linhasDeMovimentosHolding,
   movimentoImpactaCaixaShare,
+  resumirCaixaHolding,
   type FluxoLinha,
   type LinhaConta,
   type SituacaoLinha,
@@ -531,19 +533,23 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   const [lancamentosShareDiretos, setLancamentosShareDiretos] = useState<Lancamento[]>([]);
   const [movimentosHolding, setMovimentosHolding] = useState<MovimentoHoldingPendente[]>([]);
   const [movimentosHoldingShare, setMovimentosHoldingShare] = useState<MovimentoHoldingPendente[]>([]);
+  const [saldoBancoHoldingCentavos, setSaldoBancoHoldingCentavos] = useState<number | null>(null);
   const [carregandoHolding, setCarregandoHolding] = useState(ehHolding);
   const [erroHolding, setErroHolding] = useState<string | null>(null);
   const recarregarHolding = useCallback(async () => {
     setCarregandoHolding(true);
     setErroHolding(null);
     try {
-      const [lancamentos, movimentos] = await Promise.all([
+      const [lancamentos, movimentos, balanco] = await Promise.all([
         buscarCaixaEmpresa({ caixa: "HOLDING" }),
         buscarMovimentosHolding(),
+        buscarBalancoEconomico(),
       ]);
       setLancamentosHolding(lancamentos);
       setMovimentosHolding(movimentos);
+      setSaldoBancoHoldingCentavos(balanco.holdings.reduce((total, holding) => total + holding.saldoContaCentavos, 0));
     } catch (causa) {
+      setSaldoBancoHoldingCentavos(null);
       setErroHolding(userFacingMessage(causa, "Não foi possível carregar os lançamentos da holding."));
     } finally {
       setCarregandoHolding(false);
@@ -662,6 +668,10 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       ? base.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
       : base;
   }, [ehHolding, ehTodos, ehEntrada, lancamentosHolding, movimentosHolding, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
+  const resumoHolding = useMemo(
+    () => resumirCaixaHolding(lancamentosHolding, movimentosHolding, saldoBancoHoldingCentavos ?? 0),
+    [lancamentosHolding, movimentosHolding, saldoBancoHoldingCentavos],
+  );
 
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
@@ -1282,8 +1292,8 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
       {(ehEntrada || ehTodos || ehHolding || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-acoes">
-            {ehHolding ? <button type="button" className="erp-btn erp-btn-novo" onClick={() => setNovoHolding(true)}><Plus size={15} aria-hidden="true" />Novo lançamento</button> : <BotaoNovoLancamento aoClicar={() => setNovo(true)} />}
-            {ehTodos ? (
+            <BotaoNovoLancamento aoClicar={() => ehHolding ? setNovoHolding(true) : setNovo(true)} />
+            {ehHolding ? null : ehTodos ? (
               <div className="erp-resumo-grupo">
                 <div className="erp-resumo erp-resumo-entrada">
                   <span>ENTRADA</span>
@@ -1318,6 +1328,31 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
             )}
           </div>
         </header>
+
+        {ehHolding && <section className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5" aria-label="Resumo financeiro da Holding">
+          <article className="rounded-md border border-[var(--erp-success-border)] bg-[var(--erp-panel)] p-3">
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--erp-muted)]">Aportes recebidos</span>
+            <strong className="mt-1 block text-sm font-bold tabular-nums text-[var(--erp-total)]">{carregando ? "—" : formatarMoeda(resumoHolding.aportesCentavos / 100)}</strong>
+          </article>
+          <article className="rounded-md border border-[var(--erp-success-border)] bg-[var(--erp-panel)] p-3">
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--erp-muted)]">Entradas no banco</span>
+            <strong className="mt-1 block text-sm font-bold tabular-nums text-[var(--erp-total)]">{carregando ? "—" : formatarMoeda(resumoHolding.entradasBancoCentavos / 100)}</strong>
+          </article>
+          <article className="rounded-md border border-[var(--erp-danger-border)] bg-[var(--erp-panel)] p-3">
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--erp-muted)]">Saídas do banco</span>
+            <strong className="mt-1 block text-sm font-bold tabular-nums text-[var(--erp-danger)]">{carregando ? "—" : formatarMoeda(resumoHolding.saidasBancoCentavos / 100)}</strong>
+          </article>
+          <article className="rounded-md border border-blue-500/40 bg-[var(--erp-panel)] p-3">
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--erp-muted)]">Saldo bancário</span>
+            <strong className="mt-1 block text-sm font-bold tabular-nums text-blue-500">{carregando || saldoBancoHoldingCentavos === null ? "—" : formatarMoeda(saldoBancoHoldingCentavos / 100)}</strong>
+          </article>
+          <article className="rounded-md border border-[var(--erp-border)] bg-[var(--erp-panel)] p-3">
+            <span className="block text-[10px] uppercase tracking-wide text-[var(--erp-muted)]">Saídas de todos os lançamentos</span>
+            <strong className="mt-1 block text-sm font-bold tabular-nums text-[var(--erp-danger)]">{carregando ? "—" : formatarMoeda(resumoHolding.saidasLancadasCentavos / 100)}</strong>
+            <span className="mt-1 block text-[9px] text-[var(--erp-muted)]">Não canceladas; inclui diretas e em aberto</span>
+          </article>
+          <p className="col-span-full text-[10px] text-[var(--erp-muted)]">Entradas e saídas bancárias consideram somente movimentos efetivados na conta da Holding. Pagamentos diretos ou feitos pela Share não entram no saldo bancário.</p>
+        </section>}
 
         <div className="erp-toolbar" role="group" aria-label="Ações dos lançamentos">
           <div className="erp-acoes">

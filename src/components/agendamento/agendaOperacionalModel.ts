@@ -44,16 +44,32 @@ export function proximoAgenda(item: SolicitacaoVooInterna, itens: SolicitacaoVoo
     .sort((a,b) => a.dia.localeCompare(b.dia) || (a.inicio ?? Infinity) - (b.inicio ?? Infinity) || a.voo.id.localeCompare(b.voo.id));
   return candidatos[0]?.voo ?? null;
 }
+export type ReservaHistoricoAgenda = {
+  id: string;
+  solicitacao: SolicitacaoVooInterna;
+  agendamentos: SolicitacaoVooInterna[];
+};
+
 export function agruparHistoricoAgenda(itens: SolicitacaoVooInterna[], clientes: { id: string; nome: string }[] = [], socios: { id: string; cliente_id?: string | null }[] = []) {
-  const grupos = new Map<string, { nome: string; voos: SolicitacaoVooInterna[] }>();
+  const porId = new Map(itens.map(item => [item.id, item]));
+  const grupos = new Map<string, { nome: string; reservas: Map<string, ReservaHistoricoAgenda> }>();
   for (const item of itens.filter(historicoAgenda).sort((a,b) => b.data_agendada.localeCompare(a.data_agendada))) {
-    const clienteId = item.cliente_id || socios.find(s => s.id === item.socio_id)?.cliente_id;
-    const chave = clienteId ? "cliente:" + clienteId : item.socio_id ? "socio:" + item.socio_id : "sem-cliente";
-    const grupo = grupos.get(chave) || { nome: clientes.find(c => c.id === clienteId)?.nome || item.cliente_razao_social || item.socio_nome || "Cliente não informado", voos: [] };
-    grupo.voos.push(item);
+    const reservaId = item.solicitacao_origem_id || item.id;
+    const solicitacao = porId.get(reservaId) || item;
+    const clienteId = solicitacao.cliente_id || item.cliente_id || socios.find(s => s.id === (solicitacao.socio_id || item.socio_id))?.cliente_id;
+    const chave = clienteId ? "cliente:" + clienteId : solicitacao.socio_id || item.socio_id ? "socio:" + (solicitacao.socio_id || item.socio_id) : "sem-cliente";
+    const grupo = grupos.get(chave) || { nome: clientes.find(c => c.id === clienteId)?.nome || solicitacao.cliente_razao_social || item.cliente_razao_social || solicitacao.socio_nome || item.socio_nome || "Cliente não informado", reservas: new Map<string, ReservaHistoricoAgenda>() };
+    if (!grupo.reservas.has(reservaId)) {
+      const agendamentos = itens
+        .filter(registro => registro.id === reservaId || registro.solicitacao_origem_id === reservaId)
+        .sort((a, b) => a.data_agendada.localeCompare(b.data_agendada) || a.id.localeCompare(b.id));
+      grupo.reservas.set(reservaId, { id: reservaId, solicitacao, agendamentos });
+    }
     grupos.set(chave, grupo);
   }
-  return [...grupos.entries()].sort((a,b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
+  return [...grupos.entries()]
+    .map(([id, grupo]) => [id, { nome: grupo.nome, reservas: [...grupo.reservas.values()].sort((a, b) => b.solicitacao.data_agendada.localeCompare(a.solicitacao.data_agendada)) }] as const)
+    .sort((a,b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
 }
 
 export function planoAgenda(planos: PlanoVooSalvo[], item: SolicitacaoVooInterna) {

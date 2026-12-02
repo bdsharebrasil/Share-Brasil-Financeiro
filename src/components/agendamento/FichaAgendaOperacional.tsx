@@ -107,7 +107,7 @@ export default function FichaAgendaOperacional({ item, operacao, aeronave, itens
   const inicioProximo = proximo ? instanteAgenda(proximo.data_agendada,proximo.horario_previsto_agendamento) : null;
   const jornadaAtual = consultaJornada.data;
   const jornadas = jornadaAtual ? [jornadaAtual,...(jornadaAtual.historico || [])].filter((j,i,arr) => arr.findIndex(x => x.id === j.id) === i) : [];
-  const jornadasDia = jornadas.filter(j => j.data?.slice(0,10) === item.data_agendada.slice(0,10) || (!planejada && item.jornada_id === j.id));
+  const jornadasDia = encerrado ? jornadas : jornadas.filter(j => j.data?.slice(0,10) === item.data_agendada.slice(0,10) || (!planejada && item.jornada_id === j.id));
   const pernas = jornadasDia.flatMap(j => (j.pernas || []).map(p => ({ ...p, jornada:j.numero_jornada }))).filter((p,i,arr) => arr.findIndex(x=>x.id===p.id)===i).sort((a,b) => a.jornada-b.jornada || a.numero-b.numero);
   const futuros = (operacao.pernas_planejadas || []).filter(p => p.status === "PLANEJADA" && p.data_prevista.slice(0,10) === item.data_agendada.slice(0,10));
   const sinalAoVivo = Boolean(vivo && !erroAoVivo && vooComSinalNoAr(vivo));

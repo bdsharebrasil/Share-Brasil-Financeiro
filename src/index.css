@@ -32,7 +32,7 @@
   --radius: 0.75rem;
 
   /* Identidade Share Brasil */
-  --brand-blue: #0969a8;
+  --brand-blue: #136297;
   --brand-green: #18724d;
   --brand-gold: #efbd45;
   --brand-navy: #10263a;
@@ -105,8 +105,8 @@
   --light-text: var(--app-text);
   --light-line: var(--app-line);
 
-  --app-action: #155783;
-  --app-action-hover: #11466b;
+  --app-action: #235d83;
+  --app-action-hover: #275270;
   --app-action-text: #ffffff;
 
   --app-info: #155783;
@@ -117,11 +117,11 @@
   --app-success-soft: #e6f5ed;
   --app-success-line: #addac2;
 
-  --app-warning: #8f5c0c;
+  --app-warning: #d48a11;
   --app-warning-soft: #fef4dd;
   --app-warning-line: #e9c983;
 
-  --app-danger: #b42e3b;
+  --app-danger: #bd1b2b;
   --app-danger-soft: #fdecee;
   --app-danger-line: #eeb7be;
 
@@ -166,7 +166,7 @@
 
   --elevate-1: rgba(190, 225, 240, 0.04);
   --elevate-2: rgba(190, 225, 240, 0.09);
-  --brand-blue: #1f8fd6;
+  --brand-blue: #1e74aa;
   --brand-green: #19c37d;
   --brand-gold: #f2bd11;
   --accent-border: hsl(var(--accent));
@@ -342,15 +342,15 @@
   }
 
   .menu-dashboard {
-    --menu-hover-bg: #263746;
+    --menu-hover-bg: #cadae9;
     --menu-hover-fg: #f8fafc;
-    --menu-hover-border: #526777;
+    --menu-hover-border: #336286;
   }
 
   .dark .menu-dashboard {
     --menu-hover-bg: #123e5a;
     --menu-hover-fg: #f0f9ff;
-    --menu-hover-border: #308db8;
+    --menu-hover-border: #3f7c99;
   }
 
   .app-topbar .menu-cabecalho {
@@ -781,4 +781,29 @@
   html:not(.dark) :is(.app-card, .app-table-frame, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi, .fb-card, .fb-kpi) {
     box-shadow: none;
   }
+}
+/* ==========================================================================
+   9. HOVER DOS MENUS: ANEL COLORIDO FINO
+   ========================================================================== */
+:root { --menu-ring: #0f5a8d; }
+.dark { --menu-ring: #3a7a9c; }
+
+@media (hover: hover) {
+  .menu-dashboard:hover,
+  .menu-cabecalho:hover,
+  .aba-dashboard:hover {
+    border-color: var(--menu-ring);
+    box-shadow: inset 0 0 0 1px var(--menu-ring);
+  }
+
+  .aba-dashboard:hover {
+    background-color: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
+}
+
+.menu-dashboard:focus-visible,
+.menu-cabecalho:focus-visible,
+.aba-dashboard:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--menu-ring);
 }

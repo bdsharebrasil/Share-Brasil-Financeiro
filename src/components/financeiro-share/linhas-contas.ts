@@ -156,6 +156,7 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
       holdingId: movimento.holding_id,
       tipoCaixa: "HOLDING",
       fluxo,
+      fluxoOriginal: movimento.fluxo ?? fluxo,
       fonteLancamento: false,
       valor: Number(movimento.valor_centavos ?? 0) / 100,
       dataEmissao: movimento.data_emissao,
@@ -192,6 +193,47 @@ export function linhasDeMovimentosHolding(movimentos: MovimentoHoldingPendente[]
       raw,
     };
   });
+}
+
+export type ResumoCaixaHolding = {
+  aportesCentavos: number;
+  entradasBancoCentavos: number;
+  saidasBancoCentavos: number;
+  saldoBancoCentavos: number;
+  saidasLancadasCentavos: number;
+};
+
+export function resumirCaixaHolding(
+  lancamentos: Lancamento[],
+  movimentos: MovimentoHoldingPendente[],
+  saldoBancoCentavos: number,
+): ResumoCaixaHolding {
+  const resumo: ResumoCaixaHolding = {
+    aportesCentavos: 0,
+    entradasBancoCentavos: 0,
+    saidasBancoCentavos: 0,
+    saldoBancoCentavos,
+    saidasLancadasCentavos: 0,
+  };
+  for (const linha of linhasDeLancamentosHolding(lancamentos, movimentos)) {
+    const raw = linha.raw as unknown as Record<string, unknown>;
+    const fluxoOriginal = String(raw.fluxoOriginal ?? raw.fluxo ?? linha.fluxo).trim().toUpperCase().replace(/_/g, " ");
+    const status = String(raw.status ?? linha.statusOriginal).trim().toUpperCase().replace(/[\s-]+/g, "_");
+    const valorCentavos = Math.round(linha.valor * 100);
+    const pagoCentavos = Number(raw.pago_centavos ?? 0);
+    const valorEfetivadoCentavos = pagoCentavos > 0 ? pagoCentavos : valorCentavos;
+    const pagamentoDireto = raw.pagoDiretamente === true || raw.pagoDiretamente === 1 || raw.pagoDiretamente === "1"
+      || raw.pago_diretamente === true || raw.pago_diretamente === 1 || raw.pago_diretamente === "1";
+    const tipoConta = String(raw.conta_tipo_caixa ?? "").trim().toUpperCase();
+    const pertenceAoBancoHolding = !pagamentoDireto && (!tipoConta || ["HOLDING", "HOLD"].includes(tipoConta));
+    const efetivado = ["PAGO", "RECEBIDO", "REEMBOLSADO"].includes(status);
+
+    if (fluxoOriginal === "APORTE" && efetivado && pertenceAoBancoHolding) resumo.aportesCentavos += valorEfetivadoCentavos;
+    if (linha.fluxo === "ENTRADA" && efetivado && pertenceAoBancoHolding) resumo.entradasBancoCentavos += valorEfetivadoCentavos;
+    if (linha.fluxo === "SAIDA" && efetivado && pertenceAoBancoHolding) resumo.saidasBancoCentavos += valorEfetivadoCentavos;
+    if (linha.fluxo === "SAIDA" && status !== "CANCELADO") resumo.saidasLancadasCentavos += valorCentavos;
+  }
+  return resumo;
 }
 
 export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {

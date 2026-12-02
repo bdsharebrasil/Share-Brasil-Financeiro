@@ -1177,7 +1177,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       </section>}
 
       <section className="envio-fluxo !mt-[18px] mb-[20px] py-px overflow-hidden rounded-2xl border border-border dark:border-border bg-card dark:bg-background shadow-[0_24px_60px_rgba(0,0,0,.42)]">
-        <div className="envio-fluxo-header flex items-center gap-3 border-b border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:gap-5 md:px-5">
+        <div className="envio-fluxo-header flex items-center gap-3 border-b border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:gap-5 md:px-5 shadow-[1px_1px_2px_1px_rgba(0,0,0,1)]">
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-[.16em] text-foreground">Fluxo de envio</p>
             <p className="mt-0.5 text-[10px] text-muted-foreground">{etapa === 0 ? "Etapa 1 · Seleção do modo" : `Etapa ${etapa + 1} de ${totalEtapas + 1} · ${tituloEtapa}`}{statusSalvamento === "salvando" ? " · Salvando…" : statusSalvamento === "salvo" && salvoEm ? ` · Salvo às ${new Date(salvoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : statusSalvamento === "erro" ? " · Falha ao salvar" : ""}</p>
@@ -1191,7 +1191,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           { id: "revisao", titulo: "Revisão e envio" },
         ]} />
 
-        <div className="envio-fluxo-conteudo flex flex-col gap-1 bg-card px-4 py-3 md:px-5 lg:py-2.5">
+        <div className="envio-fluxo-conteudo flex flex-col gap-1 bg-card px-4 py-3 md:px-5 lg:py-2.5 shadow-[1px_1px_2px_2px_rgba(0,0,0,1)]">
           <AnimatedStepPanel etapa={etapa} titulo={etapa === 0 ? undefined : tituloEtapa}>
           {etapa === 0 && (
             <div className="flex flex-col gap-[12px]">
@@ -1333,7 +1333,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           {mensagem && !erro && <div role="status" className="mt-4 rounded-sm border border-emerald-400/30 bg-emerald-400/10 p-3 text-[11px] text-emerald-700 dark:text-emerald-200">{mensagem}</div>}
         </div>
 
-        <div className="envio-fluxo-footer -my-[5px] flex flex-wrap items-center justify-between gap-2 border-t border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:px-5">
+        <div className="envio-fluxo-footer -my-[5px] flex flex-wrap items-center justify-between gap-2 border-t border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:px-5 shadow-[1px_1px_2px_2px_rgba(0,0,0,1)]">
           <div className="flex items-center gap-2">
             {etapa > 0 && <Button type="button" variant="ghost" onClick={anterior} disabled={salvando} className="h-9 gap-2 rounded-sm text-[11px]"><ArrowLeft size={14} /> Voltar</Button>}
             <Button type="button" variant="ghost" onClick={() => void abrirPaginaHistorico()} disabled={abrindoHistorico || salvando || enviandoEmail} className="h-9 gap-2 rounded-sm text-[11px] text-muted-foreground hover:bg-white/[.04] hover:text-foreground"><History size={14} /> Histórico</Button>

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buscarContasBancariasHolding, buscarMovimentosHoldingPendentes, darBaixaMovimentoHolding, formatarCentavos, formatarData, type ContaBancaria, type MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
-import { NovoMovimentoHoldingDialog } from "@/components/financeiro-share/NovoMovimentoHoldingDialog";
+import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Building2, CalendarDays, FileText, Wallet, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
@@ -10,8 +10,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
-import { buscarOpcoesLancamento, criarMovimentoHolding } from "@/lib/financeiro-share-api";
+import { buscarOpcoesCaixaHolding, criarMovimentoHolding } from "@/lib/financeiro-share-api";
 import { userFacingMessage } from "@/lib/errors";
+import { parseReaisToCentavos } from "@/lib/money";
 
 type Props = { aberto: boolean; aoFechar: () => void; aoSalvar: () => Promise<void> };
 type Holding = { id: string; nome: string; conta_bancaria?: string | null };
@@ -36,6 +37,7 @@ function SecaoFormulario({ titulo, icone: Icon, children }: { titulo: string; ic
 }
 
 export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props) {
+  const chaveCriacao = useRef<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [holdingId, setHoldingId] = useState("");
   const [data, setData] = useState(hoje);
@@ -55,7 +57,7 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
     let ativo = true;
     setErro(null);
     setCarregando(true);
-    void buscarOpcoesLancamento().then(opcoes => {
+    void buscarOpcoesCaixaHolding().then(opcoes => {
       if (!ativo) return;
       setHoldings(opcoes.holdings);
       setHoldingId(atual => opcoes.holdings.some(h => h.id === atual) ? atual : opcoes.holdings[0]?.id ?? "");
@@ -66,26 +68,30 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   }, [aberto]);
 
   async function salvar() {
-    const valorNumerico = Number(valor.replace(/\./g, "").replace(",", "."));
+    if (salvando) return;
+    const valorCentavos = parseReaisToCentavos(valor);
     if (!holdingId) return setErro("Selecione a holding.");
     if (!descricao.trim()) return setErro("Informe a descrição do movimento.");
-    if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) return setErro("Informe um valor maior que zero.");
+    if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return setErro("Informe um valor maior que zero.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return setErro("Informe uma data válida.");
     setSalvando(true);
     setErro(null);
     try {
+      chaveCriacao.current ??= crypto.randomUUID();
       await criarMovimentoHolding({
+        idempotency_key: chaveCriacao.current,
         holding_id: holdingId,
         data_emissao: data,
         data_vencimento: vencimento || data,
         descricao: descricao.trim(),
         fluxo,
-        valor_centavos: Math.round(valorNumerico * 100),
+        valor_centavos: valorCentavos,
         categoria_nome: categoria.trim() || null,
         fornecedor_nome: fornecedor.trim() || null,
         observacoes: observacoes.trim() || null,
       });
       toast.success("Movimento da holding criado.");
+      chaveCriacao.current = null;
       await aoSalvar();
       aoFechar();
     } catch (cause) {

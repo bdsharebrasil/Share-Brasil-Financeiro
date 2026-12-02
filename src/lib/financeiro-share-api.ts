@@ -753,8 +753,8 @@ export function darBaixaRecebimentoShare(id: string, dados: { dataPagamento: str
   });
 }
 
-export async function buscarContasAReceber(filtros: FiltrosContasAReceber = {}): Promise<ContaAReceber[]> {
-  const contas = await financeiroRequest<ContaAReceber[]>(`/api/financeiro/contas-areceber${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, cotistaId: filtros.cotistaId })}`);
+export async function buscarContasAReceber(filtros: FiltrosContasAReceber & { movimentoHoldingId?: string } = {}): Promise<ContaAReceber[]> {
+  const contas = await financeiroRequest<ContaAReceber[]>(`/api/financeiro/contas-areceber${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, cotistaId: filtros.cotistaId, movimentoHoldingId: filtros.movimentoHoldingId })}`);
   return contas.map((conta) => normalizarContaFinanceira<ContaAReceber>(conta));
 }
 
@@ -1523,6 +1523,12 @@ export type MovimentoHoldingPendente = {
 
   pago_centavos: number;
 
+  pago_banco_holding_centavos?: number | null;
+
+  pago_direto_centavos?: number | null;
+
+  forma_pagamento?: string | null;
+
   fluxo?: string | null;
 
   fornecedor_id?: string | null;
@@ -1559,12 +1565,40 @@ export async function buscarMovimentosHoldingPendentes() {
 
 }
 
-export async function buscarMovimentosHolding() {
+export async function buscarMovimentosHolding({ historico = false } = {}) {
 
-  const resposta = await financeiroRequest<{ movimentos?: MovimentoHoldingPendente[] }>("/api/financeiro/movimentos-holding");
+  const resposta = await financeiroRequest<{ movimentos?: MovimentoHoldingPendente[] }>(`/api/financeiro/movimentos-holding${historico ? "?historico=true" : ""}`);
 
   return resposta.movimentos ?? [];
 
+}
+
+export type RateioCaixaHolding = {
+  id: string;
+  socio_nome: string | null;
+  valor_rateado_centavos: number;
+  valor_pago_real_centavos: number | null;
+  pago_diretamente: boolean | number | null;
+  status: string;
+};
+
+export function buscarOpcoesCaixaHolding() {
+  return financeiroRequest<{
+    holdings: Array<{ id: string; nome: string; conta_bancaria?: string | null }>;
+    contas_bancarias: ContaBancaria[];
+  }>("/api/financeiro/movimentos-holding/opcoes");
+}
+
+export async function buscarRateiosMovimentoHolding(id: string) {
+  const resposta = await financeiroRequest<{ rateios: RateioCaixaHolding[] }>(`/api/financeiro/movimentos-holding/${encodeURIComponent(id)}/rateios`);
+  return resposta.rateios;
+}
+
+export function editarMovimentoHolding(id: string, dados: Record<string, unknown>) {
+  return financeiroRequest<MovimentoHoldingPendente>(`/api/financeiro/movimentos-holding/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(dados),
+  });
 }
 
 export function darBaixaMovimentoHolding(id: string, dados: { dataPagamento: string; contaBancariaId: string; formaPagamento?: string; comprovanteUrl?: string; caixaOrigem?: "SHARE" | "HOLDING"; pagoDiretamente?: boolean }) {

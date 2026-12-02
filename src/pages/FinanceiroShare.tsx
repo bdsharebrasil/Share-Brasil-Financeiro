@@ -15,7 +15,6 @@ import { RelatorioMensalCaixaShare } from "@/components/financeiro-share/Relator
 import { AbaSalarios } from "@/components/financeiro-share/AbaSalarios";
 import NFSaidaTab from "@/components/financeiro-share/NFSaidaTab";
 import { AbaSolicitacoesBaixaPortal } from "@/components/financeiro-share/AbaSolicitacoesBaixaPortal";
-import { AbaHolding } from "@/components/financeiro-share/AbaHolding";
 import ConfiguracoesGestor from "@/components/dashboard/gestor/ConfiguracoesGestor";
 import {
   buscarOpcoesFinanceiroShare,
@@ -271,12 +270,6 @@ export default function FinanceiroShare({
             contasBancarias={contasBancarias}
             aoAtualizar={carregarBaixasPortal}
           />
-        </section>
-      )}
-
-      {abaAtiva === "caixa-holding" && (
-        <section className="min-w-0 space-y-4" aria-label="Caixa Holding">
-          <AbaHolding />
         </section>
       )}
 

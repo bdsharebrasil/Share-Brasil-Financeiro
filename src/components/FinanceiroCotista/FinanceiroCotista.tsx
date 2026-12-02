@@ -1473,6 +1473,10 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
   }, [aeronaveSelecionada, periodoAplicado, mesesAplicados]);
 
   useEffect(() => {
+    setDashboard(null);
+  }, [aeronaveSelecionada]);
+
+  useEffect(() => {
     const atualizar = () => {
       void carregar();
     };

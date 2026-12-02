@@ -166,7 +166,7 @@
   --app-violet-soft: rgb(139 92 246 / .14);
   --app-violet-line: rgb(139 92 246 / .34);
 
-  --app-action: hsl(210 50% 46%);
+  --app-action: #19658D;
   --app-action-text: #ffffff;
   --app-cabecalho: hsl(var(--sidebar));
 }

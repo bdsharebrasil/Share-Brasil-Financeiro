@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileDown, Plus, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, FileDown, Plus, RefreshCw, Search } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
@@ -21,6 +21,13 @@ const DATA_HOJE = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paul
 type Ordenacao = "data-desc" | "data-asc" | "valor" | "categoria" | "situacao";
 type AcaoMovimento = { modo: "editar" | "baixa"; linha: LinhaCaixaHolding };
 const rotuloMes = (mes: string) => FORMATADOR_MES.format(new Date(`${mes}-01T00:00:00Z`));
+
+function deslocarMes(mes: string, delta: number) {
+  const base = /^\d{4}-\d{2}$/.test(mes) ? mes : DATA_HOJE.format().slice(0, 7);
+  const data = new Date(`${base}-01T12:00:00`);
+  data.setMonth(data.getMonth() + delta);
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+}
 
 function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHolding; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
   const { movimento } = linha;
@@ -79,7 +86,8 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const [filtro, setFiltro] = useState<FiltroCaixaHolding>("todos");
   const [holding, setHolding] = useState("");
   const [modoData, setModoData] = useState<ModoData>("vencimento");
-  const [mes, setMes] = useState("");
+  const [mes, setMes] = useState(() => DATA_HOJE.format().slice(0, 7));
+  const [filtrarPorMes, setFiltrarPorMes] = useState(true);
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<Ordenacao>("data-desc");
   const [pagina, setPagina] = useState(1);
@@ -92,14 +100,13 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     ? [[movimento.holding_id, movimento.holding_nome || "Holding"] as const] : [])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], "pt-BR")), [linhas]);
   const linhasDaHolding = useMemo(() => holding ? linhas.filter(({ movimento }) => movimento.holding_id === holding) : linhas, [linhas, holding]);
-  const meses = useMemo(() => [...new Set(linhasDaHolding.map((linha) => dataDoMovimento(linha, modoData).slice(0, 7)).filter((data) => /^\d{4}-(0[1-9]|1[0-2])$/.test(data)))].sort().reverse(), [linhasDaHolding, modoData]);
   const totais = useMemo(() => movimentos.data ? resumirCaixaHolding(linhasDaHolding) : null, [linhasDaHolding, movimentos.data]);
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
     const selecionadas = linhasDaHolding.filter((linha) => {
       if (!correspondeAoDock(linha, filtro)) return false;
-      if (mes && !dataDoMovimento(linha, modoData).startsWith(mes)) return false;
+      if (filtro !== "pendentes" && filtrarPorMes && mes && !dataDoMovimento(linha, modoData).startsWith(mes)) return false;
       const m = linha.movimento;
       return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, m.aeronave, m.numero_doc, m.numero_nf, m.numero_recibo]
         .some((valor) => valor?.toLocaleLowerCase("pt-BR").includes(termo));
@@ -113,7 +120,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
       if (!dataA || !dataB) return Number(!dataA) - Number(!dataB);
       return ordem === "data-asc" ? dataA.localeCompare(dataB) : dataB.localeCompare(dataA);
     });
-  }, [busca, filtro, linhasDaHolding, mes, modoData, ordem]);
+  }, [busca, filtro, filtrarPorMes, linhasDaHolding, mes, modoData, ordem]);
 
   const totalPaginas = Math.max(1, Math.ceil(visiveis.length / TAMANHO_PAGINA));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -154,25 +161,40 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     setPagina(1);
   }
 
+  const visaoBanco = filtro === "banco" || filtro === "banco-entradas" || filtro === "despesas";
+  const tituloMenu = filtro === "todos"
+    ? `Lançamentos Mês${filtrarPorMes && mes ? ` · ${rotuloMes(mes)}` : ""}`
+    : visaoBanco ? "Banco · Aportes e Saídas da Conta Holding" : "Despesas em Aberto";
+  const subtituloMenu = filtro === "todos"
+    ? "Visão unificada dos lançamentos da holding no período selecionado."
+    : visaoBanco ? "Acompanhe aportes, entradas e saídas na conta bancária da holding."
+      : "Despesas pendentes de pagamento nas holdings com baixa rápida.";
+
   return (
-    <section aria-label="Caixa Holding" className="min-w-0 space-y-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          {aoVoltar && <Button variant="ghost" size="icon" aria-label="Voltar ao Financeiro Share" onClick={aoVoltar}><ArrowLeft size={17} aria-hidden="true" /></Button>}
-          <h1 className="text-lg font-semibold tracking-tight sm:text-xl">Caixa Holding</h1>
+    <section aria-label="Caixa Holding" className="min-w-0 space-y-3 pb-24">
+      <header className="space-y-2 border-b border-border pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            {aoVoltar && <Button variant="ghost" size="icon" aria-label="Voltar ao Financeiro Share" onClick={aoVoltar}><ArrowLeft size={17} aria-hidden="true" /></Button>}
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.12em] text-sky-600 dark:text-sky-400">Gestor / Financeiro Share · Caixa Holding</p>
+              <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{tituloMenu}</h1>
+              <p className="mt-0.5 text-xs text-muted-foreground">{subtituloMenu}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {holdings.length > 1 && <select aria-label="Selecionar holding" className={SELECT_CLASS} value={holding} onChange={(e) => { setHolding(e.target.value); setPagina(1); }}>
+              <option value="">Todas as holdings</option>
+              {holdings.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            </select>}
+            <Button type="button" variant="outline" size="icon" disabled={atualizando} aria-label="Atualizar extrato" onClick={() => void atualizar()}><RefreshCw size={16} aria-hidden="true" /></Button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {holdings.length > 1 && <select aria-label="Selecionar holding" className={SELECT_CLASS} value={holding} onChange={(e) => { setHolding(e.target.value); setMes(""); setPagina(1); }}>
-            <option value="">Todas as holdings</option>
-            {holdings.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-          </select>}
-          <Button type="button" variant="outline" size="icon" disabled={atualizando} aria-label="Atualizar extrato" onClick={() => void atualizar()}><RefreshCw size={16} aria-hidden="true" /></Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+          <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); filtrar(visao); }} />
         </div>
       </header>
-
-      <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setMes(""); setBusca(""); filtrar(visao); }} />
-      <CaixaHoldingDock filtro={filtro} aoFiltrar={filtrar} />
 
       <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
@@ -181,7 +203,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
             <p className="text-xs text-muted-foreground">{visiveis.length} {visiveis.length === 1 ? "movimento" : "movimentos"}</p>
           </div>
           <Button type="button" variant="outline" size="sm" disabled={!visiveis.length || carregando}
-            onClick={() => void exportarExtratoHolding(visiveis, modoData, mes ? rotuloMes(mes) : "Todos os meses").catch(() => toast.error("Não foi possível exportar o extrato."))}>
+            onClick={() => void exportarExtratoHolding(visiveis, modoData, filtrarPorMes && filtro !== "pendentes" && mes ? rotuloMes(mes) : "Todos os meses").catch(() => toast.error("Não foi possível exportar o extrato."))}>
             <FileDown size={15} aria-hidden="true" />Exportar PDF
           </Button>
         </div>
@@ -194,10 +216,29 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
           <select aria-label="Data de referência" className={SELECT_CLASS} value={modoData} onChange={(e) => { setModoData(e.target.value as ModoData); setMes(""); setPagina(1); }}>
             {Object.entries(ROTULO_DATA).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-          <select aria-label="Filtrar mês" className={SELECT_CLASS} value={mes} onChange={(e) => { setMes(e.target.value); setPagina(1); }}>
-            <option value="">Todos os meses</option>
-            {meses.map((opcao) => <option key={opcao} value={opcao}>{rotuloMes(opcao)}</option>)}
-          </select>
+          <div className="col-span-2 flex flex-wrap items-center gap-1 sm:col-span-1">
+            <div className="flex h-10 items-center rounded-md border border-input bg-background">
+              <button type="button" aria-label="Mês anterior" onClick={() => { setFiltrarPorMes(true); setMes((atual) => deslocarMes(atual, -1)); setPagina(1); }} className="rounded-l-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <ChevronLeft size={15} aria-hidden="true" />
+              </button>
+              <input aria-label="Filtrar por mês" type="month" className="w-36 bg-transparent px-1 text-xs font-semibold text-foreground outline-none" value={mes} onChange={(event) => { setMes(event.target.value); setFiltrarPorMes(true); setPagina(1); }} />
+              <button type="button" aria-label="Próximo mês" onClick={() => { setFiltrarPorMes(true); setMes((atual) => deslocarMes(atual, 1)); setPagina(1); }} className="rounded-r-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground">
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+            <Button type="button" variant={filtrarPorMes ? "default" : "outline"} size="sm" className="h-10" onClick={() => { setFiltrarPorMes((atual) => !atual); setPagina(1); }}>
+              {filtrarPorMes ? "Mês ativo" : "Todos os meses"}
+            </Button>
+          </div>
+          {visaoBanco && (
+            <select aria-label="Filtrar movimentações do Banco" className={SELECT_CLASS}
+              value={filtro === "banco-entradas" ? "banco-entradas" : filtro === "despesas" ? "despesas" : "banco"}
+              onChange={(event) => filtrar(event.target.value as FiltroCaixaHolding)}>
+              <option value="banco">Todos (Aportes e Saídas)</option>
+              <option value="banco-entradas">Somente Aportes/Entradas</option>
+              <option value="despesas">Somente Saídas</option>
+            </select>
+          )}
           <select aria-label="Ordenar extrato" className={`${SELECT_CLASS} col-span-2`} value={ordem} onChange={(e) => { setOrdem(e.target.value as Ordenacao); setPagina(1); }}>
             <option value="data-desc">Data mais recente</option><option value="data-asc">Data mais antiga</option><option value="valor">Maior valor</option><option value="categoria">Categoria</option><option value="situacao">Situação</option>
           </select>
@@ -238,6 +279,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
         ? <BaixaVinculada key={acao.linha.movimento.id} linha={acao.linha} aoFechar={fecharAcao} aoSalvar={concluir} />
         : <ModalMovimentoHolding key={acao.linha.movimento.id} movimento={acao.linha.movimento} legado={acao.linha.legado}
             modo={acao.modo} aoFechar={fecharAcao} aoSalvar={concluir} />)}
+      <CaixaHoldingDock filtro={filtro} aoFiltrar={filtrar} />
     </section>
   );
 }

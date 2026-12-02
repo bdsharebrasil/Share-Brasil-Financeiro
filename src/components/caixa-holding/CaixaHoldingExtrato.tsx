@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Check, ChevronDown, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
@@ -21,10 +21,83 @@ export function CaixaHoldingExtrato({ linhas, modoData, marcados, aoMarcar, aoEd
   const [expandido, setExpandido] = useState<string | null>(null);
   return (
     <>
-      <div className={cn("hidden border-y border-border bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground lg:px-4", COLUNAS)}>
-        <span>{ROTULO_DATA[modoData]}</span><span>Descrição</span><span>Categoria</span><span>Situação</span><span className="text-right">Valor</span><span className="text-right">Ações</span>
+      <div className="hidden overflow-x-auto lg:block">
+        <table aria-label="Movimentações da holding" className="w-full min-w-[1050px] table-fixed border-collapse text-left text-xs">
+          <colgroup>
+            <col style={{ width: "7.5rem" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "8rem" }} />
+            <col style={{ width: "7.5rem" }} />
+            <col style={{ width: "8.5rem" }} />
+            <col style={{ width: "8rem" }} />
+          </colgroup>
+          <thead className="border-b border-border bg-muted/50 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th scope="col" className="px-3 py-2.5">{ROTULO_DATA[modoData]}</th>
+              <th scope="col" className="px-3 py-2.5">Descrição</th>
+              <th scope="col" className="px-3 py-2.5">Categoria</th>
+              <th scope="col" className="px-3 py-2.5">Holding / cotista</th>
+              <th scope="col" className="px-3 py-2.5">Aeronave</th>
+              <th scope="col" className="px-3 py-2.5">Situação</th>
+              <th scope="col" className="px-3 py-2.5 text-right">Valor</th>
+              <th scope="col" className="px-3 py-2.5 text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/70">
+            {linhas.map((linha) => {
+              const { movimento } = linha;
+              const aberto = expandido === movimento.id;
+              const podeBaixar = !linha.legado && !linha.cancelado && !linha.efetivado;
+              const pagador = linha.pagoDireto ? movimento.socio_nome || "Conta do sócio" : movimento.holding_nome;
+              return (
+                <Fragment key={movimento.id}>
+                  <tr className="transition-colors odd:bg-background even:bg-muted/20 hover:bg-muted/50">
+                    <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-muted-foreground">{formatarData(dataDoMovimento(linha, modoData))}</td>
+                    <td className="min-w-0 px-3 py-2.5">
+                      <button type="button" aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}
+                        className="flex min-w-0 items-center gap-1.5 text-left">
+                        <ChevronDown className={cn("shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none", aberto && "rotate-180")} size={14} aria-hidden="true" />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-foreground" title={movimento.descricao || undefined}>{movimento.descricao || "Movimento sem descrição"}</span>
+                          {pagador && <span className="mt-0.5 block truncate text-[10px] font-normal text-muted-foreground">{pagador}</span>}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="truncate px-3 py-2.5 text-muted-foreground" title={movimento.categoria_nome || undefined}>{movimento.categoria_nome || "—"}</td>
+                    <td className="truncate px-3 py-2.5" title={movimento.holding_nome || movimento.socio_nome || undefined}>{movimento.holding_nome || movimento.socio_nome || "—"}</td>
+                    <td className="truncate px-3 py-2.5 text-muted-foreground" title={movimento.aeronave || undefined}>{movimento.aeronave || "—"}</td>
+                    <td className="px-3 py-2.5">
+                      <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-[10px] font-semibold",
+                        linha.efetivado ? "bg-primary/10 text-primary" : linha.situacao === "Atrasado" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground")}>
+                        {linha.situacao}
+                      </span>
+                    </td>
+                    <td className={cn("whitespace-nowrap px-3 py-2.5 text-right font-mono font-semibold tabular-nums", linha.entrada ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400")}>
+                      {linha.entrada ? "+" : "−"}{formatarCentavos(movimento.valor_centavos)}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center justify-end gap-1">
+                        <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Editar movimento" title="Editar movimento" onClick={() => aoEditar(linha)}><Pencil size={14} aria-hidden="true" /></Button>
+                        {podeBaixar && <>
+                          <input type="checkbox" className="h-4 w-4 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}
+                            checked={marcados.includes(movimento.id)} onChange={(event) => aoMarcar(movimento.id, event.target.checked)} />
+                          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={linha.entrada ? "Registrar recebimento" : "Dar baixa"} title={linha.entrada ? "Registrar recebimento" : "Dar baixa"} onClick={() => aoBaixar(linha)}>
+                            <Check size={15} aria-hidden="true" />
+                          </Button>
+                        </>}
+                      </div>
+                    </td>
+                  </tr>
+                  {aberto && <tr className="bg-muted/30"><td colSpan={8} className="p-0"><CaixaHoldingDetalhes linha={linha} /></td></tr>}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-      <ul aria-label="Movimentações da holding" className="divide-y divide-border">
+      <ul aria-label="Movimentações da holding" className="divide-y divide-border lg:hidden">
         {linhas.map((linha) => {
           const { movimento } = linha;
           const aberto = expandido === movimento.id;

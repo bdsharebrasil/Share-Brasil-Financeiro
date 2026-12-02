@@ -10,12 +10,14 @@ import {
   Users,
 } from "lucide-react";
 import { IndicadorPagina } from "@/components/dashboard/ComponentesDashboard";
+import CaixaHolding from "@/pages/CaixaHolding";
 import { LancamentosUnificados } from "@/components/financeiro-share/LancamentosUnificados";
 import { RelatorioMensalCaixaShare } from "@/components/financeiro-share/RelatorioMensalCaixaShare";
 import { AbaSalarios } from "@/components/financeiro-share/AbaSalarios";
 import NFSaidaTab from "@/components/financeiro-share/NFSaidaTab";
 import { AbaSolicitacoesBaixaPortal } from "@/components/financeiro-share/AbaSolicitacoesBaixaPortal";
 import ConfiguracoesGestor from "@/components/dashboard/gestor/ConfiguracoesGestor";
+import { TabsBtn, TabsProvider } from "@/components/ui/motion-tabs";
 import {
   buscarOpcoesFinanceiroShare,
   buscarSolicitacoesBaixaPortal,
@@ -184,44 +186,36 @@ export default function FinanceiroShare({
       )}
 
       {abaAtiva !== "inicio" && (
-      <nav
-        aria-label="Módulos do Financeiro Share"
-        className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1.5 shadow-sm"
-      >
-        {ABAS_PRINCIPAIS.map(({ id, rotulo, Icon }) => {
-          const ativa = abaAtiva === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-current={ativa ? "page" : undefined}
-              onClick={() => {
-                setAbaAtiva(id);
-                aoSelecionarAba?.(id);
-              }}
-              className={cn(
-                "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors",
-                ativa
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <Icon size={14} aria-hidden="true" />
-              <span>{rotulo}</span>
-              {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none",
-                    ativa ? "bg-primary-foreground/20 text-primary-foreground" : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-                  )}
+        <nav aria-label="Módulos do Financeiro Share" className="rounded-xl border border-border bg-card p-1.5 shadow-sm">
+          <TabsProvider
+            className="w-full"
+            value={abaAtiva}
+            onValueChange={(valor) => {
+              const proximaAba = valor as AbaFinanceiroShare;
+              setAbaAtiva(proximaAba);
+              aoSelecionarAba?.(proximaAba);
+            }}
+            wobbly={false}
+          >
+            <div role="tablist" aria-label="Módulos do Financeiro Share" className="flex flex-wrap gap-1.5">
+              {ABAS_PRINCIPAIS.map(({ id, rotulo, Icon }) => (
+                <TabsBtn
+                  key={id}
+                  value={id}
+                  className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold aria-selected:text-primary aria-selected:[&>div]:border-primary/25 aria-selected:[&>div]:bg-primary/10 dark:aria-selected:[&>div]:bg-primary/15"
                 >
-                  {solicitacoesBaixa.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+                  <Icon size={14} aria-hidden="true" />
+                  <span>{rotulo}</span>
+                  {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
+                    <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
+                      {solicitacoesBaixa.length}
+                    </span>
+                  )}
+                </TabsBtn>
+              ))}
+            </div>
+          </TabsProvider>
+        </nav>
       )}
 
       {abaAtiva === "caixa-share" && (
@@ -270,6 +264,15 @@ export default function FinanceiroShare({
             contasBancarias={contasBancarias}
             aoAtualizar={carregarBaixasPortal}
           />
+        </section>
+      )}
+
+      {abaAtiva === "caixa-holding" && (
+        <section className="min-w-0" aria-label="Caixa Holding">
+          <CaixaHolding aoVoltar={() => {
+            setAbaAtiva("inicio");
+            aoSelecionarAba?.("inicio");
+          }} />
         </section>
       )}
 

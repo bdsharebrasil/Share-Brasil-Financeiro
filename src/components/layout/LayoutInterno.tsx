@@ -4,7 +4,6 @@ const Perfil = lazy(() => import("@/pages/perfil"));
 const DashboardOperacoes = lazy(() => import("@/pages/DashboardOperacoes"));
 const DashboardFinanceiro = lazy(() => import("@/pages/DashboardFinanceiro"));
 const FinanceiroShare = lazy(() => import("@/pages/FinanceiroShare"));
-const CaixaHolding = lazy(() => import("@/pages/CaixaHolding"));
 const MovimentacoesFinanceiras = lazy(() => import("@/components/dashboard/financeiro/MovimentacoesFinanceiras"));
 const DashboardGestorResumo = lazy(() => import("@/components/dashboard/gestor/DashboardGestorResumo"));
 const MenuGestor = lazy(() => import("@/components/dashboard/gestor/MenuGestor"));
@@ -471,9 +470,6 @@ export default function LayoutInterno() {
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeAcessarMenuGestor) return <MenuGestor />;
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista />;
 
-    if (ambiente === "gestor" && menuAtivo === "financeiro-share" && abaFinanceiroShareInicial === "caixa-holding") {
-      return <CaixaHolding aoVoltar={() => navegar("/gestor/financeiro-share/inicio")} />;
-    }
     if (ambiente === "gestor" && menuAtivo === "financeiro-share") return <FinanceiroShare abaInicial={abaFinanceiroShareInicial} aoSelecionarAba={(aba) => navegar(`/gestor/financeiro-share/${aba}`)} />;
     if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;
     if (ambiente === "financeiro" && menuAtivo === "movimentacoes") return <MovimentacoesFinanceiras aoVoltar={() => selecionarMenu("overview")} />;

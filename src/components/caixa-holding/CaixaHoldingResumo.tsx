@@ -1,5 +1,4 @@
 import { useRef } from "react";
-import { createPortal } from "react-dom";
 import { ArrowDownLeft, Building2, Landmark, Layers, Wallet } from "lucide-react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { formatarCentavos } from "@/lib/financeiro-share-api";
@@ -55,17 +54,16 @@ function ItemDockHolding({ item, mouseX, ativo, aoClicar }: {
 export function CaixaHoldingDock({ filtro, aoFiltrar }: { filtro: FiltroCaixaHolding; aoFiltrar: (filtro: FiltroCaixaHolding) => void }) {
   const filtroBancoAtivo = filtro === "banco" || filtro === "banco-entradas" || filtro === "despesas";
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
-  return createPortal(
-    <nav aria-label="Dock do Caixa Holding" className="fixed bottom-4 left-1/2 z-40 w-fit -translate-x-1/2 print:hidden">
+  return (
+    <nav aria-label="Dock do Caixa Holding" className="sticky bottom-4 z-40 mx-auto w-fit print:hidden">
       <motion.div onMouseMove={(event) => mouseX.set(event.pageX)} onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/90 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]">
         {ABAS.map((item) => {
           const ativo = filtro === item.id || (item.id === "banco" && filtroBancoAtivo);
           return <ItemDockHolding key={item.id} item={item} mouseX={mouseX} ativo={ativo} aoClicar={() => aoFiltrar(item.id)} />;
         })}
       </motion.div>
-    </nav>,
-    document.body,
+    </nav>
   );
 }
 

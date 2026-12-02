@@ -1,7 +1,14 @@
+/* =====================================================================
+   SHARE BRASIL — TEMA GLOBAL UNIFICADO
+   Compatibilidade: tokens HSL (Tailwind/shadcn) + aliases de cor completa.
+   Ativação: classe .dark no elemento <html>; sem .dark = modo claro.
+   CSS de módulos: use var(--app-...) ou hsl(var(--...)); não fixe cores.
+   Paleta original restaurada: azul-marinho no dark e cores originais no light.
+   Ajustes pontuais de contraste em textos de ações e alertas.
+   Este arquivo substitui o tema anterior; não deve ser concatenado a ele.
+   ===================================================================== */
 
-
-
-/* ---------- 1. TOKENS — MODO CLARO ---------- */
+/* 01. TOKENS — MODO CLARO */
 :root {
   color-scheme: light;
 
@@ -43,20 +50,57 @@
   --table-row-hover: 215 77% 50% / 0.06;
   --table-line: 212 35% 91%;
 
-  --app-elevation: 0 1px 2px rgb(15 27 45 / .05), 0 6px 18px rgb(15 27 45 / .04);
-  --app-action: #1d4c8d;
   --app-action-hover: #34547e;
-  --app-action-text: #ffffff;
+  --app-action-line: var(--app-action);
+  --app-action-line-hover: var(--app-action-hover);
+  --app-selected: hsl(var(--primary) / .10);
+  --app-selected-line: hsl(var(--primary) / .70);
+  --app-elevation: 0 1px 2px hsl(216 38% 15% / .05),
+                   0 4px 14px hsl(216 38% 15% / .04);
+  --app-elevation-popover: 0 10px 26px hsl(216 38% 15% / .15);
 
-  --app-info: #255597;     --app-info-soft: #eef5ff;     --app-info-line: #c9ddfb;
-  --app-success: #047857;  --app-success-soft: #ecfdf5;  --app-success-line: #a7e3c8;
-  --app-warning: #c9780f;  --app-warning-soft: #fffbeb;  --app-warning-line: #f1d38a;
-  --app-danger: #b91627;   --app-danger-soft: #fff1f2;   --app-danger-line: #fecdd3;
-  --app-violet: #6d3fc4;   --app-violet-soft: #f5f3ff;   --app-violet-line: #d8cbf5;
+  --app-info: #255597;
+  --app-info-soft: #eef5ff;
+  --app-info-line: #c9ddfb;
+  --app-success: #047857;
+  --app-success-soft: #ecfdf5;
+  --app-success-line: #a7e3c8;
+  --app-warning: #92530b;
+  --app-warning-soft: #fffbeb;
+  --app-warning-line: #f1d38a;
+  --app-danger: #b91627;
+  --app-danger-soft: #fff1f2;
+  --app-danger-line: #fecdd3;
+  --app-violet: #6d3fc4;
+  --app-violet-soft: #f5f3ff;
+  --app-violet-line: #d8cbf5;
+
+  --app-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-font-size: .875rem;
+  --app-font-small: .8125rem;
+  --app-font-caption: .75rem;
+  --radius: .625rem;
+  --app-card-radius: .75rem;
+  --app-control-radius: .5rem;
+  --app-control-height: 36px;
+  --app-touch-size: 44px;
+  --app-header-content-height: 60px;
+  --app-page-padding: clamp(12px, 2vw, 24px);
+  --app-transition: 150ms ease;
+
+  --safe-area-top: env(safe-area-inset-top, 0px);
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-left: env(safe-area-inset-left, 0px);
+  --safe-area-right: env(safe-area-inset-right, 0px);
+
+  --app-action: #1d4c8d;
+  --app-action-text: #ffffff;
+  --app-cabecalho: #101c2e;
+  --botao-claro: #213b5f;
+  --botao-claro-hover: #3d5372;
 }
 
-/* ---------- 2. TOKENS — MODO ESCURO ---------- */
-/* ---------- 2. TOKENS — MODO ESCURO ---------- */
+/* 02. TOKENS — MODO ESCURO */
 .dark {
   color-scheme: dark;
 
@@ -71,7 +115,7 @@
   --popover-border: 218 23% 22%;
 
   --primary: 210 70% 55%;
-  --primary-foreground: 0 0% 100%;
+  --primary-foreground: 220 34% 7%;
   --secondary: 220 23% 15%;
   --secondary-foreground: 214 23% 91%;
   --muted: 220 23% 14%;
@@ -79,16 +123,15 @@
   --accent: 220 22% 17%;
   --accent-foreground: 214 25% 94%;
   --destructive: 0 62% 58%;
-  --destructive-foreground: 0 0% 100%;
-  --input: 218 23% 28%;          /* borda dos campos (no seu CSS o --input é borda) */
+  --destructive-foreground: 220 34% 7%;
+  --input: 218 23% 28%;
   --ring: 210 70% 55%;
 
-  /* Sidebar (no seu CSS ela só existia em :root) */
   --sidebar: 220 33% 8%;
   --sidebar-foreground: 214 25% 94%;
   --sidebar-border: 218 23% 18%;
   --sidebar-primary: 210 70% 55%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary-foreground: 220 34% 7%;
   --sidebar-accent: 220 23% 14%;
   --sidebar-accent-foreground: 214 25% 94%;
   --sidebar-ring: 210 70% 55%;
@@ -99,263 +142,468 @@
   --table-row-hover: 220 25% 14%;
   --table-line: 218 22% 16%;
 
-  --app-elevation:
-    0 1px 2px hsl(220 40% 2% / 0.45),
-    0 6px 20px hsl(220 40% 2% / 0.22);
-  --app-action: hsl(210, 50%, 48%);
-  --app-action-hover: hsl(210, 36%, 47%);
+  --app-action-hover: hsl(210 36% 43%);
+  --app-action-line: hsl(213 50% 40%);
+  --app-action-line-hover: hsl(213 50% 46%);
+  --app-selected: hsl(var(--primary) / .10);
+  --app-selected-line: hsl(var(--primary) / .75);
+  --app-elevation: 0 1px 3px hsl(220 30% 2% / .25);
+  --app-elevation-popover: 0 10px 26px hsl(220 30% 2% / .42);
+
+  --app-info: hsl(206 73% 62%);
+  --app-info-soft: hsl(210 70% 55% / .10);
+  --app-info-line: hsl(210 70% 55% / .25);
+  --app-success: hsl(151 52% 60%);
+  --app-success-soft: hsl(151 48% 46% / .10);
+  --app-success-line: hsl(151 48% 46% / .20);
+  --app-warning: hsl(39 90% 65%);
+  --app-warning-soft: hsl(39 90% 56% / .10);
+  --app-warning-line: hsl(39 90% 56% / .20);
+  --app-danger: hsl(0 70% 68%);
+  --app-danger-soft: hsl(0 62% 58% / .10);
+  --app-danger-line: hsl(0 62% 58% / .20);
+  --app-violet: #b9a0f7;
+  --app-violet-soft: rgb(139 92 246 / .14);
+  --app-violet-line: rgb(139 92 246 / .34);
+
+  --app-action: hsl(210 50% 46%);
   --app-action-text: #ffffff;
-
-  --app-info: hsl(206 73% 62%);    --app-info-soft: hsl(210 70% 55% / .10);   --app-info-line: hsl(210 70% 55% / .25);
-  --app-success: hsl(151 52% 60%); --app-success-soft: hsl(151 48% 46% / .10); --app-success-line: hsl(151 48% 46% / .20);
-  --app-warning: hsl(39 90% 65%);  --app-warning-soft: hsl(39 90% 56% / .10);  --app-warning-line: hsl(39 90% 56% / .20);
-  --app-danger: hsl(0 70% 68%);    --app-danger-soft: hsl(0 62% 58% / .10);    --app-danger-line: hsl(0 62% 58% / .20);
-  --app-violet: #b9a0f7;           --app-violet-soft: rgb(139 92 246 / .14);   --app-violet-line: rgb(139 92 246 / .34);
+  --app-cabecalho: hsl(var(--sidebar));
 }
-/* ---------- 3. ALIASES ---------- */
-:root, .dark {
-  --light-surface: var(--app-surface, hsl(var(--card)));
-  --light-canvas: hsl(var(--background));
-  --light-text: hsl(var(--foreground));
-  --light-line: hsl(var(--border));
-  --light-muted: hsl(var(--muted-foreground));
-  --light-soft: hsl(var(--secondary));
-  --light-info: var(--app-info);
 
+/* 03. ALIASES SEMÂNTICOS — cores completas, resolvidas por tema.
+   Não redeclarar cores específicas de light/dark neste bloco. */
+:root, .dark {
   --app-canvas: hsl(var(--background));
   --app-surface: hsl(var(--card));
   --app-raised: hsl(var(--popover));
   --app-soft: hsl(var(--secondary));
   --app-line: hsl(var(--border));
+  --app-card-line: hsl(var(--card-border));
   --app-text: hsl(var(--foreground));
   --app-muted: hsl(var(--muted-foreground));
-  --app-selected: hsl(var(--primary) / .10);
+  --app-focus: hsl(var(--ring));
+  --app-header-height: calc(var(--app-header-content-height) + var(--safe-area-top));
 
-  --ink: hsl(var(--foreground));
-  --line: hsl(var(--border));
+  /* Compatibilidade com módulos existentes. */
+  --light-surface: var(--app-surface);
+  --light-canvas: var(--app-canvas);
+  --light-text: var(--app-text);
+  --light-line: var(--app-line);
+  --light-muted: var(--app-muted);
+  --light-soft: var(--app-soft);
+  --light-info: var(--app-info);
+  --ink: var(--app-text);
+  --line: var(--app-line);
   --green: var(--app-success);
 
-  --erp-workspace: hsl(var(--background));
-  --erp-surface: hsl(var(--card));
+  --erp-workspace: var(--app-canvas);
+  --erp-surface: var(--app-surface);
   --erp-surface-soft: hsl(var(--table-head));
-  --erp-toolbar: hsl(var(--secondary));
+  --erp-toolbar: var(--app-soft);
   --erp-section-head: hsl(var(--table-head));
   --erp-section-text: hsl(var(--table-head-fg));
-  --erp-stroke: hsl(var(--border));
-  --erp-stroke-strong: hsl(var(--border));
+  --erp-stroke: var(--app-line);
+  --erp-stroke-strong: hsl(var(--input));
   --erp-row-even: hsl(var(--table-row-alt));
   --erp-row-hover: hsl(var(--table-row-hover));
-  --erp-control: hsl(var(--card));
+  --erp-control: var(--app-surface);
   --erp-panel-shadow: var(--app-elevation);
 }
 
-/* --muted global é triplete HSL (shadcn); o balanço (.sb) usa como cor completa. */
-.sb { --muted: hsl(var(--muted-foreground)); }
+/* 04. BASE E TIPOGRAFIA */
+*, *::before, *::after { box-sizing: border-box; }
 
-/* ---------- 4. FUNDO RAIZ ---------- */
-html, body { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
+html {
+  font-size: 100%;
+  min-height: 100%;
+  background-color: var(--app-canvas);
+  color: var(--app-text);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
-/* ---------- 5. PAR FUNDO/TEXTO GARANTIDO ---------- */
-:where(.bg-background) { color: hsl(var(--foreground)); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--app-canvas);
+  color: var(--app-text);
+  font-family: var(--app-font);
+  font-size: var(--app-font-size);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root { min-height: 100vh; min-height: 100dvh; }
+:where(button, input, select, textarea) { font-family: inherit; }
+:where(button, a, input, select, textarea, [role="button"], [role="tab"]):focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
+}
+
+/* Pares de cor: baixa especificidade para permitir utilitários locais. */
+:where(.bg-background) { color: var(--app-text); }
 :where(.bg-card) { color: hsl(var(--card-foreground)); }
 :where(.bg-popover) { color: hsl(var(--popover-foreground)); }
 :where(.bg-secondary) { color: hsl(var(--secondary-foreground)); }
-:where(.bg-muted) { color: hsl(var(--foreground)); }
+:where(.bg-muted) { color: var(--app-text); }
 :where(.bg-primary) { color: hsl(var(--primary-foreground)); }
 :where(.bg-destructive) { color: hsl(var(--destructive-foreground)); }
 
-/* ---------- 6. CARDS ---------- */
-:where(.app-card, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi, .fb-card, .fb-kpi,
-       .cash-ledger-panel, .ac-card, .despesa-ledger) {
-  background-color: var(--app-surface);
-  color: hsl(var(--card-foreground));
-  border: 1px solid hsl(var(--card-border));
-  border-radius: 14px;
-  box-shadow: var(--app-elevation);
-}
-:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header]) {
-  background-color: hsl(var(--table-head));
-  color: hsl(var(--table-head-fg));
-  border-bottom: 1px solid hsl(var(--border));
-}
-:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header])
-  :is(h1, h2, h3, h4, h5, h6, [data-erp-card-title], [data-erp-card-description]) {
-  color: inherit;
+/* 05. SHELL E CABEÇALHO — safe area pertence ao topbar.
+   O layout consumidor não deve somar safe-area-top novamente. */
+html:has(.app-shell), body:has(.app-shell) {
+  background-color: var(--app-cabecalho);
 }
 
-/* ---------- 7. TABELAS ---------- */
-:where(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll,
-       .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) {
-  background-color: var(--app-surface);
-  color: hsl(var(--card-foreground));
-  border: 1px solid hsl(var(--table-line));
-  border-radius: 14px;
-  box-shadow: var(--app-elevation);
+.app-shell {
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--app-canvas);
+  color: var(--app-text);
 }
 
-:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
-  table:not([role="grid"]):not([class*="rdp"]) {
-  background-color: transparent;
-  color: hsl(var(--foreground));
-  border-collapse: collapse;
-}
-:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
-  table:not([role="grid"]):not([class*="rdp"]) :is(thead, thead th) {
-  background-color: hsl(var(--table-head));
-  color: hsl(var(--table-head-fg));
-  border-color: hsl(var(--table-line));
-  font-size: .75rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-:where(.app-main-scroll, [role="dialog"], .app-table-frame, .erp-tabela-container, .responsive-table)
-  table:not([role="grid"]):not([class*="rdp"]) tbody td {
-  color: hsl(var(--foreground));
-  border-color: hsl(var(--table-line));
-  font-size: .8125rem;
-}
-:where(.app-main-scroll, [role="dialog"]) table tbody tr:nth-child(even) { background-color: hsl(var(--table-row-alt)); }
-:where(.app-main-scroll, [role="dialog"]) table tbody tr:hover { background-color: hsl(var(--table-row-hover)); }
-:where(.app-main-scroll, [role="dialog"]) table tfoot :is(tr, td) {
-  background-color: hsl(var(--secondary));
-  color: hsl(var(--secondary-foreground));
-  font-weight: 700;
-}
-
-/* ---------- 8. POPOVERS / MENUS / DROPDOWNS ---------- */
-:where([role="menu"], [role="listbox"], [data-radix-popper-content-wrapper] > *, [data-radix-toast]) {
-  background-color: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
-  border-color: hsl(var(--popover-border));
-}
-
-/* ---------- 9. CORREÇÕES PONTUAIS ---------- */
-.cotista-columns-popover {
-  background: hsl(var(--popover));
-  color: hsl(var(--popover-foreground));
-  border-color: hsl(var(--popover-border));
-  box-shadow: 0 12px 28px rgb(15 27 45 / .18);
-}
-.cotista-columns-item { border-bottom-color: hsl(var(--border) / .7); }
-.cotista-columns-footer { background: hsl(var(--secondary)); color: hsl(var(--secondary-foreground)); }
-.cotista-month-divider th { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
-.cotista-btn-primary { background: var(--app-action); color: var(--app-action-text); }
-.cotista-badge-count { background: var(--app-info-soft); color: var(--app-info); }
-
-.sb { background: hsl(var(--background)); color: hsl(var(--foreground)); }
-
-/* ---------- 10. BADGES DE STATUS ---------- */
-.badge-info    { background: var(--app-info-soft);    color: var(--app-info);    border: 1px solid var(--app-info-line); }
-.badge-success { background: var(--app-success-soft); color: var(--app-success); border: 1px solid var(--app-success-line); }
-.badge-warning { background: var(--app-warning-soft); color: var(--app-warning); border: 1px solid var(--app-warning-line); }
-.badge-danger  { background: var(--app-danger-soft);  color: var(--app-danger);  border: 1px solid var(--app-danger-line); }
-.badge-violet  { background: var(--app-violet-soft);  color: var(--app-violet);  border: 1px solid var(--app-violet-line); }
-:where(.badge-info, .badge-success, .badge-warning, .badge-danger, .badge-violet) {
-  display: inline-flex; align-items: center; gap: .25rem;
-  padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 600;
-}
-
-/* ---------- 11. BOTÕES EM DESTAQUE (SÓ MODO CLARO) ---------- */
-:root {
-  --botao-claro: #213b5f;
-  --botao-claro-hover: #3d5372;
-}
-
-html:not(.dark) :is(
-  .agenda-primary,
-  .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
-  .app-topbar .menu-cabecalho[aria-pressed="true"],
-  .sb-toggle
-) {
-  background-color: var(--botao-claro);
-  border-color: var(--botao-claro);
-  color: var(--app-action-text);
-}
-
-html:not(.dark) :is(.agenda-primary:hover, .sb-toggle:hover):not(:disabled) {
-  background-color: var(--botao-claro-hover);
-  border-color: var(--botao-claro-hover);
-}
-
-
-/* Moldura compartilhada pelo Safari, pelo PWA e pelas páginas internas. */
-:root { --app-cabecalho: #101c2e; }
-.dark { --app-cabecalho: hsl(220 33% 8%); }
-html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecalho); }
 .app-shell .app-topbar {
-  background-color: var(--app-cabecalho) !important;
+  box-sizing: border-box;
+  min-height: var(--app-header-height);
+  padding-top: var(--safe-area-top);
+  padding-left: max(12px, var(--safe-area-left));
+  padding-right: max(12px, var(--safe-area-right));
+  background-color: var(--app-cabecalho);
   color: hsl(var(--sidebar-foreground));
+  border-color: hsl(var(--sidebar-border));
+  flex-shrink: 0;
 }
-.app-topbar :is(button, select).tophead-control {
+
+.app-main-scroll {
+  min-width: 0;
+  min-height: 0;
+  background-color: var(--app-canvas);
+  color: var(--app-text);
+}
+.app-main-scroll main { min-width: 0; }
+
+.app-topbar :where(button, select).tophead-control {
   color: hsl(var(--sidebar-foreground));
   background-color: hsl(var(--sidebar-accent));
   border-color: hsl(var(--sidebar-border));
 }
 .app-topbar .tophead-control .text-foreground,
-.app-topbar > div > button, .app-topbar button[aria-label^="Abrir"] {
+.app-topbar > div > button,
+.app-topbar button[aria-label^="Abrir"] {
   color: hsl(var(--sidebar-foreground));
 }
+.app-topbar :where(button, select, a):focus-visible {
+  outline-color: hsl(var(--sidebar-ring));
+}
+.app-topbar .menu-cabecalho[aria-pressed="true"] {
+  background-color: hsl(var(--sidebar-accent));
+  color: hsl(var(--sidebar-accent-foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
+}
 
-@media screen and (max-width: 767px) {
+/* 06. CARDS E PAINÉIS */
+:where(.app-card, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi,
+       .fb-card, .fb-kpi, .cash-ledger-panel, .ac-card, .despesa-ledger) {
+  min-width: 0;
+  background-color: var(--app-surface);
+  color: hsl(var(--card-foreground));
+  border: 1px solid var(--app-card-line);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-elevation);
+}
+:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header]) {
+  min-width: 0;
+  background-color: var(--erp-section-head);
+  color: var(--erp-section-text);
+  border-bottom: 1px solid var(--app-line);
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header])
+  :where(h1, h2, h3, h4, h5, h6, [data-erp-card-title]) { color: inherit; }
+:where(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header])
+  :where([data-erp-card-description]) { color: var(--app-muted); }
+
+/* 07. TABELAS — apenas wrappers ERP ou marcação explícita .app-table.
+   Calendários, mapas, tabelas especiais e grids ficam fora destas regras. */
+:where(.app-table-frame, .erp-tabela-container, .responsive-table,
+       .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+       .fb-scroll, .bcp-scroll) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  background-color: var(--app-surface);
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--table-line));
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-elevation);
+}
+
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: transparent;
+  color: var(--app-text);
+  font-size: var(--app-font-small);
+}
+
+/* Células e linhas diretas, sem atingir conteúdo interno. */
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > thead > tr > :where(th, td) {
+    background-color: var(--erp-section-head);
+    color: var(--erp-section-text);
+    border-bottom: 1px solid hsl(var(--table-line));
+    padding: .625rem .75rem;
+    font-size: var(--app-font-caption);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tbody > tr > :where(th, td) {
+    border-bottom: 1px solid hsl(var(--table-line));
+    padding: .5rem .75rem;
+    vertical-align: middle;
+  }
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tbody > tr:last-child > :where(th, td) { border-bottom: 0; }
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tbody > tr:nth-child(even):not(:where([data-state="selected"], [aria-selected="true"])) {
+    background-color: var(--erp-row-even);
+  }
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tbody > tr:where([data-state="selected"], [aria-selected="true"]) {
+    background-color: var(--app-selected);
+  }
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tfoot > tr > :where(th, td) {
+    background-color: var(--app-soft);
+    color: hsl(var(--secondary-foreground));
+    font-weight: 600;
+    padding: .625rem .75rem;
+    border-top: 1px solid hsl(var(--table-line));
+  }
+@media (hover: hover) and (pointer: fine) {
+:where(
+  .app-table,
+  :is(.app-table-frame, .erp-tabela-container, .responsive-table,
+      .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
+      .fb-scroll, .bcp-scroll) table
+):where(table):not(:where([role="grid"], [class*="rdp"], [data-theme-table="off"],
+      [data-theme-table="off"] *, [role="grid"] *, .rdp *, .rdp-root *)) > tbody > tr:hover:not(:where([data-state="selected"], [aria-selected="true"])) {
+      background-color: var(--erp-row-hover);
+    }
+}
+
+/* 08. MENUS, POPOVERS E FORMULÁRIOS */
+:where([role="menu"], [role="listbox"], [data-radix-toast], .cotista-columns-popover) {
+  background-color: var(--app-raised);
+  color: hsl(var(--popover-foreground));
+  border-color: hsl(var(--popover-border));
+}
+.cotista-columns-popover { box-shadow: var(--app-elevation-popover); }
+.cotista-columns-item { border-bottom-color: hsl(var(--border) / .7); }
+.cotista-columns-footer { background-color: var(--app-soft); color: hsl(var(--secondary-foreground)); }
+.cotista-month-divider th { background-color: hsl(var(--muted)); color: var(--app-text); }
+.cotista-badge-count { background-color: var(--app-info-soft); color: var(--app-info); }
+
+:where(input.campo, select.campo, textarea.campo, .app-control) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--app-control-height);
+  padding: .375rem .625rem;
+  background-color: var(--erp-control);
+  color: var(--app-text);
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--app-control-radius);
+  font-size: var(--app-font-small);
+  line-height: 1.4;
+}
+:where(input, textarea)::placeholder { color: var(--app-muted); opacity: 1; }
+:where(textarea.campo, textarea.app-control) { resize: vertical; }
+
+/* Balanço: nunca substituir --muted, que contém canais HSL do shadcn.
+   Migrar usos locais de var(--muted) como cor completa para --sb-muted. */
+.sb {
+  --sb-muted: var(--app-muted);
+  background-color: var(--app-canvas);
+  color: var(--app-text);
+}
+
+/* 09. BOTÕES E INTERAÇÕES */
+:is(.financeiro-primary-action, .cotista-btn-primary, .agenda-primary, .btn-primary),
+:where(.agenda-control):is([aria-current="page"], [aria-pressed="true"]),
+.sb-toggle:where([aria-pressed="true"], [data-state="active"], [data-state="on"]) {
+  background-color: var(--app-action);
+  border-color: var(--app-action-line);
+  color: var(--app-action-text);
+}
+:where(.financeiro-primary-action, .cotista-btn-primary, .agenda-primary, .btn-primary) {
+  min-height: var(--app-control-height);
+  border-radius: var(--app-control-radius);
+  transition: background-color var(--app-transition), border-color var(--app-transition), color var(--app-transition);
+}
+:where(.app-main-scroll) :is([role="tab"], [role="menuitem"], nav a, nav button,
+                            .menu-cabecalho, .agenda-control) {
+  transition: background-color var(--app-transition), color var(--app-transition), box-shadow var(--app-transition);
+}
+:where(.app-main-scroll) :is([role="tab"][aria-selected="true"],
+    nav a[aria-current="page"], nav button[aria-pressed="true"],
+    .menu-cabecalho[aria-pressed="true"], .agenda-control[aria-current="page"],
+    .agenda-control[aria-pressed="true"], [role="tab"][data-state="active"]) {
+  box-shadow: inset 0 0 0 1px var(--app-selected-line);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.financeiro-primary-action, .cotista-btn-primary, .agenda-primary, .btn-primary):hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--app-action-hover);
+    border-color: var(--app-action-line-hover);
+    color: var(--app-action-text);
+  }
+  :where(.app-main-scroll) :is([role="tab"], [role="menuitem"], nav a, nav button,
+                              .menu-cabecalho, .agenda-control):hover:not(:where(
+      :disabled, [aria-disabled="true"], [aria-selected="true"], [aria-current="page"],
+      [aria-pressed="true"], [data-state="active"], .financeiro-primary-action,
+      .cotista-btn-primary, .agenda-primary, .btn-primary)) {
+    background-color: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+    box-shadow: inset 0 0 0 1px var(--app-selected-line);
+  }
+}
+
+/* Ações específicas do modo claro — identidade original. */
+html:not(.dark) :is(.agenda-primary,
+  .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
+  .app-topbar .menu-cabecalho[aria-pressed="true"], .sb-toggle) {
+  background-color: var(--botao-claro);
+  border-color: var(--botao-claro);
+  color: var(--app-action-text);
+}
+@media (hover: hover) and (pointer: fine) {
+  html:not(.dark) :is(.agenda-primary, .sb-toggle):hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: var(--botao-claro-hover);
+    border-color: var(--botao-claro-hover);
+  }
+}
+
+/* 10. BADGES — estados semânticos */
+.badge-info { --badge-bg: var(--app-info-soft); --badge-fg: var(--app-info); --badge-line: var(--app-info-line); }
+.badge-success { --badge-bg: var(--app-success-soft); --badge-fg: var(--app-success); --badge-line: var(--app-success-line); }
+.badge-warning { --badge-bg: var(--app-warning-soft); --badge-fg: var(--app-warning); --badge-line: var(--app-warning-line); }
+.badge-danger { --badge-bg: var(--app-danger-soft); --badge-fg: var(--app-danger); --badge-line: var(--app-danger-line); }
+.badge-violet { --badge-bg: var(--app-violet-soft); --badge-fg: var(--app-violet); --badge-line: var(--app-violet-line); }
+:is(.badge-info, .badge-success, .badge-warning, .badge-danger, .badge-violet) {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  max-width: 100%;
+  padding: 2px 8px;
+  background-color: var(--badge-bg);
+  color: var(--badge-fg);
+  border: 1px solid var(--badge-line);
+  border-radius: 999px;
+  font-size: var(--app-font-caption);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* 11. DENSIDADE DESKTOP / TABLET */
+@media (min-width: 768px) {
+  .financeiro-kpi { padding: 12px; }
+  .financeiro-panel-header { padding: 10px 14px; }
+  .financeiro-kpi-icon { width: 28px; height: 28px; border-radius: var(--app-control-radius); }
+  .financeiro-title-icon { width: 30px; height: 30px; border-radius: var(--app-control-radius); }
+}
+
+/* 12. MOBILE / PWA — sem reduzir a raiz tipográfica */
+@media (max-width: 767px) {
+  :root {
+    --app-header-content-height: 56px;
+    --app-control-height: 44px;
+    --app-page-padding: clamp(12px, 3vw, 20px);
+  }
   .app-shell .app-topbar {
-    padding-inline: clamp(6px, 2vw, 14px);
+    padding-left: max(8px, var(--safe-area-left));
+    padding-right: max(8px, var(--safe-area-right));
     gap: 4px;
   }
-  .app-topbar :is(button[aria-label^="Abrir"], select.tophead-control) {
-    min-height: 44px;
-    min-width: 44px;
+  .app-topbar :where(button[aria-label^="Abrir"], button.tophead-control, select.tophead-control) {
+    min-height: var(--app-touch-size);
+    min-width: var(--app-touch-size);
   }
   .app-topbar button[aria-label^="Abrir"] { justify-content: center; }
   .app-topbar button[aria-label="Abrir condições meteorológicas"] { padding-inline: 6px; }
   .app-main-scroll main {
-    padding-inline: clamp(10px, 3vw, 20px);
-    padding-block: 1rem max(1rem, var(--safe-area-bottom));
+    padding-left: max(var(--app-page-padding), var(--safe-area-left));
+    padding-right: max(var(--app-page-padding), var(--safe-area-right));
+    padding-top: 1rem;
+    padding-bottom: calc(1rem + var(--safe-area-bottom));
   }
-  .app-main-scroll :is(.app-table-frame, .responsive-table, .erp-tabela-container) {
+  :is(.app-main-scroll, [role="dialog"]) :is(input, select, textarea):not(:where(
+    [type="checkbox"], [type="radio"], [type="range"], [type="color"],
+    [type="hidden"], [type="button"], [type="submit"], [type="reset"])) {
+    min-width: 0;
     max-width: 100%;
-    overflow-x: auto;
+    font-size: 1rem;
+    font-size: max(16px, 1rem);
   }
-  :is(.app-main-scroll, [role="dialog"]) :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
-    max-width: 100%;
-    font-size: max(1rem, 16px);
+  :where(input.campo, select.campo, textarea.campo, .app-control) {
+    min-height: var(--app-touch-size);
   }
-}
-/* Hover dos menus do dashboard: borda fina colorida */
-.app-main-scroll :is(
-  [role="tab"],
-  [role="menuitem"],
-  nav a,
-  nav button,
-  .menu-cabecalho,
-  .agenda-control
-) {
-  transition: background-color .15s ease, box-shadow .15s ease, color .15s ease;
+  /* Classes opt-in para grids novos; não altera grids existentes à força. */
+  .app-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .app-mobile-stack { flex-direction: column; align-items: stretch; }
+  :where(.app-form-grid, .app-mobile-stack) > * { min-width: 0; }
+  .app-mobile-stack > :where(button, .app-control) { width: 100%; }
 }
 
-.app-main-scroll :is(
-  [role="tab"],
-  [role="menuitem"],
-  nav a,
-  nav button,
-  .menu-cabecalho,
-  .agenda-control
-):hover:not(:disabled) {
-  background-color: hsl(var(--accent));
-  color: hsl(var(--accent-foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .65);
+/* 13. ACESSIBILIDADE — reduz somente transições decorativas do tema. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --app-transition: 0ms; }
 }
 
-/* Item selecionado: borda mais forte, para diferenciar do hover */
-.app-main-scroll :is(
-  [role="tab"][aria-selected="true"],
-  [aria-current="page"],
-  [aria-pressed="true"],
-  [data-state="active"]
-) {
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .95);
-}
+/* 14. PALETA LEGADA — compatibilidade temporária.
+   Cores fixas não alternam com o tema. Migrar consumidores para --app-* / --erp-*
+   antes de remover estas declarações. Não utilizar em novos módulos. */
 
-/* Tons fixos usados em ilustrações, estados e componentes compartilhados. */
 :root {
   --paleta-aliceblue-95: #ebf2fa;
   --paleta-black-0: #000000;
@@ -560,38 +808,4 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
   --paleta-whitesmoke-96-3: #f4f4f5;
   --paleta-whitesmoke-97: #f3f6fa;
   --paleta-whitesmoke-97-2: #f6f7f9;
-}
-
-/* ==========================================================================
-   10. DENSIDADE GLOBAL (modo sistema, só desktop/tablet)
-   ========================================================================== */
-@media (min-width: 768px) {
-  html { font-size: 14px; }            /* padrão do navegador é 16px */
-
-  :root {
-    --app-header-height: calc(60px + var(--safe-area-top));
-    --radius: 0.5rem;
-  }
-
-  /* Campos */
-  .campo {
-    min-height: 34px;
-    padding: 0.35rem 0.65rem;
-    font-size: 13px;
-    line-height: 1.25rem;
-    border-radius: 8px;
-  }
-
-  /* Cards e painéis do financeiro */
-  .financeiro-kpi { padding: 12px; border-radius: 10px; }
-  .financeiro-panel { border-radius: 10px; }
-  .financeiro-panel-header { padding: 10px 14px; }
-  .financeiro-kpi-icon { width: 28px; height: 28px; border-radius: 8px; }
-  .financeiro-title-icon { width: 30px; height: 30px; border-radius: 8px; }
-  .financeiro-primary-action { min-height: 32px; }
-
-  /* Tabelas mais densas */
-  :where(.app-main-scroll, [role="dialog"]) table :is(th, td) {
-    padding-block: 0.375rem;
-  }
 }

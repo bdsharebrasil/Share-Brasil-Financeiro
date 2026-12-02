@@ -1333,7 +1333,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           {mensagem && !erro && <div role="status" className="mt-4 rounded-sm border border-emerald-400/30 bg-emerald-400/10 p-3 text-[11px] text-emerald-700 dark:text-emerald-200">{mensagem}</div>}
         </div>
 
-        <div className="envio-fluxo-footer -my-[5px] flex flex-wrap items-center justify-between gap-2 border-t border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:px-5 shadow-[1px_1px_2px_2px_rgba(0,0,0,1)]">
+        <div className="envio-fluxo-footer -my-[5px] flex flex-wrap items-center justify-between gap-2 border-t border-border dark:border-border bg-card dark:bg-background px-4 py-2.5 md:px-5 shadow-[1px_1px_2px_-9px_rgb(0,0,0)]">
           <div className="flex items-center gap-2">
             {etapa > 0 && <Button type="button" variant="ghost" onClick={anterior} disabled={salvando} className="h-9 gap-2 rounded-sm text-[11px]"><ArrowLeft size={14} /> Voltar</Button>}
             <Button type="button" variant="ghost" onClick={() => void abrirPaginaHistorico()} disabled={abrindoHistorico || salvando || enviandoEmail} className="h-9 gap-2 rounded-sm text-[11px] text-muted-foreground hover:bg-white/[.04] hover:text-foreground"><History size={14} /> Histórico</Button>

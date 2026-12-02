@@ -9,6 +9,6 @@ test("anexo sem cotista individual fica compartilhado somente com os cotistas se
   assert.match(campo, /id: "__todos__", label: "Todos os cotistas da aeronave"/);
   assert.match(campo, /value=\{a\.cotista_id \|\| "__todos__"\}/);
   assert.match(pagina, /function anexoAplicaAoCotista\(anexo: AnexoLinha, cotistaId: string\)[\s\S]*return !anexo\.cotista_id \|\| anexo\.cotista_id === cotistaId/);
-  assert.match(pagina, /const cotistasParaEmail = cotistasDoEnvio\(cotistas, form\.cotista_ids\)/);
+  assert.match(pagina, /const cotistasParaEmail = cotistasParaCriar\.filter/);
   assert.match(pagina, /anexosSelecionadosDoCotista\(anexosEnvioEmail, cotistaEmailDialogo\.id/);
 });

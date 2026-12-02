@@ -394,7 +394,7 @@ function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
       <motion.div
         onMouseMove={(e) => mouseX.set(e.pageX)}
         onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]"
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgba(8,17,32,1)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]"
       >
         {itens.map((item) => (
           <DockItemMac key={item.id} mouseX={mouseX} item={item} />
@@ -1073,7 +1073,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "todos",
         rotulo: "Todos os Lançamentos",
         icone: <Layers size={20} className="text-sky-300" />,
-        cor: "bg-sky-500/20",
+        cor: "bg-[rgba(8,66,92,0.7)]",
         ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("TODOS");
@@ -1085,7 +1085,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "entrada",
         rotulo: "Entradas",
         icone: <ArrowUpCircle size={20} className="text-emerald-300" />,
-        cor: "bg-emerald-500/20",
+        cor: "bg-[rgba(7,85,59,0.7)]",
         ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("ENTRADA");
@@ -1097,7 +1097,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "saida",
         rotulo: "Saídas",
         icone: <ArrowDownCircle size={20} className="text-rose-300" />,
-        cor: "bg-rose-500/20",
+        cor: "bg-[rgba(117,9,28,0.2)]",
         ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setFluxoFiltro("SAIDA");
@@ -1112,7 +1112,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "particulares",
         rotulo: "Despesas Particulares",
         icone: <User size={20} className="text-amber-300" />,
-        cor: "bg-amber-500/20",
+        cor: "bg-[rgba(155,101,10,0.2)]",
         ativo: caixaFiltro === "PARTICULAR",
         aoClicar: () => {
           setCaixaFiltro((atual) => (atual === "PARTICULAR" ? "TODOS" : "PARTICULAR"));
@@ -1127,7 +1127,7 @@ export function LancamentosUnificados({ fluxo, tituloPersonalizado, segmentoFixo
         id: "financeiro-cotista",
         rotulo: "Financeiro Cotista",
         icone: <Wallet size={20} className="text-cyan-300" />,
-        cor: "bg-cyan-500/20",
+        cor: "bg-[rgba(13,74,85,0.95)]",
         ativo: espelhoCotistaAberto,
         aoClicar: () => setEspelhoCotistaAberto((atual) => !atual),
       });

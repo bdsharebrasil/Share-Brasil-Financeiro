@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 import { resumirCaixaHolding, type FiltroCaixaHolding } from "./movimentos";
 
 const ABAS = [
-  { id: "todos", rotulo: "Lançamentos Mês", Icon: Layers, cor: "bg-sky-500/20 text-sky-300" },
-  { id: "banco", rotulo: "Banco", Icon: Wallet, cor: "bg-emerald-500/20 text-emerald-300" },
-  { id: "pendentes", rotulo: "Despesas em Aberto", Icon: Building2, cor: "bg-rose-500/20 text-rose-300" },
+  { id: "todos", rotulo: "Lançamentos Mês", Icon: Layers, cor: "bg-[rgb(6,45,64)] text-sky-300" },
+  { id: "banco", rotulo: "Banco", Icon: Wallet, cor: "bg-[rgb(5,58,41)] text-emerald-300" },
+  { id: "pendentes", rotulo: "Despesas em Aberto", Icon: Building2, cor: "bg-[rgb(84,8,22)] text-rose-300" },
 ] as const;
 
 const CARTOES = [
@@ -57,7 +57,7 @@ export function CaixaHoldingDock({ filtro, aoFiltrar }: { filtro: FiltroCaixaHol
   return (
     <nav aria-label="Dock do Caixa Holding" className="sticky bottom-4 z-40 mx-auto w-fit print:hidden">
       <motion.div onMouseMove={(event) => mouseX.set(event.pageX)} onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgba(5,5,10,0.95)]">
+        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[rgb(5,5,10)]">
         {ABAS.map((item) => {
           const ativo = filtro === item.id || (item.id === "banco" && filtroBancoAtivo);
           return <ItemDockHolding key={item.id} item={item} mouseX={mouseX} ativo={ativo} aoClicar={() => aoFiltrar(item.id)} />;

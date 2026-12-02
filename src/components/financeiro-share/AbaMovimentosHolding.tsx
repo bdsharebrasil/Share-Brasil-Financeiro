@@ -989,7 +989,7 @@ export function AbaMovimentosHolding() {
       {/* Dock flutuante com os menus */}
       <nav
         aria-label="Menus rápidos da Holding"
-        className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-border/90 bg-card/95 p-1.5 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-card/80"
+        className="fixed bottom-3 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur [html:not(.dark)_&]:border-[rgb(16,19,25)] [html:not(.dark)_&]:bg-[rgb(5,5,10)]"
       >
         <button
           type="button"
@@ -997,7 +997,7 @@ export function AbaMovimentosHolding() {
           className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
             menuAtivo === "LANCAMENTOS_MES"
               ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              : "text-slate-300 hover:bg-white/10 hover:text-white"
           }`}
         >
           <Layers size={14} aria-hidden="true" />
@@ -1010,7 +1010,7 @@ export function AbaMovimentosHolding() {
           className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
             menuAtivo === "BANCO"
               ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              : "text-slate-300 hover:bg-white/10 hover:text-white"
           }`}
         >
           <Wallet size={14} aria-hidden="true" />
@@ -1023,7 +1023,7 @@ export function AbaMovimentosHolding() {
           className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors ${
             menuAtivo === "ABERTOS"
               ? "bg-primary text-primary-foreground shadow-sm"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              : "text-slate-300 hover:bg-white/10 hover:text-white"
           }`}
         >
           <Building2 size={14} aria-hidden="true" />

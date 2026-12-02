@@ -70,10 +70,12 @@ import {
   linhasDeLancamentosEntradaShare,
   linhasDeLancamentosHolding,
   linhasDeMovimentosHolding,
+  movimentoImpactaCaixaShare,
   type FluxoLinha,
   type LinhaConta,
   type SituacaoLinha,
 } from "./linhas-contas";
+import { ModalMovimentoHolding } from "./ModalMovimentoHolding";
 import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
@@ -189,7 +191,7 @@ function rotuloMes(mes: string) {
   return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${mes.slice(0, 4)}`;
 }
 function podeBaixar(linha: LinhaConta) {
-  return linha.caixa !== "HOLDING" && linha.situacao !== "PAGO" && linha.situacao !== "CANCELADO";
+  return (linha.caixa !== "HOLDING" || Boolean((linha.raw as ContaAPagar).movimentoHoldingId)) && linha.situacao !== "PAGO" && linha.situacao !== "CANCELADO";
 }
 function ehLancamentoDireto(conta: ContaAPagar) {
   return conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
@@ -586,7 +588,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
     const saidasPagar = linhasDeContasAPagar(pagar.contas);
     const movimentosShare = linhasDeMovimentosHolding(
       movimentosHoldingShare.filter((movimento) =>
-        String(movimento.status).toUpperCase() === "PAGO" && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE"
+        movimentoImpactaCaixaShare(movimento)
         && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)),
       "SHARE",
     );
@@ -603,7 +605,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
           : [
               ...linhasDeContasAPagar(pagar.contas),
               ...linhasDeMovimentosHolding(movimentosHoldingShare.filter((movimento) =>
-                String(movimento.status).toUpperCase() === "PAGO" && String(movimento.conta_tipo_caixa).toUpperCase() === "SHARE"
+                movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
                 && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)), "SHARE"),
             ].map(enriquecerLinha);
     return segmentoFixo && segmentoFixo !== "TODOS"
@@ -672,6 +674,12 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
     () => contaBaixa ? contaAPagarDaLinha(contaBaixa, pagar.contas) : null,
     [contaBaixa, pagar.contas],
   );
+  const [movimentoEditando, setMovimentoEditando] = useState<MovimentoHoldingPendente | null>(null);
+  const movimentoDaLinha = (linha: LinhaConta) => [...movimentosHolding, ...movimentosHoldingShare].find(m => m.id === (linha.raw as ContaAPagar).movimentoHoldingId);
+  const movimentoBaixa = contaBaixa ? movimentoDaLinha(contaBaixa) : undefined;
+  const recebivelHolding = movimentoBaixa?.receita_share_lancamento_id
+    ? receber.contas.find(c => c.lancamentoId === movimentoBaixa.receita_share_lancamento_id)
+    : undefined;
   const [menuLinhaId, setMenuLinhaId] = useState<string | null>(null);
   const [abaSaida, setAbaSaida] = useState<"lancamentos" | "solicitacoes">("lancamentos");
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
@@ -1113,6 +1121,8 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
   }
 
   function editarLinha(linha: LinhaConta) {
+    const movimento = movimentoDaLinha(linha);
+    if (movimento) { setMenuLinhaId(null); setMovimentoEditando(movimento); return; }
     const raw = linha.raw as unknown as Record<string, unknown>;
     const id = String(raw.lancamentoId ?? linha.id ?? "");
     if (!id) return;
@@ -1513,7 +1523,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
                         <DropdownMenu open={menuLinhaId === linha.id} onOpenChange={(aberto) => setMenuLinhaId(aberto ? linha.id : null)} modal={false}>
                           <DropdownMenuTrigger asChild><button type="button" className="erp-botao-menu" aria-label={`Ações de ${linha.descricao}`}><MoreVertical size={14} aria-hidden="true" /></button></DropdownMenuTrigger>
                           <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
-                            <DropdownMenuItem disabled={ehHolding} onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
                             <DropdownMenuItem disabled={!podeBaixar(linha)} onSelect={() => setContaBaixa(linha)}>Dar baixa</DropdownMenuItem>
                             <DropdownMenuItem className="text-destructive" disabled={ehHolding || !linha.raw.lancamentoId} onSelect={() => void excluirLinha(linha)}>Excluir</DropdownMenuItem>
                           </DropdownMenuContent>
@@ -1634,10 +1644,15 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
         </DialogContent>
       </Dialog>
 
+      {movimentoEditando && <ModalMovimentoHolding key={`editar:${movimentoEditando.id}`} movimento={movimentoEditando} modo="editar" aoFechar={() => setMovimentoEditando(null)} aoSalvar={async () => { await recarregar(); setMovimentoEditando(null); }} />}
+      {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}`} movimento={movimentoBaixa} modo="baixa" aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
+      {movimentoBaixa && recebivelHolding && <ModalContaAReceber key={`receita-holding:${recebivelHolding.id}`} conta={recebivelHolding} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias} progresso={progressoBaixa}
+        onConfirmar={async dados => { await darBaixaContaAReceber(recebivelHolding.id, dados); concluirBaixa(); await recarregar(); toast.success("Pagamento da holding e recebimento da Share conciliados."); }} />}
+      {movimentoBaixa?.receita_share_lancamento_id && !recebivelHolding && <Dialog open onOpenChange={aberto => { if (!aberto) fecharBaixa(); }}><DialogContent><DialogTitle>Recebimento vinculado</DialogTitle><DialogDescription>Não foi possível carregar a conta a receber desta operação. Atualize a lista ou abra a nota em Recibos e NFs Saída para registrar o recebimento.</DialogDescription><button type="button" className="erp-btn" onClick={fecharBaixa}>Fechar</button></DialogContent></Dialog>}
       <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
-        aoCriar={() => void recarregar()} somenteDespesa={fluxo === "SAIDA"} somenteEntrada={ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />
-      {contaBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+        aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />
+      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
           progresso={progressoBaixa}
           onConfirmar={async (dados) => {
@@ -1647,7 +1662,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
             await recarregar(); toast.success("Baixa registrada.");
           }} />
       )}
-      {contaBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAPagar
           key={contaBaixa.id}
           conta={{
@@ -1669,7 +1684,7 @@ export function LancamentosUnificados({ fluxo, caixa, tituloPersonalizado, segme
           }}
         />
       )}
-      {contaBaixa && contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA" && <ModalContaAPagar key={contaBaixaReal.id} conta={contaBaixaReal} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
+      {contaBaixa && !movimentoBaixa && contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA" && <ModalContaAPagar key={contaBaixaReal.id} conta={contaBaixaReal} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
         progresso={progressoBaixa}
         onConfirmar={async (dados) => {
           const conta = contaBaixaReal;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowLeft, X, Plane, Users, History, Clock3, Radio } from "lucide-react";
+import { TabsBtn, TabsProvider } from "@/components/ui/motion-tabs";
 
 export type AreaAgendamento = "agenda" | "escala" | "historico" | "horas" | "ao-vivo";
 
@@ -14,6 +15,9 @@ const areas = [
 export const cardAgenda = "agenda-panel";
 export const subcardAgenda = "agenda-inset";
 export const botaoAgenda = "agenda-control agenda-primary";
+
+const abaSelecionadaDark =
+  "dark:aria-selected:!text-[rgba(195,211,228,1)] dark:aria-selected:[&>div]:!border-[rgba(77,108,131,1)] dark:aria-selected:[&>div]:!bg-accent dark:aria-selected:[&>div]:!shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]";
 
 export function AgendamentoShell({
   area,
@@ -49,20 +53,19 @@ export function AgendamentoShell({
           <h1 className="min-w-0 break-words text-xl font-bold tracking-tight sm:text-2xl">{rotulo}</h1>
         </div>
 
-        <nav className="agenda-nav" aria-label="Seções de agendamento">
+        <TabsProvider
+          className="agenda-nav"
+          value={area}
+          onValueChange={(valor) => aoSelecionar(valor as AreaAgendamento)}
+          wobbly
+        >
           {areas.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-current={area === id ? "page" : undefined}
-              onClick={() => aoSelecionar(id)}
-              className="agenda-control agenda-tab"
-            >
+            <TabsBtn key={id} value={id} className={abaSelecionadaDark}>
               <Icon size={16} aria-hidden />
               {label}
-            </button>
+            </TabsBtn>
           ))}
-        </nav>
+        </TabsProvider>
       </header>
 
       <div className="agenda-content">

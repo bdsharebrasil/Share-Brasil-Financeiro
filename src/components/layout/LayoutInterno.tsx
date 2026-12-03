@@ -483,7 +483,7 @@ export default function LayoutInterno() {
     if (ambiente === "gestor" && menuAtivo === "gestao-ponto" && podeAcessarMenuGestor) return <PontoShareBrasil gestaoInicial />;
     if (ambiente === "gestor" && menuAtivo === "ferias") return <Ferias />;
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeVerMenuGestor) return <MenuGestor />;
-    if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista />;
+    if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista permiteBaixaShare />;
 
     if (ambiente === "gestor" && menuAtivo === "financeiro-share") return <FinanceiroShare abaInicial={abaFinanceiroShareInicial} aoSelecionarAba={(aba) => navegar(`/gestor/financeiro-share/${aba}`)} />;
     if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;

@@ -948,11 +948,36 @@ export type RateioEconomico = {
 
 };
 
+export type PagamentoLancamentoCotista = {
+  id: string;
+  cotista?: string | null;
+  pagador: string;
+  valorCentavos: number;
+  data?: string | null;
+  forma?: string | null;
+  banco?: string | null;
+  comprovante?: string | null;
+  observacoes?: string | null;
+};
+
+export type ReembolsoShareCotista = {
+  status: string;
+  valor_centavos: number;
+  data_pagamento?: string | null;
+  forma_pagamento?: string | null;
+  banco?: string | null;
+  comprovante_url?: string | null;
+  observacoes?: string | null;
+};
+
 export type LancamentoEconomico = {
 
   id: string;
 
   baixaDireta?: boolean;
+  baixaShare?: boolean;
+  pagamentos?: PagamentoLancamentoCotista[];
+  reembolsoShare?: ReembolsoShareCotista | null;
 
   aeronaveId?: string | null;
 

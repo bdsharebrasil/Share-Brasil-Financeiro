@@ -1398,7 +1398,11 @@ export function NovoLancamentoCotistaDialog({
   );
 }
 
-export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDashboard }: { modoFechamento?: boolean; aoVoltarDashboard?: () => void }) {
+export default function FinanceiroCotista({ modoFechamento = false, permiteBaixaShare = false, aoVoltarDashboard }: {
+  modoFechamento?: boolean;
+  permiteBaixaShare?: boolean;
+  aoVoltarDashboard?: () => void;
+}) {
   const { data: fontesFornecedores = [], refetch: recarregarFornecedores } = useFornecedores({ includeFavorites: true, includeHotels: true });
   const fornecedoresEdicao = useMemo(
     () => fontesFornecedores.map((fornecedor) => ({ id: fornecedor.id, label: fornecedor.nome })),
@@ -1987,6 +1991,8 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
             <div className={modoFechamento ? "space-y-2" : "space-y-4"}>
               <FechamentoBalancoReferencia
                 dashboard={dashboard}
+                permiteBaixaShare={permiteBaixaShare}
+                aoAtualizar={carregar}
                 carregando={carregando}
                 erro={erroDashboard}
                 cotistas={cotistasAeronave}
@@ -2051,6 +2057,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
               {abaAtiva === "lancamentos" && (
                 <LancamentosDespesaCotista
                   lancamentos={lancamentosFiltrados}
+                  permiteBaixaShare={permiteBaixaShare}
                   cotistasAeronave={cotistasAeronave}
                   aoNovo={() => setAberto(true)}
                   aoAtualizar={carregar}

@@ -23,6 +23,23 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 export const buscarContextoBaixa = (id: string) => request<ContextoBaixa>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/contexto-baixa`);
 export const confirmarBaixaConciliada = (id: string, pagamento: PagamentoConciliado) => request(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/baixa-conciliada`, { pagamentos: [pagamento] });
+export interface BaixaFornecedorShare {
+  idempotency_key: string;
+  rateio_id: string;
+  valor_centavos: number;
+  data_pagamento: string;
+  conta_bancaria_id: string;
+  forma_pagamento: string;
+  comprovante_url?: string;
+  observacoes?: string;
+  status_reembolso: 'PENDENTE' | 'PAGO';
+  data_recebimento?: string;
+  conta_recebimento_id?: string;
+  forma_recebimento?: string;
+  comprovante_recebimento_url?: string;
+}
+export const confirmarBaixaFornecedorShare = (id: string, pagamento: BaixaFornecedorShare) =>
+  request(`/api/financeiro/cotista/lancamentos/${encodeURIComponent(id)}/baixa-share`, pagamento);
 export type TabelaBaixaFechamento = 'rateio_despesas' | 'rateio_hold';
 const caminhoBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string) =>
   `/api/financeiro/fechamento-cotista/baixa/${tabela}/${encodeURIComponent(id)}`;

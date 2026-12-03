@@ -64,6 +64,7 @@ import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
+import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 
 type Props = {
   dashboard: DashboardCotista | null;
@@ -74,6 +75,8 @@ type Props = {
   mesesSelecionados: string[];
   cotistaId?: string;
   filtrosAbas?: ReactNode;
+  permiteBaixaShare?: boolean;
+  aoAtualizar?: () => Promise<void>;
 };
 
 type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
@@ -127,6 +130,8 @@ export function FechamentoBalancoReferencia({
   mesesSelecionados,
   cotistaId,
   filtrosAbas,
+  permiteBaixaShare = false,
+  aoAtualizar,
 }: Props) {
   const [aba, setAba] = useState<Aba>("balanco");
   const [horasProjetadas, setHorasProjetadas] = useState(10);
@@ -138,6 +143,7 @@ export function FechamentoBalancoReferencia({
   const [valorMaximo, setValorMaximo] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
+  const [alvoBaixaShare, setAlvoBaixaShare] = useState<LancamentoDoBalanco | null>(null);
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
   const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -1062,6 +1068,9 @@ export function FechamentoBalancoReferencia({
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
                                     <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>
+                                    {permiteBaixaShare && origem.baixaShare && (
+                                      <DropdownMenuItem onSelect={() => setAlvoBaixaShare(origem)}>Dar baixa cotista – Share</DropdownMenuItem>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               )}
@@ -1564,6 +1573,16 @@ export function FechamentoBalancoReferencia({
           onFechar={() => setAlvoBaixa(null)}
         />
       )}
+      {alvoBaixaShare && <DarBaixaCotistaDialog
+        modoShare
+        cotistaInicial={cotistaId}
+        lancamento={alvoBaixaShare}
+        onFechar={() => setAlvoBaixaShare(null)}
+        onConcluido={async () => {
+          await aoAtualizar?.();
+          toast.success("Pagamento registrado.");
+        }}
+      />}
 
       <Dialog open={dialogPdfAberto} onOpenChange={setDialogPdfAberto}>
         <DialogContent className="despesas-theme despesa-dialog max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-lg">
@@ -1730,6 +1749,16 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
           </div>
         ))}
       </dl>
+      <PagamentosLancamentoCotista lancamento={lancamento} aoAbrirComprovante={(nome, endereco) => {
+        try {
+          const url = new URL(endereco, window.location.origin);
+          if (!["http:", "https:"].includes(url.protocol)) return;
+          if (url.pathname.startsWith("/api/financeiro/")) void baixarDocumento(url, nome);
+          else window.open(url.href, "_blank", "noopener,noreferrer");
+        } catch {
+          toast.error("Não foi possível abrir o comprovante.");
+        }
+      }} />
       <div className="mt-3 border-t border-border pt-3">
         <h3 className="mb-2 font-semibold">Anexos e documentos</h3>
         {documentos.length ? (

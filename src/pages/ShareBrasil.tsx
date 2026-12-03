@@ -133,6 +133,7 @@ import {
   AnexoSocio,
 } from "@/components/agenda/AnexosIntegrados";
 import { AreaAnexo, LinhaDocumento } from "@/components/share-brasil/LayoutAnexos";
+import { DocumentosCotista } from "@/components/share-brasil/DocumentosCotista";
 
 const card =
   "min-w-0 max-w-full rounded-xl border border-border bg-card/75 shadow-sm";
@@ -2920,30 +2921,51 @@ export function ContatosClientesShareBrasil({
                     </p>
                   </div>
                 </div>
-                {selectedClient && (
-                  <AreaAnexo>
-                    <AnexoCliente
+                {somenteCotistas && selectedClient ? (
+                  <div className="mt-4">
+                    <DocumentosCotista
                       key={`documentos-${selectedClient}`}
                       clienteId={selectedClient}
-                      tipo="documento"
-                      aoConcluir={refresh}
+                      documentos={clientDocuments}
+                      aoAtualizar={refresh}
+                      aoSucesso={(mensagem) => {
+                        setError(null);
+                        setOk(mensagem);
+                      }}
+                      aoErro={(mensagem) => {
+                        setOk(null);
+                        setError(mensagem);
+                      }}
                     />
-                  </AreaAnexo>
-                )}
-                {clientDocuments.length ? (
-                  <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {clientDocuments.map((doc) => (
-                      <LinhaDocumento
-                        key={doc.id}
-                        nome={doc.nome_arquivo}
-                        categoria={doc.categoria}
-                      />
-                    ))}
                   </div>
                 ) : (
-                  <p className="mt-4 text-xs text-slate-500">
-                    Nenhum documento do cliente enviado.
-                  </p>
+                  <>
+                    {selectedClient && (
+                      <AreaAnexo>
+                        <AnexoCliente
+                          key={`documentos-${selectedClient}`}
+                          clienteId={selectedClient}
+                          tipo="documento"
+                          aoConcluir={refresh}
+                        />
+                      </AreaAnexo>
+                    )}
+                    {clientDocuments.length ? (
+                      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                        {clientDocuments.map((doc) => (
+                          <LinhaDocumento
+                            key={doc.id}
+                            nome={doc.nome_arquivo}
+                            categoria={doc.categoria}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-4 text-xs text-slate-500">
+                        Nenhum documento do cliente enviado.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
               <div className="border-t border-border dark:border-white/[.07] pt-6">

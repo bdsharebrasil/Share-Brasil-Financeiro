@@ -6,7 +6,7 @@ import {
 } from "@/lib/colaborador-api";
 import { LinhaAnexo, type CategoriaAnexo } from "./LinhaAnexo";
 
-const CATEGORIAS: readonly CategoriaAnexo[] = [
+export const CATEGORIAS: readonly CategoriaAnexo[] = [
   { value: "cartao-cnpj", label: "Cartão CNPJ" },
   { value: "comprovante-endereco", label: "Comprovante de endereço" },
   { value: "contrato-share", label: "Contrato Share" },

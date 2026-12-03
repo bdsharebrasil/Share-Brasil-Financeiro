@@ -828,10 +828,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
             pagador_tipo: form.pagador_tipo,
             pagador_id: form.pagador_id,
             nome_pagador: holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || pagadorSelecionado?.nome || "",
-            documento_pagador: clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || null,
-            endereco_pagador: clientePagadorSelecionado?.endereco || pagadorSelecionado?.endereco || null,
-            cidade_pagador: clientePagadorSelecionado?.cidade || pagadorSelecionado?.cidade || null,
-            uf_pagador: clientePagadorSelecionado?.uf || pagadorSelecionado?.uf || null,
+            documento_pagador: holdingSelecionada?.cnpj || clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || null,
+            endereco_pagador: holdingSelecionada?.endereco || clientePagadorSelecionado?.endereco || pagadorSelecionado?.endereco || null,
+            cidade_pagador: holdingSelecionada?.cidade || clientePagadorSelecionado?.cidade || pagadorSelecionado?.cidade || null,
+            uf_pagador: holdingSelecionada?.uf || clientePagadorSelecionado?.uf || pagadorSelecionado?.uf || null,
           };
 
       // Recebedor conforme a regra fixa de cada tipo. Os dados do recebedor
@@ -1548,7 +1548,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         </p>
                         <p className="emissao-recibo-dados-valor">
                           {holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || pagadorSelecionado?.nome || "Pagador"} ·{" "}
-                          {clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj ||
+                          {holdingSelecionada?.cnpj || clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj ||
                             pagadorSelecionado?.cpf ||
                             "Documento não informado"}
                         </p>
@@ -1640,7 +1640,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         {form.pagador_tipo === "cotista_aeronave"
                           ? `${pagadorSelecionado?.nome || "Cotista"} · ${pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || "Documento não informado"}`
                           : form.pagador_tipo === "cliente"
-                            ? holdingSelecionada?.nome || `${holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || "Cliente"} · ${clientePagadorSelecionado?.cnpj || "Documento não informado"}`
+                            ? holdingSelecionada?.nome || `${holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || "Cliente"} · ${holdingSelecionada?.cnpj || clientePagadorSelecionado?.cnpj || "Documento não informado"}`
                           : "Share Brasil"}
                       </p>
                     </div>
@@ -2231,20 +2231,20 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   ) : form.pagador_tipo === "cliente" ? (
                     <>
                       <strong>
-                        {clientePagadorSelecionado?.razao_social || "Cliente"}
+                        {holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || "Cliente"}
                       </strong>
                       <p>
-                        {clientePagadorSelecionado?.cnpj ||
+                        {holdingSelecionada?.cnpj || clientePagadorSelecionado?.cnpj ||
                           "Documento não informado"}
                       </p>
                       <p>
-                        {clientePagadorSelecionado?.endereco ||
+                        {holdingSelecionada?.endereco || clientePagadorSelecionado?.endereco ||
                           "Endereço não informado"}
                       </p>
                       <p>
                         {[
-                          clientePagadorSelecionado?.cidade,
-                          clientePagadorSelecionado?.uf,
+                          holdingSelecionada?.cidade || clientePagadorSelecionado?.cidade,
+                          holdingSelecionada?.uf || clientePagadorSelecionado?.uf,
                         ]
                           .filter(Boolean)
                           .join(" - ")}
@@ -2433,3 +2433,4 @@ function Campo({
     </Field>
   );
 }
+

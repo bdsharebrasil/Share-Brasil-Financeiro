@@ -973,6 +973,7 @@ export type ReembolsoShareCotista = {
 };
 
 export type LancamentoEconomico = {
+  valorTotalCentavos?: number;
 
   id: string;
 
@@ -2195,4 +2196,5 @@ export function gerarReembolso(dados: Record<string, unknown>) {
 export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknown> | null; itens: Array<Record<string, unknown>>; resumo: { folha_mes: number; salarios_pagos: number; salarios_pendentes: number; beneficios: number; encargos: number; impostos: number; total_folha: number } };
 
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
+
 

@@ -1,7 +1,6 @@
 // src/pages/GerenciarCotistas.tsx
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  CheckCircle2,
   ChevronLeft,
   FileText,
   FolderOpen,
@@ -9,7 +8,6 @@ import {
   List,
   MapPin,
   MoreHorizontal,
-  Pencil,
   Phone,
   Plane,
   Plus,
@@ -161,7 +159,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   // undefined = lista · null = novo cadastro · string = cotista aberto
   const [aberto, setAberto] = useState<string | null | undefined>(undefined);
   const [aba, setAba] = useState<Aba>("gerais");
-  const [editando, setEditando] = useState(false);
 
   const [form, setForm] = useState<Registro>(FORM_VAZIO);
   const [socioInicial, setSocioInicial] = useState<Registro>(SOCIO_VAZIO);
@@ -189,7 +186,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     (item) => item.cliente_id === aberto && !item.socio_id,
   );
   const novo = aberto === null;
-  const travado = !novo && !editando;
+  const travado = !novo;
   const grade = visualizacao === "grade";
   const ehHolding = Boolean(form.holding);
 
@@ -255,7 +252,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   const abrir = (id: string | null) => {
     setAberto(id);
-    setEditando(id === null);
     setAba("gerais");
     setSocioId(undefined);
     setErro(null);
@@ -270,22 +266,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   };
   const fechar = () => {
     setAberto(undefined);
-    setEditando(false);
     setSocioId(undefined);
-  };
-
-  const cancelarEdicao = () => {
-    if (!selecionado) return;
-    setForm({
-      ...selecionado,
-      emails: emailsCadastrados(selecionado)
-        .filter((email) => email !== selecionado.email_principal)
-        .join(", "),
-      conta_bancaria: selecionado.conta_bancaria || "",
-    });
-    setEditando(false);
-    setErro(null);
-    setOk(null);
   };
 
   const falha = (e: unknown, fallback: string) => {
@@ -322,7 +303,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         await criarSocioHoldingShare(holding.id, normalizarCadastro(socioInicial));
         setOk("Holding e sócio criados. Vincule o sócio às aeronaves na aba Outros.");
         setAberto(holding.id);
-        setEditando(false);
         setAba("outros");
       } else if (novo) {
         const pct = Number(novoPercentual);
@@ -339,14 +319,12 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         );
         setOk("Cotista criado. Agora você pode anexar documentos.");
         setAberto(criado.id);
-        setEditando(false);
         setAba("documentos");
       } else if (aberto) {
         const payload = normalizarCadastro({ ...form, emails });
         if (selecionado?.holding) await atualizarHoldingShare(aberto, payload);
         else await atualizarClienteShare(aberto, payload);
         setOk("Cadastro atualizado.");
-        setEditando(false);
       }
       carregar();
     } catch (e) {
@@ -366,20 +344,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       carregar();
     } catch (e) {
       falha(e, "Não foi possível atualizar o status.");
-    }
-  };
-
-  const salvarSocio = async () => {
-    if (!socioId) return;
-    try {
-      await atualizarSocioShare(socioId, {
-        ...normalizarCadastro(socioForm),
-        emails: emailsParaSalvar(socioForm.emails),
-      });
-      setOk("Sócio atualizado.");
-      carregar();
-    } catch (e) {
-      falha(e, "Não foi possível atualizar o sócio.");
     }
   };
 
@@ -416,7 +380,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         className={inputCls}
         placeholder={props.placeholder}
         value={String(form[campo] ?? "")}
-        readOnly={!novo && !editando}
+        readOnly={!novo}
         onChange={(e) => set(campo, e.target.value)}
       />
     </Campo>
@@ -426,7 +390,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       <Input
         className={inputCls}
         value={String(socioForm[campo] ?? "")}
-        readOnly={!editando}
+        readOnly
         onChange={(e) => setSocio(campo, e.target.value)}
       />
     </Campo>
@@ -610,7 +574,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               type="email"
               className={inputCls}
               value={String(form.email_principal ?? "")}
-              readOnly={!novo && !editando}
+              readOnly={!novo}
               onChange={(e) => set("email_principal", e.target.value)}
               placeholder="nome@empresa.com.br"
             />
@@ -619,7 +583,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             <Input
               className={inputCls}
               value={String(form.emails ?? "")}
-              readOnly={!novo && !editando}
+              readOnly={!novo}
               onChange={(e) => set("emails", e.target.value)}
               placeholder="Separados por vírgula"
             />
@@ -658,7 +622,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               rows={4}
               className="bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none"
               value={String(form.observacoes ?? "")}
-              readOnly={!novo && !editando}
+              readOnly={!novo}
               onChange={(e) => set("observacoes", e.target.value)}
               placeholder="Informações complementares relevantes para a equipe."
             />
@@ -714,10 +678,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("nome", "Nome completo")}
                         {textoSocio("cpf", "CPF")}
                         <Campo label="E-mail principal">
-                          <Input className={inputCls} value={String(socioForm.email_principal ?? "")} readOnly={!editando} onChange={(e) => setSocio("email_principal", e.target.value)} />
+                          <Input className={inputCls} value={String(socioForm.email_principal ?? "")} readOnly onChange={(e) => setSocio("email_principal", e.target.value)} />
                         </Campo>
                         <Campo label="E-mails adicionais">
-                          <Input className={inputCls} value={String(socioForm.emails ?? "")} readOnly={!editando} onChange={(e) => setSocio("emails", e.target.value)} placeholder="Separados por vírgula" />
+                          <Input className={inputCls} value={String(socioForm.emails ?? "")} readOnly onChange={(e) => setSocio("emails", e.target.value)} placeholder="Separados por vírgula" />
                         </Campo>
                         {textoSocio("telefone", "Telefone")}
                         {textoSocio("contato_financeiro", "Contato financeiro")}
@@ -727,9 +691,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("uf", "UF")}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {editando && <Button type="button" onClick={() => void salvarSocio()} className="h-9 gap-2 text-xs">
-                          <CheckCircle2 size={14} /> Salvar sócio
-                        </Button>}
                         <Button type="button" variant="outline" onClick={() => void alternarStatusSocio()} className="h-9 gap-2 text-xs">
                           <ShieldCheck size={13} /> {socioInativo ? "Reativar" : "Tornar inativo"}
                         </Button>
@@ -760,7 +721,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         <Opcoes
           legenda="Tipo de cadastro"
           value={ehHolding ? "holding" : "cotista"}
-          disabled={!novo && !editando}
+          disabled={!novo}
           opcoes={[
             { value: "cotista", label: "Cotista" },
             { value: "holding", label: "Holding" },
@@ -844,9 +805,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         {conteudoAba()}
       </section>
 
-      {(novo || editando) && (
+      {novo && (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={novo ? fechar : cancelarEdicao} disabled={salvando} className="h-10 gap-2 text-xs">
+          <Button type="button" variant="outline" onClick={fechar} disabled={salvando} className="h-10 gap-2 text-xs">
             <X size={14} /> Cancelar
           </Button>
           <Button
@@ -884,7 +845,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       )}
 
       {aberto !== undefined && (
-        <header className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--app-elevation)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <header className="flex flex-col gap-4 rounded-2xl border border-[var(--gc)] bg-[#e0e6ee] p-4 shadow-[var(--app-elevation)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex min-w-0 items-center gap-4">
             <img
               src={selecionado?.url_logo || "/icon.png"}
@@ -914,13 +875,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               <ChevronLeft size={14} /> Voltar à lista
             </Button>
             {!novo && selecionado && (
-              <Button type="button" variant="outline" onClick={() => void alternarStatus()} disabled={editando || salvando} className="h-10 gap-2 text-xs">
+              <Button type="button" variant="outline" onClick={() => void alternarStatus()} disabled={salvando} className="h-10 gap-2 text-xs">
                 <ShieldCheck size={14} /> {selecionado.status === "inativo" ? "Reativar" : "Tornar inativo"}
-              </Button>
-            )}
-            {!novo && selecionado && !editando && (
-              <Button type="button" onClick={() => { setEditando(true); setErro(null); setOk(null); }} className="h-10 gap-2 text-xs bg-[var(--gc)] text-white hover:bg-[var(--gc)]/90">
-                <Pencil size={14} /> Editar cotista
               </Button>
             )}
           </div>

@@ -111,7 +111,7 @@
   --app-warning-solid-fg: #3b2a00;
 
   /* Tipografia e geometria — cantos generosos como na referência */
-  --app-font: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --app-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --app-font-size: .875rem;
   --app-font-small: .8125rem;

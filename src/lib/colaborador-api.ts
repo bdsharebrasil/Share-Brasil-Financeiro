@@ -1302,6 +1302,9 @@ export type DiarioMes = {
   celula_disponivel_tvoo: number | null;
   celula_anterior_tvoo: number | null;
   celula_prox_revisao_tvoo: number | null;
+  celula_tvoo_com_referencia?: boolean;
+  horas_periodo_ttotal?: number;
+  horas_periodo_tvoo?: number;
   modo_celula?: "tvoo" | "tempo_total" | null;
 };
 export type DiarioLancamento = {

@@ -9,6 +9,33 @@ import { cn } from "@/lib/utils";
 import { CaixaHoldingDetalhes } from "./CaixaHoldingDetalhes";
 import { datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
 
+const ESTILOS_TABELA = `
+.caixa-holding-tabela th {
+  position: relative;
+  height: 36px;
+  padding: 0 10px;
+  border-right: 1px solid var(--app-line);
+  border-bottom: 1px solid var(--app-line);
+  font-weight: 600;
+  vertical-align: middle;
+}
+.caixa-holding-tabela th:last-child,
+.caixa-holding-tabela .caixa-holding-linha > td:last-child { border-right: 0; }
+.caixa-holding-tabela .caixa-holding-linha > td {
+  height: 36px;
+  padding: 5px 10px;
+  border-right: 1px solid var(--app-line);
+  border-bottom: 1px solid var(--app-line);
+  font-size: 12.5px;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.caixa-holding-tabela th.caixa-holding-acoes,
+.caixa-holding-tabela .caixa-holding-linha > td.caixa-holding-acoes { padding: 0 6px; overflow: visible; }
+`;
+
 export type ChaveColunaCaixaHolding =
   | "data" | "socio" | "periodicidade" | "documento" | "aeronave" | "descricao" | "categoria"
   | "fluxo" | "favorecido" | "contaBancaria" | "situacao" | "valor";
@@ -212,7 +239,7 @@ export function CaixaHoldingExtrato({
       </div>
 
       <div role="region" aria-label="Tabela de lançamentos da holding; arraste para rolar horizontalmente" tabIndex={0}
-        className={cn("max-w-full overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", arrastandoTabela ? "cursor-grabbing select-none" : "cursor-grab")}
+        className={cn("max-w-full overflow-x-auto rounded-[7px] border border-[color:var(--app-line)] bg-[color:var(--app-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", arrastandoTabela ? "cursor-grabbing select-none" : "cursor-grab")}
         onPointerDown={(evento) => {
           if (evento.pointerType !== "mouse" || evento.button !== 0) return;
           const alvo = evento.target;
@@ -250,15 +277,16 @@ export function CaixaHoldingExtrato({
           evento.stopPropagation();
           suprimirCliqueRef.current = false;
         }}>
-        <table className="w-full min-w-[1450px] table-fixed border-collapse text-left text-xs" style={{ zoom: zoom / 100 }}>
+        <style>{ESTILOS_TABELA}</style>
+        <table className="caixa-holding-tabela w-full min-w-[1450px] table-fixed border-collapse text-left text-xs" style={{ zoom: zoom / 100 }}>
           <caption className="sr-only">Lançamentos do movimento Holding</caption>
           <colgroup>
             <col style={{ width: 82 }} />
             {colunasExibidas.map((coluna) => <col key={coluna.chave} style={{ width: larguras[coluna.chave] ?? (coluna.chave === "data" && modoData === "ambas" ? 190 : coluna.largura) }} />)}
           </colgroup>
-          <thead className="bg-muted/70 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <thead className="bg-[color:var(--erp-section-head)] text-[color:var(--erp-section-text)]">
             <tr>
-              <th scope="col" className="border-b border-border px-2 py-2 text-center">
+              <th scope="col" className="caixa-holding-acoes text-center">
                 <input type="checkbox" aria-label="Selecionar movimentos pendentes desta página"
                   checked={selecionaveis.length > 0 && selecionaveis.every((linha) => marcados.includes(linha.movimento.id))}
                   disabled={!selecionaveis.length}
@@ -269,7 +297,7 @@ export function CaixaHoldingExtrato({
                 aria-sort={ordenacao.chave === coluna.chave ? ordenacao.crescente ? "ascending" : "descending" : "none"}
                 onDragOver={(evento) => { if (colunaArrastada) evento.preventDefault(); }}
                 onDrop={(evento) => { evento.preventDefault(); if (colunaArrastada) moverColuna(colunaArrastada, coluna.chave); setColunaArrastada(null); }}
-                className={cn("group relative border-b border-r border-border/70 px-2 py-0", colunaArrastada === coluna.chave && "opacity-40")}>
+                className={colunaArrastada === coluna.chave ? "opacity-40" : undefined}>
                 <div className="flex h-9 items-center gap-1">
                   {coluna.chave === "data" && <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -308,7 +336,7 @@ export function CaixaHoldingExtrato({
                     </DropdownMenuContent>
                   </DropdownMenu>}
                   <button type="button" {...propsArrasto(coluna.chave)} onClick={() => aoOrdenar(coluna.chave)}
-                    className={cn("flex h-full min-w-0 flex-1 items-center justify-between gap-1 text-left text-[10px] font-semibold uppercase tracking-wide text-foreground", coluna.chave === "valor" && "text-right")}>
+                    className={cn("flex h-full min-w-0 flex-1 items-center justify-between gap-1 text-left text-[11.5px] font-semibold tracking-[.01em] text-foreground", coluna.chave === "valor" && "text-right")}>
                     <span className="truncate">{coluna.chave === "data" ? ROTULO_DATA[modoData] : coluna.rotulo}</span>
                     <ChevronsUpDown size={11} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                   </button>
@@ -324,9 +352,9 @@ export function CaixaHoldingExtrato({
               const aberto = expandido === movimento.id;
               const podeBaixar = !linha.legado && !linha.cancelado && !linha.efetivado;
               return <Fragment key={movimento.id}>
-                <tr className={cn("h-9 cursor-pointer border-b border-border/70 transition-colors odd:bg-background even:bg-muted/20 hover:bg-muted/50", aberto && "bg-muted/50")}
+                <tr className={cn("caixa-holding-linha h-9 cursor-pointer transition-colors odd:bg-[color:var(--app-surface)] even:bg-[color:var(--erp-row-even)] hover:bg-[color:var(--erp-row-hover)]", aberto && "bg-[color:var(--erp-row-hover)]")}
                   onClick={() => setExpandido(aberto ? null : movimento.id)}>
-                  <td className="overflow-visible px-1" onClick={(evento) => evento.stopPropagation()}>
+                  <td className="caixa-holding-acoes" onClick={(evento) => evento.stopPropagation()}>
                     <div className="flex items-center justify-center gap-1">
                       <button type="button" className="inline-flex h-6 w-5 items-center justify-center text-muted-foreground" aria-label={`${aberto ? "Recolher" : "Expandir"} ${movimento.descricao || "movimento"}`}
                         aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}>
@@ -356,10 +384,10 @@ export function CaixaHoldingExtrato({
             })}
             {!linhas.length && <tr><td colSpan={colunasExibidas.length + 1} className="p-9 text-center text-muted-foreground">Nenhum movimento encontrado para os filtros selecionados.</td></tr>}
           </tbody>
-          <tfoot className="bg-muted/70 font-bold text-muted-foreground">
-            <tr><td colSpan={colunasExibidas.length + 1} className="border-t border-border px-3 py-2">
+          <tfoot className="bg-[color:var(--app-soft)] font-bold text-muted-foreground">
+            <tr><td colSpan={colunasExibidas.length + 1} className="border-t border-[color:var(--app-line)] px-[10px] py-1 text-[11px] tracking-[.03em]">
               TOTAL LISTADO ({quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"})
-              <span className="float-right text-sm tabular-nums text-foreground">{formatarCentavos(totalCentavos)}</span>
+              <span className="float-right text-[13px] tabular-nums text-foreground">{formatarCentavos(totalCentavos)}</span>
             </td></tr>
           </tfoot>
         </table>

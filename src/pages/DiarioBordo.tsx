@@ -20,8 +20,14 @@ const duration = (value: number | string | null | undefined) => {
 };
 const date = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "—";
 const time = (value?: string | null) => value ? value.slice(0, 5) : "—";
+const tabelaDiarioStorageKey = (usuarioId: string) => `share-brasil:diario-bordo:tabela:${usuarioId}`;
+type PreferenciasTabelaDiario = { aba?: Aba; ascending?: boolean; modoCelula?: "ttotal" | "tvoo"; flightSearch?: string; expandidos?: string[] };
+const nomeDestinoDiario = (entry: DiarioLancamento) => {
+  if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
+  return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
+};
 
-export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
+export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
   const now = useMemo(() => new Date(), []);
   const [ano, setAno] = useState(now.getFullYear());
   const [aeronaves, setAeronaves] = useState<DiarioAeronaveResumo[]>([]);
@@ -48,8 +54,37 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   const [notice, setNotice] = useState<string | null>(null);
   const [modoConsumo, setModoConsumo] = useState<"celula" | "tvoo">("celula");
   const [modoCelula, setModoCelula] = useState<"ttotal" | "tvoo">("ttotal");
+  const [lancamentosExpandidos, setLancamentosExpandidos] = useState<string[]>([]);
+  const [preferenciasTabelaCarregadas, setPreferenciasTabelaCarregadas] = useState(false);
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
+
+  useEffect(() => {
+    setPreferenciasTabelaCarregadas(false);
+    if (!usuarioId) return;
+    try {
+      const salvo = JSON.parse(window.localStorage.getItem(tabelaDiarioStorageKey(usuarioId)) || "null") as PreferenciasTabelaDiario | null;
+      if (salvo?.aba) setTableTab(salvo.aba);
+      if (typeof salvo?.ascending === "boolean") setAscending(salvo.ascending);
+      if (salvo?.modoCelula) setModoCelula(salvo.modoCelula);
+      if (typeof salvo?.flightSearch === "string") setFlightSearch(salvo.flightSearch);
+      if (Array.isArray(salvo?.expandidos)) setLancamentosExpandidos(salvo.expandidos.filter((item): item is string => typeof item === "string"));
+    } catch {
+      // Preferências corrompidas não devem impedir o uso do diário.
+    }
+    setPreferenciasTabelaCarregadas(true);
+  }, [usuarioId]);
+
+  useEffect(() => {
+    if (!usuarioId || !preferenciasTabelaCarregadas) return;
+    try {
+      const chave = tabelaDiarioStorageKey(usuarioId);
+      const anterior = JSON.parse(window.localStorage.getItem(chave) || "null") as Record<string, unknown> | null;
+      window.localStorage.setItem(chave, JSON.stringify({ ...anterior, aba: tableTab, ascending, modoCelula, flightSearch, expandidos: lancamentosExpandidos } satisfies PreferenciasTabelaDiario));
+    } catch {
+      // Preferências locais são opcionais.
+    }
+  }, [usuarioId, preferenciasTabelaCarregadas, tableTab, ascending, modoCelula, flightSearch, lancamentosExpandidos]);
 
   const loadList = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true); else setLoading(true);
@@ -117,7 +152,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
-    setFlightSearch(""); setAscending(true); setTableTab("todos"); setEditingHorimeter(false); setCellEditor(null); setSelected(aircraft); setPeriod(nextPeriod); setDetails(null); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
+    setEditingHorimeter(false); setCellEditor(null); setSelected(aircraft); setPeriod(nextPeriod); setDetails(null); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
   };
   const backToList = () => { setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
   const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
@@ -361,7 +396,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <button type="button" className="btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
               <button type="button" className="btn" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
             </div>
-            <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
+            <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
           </div>
         )}
         {month && <DiarioBancoHoras lancamentos={details?.lancamentos || []} horasCotistas={details?.horas_cotistas} horasEmprestadas={details?.horas_emprestadas} />}
@@ -411,7 +446,7 @@ function AircraftListContent({ loading, aeronaves, ano, search, onOpen }: { load
 
 type Aba = "todos" | "resumo" | "emprestimos" | "discrepancias";
 
-function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; modoCelula: "ttotal" | "tvoo"; setModoCelula: (value: "ttotal" | "tvoo") => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
+function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setModoCelula, lancamentos, closed, expandidos, setExpandidos, onEdit, onDelete }: { usuarioId?: string | null; aba: Aba; setAba: (value: Aba) => void; modoCelula: "ttotal" | "tvoo"; setModoCelula: (value: "ttotal" | "tvoo") => void; lancamentos: DiarioLancamento[]; closed: boolean; expandidos: string[]; setExpandidos: (value: string[] | ((current: string[]) => string[])) => void; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
@@ -447,12 +482,8 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, l
     drag.current.moved = false;
   };
   const exibidos = aba === "emprestimos" ? lancamentos.filter((entry) => Boolean(entry.voo_emprestado)) : aba === "discrepancias" ? lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()) : lancamentos;
-  const nomeDestino = (entry: DiarioLancamento) => {
-    if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
-    return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
-  };
   const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula e Célula TVOO" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
-  const colunas = [
+  const colunas = useMemo(() => [
     { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
     { key: "data", label: "DATA", width: 106, render: (entry: DiarioLancamento) => date(entry.data_registro) },
     { key: "de", label: "DE", width: 54, render: (entry: DiarioLancamento) => entry.aerodromo_partida },
@@ -472,13 +503,37 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, l
     { key: "celula", label: modoCelula === "tvoo" ? "CÉLULA TVOO" : "CÉLULA", width: 160, render: (entry: DiarioLancamento) => { const valor = modoCelula === "tvoo" ? entry.celula_tvoo : entry.celula; return valor == null ? "—" : `${decimal(valor, 2)} h`; } },
     { key: "pic", label: "PIC", width: 100, render: (entry: DiarioLancamento) => entry.pic_nome_exibicao || entry.pic_nome || entry.pic_canac || "—" },
     { key: "sic", label: "SIC", width: 100, render: (entry: DiarioLancamento) => entry.sic_nome_exibicao || entry.sic_nome || entry.sic_canac || "—" },
-    { key: "voopara", label: "VOO PARA", width: 120, render: (entry: DiarioLancamento) => nomeDestino(entry) },
-  ];
+    { key: "voopara", label: "VOO PARA", width: 120, render: (entry: DiarioLancamento) => nomeDestinoDiario(entry) },
+  ], [modoCelula]);
   const colunasCartao = colunas.filter(({ key }) => aba === "resumo"
     ? ["dep", "pou", "cor", "ttotal", "celula", "voopara"].includes(key)
     : !["ref", "data", "de", "para", "tvoo"].includes(key));
   const totais = exibidos.reduce((acc, entry) => ({ voo: acc.voo + Math.round(Number(entry.tempo_voo || 0) * 60), total: acc.total + Math.round(Number(entry.tempo_total || 0) * 60), pousos: acc.pousos + Number(entry.pousos_total || 0), abast: acc.abast + Number(entry.litros_combustivel_abastecido || 0), fuel: acc.fuel + Number(entry.litros_combustivel_inicio_voo || 0) }), { voo: 0, total: 0, pousos: 0, abast: 0, fuel: 0 });
-  const [largurasColunas, setLargurasColunas] = useState<Record<string, number>>(() => Object.fromEntries(colunas.map((coluna) => [coluna.key, coluna.width])));
+  const largurasPadrao = useMemo(() => Object.fromEntries(colunas.map((coluna) => [coluna.key, coluna.width])), [colunas]);
+  const [largurasColunas, setLargurasColunas] = useState<Record<string, number>>(largurasPadrao);
+  const [largurasCarregadas, setLargurasCarregadas] = useState(false);
+  useEffect(() => {
+    setLargurasCarregadas(false);
+    if (!usuarioId) return;
+    try {
+      const salvo = JSON.parse(window.localStorage.getItem(tabelaDiarioStorageKey(usuarioId)) || "null") as { larguras?: Record<string, number> } | null;
+      const larguras = salvo?.larguras || {};
+      setLargurasColunas(Object.fromEntries(colunas.map((coluna) => [coluna.key, typeof larguras[coluna.key] === "number" ? Math.max(44, larguras[coluna.key]) : coluna.width])));
+    } catch {
+      setLargurasColunas(largurasPadrao);
+    }
+    setLargurasCarregadas(true);
+  }, [usuarioId, colunas, largurasPadrao]);
+  useEffect(() => {
+    if (!usuarioId || !largurasCarregadas) return;
+    try {
+      const chave = tabelaDiarioStorageKey(usuarioId);
+      const salvo = JSON.parse(window.localStorage.getItem(chave) || "null") as PreferenciasTabelaDiario & { larguras?: Record<string, number> } | null;
+      window.localStorage.setItem(chave, JSON.stringify({ ...salvo, larguras: largurasColunas }));
+    } catch {
+      // Preferências locais são opcionais.
+    }
+  }, [usuarioId, largurasCarregadas, largurasColunas]);
   const iniciarRedimensionamento = (event: React.PointerEvent<HTMLSpanElement>, key: string, larguraAtual: number) => {
     event.preventDefault();
     event.stopPropagation();
@@ -516,7 +571,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, l
     {exibidos.length > 0 && aba !== "discrepancias" && (
       <div className="app-mobile-only">
         {exibidos.map((entry) => (
-          <details className="group border-b border-border" key={entry.id}>
+          <details className="group border-b border-border" key={entry.id} open={expandidos.includes(entry.id)} onToggle={(event) => { const aberto = event.currentTarget.open; setExpandidos((current) => aberto ? [...new Set([...current, entry.id])] : current.filter((id) => id !== entry.id)); }}>
             <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 p-3 [&::-webkit-details-marker]:hidden">
               <span><small className="block text-xs text-muted-foreground">#{entry.numero_sequencial} · {date(entry.data_registro)}</small>
                 <strong className="break-words">{entry.trecho || `${entry.aerodromo_partida} → ${entry.aerodromo_chegada}`}</strong></span>
@@ -537,7 +592,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, l
         <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo / 60)} · Total {duration(totais.total / 60)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
       </div>
     )}
-    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>{botaoCelula}</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{colunas.find((coluna) => coluna.key === "celula")?.render(entry)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <span className="pr-2">{botaoCelula}</span> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
+    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>{botaoCelula}</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{colunas.find((coluna) => coluna.key === "celula")?.render(entry)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestinoDiario(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <span className="pr-2">{botaoCelula}</span> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" disabled={closed} aria-label={`Ações do lançamento ${entry.numero_sequencial}`} className="underline underline-offset-2">#{entry.numero_sequencial}</button>
               </DropdownMenuTrigger>

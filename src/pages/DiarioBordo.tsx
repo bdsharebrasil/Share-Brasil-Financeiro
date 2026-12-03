@@ -9,7 +9,7 @@ import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
 import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
-import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
+import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarAeronavesShare, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
 
 const card = "app-card";
 const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
@@ -54,8 +54,12 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
     if (silent) setRefreshing(true); else setLoading(true);
     setError(null);
     try {
-      const summary = await buscarResumoDiario(ano);
-      setAeronaves(Array.isArray(summary.aeronaves) ? summary.aeronaves : []);
+      const [summary, frota] = await Promise.all([
+        buscarResumoDiario(ano),
+        buscarAeronavesShare("ativa").catch(() => null),
+      ]);
+      const fotos = new Map((frota?.aeronaves || []).map((item) => [item.matricula_registro, item.url_imagem]));
+      setAeronaves((Array.isArray(summary.aeronaves) ? summary.aeronaves : []).map((aircraft) => ({ ...aircraft, url_imagem: aircraft.url_imagem ?? fotos.get(aircraft.matricula_registro) ?? null })));
     } catch (cause) {
       setError(userFacingMessage(cause, "Não foi possível carregar os diários de bordo."));
     } finally { setLoading(false); setRefreshing(false); }

@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Clock, Plane, Timer, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
+import { BlurVignetteArticle } from "@/components/ui/blur-vignette";
 import type { DiarioAeronaveResumo } from "@/lib/colaborador-api";
 import { formatHoras } from "@/utils/format";
 
@@ -28,10 +29,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           {statusAtivo && <Check size={12} aria-hidden="true" />}
           {aeronave.status || "Inativa"}
         </span>
-        <div className="absolute inset-x-0 bottom-0 p-4">
-          <h3 className="truncate text-2xl font-extrabold tracking-tight text-foreground">{aeronave.matricula_registro}</h3>
-          <p className="mt-0.5 truncate text-xs font-semibold uppercase tracking-[.08em] text-muted-foreground">{modelo}</p>
-        </div>
+        <h3 className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate text-xl font-extrabold tracking-tight text-foreground">{aeronave.matricula_registro}</h3>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-3">
         <div className="grid grid-cols-2 gap-2">

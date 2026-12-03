@@ -47,6 +47,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   const [cellDraft, setCellDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [modoConsumo, setModoConsumo] = useState<"celula" | "tvoo">("celula");
+  const [modoCelula, setModoCelula] = useState<"ttotal" | "tvoo">("ttotal");
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
 
@@ -227,7 +228,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
         disponivel: month?.celula_tvoo_com_referencia === false ? null : month?.celula_disponivel_tvoo,
         horas: month?.horas_periodo_tvoo,
       },
-    ] as const);
+    ] as const).filter((celula) => celula.tipo === modoCelula);
     const leitura = (horas: number | null | undefined) => horas == null ? "—" : `${decimal(horas, 2)} h`;
     const years = [...new Set(selectedMonthOptions.map((item) => item.ano).concat(period.ano - 1, period.ano, period.ano + 1))].sort((a, b) => b - a);
     // O resumo original não declara o ano: só exibir se o Worker o fornecer.
@@ -284,7 +285,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
           </div>
         </header>
 
-        {entryEditor === false && <section className="app-card app-grid p-4 [--col:20rem]">
+        {entryEditor === false && <section className="app-card app-grid p-4 [--col:20rem] opacity-100 shadow-none">
           <div>
             <div className="mb-2"><span className="badge-info">Aeronave</span></div>
             <div className="app-stats [--col:7rem]">
@@ -297,7 +298,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
           {celulas.map((celula) => (
             <section key={celula.tipo} aria-label={celula.titulo} className="min-w-0">
               <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className={celula.tipo === "tvoo" ? "badge-violet" : "badge-info"}>{celula.titulo}</span>
+                <button type="button" onClick={() => setModoCelula(celula.tipo === "tvoo" ? "ttotal" : "tvoo")} title={`Alternar para ${celula.tipo === "tvoo" ? "Célula" : "Célula TVOO"}`} aria-label={`${celula.titulo}. Clique para alternar entre Célula e Célula TVOO`} className={`${celula.tipo === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer`}>{celula.titulo} ⇄</button>
                 <span className="text-xs text-muted-foreground">{celula.intervalo}</span>
               </div>
               <div className="app-stats [--col:7rem]">
@@ -360,7 +361,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <button type="button" className="btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
               <button type="button" className="btn" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
             </div>
-            <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
+            <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
           </div>
         )}
         {month && <DiarioBancoHoras lancamentos={details?.lancamentos || []} horasCotistas={details?.horas_cotistas} horasEmprestadas={details?.horas_emprestadas} />}
@@ -410,7 +411,7 @@ function AircraftListContent({ loading, aeronaves, ano, search, onOpen }: { load
 
 type Aba = "todos" | "resumo" | "emprestimos" | "discrepancias";
 
-function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
+function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; modoCelula: "ttotal" | "tvoo"; setModoCelula: (value: "ttotal" | "tvoo") => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
@@ -450,6 +451,7 @@ function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit,
     if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
     return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
   };
+  const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula e Célula TVOO" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
   const colunas = [
     { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
     { key: "data", label: "DATA", width: 106, render: (entry: DiarioLancamento) => date(entry.data_registro) },
@@ -467,14 +469,13 @@ function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit,
     { key: "pousos", label: "POUSOS", width: 84, className: "text-center text-[var(--app-success)]", render: (entry: DiarioLancamento) => entry.pousos_total },
     { key: "abast", label: "ABAST+", width: 84, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_abastecido, 1) },
     { key: "fuel", label: "FUEL", width: 54, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_inicio_voo, 1) },
-    { key: "celula", label: "CÉLULA", width: 112, render: (entry: DiarioLancamento) => entry.celula == null ? "—" : `${decimal(entry.celula, 2)} h` },
-    { key: "celula_tvoo", label: "CÉLULA TVOO", width: 112, render: (entry: DiarioLancamento) => entry.celula_tvoo == null ? "—" : `${decimal(entry.celula_tvoo, 2)} h` },
+    { key: "celula", label: modoCelula === "tvoo" ? "CÉLULA TVOO" : "CÉLULA", width: 160, render: (entry: DiarioLancamento) => { const valor = modoCelula === "tvoo" ? entry.celula_tvoo : entry.celula; return valor == null ? "—" : `${decimal(valor, 2)} h`; } },
     { key: "pic", label: "PIC", width: 100, render: (entry: DiarioLancamento) => entry.pic_nome_exibicao || entry.pic_nome || entry.pic_canac || "—" },
     { key: "sic", label: "SIC", width: 100, render: (entry: DiarioLancamento) => entry.sic_nome_exibicao || entry.sic_nome || entry.sic_canac || "—" },
     { key: "voopara", label: "VOO PARA", width: 120, render: (entry: DiarioLancamento) => nomeDestino(entry) },
   ];
   const colunasCartao = colunas.filter(({ key }) => aba === "resumo"
-    ? ["dep", "pou", "cor", "ttotal", "celula", "celula_tvoo", "voopara"].includes(key)
+    ? ["dep", "pou", "cor", "ttotal", "celula", "voopara"].includes(key)
     : !["ref", "data", "de", "para", "tvoo"].includes(key));
   const totais = exibidos.reduce((acc, entry) => ({ voo: acc.voo + Math.round(Number(entry.tempo_voo || 0) * 60), total: acc.total + Math.round(Number(entry.tempo_total || 0) * 60), pousos: acc.pousos + Number(entry.pousos_total || 0), abast: acc.abast + Number(entry.litros_combustivel_abastecido || 0), fuel: acc.fuel + Number(entry.litros_combustivel_inicio_voo || 0) }), { voo: 0, total: 0, pousos: 0, abast: 0, fuel: 0 });
   const [largurasColunas, setLargurasColunas] = useState<Record<string, number>>(() => Object.fromEntries(colunas.map((coluna) => [coluna.key, coluna.width])));
@@ -536,7 +537,7 @@ function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit,
         <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo / 60)} · Total {duration(totais.total / 60)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
       </div>
     )}
-    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>CÉLULA</th><th>CÉLULA TVOO</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{entry.celula == null ? "—" : `${decimal(entry.celula, 2)} h`}</td><td className="font-mono">{entry.celula_tvoo == null ? "—" : `${decimal(entry.celula_tvoo, 2)} h`}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}><span className="block truncate pr-2">{coluna.label}</span><span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
+    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>{botaoCelula}</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{colunas.find((coluna) => coluna.key === "celula")?.render(entry)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <span className="pr-2">{botaoCelula}</span> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" disabled={closed} aria-label={`Ações do lançamento ${entry.numero_sequencial}`} className="underline underline-offset-2">#{entry.numero_sequencial}</button>
               </DropdownMenuTrigger>
@@ -544,7 +545,7 @@ function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit,
                 <DropdownMenuItem onSelect={() => onEdit(entry)}><Edit3 size={14} /> Editar</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onDelete(entry)}><Trash2 size={14} /> Excluir</DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`overflow-hidden text-ellipsis whitespace-nowrap border-r border-border/60 font-mono ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 text-xs font-bold"><tr><td className="text-center text-primary">TOTAL</td><td colSpan={7} /><td className="font-mono text-primary">{duration(totais.voo / 60)}</td><td colSpan={3} /><td className="font-mono text-primary">{duration(totais.total / 60)}</td><td className="text-center text-[var(--app-success)]">{totais.pousos}</td><td className="text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={5} /></tr></tfoot></table></div></div>}
+            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`overflow-hidden text-ellipsis whitespace-nowrap border-r border-border/60 font-mono ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 text-xs font-bold"><tr><td className="text-center text-primary">TOTAL</td><td colSpan={7} /><td className="font-mono text-primary">{duration(totais.voo / 60)}</td><td colSpan={3} /><td className="font-mono text-primary">{duration(totais.total / 60)}</td><td className="text-center text-[var(--app-success)]">{totais.pousos}</td><td className="text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={4} /></tr></tfoot></table></div></div>}
     </div>
     {aba === "discrepancias" && <DiarioDiscrepancias lancamentos={lancamentos} fechado={closed} onEdit={onEdit} />}
   </section>;

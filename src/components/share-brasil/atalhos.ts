@@ -7,7 +7,6 @@ import {
   KeyRound,
   ListTodo,
   Plane,
-  User,
   Users,
   type LucideIcon,
   type LucideProps,
@@ -52,12 +51,6 @@ export const ATALHOS_POR_ABA: Record<
       label: "CONTATOS",
       icon: IconeAgenda,
       tone: "border-cyan-700/70 bg-cyan-100 text-cyan-800 dark:border-cyan-500/50 dark:bg-cyan-500/20 dark:text-cyan-300",
-    },
-    {
-      menu: "cotistas",
-      label: "COTISTAS",
-      icon: User,
-      tone: "border-emerald-700/70 bg-emerald-100 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300",
     },
     {
       menu: "gerenciar-cotistas",

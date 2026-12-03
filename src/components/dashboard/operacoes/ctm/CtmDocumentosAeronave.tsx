@@ -28,10 +28,10 @@ const TAMANHO_MAXIMO = 25 * 1024 * 1024;
 const FORMULARIO_VAZIO: FormDocumento = { nome: "", descricao: "", tipo_documento: "outro", data_validade: "", dias_alerta: "30" };
 const TIPOS_DOCUMENTO = [
   ["certificado_aeronavegabilidade", "Certificado de aeronavegabilidade"],
-  ["seguro", "Seguro"],
+  ["seguro", "Seguros"],
   ["inspecao", "Inspeção"],
-  ["licenca", "Licença / autorização"],
-  ["manual", "Manual"],
+  ["licenca", "Licenças"],
+  ["painel", "Painel"],
   ["outro", "Outro documento"],
 ] as const;
 const CLASSES_TOM: Record<TomDocumento, { card: string; faixa: string; badge: string; icon: string; texto: string; rotulo: string }> = {

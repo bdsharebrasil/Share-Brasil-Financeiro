@@ -482,7 +482,7 @@ body:has(.app-shell) {
    Para excluir uma tabela: data-theme-table="off". */
 :where(.app-table-frame, .erp-tabela-container, .responsive-table,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
-  .fb-scroll, .bcp-scroll) {
+  .fb-scroll, .bcp-scroll, .cotista-table-viewport) {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -493,7 +493,7 @@ body:has(.app-shell) {
   box-shadow: var(--app-elevation);
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *)) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *)) {
   width: 100%;
   border-collapse: collapse;
   background-color: transparent;
@@ -502,38 +502,38 @@ body:has(.app-shell) {
   font-variant-numeric: tabular-nums;
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>thead>tr> :where(th, td) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>thead>tr> :where(th, td) {
   background-color: var(--erp-section-head);
   color: var(--erp-section-text);
   border-bottom: 2px solid hsl(var(--input) / .55);
   padding: .625rem .75rem;
-  font-size: var(--app-font-caption);
+  font-size: var(--app-font-small);
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: .03em;
+  text-transform: none;
+  letter-spacing: 0;
   white-space: nowrap;
   text-align: left;
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr> :where(th, td) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr> :where(th, td) {
   border-bottom: 1px solid hsl(var(--table-line));
   padding: .5rem .75rem;
   vertical-align: middle;
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:last-child> :where(th, td) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:last-child> :where(th, td) {
   border-bottom: 0;
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:nth-child(even):not(:where([data-state="selected"], [aria-selected="true"])) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:nth-child(even):not(:where([data-state="selected"], [aria-selected="true"])) {
   background-color: var(--erp-row-even);
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:where([data-state="selected"], [aria-selected="true"]) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:where([data-state="selected"], [aria-selected="true"]) {
   background-color: var(--app-selected);
 }
 
-:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tfoot>tr> :where(th, td) {
+:where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tfoot>tr> :where(th, td) {
   background-color: var(--app-soft);
   color: hsl(var(--secondary-foreground));
   font-weight: 650;
@@ -542,7 +542,7 @@ body:has(.app-shell) {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:hover:not(:where([data-state="selected"], [aria-selected="true"])) {
+  :where(.app-table, :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) table):not(:where([role="grid"], [data-theme-table="off"], [data-theme-table="off"] *, [role="grid"] *, .rdp *))>tbody>tr:hover:not(:where([data-state="selected"], [aria-selected="true"])) {
     background-color: var(--erp-row-hover);
   }
 }
@@ -1457,7 +1457,7 @@ html:not(.dark) :is(.agenda-primary,
   .fb-card, .fb-kpi, .cash-ledger-panel, .ac-card, .despesa-ledger,
   .app-section, .app-panel, .app-details,
   .app-table-frame, .erp-tabela-container, .cash-table-scroll,
-  .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll) {
+  .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) {
   background-image: var(--app-card-sheen);
 }
 
@@ -1970,3 +1970,7 @@ button.app-stat {
   --paleta-whitesmoke-97: #f3f6fa;
   --paleta-whitesmoke-97-2: #f6f7f9;
 }
+
+/* Cabeçalhos de tabelas compartilhadas: o texto acompanha o tema, nunca a paleta do dark. */
+.app-table-frame > table > thead > tr > th { background-color: var(--erp-section-head); color: var(--erp-section-text); font-weight: 650; }
+.app-table-frame > table > tbody > tr > td { border-color: var(--app-line); }

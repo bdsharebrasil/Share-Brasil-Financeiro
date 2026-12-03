@@ -1,0 +1,24 @@
+.share-calendar { width: min(290px, calc(100vw - 48px)); color: var(--app-text); font: inherit; font-size: 13px; }
+.share-calendar-nav { display: grid; grid-template-columns: 28px minmax(0,1fr) 74px 28px; gap: 5px; align-items: center; margin-bottom: 10px; }
+.share-calendar-nav select, .share-calendar-nav button, .share-calendar-footer button { min-height: 32px; border: 1px solid var(--app-line); border-radius: 7px; background: var(--app-surface); color: var(--app-text); font-size: 12px; }
+.share-calendar-nav select { min-width: 0; text-transform: capitalize; padding: 0 3px; }
+.share-calendar-nav button { display: grid; place-items: center; }
+.share-calendar-caption { display: none; }
+.share-calendar-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+.share-calendar-weekday { padding: 4px 0; text-align: center; color: var(--app-muted); font-size: 11px; font-weight: 600; }
+.share-calendar-cell { padding: 0; text-align: center; }
+.share-calendar-day { position: relative; width: 100%; min-height: 34px; border-radius: 8px; font-size: 12px; font-weight: 550; color: var(--app-text); background: transparent; border: 1px solid transparent; }
+.share-calendar-day:hover:not(:disabled), .share-calendar-nav button:hover:not(:disabled), .share-calendar-footer button:hover:not(:disabled) { background: var(--app-soft); }
+.share-calendar-today { border-color: var(--app-info-line); color: var(--app-info); }
+.share-calendar-outside { color: var(--app-muted); font-weight: 400; }
+.share-calendar-day.share-calendar-selected, .share-calendar-day.share-calendar-selected:hover:not(:disabled) { background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); }
+.share-calendar-disabled, .share-calendar button:disabled { opacity: .45; cursor: not-allowed; }
+.share-calendar-hidden { visibility: hidden; }
+.share-calendar-event::after { content: ""; position: absolute; bottom: 3px; left: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.share-calendar-footer { display: flex; justify-content: flex-end; gap: 7px; border-top: 1px solid var(--app-line); margin-top: 10px; padding-top: 10px; }
+.share-calendar-footer button { padding: 0 12px; }
+.share-calendar-footer .share-calendar-confirm { background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); font-weight: 600; }
+.share-calendar-footer .share-calendar-confirm:hover:not(:disabled) { background: var(--app-action-hover); }
+.share-calendar :is(button,select):focus-visible { outline: 2px solid var(--app-info); outline-offset: 1px; }
+.share-date-native::-webkit-calendar-picker-indicator { display: none; }
+@media (pointer: coarse) { .share-calendar-day { min-height: 39px; } .share-calendar-footer button { min-height: 40px; } }

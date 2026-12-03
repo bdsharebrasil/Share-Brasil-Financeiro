@@ -83,7 +83,7 @@ type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 
 const ABAS: { id: Aba; nome: string }[] = [
   { id: "balanco", nome: "Balanço" },
-  { id: "acerto", nome: "Acerto de contas" },
+  { id: "acerto", nome: "Acerto entre cotistas" },
   { id: "lancamentos", nome: "Lançamentos" },
   { id: "diario", nome: "Diário de bordo" },
   { id: "periodo-voo", nome: "Seu período em voo" },
@@ -179,7 +179,11 @@ export function FechamentoBalancoReferencia({
   const total = participante?.custo ?? b?.total;
   const meses = participante?.mensal ?? b?.mensais ?? [];
   const totalHoras = participante ? participante.horas : b?.totalHoras ?? null;
-  const periodo = b?.meses.map(rotuloMesCotista).join(" · ") ?? "";
+  const competencias = b?.meses ?? [];
+  const anoCompleto = competencias.length === 12 && competencias.every((mes, i) => mes === `${competencias[0].slice(0, 4)}-${String(i + 1).padStart(2, "0")}`);
+  const periodo = anoCompleto ? `Ano inteiro · ${competencias[0].slice(0, 4)}` : competencias.length > 3
+    ? `${competencias.length} meses selecionados`
+    : competencias.map(rotuloMesCotista).join(" · ");
   const aeronave = b?.aeronave || "Aeronave selecionada";
 
   const lancamentos = (d?.lancamentos ?? [])
@@ -578,12 +582,12 @@ export function FechamentoBalancoReferencia({
       <header className="fb-page-header">
         <div>
           <span className="fb-kicker">Fechamento financeiro</span>
-          <h1>Despesas, rateios e operação</h1>
-          <p>{aeronave} <span aria-hidden="true">·</span> {periodo}</p>
+          <h1>Fechamento de balanço</h1>
+          <p title={competencias.map(rotuloMesCotista).join(" · ")}>{aeronave} <span aria-hidden="true">·</span> {periodo}</p>
         </div>
         <span className="fb-page-context">{participante ? participante.nome : "Visão consolidada"}</span>
       </header>
-      <div className="fb-controles">
+      <div className="fb-controles" aria-label="Filtros e exportação do fechamento">
         {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
         <button
           type="button"
@@ -959,7 +963,7 @@ export function FechamentoBalancoReferencia({
 
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
-          <section className="cotista-ledger-shell" aria-label="Lançamentos do fechamento">
+          <section className="cotista-ledger-shell fb-ledger" aria-label="Lançamentos do fechamento">
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
@@ -976,7 +980,7 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="cotista-grid-table" style={{ width: larguraTabelaLancamentos }}>
+              <table className="cotista-grid-table app-table" style={{ width: larguraTabelaLancamentos }}>
                 <colgroup>
                   {Object.entries(COLUNAS_LANCAMENTOS).map(([id, coluna]) => (
                     <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
@@ -1453,7 +1457,7 @@ export function FechamentoBalancoReferencia({
           {subAbaDiario === "voos" ? (
             <section className="fb-card">
               <div className="fb-card-head">
-                <h2>Registros de Voo</h2>
+                <h2>Registros de voo</h2>
                 <span className="fb-tag">
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}
                 </span>

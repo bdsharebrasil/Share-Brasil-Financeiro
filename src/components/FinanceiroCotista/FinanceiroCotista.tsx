@@ -1755,7 +1755,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       >
         ‹
       </Button>
-      <span className={modoFechamento ? "min-w-28 text-center text-[11px] text-muted-foreground" : "min-w-32 -mx-[10px] px-[1px] text-center text-[10px] text-[rgba(197,202,202,1)]"} aria-live="polite">
+      <span className={modoFechamento ? "min-w-28 text-center text-xs text-foreground" : "min-w-32 text-center text-xs text-muted-foreground"} aria-live="polite">
         {mesesAplicados.length === 1
           ? rotuloMesCotista(mesReferencia)
           : `${mesesAplicados.length} meses selecionados`}
@@ -2018,7 +2018,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                       emptyMessage="Nenhum cotista encontrado."
                       icon={<User size={15} />}
                       disabled={!cotistasAeronave.length}
-                      className="h-11 w-60 max-w-full rounded-md border-border bg-background text-foreground hover:bg-muted"
+                      className="h-9 w-60 max-w-full rounded-lg border-border bg-card text-foreground hover:bg-muted"
                       popoverClassName="border-border bg-popover text-popover-foreground"
                     />
                     {controlesMesesCotista}

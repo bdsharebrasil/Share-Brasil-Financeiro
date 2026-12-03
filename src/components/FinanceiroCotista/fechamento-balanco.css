@@ -15,11 +15,11 @@
 
   width: 100%;
   min-width: 0;
-  max-width: 1280px;
+  max-width: none;
   margin: 0 auto;
   padding: 12px 0 36px;
   color: var(--fb-text);
-  font: 13.5px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  font: inherit; font-size: 13px; line-height: 1.5;
   color-scheme: var(--app-color-scheme);
 }
 
@@ -142,7 +142,7 @@
 html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   margin-inline: 1px;
   gap: 9px;
-  border-color: rgba(47, 93, 158, 1);
+  border-color: var(--app-action-line);
 }
 
 .fb .fb-controles .fb-export {
@@ -161,14 +161,14 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   gap: 8px 14px;
   margin-inline: 24px;
   padding-inline: 14px;
-  border: 1px solid rgba(44, 62, 83, 0);
+  border: 1px solid transparent;
   border-radius: 8px;
   overflow: hidden;
 }
 
 .fb .fb-lancamentos-kpis .cotista-kpi-item {
   padding-inline: 22px;
-  border: 1px solid rgba(61, 87, 117, 0.54);
+  border: 1px solid var(--fb-border);
   border-radius: 8px;
   overflow: hidden;
   text-align: center;
@@ -177,7 +177,7 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
 }
 
 .fb .fb-lancamentos-kpis .cotista-kpi-item:last-child {
-  border-color: rgba(21, 39, 59, 0.66);
+  border-color: var(--fb-border);
 }
 
 .fb .fb-lancamento-acoes {
@@ -205,20 +205,7 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   color: var(--fb-blue);
 }
 
-html:not(.dark) .fb .cotista-th-inner .fb-acao-icone,
-html:not(.dark) .fb .cotista-th-inner .fb-acao-icone:hover,
-html:not(.dark) .fb .cotista-th-inner .fb-acao-icone[data-state="open"],
-html:not(.dark) .fb .cotista-th-inner .fb-acao-icone[data-filtro-ativo="true"] {
-  color: rgba(80, 212, 227, 1);
-}
 
-html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > span {
-  color: rgba(207, 226, 240, 1);
-}
-
-html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > small {
-  color: rgba(80, 212, 227, 1);
-}
 
 .fb-filtro-coluna {
   display: grid;
@@ -744,7 +731,7 @@ html:not(.dark) .fb .fb-scroll {
 .fb .fb-export {
   flex: 0 0 auto;
   white-space: nowrap;
-  border-color: rgba(47, 104, 167, 1);
+  border-color: var(--app-action-line);
 }
 
 .fb .fb-hero-context {
@@ -897,3 +884,77 @@ html:not(.dark) .fb .fb-scroll {
     max-height: none;
   }
 }
+
+/* Fechamento: uma superfície de trabalho, com os mesmos tokens das tabelas ERP. */
+.fb { padding: 8px 0 28px; }
+.fb-page-header { align-items: center; margin: 0 0 10px; padding: 14px 16px; background: var(--fb-card); border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); }
+.fb-page-header h1 { font-size: clamp(20px, 2vw, 26px); line-height: 1.2; }
+.fb-page-context { max-width: 100%; white-space: normal; overflow-wrap: anywhere; color: var(--fb-text); }
+.fb-controles { justify-content: flex-start; gap: 8px 12px; padding: 10px 12px; margin: 0 0 10px; background: var(--fb-card); border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); }
+.fb .fb-tab-filtros { flex: 1 1 auto; margin: 0; padding: 0; gap: 8px; }
+.fb .fb-tab-filtros [role="combobox"] { min-height: 36px; height: 36px; margin: 0; padding: 0 10px; gap: 6px; line-height: 1.25; }
+.fb .fb-tab-filtros [role="combobox"] > div { margin: 0; }
+.fb .fb-controles .fb-export { min-height: 36px; background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); }
+.fb .fb-controles .fb-export:hover:not(:disabled) { background: var(--app-action-hover); }
+.fb .fb-lancamentos-kpis { margin: 0; padding: 0; gap: 6px; border: 0; }
+.fb .fb-lancamentos-kpis .cotista-kpi-item { min-width: 92px; padding: 4px 10px; background: var(--fb-soft); border: 1px solid var(--fb-border); }
+.fb-commandbar { margin-bottom: 14px; border: 0; }
+.fb-tabs-raiz { min-width: 0; }
+.fb-tabs { justify-content: flex-start; margin: 0; overflow-x: auto; width: fit-content; max-width: 100%; background: var(--fb-card); }
+.fb-tabs [role="tab"] { flex: 0 0 auto; white-space: nowrap; color: var(--fb-text); min-height: 36px; }
+.fb-tabs [role="tab"][aria-selected="true"] { color: var(--app-action-text); }
+.fb .fb-card, .fb .fb-kpi { border-radius: var(--app-card-radius); }
+.fb .fb-g4 { margin: 0; padding: 0; }
+.fb .fb-g4 > .fb-kpi { padding: 14px 16px; }
+.fb .fb-scroll, .fb .cotista-table-viewport { border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); background: var(--fb-card); }
+.fb .fb-scroll table, .fb .cotista-grid-table { color: var(--fb-text); }
+.fb .fb-scroll th, .fb .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; border-color: var(--fb-border); }
+.fb .fb-scroll td { padding: 10px 12px; }
+.fb .fb-scroll th { padding: 10px 12px; }
+.fb .fb-scroll tbody tr:nth-child(even) { background: var(--erp-row-even); }
+.fb .fb-scroll tbody tr:hover { background: var(--erp-row-hover); }
+.fb .cotista-grid-table thead th.is-cotista-col { background: var(--app-info-soft); color: var(--erp-section-text); }
+.fb .cotista-grid-table .cotista-row { background: var(--fb-card); }
+.fb .cotista-grid-table .cotista-row:nth-of-type(even) { background: var(--erp-row-even); }
+.fb .cotista-grid-table .cotista-row:hover { background: var(--erp-row-hover); }
+.fb .cotista-grid-table .cotista-row[data-expanded="true"], .fb .cotista-grid-table .cotista-row[data-selected="true"] { background: var(--app-selected); }
+.fb .cotista-grid-table .cotista-row td, .fb .cotista-grid-table .cotista-row:hover td { background-color: inherit; }
+.fb .cotista-sort-btn .cotista-th-title > span { color: var(--erp-section-text); }
+.fb .cotista-sort-btn .cotista-th-title > small, .fb .cotista-th-inner .fb-acao-icone { color: var(--app-info); }
+.fb .cotista-sort-btn[data-active="true"] > svg { color: var(--app-info); }
+.fb .fb-lancamento-detalhes-celula { background: var(--fb-soft); }
+.fb .fb-ledger .cotista-table-viewport:has(+ .cotista-summary-footer) { border-radius: var(--app-card-radius) var(--app-card-radius) 0 0; }
+.fb .fb-ledger .cotista-summary-footer { border-radius: 0 0 var(--app-card-radius) var(--app-card-radius); }
+.fb .fb-subtabs { max-width: 100%; overflow-x: auto; background: var(--fb-card); }
+.fb .fb-subtabs button { min-height: 34px; white-space: nowrap; color: var(--fb-text); }
+.fb .fb-subtabs button[aria-pressed="true"] { background: var(--app-action); color: var(--app-action-text); }
+.fb .acc-metrics, .fb .acc-people { margin: 0; gap: 12px; }
+.fb .acc-metrics article, .fb .acc-person, .fb .acc-transfer, .fb .bcp-cur-card { border: 1px solid var(--fb-border); border-radius: 12px; background: var(--fb-card); padding: 14px; }
+.fb .acc-metrics article { background: var(--fb-soft); }
+.fb .acc-transfer-section { padding-top: 14px; border-top: 1px solid var(--fb-border); }
+.fb .acc-header { align-items: center; }
+.fb .acc-person-header { flex-wrap: wrap; }
+.fb .acc-credit { color: var(--app-success) !important; }
+.fb .acc-debt { color: var(--app-danger) !important; }
+.fb .bcp .bcp-cur { border-radius: var(--app-card-radius); }
+.fb .bcp .bcp-cur-grade { gap: 12px; }
+@media (max-width: 780px) {
+  .fb .fb-tab-filtros { flex-basis: 100%; }
+  .fb .fb-controles { align-items: stretch; }
+  .fb .fb-lancamentos-kpis { flex: 1 1 auto; }
+  .fb .fb-lancamentos-kpis .cotista-kpi-item { flex: 1 1 auto; }
+  .fb .fb-tabs { width: 100%; }
+  .fb .bcp .bcp-cur-grade { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .fb .bcp .bcp-cur-grade > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .fb-page-header { align-items: flex-start; padding: 12px; }
+  .fb .fb-tab-filtros > * { max-width: 100%; }
+  .fb .fb-tab-filtros [role="combobox"] { width: 100%; }
+  .fb .fb-tab-filtros .cotista-meses { width: 100%; }
+  .fb .fb-controles .fb-export { min-height: 42px; }
+  .fb .fb-card { padding: 12px; }
+  .fb .bcp .bcp-cur-grade { grid-template-columns: minmax(0,1fr); }
+  .fb .acc-person-values { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media print { .fb-controles { display: none; } }

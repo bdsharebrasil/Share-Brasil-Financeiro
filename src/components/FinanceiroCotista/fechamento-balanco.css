@@ -79,7 +79,7 @@
   padding: 4px;
   border: 1px solid var(--fb-border);
   border-radius: 10px;
-  background: rgba(231, 237, 245, 1);
+  background: var(--app-soft);
   scrollbar-width: thin;
 }
 

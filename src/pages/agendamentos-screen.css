@@ -28,7 +28,7 @@
   min-width: 0;
   min-height: min(420px, 55dvh);
   padding: clamp(12px, 2vw, 24px);
-  padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
 }
 
 .agenda-panel,

@@ -1,17 +1,41 @@
-.share-dock { z-index: 40; width: max-content; max-width: calc(100% - 12px); }
+/* Base e células têm dimensões fixas. Só o transform do botão é animado. */
+.share-dock { z-index: 40; width: max-content; max-width: calc(100% - 12px); overflow: visible; }
 .share-dock--financeiro { position: sticky; bottom: max(16px, env(safe-area-inset-bottom)); margin: 0 auto; }
 .share-dock--operacoes { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
-.share-dock-track { display: flex; align-items: end; justify-content: center; gap: 9px; min-height: 84px; padding: 8px 13px; border: 1px solid color-mix(in srgb, var(--app-info-solid) 30%, var(--app-line)); border-radius: 22px; background: color-mix(in srgb, var(--brand-navy) 94%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-navy) 25%, transparent); backdrop-filter: blur(12px); }
-.share-dock-button { color: var(--app-action-text); background: linear-gradient(150deg, color-mix(in srgb, var(--app-info-solid) 75%, var(--app-action-text)), var(--app-action) 90%); box-shadow: 0 3px 8px color-mix(in srgb, var(--brand-navy) 24%, transparent); }
-.share-dock-button svg { width: 23px; height: 23px; color: inherit; }
+.share-dock-track {
+  --dock-item: 46px;
+  display: flex; align-items: end; justify-content: center;
+  gap: 10px; height: 64px; box-sizing: border-box; padding: 5px 10px 6px;
+  border: 1px solid color-mix(in srgb, var(--app-info-solid) 22%, var(--app-line));
+  border-radius: 17px;
+  background: color-mix(in srgb, var(--brand-navy) 85%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-navy) 20%, transparent);
+  backdrop-filter: blur(10px); overflow: visible;
+}
+.share-dock-slot { position: relative; display: flex; flex: 0 0 var(--dock-item); width: var(--dock-item); flex-direction: column; align-items: center; gap: 4px; overflow: visible; }
+.share-dock-button {
+  box-sizing: border-box; flex: 0 0 auto; width: var(--dock-item); height: var(--dock-item);
+  transform-origin: center bottom; color: var(--app-action-text);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--app-info-solid) 75%, var(--app-action-text)), var(--app-action) 90%);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--brand-navy) 22%, transparent);
+}
+.share-dock-button svg { width: 22px; height: 22px; color: inherit; }
 .share-dock-button[aria-pressed="true"] { background: linear-gradient(150deg, var(--app-info-solid), var(--app-action)); }
-.share-dock-badge { position: absolute; top: -5px; right: -5px; min-width: 20px; padding: 2px 4px; border: 1px solid var(--app-action-text); border-radius: 99px; background: var(--app-danger-solid); color: var(--app-action-text); font-size: 10px; line-height: 14px; font-weight: 700; }
+.share-dock-indicator { flex: 0 0 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--app-action-text); transition: opacity .15s ease; }
+.share-dock-tooltip { position: absolute; left: 50%; bottom: calc(100% + 35px); z-index: 50; transform: translateX(-50%); pointer-events: none; white-space: nowrap; padding: 5px 9px; border: 1px solid var(--app-line); border-radius: 7px; background: var(--brand-navy); color: var(--app-action-text); font-size: 11px; font-weight: 600; opacity: 0; transition: opacity .15s ease; }
+.share-dock-slot:hover .share-dock-tooltip, .share-dock-slot:focus-within .share-dock-tooltip { opacity: 1; }
+.share-dock-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 1px 4px; border: 1px solid var(--app-action-text); border-radius: 99px; background: var(--app-danger-solid); color: var(--app-action-text); font-size: 10px; line-height: 14px; font-weight: 700; }
 .share-dock-mobile-label { display: none; }
 @media (min-width: 768px) { .share-dock--operacoes { left: calc((100% + var(--sidebar-w, 0px)) / 2); } }
 @media (max-width: 639px), (pointer: coarse) {
- .share-dock-track { min-height: 72px; gap: 6px; padding: 7px 8px; border-radius: 18px; }
- .share-dock-button { width: clamp(42px, 12vw, 52px) !important; height: clamp(42px, 12vw, 52px) !important; border-radius: 12px; }
- .share-dock-button svg { width: 20px; height: 20px; }
- .share-dock-mobile-label { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: var(--app-action-text); }
- .share-dock-track [role="tooltip"] { display: none; }
+  .share-dock-track { --dock-item: clamp(40px, 12vw, 46px); height: 60px; gap: 6px; padding: 4px 7px 5px; border-radius: 14px; }
+  .share-dock--operacoes .share-dock-track { height: 72px; }
+  .share-dock-button { transform: none !important; border-radius: 10px; }
+  .share-dock-button svg { width: 20px; height: 20px; }
+  .share-dock-mobile-label { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: var(--app-action-text); }
+  .share-dock-tooltip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-dock-button { transform: none !important; }
+  .share-dock-tooltip, .share-dock-indicator { transition: none; }
 }

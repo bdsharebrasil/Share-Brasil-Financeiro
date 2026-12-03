@@ -155,29 +155,34 @@ export function linhasDeMovimentosHoldingNoCaixaShare(movimentos: MovimentoHoldi
 }
 
 export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {
-  return contas.map((c) => ({
-    id: c.id,
-    documento: c.documento || null,
-    fluxo: fluxoDaConta(c, "ENTRADA"),
-    natureza: "RECEITA",
-    caixa: c.cotistaId ? "CLIENTE" : "SHARE",
-    descricao: c.descricao || "—",
-    categoria: c.categoriaNome || "—",
-    grupoCategoria: lerGrupoCategoria(c),
-    favorecido: c.cotistaNome || c.cotista || c.fornecedor || "—",
-    favorecidoPessoa: c.cotistaNome || c.cotista || null,
-    fornecedor: c.fornecedorId ? c.fornecedor : null,
-    contaBancaria: c.bancoRecebimento || c.contaBancariaId || "—",
-    aeronaveId: c.aeronaveId || null,
-    aeronave: c.aeronaveMatricula || null,
-    dataLancamento: c.dataEmissao || c.criadoEm || "",
-    dataVencimento: c.dataVencimento || null,
-    periodicidade: c.periodicidade ?? null,
-    situacao: situacaoDaConta(statusOriginal(c), c.dataVencimento),
-    statusOriginal: statusOriginal(c),
-    valor: Number(c.valor || 0),
-    raw: c,
-  }));
+  return contas.map((c) => {
+    const tipoCaixa = (c as unknown as Record<string, unknown>).tipoCaixa;
+    return {
+      id: c.id,
+      documento: c.documento || null,
+      fluxo: fluxoDaConta(c, "ENTRADA"),
+      natureza: "RECEITA",
+      caixa: c.holdingId || tipoCaixa === "HOLDING" ? "HOLDING"
+        : tipoCaixa === "SHARE" ? "SHARE"
+          : tipoCaixa === "CLIENTE" || c.cotistaId ? "CLIENTE" : "SHARE",
+      descricao: c.descricao || "—",
+      categoria: c.categoriaNome || "—",
+      grupoCategoria: lerGrupoCategoria(c),
+      favorecido: c.cotistaNome || c.cotista || c.fornecedor || "—",
+      favorecidoPessoa: c.cotistaNome || c.cotista || null,
+      fornecedor: c.fornecedorId ? c.fornecedor : null,
+      contaBancaria: c.bancoRecebimento || c.contaBancariaId || "—",
+      aeronaveId: c.aeronaveId || null,
+      aeronave: c.aeronaveMatricula || null,
+      dataLancamento: c.dataEmissao || c.criadoEm || "",
+      dataVencimento: c.dataVencimento || null,
+      periodicidade: c.periodicidade ?? null,
+      situacao: situacaoDaConta(statusOriginal(c), c.dataVencimento),
+      statusOriginal: statusOriginal(c),
+      valor: Number(c.valor || 0),
+      raw: c,
+    };
+  });
 }
 
 export function linhasDeLancamentosEntradaShare(lancamentos: Lancamento[]): LinhaConta[] {

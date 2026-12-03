@@ -24,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import {
   enviarComprovantePagamento,
+  enviarComprovanteRecebimento,
   type ContaBancaria,
 } from "@/lib/financeiro-share-api";
 import { enviarAnexoEnvioPagamento } from "@/lib/colaborador-api";
@@ -116,7 +117,9 @@ export function ModalContaAPagar({
     try {
       const resultado = ehLancamentoDireto
         ? await enviarAnexoEnvioPagamento(arquivoSelecionado, `baixa-${conta.id}`)
-        : await enviarComprovantePagamento(conta.id, arquivoSelecionado);
+        : ehEntrada
+          ? await enviarComprovanteRecebimento(conta.id, arquivoSelecionado)
+          : await enviarComprovantePagamento(conta.id, arquivoSelecionado);
       setComprovanteUrl(resultado.url);
     } catch (error) {
       setArquivo(null);

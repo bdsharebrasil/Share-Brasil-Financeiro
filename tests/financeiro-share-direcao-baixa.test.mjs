@@ -23,6 +23,20 @@ const baseConta = {
 
 test("contas a receber e lançamentos Share diretos são classificados como entrada; contas a pagar permanecem saída", () => {
   const entradaConta = linhasDeContasAReceber([{ ...baseConta, id: "receber-1", cotistaId: null }])[0];
+  const entradaRelatorioShare = linhasDeContasAReceber([{
+    ...baseConta,
+    id: "receber-relatorio",
+    cotistaId: "cotista-1",
+    tipoCaixa: "SHARE",
+    lancamentoId: "lancamento-share-1",
+    fonteLancamento: true,
+  }])[0];
+  const entradaCliente = linhasDeContasAReceber([{
+    ...baseConta,
+    id: "receber-cliente",
+    cotistaId: "cotista-1",
+    tipoCaixa: "CLIENTE",
+  }])[0];
   const entradaDireta = linhasDeLancamentosEntradaShare([{
     id: "lancamento-entrada-1",
     caixa: "SHARE",
@@ -37,6 +51,8 @@ test("contas a receber e lançamentos Share diretos são classificados como entr
   const saidaConta = linhasDeContasAPagar([{ ...baseConta, id: "pagar-1" }])[0];
 
   assert.equal(entradaConta.fluxo, "ENTRADA");
+  assert.equal(entradaRelatorioShare.caixa, "SHARE");
+  assert.equal(entradaCliente.caixa, "CLIENTE");
   assert.equal(entradaDireta.fluxo, "ENTRADA");
   assert.equal((entradaDireta.raw).fonteLancamento, true);
   assert.equal(saidaConta.fluxo, "SAIDA");
@@ -48,6 +64,7 @@ test("baixa de entrada usa rótulos de recebimento e o handler de entrada; baixa
   assert.match(modal, /rotuloValor=\{ehEntrada \? "Valor da entrada" : "Valor da saída"\}/);
   assert.match(modal, /Registrar \{acao\}/);
   assert.match(modal, /Confirmar \{acao\}/);
+  assert.match(modal, /enviarComprovanteRecebimento\(conta\.id, arquivoSelecionado\)/);
 
   const inicioSaida = lancamentos.indexOf('contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA"');
   const blocoEntrada = lancamentos.slice(

@@ -1,6 +1,7 @@
 import { userFacingMessage } from "@/lib/errors";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
+import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 import {
   Fragment,
   useEffect,
@@ -341,6 +342,7 @@ function LancamentoExpandido({
         </div>
       </div>
 
+      <PagamentosLancamentoCotista lancamento={lancamento} aoAbrirComprovante={aoAbrirDocumento} />
       <div className="mt-4 border-t border-slate-800 pt-3">
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -394,6 +396,7 @@ export function LancamentosDespesaCotista({
   categoriasClienteEdicao,
   carregando = false,
   somenteLeitura = false,
+  permiteBaixaShare = false,
 }: {
   lancamentos: LancamentoEconomico[];
   cotistasAeronave: CotistaAeronave[];
@@ -407,8 +410,10 @@ export function LancamentosDespesaCotista({
   categoriasClienteEdicao: OpcaoEdicao[];
   carregando?: boolean;
   somenteLeitura?: boolean;
+  permiteBaixaShare?: boolean;
 }) {
   const [baixaSelecionada, setBaixaSelecionada] = useState<LancamentoEconomico | null>(null);
+  const [baixaShareSelecionada, setBaixaShareSelecionada] = useState<LancamentoEconomico | null>(null);
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
   const [documentoAberto, setDocumentoAberto] = useState<{ nome: string; url: string } | null>(
@@ -1789,6 +1794,11 @@ export function LancamentosDespesaCotista({
                                     >
                                       <Coins size={14} className="mr-2" /> Dar baixa
                                     </DropdownMenuItem>
+                                    {permiteBaixaShare && item.baixaShare && (
+                                      <DropdownMenuItem onSelect={() => setBaixaShareSelecionada(item)}>
+                                        <Coins size={14} className="mr-2" /> Dar baixa cotista – Share
+                                      </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuItem
                                       className="text-destructive"
                                       onSelect={() => abrirAcao("excluir", item)}
@@ -1880,6 +1890,15 @@ export function LancamentosDespesaCotista({
           toast.success("Pagamento registrado.");
         }}
       />
+      {baixaShareSelecionada && <DarBaixaCotistaDialog
+        modoShare
+        lancamento={baixaShareSelecionada}
+        onFechar={() => setBaixaShareSelecionada(null)}
+        onConcluido={async () => {
+          await aoAtualizar();
+          toast.success("Pagamento registrado.");
+        }}
+      />}
 
       {/* Modal de Edição / Exclusão */}
       <Dialog

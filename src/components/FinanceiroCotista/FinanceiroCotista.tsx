@@ -1735,8 +1735,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   );
 
 
-  const aeronaveAtual = aeronaves.find((a) => a.id === aeronaveSelecionada);
-
   const controlesMesesCotista = (
     <div className={`cotista-meses flex flex-wrap items-center px-0 ${modoFechamento ? "gap-1.5" : "-mx-[9px] gap-2"}`}>
       <SeletorMesesCotista
@@ -1789,21 +1787,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <ChevronLeft size={15} /> Voltar
             </Button>
           )}
-          <div className="min-w-0 mr-auto -mt-[18px] text-center text-[8px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              {modoFechamento ? "Fechamento Balanço" : "Financeiro Cotista"}
-            </p>
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="font-mono text-lg font-semibold tracking-wide text-foreground">
-                {aeronaveAtual?.matricula_registro || "Aeronave selecionada"}
-              </h2>
-              {aeronaveAtual?.modelo && (
-                <span className="text-sm text-muted-foreground">
-                  {aeronaveAtual.modelo}
-                </span>
-              )}
-            </div>
-          </div>
           <div className="cotista-contexto-acoes flex flex-wrap items-center gap-2">
             {(modoFechamento || !paginaAberta) && (
               <Button

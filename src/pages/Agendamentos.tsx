@@ -109,7 +109,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const { voos: voosAoVivo, carregando: carregandoAoVivo, erro: erroAoVivo, atualizadoEm: atualizadoAoVivo } = useVoosEmOperacao();
   const [aba, setAba] = useState<AbaAgendamento>("cronograma");
   const [filtroAgenda, setFiltroAgenda] = useState<FiltroAgenda>("todos");
-  const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("calendario");
+  const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("lista");
   const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [visaoCalendario, setVisaoCalendario] = useState<VisaoEscala>("semanal");

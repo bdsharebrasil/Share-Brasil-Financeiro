@@ -1,3 +1,4 @@
+import "@/styles/documentos-despesas.css";
 import { userFacingMessage } from "@/lib/errors";
 import { podeRetornarRelatorioRascunho } from "@/lib/relatorio-viagem-rascunho";
 import { useEffect, useMemo, useState } from "react";
@@ -237,13 +238,13 @@ function statusLabel(status?: string) {
 }
 function statusClass(status?: string) {
   return status === "aprovado"
-    ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+    ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300"
     : status === "ajuste_necessario"
-      ? "border-rose-400/30 bg-rose-400/10 text-rose-300"
+      ? "border-rose-400/30 bg-rose-400/10 text-rose-700 dark:text-rose-300"
       : status === "ajuste_concluido"
-        ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-200"
+        ? "border-cyan-400/30 bg-cyan-400/10 text-cyan-800 dark:text-cyan-200"
       : status === "aguardando_aprovacao"
-        ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
+        ? "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-200"
         : "border-border bg-secondary/50 text-muted-foreground";
 }
 function mensagemErroRelatorio(texto: string) {
@@ -1042,8 +1043,8 @@ export default function RelatorioDespesaViagem({
     );
 
   return (
-    <div className="route-enter space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+    <div className="route-enter documentos-despesas">
+      <div className="documentos-despesas-cabecalho">
         <div className="flex min-w-0 items-start gap-3">
           <Button
             type="button"
@@ -1076,7 +1077,7 @@ export default function RelatorioDespesaViagem({
                 variant="ghost"
                 onClick={() => void excluirRascunho()}
                 disabled={salvando}
-                className="gap-2 text-rose-300 hover:text-rose-200"
+                className="gap-2 text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200"
               >
                 <Trash2 size={15} /> Excluir rascunho
               </Button>
@@ -1131,15 +1132,15 @@ export default function RelatorioDespesaViagem({
           ) : null}
         </div>
       )}
-      <Card>
-        <CardHeader>
+      <Card className="documentos-despesas-painel">
+        <CardHeader className="documentos-despesas-secao">
           <CardTitle className="text-base">Informações da viagem</CardTitle>
           <CardDescription>
             Todos os seletores de consulta usam busca para localizar rapidamente
             os cadastros.
           </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+        <CardContent className="documentos-despesas-conteudo grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <Campo label="Número do relatório" required={relatorio?.status === "rascunho"}>
             {relatorio?.status === "rascunho" ? (
               <Input
@@ -1177,7 +1178,7 @@ export default function RelatorioDespesaViagem({
             </div>
             {form.cliente_id || form.socio_id || form.aeronave_id ? <p className="mt-1 text-xs text-muted-foreground">A lista mostra somente voos compatíveis com o cotista e a aeronave selecionados.</p> : null}
           </Campo>
-          <Campo label="Cotista" required>
+          <Campo label="Cotista ou holding" required>
             <SearchableCombobox
               items={cotistas}
               value={form.socio_id ? `socio:${form.socio_id}` : form.cliente_id ? `cliente:${form.cliente_id}` : ""}
@@ -1191,11 +1192,16 @@ export default function RelatorioDespesaViagem({
                   socio_id: socio ? id : "",
                 }));
               }}
-              placeholder="Selecione um cotista..."
+              placeholder="Selecione um cotista ou holding"
               searchPlaceholder="Buscar cotista..."
               disabled={bloqueado}
             />
           </Campo>
+          {(form.socio_id || opcoes.clientes.some((cliente) => cliente.id === form.cliente_id && Number(cliente.holding) === 1)) && (
+            <p className="despesa-rateio-aviso md:col-span-2">
+              A despesa será dividida igualmente entre os sócios da holding vinculados à aeronave.
+            </p>
+          )}
           <Campo label="Aeronave" required>
             <SearchableCombobox
               items={opcoes.aeronaves.map((item) => ({
@@ -1282,8 +1288,8 @@ export default function RelatorioDespesaViagem({
           </div>
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <Card className="documentos-despesas-painel">
+        <CardHeader className="documentos-despesas-secao flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1">
             <CardTitle className="text-base">Despesas lançadas</CardTitle>
             <CardDescription>
@@ -1305,7 +1311,7 @@ export default function RelatorioDespesaViagem({
             <Plus size={14} /> Adicionar despesa
           </Button>
         </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="documentos-despesas-conteudo flex flex-col gap-3">
           {despesas
             .map((despesa, index) => ({ despesa, index }))
             .reverse()
@@ -1414,7 +1420,7 @@ export default function RelatorioDespesaViagem({
                   }
                   disabled={bloqueado}
                 >
-                  <Trash2 size={16} className="text-rose-300" />
+                  <Trash2 size={16} className="text-rose-700 dark:text-rose-300" />
                 </Button>
               </div>
             </div>
@@ -1467,8 +1473,8 @@ export default function RelatorioDespesaViagem({
           </div>
         </CardContent>
       </Card>
-      <Card>
-          <CardHeader>
+      <Card className="documentos-despesas-painel">
+          <CardHeader className="documentos-despesas-secao">
             <CardTitle className="flex items-center gap-2 text-base">
               <Users size={16} /> Aprovação da tripulação
             </CardTitle>
@@ -1477,7 +1483,7 @@ export default function RelatorioDespesaViagem({
               independente.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="documentos-despesas-conteudo space-y-3">
             <AprovacaoLinha
               pos={1}
               nome={relatorio?.nome_tripulante || form.nome_tripulante}
@@ -1521,7 +1527,7 @@ export default function RelatorioDespesaViagem({
               relatorio?.observacoes_aprovacao_tripulante_2 ||
               relatorio?.anexos_rejeicao) && (
               <div className="rounded-lg border border-rose-400/25 bg-rose-400/5 p-3 text-xs">
-                <button type="button" onClick={() => setAjustesAbertos((aberto) => !aberto)} className="flex w-full items-center justify-between gap-3 text-left font-bold text-rose-300">
+                <button type="button" onClick={() => setAjustesAbertos((aberto) => !aberto)} className="flex w-full items-center justify-between gap-3 text-left font-bold text-rose-700 dark:text-rose-300">
                   <span>Ajustes solicitados pela tripulação</span>
                   {ajustesAbertos ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                 </button>
@@ -2040,7 +2046,7 @@ function Campo({
       {label && (
         <Label className="text-xs font-semibold text-muted-foreground">
           {label}
-          {required && <span className="ml-1 text-rose-300">*</span>}
+          {required && <span className="ml-1 text-rose-700 dark:text-rose-300">*</span>}
         </Label>
       )}
       {children}
@@ -2053,7 +2059,7 @@ function Feedback({ tipo, texto, onFechar }: { tipo: "ok" | "erro"; texto: strin
       <Dialog open onOpenChange={(open) => { if (!open) onFechar(); }}>
         <DialogContent className="max-w-md border-rose-400/40">
           <DialogHeader>
-            <DialogTitle className="flex items-start gap-2 pr-6 text-rose-200">
+            <DialogTitle className="flex items-start gap-2 pr-6 text-rose-700 dark:text-rose-200">
               <CircleAlert className="mt-0.5 shrink-0" size={18} />
               <span>{mensagemErroRelatorio(texto)}</span>
             </DialogTitle>
@@ -2068,7 +2074,7 @@ function Feedback({ tipo, texto, onFechar }: { tipo: "ok" | "erro"; texto: strin
   }
   return (
     <div
-      className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-200"
+      className="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-200"
     >
       <CheckCircle2 size={15} />
       {texto}
@@ -2127,7 +2133,7 @@ function AprovacaoLinha({
           </p>
         )}
         {aprovado && aprovadoEm && (
-          <p className="mt-1 text-[10px] font-medium text-emerald-300">
+          <p className="mt-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
             Aprovado pelo tripulante em {dataHoraBr(aprovadoEm)}
           </p>
         )}
@@ -2135,9 +2141,9 @@ function AprovacaoLinha({
       <Badge
         className={
           aprovado
-            ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+            ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300"
             : reprovado
-              ? "border-rose-400/30 bg-rose-400/10 text-rose-300"
+              ? "border-rose-400/30 bg-rose-400/10 text-rose-700 dark:text-rose-300"
               : "border-border bg-secondary/50 text-muted-foreground"
         }
       >

@@ -58,6 +58,8 @@ type LinhaRateio = ItemDemonstrativo & {
   observacao?: string | null;
 };
 
+type DestinoRecibo = Pick<CotistaRecibo, "id" | "nome" | "cnpj" | "cpf" | "endereco" | "cidade" | "uf"> & { holding_id?: string };
+
 type ReciboGerado = Pick<Recibo, "id" | "numero_recibo" | "nome_pagador" | "valor">;
 
 type Props = {
@@ -262,10 +264,19 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
     () => opcoes.cotistas.filter((cotista) => cotista.aeronave_id === aeronaveId),
     [aeronaveId, opcoes.cotistas],
   );
-  const itensCotistas = useMemo(
-    () => cotistas.map((cotista) => ({ id: cotista.id, label: cotista.nome })),
-    [cotistas],
+  const holdings = useMemo(
+    () => opcoes.holdings.filter((holding) => holding.aeronave_id === aeronaveId),
+    [aeronaveId, opcoes.holdings],
   );
+  const destinos = useMemo<DestinoRecibo[]>(() => [
+    ...holdings.map((holding) => ({ id: holding.id, nome: holding.nome, holding_id: holding.id })),
+    ...cotistas,
+  ], [holdings, cotistas]);
+  const itensCotistas = destinos.map((destino) => ({
+    id: destino.id,
+    label: destino.holding_id ? `${destino.nome} · Holding` : destino.nome,
+  }));
+  const idsHolding = useMemo(() => new Set(holdings.map((holding) => holding.id)), [holdings]);
   const categoriasDemonstrativo = useMemo(() => {
     const permitidas = [
       { rotulo: "TARIFA INFRAERO", padrao: /infraero/i },
@@ -284,13 +295,13 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
     [categoriaId, opcoes.categorias],
   );
   const consolidado = useMemo(() => {
-    const grupos = new Map<string, { cotista: CotistaRecibo; nome: string; valor: number; operacoes: number; numerosVoo: Set<string>; solicitacoesVoo: Set<string> }>();
+    const grupos = new Map<string, { cotista: DestinoRecibo; nome: string; valor: number; operacoes: number; numerosVoo: Set<string>; solicitacoesVoo: Set<string> }>();
     for (const linha of linhas) {
-      const rateios = linha.percentuaisCotistas
+      const rateios = linha.percentuaisCotistas && !idsHolding.has(linha.cotistaId)
         ? Object.entries(linha.percentuaisCotistas).map(([cotistaId, percentual]) => ({ cotistaId, percentual }))
         : [{ cotistaId: linha.cotistaId, percentual: 100 }];
       for (const rateio of rateios) {
-        const cotista = cotistas.find((item) => item.id === rateio.cotistaId);
+        const cotista = destinos.find((item) => item.id === rateio.cotistaId);
         if (!cotista || rateio.percentual <= 0) continue;
         const grupo = grupos.get(cotista.id) || { cotista, nome: cotista.nome, valor: 0, operacoes: 0, numerosVoo: new Set<string>(), solicitacoesVoo: new Set<string>() };
         grupo.valor += (Number(linha.valor) || 0) * rateio.percentual / 100;
@@ -306,7 +317,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
       numero_voo_exibicao: numerosVoo.size === 1 ? [...numerosVoo][0] : null,
       valor: Math.round(grupo.valor * 100) / 100,
     }));
-  }, [cotistas, linhas]);
+  }, [destinos, idsHolding, linhas]);
   const totalLinhas = useMemo(
     () => linhas.reduce((total, linha) => total + (Number(linha.valor) || 0), 0),
     [linhas],
@@ -318,8 +329,8 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
     })),
     [consolidado, totalLinhas],
   );
-  const linhasSemCotista = linhas.filter((linha) => !linha.cotistaId).length;
-  const linhasComRateioInvalido = linhas.filter((linha) => linha.percentuaisCotistas && Math.abs(Object.values(linha.percentuaisCotistas).reduce((soma, valor) => soma + valor, 0) - 100) > 0.01).length;
+  const linhasSemCotista = linhas.filter((linha) => !linha.cotistaId && !linha.percentuaisCotistas).length;
+  const linhasComRateioInvalido = linhas.filter((linha) => !idsHolding.has(linha.cotistaId) && linha.percentuaisCotistas && Math.abs(Object.values(linha.percentuaisCotistas).reduce((soma, valor) => soma + valor, 0) - 100) > 0.01).length;
 
   const selecionarAeronave = (id: string) => {
     setAeronaveId(id);
@@ -414,7 +425,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
     atualizarLinha(indice, { percentuaisCotistas: { ...linha.percentuaisCotistas, [cotistaId]: Math.max(0, percentual) } });
   };
 
-  const gerarPdf = async (recibo: Recibo, cotista: CotistaRecibo, nomePagador: string) => {
+  const gerarPdf = async (recibo: Recibo, cotista: DestinoRecibo, nomePagador: string) => {
     const pdf = await gerarReciboPdf({
       numero: recibo.numero_recibo,
       valor: Number(recibo.valor || 0) / 100,
@@ -436,8 +447,8 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
       numeroDocumento: demonstrativo?.numero_documento,
       competencia: demonstrativo?.competencia,
       aeronave: aeronave?.matricula_registro,
-      linhas,
-      cotistas,
+      linhas: linhas.map((linha) => idsHolding.has(linha.cotistaId) ? { ...linha, percentuaisCotistas: undefined } : linha),
+      cotistas: destinos,
     }, `demonstrativo-${demonstrativo?.numero_documento || hoje()}.pdf`);
   };
 
@@ -484,7 +495,8 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
           `${grupo.operacoes} voo(s) atribuído(s) a ${grupo.nome}`,
         ].filter(Boolean).join(" · ");
         return {
-          cotista_id: grupo.cotista.id,
+          cotista_id: grupo.cotista.holding_id ? null : grupo.cotista.id,
+          holding_id: grupo.cotista.holding_id || null,
           aeronave_id: aeronaveId,
           nome_pagador: grupo.nome,
           documento_pagador: grupo.cotista.cnpj || grupo.cotista.cpf,
@@ -537,7 +549,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
   };
 
   return (
-    <section className="overflow-hidden rounded-sm border border-border bg-card/60 shadow-lg">
+    <section className="documentos-despesas-painel overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-secondary/20 px-5 py-3.5">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[.16em]">Leitura automática</p>
@@ -644,7 +656,20 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
                         {linha.confianca === "baixa" && <p className="mt-1 text-[10px] font-bold text-amber-700">{linha.observacao || "Correspondência exige revisão manual."}</p>}
                       </td>
                       <td className="px-3 py-2">
-                        {linha.percentuaisCotistas ? (
+                        {linha.percentuaisCotistas && holdings.length > 0 && (
+                          <SearchableCombobox
+                            items={holdings.map((holding) => ({ id: holding.id, label: `${holding.nome} · Holding` }))}
+                            value={idsHolding.has(linha.cotistaId) ? linha.cotistaId : ""}
+                            onChange={(cotistaId, nomeCotista) => atualizarLinha(indice, {
+                              cotistaId, nomeCotista: nomeCotista || "Rateio entre cotistas",
+                            })}
+                            placeholder="Ou selecione uma holding"
+                            clearable
+                          />
+                        )}
+                        {linha.percentuaisCotistas && idsHolding.has(linha.cotistaId) ? (
+                          <p className="mt-1 text-xs text-muted-foreground">Rateio igual entre os sócios da holding.</p>
+                        ) : linha.percentuaisCotistas ? (
                           <div className="min-w-72 space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/50 p-2">
                             {cotistas.map((cotista) => (
                               <label key={cotista.id} className="flex items-center gap-2">
@@ -671,10 +696,10 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
                             items={itensCotistas}
                             value={linha.cotistaId}
                             onChange={(cotistaId) => {
-                              const cotista = cotistas.find((item) => item.id === cotistaId);
+                              const cotista = destinos.find((item) => item.id === cotistaId);
                               atualizarLinha(indice, { cotistaId, nomeCotista: cotista?.nome || linha.nomeCotista });
                             }}
-                            placeholder="Selecione o cotista"
+                            placeholder="Selecione o cotista ou a holding"
                             searchPlaceholder="Buscar cotista..."
                             emptyMessage="Nenhum cotista para esta aeronave."
                           />

@@ -224,8 +224,8 @@ export default function HistoricoRecibos({
   };
 
   return (
-    <section className="overflow-hidden rounded-[22px] border border-border/80 bg-card/65 shadow-xl shadow-black/5">
-      <div className="border-b border-border/70 bg-gradient-to-br from-secondary/45 via-card/50 to-primary/[.04] px-5 py-5 md:px-7">
+    <section className="documentos-despesas-painel overflow-hidden">
+      <div className="documentos-despesas-secao">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-primary">
@@ -258,7 +258,7 @@ export default function HistoricoRecibos({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-background/35 p-2.5 md:grid-cols-[minmax(220px,1fr)_180px_180px_auto_auto] md:items-end">
+        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-background/35 p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
           <label className="block md:col-span-1">
             <span className="mb-1.5 block px-1 text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">
               Buscar
@@ -475,7 +475,7 @@ export default function HistoricoRecibos({
                     {recibo.pagador_tipo === "cotista_aeronave"
                       ? `Cotista da aeronave (${recibo.nome_pagador || recibo.pagador_id || "não identificado"})`
                       : recibo.pagador_tipo === "cliente"
-                        ? `Cliente (${recibo.nome_pagador || recibo.pagador_id || "não identificado"})`
+                        ? `${recibo.holding_id ? "Holding" : "Cliente"} (${recibo.nome_pagador || recibo.pagador_id || "não identificado"})`
                         : "Share Brasil"}{" "}
                     · {dataBr(recibo.data_emissao)}
                     {recibo.forma_pagamento
@@ -491,7 +491,7 @@ export default function HistoricoRecibos({
                       {recibo.rateio_linhas
                         .map(
                           (linha) =>
-                            `${linha.cotista_nome || linha.cotista_id || "Cotista"} ${Number(linha.percentual || 0).toFixed(3)}%`,
+                            `${linha.cotista_nome || linha.cotista_id || "Cotista"} ${recibo.holding_id ? moeda(Number(linha.valor || 0) / 100) : `${Number(linha.percentual || 0).toFixed(3)}%`}`,
                         )
                         .join(" · ")}
                     </p>
@@ -517,7 +517,7 @@ export default function HistoricoRecibos({
                   <div className="flex items-center gap-1.5">
                     {recibo.despesa_programada ? (
                       <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
-                        <CheckCircle2 size={13} /> {recibo.tipo_recibo === "recibo_pagamento" ? "Despesa rateada" : "Despesa programada"}
+                        <CheckCircle2 size={13} /> {recibo.holding_id || recibo.tipo_recibo === "recibo_pagamento" ? "Despesa rateada" : "Despesa programada"}
                       </span>
                     ) : ![
                       "CANCELADO",
@@ -531,7 +531,7 @@ export default function HistoricoRecibos({
                         onClick={() => onProgramarEmail(recibo)}
                         className="h-8 gap-1.5 rounded-lg px-2.5 text-[11px]"
                       >
-                        {recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
+                        {recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
                       </Button>
                     )}
                     {["cancelado", "CANCELADO"].includes(String(recibo.status)) && (

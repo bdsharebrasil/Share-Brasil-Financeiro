@@ -1,3 +1,4 @@
+import "@/styles/documentos-despesas.css";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -105,6 +106,7 @@ type Formulario = {
   // pagador (coluna real da tabela)
   pagador_tipo: "empresa" | "cotista_aeronave" | "cliente";
   pagador_id: string;
+  holding_id: string;
 
   // recebedor e fornecedor selecionado
   recebedor_nome: string;
@@ -143,6 +145,7 @@ const inicial = (): Formulario => ({
   abastecimentos_id: "",
   pagador_tipo: "empresa",
   pagador_id: "",
+  holding_id: "",
   recebedor_nome: "",
   fornecedor_id: "",
   fornecedor_nome: "",
@@ -175,7 +178,7 @@ const opcoesTipo: Array<{
   {
     id: "recibo_reembolso",
     titulo: "Recibo de reembolso",
-    detalhe: "Despesa antecipada pela Share para um cotista.",
+    detalhe: "Despesa antecipada pela Share para cliente, cotista ou holding.",
     icon: RotateCcw,
     cor: "text-amber-500",
     fundo: "bg-amber-500/[.06]",
@@ -191,7 +194,7 @@ const opcoesTipo: Array<{
   {
     id: "recibo_pagamento",
     titulo: "Recibo de pagamento",
-    detalhe: "Lançamento simples, sem vínculo com cotista ou colaborador.",
+    detalhe: "Pagamento a fornecedor ou prestador de serviço.",
     icon: FileText,
     cor: "text-sky-500",
     fundo: "bg-sky-500/[.06]",
@@ -235,6 +238,7 @@ function dataPorExtenso(valor: string) {
 // Determina tipo_caixa (coluna obrigatória da tabela) a partir da regra de
 // negócio de cada tipo de recibo.
 function tipoCaixaPara(form: Formulario): "share" | "cliente" | "holding" {
+  if (form.holding_id) return "holding";
   if (form.tipo === "recibo_colaborador") return "share";
   if (form.tipo === "recibo_reembolso") return "cliente";
   // recibo_pagamento: segue quem está pagando
@@ -338,6 +342,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     colaboradores: [],
     aeronaves: [],
     cotistas: [],
+    holdings: [],
     categorias: [],
     categorias_cliente: [],
     abastecimentos: [],
@@ -489,6 +494,9 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     return opcoes.clientes.filter((cliente) => !clienteIdsCotistas.has(cliente.id));
   }, [opcoes.clientes, opcoes.cotistas]);
 
+  const holdingsDaAeronave = opcoes.holdings.filter((holding) => holding.aeronave_id === form.aeronave_id);
+  const holdingSelecionada = holdingsDaAeronave.find((holding) => holding.id === form.holding_id);
+  const opcoesHolding = holdingsDaAeronave.map((holding) => ({ id: holding.id, label: `${holding.nome} · Holding` }));
   const valorReciboCentavos = Math.round(valorNumerico(form.valor) * 100);
   const tipoSelecionado = opcoesTipo.find((item) => item.id === form.tipo);
   const pagadorSelecionado = opcoes.cotistas.find(
@@ -584,13 +592,31 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   // deixa os dados denormalizados prontos (nome/documento/endereço), que são
   // as colunas reais nome_pagador/documento_pagador/endereco_pagador/etc.
   const selecionarCotistaDevedor = (id: string) => {
+    alterar("holding_id", "");
     alterar("pagador_tipo", "cotista_aeronave");
     alterar("pagador_id", id);
   };
 
   const selecionarClienteDevedor = (id: string) => {
+    alterar("holding_id", "");
     alterar("pagador_tipo", "cliente");
     alterar("pagador_id", id);
+  };
+
+  const selecionarPagador = (id: string) => {
+    if (holdingsDaAeronave.some((holding) => holding.id === id)) {
+      setForm((atual) => ({ ...atual, holding_id: id, pagador_id: id, pagador_tipo: "cliente" }));
+    } else if (id === "empresa") {
+      setForm((atual) => ({ ...atual, holding_id: "", pagador_id: "", pagador_tipo: "empresa" }));
+    } else if (clientesSemCotista.some((cliente) => cliente.id === id)) {
+      selecionarClienteDevedor(id);
+    } else {
+      selecionarCotistaDevedor(id);
+    }
+  };
+
+  const limparHolding = () => {
+    if (form.holding_id) selecionarPagador("empresa");
   };
 
   const selecionarAbastecimento = (abastecimentosId: string) => {
@@ -601,6 +627,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     if (!abastecimento) return;
 
     if (form.aeronave_id && form.aeronave_id !== abastecimento.aeronave_id) {
+      alterar("holding_id", "");
       alterar("pagador_id", "");
       alterar("pagador_tipo", "empresa");
     }
@@ -645,6 +672,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       form.descricao_servico.trim() &&
       valorReciboCentavos > 0 &&
       categoriaValida &&
+      (!form.holding_id || holdingSelecionada) &&
       (form.tipo === "recibo_colaborador"
         ? form.colaborador_id
         : form.tipo === "recibo_pagamento"
@@ -760,48 +788,25 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       // ATENÇÃO: os únicos campos abaixo são os que existem de fato nas
       // colunas nome_pagador / documento_pagador / endereco_pagador /
       // cidade_pagador / uf_pagador da tabela `recibos`.
-      const dadosPagador =
-        form.tipo === "recibo_colaborador"
-          ? {
-              pagador_tipo: "empresa" as const,
-              pagador_id: PAGADOR_ID_EMPRESA,
-              nome_pagador: SHARE_NOME,
-              documento_pagador: SHARE_DOCUMENTO,
-              endereco_pagador: SHARE_ENDERECO,
-              cidade_pagador: SHARE_CIDADE,
-              uf_pagador: SHARE_UF,
-            }
-          : form.tipo === "recibo_reembolso"
-            ? {
-                pagador_tipo: form.pagador_tipo as "cotista_aeronave" | "cliente",
-                pagador_id: form.pagador_id,
-                nome_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.razao_social || "" : pagadorSelecionado?.nome || "",
-                documento_pagador:
-                  form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.cnpj || "" : pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || "",
-                endereco_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.endereco || "" : pagadorSelecionado?.endereco || "",
-                cidade_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.cidade || "" : pagadorSelecionado?.cidade || "",
-                uf_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.uf || "" : pagadorSelecionado?.uf || "",
-              }
-            : form.pagador_tipo === "empresa"
-              ? {
-                  pagador_tipo: "empresa" as const,
-                  pagador_id: PAGADOR_ID_EMPRESA,
-                  nome_pagador: SHARE_NOME,
-                  documento_pagador: SHARE_DOCUMENTO,
-                  endereco_pagador: SHARE_ENDERECO,
-                  cidade_pagador: SHARE_CIDADE,
-                  uf_pagador: SHARE_UF,
-                }
-              : {
-                  pagador_tipo: form.pagador_tipo as "cotista_aeronave" | "cliente",
-                  pagador_id: form.pagador_id,
-                  nome_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.razao_social || "" : pagadorSelecionado?.nome || "",
-                  documento_pagador:
-                    form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.cnpj || "" : pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || "",
-                  endereco_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.endereco || "" : pagadorSelecionado?.endereco || "",
-                  cidade_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.cidade || "" : pagadorSelecionado?.cidade || "",
-                  uf_pagador: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.uf || "" : pagadorSelecionado?.uf || "",
-                };
+      const dadosPagador = form.pagador_tipo === "empresa" || form.tipo === "recibo_colaborador"
+        ? {
+            pagador_tipo: "empresa" as const,
+            pagador_id: PAGADOR_ID_EMPRESA,
+            nome_pagador: SHARE_NOME,
+            documento_pagador: SHARE_DOCUMENTO,
+            endereco_pagador: SHARE_ENDERECO,
+            cidade_pagador: SHARE_CIDADE,
+            uf_pagador: SHARE_UF,
+          }
+        : {
+            pagador_tipo: form.pagador_tipo,
+            pagador_id: form.pagador_id,
+            nome_pagador: holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || pagadorSelecionado?.nome || "",
+            documento_pagador: clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || null,
+            endereco_pagador: clientePagadorSelecionado?.endereco || pagadorSelecionado?.endereco || null,
+            cidade_pagador: clientePagadorSelecionado?.cidade || pagadorSelecionado?.cidade || null,
+            uf_pagador: clientePagadorSelecionado?.uf || pagadorSelecionado?.uf || null,
+          };
 
       // Recebedor conforme a regra fixa de cada tipo. Os dados do recebedor
       // são persistidos para que o PDF possa ser regenerado sem perder nome
@@ -838,7 +843,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
             : null,
         rateado: false as const,
         ...dadosPagador,
-        cliente_id: form.pagador_tipo === "cliente" ? form.pagador_id : null,
+        holding_id: holdingSelecionada?.id || null,
+        cliente_id: form.pagador_tipo === "cliente" && !holdingSelecionada ? form.pagador_id : null,
         codigo_cliente: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.codigo_cliente || null : null,
         valor_centavos: valorReciboCentavos,
         descricao: form.descricao_servico.trim(),
@@ -1018,7 +1024,32 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     setAbaAtiva("historico");
   };
 
+  const confirmarEnvioHolding = async (recibo: ReciboFinanceiro) => {
+    setModalEmail(false);
+    try {
+      await atualizarStatusRecibo(recibo.id, "EMAIL_ENVIADO");
+      setRecibos((atual) => atual.map((item) => item.id === recibo.id
+        ? { ...item, status: "EMAIL_ENVIADO", despesa_programada: true }
+        : item));
+      mostrarFeedback("sucesso", "Recibo enviado e despesa rateada entre os sócios da holding.");
+    } catch (cause) {
+      setRecibos((atual) => atual.map((item) => item.id === recibo.id
+        ? { ...item, envio_email_registrado: true }
+        : item));
+      mostrarFeedback("erro", userFacingMessage(cause, "O e-mail foi enviado. Tente concluir o rateio pelo histórico."));
+    }
+  };
+
   const programarEmail = (recibo: ReciboFinanceiro) => {
+    if (recibo.holding_id) {
+      if (recibo.envio_email_registrado || String(recibo.status).toUpperCase() === "EMAIL_ENVIADO") {
+        void confirmarEnvioHolding(recibo);
+        return;
+      }
+      setReciboEmail(recibo);
+      setModalEmail(true);
+      return;
+    }
     if (recibo.tipo_recibo === "recibo_pagamento") {
       setReciboRateio(recibo);
       setAbaAtiva("rateio");
@@ -1047,6 +1078,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   const emailEnviado = async () => {
     if (!reciboEmail) return;
     const recibo = reciboEmail;
+    if (recibo.holding_id) {
+      await confirmarEnvioHolding(recibo);
+      return;
+    }
     const rateioPendente = rateioAposEmail?.recibo.id === recibo.id ? rateioAposEmail : null;
     let erroStatus: unknown = null;
     try {
@@ -1095,7 +1130,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   };
 
   return (
-    <div className="route-enter mx-auto max-w-6xl space-y-5">
+    <div className="route-enter documentos-despesas">
       {feedback && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className={`flex w-full max-w-md items-center gap-4 rounded-2xl border px-6 py-5 text-center shadow-2xl animate-in zoom-in-95 duration-200 ${feedback.tipo === "sucesso" ? "border-emerald-400/40 bg-emerald-950/95 text-emerald-50" : "border-red-400/40 bg-red-950/95 text-red-50"}`}>
@@ -1106,15 +1141,14 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       )}
       {abaAtiva !== "rateio" && (
       <>
-      <header className="flex flex-wrap items-start justify-between gap-5 md:gap-6">
+      <header className="documentos-despesas-cabecalho">
         <div className="min-w-0">
           <IndicadorPagina>Financeiro / Emissão de recibo</IndicadorPagina>
-          <h1 className="flex items-center gap-2.5 text-2xl font-extrabold leading-tight tracking-[-.035em] sm:text-3xl md:text-4xl">
+          <h1 className="flex items-center gap-2.5">
             <Receipt className="h-6 w-6 shrink-0 text-primary md:h-7 md:w-7" size={26} /> Emissão de recibo
           </h1>
           <p className="mt-2 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
-            Emita novos documentos ou consulte o arquivo mensal de recibos já
-            emitidos.
+            Emita recibos e consulte os documentos enviados.
           </p>
         </div>
         <Button
@@ -1129,7 +1163,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
 
       <nav
         aria-label="Seção de recibos"
-        className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-card/70 p-1.5 shadow-sm"
+        className="documentos-despesas-abas"
       >
         <button
           type="button"
@@ -1210,13 +1244,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       />
 
       {abaAtiva === "emissao" && !leitorDemonstrativoAberto && (
-        <section className="overflow-hidden rounded-sm border border-border bg-card/60 shadow-lg">
-          <div className="border-b border-border bg-secondary/20 px-5 py-3.5">
+        <section className="documentos-despesas-painel overflow-hidden">
+          <div className="documentos-despesas-secao">
             <p className="text-[11px] font-bold uppercase tracking-[.16em]">
               Tipo de emissão <sup className="text-primary">*</sup>
             </p>
           </div>
-          <div className="grid gap-3 p-5 md:grid-cols-4">
+          <div className="documentos-despesas-opcoes">
             {opcoesTipo.map((opcao) => {
               const ativo = form.tipo === opcao.id;
               const Icon = opcao.icon;
@@ -1226,7 +1260,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   type="button"
                   onClick={() => selecionarTipo(opcao.id)}
                   aria-pressed={ativo}
-                  className={`group flex min-h-[116px] items-start gap-3 rounded-xl border p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${ativo ? `border-primary/60 ${opcao.fundo} shadow-md` : "border-border bg-secondary/[.12] hover:border-primary/35"}`}
+                  className={`documentos-despesas-opcao group flex items-start gap-3 text-left ${ativo ? `border-primary/60 ${opcao.fundo} shadow-md` : "border-border bg-secondary/[.12] hover:border-primary/35"}`}
                 >
                   <span
                     className={`mt-0.5 grid h-5 w-5 place-content-center rounded-full border ${ativo ? "border-primary" : "border-muted-foreground/50"}`}
@@ -1257,7 +1291,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                 setErro("");
                 setMensagem("");
               }}
-              className="group flex min-h-[116px] items-start gap-3 rounded-xl border border-primary/35 bg-primary/[.045] p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-md"
+              className="documentos-despesas-opcao group flex items-start gap-3 text-left"
             >
               <span className="mt-0.5 grid h-5 w-5 place-content-center rounded-full border border-primary/50">
                 <span className="h-2.5 w-2.5 rounded-full bg-primary/75" />
@@ -1271,15 +1305,15 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           </div>
 
           {form.tipo && (
-            <div className="border-t border-border px-5 py-5">
-              <div className="mb-5 flex items-center gap-2 rounded-sm border border-primary/25 bg-primary/[.06] px-3.5 py-2.5 text-[11px]">
+            <div className="documentos-despesas-formulario">
+              <div className="documentos-despesas-formulario-titulo">
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <strong>{tipoSelecionado?.titulo}</strong>
               </div>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0">
                 {form.tipo === "recibo_pagamento" && (
                   <>
-                    <Campo label="Aeronave (opcional)">
+                    <Campo label={form.holding_id ? "Aeronave da despesa" : "Aeronave (opcional)"} obrigatorio={Boolean(form.holding_id)}>
                       <SearchableCombobox
                         items={opcoes.aeronaves.map((aeronave) => ({
                           id: aeronave.id,
@@ -1287,6 +1321,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         }))}
                         value={form.aeronave_id}
                         onChange={(id) => {
+                          limparHolding();
                           alterar("aeronave_id", id);
                           alterar("numero_voo", "");
                           setVooSelecionadoId("");
@@ -1383,6 +1418,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         }))}
                         value={form.aeronave_id}
                         onChange={(id) => {
+                          alterar("holding_id", "");
                           alterar("abastecimentos_id", "");
                           alterar("aeronave_id", id);
                           alterar("numero_voo", "");
@@ -1461,32 +1497,26 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       />
                     </Campo>
                     <Campo
-                      label="Cotista devedor (quem vai pagar o reembolso)"
+                      label="Pagador do reembolso"
                       obrigatorio
                     >
                       <SearchableCombobox
                         items={[
-                          ...(form.aeronave_id ? cotistasDaAeronave : opcoes.cotistas),
-                          ...clientesSemCotista,
-                        ].map((pagador) => ({
-                          id: pagador.id,
-                          label: "razao_social" in pagador
-                            ? `${pagador.razao_social}${pagador.codigo_cliente ? ` · ${pagador.codigo_cliente}` : ""} · Cliente`
-                            : `${pagador.nome}${pagador.codigo_cliente ? ` · ${pagador.codigo_cliente}` : ""}`,
-                        }))}
+                          ...opcoesHolding,
+                          ...(form.aeronave_id ? cotistasDaAeronave : opcoes.cotistas).map((cotista) => ({
+                            id: cotista.id,
+                            label: `${cotista.nome}${cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}`,
+                          })),
+                          ...clientesSemCotista.map((cliente) => ({
+                            id: cliente.id,
+                            label: `${cliente.razao_social}${cliente.codigo_cliente ? ` · ${cliente.codigo_cliente}` : ""} · Cliente`,
+                          })),
+                        ]}
                         value={form.pagador_id}
-                        onChange={(id) => clientesSemCotista.some((cliente) => cliente.id === id)
-                          ? selecionarClienteDevedor(id)
-                          : selecionarCotistaDevedor(id)}
-                        placeholder={
-                          "Selecione cliente ou cotista"
-                        }
-                        searchPlaceholder="Buscar cotista..."
-                        emptyMessage={
-                          form.tipo === "recibo_reembolso"
-                            ? "Nenhum cliente ou cotista encontrado."
-                            : "Nenhum cotista encontrado para esta aeronave."
-                        }
+                        onChange={selecionarPagador}
+                        placeholder="Selecione cliente, cotista ou holding"
+                        searchPlaceholder="Buscar pagador..."
+                        emptyMessage="Nenhum pagador encontrado."
                       />
                     </Campo>
                     {form.pagador_id && (
@@ -1495,8 +1525,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           DADOS DO PAGADOR
                         </p>
                         <p className="mt-1 text-xs font-semibold">
-                          {form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.razao_social : pagadorSelecionado?.nome || "Pagador"} ·{" "}
-                          {form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.cnpj : pagadorSelecionado?.cnpj ||
+                          {holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || pagadorSelecionado?.nome || "Pagador"} ·{" "}
+                          {clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj ||
                             pagadorSelecionado?.cpf ||
                             "Documento não informado"}
                         </p>
@@ -1559,6 +1589,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       <SearchableCombobox
                         items={[
                           { id: "empresa", label: "Share Brasil" },
+                          ...opcoesHolding,
                           ...opcoes.cotistas.map((cotista) => ({
                             id: cotista.id,
                             label: `${cotista.nome}${cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}`,
@@ -1573,15 +1604,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                             ? "empresa"
                             : form.pagador_id
                         }
-                        onChange={(id) => {
-                          if (id === "empresa") {
-                            alterar("pagador_tipo", "empresa");
-                            alterar("pagador_id", "");
-                          } else {
-                            alterar("pagador_tipo", clientesSemCotista.some((cliente) => cliente.id === id) ? "cliente" : "cotista_aeronave");
-                            alterar("pagador_id", id);
-                          }
-                        }}
+                        onChange={selecionarPagador}
                         placeholder="Selecione o pagador"
                         searchPlaceholder="Buscar cliente ou cotista..."
                         emptyMessage="Nenhum cliente ou cotista encontrado."
@@ -1595,7 +1618,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         {form.pagador_tipo === "cotista_aeronave"
                           ? `${pagadorSelecionado?.nome || "Cotista"} · ${pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || "Documento não informado"}`
                           : form.pagador_tipo === "cliente"
-                            ? `${clientePagadorSelecionado?.razao_social || "Cliente"} · ${clientePagadorSelecionado?.cnpj || "Documento não informado"}`
+                            ? holdingSelecionada?.nome || `${holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || "Cliente"} · ${clientePagadorSelecionado?.cnpj || "Documento não informado"}`
                           : "Share Brasil"}
                       </p>
                     </div>
@@ -1624,6 +1647,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                     className="h-10"
                   />
                 </Campo>
+                {holdingSelecionada && (
+                  <p className="despesa-rateio-aviso md:col-span-2">
+                    {holdingSelecionada.socios === 1
+                      ? "O único sócio da holding vinculado a esta aeronave recebe 100% da despesa."
+                      : `A despesa será dividida igualmente entre os ${holdingSelecionada.socios} sócios da holding vinculados à aeronave após o envio por e-mail.`}
+                  </p>
+                )}
                 <Campo label="Valor" obrigatorio>
                   <Input
                     inputMode="decimal"
@@ -1779,6 +1809,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           const natureza = (
                             v === "__NONE__" ? "" : v
                           ) as Formulario["natureza_despesa"];
+                          alterar("holding_id", "");
                           alterar("natureza_despesa", natureza);
                           alterar("categoria_id", "");
                           alterar("categoria_nome", "");
@@ -1830,13 +1861,30 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                               label: `${aeronave.matricula_registro}${aeronave.modelo ? ` · ${aeronave.modelo}` : ""}`,
                             }))}
                             value={form.aeronave_id}
-                            onChange={(id) => alterar("aeronave_id", id)}
+                            onChange={(id) => {
+                              alterar("holding_id", "");
+                              alterar("aeronave_id", id);
+                            }}
                             placeholder="Selecione a aeronave"
                             searchPlaceholder="Buscar aeronave..."
                             emptyMessage="Nenhuma aeronave encontrada."
                           />
                         </Campo>
                       </>
+                    )}
+                    {form.natureza_despesa === "aeronave" && (
+                      <Campo label="Holding para rateio (opcional)">
+                        <SearchableCombobox
+                          items={opcoesHolding}
+                          value={form.holding_id}
+                          onChange={(id) => alterar("holding_id", id)}
+                          placeholder={form.aeronave_id ? "Selecione a holding" : "Selecione a aeronave primeiro"}
+                          searchPlaceholder="Buscar holding..."
+                          emptyMessage="Nenhuma holding vinculada à aeronave."
+                          disabled={!form.aeronave_id}
+                          clearable
+                        />
+                      </Campo>
                     )}
                     {form.natureza_despesa === "empresa" && (
                       <Campo label="Categoria" obrigatorio>
@@ -2064,13 +2112,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           if (!open && !salvando) setPreviewAberta(false);
         }}
       >
-        <DialogContent className="max-w-3xl bg-white p-6 text-slate-800 [&>button:last-child]:text-slate-600">
+        <DialogContent className="max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white p-4 text-slate-800 sm:p-6 [&>button:last-child]:text-slate-600">
           <DialogTitle className="sr-only">
             Pré-visualização do recibo
           </DialogTitle>
           {form.tipo && (
             <div>
-              <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
                 <img
                   src={logoShare}
                   alt="Share Brasil"

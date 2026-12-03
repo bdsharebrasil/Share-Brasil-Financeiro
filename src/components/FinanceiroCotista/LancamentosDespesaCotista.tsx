@@ -118,6 +118,9 @@ export function SeletorMesesCotista({
   const mesReferencia = mesesSelecionados[mesesSelecionados.length - 1] || mesAtual;
   const [ano, setAno] = useState(Number(mesReferencia.slice(0, 4)));
   const [aberto, setAberto] = useState(false);
+  const anoSelecionado = Number(mesReferencia.slice(0, 4));
+  const anoInteiro = mesesSelecionados.length === 12 && Array.from({ length: 12 }, (_, i) => `${anoSelecionado}-${String(i + 1).padStart(2, "0")}`).every(mes => mesesSelecionados.includes(mes));
+  const rotulo = anoInteiro ? `Ano inteiro · ${anoSelecionado}` : mesesSelecionados.length > 1 ? `${mesesSelecionados.length} meses` : mesReferencia === mesAtual ? "Mês atual" : "Selecionar período";
 
   useEffect(() => {
     setAno(Number(mesReferencia.slice(0, 4)));
@@ -127,7 +130,7 @@ export function SeletorMesesCotista({
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
         <button type="button" className="cotista-btn" aria-expanded={aberto}>
-          Mês Atual <ChevronDown size={13} aria-hidden="true" />
+          {rotulo} <ChevronDown size={13} aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[280px] border-border bg-popover p-3 text-popover-foreground">
@@ -152,6 +155,10 @@ export function SeletorMesesCotista({
             </button>
           </div>
         </div>
+        <div className="mb-3 grid grid-cols-2 gap-2">
+          <button type="button" className="cotista-btn" onClick={() => { aoSelecionarMesAtual(); setAberto(false); }}>Mês atual</button>
+          <button type="button" className="cotista-btn bg-[var(--app-action)] text-[var(--app-action-text)]" onClick={() => { aoSelecionarAno(ano); setAberto(false); }}>Ano inteiro</button>
+        </div>
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Meses de ${ano}`}>
           {MESES_CURTOS.map((mes, indice) => {
             const competencia = `${ano}-${String(indice + 1).padStart(2, "0")}`;
@@ -164,8 +171,8 @@ export function SeletorMesesCotista({
                 onClick={() => aoAlternar(competencia)}
                 className={`h-8 rounded border text-xs transition-colors ${
                   selecionado
-                    ? "border-primary bg-primary/10 font-semibold text-primary"
-                    : "border-border bg-card text-muted-foreground hover:bg-secondary"
+                    ? "border-[var(--app-action)] bg-[var(--app-action)] font-semibold text-[var(--app-action-text)]"
+                    : "border-border bg-card text-foreground hover:bg-secondary"
                 }`}
               >
                 {mes}
@@ -173,30 +180,9 @@ export function SeletorMesesCotista({
             );
           })}
         </div>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">Um ou mais meses</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              className="cotista-btn h-7 px-2.5 text-[11px]"
-              onClick={() => {
-                aoSelecionarAno(ano);
-                setAberto(false);
-              }}
-            >
-              Ano inteiro
-            </button>
-            <button
-              type="button"
-              className="cotista-btn h-7 px-2.5 text-[11px]"
-              onClick={() => {
-                aoSelecionarMesAtual();
-                setAberto(false);
-              }}
-            >
-              Mês atual
-            </button>
-          </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-xs text-foreground">Selecione um ou mais meses</span>
+          <button type="button" className="cotista-btn" onClick={() => setAberto(false)}>Concluir</button>
         </div>
       </PopoverContent>
     </Popover>

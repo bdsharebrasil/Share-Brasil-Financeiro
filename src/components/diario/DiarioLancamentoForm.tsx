@@ -1,3 +1,4 @@
+import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import "@/styles/diario-lancamento.css";
 import {
@@ -1354,7 +1355,7 @@ export default function DiarioLancamentoForm({
         >
           <div className="db-grid">
             <Field label="Data do voo" required>
-              <input
+              <InputCalendario
                 type="date"
                 lang="pt-BR"
                 required
@@ -2052,7 +2053,7 @@ export default function DiarioLancamentoForm({
                     />
                   </Field>
                   <Field label="Data do abastecimento">
-                    <input
+                    <InputCalendario
                       type="date"
                       lang="pt-BR"
                       value={value("abastecimento_data")}

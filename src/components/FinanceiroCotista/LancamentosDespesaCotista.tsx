@@ -784,22 +784,6 @@ export function LancamentosDespesaCotista({
       ),
     },
     {
-      id: "valor-pago",
-      titulo: "Valor Pago",
-      largura: 135,
-      minimo: 115,
-      numerica: true,
-      valor: valorPagoLancamento,
-      render: (item) => {
-        const pago = valorPagoLancamento(item);
-        return (
-          <span className={`cotista-cell-money ${pago > 0 ? "text-emerald-400" : "text-slate-400"}`}>
-            {formatarCentavos(pago)}
-          </span>
-        );
-      },
-    },
-    {
       id: "pago-por",
       titulo: "Pago Por",
       largura: 155,
@@ -2264,3 +2248,4 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
+

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { chaveHorasEscala, formatarMinutosEscala } from "@/lib/horas-escala";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { IndicadoresAgenda } from "./ListaAgendaOperacional";
 import { Button } from "@/components/ui/button";
 import { Calendar as DateCalendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { carregarFotoTripulante, type DisponibilidadeTripulacao, type EscalaAgendamento, type TripulanteAgendamento } from "@/lib/colaborador-api";
+import { buscarHorasEscala, carregarFotoTripulante, type DisponibilidadeTripulacao, type EscalaAgendamento, type TripulanteAgendamento } from "@/lib/colaborador-api";
 import { DIA, HORA, ROTULO_STATUS, montarBlocos, posicionarColisoes, type BlocoEscala } from "@/lib/escala-tempo";
 
 type Visao = "equipe" | "mes" | "semana" | "dia" | "lista";
@@ -123,6 +125,18 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
   const inicioPeriodo = visao === "mes" ? inicioSemana(inicioMes(ref)) : visao === "dia" ? ref : inicioSemana(ref);
   const nDias = visao === "mes" ? Math.ceil((dow(inicioMes(ref)) + diasNoMes(ref)) / 7) * 7 : visao === "dia" ? 1 : 7;
   const fimPeriodo = inicioPeriodo + nDias * DIA;
+  const semanaInicio = isoData(inicioSemana(ref));
+  const semanaFim = isoData(inicioSemana(ref) + 6 * DIA);
+  const horasSemana = useQuery({
+    queryKey: ["agenda-horas-escala", semanaInicio, semanaFim],
+    queryFn: () => buscarHorasEscala(semanaInicio, semanaFim),
+    enabled: visao === "equipe",
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+  const minutosPorTripulante = useMemo(() => new Map(
+    (horasSemana.data?.tripulantes ?? []).map(t => [t.id, t.minutos] as const)
+  ), [horasSemana.data]);
 
   const colunas = useMemo<Coluna[]>(() => {
     const noDia = (ini: number) => blocos.filter((b) => b.inicio < ini + DIA && b.fim > ini);
@@ -296,7 +310,9 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
         <GradeHoraria key={visao} colunas={colunas} agora={agora} fuso={fuso} mostrarNome={mostrarNome} aoClicar={clicarBloco} />
       )}
       {visao === "equipe" && (
-        <GradeEquipe tripulantes={tripulacaoFiltrada.filter((t) => todos || t.id === tripulanteId)} blocos={blocos} inicio={inicioPeriodo} hojeMs={hojeMs} aoClicar={clicarBloco} />
+        <><p className="px-3 py-2 text-xs text-muted-foreground">Horas voadas na semana (segunda a domingo), conforme o Diário de Bordo. Os compromissos da grade são a programação da tripulação.</p>
+          {horasSemana.isError && <p role="alert" className="px-3 py-2 text-xs text-[var(--app-danger)]">Não foi possível consultar as horas. <button type="button" className="underline" onClick={() => void horasSemana.refetch()}>Tentar novamente</button></p>}
+          <GradeEquipe tripulantes={tripulacaoFiltrada.filter((t) => todos || t.id === tripulanteId)} blocos={blocos} inicio={inicioPeriodo} hojeMs={hojeMs} aoClicar={clicarBloco} minutosPorTripulante={minutosPorTripulante} horasDisponiveis={horasSemana.isSuccess} horasCarregando={horasSemana.isPending} /></>
       )}
       {visao === "mes" && (
         <VisaoMes
@@ -435,7 +451,13 @@ function GradeEquipe({
   inicio,
   hojeMs,
   aoClicar,
+  minutosPorTripulante,
+  horasDisponiveis,
+  horasCarregando,
 }: {
+  minutosPorTripulante: Map<string, number>;
+  horasDisponiveis: boolean;
+  horasCarregando: boolean;
   tripulantes: TripulanteAgendamento[];
   blocos: BlocoEscala[];
   inicio: number;
@@ -443,18 +465,14 @@ function GradeEquipe({
   aoClicar: (b: BlocoEscala) => void;
 }) {
   const dias = Array.from({ length: 7 }, (_, i) => inicio + i * DIA);
-  const fim = inicio + 7 * DIA;
   const colunas = { gridTemplateColumns: "minmax(190px,220px) repeat(7,minmax(104px,1fr)) 96px" };
 
   const linhas = tripulantes.map((t) => {
     const doTripulante = blocos.filter((b) => b.tripulanteId === t.id);
-    const horas =
-      doTripulante
-        .filter((b) => !b.diaInteiro && (b.variante === "pic" || b.variante === "sic"))
-        .reduce((total, b) => total + Math.max(0, Math.min(b.fim, fim) - Math.max(b.inicio, inicio)), 0) / HORA;
-    return { t, doTripulante, horas };
+    const minutos = minutosPorTripulante.get(chaveHorasEscala(t)) ?? 0;
+    return { t, doTripulante, minutos };
   });
-  const maiorHoras = Math.max(1, ...linhas.map((l) => l.horas));
+  const maiorMinutos = Math.max(1, ...linhas.map((l) => l.minutos));
 
   return (
     <div className="agenda-escala-equipe overflow-x-auto">
@@ -466,10 +484,10 @@ function GradeEquipe({
               {DIAS[dow(dia)]} {pad(new Date(dia).getUTCDate())}
             </div>
           ))}
-          <div className="border-l border-border/60 px-3 py-2 text-right">Horas</div>
+          <div className="border-l border-border/60 px-3 py-2 text-right">Horas voadas</div>
         </div>
 
-        {linhas.map(({ t, doTripulante, horas }) => {
+        {linhas.map(({ t, doTripulante, minutos }) => {
           const iniciais = t.nome_completo.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
           return (
             <div key={t.id} className="grid min-h-[60px] border-b border-border last:border-b-0" style={colunas}>
@@ -491,9 +509,9 @@ function GradeEquipe({
                 </div>
               ))}
               <div className="flex flex-col justify-center gap-1.5 border-l border-border/60 px-3 py-2">
-                <span className="text-right text-sm font-bold">{Math.round(horas)}h</span>
+                <span className="text-right text-sm font-bold">{horasDisponiveis ? formatarMinutosEscala(minutos) : horasCarregando ? "…" : "—"}</span>
                 <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                  <div className="h-full rounded-full bg-blue-600" style={{ width: `${(horas / maiorHoras) * 100}%` }} />
+                  <div className="h-full rounded-full bg-blue-600" style={{ width: `${horasDisponiveis ? (minutos / maiorMinutos) * 100 : 0}%` }} />
                 </div>
               </div>
             </div>

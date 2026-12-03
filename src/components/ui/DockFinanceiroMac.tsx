@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import "./dock-share.css";
 import {
   motion,
   useMotionValue,
@@ -14,7 +15,9 @@ export type ItemDockFinanceiro = {
   id: string;
   rotulo: string;
   icone: ReactNode;
-  cor: string;
+  cor?: string;
+  aviso?: number;
+  rotuloMobile?: string;
   ativo: boolean;
   aoClicar: () => void;
 };
@@ -38,11 +41,11 @@ function DockItemMac({
     const limites = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
     return valor - limites.x - limites.width / 2;
   });
-  const tamanhoSincrono = useTransform(distancia, [-110, 0, 110], [42, 60, 42]);
+  const tamanhoSincrono = useTransform(distancia, [-125, 0, 125], [54, 66, 54]);
   const tamanho = useSpring(tamanhoSincrono, {
     mass: 0.1,
     stiffness: 170,
-    damping: 13,
+    damping: 19,
   });
 
   return (
@@ -56,23 +59,26 @@ function DockItemMac({
       <motion.button
         ref={ref}
         type="button"
-        aria-label={item.rotulo}
+        aria-label={item.aviso ? `${item.rotulo}, ${item.aviso} pendências` : item.rotulo}
         aria-pressed={item.ativo}
+        data-area={item.id}
         title={item.rotulo}
         onClick={(evento) => aoSelecionar(evento.currentTarget)}
         style={{
-          width: reduzirMovimento ? 48 : tamanho,
-          height: reduzirMovimento ? 48 : tamanho,
+          width: reduzirMovimento ? 54 : tamanho,
+          height: reduzirMovimento ? 54 : tamanho,
         }}
         whileTap={reduzirMovimento ? undefined : { scale: 0.94 }}
-        className={`flex aspect-square items-center justify-center rounded-xl border transition-colors motion-reduce:transform-none ${item.cor} ${
+        className={`share-dock-button relative flex aspect-square items-center justify-center rounded-2xl border transition-colors motion-reduce:transform-none ${
           item.ativo
-            ? "border-sky-400/60 ring-2 ring-sky-400/80 shadow-lg"
+            ? "border-white/60 ring-2 ring-white/40 shadow-md"
             : "border-white/15 hover:border-white/30"
         } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60`}
       >
         {item.icone}
+        {!!item.aviso && <span className="share-dock-badge" aria-hidden="true">{item.aviso}</span>}
       </motion.button>
+      {item.rotuloMobile && <span className="share-dock-mobile-label" aria-hidden="true">{item.rotuloMobile}</span>}
       <span
         aria-hidden="true"
         className={`mt-1 h-1 w-1 rounded-full transition-opacity ${
@@ -90,11 +96,11 @@ function criarCaminhoGenie(botao: HTMLButtonElement): string {
   const x = origem.left + origem.width / 2;
   const y = origem.top + origem.height / 2;
   const destinoY = destino
-    ? Math.max(20, Math.min(y - 36, destino.top + 24))
-    : Math.max(24, y - 150);
+    ? Math.max(20, y - 60)
+    : Math.max(24, y - 60);
   const destinoLargura = destino
-    ? Math.min(destino.width * 0.72, 360)
-    : Math.min(window.innerWidth * 0.72, 360);
+    ? Math.min(destino.width * 0.72, 110)
+    : Math.min(window.innerWidth * 0.72, 110);
   const metadeOrigem = Math.max(origem.width / 2, 16);
   const metadeDestino = destinoLargura / 2;
   const xEsquerda = Math.max(12, Math.min(window.innerWidth - 12, x - metadeDestino));
@@ -110,7 +116,8 @@ function criarCaminhoGenie(botao: HTMLButtonElement): string {
   ].join(" ");
 }
 
-export function DockFinanceiroMac({ itens }: { itens: ItemDockFinanceiro[] }) {
+export function DockFinanceiroMac({ itens, variante = "financeiro", ariaLabel }: { itens: ItemDockFinanceiro[]; variante?: "financeiro" | "operacoes"; ariaLabel?: string }) {
+  const gradientId = useId();
   const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
   const reduzirMovimento = useReducedMotion();
   const [transicao, setTransicao] = useState<TransicaoGenie | null>(null);
@@ -127,7 +134,7 @@ export function DockFinanceiroMac({ itens }: { itens: ItemDockFinanceiro[] }) {
   );
 
   function selecionar(item: ItemDockFinanceiro, botao: HTMLButtonElement) {
-    if (!reduzirMovimento) {
+    if (!reduzirMovimento && !item.ativo && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       if (temporizadorRef.current !== null) {
         window.clearTimeout(temporizadorRef.current);
       }
@@ -136,7 +143,7 @@ export function DockFinanceiroMac({ itens }: { itens: ItemDockFinanceiro[] }) {
         caminho: criarCaminhoGenie(botao),
         identificador: identificadorRef.current,
       });
-      temporizadorRef.current = window.setTimeout(() => setTransicao(null), 420);
+      temporizadorRef.current = window.setTimeout(() => setTransicao(null), 190);
     }
 
     item.aoClicar();
@@ -152,35 +159,35 @@ export function DockFinanceiroMac({ itens }: { itens: ItemDockFinanceiro[] }) {
           viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
           preserveAspectRatio="none"
           initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 0.68, 0] }}
-          transition={{ duration: 0.42, ease: "easeOut" }}
+          animate={{ opacity: [0, 0.25, 0] }}
+          transition={{ duration: 0.19, ease: "easeOut" }}
         >
           <defs>
-            <linearGradient id="financeiro-genie-gradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
-              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.34" />
+            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--app-info-solid)" stopOpacity="0" />
+              <stop offset="100%" stopColor="var(--app-info-solid)" stopOpacity="0.34" />
             </linearGradient>
           </defs>
           <motion.path
             d={transicao.caminho}
-            fill="url(#financeiro-genie-gradient)"
-            stroke="#38bdf8"
-            strokeOpacity="0.58"
+            fill={`url(#${gradientId})`}
+            stroke="var(--app-info-solid)"
+            strokeOpacity="0.30"
             strokeWidth="1.5"
             initial={{ pathLength: 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: 0.36, ease: "easeOut" }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
           />
         </motion.svg>
       )}
       <nav
-        aria-label="Menu rápido financeiro"
-        className="sticky bottom-4 z-40 mx-auto w-fit print:hidden"
+        aria-label={ariaLabel ?? "Menu rápido financeiro"}
+        className={`share-dock share-dock--${variante} print:hidden`}
       >
         <motion.div
-          onMouseMove={(evento) => mouseX.set(evento.clientX)}
-          onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-          className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[#0a121d]"
+          onPointerMove={(evento) => { if (evento.pointerType === "mouse") mouseX.set(evento.clientX); }}
+          onPointerLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+          className="share-dock-track"
         >
           {itens.map((item) => (
             <DockItemMac

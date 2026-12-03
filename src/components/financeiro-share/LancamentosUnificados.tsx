@@ -944,8 +944,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {
         id: "todos",
         rotulo: "Todos os Lançamentos",
-        icone: <Layers size={20} className="text-sky-300" />,
-        cor: "bg-[rgb(6,45,64)]",
+        icone: <Layers size={20} />,
+
         ativo: fluxoFiltro === "TODOS" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setEspelhoCotistaAberto(false);
@@ -957,8 +957,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {
         id: "entrada",
         rotulo: "Entradas",
-        icone: <ArrowUpCircle size={20} className="text-emerald-300" />,
-        cor: "bg-[rgb(5,58,41)]",
+        icone: <ArrowUpCircle size={20} />,
+
         ativo: fluxoFiltro === "ENTRADA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setEspelhoCotistaAberto(false);
@@ -970,8 +970,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {
         id: "saida",
         rotulo: "Saídas",
-        icone: <ArrowDownCircle size={20} className="text-rose-300" />,
-        cor: "bg-[rgb(84,8,22)]",
+        icone: <ArrowDownCircle size={20} />,
+
         ativo: fluxoFiltro === "SAIDA" && caixaFiltro === "TODOS",
         aoClicar: () => {
           setEspelhoCotistaAberto(false);
@@ -986,8 +986,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       lista.push({
         id: "particulares",
         rotulo: "Despesas Particulares",
-        icone: <User size={20} className="text-amber-300" />,
-        cor: "bg-[rgb(98,63,6)]",
+        icone: <User size={20} />,
+
         ativo: caixaFiltro === "PARTICULAR",
         aoClicar: () => {
           setEspelhoCotistaAberto(false);
@@ -1002,8 +1002,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       lista.push({
         id: "financeiro-cotista",
         rotulo: "Financeiro Cotista",
-        icone: <Wallet size={20} className="text-cyan-300" />,
-        cor: "bg-[rgb(10,52,60)]",
+        icone: <Wallet size={20} />,
+
         ativo: espelhoCotistaAberto,
         aoClicar: () => setEspelhoCotistaAberto((atual) => !atual),
       });

@@ -386,6 +386,16 @@ body:has(.app-shell) {
   color: var(--app-text);
 }
 
+@media (min-width: 768px) {
+  .app-shell {
+    --app-escala: .9;
+    zoom: var(--app-escala);
+    width: calc(100vw / var(--app-escala));
+    max-width: calc(100vw / var(--app-escala));
+    height: calc(100dvh / var(--app-escala));
+  }
+}
+
 .app-shell .app-topbar {
   box-sizing: border-box;
   height: var(--app-header-height);

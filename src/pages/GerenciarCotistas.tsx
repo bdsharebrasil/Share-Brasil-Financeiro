@@ -5,6 +5,8 @@ import {
   ChevronLeft,
   FileText,
   FolderOpen,
+  LayoutGrid,
+  List,
   MapPin,
   MoreHorizontal,
   Pencil,
@@ -155,6 +157,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<"todos" | "ativos" | "inativos">("todos");
+  const [visualizacao, setVisualizacao] = useState<"lista" | "grade">("lista");
   // undefined = lista · null = novo cadastro · string = cotista aberto
   const [aberto, setAberto] = useState<string | null | undefined>(undefined);
   const [aba, setAba] = useState<Aba>("gerais");
@@ -186,6 +189,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     (item) => item.cliente_id === aberto && !item.socio_id,
   );
   const novo = aberto === null;
+  const travado = !novo && !editando;
+  const grade = visualizacao === "grade";
   const ehHolding = Boolean(form.holding);
 
   const carregar = () => {
@@ -436,7 +441,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     placeholder = "Selecionar aeronave",
   ) => (
     <div className="flex flex-wrap gap-2">
-      <Select value={valor || "__NONE__"} onValueChange={(v) => aoMudar(v === "__NONE__" ? "" : v)}>
+      <Select value={valor || "__NONE__"} onValueChange={(v) => aoMudar(v === "__NONE__" ? "" : v)} disabled={travado}>
         <SelectTrigger aria-label={placeholder} className={`${inputCls} w-full flex-[1_1_14rem]`}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
@@ -457,7 +462,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         max="100"
         step="0.01"
         value={pct}
-        disabled={desabilitarPct}
+        disabled={desabilitarPct || travado}
         onChange={(e) => aoMudarPct(e.target.value)}
         aria-label="Percentual de sociedade"
         placeholder="%"
@@ -497,6 +502,23 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             </button>
           ))}
         </div>
+        <div role="group" aria-label="Modo de visualização" className="flex rounded-lg border border-border bg-card p-1">
+          {([
+            { valor: "lista", rotulo: "Lista", icone: <List size={14} /> },
+            { valor: "grade", rotulo: "Grade", icone: <LayoutGrid size={14} /> },
+          ] as const).map((opcao) => (
+            <button
+              key={opcao.valor}
+              type="button"
+              aria-pressed={visualizacao === opcao.valor}
+              onClick={() => setVisualizacao(opcao.valor)}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold ${visualizacao === opcao.valor ? "bg-[var(--gc)] text-white" : "text-muted-foreground"}`}
+            >
+              {opcao.icone}
+              {opcao.rotulo}
+            </button>
+          ))}
+        </div>
         <Button type="button" onClick={() => abrir(null)} className="h-10 gap-2 bg-[var(--gc)] text-xs text-white hover:bg-[var(--gc)]/90">
           <Plus size={14} /> Novo cotista
         </Button>
@@ -507,7 +529,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           {visiveis.length} {visiveis.length === 1 ? "cotista" : "cotistas"}
         </div>
         {visiveis.length ? (
-          <ul className="m-0 divide-y divide-border p-0">
+          <ul className={grade ? "m-0 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3" : "m-0 divide-y divide-border p-0"}>
             {visiveis.map((item) => {
               const aeronavesDoItem = vinculos.filter((v) => v.cliente_id === item.id);
               return (
@@ -515,7 +537,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                   <button
                     type="button"
                     onClick={() => abrir(item.id)}
-                    className="flex w-full min-w-0 flex-wrap items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-[var(--gc-soft)]/60 dark:hover:bg-white/[.04]"
+                    className={`flex w-full min-w-0 gap-4 text-left transition-colors hover:bg-[var(--gc-soft)]/60 dark:hover:bg-white/[.04] ${grade ? "h-full flex-col items-start rounded-xl border border-border p-4" : "flex-wrap items-center px-4 py-3"}`}
                   >
                     <img
                       src={item.url_logo || "/icon.png"}
@@ -657,7 +679,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                   <div className="min-w-0 flex-1">
                     {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
                   </div>
-                  <Button type="button" onClick={() => void vincular("cotista")} className="h-10 text-xs">
+                  <Button type="button" disabled={travado} onClick={() => void vincular("cotista")} className="h-10 text-xs">
                     Vincular
                   </Button>
                 </div>
@@ -716,7 +738,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         <div className="min-w-0 flex-1">
                           {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
                         </div>
-                        <Button type="button" variant="outline" onClick={() => void vincular("socio")} className="h-10 text-xs">
+                        <Button type="button" variant="outline" disabled={travado} onClick={() => void vincular("socio")} className="h-10 text-xs">
                           Vincular ao sócio
                         </Button>
                       </div>
@@ -842,7 +864,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   return (
     <div style={tema} className="route-enter w-full min-w-0 max-w-full space-y-5">
-      <header className="flex flex-wrap items-center gap-4">
+      {aberto === undefined && (
+        <header className="flex flex-wrap items-center gap-4">
         {aoVoltar && (
           <Button type="button" variant="outline" size="icon" onClick={aoVoltar} aria-label="Voltar" className="size-10">
             <ChevronLeft size={16} />
@@ -858,6 +881,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           </p>
         </div>
       </header>
+      )}
 
       {aberto !== undefined && (
         <header className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--app-elevation)] sm:flex-row sm:items-center sm:justify-between sm:p-5">

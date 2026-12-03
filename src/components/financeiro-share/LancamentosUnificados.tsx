@@ -1616,6 +1616,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAPagar
           key={contaBaixa.id}
+          direcao="ENTRADA"
           conta={{
             ...(contaBaixa.raw as unknown as ContaAPagar),
             id: contaBaixa.id,
@@ -1655,5 +1656,4 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
-
 

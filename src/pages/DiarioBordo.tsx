@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Droplets, FileText, BookOpenCheck, CalendarDays, Check, Edit3, List, Plus, RefreshCw, Search, Trash2, X, PlaneTakeoff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { BlurVignette } from "@/components/ui/blur-vignette";
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
 import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
@@ -286,7 +285,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
           </div>
         </header>
 
-        {entryEditor === false && <BlurVignette radius="16px" inset="12px" transitionLength="40px" blur="6px"><section className="app-card app-grid p-4 [--col:20rem]">
+        {entryEditor === false && <section className="app-card app-grid p-4 [--col:20rem] opacity-100 shadow-none">
           <div>
             <div className="mb-2"><span className="badge-info">Aeronave</span></div>
             <div className="app-stats [--col:7rem]">
@@ -337,7 +336,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <StatTile label="Ativo" value={`${decimal(month?.horimetro_ativo)}h`} onClick={month && !closed && !detailsLoading ? editHorimeter : undefined} />
             </div>}
           </div>
-        </section></BlurVignette>}
+        </section>}
 
         {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert no-print ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
         {optionsLoading && <div className="app-alert no-print">Carregando opções do formulário de voo…</div>}

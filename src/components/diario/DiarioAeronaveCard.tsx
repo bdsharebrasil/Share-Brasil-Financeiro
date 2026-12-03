@@ -1,5 +1,6 @@
 import { ArrowRight, Check, Clock, Plane, Timer, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
+import { BlurVignette } from "@/components/ui/blur-vignette";
 import type { DiarioAeronaveResumo } from "@/lib/colaborador-api";
 import { formatHoras } from "@/utils/format";
 
@@ -16,6 +17,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
 
   return (
     <button type="button" onClick={onOpen} className="dark group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation-card)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
+      <BlurVignette radius="12px" inset="12px" transitionLength="40px" blur="6px" classname="flex flex-1 flex-col">
       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
         {foto ? (
           <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -46,6 +48,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           </span>
         </div>
       </div>
+      </BlurVignette>
     </button>
   );
 }

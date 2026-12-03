@@ -29,14 +29,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           {statusAtivo && <Check size={12} aria-hidden="true" />}
           {aeronave.status || "Inativa"}
         </span>
-        <div className="absolute inset-0 flex flex-col justify-end">
-          <BlurVignetteArticle classname="mx-2 mb-2 h-1/2 border border-white/15 text-foreground">
-            <div className="px-3 py-2">
-              <h3 className="truncate text-xl font-extrabold tracking-tight">{aeronave.matricula_registro}</h3>
-              <p className="truncate text-[10px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{modelo}</p>
-            </div>
-          </BlurVignetteArticle>
-        </div>
+        <h3 className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate text-xl font-extrabold tracking-tight text-foreground">{aeronave.matricula_registro}</h3>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-3">
         <div className="grid grid-cols-2 gap-2">

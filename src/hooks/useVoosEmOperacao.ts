@@ -12,7 +12,7 @@ const CACHE_AERODROMO_MS = 5 * 60_000;
 type Estado = { voos: VooEmOperacao[]; carregando: boolean; erro: string | null; atualizadoEm: string | null };
 type CacheAerodromo = { coordenada: CoordenadaRastreio | null; expiraEm: number };
 
-export function useVoosEmOperacao(): Estado {
+export function useVoosEmOperacao(ativo = true): Estado {
   const [estado, setEstado] = useState<Estado>({ voos: [], carregando: true, erro: null, atualizadoEm: null });
   const aerodromos = useRef(new Map<string, CacheAerodromo>());
   const pendentes = useRef(new Map<string, Promise<CoordenadaRastreio | null>>());
@@ -59,11 +59,7 @@ export function useVoosEmOperacao(): Estado {
     try {
       const resposta = await buscarVoosEmOperacao();
       if (id !== carregamentoAtual.current) return;
-      // Histórico permanece acessível; o corte final retira o voo da lista ao vivo.
-      const voos = Array.isArray(resposta.voos) ? resposta.voos.filter((voo) => {
-        const ultimaPerna = voo.pernas?.[voo.pernas.length - 1];
-        return !ultimaPerna || (!ultimaPerna.horario_corte && String(ultimaPerna.status || "").toLowerCase() !== "cortado");
-      }) : [];
+      const voos = Array.isArray(resposta.voos) ? resposta.voos : [];
 
       // Aproveita as coordenadas que vieram do D1, independentemente da perna.
       const coordenadas = new Map<string, CoordenadaRastreio>();
@@ -136,6 +132,7 @@ export function useVoosEmOperacao(): Estado {
   }, [resolverAerodromo]);
 
   useEffect(() => {
+    if (!ativo) return;
     let montado = true;
     const agendar = () => {
       if (!montado || document.visibilityState !== "visible") return;
@@ -163,7 +160,7 @@ export function useVoosEmOperacao(): Estado {
       if (timer.current) clearTimeout(timer.current);
       document.removeEventListener("visibilitychange", aoVisibilidade);
     };
-  }, [carregar, estado.voos.length]);
+  }, [ativo, carregar, estado.voos.length]);
 
   return estado;
 }

@@ -4,36 +4,14 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
+import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/LancamentosUnificados";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 import { CaixaHoldingDetalhes } from "./CaixaHoldingDetalhes";
 import { datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
 
 const ESTILOS_TABELA = `
-.caixa-holding-tabela th {
-  position: relative;
-  height: 36px;
-  padding: 0 10px;
-  border-right: 1px solid var(--app-line);
-  border-bottom: 1px solid var(--app-line);
-  font-weight: 600;
-  vertical-align: middle;
-}
-.caixa-holding-tabela th:last-child,
-.caixa-holding-tabela .caixa-holding-linha > td:last-child { border-right: 0; }
-.caixa-holding-tabela .caixa-holding-linha > td {
-  height: 36px;
-  padding: 5px 10px;
-  border-right: 1px solid var(--app-line);
-  border-bottom: 1px solid var(--app-line);
-  font-size: 12.5px;
-  vertical-align: middle;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.caixa-holding-tabela th.caixa-holding-acoes,
-.caixa-holding-tabela .caixa-holding-linha > td.caixa-holding-acoes { padding: 0 6px; overflow: visible; }
+.caixa-holding-tabela.erp-financeiro { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 `;
 
 export type ChaveColunaCaixaHolding =
@@ -84,11 +62,11 @@ function favorecidoDoMovimento(linha: LinhaCaixaHolding) {
   return movimento.fornecedor_nome || movimento.holding_nome || movimento.socio_nome || "—";
 }
 
-function statusClass(linha: LinhaCaixaHolding) {
-  if (linha.cancelado) return "border-slate-400/30 bg-slate-400/10 text-slate-500";
-  if (linha.efetivado) return "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
-  if (linha.situacao === "Atrasado") return "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400";
-  return "border-amber-500/25 bg-amber-500/10 text-amber-600 dark:text-amber-400";
+function classeStatus(linha: LinhaCaixaHolding) {
+  if (linha.cancelado) return "erp-status-cancelado";
+  if (linha.efetivado) return "erp-status-sucesso";
+  if (linha.situacao === "Atrasado") return "erp-status-atrasado";
+  return "erp-status-pendente";
 }
 
 export function CaixaHoldingExtrato({
@@ -172,7 +150,7 @@ export function CaixaHoldingExtrato({
     const movimento = linha.movimento;
     switch (chave) {
       case "data":
-        return <td key={chave} className="whitespace-nowrap text-muted-foreground tabular-nums">
+        return <td key={chave} className="erp-td-data">
           {datasDoMovimento(linha, modoData).map(formatarData).join(" · ") || "—"}
         </td>;
       case "socio":
@@ -182,25 +160,23 @@ export function CaixaHoldingExtrato({
         return <td key={chave} className="uppercase">{label}</td>;
       }
       case "documento":
-        return <td key={chave} className="font-mono text-muted-foreground" title={documentoDoMovimento(linha)}>{documentoDoMovimento(linha)}</td>;
+        return <td key={chave} className="erp-documento" title={documentoDoMovimento(linha)}>{documentoDoMovimento(linha)}</td>;
       case "aeronave":
-        return <td key={chave} className="font-semibold">{movimento.aeronave || "—"}</td>;
+        return <td key={chave} className="erp-aeronave">{movimento.aeronave || "—"}</td>;
       case "descricao":
-        return <td key={chave} title={movimento.descricao || undefined}><span className="block truncate font-medium">{movimento.descricao || "Movimento sem descrição"}</span></td>;
+        return <td key={chave} title={movimento.descricao || undefined}><span className="erp-descricao">{movimento.descricao || "Movimento sem descrição"}</span></td>;
       case "categoria":
         return <td key={chave} title={movimento.categoria_nome || undefined}>{movimento.categoria_nome || "—"}</td>;
       case "fluxo":
-        return <td key={chave}><span className={cn("inline-flex rounded border px-2 py-1 text-[10px] font-bold", linha.entrada
-          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-          : "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400")}>{linha.entrada ? "ENTRADA" : "SAÍDA"}</span></td>;
+        return <td key={chave}><span className={linha.entrada ? "erp-status erp-status-sucesso" : "erp-status erp-status-atrasado"}>{linha.entrada ? "ENTRADA" : "SAÍDA"}</span></td>;
       case "favorecido":
         return <td key={chave} title={favorecidoDoMovimento(linha)}>{favorecidoDoMovimento(linha)}</td>;
       case "contaBancaria":
         return <td key={chave} title={movimento.conta_bancaria_nome || undefined}>{movimento.conta_bancaria_nome || (linha.pagoDireto ? "Conta do sócio" : "—")}</td>;
       case "situacao":
-        return <td key={chave}><span className={cn("inline-flex max-w-full items-center rounded border px-2 py-1 text-[10px] font-bold uppercase", statusClass(linha))}>{linha.situacao}</span></td>;
+        return <td key={chave}><span className={`erp-status ${classeStatus(linha)}`}>{linha.situacao}</span></td>;
       case "valor":
-        return <td key={chave} className="text-right font-semibold tabular-nums">{formatarCentavos(movimento.valor_centavos)}</td>;
+        return <td key={chave} className="erp-valor">{formatarCentavos(movimento.valor_centavos)}</td>;
     }
   };
 
@@ -238,159 +214,158 @@ export function CaixaHoldingExtrato({
         </div>
       </div>
 
-      <div role="region" aria-label="Tabela de lançamentos da holding; arraste para rolar horizontalmente" tabIndex={0}
-        className={cn("max-w-full overflow-x-auto rounded-[7px] border border-[color:var(--app-line)] bg-[color:var(--app-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", arrastandoTabela ? "cursor-grabbing select-none" : "cursor-grab")}
-        onPointerDown={(evento) => {
-          if (evento.pointerType !== "mouse" || evento.button !== 0) return;
-          const alvo = evento.target;
-          if (alvo instanceof Element && alvo.closest("button, input, select, textarea, a, [role='button'], [title='Arraste para ajustar a coluna']")) return;
-          suprimirCliqueRef.current = false;
-          arrastoHorizontalRef.current = { pointerId: evento.pointerId, x: evento.clientX, scrollLeft: evento.currentTarget.scrollLeft, moveu: false };
-        }}
-        onPointerMove={(evento) => {
-          const arrasto = arrastoHorizontalRef.current;
-          if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
-          const deslocamento = evento.clientX - arrasto.x;
-          if (!arrasto.moveu && Math.abs(deslocamento) < 5) return;
-          if (!arrasto.moveu) {
-            arrasto.moveu = true;
-            evento.currentTarget.setPointerCapture(evento.pointerId);
-            setArrastandoTabela(true);
-          }
-          evento.preventDefault();
-          evento.currentTarget.scrollLeft = arrasto.scrollLeft - deslocamento;
-        }}
-        onPointerUp={(evento) => {
-          const arrasto = arrastoHorizontalRef.current;
-          if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
-          suprimirCliqueRef.current = arrasto.moveu;
-          arrastoHorizontalRef.current = null;
-          setArrastandoTabela(false);
-        }}
-        onPointerCancel={() => {
-          arrastoHorizontalRef.current = null;
-          setArrastandoTabela(false);
-        }}
-        onClickCapture={(evento) => {
-          if (!suprimirCliqueRef.current) return;
-          evento.preventDefault();
-          evento.stopPropagation();
-          suprimirCliqueRef.current = false;
-        }}>
+      <div className="erp-financeiro caixa-holding-tabela">
+        <style>{ESTILOS_FINANCEIRO}</style>
         <style>{ESTILOS_TABELA}</style>
-        <table className="caixa-holding-tabela w-full min-w-[1450px] table-fixed border-collapse text-left text-xs" style={{ zoom: zoom / 100 }}>
-          <caption className="sr-only">Lançamentos do movimento Holding</caption>
-          <colgroup>
-            <col style={{ width: 82 }} />
-            {colunasExibidas.map((coluna) => <col key={coluna.chave} style={{ width: larguras[coluna.chave] ?? (coluna.chave === "data" && modoData === "ambas" ? 190 : coluna.largura) }} />)}
-          </colgroup>
-          <thead className="bg-[color:var(--erp-section-head)] text-[color:var(--erp-section-text)]">
-            <tr>
-              <th scope="col" className="caixa-holding-acoes text-center">
-                <input type="checkbox" aria-label="Selecionar movimentos pendentes desta página"
-                  checked={selecionaveis.length > 0 && selecionaveis.every((linha) => marcados.includes(linha.movimento.id))}
-                  disabled={!selecionaveis.length}
-                  onChange={(evento) => selecionaveis.forEach((linha) => aoMarcar(linha.movimento.id, evento.target.checked))}
-                  className="h-3.5 w-3.5 accent-primary" />
-              </th>
-              {colunasExibidas.map((coluna) => <th key={coluna.chave} scope="col"
-                aria-sort={ordenacao.chave === coluna.chave ? ordenacao.crescente ? "ascending" : "descending" : "none"}
-                onDragOver={(evento) => { if (colunaArrastada) evento.preventDefault(); }}
-                onDrop={(evento) => { evento.preventDefault(); if (colunaArrastada) moverColuna(colunaArrastada, coluna.chave); setColunaArrastada(null); }}
-                className={colunaArrastada === coluna.chave ? "opacity-40" : undefined}>
-                <div className="flex h-9 items-center gap-1">
-                  {coluna.chave === "data" && <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className={cn("inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground", modoData !== "emissao" && "text-primary")}
-                        aria-label="Filtrar por data" title="Filtrar por data">
-                        <Filter size={12} aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      {(Object.entries(ROTULO_DATA) as [ModoData, string][]).map(([modo, rotulo]) => (
-                        <DropdownMenuItem key={modo} onSelect={() => aoMudarModoData(modo)}>
-                          {modoData === modo && <Check size={13} aria-hidden="true" />}
-                          {rotulo}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>}
-                  {coluna.chave === "fluxo" && <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button type="button" className={cn("inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground", filtroFluxo !== "todos" && "text-primary")}
-                        aria-label="Filtrar por fluxo" title="Filtrar por fluxo">
-                        <Filter size={12} aria-hidden="true" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      {([
-                        ["todos", "Todos os fluxos"],
-                        ["entradas", "Somente entradas"],
-                        ["saidas", "Somente saídas"],
-                      ] as [FiltroFluxoHolding, string][]).map(([filtro, rotulo]) => (
-                        <DropdownMenuItem key={filtro} onSelect={() => aoMudarFiltroFluxo(filtro)}>
-                          {filtroFluxo === filtro && <Check size={13} aria-hidden="true" />}
-                          {rotulo}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>}
-                  <button type="button" {...propsArrasto(coluna.chave)} onClick={() => aoOrdenar(coluna.chave)}
-                    className={cn("flex h-full min-w-0 flex-1 items-center justify-between gap-1 text-left text-[11.5px] font-semibold tracking-[.01em] text-foreground", coluna.chave === "valor" && "text-right")}>
-                    <span className="truncate">{coluna.chave === "data" ? ROTULO_DATA[modoData] : coluna.rotulo}</span>
-                    <ChevronsUpDown size={11} className="shrink-0 text-muted-foreground" aria-hidden="true" />
-                  </button>
-                </div>
-                <span className="absolute -right-0.5 top-0 z-[1] h-full w-1.5 cursor-col-resize touch-none hover:bg-primary/40"
-                  onPointerDown={(evento) => iniciarResize(evento, coluna.chave)} aria-hidden="true" title="Arraste para ajustar a coluna" />
-              </th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((linha) => {
-              const { movimento } = linha;
-              const aberto = expandido === movimento.id;
-              const podeBaixar = !linha.legado && !linha.cancelado && !linha.efetivado;
-              return <Fragment key={movimento.id}>
-                <tr className={cn("caixa-holding-linha h-9 cursor-pointer transition-colors odd:bg-[color:var(--app-surface)] even:bg-[color:var(--erp-row-even)] hover:bg-[color:var(--erp-row-hover)]", aberto && "bg-[color:var(--erp-row-hover)]")}
-                  onClick={() => setExpandido(aberto ? null : movimento.id)}>
-                  <td className="caixa-holding-acoes" onClick={(evento) => evento.stopPropagation()}>
-                    <div className="flex items-center justify-center gap-1">
-                      <button type="button" className="inline-flex h-6 w-5 items-center justify-center text-muted-foreground" aria-label={`${aberto ? "Recolher" : "Expandir"} ${movimento.descricao || "movimento"}`}
-                        aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}>
-                        <ChevronRight size={14} className={cn("transition-transform", aberto && "rotate-90")} aria-hidden="true" />
-                      </button>
-                      <input type="checkbox" className="h-3.5 w-3.5 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}
-                        disabled={!podeBaixar} checked={marcados.includes(movimento.id)}
-                        onChange={(evento) => aoMarcar(movimento.id, evento.target.checked)} />
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <button type="button" className="inline-flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-                            aria-label={`Ações de ${movimento.descricao || "movimento"}`} title="Ações do movimento">
-                            <MoreVertical size={14} aria-hidden="true" />
-                          </button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" onClick={(evento) => evento.stopPropagation()}>
-                          <DropdownMenuItem onSelect={() => aoEditar(linha)}><Pencil size={14} />Editar</DropdownMenuItem>
-                          {podeBaixar && <DropdownMenuItem onSelect={() => aoBaixar(linha)}><Check size={14} />{linha.entrada ? "Registrar recebimento" : "Dar baixa"}</DropdownMenuItem>}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </td>
-                  {colunasExibidas.map((coluna) => exibirCelula(coluna.chave, linha))}
-                </tr>
-                {aberto && <tr className="bg-muted/30"><td colSpan={colunasExibidas.length + 1} className="p-0"><CaixaHoldingDetalhes linha={linha} /></td></tr>}
-              </Fragment>;
-            })}
-            {!linhas.length && <tr><td colSpan={colunasExibidas.length + 1} className="p-9 text-center text-muted-foreground">Nenhum movimento encontrado para os filtros selecionados.</td></tr>}
-          </tbody>
-          <tfoot className="bg-[color:var(--app-soft)] font-bold text-muted-foreground">
-            <tr><td colSpan={colunasExibidas.length + 1} className="border-t border-[color:var(--app-line)] px-[10px] py-1 text-[11px] tracking-[.03em]">
-              TOTAL LISTADO ({quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"})
-              <span className="float-right text-[13px] tabular-nums text-foreground">{formatarCentavos(totalCentavos)}</span>
-            </td></tr>
-          </tfoot>
-        </table>
+        <div role="region" aria-label="Tabela de lançamentos da holding; arraste para rolar horizontalmente" tabIndex={0}
+          className={cn("erp-tabela-container max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", arrastandoTabela && "erp-arrastando")}
+          onPointerDown={(evento) => {
+            if (evento.pointerType !== "mouse" || evento.button !== 0) return;
+            const alvo = evento.target;
+            if (alvo instanceof Element && alvo.closest("button, input, select, textarea, a, [role='button'], [title='Arraste para ajustar a coluna']")) return;
+            suprimirCliqueRef.current = false;
+            arrastoHorizontalRef.current = { pointerId: evento.pointerId, x: evento.clientX, scrollLeft: evento.currentTarget.scrollLeft, moveu: false };
+          }}
+          onPointerMove={(evento) => {
+            const arrasto = arrastoHorizontalRef.current;
+            if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
+            const deslocamento = evento.clientX - arrasto.x;
+            if (!arrasto.moveu && Math.abs(deslocamento) < 5) return;
+            if (!arrasto.moveu) {
+              arrasto.moveu = true;
+              evento.currentTarget.setPointerCapture(evento.pointerId);
+              setArrastandoTabela(true);
+            }
+            evento.preventDefault();
+            evento.currentTarget.scrollLeft = arrasto.scrollLeft - deslocamento;
+          }}
+          onPointerUp={(evento) => {
+            const arrasto = arrastoHorizontalRef.current;
+            if (!arrasto || arrasto.pointerId !== evento.pointerId) return;
+            suprimirCliqueRef.current = arrasto.moveu;
+            arrastoHorizontalRef.current = null;
+            setArrastandoTabela(false);
+          }}
+          onPointerCancel={() => {
+            arrastoHorizontalRef.current = null;
+            setArrastandoTabela(false);
+          }}
+          onClickCapture={(evento) => {
+            if (!suprimirCliqueRef.current) return;
+            evento.preventDefault();
+            evento.stopPropagation();
+            suprimirCliqueRef.current = false;
+          }}>
+          <table className="erp-tabela min-w-[1450px]" style={{ zoom: zoom / 100 }}>
+            <caption className="sr-only">Lançamentos do movimento Holding</caption>
+            <colgroup>
+              <col style={{ width: 82 }} />
+              {colunasExibidas.map((coluna) => <col key={coluna.chave} style={{ width: larguras[coluna.chave] ?? (coluna.chave === "data" && modoData === "ambas" ? 190 : coluna.largura) }} />)}
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className="erp-th-acoes">
+                  <input type="checkbox" aria-label="Selecionar movimentos pendentes desta página"
+                    checked={selecionaveis.length > 0 && selecionaveis.every((linha) => marcados.includes(linha.movimento.id))}
+                    disabled={!selecionaveis.length}
+                    onChange={(evento) => selecionaveis.forEach((linha) => aoMarcar(linha.movimento.id, evento.target.checked))}
+                    className="h-3.5 w-3.5 accent-primary" />
+                </th>
+                {colunasExibidas.map((coluna) => <th key={coluna.chave} scope="col"
+                  aria-sort={ordenacao.chave === coluna.chave ? ordenacao.crescente ? "ascending" : "descending" : "none"}
+                  onDragOver={(evento) => { if (colunaArrastada) evento.preventDefault(); }}
+                  onDrop={(evento) => { evento.preventDefault(); if (colunaArrastada) moverColuna(colunaArrastada, coluna.chave); setColunaArrastada(null); }}
+                  className={colunaArrastada === coluna.chave ? "erp-th-arrastada" : undefined}>
+                  <div className="flex h-9 items-center gap-1">
+                    {coluna.chave === "data" && <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" className={cn("erp-status-filtro-trigger shrink-0", modoData !== "emissao" && "erp-status-filtro-ativo")}
+                          aria-label="Filtrar por data" title="Filtrar por data">
+                          <Filter size={12} aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        {(Object.entries(ROTULO_DATA) as [ModoData, string][]).map(([modo, rotulo]) => (
+                          <DropdownMenuItem key={modo} onSelect={() => aoMudarModoData(modo)}>
+                            {modoData === modo && <Check size={13} aria-hidden="true" />}
+                            {rotulo}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>}
+                    {coluna.chave === "fluxo" && <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button type="button" className={cn("erp-status-filtro-trigger shrink-0", filtroFluxo !== "todos" && "erp-status-filtro-ativo")}
+                          aria-label="Filtrar por fluxo" title="Filtrar por fluxo">
+                          <Filter size={12} aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">
+                        {([
+                          ["todos", "Todos os fluxos"],
+                          ["entradas", "Somente entradas"],
+                          ["saidas", "Somente saídas"],
+                        ] as [FiltroFluxoHolding, string][]).map(([filtro, rotulo]) => (
+                          <DropdownMenuItem key={filtro} onSelect={() => aoMudarFiltroFluxo(filtro)}>
+                            {filtroFluxo === filtro && <Check size={13} aria-hidden="true" />}
+                            {rotulo}
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>}
+                    <button type="button" {...propsArrasto(coluna.chave)} onClick={() => aoOrdenar(coluna.chave)} className="erp-ordenar min-w-0 flex-1">
+                      <span className="truncate">{coluna.chave === "data" ? ROTULO_DATA[modoData] : coluna.rotulo}</span>
+                      <ChevronsUpDown size={11} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <span className="erp-redimensionar" onPointerDown={(evento) => iniciarResize(evento, coluna.chave)} aria-hidden="true" title="Arraste para ajustar a coluna" />
+                </th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {linhas.map((linha) => {
+                const { movimento } = linha;
+                const aberto = expandido === movimento.id;
+                const podeBaixar = !linha.legado && !linha.cancelado && !linha.efetivado;
+                return <Fragment key={movimento.id}>
+                  <tr className={cn("erp-linha", aberto && "erp-linha-aberta")} onClick={() => setExpandido(aberto ? null : movimento.id)}>
+                    <td className="erp-td-acoes" onClick={(evento) => evento.stopPropagation()}>
+                      <div className="erp-celula-selecao">
+                        <button type="button" className="erp-expandir" aria-label={`${aberto ? "Recolher" : "Expandir"} ${movimento.descricao || "movimento"}`}
+                          aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}>
+                          <ChevronRight size={14} aria-hidden="true" />
+                        </button>
+                        <input type="checkbox" className="h-3.5 w-3.5 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}
+                          disabled={!podeBaixar} checked={marcados.includes(movimento.id)}
+                          onChange={(evento) => aoMarcar(movimento.id, evento.target.checked)} />
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <button type="button" className="erp-botao-menu" aria-label={`Ações de ${movimento.descricao || "movimento"}`} title="Ações do movimento">
+                              <MoreVertical size={14} aria-hidden="true" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="start" onClick={(evento) => evento.stopPropagation()}>
+                            <DropdownMenuItem onSelect={() => aoEditar(linha)}><Pencil size={14} />Editar</DropdownMenuItem>
+                            {podeBaixar && <DropdownMenuItem onSelect={() => aoBaixar(linha)}><Check size={14} />{linha.entrada ? "Registrar recebimento" : "Dar baixa"}</DropdownMenuItem>}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </td>
+                    {colunasExibidas.map((coluna) => exibirCelula(coluna.chave, linha))}
+                  </tr>
+                  {aberto && <tr className="erp-linha-detalhes"><td colSpan={colunasExibidas.length + 1}><CaixaHoldingDetalhes linha={linha} /></td></tr>}
+                </Fragment>;
+              })}
+              {!linhas.length && <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado">Nenhum movimento encontrado para os filtros selecionados.</td></tr>}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={colunasExibidas.length + 1}>
+                TOTAL LISTADO ({quantidadeTotal} {quantidadeTotal === 1 ? "item" : "itens"})
+                <span className="erp-total-rodape float-right">{formatarCentavos(totalCentavos)}</span>
+              </td></tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     </div>
   );

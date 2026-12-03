@@ -116,8 +116,8 @@
 }
 
 .fb-tab-filtros {
-  gap: 9px;
-  margin-inline: 0;
+  gap: 17px;
+  margin-inline: 24px;
   padding-inline: 5px;
 }
 
@@ -125,7 +125,7 @@
   min-height: 37px;
   margin-inline: 6px;
   padding-block: 12px;
-  padding-inline: 0;
+  padding-inline: 2px;
   justify-content: flex-start;
   gap: 0;
   line-height: 25.25px;
@@ -146,14 +146,27 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   margin: 0;
 }
 
-.fb .fb-busca-lancamentos {
-  flex: 1 1 190px;
-  min-width: 0;
-  max-width: 330px;
-}
-
 .fb .fb-lancamentos-kpis {
   gap: 8px 14px;
+  margin-inline: 24px;
+  padding-inline: 14px;
+  border: 1px solid rgba(44, 62, 83, 0);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.fb .fb-lancamentos-kpis .cotista-kpi-item {
+  padding-inline: 22px;
+  border: 1px solid rgba(61, 87, 117, 0.54);
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: center;
+  justify-content: center;
+  align-items: center;
+}
+
+.fb .fb-lancamentos-kpis .cotista-kpi-item:last-child {
+  border-color: rgba(21, 39, 59, 0.66);
 }
 
 .fb .fb-lancamento-acoes {
@@ -617,36 +630,6 @@ html:not(.dark) .fb .fb-scroll {
   text-transform: uppercase;
 }
 
-.fb-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 260px;
-  max-width: 400px;
-  height: 34px;
-  padding: 0 11px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  background: var(--fb-card);
-  color: var(--fb-muted);
-}
-
-.fb-search:focus-within {
-  border-color: var(--fb-blue);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fb-blue) 18%, transparent);
-}
-
-.fb-search input,
-.fb-search select {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--fb-text);
-  font-size: 12.5px;
-}
-
 .fb-tag {
   display: inline-block;
   padding: 2px 8px;
@@ -779,7 +762,6 @@ html:not(.dark) .fb .fb-scroll {
 
 @media (max-width: 780px) {
   .fb-tabs-raiz { flex-basis: 100%; }
-  .fb-search { max-width: none; }
   .fb-card { padding: 14px; }
 
   .fb-g3,

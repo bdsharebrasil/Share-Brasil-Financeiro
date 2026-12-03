@@ -17,9 +17,9 @@ test("retorno ao dashboard usa a mesma linha do contexto da aeronave", () => {
   assert.match(cotista, /onClick=\{aoVoltarDashboard\}/);
 });
 
-test("fechamento reúne filtros globais, busca, PDF e totais acima das abas", () => {
+test("fechamento reúne filtros globais, PDF e totais acima das abas", () => {
   assert.match(fechamento, /className="fb-commandbar"/);
-  assert.match(fechamento, /className="fb-controles"[\s\S]*?filtrosAbas[\s\S]*?aria-label="Buscar lançamentos"[\s\S]*?Gerar PDF[\s\S]*?<span>Lançamentos<\/span>[\s\S]*?<span>Total listado<\/span>[\s\S]*?className="fb-commandbar"/);
+  assert.match(fechamento, /className="fb-controles"[\s\S]*?filtrosAbas[\s\S]*?Gerar PDF[\s\S]*?<span>Lançamentos<\/span>[\s\S]*?<span>Total listado<\/span>[\s\S]*?className="fb-commandbar"/);
   assert.doesNotMatch(fechamento, /className="fb-page-actions"/);
 });
 

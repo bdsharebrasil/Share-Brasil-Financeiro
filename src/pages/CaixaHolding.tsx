@@ -198,12 +198,27 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     setPagina(1);
   }
 
+  function mudarMes(delta: number) {
+    const base = filtrarPorMes && mesesSelecionados.length ? mesesSelecionados[mesesSelecionados.length - 1] : DATA_HOJE.format().slice(0, 7);
+    const data = new Date(`${base}-01T12:00:00Z`);
+    data.setUTCMonth(data.getUTCMonth() + delta);
+    const proximo = `${data.getUTCFullYear()}-${String(data.getUTCMonth() + 1).padStart(2, "0")}`;
+    setMesesSelecionados([proximo]);
+    setAnoMeses(data.getUTCFullYear());
+    setFiltrarPorMes(true);
+    setPagina(1);
+  }
+
   const barraFiltros = (
     <div className="flex flex-wrap items-center gap-2">
       <label className="relative w-40 shrink-0 sm:w-44">
         <Search size={13} className="pointer-events-none absolute left-2.5 top-2.5 text-muted-foreground" aria-hidden="true" />
         <Input type="search" aria-label="Buscar movimento" placeholder="Buscar" className="h-9 pl-8 text-xs" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
       </label>
+      <div className="flex items-center gap-1">
+      <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
+        <ChevronLeft size={15} aria-hidden="true" />
+      </Button>
       <Popover open={seletorMesAberto} onOpenChange={setSeletorMesAberto}>
         <PopoverTrigger asChild>
           <Button type="button" variant={filtrarPorMes ? "default" : "outline"} size="sm" className="h-9 max-w-48 justify-start gap-1.5" aria-label="Selecionar meses">
@@ -238,6 +253,10 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
           <p className="mt-2 text-[11px] text-muted-foreground">Selecione um ou mais meses.</p>
         </PopoverContent>
       </Popover>
+      <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label="Próximo mês" onClick={() => mudarMes(1)}>
+        <ChevronRight size={15} aria-hidden="true" />
+      </Button>
+      </div>
       {visaoBanco && (
         <select aria-label="Filtrar movimentações do Banco" className={`${SELECT_COMPACT_CLASS} w-44`}
           value={filtro === "banco-entradas" ? "banco-entradas" : filtro === "despesas" ? "despesas" : "banco"}

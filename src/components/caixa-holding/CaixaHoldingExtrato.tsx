@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/LancamentosUnificados";
+import { useOrdemColunas } from "@/components/financeiro-share/ordem-colunas";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 import { CaixaHoldingDetalhes } from "./CaixaHoldingDetalhes";
@@ -33,6 +34,10 @@ const COLUNAS: Coluna[] = [
   { chave: "contaBancaria", rotulo: "Conta", largura: 118 },
   { chave: "situacao", rotulo: "Status", largura: 112 },
   { chave: "valor", rotulo: "Valor", largura: 114 },
+];
+
+const ORDEM_PADRAO_COLUNAS: ChaveColunaCaixaHolding[] = [
+  "fluxo", "data", "socio", "aeronave", "valor", "descricao", "favorecido", "situacao", "categoria", "contaBancaria", "periodicidade", "documento",
 ];
 
 type Props = {
@@ -71,7 +76,7 @@ export function CaixaHoldingExtrato({
 }: Props) {
   const [expandido, setExpandido] = useState<string | null>(null);
   const [larguras, setLarguras] = useState<Partial<Record<ChaveColunaCaixaHolding, number>>>({});
-  const [ordemColunas, setOrdemColunas] = useState<ChaveColunaCaixaHolding[]>([]);
+  const [ordemColunas, setOrdemColunas] = useOrdemColunas<ChaveColunaCaixaHolding>("caixa-holding-colunas-ordem", ORDEM_PADRAO_COLUNAS);
   const [colunasOcultas, setColunasOcultas] = useState<ChaveColunaCaixaHolding[]>([]);
   const [menuColunasAberto, setMenuColunasAberto] = useState(false);
   const [colunaArrastada, setColunaArrastada] = useState<ChaveColunaCaixaHolding | null>(null);
@@ -86,8 +91,7 @@ export function CaixaHoldingExtrato({
 
   const colunasExibidas = useMemo(() => {
     const porChave = new Map(COLUNAS.map((coluna) => [coluna.chave, coluna]));
-    const ordenadas = ordemColunas.flatMap((chave) => porChave.get(chave) ?? []);
-    return [...ordenadas, ...COLUNAS.filter((coluna) => !ordemColunas.includes(coluna.chave))]
+    return ordemColunas.flatMap((chave) => porChave.get(chave) ?? [])
       .filter((coluna) => !colunasOcultas.includes(coluna.chave));
   }, [ordemColunas, colunasOcultas]);
 
@@ -99,10 +103,9 @@ export function CaixaHoldingExtrato({
 
   function moverColuna(origem: ChaveColunaCaixaHolding, destino: ChaveColunaCaixaHolding) {
     if (origem === destino) return;
-    const chaves = colunasExibidas.map((coluna) => coluna.chave);
-    const restantes = chaves.filter((chave) => chave !== origem);
+    const restantes = ordemColunas.filter((chave) => chave !== origem);
     const indiceDestino = restantes.indexOf(destino);
-    const inserirDepois = chaves.indexOf(origem) < chaves.indexOf(destino);
+    const inserirDepois = ordemColunas.indexOf(origem) < ordemColunas.indexOf(destino);
     restantes.splice(inserirDepois ? indiceDestino + 1 : indiceDestino, 0, origem);
     setOrdemColunas(restantes);
   }
@@ -367,4 +370,3 @@ export function CaixaHoldingExtrato({
     </div>
   );
 }
-

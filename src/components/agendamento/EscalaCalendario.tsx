@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar as DateCalendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { DisponibilidadeTripulacao, EscalaAgendamento, TripulanteAgendamento } from "@/lib/colaborador-api";
+import { carregarFotoTripulante, type DisponibilidadeTripulacao, type EscalaAgendamento, type TripulanteAgendamento } from "@/lib/colaborador-api";
 import { DIA, HORA, ROTULO_STATUS, montarBlocos, posicionarColisoes, type BlocoEscala } from "@/lib/escala-tempo";
 
 type Visao = "equipe" | "mes" | "semana" | "dia" | "lista";
@@ -455,16 +455,11 @@ function GradeEquipe({
         </div>
 
         {linhas.map(({ t, doTripulante, horas }) => {
-          const foto = t.foto_url || t.url_avatar;
           const iniciais = t.nome_completo.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
           return (
             <div key={t.id} className="grid min-h-[60px] border-b border-border last:border-b-0" style={colunas}>
               <div className="flex min-w-0 items-center gap-2.5 px-3 py-2">
-                {foto ? (
-                  <img src={foto} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
-                ) : (
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-bold">{iniciais}</span>
-                )}
+                <AvatarTripulante tripulante={t} iniciais={iniciais} />
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold">{t.nome_completo}</p>
                   <p className="truncate text-[11px] text-muted-foreground">CANAC {t.canac} · {t.origem === "freelancer" ? "Externo" : "Share"}</p>
@@ -491,6 +486,38 @@ function GradeEquipe({
         })}
       </div>
     </div>
+  );
+}
+
+function AvatarTripulante({ tripulante, iniciais }: { tripulante: TripulanteAgendamento; iniciais: string }) {
+  const [foto, setFoto] = useState<string | null>(null);
+
+  useEffect(() => {
+    let ativo = true;
+    let objectUrl: string | null = null;
+    setFoto(null);
+    if (!tripulante.foto_url && !tripulante.url_avatar) return;
+    if (tripulante.url_avatar && /^https?:\/\//i.test(tripulante.url_avatar)) {
+      setFoto(tripulante.url_avatar);
+      return;
+    }
+    void carregarFotoTripulante(tripulante.id, tripulante.origem)
+      .then((blob) => {
+        if (!ativo) return;
+        objectUrl = URL.createObjectURL(blob);
+        setFoto(objectUrl);
+      })
+      .catch(() => undefined);
+    return () => {
+      ativo = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [tripulante.id, tripulante.origem, tripulante.foto_url, tripulante.url_avatar]);
+
+  return foto ? (
+    <img src={foto} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" onError={() => setFoto(null)} />
+  ) : (
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-secondary text-[11px] font-bold">{iniciais}</span>
   );
 }
 

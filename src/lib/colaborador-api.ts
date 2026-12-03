@@ -381,6 +381,10 @@ export type HoraAeronave = { voos: number; horas_totais: number; horas_diurnas: 
 export type ExtratoHorasAeronave = { aeronave_id: string | null; matricula_registro: string; voos: number; pic: HoraAeronave; sic: HoraAeronave };
 export type HorasTripulacaoResponse = { inicio: string; fim: string; voos: Array<Record<string, any>>; totais: HoraTripulacao[]; por_aeronave: ExtratoHorasAeronave[] };
 export function buscarGestaoTripulacao() { return colaboradorRequest<GestaoTripulacaoResponse>("/api/interno/tripulacao/gestao"); }
+export function carregarFotoTripulante(id: string, origem: TripulanteAgendamento["origem"]) {
+  const prefixo = origem === "freelancer" ? "/api/interno/tripulacao-freelancer" : "/api/interno/tripulacao";
+  return carregarArquivoColaborador(`${prefixo}/${encodeURIComponent(id)}/foto`);
+}
 export function atualizarTripulante(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/interno/tripulacao/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function criarHabilitacaoTripulante(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/interno/tripulacao/${id}/habilitacoes`, { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarHabilitacaoTripulante(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/interno/tripulacao/habilitacoes/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }

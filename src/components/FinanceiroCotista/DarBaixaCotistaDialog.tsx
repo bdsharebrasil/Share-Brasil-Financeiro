@@ -64,6 +64,13 @@ interface Props {
 
 type Anexo = { url: string; nome: string };
 type AnexoDespesaItem = DocumentoVinculado & { responsaveis: string[] };
+type CotistaResponsavelAnexo = {
+  id: string;
+  nome: string;
+  cliente_id?: string | null;
+  socio_id?: string | null;
+  cotista_ids?: string[];
+};
 type PreviewAnexoState = {
   status: "carregando" | "pronto" | "erro";
   objectUrl?: string;
@@ -111,6 +118,7 @@ const QUITADOS = [
   "CANCELADO",
   "ESTORNO",
 ];
+const COTISTAS_VAZIOS: CotistaAeronave[] = [];
 
 const PAGADORES = [
   { valor: "COTISTA", titulo: "Cotista", detalhe: "Pagamento direto ao fornecedor" },
@@ -160,7 +168,7 @@ const pareceImagemPorNomeOuUrl = (valor?: string | null) =>
 
 function extrairAnexosDaDespesa(
   lancamento: LancamentoEconomico | null,
-  cotistas: CotistaAeronave[],
+  cotistas: CotistaResponsavelAnexo[],
 ): AnexoDespesaItem[] {
   if (!lancamento) return [];
   const mapa = new Map<string, AnexoDespesaItem>();
@@ -427,14 +435,12 @@ export function DarBaixaCotistaDialog({
   const socioPreferido = fechamento?.cotistas.find((c) => c.id === cotistaPreferido)?.socio_id;
   const lancamentoId = lancamento?.id;
   const podeOferecerShare = permiteBaixaShare && Boolean(lancamento?.baixaShare) && tabela !== "rateio_hold";
-  const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? [];
+  const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? COTISTAS_VAZIOS;
 
   const anexosDespesa = useMemo(
     () => extrairAnexosDaDespesa(lancamento, cotistas),
     [lancamento, cotistas],
   );
-  const assinaturaAnexos = anexosDespesa.map((a) => a.url).join("|");
-
   useEffect(() => {
     setAnexoAmpliado(null);
     if (!lancamentoId || !anexosDespesa.length) {
@@ -477,7 +483,7 @@ export function DarBaixaCotistaDialog({
       controller.abort();
       urlsCriadas.forEach((url) => URL.revokeObjectURL(url));
     };
-  }, [lancamentoId, assinaturaAnexos]);
+  }, [lancamentoId, anexosDespesa]);
 
   useEffect(() => {
     const versao = ++sessao.current;
@@ -524,7 +530,7 @@ export function DarBaixaCotistaDialog({
       });
 
     return () => {
-      ++sessao.current;
+      sessao.current = versao + 1;
     };
   }, [lancamentoId, tabela, cotistaPreferido, socioPreferido, podeOferecerShare]);
 
@@ -755,7 +761,7 @@ export function DarBaixaCotistaDialog({
         }}
       >
         <DialogContent
-          className="despesas-theme flex max-h-[92dvh] w-[min(46rem,calc(100vw-1.5rem))] max-w-[46rem] flex-col gap-0 overflow-hidden rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-canvas)] p-0 text-[var(--fin-text)] shadow-2xl"
+          className="despesas-theme baixa-dialog"
           onEscapeKeyDown={(e) => {
             if (ocupado) e.preventDefault();
           }}
@@ -764,13 +770,13 @@ export function DarBaixaCotistaDialog({
           }}
         >
           {/* Cabeçalho elevado */}
-          <DialogHeader className="shrink-0 border-b border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-3.5 text-left sm:px-6 sm:py-4">
+          <DialogHeader className="baixa-header">
             <div className="flex items-center gap-3.5 pr-7">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--fin-accent-border)] bg-gradient-to-br from-blue-500/15 to-sky-400/20 text-[var(--fin-accent)] shadow-2xs">
                 <Receipt size={19} />
               </div>
               <div className="min-w-0 flex-1">
-                <DialogTitle className="text-base font-bold tracking-tight text-[var(--fin-text)] sm:text-lg">
+                <DialogTitle className="baixa-titulo text-base font-bold tracking-tight text-[var(--fin-text)] sm:text-lg">
                   {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
                 </DialogTitle>
                 <DialogDescription className="mt-0.5 line-clamp-2 text-xs font-medium text-[var(--fin-muted)]">
@@ -783,7 +789,7 @@ export function DarBaixaCotistaDialog({
           {/* Corpo rolável sobre canvas estruturado */}
           <form
             id={formularioId}
-            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+            className="baixa-body min-h-0 flex-1"
             onSubmit={(event) => {
               event.preventDefault();
               void confirmar();
@@ -804,7 +810,7 @@ export function DarBaixaCotistaDialog({
               (pendentes.length ? (
                 <>
                   {/* Card de Resumo do Cotista e Saldo */}
-                  <section className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5">
+                  <section className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4">
                     <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1 space-y-1.5">
                         {pendentes.length > 1 ? (
@@ -883,7 +889,7 @@ export function DarBaixaCotistaDialog({
 
                   {/* Card de Anexos da Despesa (Preview de imagem + documentos vinculados) */}
                   {anexosDespesa.length > 0 && (
-                    <section className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5">
+                    <section className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4">
                       <div className="mb-3 flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--fin-accent-soft)] text-[var(--fin-accent)]">
@@ -912,7 +918,7 @@ export function DarBaixaCotistaDialog({
                               className="group overflow-hidden rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] transition-all hover:border-[var(--fin-accent-border)]"
                             >
                               {preview?.status === "carregando" && (
-                                <div className="flex h-36 items-center justify-center gap-2 text-xs font-medium text-[var(--fin-muted)]">
+                                <div className="flex h-28 items-center justify-center gap-2 text-xs font-medium text-[var(--fin-muted)]">
                                   <Loader2 size={16} className="animate-spin text-[var(--fin-accent)]" />
                                   <span>Carregando anexo…</span>
                                 </div>
@@ -928,7 +934,7 @@ export function DarBaixaCotistaDialog({
                                       url: preview.objectUrl!,
                                     })
                                   }
-                                  className="relative block h-40 w-full cursor-zoom-in overflow-hidden bg-slate-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]"
+                                  className="relative block h-28 w-full cursor-zoom-in overflow-hidden bg-slate-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]"
                                 >
                                   <img
                                     src={preview.objectUrl}
@@ -947,7 +953,7 @@ export function DarBaixaCotistaDialog({
                                   href={preview.objectUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="flex h-28 items-center justify-center gap-2.5 px-4 text-xs font-semibold text-[var(--fin-accent)] transition-colors hover:bg-[var(--fin-accent-soft)]/60"
+                                  className="flex h-24 items-center justify-center gap-2.5 px-4 text-xs font-semibold text-[var(--fin-accent)] transition-colors hover:bg-[var(--fin-accent-soft)]/60"
                                 >
                                   <FileText size={20} />
                                   <span>Abrir documento (PDF / Arquivo)</span>
@@ -956,7 +962,7 @@ export function DarBaixaCotistaDialog({
                               )}
 
                               {preview?.status === "erro" && (
-                                <div className="flex h-24 items-center justify-center gap-2 px-3 text-center text-xs text-[var(--fin-muted)]">
+                                <div className="flex h-20 items-center justify-center gap-2 px-3 text-center text-xs text-[var(--fin-muted)]">
                                   <ImageIcon size={15} className="shrink-0 opacity-70" />
                                   <span>Não foi possível carregar a pré-visualização.</span>
                                 </div>
@@ -1004,7 +1010,7 @@ export function DarBaixaCotistaDialog({
                   {rateio && parcela && (
                     <fieldset
                       disabled={bloqueado}
-                      className="min-w-0 space-y-4 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5"
+                      className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4"
                     >
                       <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-3">
                         <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
@@ -1189,7 +1195,7 @@ export function DarBaixaCotistaDialog({
                   {pagoPelaShare && parcela && (
                     <fieldset
                       disabled={bloqueado}
-                      className="min-w-0 space-y-4 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5"
+                      className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4"
                     >
                       <div className="border-b border-[var(--fin-border)] pb-3">
                         <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
@@ -1276,7 +1282,7 @@ export function DarBaixaCotistaDialog({
           </form>
 
           {/* Rodapé elevado com destaque azul-cobalto no botão principal */}
-          <DialogFooter className="shrink-0 flex-row items-center justify-end gap-2.5 border-t border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:px-6">
+          <DialogFooter className="baixa-footer flex-row items-center">
             <Button
               type="button"
               variant="outline"

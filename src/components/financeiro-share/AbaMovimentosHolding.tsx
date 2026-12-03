@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import "@/components/financeiro-design/baixa-dialog.css";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -1033,9 +1034,9 @@ export function AbaMovimentosHolding() {
 
       {/* Modal de baixa / recebimento */}
       <Dialog open={Boolean(alvo)} onOpenChange={(aberto) => { if (!aberto) setAlvo(null); }}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className="despesas-theme baixa-dialog">
+          <DialogHeader className="baixa-header">
+            <DialogTitle className="baixa-titulo">
               {movimentoEhEntrada(alvo)
                 ? "Registrar recebimento da holding"
                 : "Dar baixa no pagamento da holding"}
@@ -1046,10 +1047,10 @@ export function AbaMovimentosHolding() {
                 : "Confirme a entrada ou saída na conta bancária da própria Holding."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="rounded-lg bg-muted/40 p-3">
+          <div className="baixa-body">
+            <div className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] p-3.5">
               <p className="break-words text-sm font-semibold">{alvo?.descricao}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-[var(--fin-muted)]">
                 {alvo?.holding_nome} · {formatarCentavos(alvo?.valor_centavos ?? 0)}
               </p>
             </div>
@@ -1124,7 +1125,7 @@ export function AbaMovimentosHolding() {
               }
             />
           </div>
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
+          <DialogFooter className="baixa-footer">
             <Button variant="outline" onClick={() => setAlvo(null)}>
               Cancelar
             </Button>

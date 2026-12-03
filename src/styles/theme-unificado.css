@@ -72,6 +72,11 @@
     0 2px 4px hsl(222 35% 18% / .10),
     0 10px 20px -4px hsl(222 35% 18% / .16),
     0 24px 44px -14px hsl(222 35% 18% / .22);
+  --app-elevation-card:
+    inset 0 1px 0 var(--app-hl),
+    0 2px 4px hsl(222 35% 18% / .16),
+    0 8px 18px -4px hsl(222 35% 18% / .24),
+    0 20px 36px -12px hsl(222 35% 18% / .30);
   --app-elevation-popover:
     inset 0 1px 0 hsl(0 0% 100% / .8),
     0 4px 8px hsl(222 35% 15% / .12),
@@ -214,6 +219,7 @@
     0 2px 4px hsl(220 40% 2% / .55),
     0 12px 24px -6px hsl(220 40% 2% / .65),
     0 28px 48px -16px hsl(220 40% 2% / .7);
+  --app-elevation-card: var(--app-elevation);
   --app-elevation-popover:
     inset 0 1px 0 hsl(0 0% 100% / .08),
     0 4px 10px hsl(220 40% 2% / .6),

@@ -13,7 +13,8 @@ test("o ano da aeronave da frota chega ao cabeçalho do diário", () => {
 
 test("o card explica as horas e minutos e usa elevação semântica do app", () => {
   assert.match(card, /formatHoras\(aeronave\.horas_ano\)[\s\S]*horas voadas em \{ano\}/);
-  assert.match(card, /shadow-\[var\(--app-elevation\)\]/);
+  assert.match(card, /shadow-\[var\(--app-elevation-card\)\]/);
+  assert.match(card, /Disponível no mês[\s\S]*formatHoras\(Math\.abs\(restante\)\)/);
 });
 
 test("Novo Voo usa azul forte e hover mais claro", () => {

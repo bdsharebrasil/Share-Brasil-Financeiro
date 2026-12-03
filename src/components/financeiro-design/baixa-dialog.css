@@ -1,4 +1,5 @@
 @import './financeiro-tema.css';
+
 html .baixa-dialog {
   display: flex; flex-direction: column; gap: 0; width: min(44rem, calc(100vw - 2rem)) !important;
   max-width: 44rem !important; max-height: 92dvh !important; height: auto !important;
@@ -34,7 +35,9 @@ html .baixa-dialog {
 .baixa-dialog .baixa-campos > div { min-width: 0; }
 .baixa-dialog .baixa-campo-inteiro { grid-column: 1 / -1; }
 .baixa-dialog .baixa-campos label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; }
-html .baixa-dialog :is(input:not([type="file"]), textarea, select, .campo) { min-height: 40px; width: 100%; border: 1px solid var(--fin-border); border-radius: 7px; padding: 8px 12px; background: var(--fin-surface); color: var(--fin-text); font-size: 13px; }
+html .baixa-dialog :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), textarea, select, .campo) {
+  min-height: 40px; width: 100%; border: 1px solid var(--fin-border); border-radius: 7px; padding: 8px 12px; background: var(--fin-surface); color: var(--fin-text); font-size: 13px;
+}
 .baixa-dialog .baixa-upload { display: flex !important; align-items: center; gap: 12px; position: relative; padding: 16px; border: 1px dashed var(--fin-border); border-radius: 10px; background: var(--fin-soft); cursor: pointer; }
 .baixa-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .baixa-upload small, .baixa-nota { color: var(--fin-muted); font-size: 12px; }
@@ -44,6 +47,7 @@ html .baixa-dialog :is(input:not([type="file"]), textarea, select, .campo) { min
 .baixa-dialog .baixa-historico { padding: 14px; border: 1px solid var(--fin-border); border-radius: 10px; font-size: 12px; }
 .baixa-historico li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--fin-border); }
 .baixa-historico a { color: var(--fin-accent); text-decoration: underline; }
+
 @media (max-width: 540px) {
   .baixa-dialog .baixa-header, .baixa-dialog .baixa-body, .baixa-dialog .baixa-footer { padding: 16px; }
   .baixa-dialog .baixa-campos { grid-template-columns: minmax(0,1fr); }
@@ -57,86 +61,3 @@ html dialog.baixa-dialog:not([open]) { display: none; }
 .baixa-dialog .nf-modal-head h2 { color: var(--fin-text); font-size: 20px; }
 .baixa-dialog .nf-modal-body { flex: 1; }
 .baixa-dialog .nf-modal-body form > .baixa-resumo { margin-bottom: 16px; }
-
-html .baixa-dialog.baixa-dialog-cotista { overflow: clip; }
-.baixa-dialog-cotista .baixa-body { flex: 1 1 auto; }
-.baixa-dialog-cotista .baixa-resumo-cotista {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-}
-.baixa-dialog-cotista .baixa-resumo-cotista p { margin: 0; }
-.baixa-dialog-cotista .baixa-secao {
-  border: 1px solid var(--fin-border);
-  border-radius: 10px;
-  padding: 14px;
-}
-.baixa-dialog-cotista .baixa-secao > legend {
-  padding-inline: 5px;
-  font-size: 13px;
-  font-weight: 600;
-}
-.baixa-dialog-cotista .baixa-opcoes-grade {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-}
-.baixa-dialog-cotista .baixa-opcao {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--fin-border);
-  border-radius: 9px;
-  background: var(--fin-surface);
-  cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease;
-}
-.baixa-dialog-cotista .baixa-opcao[data-selecionada="true"] {
-  background: var(--fin-accent-soft);
-  border-color: var(--fin-accent);
-}
-.baixa-dialog-cotista .baixa-opcao:has(input:focus-visible) {
-  outline: 2px solid var(--fin-accent);
-  outline-offset: 2px;
-}
-.baixa-dialog-cotista .baixa-opcao:has(input:disabled) { cursor: default; opacity: .65; }
-.baixa-dialog-cotista .baixa-opcao input[type="radio"] {
-  min-height: 0;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-}
-.baixa-dialog-cotista .baixa-opcao-indicador {
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
-  margin-top: 3px;
-  border: 1px solid var(--fin-border);
-  border-radius: 50%;
-  background: var(--fin-surface);
-}
-.baixa-dialog-cotista [data-selecionada="true"] .baixa-opcao-indicador {
-  border: 4px solid var(--fin-accent);
-}
-.baixa-dialog-cotista .baixa-opcao strong,
-.baixa-dialog-cotista .baixa-opcao small {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.baixa-dialog-cotista .baixa-opcao strong { font-size: 13px; }
-.baixa-dialog-cotista .baixa-opcao small { color: var(--fin-muted); font-size: 12px; }
-
-@media (max-width: 540px) {
-  .baixa-dialog-cotista .baixa-opcoes-grade { grid-template-columns: minmax(0, 1fr); }
-  .baixa-dialog-cotista .baixa-footer {
-    flex-wrap: nowrap;
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
-  }
-  .baixa-dialog-cotista .baixa-footer button[type="submit"] { flex: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .baixa-dialog-cotista .baixa-opcao { transition: none; }
-}

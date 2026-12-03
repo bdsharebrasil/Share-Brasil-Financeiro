@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { IndicadoresAgenda } from "./ListaAgendaOperacional";
 import { Button } from "@/components/ui/button";
 import { Calendar as DateCalendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,12 +81,13 @@ type Props = {
   tripulacao: TripulanteAgendamento[];
   escala: EscalaAgendamento[];
   disponibilidades: DisponibilidadeTripulacao[];
+  emVoo?: string[];
   aoCriarEscala: () => void;
   aoAbrirVoo?: (solicitacaoId: string) => void;
   aoAbrirExtrato: (tripulante: TripulanteAgendamento, inicio: string, fim: string) => void;
 };
 
-export default function EscalaCalendario({ tripulacao, escala, disponibilidades, aoCriarEscala, aoAbrirVoo, aoAbrirExtrato }: Props) {
+export default function EscalaCalendario({ tripulacao, escala, disponibilidades, emVoo = [], aoCriarEscala, aoAbrirVoo, aoAbrirExtrato }: Props) {
   const [visao, setVisao] = useState<Visao>("equipe");
   const [fuso, setFuso] = useState<Fuso>("UTC");
   const [origemTripulacao, setOrigemTripulacao] = useState<OrigemTripulacao>("todos");
@@ -173,8 +175,20 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
       ativo ? "bg-card font-bold text-foreground shadow-2xs" : "text-muted-foreground hover:text-foreground"
     }`;
 
+  const totalPorStatus = (variante: string) => new Set(blocos
+    .filter(b => b.variante === variante && b.inicio < fimPeriodo && b.fim > inicioPeriodo)
+    .map(b => b.tripulanteId)).size;
+  const tripulantesEmVoo = new Set(emVoo.filter(id => idsVisiveis.has(id) && (todos || id === tripulanteId))).size;
+
   return (
-    <section className="agenda-escala overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+    <section className="space-y-3">
+      <IndicadoresAgenda valores={[
+        { rotulo: "Em voo agora", valor: tripulantesEmVoo },
+        { rotulo: "Sobreavisos no período", valor: totalPorStatus("aviso") },
+        { rotulo: "Folgas no período", valor: totalPorStatus("folga") },
+        { rotulo: "Treinamentos no período", valor: totalPorStatus("treinamento") },
+      ]} />
+      <div className="agenda-escala overflow-hidden rounded-xl border border-border bg-card">
       <div className="agenda-escala-toolbar space-y-2.5 border-b border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
@@ -302,6 +316,7 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
       <p className="border-t border-border px-4 py-2.5 text-[11px] text-muted-foreground">
         Horários em {fuso === "UTC" ? "UTC" : "Brasília"}. Bloco tracejado (~) = fim estimado; informe o pouso previsto no agendamento para ficar exato.
       </p>
+    </div>
     </section>
   );
 }

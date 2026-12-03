@@ -511,6 +511,7 @@ export type SolicitacaoVooInterna = {
   perna_atual_status?: string | null;
   jornadas_encerradas?: number | string;
   jornadas_abertas?: number | string;
+  jornada_ativa_inicio?: string | null;
 }
 
 export type AeronaveAgendamento = {
@@ -698,6 +699,38 @@ export function buscarHorasVoadasOperacionais(ano: number) {
   );
 }
 
+export type EtapaHistoricoAgenda = {
+  id: string;
+  operacao_id: string;
+  jornada_id: string;
+  trecho_agendado_id: string | null;
+  numero_voo: string | null;
+  matricula_registro: string | null;
+  data: string;
+  origem: string;
+  destino: string;
+  partida_prevista: string | null;
+  partida_real: string | null;
+  chegada_real: string | null;
+  minutos_jornada: number | null;
+};
+
+export function buscarHistoricoOperacionalAgenda(dias: number) {
+  return colaboradorRequest<{ etapas: EtapaHistoricoAgenda[] }>(`/api/interno/agendamento/historico-operacional?dias=${dias}`);
+}
+
+export function buscarInspecoes100hAgenda() {
+  return colaboradorRequest<{ inspecoes: Array<{ aeronave_id: string; item: string; minutos_restantes: number | null }> }>(
+    "/api/interno/diario-bordo/inspecoes-100h",
+  );
+}
+
+export function buscarHorasTripulantesAgenda() {
+  return colaboradorRequest<{ tripulantes: Array<{
+    id: string; nome: string; minutos_7d: number; minutos_28d: number; minutos_ano: number;
+  }> }>("/api/interno/diario-bordo/horas-tripulantes");
+}
+
 export function buscarPainelAgendamento(inicio?: string, fim?: string) {
   const params = new URLSearchParams();
   if (inicio) params.set("inicio", inicio);
@@ -781,7 +814,7 @@ export type RastreioAeronave = { hex: string; matricula: string | null; callsign
 export type StatusVooOperacao = "aguardando" | "encerrada" | "acionado" | "decolado" | "em_voo" | "em_solo";
 export type PontoRastreio = { lat: number; lon: number; alt_ft?: number | null; registrado_em?: string; trilha_id?: string };
 export type EventoRastreio = { id: number; tipo: "SINAL_RECEBIDO" | "SINAL_PERDIDO" | "EM_SOLO_ADSB"; ocorrido_em: string; detectado_em: string; lat: number; lon: number };
-export type VooEmOperacao = { id: string; numero_voo: string | null; status: StatusVooOperacao; aeronave_id: string | null; matricula_registro: string | null; modelo: string | null; icao_hex: string | null; origem: string | null; destino: string | null; origem_coord: { lat: number; lon: number } | null; destino_coord: { lat: number; lon: number } | null; horario_previsto_agendamento: string | null; cotista_nome: string | null; piloto_nome: string | null; copiloto_nome: string | null; rastreio: RastreioAeronave | null; rastreio_status: StatusRastreio; fonte_rastreio?: string | null; perna_atual: PernaOperacao | null; pernas: PernaOperacao[]; trilha?: PontoRastreio[]; eventos_rastreio?: EventoRastreio[]; historico_disponivel?: boolean; sem_agendamento?: boolean };
+export type VooEmOperacao = { id: string; numero_voo: string | null; status: StatusVooOperacao; aeronave_id: string | null; matricula_registro: string | null; modelo: string | null; icao_hex: string | null; origem: string | null; destino: string | null; origem_coord: { lat: number; lon: number } | null; destino_coord: { lat: number; lon: number } | null; horario_previsto_agendamento: string | null; cotista_nome: string | null; piloto_nome: string | null; copiloto_nome: string | null; rastreio: RastreioAeronave | null; rastreio_status: StatusRastreio; fonte_rastreio?: string | null; perna_atual: PernaOperacao | null; pernas: PernaOperacao[]; trilha?: PontoRastreio[]; eventos_rastreio?: EventoRastreio[]; historico_disponivel?: boolean; trilha_id?: string | null; gravacao_rastreio?: "indisponivel" | null; sem_agendamento?: boolean };
 export function buscarVoosEmOperacao() { return colaboradorRequest<{ atualizado_em: string; voos: VooEmOperacao[] }>("/api/interno/voos-em-operacao"); }
 export function buscarHistoricoRastreio(solicitacaoId: string) { return colaboradorRequest<VooEmOperacao>(`/api/interno/solicitacoes/${encodeURIComponent(solicitacaoId)}/rastreio`); }
 export function buscarRotaerOperacao(icao: string) { return colaboradorRequest<{ airport?: { coordinates?: { lat?: number; lng?: number } } }>(`/api/rotaer/${encodeURIComponent(icao)}`); }

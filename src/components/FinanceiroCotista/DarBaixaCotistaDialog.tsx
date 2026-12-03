@@ -308,7 +308,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
 
   return <Dialog open={Boolean(lancamento)} onOpenChange={aberto => { if (!aberto && !ocupado) onFechar(); }}>
     <DialogContent
-      className="baixa-dialog"
+      className="despesas-theme baixa-dialog"
       onEscapeKeyDown={e => { if (ocupado) e.preventDefault(); }}
       onPointerDownOutside={e => { if (ocupado) e.preventDefault(); }}>
       <DialogHeader className="baixa-header">

@@ -1743,6 +1743,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMesSelecionado}
         aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
+        aoSelecionarAno={(ano) => atualizarMeses(Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`))}
       />
       <Button
         type="button"

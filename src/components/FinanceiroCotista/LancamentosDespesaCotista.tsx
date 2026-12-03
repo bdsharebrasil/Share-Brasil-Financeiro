@@ -107,10 +107,12 @@ export function SeletorMesesCotista({
   mesesSelecionados,
   aoAlternar,
   aoSelecionarMesAtual,
+  aoSelecionarAno,
 }: {
   mesesSelecionados: string[];
   aoAlternar: (mes: string) => void;
   aoSelecionarMesAtual: () => void;
+  aoSelecionarAno: (ano: number) => void;
 }) {
   const mesAtual = mesAtualLocal();
   const mesReferencia = mesesSelecionados[mesesSelecionados.length - 1] || mesAtual;
@@ -171,18 +173,30 @@ export function SeletorMesesCotista({
             );
           })}
         </div>
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] text-muted-foreground">Um ou mais meses</span>
-          <button
-            type="button"
-            className="cotista-btn h-7 px-2.5 text-[11px]"
-            onClick={() => {
-              aoSelecionarMesAtual();
-              setAberto(false);
-            }}
-          >
-            Mês atual
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              className="cotista-btn h-7 px-2.5 text-[11px]"
+              onClick={() => {
+                aoSelecionarAno(ano);
+                setAberto(false);
+              }}
+            >
+              Ano inteiro
+            </button>
+            <button
+              type="button"
+              className="cotista-btn h-7 px-2.5 text-[11px]"
+              onClick={() => {
+                aoSelecionarMesAtual();
+                setAberto(false);
+              }}
+            >
+              Mês atual
+            </button>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
@@ -1433,6 +1447,7 @@ export function LancamentosDespesaCotista({
               mesesSelecionados={mesesSelecionados}
               aoAlternar={alternarMes}
               aoSelecionarMesAtual={() => aoSelecionarMes(mesAtualLocal())}
+              aoSelecionarAno={(ano) => aoAlterarMeses(Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`))}
             />
             <button
               type="button"

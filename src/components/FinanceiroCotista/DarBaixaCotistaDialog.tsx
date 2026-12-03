@@ -23,6 +23,7 @@ import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborad
 import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import { buscarOpcoesLancamento, formatarCentavos, type LancamentoEconomico, type OpcoesLancamento } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
+import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
 
 interface Props {
   lancamento: LancamentoEconomico | null;
@@ -418,10 +419,14 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
                     {pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
                   </select>
                 </div>}
-                <div className={CAMPOS}>
-                  <Label htmlFor="baixa-data" className={ROTULO}>Data do pagamento</Label>
-                  <Input id="baixa-data" type="date" className="min-w-0" value={parcela.data} onChange={e => alterar({ data: e.target.value })}/>
-                </div>
+                <DataLancamentoField
+                  id="baixa-data"
+                  label="DATA DO PAGAMENTO"
+                  value={parcela.data}
+                  onChange={data => alterar({ data })}
+                  disabled={bloqueado}
+                  inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                />
                 <CampoForma id="baixa-forma" valor={parcela.forma} onChange={forma => alterar({ forma })}/>
                 <div className={CAMPOS}>
                   <Label htmlFor="baixa-valor" className={ROTULO}>{pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento (R$)"}</Label>
@@ -450,11 +455,14 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
                 valor={parcela.statusReembolso} onChange={statusReembolso => alterar({ statusReembolso })} />
               {parcela.statusReembolso === "PAGO" ? <>
                 <div className="baixa-campos">
-                  <div className={CAMPOS}>
-                    <Label htmlFor="baixa-recebimento" className={ROTULO}>Data de recebimento</Label>
-                    <Input id="baixa-recebimento" type="date" className="min-w-0" value={parcela.recebimento.data}
-                      onChange={e => alterarRecebimento({ data: e.target.value })}/>
-                  </div>
+                  <DataLancamentoField
+                    id="baixa-recebimento"
+                    label="DATA DE RECEBIMENTO"
+                    value={parcela.recebimento.data}
+                    onChange={data => alterarRecebimento({ data })}
+                    disabled={bloqueado}
+                    inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                  />
                   <CampoForma id="baixa-reembolso-forma" valor={parcela.recebimento.forma} onChange={forma => alterarRecebimento({ forma })}/>
                   <div className="baixa-campo-inteiro">
                     <CampoConta id="baixa-reembolso-banco" rotulo="Conta da Share que recebeu o reembolso" contas={contasShare}

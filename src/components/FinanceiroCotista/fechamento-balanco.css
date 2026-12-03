@@ -785,6 +785,63 @@ html:not(.dark) .fb .fb-scroll {
 .fb .acc-credit { color: var(--fb-ok) !important; }
 .fb .acc-debt { color: var(--fb-bad) !important; }
 
+/* Camada visual compartilhada: contraste explícito e hierarquia de data tables. */
+.fb-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  padding: 4px 2px 12px;
+  border-bottom: 1px solid var(--fb-border);
+}
+.fb-page-header h1 {
+  margin: 3px 0 2px;
+  color: var(--fb-text);
+  font-size: clamp(20px, 2.5vw, 28px);
+  font-weight: 700;
+  letter-spacing: -.03em;
+}
+.fb-page-header p {
+  margin: 0;
+  color: var(--fb-muted);
+  font-size: 12px;
+}
+.fb-page-context {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--fb-border);
+  border-radius: 999px;
+  background: var(--fb-soft);
+  color: var(--fb-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fb-tabs { background: var(--fb-soft); }
+.fb table tbody tr:hover { background: color-mix(in srgb, var(--fb-blue) 6%, var(--fb-card)); }
+.fb table tbody td { color: var(--fb-text); }
+.fb table tbody td .cotista-cell-ellipsis,
+.fb table tbody td .cotista-cell-money,
+.fb table tbody td .cotista-rateio-meta,
+.fb table tbody td .cotista-rateio-amount { color: inherit; }
+.fb .cotista-summary-footer { color: var(--fb-muted); background: var(--fb-soft); border-color: var(--fb-border); }
+.fb .cotista-summary-footer strong,
+.fb .cotista-summary-chip strong { color: var(--fb-text); }
+.fb .cotista-summary-chip { border-color: var(--fb-border); background: var(--fb-card); color: var(--fb-text); }
+.fb .cotista-table-viewport { border-color: var(--fb-border); background: var(--fb-card); }
+.fb .cotista-grid-table thead th { background: var(--fb-soft); color: var(--fb-muted); border-color: var(--fb-border); }
+.fb .cotista-grid-table .cotista-row td { background: var(--fb-card); color: var(--fb-text); border-color: var(--fb-border); }
+.fb .cotista-grid-table .cotista-row:hover td { background: color-mix(in srgb, var(--fb-blue) 6%, var(--fb-card)); }
+.fb .fb-lancamento-detalhes-celula { color: var(--fb-text); }
+
+@media (max-width: 620px) {
+  .fb-page-header { align-items: flex-start; flex-direction: column; }
+  .fb-page-context { align-self: flex-start; }
+}
+
 @media (max-width: 1024px) {
   .fb-g4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));

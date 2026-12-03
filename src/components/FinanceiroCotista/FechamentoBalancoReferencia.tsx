@@ -575,6 +575,14 @@ export function FechamentoBalancoReferencia({
 
   return (
     <div className="fb">
+      <header className="fb-page-header">
+        <div>
+          <span className="fb-kicker">Fechamento financeiro</span>
+          <h1>Despesas, rateios e operação</h1>
+          <p>{aeronave} <span aria-hidden="true">·</span> {periodo}</p>
+        </div>
+        <span className="fb-page-context">{participante ? participante.nome : "Visão consolidada"}</span>
+      </header>
       <div className="fb-controles">
         {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
         <button
@@ -1075,7 +1083,7 @@ export function FechamentoBalancoReferencia({
                           <td className="whitespace-nowrap font-mono">{formatarData(dataDoLancamento(origem, tipoData))}</td>
                           <td>
                             <span
-                              className="cotista-cell-ellipsis font-mono text-[11.5px] text-slate-300"
+                              className="cotista-cell-ellipsis font-mono text-[11.5px]"
                               title={numeroDocLancamento(origem) || undefined}
                             >
                               {numeroDocLancamento(origem) || "—"}
@@ -1083,7 +1091,7 @@ export function FechamentoBalancoReferencia({
                           </td>
                           <td>
                             <span
-                              className="cotista-cell-ellipsis font-medium text-slate-100"
+                              className="cotista-cell-ellipsis font-medium"
                               title={origem.descricao || undefined}
                             >
                               {origem.descricao || "—"}
@@ -1091,7 +1099,7 @@ export function FechamentoBalancoReferencia({
                           </td>
                           <td>
                             <span
-                              className="cotista-cell-ellipsis text-slate-300"
+                              className="cotista-cell-ellipsis"
                               title={nomeFornecedorLancamento(origem, fornecedores) || undefined}
                             >
                               {nomeFornecedorLancamento(origem, fornecedores) || "Não informado"}
@@ -1099,25 +1107,25 @@ export function FechamentoBalancoReferencia({
                           </td>
                           <td>
                             <span
-                              className="cotista-cell-ellipsis text-slate-300"
+                              className="cotista-cell-ellipsis"
                               title={origem.categoria || undefined}
                             >
                               {origem.categoria || "Sem categoria"}
                             </span>
                           </td>
                           <td>
-                            <span className="cotista-cell-ellipsis text-[11.5px] text-slate-300">
+                            <span className="cotista-cell-ellipsis text-[11.5px]">
                               {tipoRateioLancamento(origem)}
                             </span>
                           </td>
                           <td>
-                            <span className="cotista-cell-money text-slate-100">
+                            <span className="cotista-cell-money">
                               {formatarCentavos(valorPagoLancamento(origem))}
                             </span>
                           </td>
                           <td>
                             <span
-                              className="cotista-cell-ellipsis text-slate-200"
+                              className="cotista-cell-ellipsis"
                               title={nomePagadoresDoLancamento(origem, cotistas) || undefined}
                             >
                               {nomePagadoresDoLancamento(origem, cotistas)}
@@ -1160,19 +1168,19 @@ export function FechamentoBalancoReferencia({
               </table>
             </div>
             {!lancamentosFiltrados.length && (
-              <div className="px-4 py-12 text-center text-slate-400">
+              <div className="px-4 py-12 text-center text-muted-foreground">
                 Nenhum lançamento encontrado com esses filtros.
               </div>
             )}
 
             <footer className="cotista-summary-footer">
-              <div className="flex flex-wrap items-center gap-3 text-slate-300">
+              <div className="flex flex-wrap items-center gap-3">
                 <span>
                   Total listado (<strong>{lancamentosFiltrados.length}</strong> itens):{" "}
-                  <strong className="font-mono text-white">{formatarCentavos(totalListado)}</strong>
+                  <strong className="font-mono text-foreground">{formatarCentavos(totalListado)}</strong>
                 </span>
-                <span className="text-slate-600">|</span>
-                <span className="text-[11px] uppercase tracking-wider text-slate-400">
+                <span className="text-muted-foreground">|</span>
+                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
                   Rateio por Cotista:
                 </span>
               </div>
@@ -1185,7 +1193,7 @@ export function FechamentoBalancoReferencia({
                   );
                   return (
                     <div key={cotista.id} className="cotista-summary-chip">
-                      <span className="font-medium text-slate-200">{cotista.nome}</span>
+                      <span className="font-medium">{cotista.nome}</span>
                       <strong>{formatarCentavos(totalRateado)}</strong>
                     </div>
                   );

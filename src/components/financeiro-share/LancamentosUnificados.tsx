@@ -1,6 +1,7 @@
 import { ESTILOS_FINANCEIRO } from "./estilos-tabela-financeira";
 export { ESTILOS_FINANCEIRO } from "./estilos-tabela-financeira";
 import { userFacingMessage } from "@/lib/errors";
+import { useOrdemColunas } from "./ordem-colunas";
 import {
   Fragment,
   useCallback,
@@ -122,6 +123,9 @@ type ChaveColuna =
   | "documento" | "aeronave" | "descricao" | "categoria" | "fluxo" | "periodicidade" | "favorecido"
   | "fornecedor" | "contaBancaria" | "data" | "situacao" | "valor";
 type Coluna = { chave: ChaveColuna; rotulo: string; largura?: number };
+const ORDEM_PADRAO_COLUNAS: ChaveColuna[] = [
+  "fluxo", "data", "aeronave", "valor", "descricao", "favorecido", "fornecedor", "situacao", "categoria", "contaBancaria", "periodicidade", "documento",
+];
 type FiltroSituacao = "TODAS" | "EM_ABERTO" | "PAGO" | "EM_ATRASO" | "RECEBIDO" | "AGUARDANDO_REEMBOLSO" | "REEMBOLSADO" | "CANCELADO";
 type FiltroColuna = "contaBancaria" | "documento" | "data";
 type ModoData = "EMISSAO" | "VENCIMENTO" | "PAGAMENTO" | "AMBAS";
@@ -641,7 +645,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [porPagina, setPorPagina] = useState(25);
   const [ordenacao, setOrdenacao] = useState<{ chave: ChaveColuna; crescente: boolean }>({ chave: "data", crescente: true });
   const [larguras, setLarguras] = useState<Partial<Record<ChaveColuna, number>>>({});
-  const [ordemColunas, setOrdemColunas] = useState<ChaveColuna[]>([]);
+  const [ordemColunas, setOrdemColunas] = useOrdemColunas<ChaveColuna>("erp-share-colunas-ordem", ORDEM_PADRAO_COLUNAS);
   const [colunaArrastada, setColunaArrastada] = useState<ChaveColuna | null>(null);
   const [colunasOcultas, setColunasOcultas] = useState<ChaveColuna[]>([]);
   const [menuColunasAberto, setMenuColunasAberto] = useState(false);
@@ -705,7 +709,6 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     setLoteBaixa(null);
     setNovo(false);
     setLarguras({});
-    setOrdemColunas([]);
     setColunasOcultas([]);
   }, [fluxo]);
 
@@ -836,10 +839,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 
   function moverColuna(origem: ChaveColuna, destino: ChaveColuna) {
     if (origem === destino) return;
-    const chaves = colunasExibidas.map((coluna) => coluna.chave);
-    const restantes = chaves.filter((chave) => chave !== origem);
+    const restantes = ordemColunas.filter((chave) => chave !== origem);
     const indiceDestino = restantes.indexOf(destino);
-    const inserirDepois = chaves.indexOf(origem) < chaves.indexOf(destino);
+    const inserirDepois = ordemColunas.indexOf(origem) < ordemColunas.indexOf(destino);
     restantes.splice(inserirDepois ? indiceDestino + 1 : indiceDestino, 0, origem);
     setOrdemColunas(restantes);
   }
@@ -1656,4 +1658,3 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
-

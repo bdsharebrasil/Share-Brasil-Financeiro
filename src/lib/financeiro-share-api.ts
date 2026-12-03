@@ -1592,6 +1592,10 @@ export async function buscarSolicitacoesPagamento() {
 
 }
 
+export async function buscarResumoPagamentosHolding() {
+  return financeiroRequest<{ quantidade: number }>("/api/financeiro/movimentos-holding/resumo-pagamentos");
+}
+
 export async function buscarMovimentosHoldingPendentes() {
 
   const resposta = await financeiroRequest<{ movimentos?: MovimentoHoldingPendente[] }>("/api/financeiro/movimentos-holding/pendentes");
@@ -2201,6 +2205,7 @@ export function gerarReembolso(dados: Record<string, unknown>) {
 export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknown> | null; itens: Array<Record<string, unknown>>; resumo: { folha_mes: number; salarios_pagos: number; salarios_pendentes: number; beneficios: number; encargos: number; impostos: number; total_folha: number } };
 
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
+
 
 
 

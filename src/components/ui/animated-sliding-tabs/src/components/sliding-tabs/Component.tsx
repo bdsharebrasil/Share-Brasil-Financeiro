@@ -105,11 +105,15 @@ export function SlidingTabsTab({
   children,
   className = "",
   onClick,
+  id,
+  "aria-controls": ariaControls,
 }: {
   value: TabsValue;
   children: ReactNode;
   className?: string;
   onClick?: () => void;
+  id?: string;
+  "aria-controls"?: string;
 }) {
   const { value: selected, pillId } = useContext(SlidingTabsContext);
   const reduced = useReducedMotion() ?? false;
@@ -117,6 +121,8 @@ export function SlidingTabsTab({
   return (
     <Tabs.Tab
       value={value}
+      id={id}
+      aria-controls={ariaControls}
       onClick={onClick}
       className={`relative inline-flex h-10 shrink-0 items-center justify-center rounded-control px-1.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-[var(--mk-dur-enter)] ease-kit-out select-none sm:px-2.5 pointer-coarse:h-11 motion-reduce:transition-none ${
         active ? "text-accent-fg" : "text-muted hover:bg-secondary hover:text-ink"

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -617,22 +618,27 @@ export function FechamentoBalancoReferencia({
       )}
 
       <div className="fb-commandbar">
-        <nav className="fb-tabs" role="tablist" aria-label="Seções do fechamento">
-          {ABAS.map((item) => (
-            <button
-              type="button"
-              role="tab"
-              key={item.id}
-              id={`fb-tab-${item.id}`}
-              aria-selected={aba === item.id}
-              aria-controls={`fb-panel-${item.id}`}
-              onClick={() => setAba(item.id)}
-            >
-              {item.nome}
-            </button>
-          ))}
-        </nav>
-
+        <SlidingTabs
+          className="fb-tabs-raiz"
+          value={aba}
+          onValueChange={(valor) => {
+            const item = ABAS.find(({ id }) => id === valor);
+            if (item) setAba(item.id);
+          }}
+        >
+          <SlidingTabsList aria-label="Seções do fechamento" className="fb-tabs">
+            {ABAS.map((item) => (
+              <SlidingTabsTab
+                key={item.id}
+                value={item.id}
+                id={`fb-tab-${item.id}`}
+                aria-controls={`fb-panel-${item.id}`}
+              >
+                {item.nome}
+              </SlidingTabsTab>
+            ))}
+          </SlidingTabsList>
+        </SlidingTabs>
       </div>
 
       {aba === "balanco" && (

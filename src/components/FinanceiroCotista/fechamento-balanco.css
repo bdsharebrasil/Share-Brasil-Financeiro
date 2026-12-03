@@ -894,7 +894,20 @@ html:not(.dark) .fb .fb-scroll {
 .fb .fb-tab-filtros { flex: 1 1 auto; margin: 0; padding: 0; gap: 8px; }
 .fb .fb-tab-filtros [role="combobox"] { min-height: 36px; height: 36px; margin: 0; padding: 0 10px; gap: 6px; line-height: 1.25; }
 .fb .fb-tab-filtros [role="combobox"] > div { margin: 0; }
-.fb .fb-controles .fb-export { min-height: 36px; background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); }
+.fb .fb-tab-filtros { align-items: center; gap: 8px; }
+.fb .fb-tab-filtros [role="combobox"],
+.fb .fb-tab-filtros .cotista-meses > button { box-sizing: border-box; height: var(--app-control-height); min-height: var(--app-control-height); padding-block: 0; border: 1px solid hsl(var(--input)); border-radius: var(--app-control-radius); background: var(--app-surface, hsl(var(--card))); color: hsl(var(--foreground)); font-size: var(--app-font-small, 13px); font-weight: 500; line-height: 1.25; box-shadow: none; transition: background-color .15s, border-color .15s; }
+.fb .fb-tab-filtros [role="combobox"] { padding-inline: 12px; gap: 8px; justify-content: space-between; }
+.fb .fb-tab-filtros .cotista-meses > button { padding-inline: 12px; margin: 0; gap: 8px; }
+.fb .fb-tab-filtros .cotista-meses > button[aria-label] { width: var(--app-control-height); padding-inline: 0; }
+.fb .fb-tab-filtros [role="combobox"]:hover:not(:disabled),
+.fb .fb-tab-filtros .cotista-meses > button:hover:not(:disabled),
+.fb .fb-tab-filtros .cotista-meses > button[aria-expanded="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); border-color: hsl(var(--input)); }
+.fb .fb-tab-filtros [role="combobox"]:focus-visible,
+.fb .fb-tab-filtros .cotista-meses > button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+.fb .fb-tab-filtros .cotista-meses { gap: 8px; }
+.fb .fb-tab-filtros .cotista-meses > span { min-width: 128px; font-size: var(--app-font-small, 13px); font-weight: 500; color: hsl(var(--foreground)); }
+.fb .fb-controles .fb-export { min-height: var(--app-control-height); border-radius: var(--app-control-radius); background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); }
 .fb .fb-controles .fb-export:hover:not(:disabled) { background: var(--app-action-hover); }
 .fb .fb-lancamentos-kpis { margin: 0; padding: 0; gap: 6px; border: 0; }
 .fb .fb-lancamentos-kpis .cotista-kpi-item { min-width: 92px; padding: 4px 10px; background: var(--fb-soft); border: 1px solid var(--fb-border); }

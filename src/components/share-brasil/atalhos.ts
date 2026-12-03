@@ -8,6 +8,7 @@ import {
   ListTodo,
   Plane,
   User,
+  Users,
   type LucideIcon,
   type LucideProps,
 } from "lucide-react";
@@ -57,6 +58,12 @@ export const ATALHOS_POR_ABA: Record<
       label: "COTISTAS",
       icon: User,
       tone: "border-emerald-700/70 bg-emerald-100 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300",
+    },
+    {
+      menu: "gerenciar-cotistas",
+      label: "GERENCIAR COTISTAS",
+      icon: Users,
+      tone: "border-teal-700/70 bg-teal-100 text-teal-800 dark:border-teal-500/50 dark:bg-teal-500/20 dark:text-teal-300",
     },
     {
       menu: "aeronaves",

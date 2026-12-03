@@ -1892,6 +1892,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
                     setPaginaAberta(modoFechamento);
                   }}
                   className="group flex h-[68px] w-full items-center gap-3 rounded-md border border-border bg-card px-3 text-left transition-colors hover:border-muted-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  style={{ borderColor: "rgba(64, 108, 158, 0.75)", boxShadow: "0 0 1px 0 rgba(121, 147, 168, 1)" }}
                 >
                   {a.url_imagem ? (
                     <img

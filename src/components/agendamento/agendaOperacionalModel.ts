@@ -38,9 +38,17 @@ export function proximoAgenda(item: SolicitacaoVooInterna, itens: SolicitacaoVoo
   const inicio = instanteAgenda(item.data_agendada, item.horario_previsto_agendamento);
   if (!item.aeronave_id || !item.data_agendada) return null;
   const dia = item.data_agendada.slice(0,10);
+  const operacao = item.solicitacao_origem_id || item.id;
   const candidatos = itens.filter(v => v.id !== item.id && v.aeronave_id === item.aeronave_id && statusNormalizado(v.status) === "aprovada")
     .map(v => ({ voo: v, inicio: instanteAgenda(v.data_agendada, v.horario_previsto_agendamento), dia: v.data_agendada.slice(0,10) }))
-    .filter(v => v.dia > dia || (v.dia === dia && v.inicio != null && inicio != null && v.inicio > inicio))
+    .filter(v => {
+      if (v.dia !== dia) return v.dia > dia;
+      if (v.inicio != null && inicio != null) return v.inicio > inicio;
+      if (v.voo.solicitacao_origem_id !== operacao) return false;
+      if (!item.solicitacao_origem_id) return true;
+      return (v.voo.criado_em ?? "").localeCompare(item.criado_em ?? "") > 0 ||
+        (v.voo.criado_em === item.criado_em && v.voo.id > item.id);
+    })
     .sort((a,b) => a.dia.localeCompare(b.dia) || (a.inicio ?? Infinity) - (b.inicio ?? Infinity) || a.voo.id.localeCompare(b.voo.id));
   return candidatos[0]?.voo ?? null;
 }

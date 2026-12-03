@@ -52,23 +52,31 @@ test('pernas distintas são separadas, sem ligar lacunas como se fossem ADS-B', 
   assert.equal(trechosPlanejados(voo)[1].id, 'p2')
 })
 
-test('card sempre monta mapa e o hook resolve origem e destino', async () => {
+test('card sempre monta mapa, monitor mostra AC/DEP e o hook resolve origem e destino', async () => {
   const arquivos = await Promise.all([
     readFile(new URL('../src/components/dashboard/operacoes/VooEmOperacaoCard.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/dashboard/operacoes/VooEmOperacaoMapa.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/dashboard/operacoes/HistoricoRastreioVoo.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/agendamento/FichaAgendaOperacional.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/agendamento/ListaAgendaOperacional.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/hooks/useVoosEmOperacao.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/agendamento/MapaAgendaCamadas.tsx', import.meta.url), 'utf8'),
   ])
-  const [card, mapa, historico, hook] = arquivos
+  const [card, mapa, historico, ficha, monitor, hook, camadas] = arquivos
   assert.match(card, /<MapaRastreio key=\{voo\.id\}/)
   assert.doesNotMatch(card, /aoVivo \|\| Boolean\(voo\.trilha\?\.length\) \?/)
-  const camadas = await readFile(new URL("../src/components/agendamento/MapaAgendaCamadas.tsx", import.meta.url), "utf8")
+  assert.match(mapa, /estiloMapaAgenda\(modo\)/)
   assert.match(camadas, /World_Imagery/)
-  assert.match(mapa, /mapStyle=\{estilo\}/)
   assert.match(mapa, /rota-prevista/)
   assert.match(mapa, /Linha tracejada: rota prevista/)
   assert.match(historico, /function dataHoraRastreio/)
   assert.match(historico, /Sinal recebido no mapa/)
+  assert.match(ficha, /\["AC", p\.horario_ac\], \["DEP", p\.horario_dep\], \["POU", p\.horario_pouso\], \["COR", p\.horario_corte\]/)
+  assert.match(ficha, /buscarHistoricoRastreio\(operacao\.id\)/)
+  assert.match(monitor, /vooComSinalNoAr\(voo\)/)
+  assert.match(monitor, /<MapaAoVivo [^>]*historico=\{!sinal\}/)
+  assert.match(monitor, /Sem posição ao vivo confirmada/)
+  assert.match(historico, /Perda de sinal · possível pouso/)
   assert.match(historico, /const ultimaPerda = todosEventos\.filter/)
   assert.match(historico, /evento\.id === ultimaPerda\?\.id/)
   assert.match(mapa, /pernaId\?: string/)

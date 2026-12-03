@@ -30,7 +30,7 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
 
 export function LinhaAgenda({ item, aoAbrir, planos = [] }: { item: SolicitacaoVooInterna; aoAbrir: (item: SolicitacaoVooInterna) => void; planos?: PlanoVooSalvo[] }) {
   const plano = planoAgenda(planos,item);
-  const real = !item.solicitacao_origem_id && item.perna_atual_origem === item.origem && item.perna_atual_destino === item.destino;
+  const real = item.perna_atual_origem === item.origem && item.perna_atual_destino === item.destino;
   const partida = real && item.perna_atual_horario_dep ? item.perna_atual_horario_dep : item.horario_previsto_agendamento;
   const inicio = instanteAgenda(item.data_agendada,partida);
   const pouso = real ? instanteAgenda(item.data_agendada,item.perna_atual_horario_pouso) : null;

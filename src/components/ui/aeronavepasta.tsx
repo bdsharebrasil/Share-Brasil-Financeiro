@@ -78,7 +78,9 @@ export function AeronavePasta({ label, count, isOpen, onClick, unidade = unidade
           justify-content: flex-start;
           width: 100%;
           height: 70px;
-          border: 1px solid hsl(var(--border) / 0.6);
+          margin-top: 11px;
+          margin-bottom: 11px;
+          border: 1px solid rgba(57, 89, 126, 0.6);
           padding: 0 16px;
           border-radius: 12px;
           background: hsl(var(--card));

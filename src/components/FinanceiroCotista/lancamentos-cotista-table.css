@@ -651,3 +651,36 @@ html:not(.dark) .cotista-ledger-shell .cotista-summary-chip strong {
 .cotista-summary-chip { background: var(--app-info-soft); border-color: var(--app-info-line); }
 .cotista-table-viewport:has(+ .cotista-summary-footer) { border-radius: 7px 7px 0 0; }
 .cotista-summary-footer { border-radius: 0 0 7px 7px; }
+
+/* Lançamentos mensais: mesma aparência da tabela do Caixa Share (.erp-tabela) */
+.lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-slate-100, .text-slate-200, .text-slate-300, .text-white) {
+  color: var(--app-text);
+}
+.lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-slate-400, .text-slate-500) {
+  color: var(--app-muted);
+}
+.lancamentos-mensais-erp .cotista-grid-table tbody td .font-mono {
+  font-size: 12px;
+}
+.lancamentos-mensais-erp .cotista-grid-table tbody td .font-medium {
+  font-weight: 500;
+}
+.lancamentos-mensais-erp .cotista-row,
+.lancamentos-mensais-erp .cotista-row:nth-of-type(even) {
+  background: var(--app-surface);
+}
+.lancamentos-mensais-erp .cotista-row:hover {
+  background: var(--app-soft);
+}
+.lancamentos-mensais-erp .cotista-row[data-selected="true"],
+.lancamentos-mensais-erp .cotista-row[data-expanded="true"] {
+  background: var(--app-info-soft);
+}
+.lancamentos-mensais-erp .cotista-cell-money {
+  font-family: inherit;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lancamentos-mensais-erp .cotista-resizer:hover {
+  background: var(--app-selected-line);
+}

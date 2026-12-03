@@ -230,7 +230,7 @@ function BadgeStatus({ status }: { status: string }) {
   const visual = statusLancamento(status);
   const classe = COR_STATUS[visual.value] ?? "bg-secondary text-muted-foreground border-border";
   return (
-    <span className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-medium ${classe}`}>
+    <span className={`inline-flex h-[21px] items-center rounded-[4px] border px-[7px] text-[10px] font-bold tracking-[0.02em] ${classe}`}>
       {visual.label}
     </span>
   );
@@ -1307,7 +1307,7 @@ export function LancamentosDespesaCotista({
     Number(modoData !== "emissao");
 
   return (
-    <section className="cotista-ledger-shell !mt-[1px]" aria-label="Lançamentos mensais">
+    <section className="cotista-ledger-shell lancamentos-mensais-erp !mt-[1px]" aria-label="Lançamentos mensais">
       {/* Cabeçalho com totais gerais */}
       <header className="cotista-ledger-header">
         <div className="cotista-ledger-title">

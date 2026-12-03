@@ -3,6 +3,7 @@ import { buscarHorasTripulantesAgenda, buscarHorasVoadasOperacionais, buscarInsp
 import { consolidarHorasVoadas, formatarHorasVoadas } from "@/lib/horas-voadas-operacionais";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { IndicadoresAgenda } from "./ListaAgendaOperacional";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cardAgenda } from "./AgendamentoShell";
 
 function ReferenciaHoras({ minutos, limite }: { minutos: number; limite: number }) {
@@ -16,11 +17,46 @@ function ReferenciaHoras({ minutos, limite }: { minutos: number; limite: number 
 }
 
 export default function HorasAgenda() {
+  return <Tabs defaultValue="tripulantes" className="space-y-3">
+    <TabsList aria-label="Horas voadas" className="w-full sm:w-auto">
+      <TabsTrigger value="tripulantes" className="flex-1">Tripulantes</TabsTrigger>
+      <TabsTrigger value="aeronaves" className="flex-1">Aeronaves</TabsTrigger>
+    </TabsList>
+    <TabsContent value="tripulantes"><HorasTripulantes /></TabsContent>
+    <TabsContent value="aeronaves"><HorasAeronaves /></TabsContent>
+  </Tabs>;
+}
+
+function HorasTripulantes() {
+  const hoje = hojeBrasilia();
+  const tripulacao = useQuery({ queryKey: ["agenda-horas-tripulantes", hoje], queryFn: buscarHorasTripulantesAgenda, staleTime: 30_000 });
+  return <section className={cardAgenda}>
+      {tripulacao.isPending ? <p role="status" className="agenda-vazio">Carregando tripulantes…</p> : tripulacao.isError
+        ? <p role="alert" className="agenda-vazio">Horas por tripulante indisponíveis. <button className="underline" type="button" onClick={() => void tripulacao.refetch()}>Tentar novamente</button></p>
+        : <>
+          <p className="p-3 text-xs text-muted-foreground">Horas do Diário de Bordo. As referências de 100h e 1.000h são operacionais.</p>
+          {tripulacao.data.tripulantes.length ? <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs" aria-label="Horas de voo por tripulante">
+              <thead className="border-y border-border text-muted-foreground"><tr>{["Tripulante", "7 dias", "28 dias", "Ano"].map(t => <th className="whitespace-nowrap p-2.5" scope="col" key={t}>{t}</th>)}</tr></thead>
+              <tbody>{tripulacao.data.tripulantes.map(t => <tr key={t.id} className="border-b border-border last:border-b-0">
+                <th scope="row" className="p-2.5">
+                  {t.nome}
+                  {(t.canac || t.identificacao_ambigua) && <span className="block text-xs font-normal text-muted-foreground">{t.canac ? `CANAC ${t.canac}` : "Identificação a conferir"}</span>}
+                </th><td className="p-2.5 tabular-nums">{formatarHorasVoadas(t.minutos_7d)}</td>
+                <td className="p-2.5 tabular-nums"><ReferenciaHoras minutos={t.minutos_28d} limite={100} /></td>
+                <td className="p-2.5 tabular-nums"><ReferenciaHoras minutos={t.minutos_ano} limite={1000} /></td>
+              </tr>)}</tbody>
+            </table>
+          </div> : <p className="agenda-vazio">Nenhuma hora atribuída a tripulantes no período.</p>}
+        </>}
+    </section>;
+}
+
+function HorasAeronaves() {
   const hoje = hojeBrasilia();
   const ano = Number(hoje.slice(0, 4));
   const mes = Number(hoje.slice(5, 7));
   const frota = useQuery({ queryKey: ["agenda-horas-voadas", ano], queryFn: () => buscarHorasVoadasOperacionais(ano), staleTime: 30_000 });
-  const tripulacao = useQuery({ queryKey: ["agenda-horas-tripulantes", hoje], queryFn: buscarHorasTripulantesAgenda, staleTime: 30_000 });
   const inspecoes = useQuery({ queryKey: ["agenda-revisao-diario", ano], queryFn: buscarInspecoes100hAgenda, staleTime: 30_000 });
   const resumo = consolidarHorasVoadas(frota.data ?? null, ano, mes);
   const data = new Date(hoje + "T00:00:00Z");
@@ -42,25 +78,6 @@ export default function HorasAgenda() {
         { rotulo: "Média por etapa no ano", valor: anual?.trechos ? formatarHorasVoadas(anual.minutos / anual.trechos) : "—" },
       ]} />}
     <section className={cardAgenda}>
-      <h2 className="agenda-secao-titulo">Horas por tripulante</h2>
-      {tripulacao.isPending ? <p role="status" className="agenda-vazio">Carregando tripulantes…</p> : tripulacao.isError
-        ? <p role="alert" className="agenda-vazio">Horas por tripulante indisponíveis. <button className="underline" type="button" onClick={() => void tripulacao.refetch()}>Tentar novamente</button></p>
-        : <>
-          <p className="px-3 pb-2 text-xs text-muted-foreground">Horas do Diário de Bordo. As referências de 100h e 1.000h são operacionais.</p>
-          {tripulacao.data.tripulantes.length ? <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs" aria-label="Horas de voo por tripulante">
-              <thead className="border-y border-border text-muted-foreground"><tr>{["Tripulante", "7 dias", "28 dias", "Ano"].map(t => <th className="whitespace-nowrap p-2.5" scope="col" key={t}>{t}</th>)}</tr></thead>
-              <tbody>{tripulacao.data.tripulantes.map(t => <tr key={t.id} className="border-b border-border last:border-b-0">
-                <th scope="row" className="p-2.5">{t.nome}</th><td className="p-2.5 tabular-nums">{formatarHorasVoadas(t.minutos_7d)}</td>
-                <td className="p-2.5 tabular-nums"><ReferenciaHoras minutos={t.minutos_28d} limite={100} /></td>
-                <td className="p-2.5 tabular-nums"><ReferenciaHoras minutos={t.minutos_ano} limite={1000} /></td>
-              </tr>)}</tbody>
-            </table>
-          </div> : <p className="agenda-vazio">Nenhuma hora atribuída a tripulantes no período.</p>}
-        </>}
-    </section>
-    <section className={cardAgenda}>
-      <h2 className="agenda-secao-titulo">Horas por aeronave</h2>
       {inspecoes.isError && <p className="agenda-vazio" role="alert">Dados de revisão indisponíveis. <button className="underline" type="button" onClick={() => void inspecoes.refetch()}>Tentar novamente</button></p>}
       {frota.isSuccess && !resumo.porAeronave.length && <p className="agenda-vazio">Nenhuma aeronave ativa.</p>}
       <ul>{resumo.porAeronave.map(a => {

@@ -45,6 +45,7 @@ import {
 import { vooComSinalNoAr } from "@/lib/rastreio";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import JornadaVoo from "./JornadaVoo";
+import BriefingVooEncerrado from "./BriefingVooEncerrado";
 import PesoBalanceamentoFicha from "./PesoBalanceamentoFicha";
 import {
   calcularProgressoChecklist,
@@ -1149,7 +1150,14 @@ function ConteudoAbaProximoVoo({
 // 4. COMPONENTE PRINCIPAL
 // ============================================================================
 
-export default function FichaAgendaOperacional({
+export default function FichaAgendaOperacional(props: FichaAgendaOperacionalProps) {
+  if (historicoAgenda(props.item)) {
+    return <BriefingVooEncerrado item={props.item} operacao={props.operacao} itens={props.itens} />;
+  }
+  return <FichaOperacionalAtiva {...props} />;
+}
+
+function FichaOperacionalAtiva({
   item,
   acaoInicial,
   aoNovoAgendamento,

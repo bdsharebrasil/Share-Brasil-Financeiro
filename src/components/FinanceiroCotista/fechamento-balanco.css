@@ -308,7 +308,7 @@ html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > small {
   justify-content: space-between;
   gap: 20px 32px;
   background: var(--fb-navy);
-  color: var(--app-primary-text);
+  color: var(--paleta-white-100);
   border: 1px solid color-mix(in srgb, var(--fb-navy) 82%, white);
   border-radius: 12px;
   padding: 5px 24px;
@@ -512,8 +512,8 @@ html:not(.dark) .fb .fb-scroll {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--fb-card);
-  color: var(--fb-muted);
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.04em;

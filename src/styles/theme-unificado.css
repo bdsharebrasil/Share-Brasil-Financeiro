@@ -1636,7 +1636,9 @@ button.app-stat {
 }
 
 .app-sidebar {
-  position: relative; z-index: 4; box-shadow: 4px 0 18px -6px hsl(0 0% 0% / .45);
+  position: relative;
+  z-index: 4;
+  box-shadow: 4px 0 18px -6px hsl(0 0% 0% / .45);
 }
 
 @media (prefers-reduced-motion: reduce) {

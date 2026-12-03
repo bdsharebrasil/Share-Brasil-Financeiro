@@ -753,6 +753,19 @@ select.campo option {
   }
 }
 
+.app-page .db-new-flight {
+  background-color: var(--app-action-hover);
+  border-color: var(--app-action-hover);
+  color: hsl(var(--primary-foreground));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-page .db-new-flight:hover:not(:disabled):not([aria-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--app-action-hover) 85%, white);
+    border-color: color-mix(in srgb, var(--app-action-hover) 85%, white);
+  }
+}
+
 html:not(.dark) :is(.agenda-primary,
   .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
   .app-topbar .menu-cabecalho[aria-pressed="true"], .sb-toggle) {

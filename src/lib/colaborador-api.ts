@@ -1259,6 +1259,8 @@ export type DiarioAeronaveResumo = {
   matricula_registro: string;
   fabricante: string | null;
   modelo: string | null;
+  ano?: number | null;
+  ano_fabricacao?: number | null;
   status: string | null;
   consumo_combustivel: number | string | null;
   horas_ano: number;

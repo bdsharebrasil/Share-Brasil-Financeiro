@@ -14,7 +14,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
   const modelo = [aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado";
 
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition-colors hover:border-primary/50 focus-visible:outline-primary">
+    <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
         {foto ? (
           <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -38,7 +38,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
         </div>
         <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-          <span><b className="font-mono text-sm text-foreground">{formatHoras(aeronave.horas_ano)}</b> voadas em {ano}</span>
+          <span><b className="font-mono text-sm text-foreground">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:translate-x-0.5">
             <ArrowRight size={15} aria-hidden="true" />
           </span>

@@ -14,10 +14,10 @@
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
-  padding: clamp(8px, 1.25vw, 16px);
-  border: 1px solid var(--db-border);
-  border-radius: 10px;
-  background: var(--app-canvas);
+  padding: clamp(12px, 1.5vw, 20px);
+  border: 1px solid var(--app-card-line);
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface);
   color: var(--db-text);
   color-scheme: inherit;
   font-family: inherit;
@@ -64,8 +64,8 @@
 }
 .db-entry h2 {
   margin: 7px 0;
-  font-size: 17px;
-  font-weight: 650;
+  font-size: 18px;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -.65px;
 }
@@ -91,11 +91,11 @@
   min-width: 0;
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid var(--app-line);
-  border-radius: 9px;
+  border: 1px solid var(--app-card-line);
+  border-radius: var(--app-control-radius);
   overflow: hidden;
   line-height: 12px;
-  background: var(--app-surface);
+  background: var(--app-soft);
 }
 .db-route-preview {
   display: flex;
@@ -155,7 +155,7 @@
 .db-utc-badge {
   margin-left: auto;
   padding: 4px 8px;
-  border-radius: 7px;
+  border-radius: var(--app-control-radius);
   background: var(--app-info-soft);
   color: var(--app-text);
   font-size: 12px;
@@ -212,8 +212,9 @@
 }
 .db-section {
   min-width: 0;
-  border: 1px solid var(--db-border);
-  border-radius: 9px;
+  border: 1px solid var(--app-card-line);
+  border-radius: var(--app-control-radius);
+  overflow: hidden;
   background: var(--db-surface);
   scroll-margin-top: calc(var(--app-header-height, 4rem) + .75rem);
 }
@@ -223,11 +224,9 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 10px 18px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--app-line);
   background: var(--erp-section-head);
-  border-radius: 9px 9px 0 0;
-  overflow: hidden;
 }
 .db-section-heading {
   display: flex;
@@ -323,7 +322,7 @@
   min-width: 0;
   max-width: 100%;
   border: 1px solid hsl(var(--input));
-  border-radius: 7px;
+  border-radius: var(--app-control-radius);
   background: var(--db-input-bg);
   color: var(--db-text);
   font-size: 16px;
@@ -524,8 +523,8 @@
   min-width: 0;
   padding: 13px;
   border: 1px solid var(--db-border);
-  border-radius: 14px;
-  background: var(--app-canvas);
+  border-radius: var(--app-control-radius);
+  background: var(--app-surface);
 }
 .db-time-card-heading {
   display: flex;
@@ -606,7 +605,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--app-line);
-  border-radius: 9px;
+  border-radius: var(--app-control-radius);
   background: var(--app-surface);
 }
 .db-segmented {
@@ -792,12 +791,16 @@
   gap: 8px;
   padding: 11px 13px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--app-control-radius);
   font-size: 12px !important;
   font-weight: 600 !important;
   line-height: 1.4;
   cursor: pointer;
   transition: background .16s ease, transform .16s ease;
+}
+.db-button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
 }
 .db-button svg {
   flex-shrink: 0;
@@ -813,6 +816,24 @@
 }
 .db-spinner {
   animation: db-spin 1s linear infinite;
+}
+.db-month-dialog[data-erp-dialog] {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border-color: var(--app-card-line);
+  border-radius: var(--app-card-radius);
+  background: var(--app-surface);
+  color: var(--app-text);
+  box-shadow: var(--app-elevation-popover);
+}
+.db-month-fields {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: .25rem .125rem .5rem;
+}
+.db-month-dialog [data-erp-dialog-footer] {
+  background: var(--app-surface);
 }
 @container diario (min-width: 320px) {
   .db-duration-summary {

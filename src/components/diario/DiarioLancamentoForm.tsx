@@ -110,8 +110,7 @@ const naturezas = [
 const inputClass = "db-input";
 
 const comboClass =
-  "db-combo h-12 w-full min-w-0 rounded-2xl border-border dark:border-white/10 " +
-  "bg-white/[.04] text-left text-base font-normal text-foreground dark:text-slate-100";
+  "db-combo h-12 w-full min-w-0 rounded-xl text-left text-base font-normal";
 
 const timeKeys: TimeField[] = [
   "tempo_ac",
@@ -1348,7 +1347,7 @@ export default function DiarioLancamentoForm({
         <FormSection
           section="voo"
           number="01"
-          icon={<PlaneTakeoff size={19} color="rgba(80,227,194,1)" />}
+          icon={<PlaneTakeoff size={19} className="text-[var(--app-info)]" />}
           title="Voo e rota"
           description="Identificação do voo e aeródromos da operação."
           badge="Dados do voo"
@@ -1560,7 +1559,7 @@ export default function DiarioLancamentoForm({
         <FormSection
           section="tripulacao"
           number="02"
-          icon={<Users size={19} color="rgba(22,41,212,1)" />}
+          icon={<Users size={19} className="text-[var(--app-violet)]" />}
           title="Tripulação e cotista"
           description="Responsáveis pela operação e identificação do cotista."
         >
@@ -1728,7 +1727,7 @@ export default function DiarioLancamentoForm({
         <FormSection
           section="tempos"
           number="03"
-          icon={<Clock size={19} color="rgba(126,211,33,1)" />}
+          icon={<Clock size={19} className="text-[var(--app-success)]" />}
           title="Tempos operacionais"
           description="Registre os horários na sequência da operação."
           badge="UTC / Zulu"
@@ -1828,7 +1827,7 @@ export default function DiarioLancamentoForm({
         <FormSection
           section="combustivel"
           number="04"
-          icon={<Fuel size={19} color="rgba(245,166,35,1)" />}
+          icon={<Fuel size={19} className="text-[var(--app-warning)]" />}
           title="Combustível"
           description="Quantidade inicial, consumo e abastecimento da operação."
         >
@@ -2199,7 +2198,7 @@ export default function DiarioLancamentoForm({
         <FormSection
           section="registros"
           number="05"
-          icon={<BookOpen size={19} color="rgba(25,134,192,1)" />}
+          icon={<BookOpen size={19} className="text-[var(--app-info)]" />}
           title="Registros da operação"
           description="Ocorrências, discrepâncias e ações corretivas."
         >

@@ -58,8 +58,15 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
         buscarResumoDiario(ano),
         buscarAeronavesShare("ativa").catch(() => null),
       ]);
-      const fotos = new Map((frota?.aeronaves || []).map((item) => [item.matricula_registro, item.url_imagem]));
-      setAeronaves((Array.isArray(summary.aeronaves) ? summary.aeronaves : []).map((aircraft) => ({ ...aircraft, url_imagem: aircraft.url_imagem ?? fotos.get(aircraft.matricula_registro) ?? null })));
+      const dadosFrota = new Map((frota?.aeronaves || []).map((item) => [item.matricula_registro, { url_imagem: item.url_imagem, ano: item.ano }] as const));
+      setAeronaves((Array.isArray(summary.aeronaves) ? summary.aeronaves : []).map((aircraft) => {
+        const complemento = dadosFrota.get(aircraft.matricula_registro);
+        return {
+          ...aircraft,
+          url_imagem: aircraft.url_imagem ?? complemento?.url_imagem ?? null,
+          ano: aircraft.ano ?? complemento?.ano ?? null,
+        };
+      }));
     } catch (cause) {
       setError(userFacingMessage(cause, "Não foi possível carregar os diários de bordo."));
     } finally { setLoading(false); setRefreshing(false); }
@@ -210,7 +217,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
     const anterior = usaTvoo ? month?.celula_anterior_tvoo : month?.celula_anterior_ttotal;
     const years = [...new Set(selectedMonthOptions.map((item) => item.ano).concat(period.ano - 1, period.ano, period.ano + 1))].sort((a, b) => b - a);
     // O resumo original não declara o ano: só exibir se o Worker o fornecer.
-    const aircraftYear = "ano_fabricacao" in selected ? selected.ano_fabricacao : "ano" in selected ? selected.ano : null;
+    const aircraftYear = selected.ano_fabricacao ?? selected.ano ?? null;
     const visibleEntries = (details?.lancamentos || []).filter((entry) => {
       const query = flightSearch.trim().toLocaleLowerCase("pt-BR");
       return !query || [entry.numero_sequencial, entry.data_registro, date(entry.data_registro), entry.trecho, entry.aerodromo_partida, entry.aerodromo_chegada, entry.pic_nome_exibicao, entry.pic_nome, entry.sic_nome, entry.socio_nome, entry.cliente_nome, entry.socio_tomador_nome, entry.cliente_tomador_nome, entry.natureza_voo].some((value) => String(value ?? "").toLocaleLowerCase("pt-BR").includes(query));
@@ -257,7 +264,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
                 {years.map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => openEntryEditor(null)} disabled={!month || closed || detailsLoading || saving} className="btn btn-primary"><Plus size={13} /> Novo Voo</button>
+            <button type="button" onClick={() => openEntryEditor(null)} disabled={!month || closed || detailsLoading || saving} className="btn btn-primary db-new-flight"><Plus size={13} /> Novo Voo</button>
             <button type="button" onClick={() => window.print()} disabled={!month || detailsLoading} className="btn btn-secondary" title="Imprimir ou salvar como PDF"><FileText size={12} /> PDF</button>
             <button type="button" onClick={() => setMonthEditor(true)} disabled={detailsLoading || saving} className="btn btn-secondary"><CalendarDays size={12} /> Novo Mês</button>
           </div>
@@ -373,7 +380,10 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
+  const isWithinTable = (event: React.SyntheticEvent<HTMLDivElement>) =>
+    event.target instanceof Node && event.currentTarget.contains(event.target);
   const iniciarArraste = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isWithinTable(event)) return;
     if (event.pointerType !== "mouse" || (event.target as HTMLElement).closest("button")) {
       drag.current.moved = false;
       return;
@@ -383,16 +393,19 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
     area.setPointerCapture(event.pointerId);
   };
   const moverArraste = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isWithinTable(event)) return;
     if (!drag.current.active || !scrollRef.current) return;
     const deslocamento = event.clientX - drag.current.startX;
     if (Math.abs(deslocamento) > 3) drag.current.moved = true;
     scrollRef.current.scrollLeft = drag.current.startScroll - deslocamento;
   };
   const pararArraste = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isWithinTable(event)) return;
     if (drag.current.active && event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     drag.current.active = false;
   };
   const bloquearCliqueAposArraste = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!isWithinTable(event)) return;
     if (!drag.current.moved) return;
     event.preventDefault();
     event.stopPropagation();

@@ -1058,16 +1058,9 @@ export default function RelatorioDespesaViagem({
             <ArrowLeft size={18} />
           </Button>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[.16em] text-primary">
-              Financeiro · Relatório de viagem
-            </p>
-            <h1 className="mt-1 break-words text-2xl font-extrabold tracking-tight">
+            <h1 className="break-words text-2xl font-extrabold tracking-tight">
               {relatorio?.numero_relatorio || "Novo relatório de despesa"}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Preencha os dados da viagem, lance as despesas e anexe as notas
-              fiscais.
-            </p>
           </div>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
@@ -2183,4 +2176,3 @@ function AprovacaoLinha({
     </div>
   );
 }
-

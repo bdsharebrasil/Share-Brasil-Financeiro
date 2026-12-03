@@ -1,64 +1,45 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  type MotionValue,
   motion,
   useMotionValue,
+  useReducedMotion,
   useSpring,
   useTransform,
+  type MotionValue,
 } from "motion/react";
-import {
-  GenieMenu,
-  type GenieApi,
-  type GenieItem,
-} from "@/components/genie-menu"; // ajuste o caminho
 
-export type ItemDock = {
+export type ItemDockFinanceiro = {
   id: string;
   rotulo: string;
   icone: ReactNode;
-  /** Classes de cor do ícone (ex.: "text-emerald-400"), igual ao dock antigo. */
   cor: string;
-  /** O que aparece dentro da janela que abre a partir deste ícone. */
-  conteudo: ReactNode;
-  /** Gradiente [topo, base] da barra de título da janela. */
-  corBarra?: [string, string];
+  ativo: boolean;
+  aoClicar: () => void;
 };
 
-const BARRA_PADRAO: [string, string] = ["#1e293b", "#0f172a"];
+type TransicaoGenie = { caminho: string; identificador: number };
 
 function DockItemMac({
   mouseX,
   item,
-  api,
+  aoSelecionar,
+  reduzirMovimento,
 }: {
   mouseX: MotionValue<number>;
-  item: ItemDock;
-  api: GenieApi;
+  item: ItemDockFinanceiro;
+  aoSelecionar: (botao: HTMLButtonElement) => void;
+  reduzirMovimento: boolean;
 }) {
-  const gatilho = api.getTriggerProps(item.id);
-  const { ref: gatilhoRef, ...gatilhoProps } = gatilho;
-  const estado = gatilho["data-genie-state"];
-  const ativo = estado === "active";
-  const minimizado = estado === "minimized";
+  const ref = useRef<HTMLButtonElement>(null);
 
-  const ref = useRef<HTMLButtonElement | null>(null);
-  const setRef = useCallback(
-    (el: HTMLButtonElement | null) => {
-      ref.current = el;
-      gatilhoRef(el);
-    },
-    [gatilhoRef],
-  );
-
-  const distancia = useTransform(mouseX, (val) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return val - bounds.x - bounds.width / 2;
+  const distancia = useTransform(mouseX, (valor) => {
+    const limites = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
+    return valor - limites.x - limites.width / 2;
   });
-
-  const tamanhoSync = useTransform(distancia, [-110, 0, 110], [42, 60, 42]);
-  const tamanho = useSpring(tamanhoSync, {
+  const tamanhoSincrono = useTransform(distancia, [-110, 0, 110], [42, 60, 42]);
+  const tamanho = useSpring(tamanhoSincrono, {
     mass: 0.1,
     stiffness: 170,
     damping: 13,
@@ -66,138 +47,152 @@ function DockItemMac({
 
   return (
     <div className="group relative flex flex-col items-center">
-      {/* Tooltip estilo macOS */}
       <span
         role="tooltip"
-        className="
-          pointer-events-none absolute -top-10 z-50
-          whitespace-nowrap rounded-lg
-          border border-slate-600/80 bg-slate-800
-          px-3 py-1.5 text-[11px] font-medium text-slate-100
-          opacity-0 shadow-lg transition-all duration-150
-          group-hover:opacity-100 group-focus-within:opacity-100
-        "
+        className="pointer-events-none absolute -top-9 z-50 whitespace-nowrap rounded-md border border-white/15 bg-slate-900/95 px-2.5 py-1 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {item.rotulo}
       </span>
-
-      {/* Botão do Dock: o spread liga o botão ao efeito genie */}
       <motion.button
-        ref={setRef}
+        ref={ref}
         type="button"
-        {...(gatilhoProps as object)}
         aria-label={item.rotulo}
-        aria-pressed={ativo}
-        style={{ width: tamanho, height: tamanho }}
-        whileTap={{ scale: 0.94 }}
-        className={`
-          relative isolate flex aspect-square
-          items-center justify-center
-          overflow-hidden rounded-xl border
-          transition-colors duration-200 shadow-sm
-
-          before:pointer-events-none before:absolute before:inset-0
-          before:rounded-[inherit] before:bg-current
-          before:transition-opacity before:duration-200 before:content-['']
-
-          disabled:cursor-default
-
-          ${item.cor}
-
-          ${
-            ativo
-              ? "border-sky-400/60 ring-1 ring-sky-400/40 before:opacity-[0.28] shadow-md"
-              : "border-white/20 before:opacity-[0.16] hover:before:opacity-[0.24] hover:border-white/35"
-          }
-
-          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60
-        `}
+        aria-pressed={item.ativo}
+        title={item.rotulo}
+        onClick={(evento) => aoSelecionar(evento.currentTarget)}
+        style={{
+          width: reduzirMovimento ? 48 : tamanho,
+          height: reduzirMovimento ? 48 : tamanho,
+        }}
+        whileTap={reduzirMovimento ? undefined : { scale: 0.94 }}
+        className={`flex aspect-square items-center justify-center rounded-xl border transition-colors motion-reduce:transform-none ${item.cor} ${
+          item.ativo
+            ? "border-sky-400/60 ring-2 ring-sky-400/80 shadow-lg"
+            : "border-white/15 hover:border-white/30"
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60`}
       >
-        <span className="relative z-10 flex items-center justify-center">
-          {item.icone}
-        </span>
+        {item.icone}
       </motion.button>
-
-      {/* Indicador: azul = aberto, cinza = minimizado (como no macOS) */}
       <span
         aria-hidden="true"
-        className={`
-          mt-1.5 h-1 w-1 rounded-full transition-all duration-200
-          ${
-            ativo
-              ? "bg-sky-400 opacity-100"
-              : minimizado
-                ? "bg-slate-400 opacity-100"
-                : "opacity-0"
-          }
-        `}
+        className={`mt-1 h-1 w-1 rounded-full transition-opacity ${
+          item.ativo ? "bg-sky-400 opacity-100" : "opacity-0"
+        }`}
       />
     </div>
   );
 }
 
-export function DockFinanceiroMac({
-  itens,
-  tamanhoJanela = { width: 880, height: 560 },
-}: {
-  itens: ItemDock[];
-  /** Tamanho base das janelas. Elas se reduzem sozinhas em telas menores. */
-  tamanhoJanela?: { width: number; height: number };
-}) {
-  const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
+function criarCaminhoGenie(botao: HTMLButtonElement): string {
+  const origem = botao.getBoundingClientRect();
+  const tabela = botao.closest(".erp-financeiro")?.querySelector(".erp-tabela-container");
+  const destino = tabela?.getBoundingClientRect();
+  const x = origem.left + origem.width / 2;
+  const y = origem.top + origem.height / 2;
+  const destinoY = destino
+    ? Math.max(20, Math.min(y - 36, destino.top + 24))
+    : Math.max(24, y - 150);
+  const destinoLargura = destino
+    ? Math.min(destino.width * 0.72, 360)
+    : Math.min(window.innerWidth * 0.72, 360);
+  const metadeOrigem = Math.max(origem.width / 2, 16);
+  const metadeDestino = destinoLargura / 2;
+  const xEsquerda = Math.max(12, Math.min(window.innerWidth - 12, x - metadeDestino));
+  const xDireita = Math.max(12, Math.min(window.innerWidth - 12, x + metadeDestino));
+  const controleY = destinoY + (y - destinoY) * 0.55;
 
-  const itensGenie = useMemo<GenieItem[]>(
-    () =>
-      itens.map((i) => ({
-        id: i.id,
-        title: i.rotulo,
-        content: i.conteudo,
-        titleBar: i.corBarra ?? BARRA_PADRAO,
-      })),
-    [itens],
-  );
-
-  return (
-    <GenieMenu
-      items={itensGenie}
-      windowSize={tamanhoJanela}
-      // área reservada: dock embaixo (bottom-4 + 66px + folga)
-      insets={{ top: 24, bottom: 104, left: 16, right: 16 }}
-      // Camada fixa na tela, sem bloquear a página; só a janela e o dock recebem clique.
-      className="fixed inset-0 z-40 isolate pointer-events-none print:hidden [&_[role=dialog]]:pointer-events-auto"
-    >
-      {(api) => (
-        <nav
-          aria-label="Menu rápido financeiro"
-          className="absolute bottom-4 left-1/2 -translate-x-1/2"
-        >
-          <motion.div
-            onMouseMove={(e) => mouseX.set(e.clientX)}
-            onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-            className="
-              flex h-[66px] items-end gap-2.5 rounded-2xl
-              border border-slate-600/80
-              bg-gradient-to-b from-slate-800/95 to-slate-900/95
-              px-3.5 pb-2 shadow-xl shadow-black/30 backdrop-blur-lg
-            "
-          >
-            {itens.map((item) => (
-              <DockItemMac key={item.id} mouseX={mouseX} item={item} api={api} />
-            ))}
-          </motion.div>
-        </nav>
-      )}
-    </GenieMenu>
-  );
+  return [
+    `M ${x - metadeOrigem} ${y}`,
+    `C ${x - metadeOrigem} ${controleY}, ${xEsquerda} ${controleY}, ${xEsquerda} ${destinoY}`,
+    `L ${xDireita} ${destinoY}`,
+    `C ${xDireita} ${controleY}, ${x + metadeOrigem} ${controleY}, ${x + metadeOrigem} ${y}`,
+    "Z",
+  ].join(" ");
 }
 
-/*
-USO (no lugar do dock antigo):
+export function DockFinanceiroMac({ itens }: { itens: ItemDockFinanceiro[] }) {
+  const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
+  const reduzirMovimento = useReducedMotion();
+  const [transicao, setTransicao] = useState<TransicaoGenie | null>(null);
+  const temporizadorRef = useRef<number | null>(null);
+  const identificadorRef = useRef(0);
 
-<DockFinanceiroMac
-  itens={[
-    { id: "receber", rotulo: "A receber", icone: <ArrowDownLeft />, cor: "text-emerald-400", conteudo: <ContasAReceber /> },
-    { id: "pagar",   rotulo: "A pagar",   icone: <ArrowUpRight />,  cor: "text-rose-400",    conteudo: <ContasAPagar /> },
-  ]}
-/>
-*/
+  useEffect(
+    () => () => {
+      if (temporizadorRef.current !== null) {
+        window.clearTimeout(temporizadorRef.current);
+      }
+    },
+    [],
+  );
+
+  function selecionar(item: ItemDockFinanceiro, botao: HTMLButtonElement) {
+    if (!reduzirMovimento) {
+      if (temporizadorRef.current !== null) {
+        window.clearTimeout(temporizadorRef.current);
+      }
+      identificadorRef.current += 1;
+      setTransicao({
+        caminho: criarCaminhoGenie(botao),
+        identificador: identificadorRef.current,
+      });
+      temporizadorRef.current = window.setTimeout(() => setTransicao(null), 420);
+    }
+
+    item.aoClicar();
+  }
+
+  return (
+    <>
+      {transicao && (
+        <motion.svg
+          key={transicao.identificador}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-50 size-full print:hidden"
+          viewBox={`0 0 ${window.innerWidth} ${window.innerHeight}`}
+          preserveAspectRatio="none"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 0.68, 0] }}
+          transition={{ duration: 0.42, ease: "easeOut" }}
+        >
+          <defs>
+            <linearGradient id="financeiro-genie-gradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.34" />
+            </linearGradient>
+          </defs>
+          <motion.path
+            d={transicao.caminho}
+            fill="url(#financeiro-genie-gradient)"
+            stroke="#38bdf8"
+            strokeOpacity="0.58"
+            strokeWidth="1.5"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.36, ease: "easeOut" }}
+          />
+        </motion.svg>
+      )}
+      <nav
+        aria-label="Menu rápido financeiro"
+        className="sticky bottom-4 z-40 mx-auto w-fit print:hidden"
+      >
+        <motion.div
+          onMouseMove={(evento) => mouseX.set(evento.clientX)}
+          onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
+          className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgb(8,17,32)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[#0a121d]"
+        >
+          {itens.map((item) => (
+            <DockItemMac
+              key={item.id}
+              mouseX={mouseX}
+              item={item}
+              reduzirMovimento={Boolean(reduzirMovimento)}
+              aoSelecionar={(botao) => selecionar(item, botao)}
+            />
+          ))}
+        </motion.div>
+      </nav>
+    </>
+  );
+}

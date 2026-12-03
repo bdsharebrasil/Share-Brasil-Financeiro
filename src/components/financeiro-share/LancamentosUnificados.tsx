@@ -10,7 +10,6 @@ import {
   type DragEvent as ReactDragEvent,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
 import {
   ArrowDownCircle,
@@ -94,6 +93,7 @@ import { RelatorioMensalCaixaShare } from "./RelatorioMensalCaixaShare";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
+import { DockFinanceiroMac, type ItemDockFinanceiro } from "@/components/ui/DockFinanceiroMac";
 
 /** Campos opcionais: conecte aos nomes reais do seu backend via obterDetalhes. */
 export type DetalhesLancamento = {
@@ -123,15 +123,6 @@ type Coluna = { chave: ChaveColuna; rotulo: string; largura?: number };
 type FiltroSituacao = "TODAS" | "EM_ABERTO" | "PAGO" | "EM_ATRASO" | "RECEBIDO" | "AGUARDANDO_REEMBOLSO" | "REEMBOLSADO" | "CANCELADO";
 type FiltroColuna = "contaBancaria" | "documento" | "data";
 type ModoData = "EMISSAO" | "VENCIMENTO" | "PAGAMENTO" | "AMBAS";
-type ItemDock = {
-  id: string;
-  rotulo: string;
-  icone: ReactNode;
-  cor: string;
-  ativo: boolean;
-  aoClicar: () => void;
-};
-
 const TIPOS_DOCUMENTO: TipoDocumento[] = ["RECIBO", "RELATORIO VIAGEM", "DEMONSTRATIVO", "NOTA FISCAL", "COMANDA", "BOLETO"];
 const ROTULOS_MODO_DATA: Record<ModoData, string> = { EMISSAO: "DATA EMISSÃO", VENCIMENTO: "VENCIMENTO", PAGAMENTO: "PAGAMENTO", AMBAS: "EMISSÃO + VENCIMENTO" };
 function tipoDocumento(linha: LinhaConta): TipoDocumento | null {
@@ -309,81 +300,6 @@ function reunirAnexos(linha: LinhaConta, dados: DetalhesLancamento = {}): AnexoL
     urlsVistas.add(href);
     return [{ nome: nome || "Anexo", href, numero }];
   });
-}
-
-function DockItemMac({
-  mouseX,
-  item,
-}: {
-  mouseX: ReturnType<typeof useMotionValue<number>>;
-  item: ItemDock;
-}) {
-  const ref = useRef<HTMLButtonElement>(null);
-
-  const distancia = useTransform(mouseX, (val) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return val - bounds.x - bounds.width / 2;
-  });
-
-  const tamanhoSync = useTransform(distancia, [-110, 0, 110], [42, 60, 42]);
-  const tamanho = useSpring(tamanhoSync, {
-    mass: 0.1,
-    stiffness: 170,
-    damping: 13,
-  });
-
-  return (
-    <div className="group relative flex flex-col items-center">
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-white/15 bg-slate-900/95 px-2.5 py-1 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
-      >
-        {item.rotulo}
-      </span>
-
-      <motion.button
-        ref={ref}
-        type="button"
-        aria-label={item.rotulo}
-        aria-pressed={item.ativo}
-        onClick={item.aoClicar}
-        style={{ width: tamanho, height: tamanho }}
-        className={`flex aspect-square items-center justify-center rounded-xl border transition-colors ${item.cor} ${item.ativo
-            ? "ring-2 ring-sky-400/80 shadow-lg"
-            : "border-white/15 hover:border-white/30"
-          }`}
-      >
-        {item.icone}
-      </motion.button>
-
-      <span
-        aria-hidden="true"
-        className={`mt-1 h-1 w-1 rounded-full transition-opacity ${item.ativo ? "bg-sky-400 opacity-100" : "opacity-0"
-          }`}
-      />
-    </div>
-  );
-}
-
-function DockFinanceiroMac({ itens }: { itens: ItemDock[] }) {
-  const mouseX = useMotionValue(Number.POSITIVE_INFINITY);
-
-  return (
-    <nav
-      aria-label="Menu rápido financeiro"
-      className="sticky bottom-4 z-40 mx-auto w-fit print:hidden"
-    >
-      <motion.div
-        onMouseMove={(e) => mouseX.set(e.pageX)}
-        onMouseLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
-        className="flex h-[62px] items-end gap-2.5 rounded-2xl border border-slate-700/70 bg-[rgba(8,17,32,1)] px-3 pb-2 shadow-[0_18px_40px_rgba(0,0,0,0.45)] backdrop-blur-md [html:not(.dark)_&]:border-[rgba(16,19,25,1)] [html:not(.dark)_&]:bg-[#0a121d]"
-      >
-        {itens.map((item) => (
-          <DockItemMac key={item.id} mouseX={mouseX} item={item} />
-        ))}
-      </motion.div>
-    </nav>
-  );
 }
 
 function Checkbox({
@@ -1023,8 +939,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     + Number(caixaFiltro !== "TODOS") + Number(fluxoFiltro !== "TODOS") + Number(totalFiltro !== null)
     + Number(contaFiltro !== null) + Number(docFiltro !== null) + Number(modoData !== "EMISSAO");
 
-  const itensDock = useMemo<ItemDock[]>(() => {
-    const lista: ItemDock[] = [
+  const itensDock = useMemo<ItemDockFinanceiro[]>(() => {
+    const lista: ItemDockFinanceiro[] = [
       {
         id: "todos",
         rotulo: "Todos os Lançamentos",

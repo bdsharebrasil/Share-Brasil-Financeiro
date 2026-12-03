@@ -1,4 +1,5 @@
 import "@/styles/documentos-despesas.css";
+import "@/styles/emissao-recibo.css";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -65,6 +66,7 @@ import {
   atualizarStatusRecibo,
   criarFornecedorCombustivel,
   criarContatoShare,
+  type CotistaRecibo,
   type OpcoesRecibos,
   type NumeroVooOpcao,
   type Recibo as ReciboFinanceiro,
@@ -334,6 +336,17 @@ async function gerarPdfRecibo(
   );
 }
 
+// Uma pessoa com várias aeronaves aparece em uma linha por aeronave; no seletor
+// de pagador ela deve aparecer uma única vez.
+function cotistasUnicos(cotistas: CotistaRecibo[]) {
+  const porPessoa = new Map<string, CotistaRecibo>();
+  for (const cotista of cotistas) {
+    const pessoa = cotista.cliente_id || cotista.socio_id || cotista.id;
+    if (!porPessoa.has(pessoa)) porPessoa.set(pessoa, cotista);
+  }
+  return Array.from(porPessoa.values());
+}
+
 export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   const { data: fornecedores = [], refetch: refetchFornecedores } = useFornecedores({ includeHotels: true });
   const [form, setForm] = useState<Formulario>(inicial);
@@ -495,8 +508,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   }, [opcoes.clientes, opcoes.cotistas]);
 
   const holdingsDaAeronave = opcoes.holdings.filter((holding) => holding.aeronave_id === form.aeronave_id);
-  const holdingSelecionada = holdingsDaAeronave.find((holding) => holding.id === form.holding_id);
+  const holdingSelecionada = opcoes.holdings.find((holding) => holding.id === form.holding_id);
   const opcoesHolding = holdingsDaAeronave.map((holding) => ({ id: holding.id, label: `${holding.nome} · Holding` }));
+  const opcoesHoldingPagador = (form.aeronave_id ? holdingsDaAeronave : opcoes.holdings).map((holding) => ({ id: holding.id, label: `${holding.nome} · Holding` }));
+  const cotistasPagadores = useMemo(
+    () => cotistasUnicos(form.aeronave_id ? cotistasDaAeronave : opcoes.cotistas),
+    [form.aeronave_id, cotistasDaAeronave, opcoes.cotistas],
+  );
   const valorReciboCentavos = Math.round(valorNumerico(form.valor) * 100);
   const tipoSelecionado = opcoesTipo.find((item) => item.id === form.tipo);
   const pagadorSelecionado = opcoes.cotistas.find(
@@ -592,9 +610,14 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   // deixa os dados denormalizados prontos (nome/documento/endereço), que são
   // as colunas reais nome_pagador/documento_pagador/endereco_pagador/etc.
   const selecionarCotistaDevedor = (id: string) => {
-    alterar("holding_id", "");
-    alterar("pagador_tipo", "cotista_aeronave");
-    alterar("pagador_id", id);
+    const cotista = opcoes.cotistas.find((item) => item.id === id);
+    setForm((atual) => ({
+      ...atual,
+      holding_id: "",
+      pagador_tipo: "cotista_aeronave",
+      pagador_id: id,
+      aeronave_id: atual.aeronave_id || cotista?.aeronave_id || "",
+    }));
   };
 
   const selecionarClienteDevedor = (id: string) => {
@@ -604,8 +627,15 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   };
 
   const selecionarPagador = (id: string) => {
-    if (holdingsDaAeronave.some((holding) => holding.id === id)) {
-      setForm((atual) => ({ ...atual, holding_id: id, pagador_id: id, pagador_tipo: "cliente" }));
+    const holding = opcoes.holdings.find((item) => item.id === id);
+    if (holding) {
+      setForm((atual) => ({
+        ...atual,
+        aeronave_id: atual.aeronave_id || holding.aeronave_id,
+        holding_id: id,
+        pagador_id: id,
+        pagador_tipo: "cliente",
+      }));
     } else if (id === "empresa") {
       setForm((atual) => ({ ...atual, holding_id: "", pagador_id: "", pagador_tipo: "empresa" }));
     } else if (clientesSemCotista.some((cliente) => cliente.id === id)) {
@@ -613,10 +643,6 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     } else {
       selecionarCotistaDevedor(id);
     }
-  };
-
-  const limparHolding = () => {
-    if (form.holding_id) selecionarPagador("empresa");
   };
 
   const selecionarAbastecimento = (abastecimentosId: string) => {
@@ -1130,7 +1156,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   };
 
   return (
-    <div className="route-enter documentos-despesas">
+    <div className="route-enter documentos-despesas emissao-recibo">
       {feedback && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className={`flex w-full max-w-md items-center gap-4 rounded-2xl border px-6 py-5 text-center shadow-2xl animate-in zoom-in-95 duration-200 ${feedback.tipo === "sucesso" ? "border-emerald-400/40 bg-emerald-950/95 text-emerald-50" : "border-red-400/40 bg-red-950/95 text-red-50"}`}>
@@ -1321,9 +1347,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         }))}
                         value={form.aeronave_id}
                         onChange={(id) => {
-                          limparHolding();
-                          alterar("aeronave_id", id);
-                          alterar("numero_voo", "");
+                          setForm((atual) => ({ ...atual, aeronave_id: id, holding_id: "", pagador_id: "", pagador_tipo: "empresa", numero_voo: "" }));
                           setVooSelecionadoId("");
                         }}
                         placeholder="Selecione a aeronave"
@@ -1367,7 +1391,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       {erroVoos && <p className="mt-1 text-xs text-destructive">{erroVoos}</p>}
                     </Campo>
                     <Campo label="RECEBEDOR (nome)" obrigatorio>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row">
                         <SearchableCombobox
                           items={fornecedoresCombobox}
                           value={form.fornecedor_id || form.fornecedor_nome || form.recebedor_nome}
@@ -1378,7 +1402,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           emptyMessage="Nenhum fornecedor encontrado. Digite para usar somente neste recibo."
                           allowFreeText
                         />
-                        <Button type="button" variant="outline" className="h-10 shrink-0" onClick={() => { setTipoNovoFornecedor("share"); setCadastroFornecedorAberto(true); }} disabled={!form.recebedor_nome.trim() && !form.fornecedor_nome.trim()} title="Registrar novo fornecedor">Registrar</Button>
+                        <Button type="button" variant="outline" className="h-10 w-full shrink-0 sm:w-auto" onClick={() => { setTipoNovoFornecedor("share"); setCadastroFornecedorAberto(true); }} disabled={!form.recebedor_nome.trim() && !form.fornecedor_nome.trim()} title="Registrar novo fornecedor">Registrar</Button>
                       </div>
                     </Campo>
                     {/* Documento usado no PDF e persistido para regeneração. */}
@@ -1398,14 +1422,14 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
 
                 {form.tipo === "recibo_reembolso" && (
                   <>
-                    <div className="rounded-sm border border-sky-400/30 bg-sky-400/[.06] p-3 md:col-span-2">
-                      <p className="text-[11px] font-bold uppercase tracking-[.12em] text-sky-600 dark:text-sky-400">
+                    <div className="emissao-recibo-dados md:col-span-2">
+                      <p className="emissao-recibo-dados-cabecalho">
                         Recebedor (fixo)
                       </p>
-                      <p className="mt-1 text-xs font-semibold">
+                      <p className="emissao-recibo-dados-valor">
                         {SHARE_NOME} · CNPJ: {SHARE_DOCUMENTO}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="emissao-recibo-dados-nota">
                         No reembolso, quem recebe é sempre a Share — a
                         despesa foi antecipada por ela.
                       </p>
@@ -1502,8 +1526,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                     >
                       <SearchableCombobox
                         items={[
-                          ...opcoesHolding,
-                          ...(form.aeronave_id ? cotistasDaAeronave : opcoes.cotistas).map((cotista) => ({
+                          ...opcoesHoldingPagador,
+                          ...cotistasPagadores.map((cotista) => ({
                             id: cotista.id,
                             label: `${cotista.nome}${cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}`,
                           })),
@@ -1520,11 +1544,11 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       />
                     </Campo>
                     {form.pagador_id && (
-                      <div className="rounded-sm border border-primary/30 bg-primary/[.06] p-3 md:col-span-2">
-                        <p className="text-[11px] font-bold uppercase tracking-[.12em] text-primary">
+                      <div className="emissao-recibo-dados md:col-span-2">
+                        <p className="emissao-recibo-dados-cabecalho">
                           DADOS DO PAGADOR
                         </p>
-                        <p className="mt-1 text-xs font-semibold">
+                        <p className="emissao-recibo-dados-valor">
                           {holdingSelecionada?.nome || clientePagadorSelecionado?.razao_social || pagadorSelecionado?.nome || "Pagador"} ·{" "}
                           {clientePagadorSelecionado?.cnpj || pagadorSelecionado?.cnpj ||
                             pagadorSelecionado?.cpf ||
@@ -1589,8 +1613,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       <SearchableCombobox
                         items={[
                           { id: "empresa", label: "Share Brasil" },
-                          ...opcoesHolding,
-                          ...opcoes.cotistas.map((cotista) => ({
+                          ...opcoesHoldingPagador,
+                          ...cotistasPagadores.map((cotista) => ({
                             id: cotista.id,
                             label: `${cotista.nome}${cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}`,
                           })),
@@ -1610,11 +1634,11 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         emptyMessage="Nenhum cliente ou cotista encontrado."
                       />
                     </Campo>
-                    <div className="rounded-sm border border-primary/30 bg-primary/[.06] p-3">
-                      <p className="text-[11px] font-bold uppercase tracking-[.12em] text-primary">
+                    <div className="emissao-recibo-dados">
+                      <p className="emissao-recibo-dados-cabecalho">
                         DADOS DO PAGADOR
                       </p>
-                      <p className="mt-1 text-xs font-semibold">
+                      <p className="emissao-recibo-dados-valor">
                         {form.pagador_tipo === "cotista_aeronave"
                           ? `${pagadorSelecionado?.nome || "Cotista"} · ${pagadorSelecionado?.cnpj || pagadorSelecionado?.cpf || "Documento não informado"}`
                           : form.pagador_tipo === "cliente"
@@ -1990,7 +2014,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   {estadoEmissao ? ` [${estadoEmissao}]` : ""}
                 </div>
               )}
-              <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+              <div className="emissao-recibo-rodape">
                 <Button
                   type="button"
                   onClick={abrirPreview}

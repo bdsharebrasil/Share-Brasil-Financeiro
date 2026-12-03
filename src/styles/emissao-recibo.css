@@ -1,0 +1,70 @@
+.emissao-recibo .documentos-despesas-secao,
+.emissao-recibo .documentos-despesas-formulario-titulo {
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+}
+
+.emissao-recibo .documentos-despesas-formulario-titulo {
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--app-line);
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.emissao-recibo-dados {
+  overflow: hidden;
+  border: 1px solid var(--app-line);
+  border-radius: 0.75rem;
+  background: var(--app-surface);
+}
+
+.emissao-recibo-dados-cabecalho {
+  padding: 0.5rem 0.875rem;
+  border-bottom: 1px solid var(--app-line);
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.emissao-recibo-dados-valor {
+  padding: 0.75rem 0.875rem;
+  color: var(--app-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.emissao-recibo-dados-nota {
+  padding: 0 0.875rem 0.75rem;
+  color: var(--app-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.emissao-recibo-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 1.25rem calc(-1 * clamp(0.875rem, 2.5vw, 1.5rem)) calc(-1 * clamp(0.875rem, 2.5vw, 1.5rem));
+  padding: 0.875rem clamp(0.875rem, 2.5vw, 1.5rem);
+  border-top: 1px solid var(--app-line);
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+}
+
+.emissao-recibo-rodape > button {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .emissao-recibo-rodape > button {
+    width: auto;
+  }
+}

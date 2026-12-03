@@ -1845,12 +1845,12 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-resumo strong { color: var(--erp-total); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: var(--app-success-soft); }
 .erp-financeiro .erp-resumo-entrada strong { color: var(--erp-success); }
-.erp-financeiro .erp-resumo-saida { border-color: var(--erp-danger-border); background: var(--app-danger-soft); }
+.erp-financeiro .erp-resumo-saida { border-color: rgba(214, 22, 46, 1); background: var(--app-danger-soft); }
 .erp-financeiro .erp-resumo-saida strong { color: var(--erp-danger); }
 .erp-financeiro .erp-resumo-botao { cursor: pointer; font: inherit; color: inherit; transition: filter .15s, box-shadow .15s; }
 .erp-financeiro .erp-resumo-botao:hover { filter: brightness(1.06); }
 .erp-financeiro .erp-resumo-botao[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--erp-total); }
-.erp-financeiro .erp-resumo-receber { border-color: var(--app-warning-line); background: var(--app-warning-soft); }
+.erp-financeiro .erp-resumo-receber { border-color: rgba(252, 191, 44, 1); background: var(--app-warning-soft); }
 .erp-financeiro .erp-resumo-receber strong { color: var(--app-warning); }
 .erp-financeiro .erp-resumo-saida-borda { border-color: var(--erp-danger-border); }
 .erp-financeiro .erp-resumo-saida-borda strong { color: var(--erp-danger); }

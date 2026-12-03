@@ -233,7 +233,7 @@ html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
   .fb-scroll, .bcp-scroll, .responsive-table) table thead,
 html:not(.dark) .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) thead {
   background-color: var(--erp-surface-soft);
-  color: hsl(var(--foreground));
+  color: var(--erp-section-text);
 }
 
 html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
@@ -242,7 +242,7 @@ html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
 html:not(.dark) .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) thead th {
   background-color: var(--erp-surface-soft);
   border-color: var(--erp-stroke);
-  color: hsl(var(--foreground));
+  color: var(--erp-section-text);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -291,11 +291,12 @@ html:not(.dark) .erp-financeiro .erp-tabela thead th {
   color: var(--erp-section-text);
   border-color: var(--erp-stroke);
 }
-html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar {
+html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar,
+html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar > svg {
   color: var(--erp-section-text);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger {
-  color: hsl(var(--foreground));
+  color: var(--erp-section-text);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger:hover,
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger.erp-status-filtro-ativo {

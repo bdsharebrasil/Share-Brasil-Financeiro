@@ -1,3 +1,4 @@
+import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { userFacingMessage } from "@/lib/errors";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -1291,7 +1292,8 @@ export function LancamentosDespesaCotista({
     Number(modoData !== "emissao");
 
   return (
-    <section className="cotista-ledger-shell lancamentos-mensais-erp !mt-[1px]" aria-label="Lançamentos mensais">
+    <section className="erp-financeiro cotista-ledger-shell lancamentos-mensais-erp !mt-[1px]" aria-label="Lançamentos mensais">
+      <style>{ESTILOS_FINANCEIRO}</style>
       {/* Cabeçalho com totais gerais */}
       <header className="cotista-ledger-header">
         <div className="cotista-ledger-title">
@@ -1607,7 +1609,7 @@ export function LancamentosDespesaCotista({
       <div
         ref={scrollRef}
         data-dragging={arrastando}
-        className="cotista-table-viewport"
+        className="erp-tabela-container cotista-table-viewport"
         role="region"
         aria-label="Tabela de lançamentos mensais"
         tabIndex={0}
@@ -1620,7 +1622,7 @@ export function LancamentosDespesaCotista({
           }
         }}
       >
-        <table className="cotista-grid-table" style={{ width: larguraTabela }}>
+        <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela }}>
           <colgroup>
             <col style={{ width: 96 }} />
             {colunasVisiveis.map((coluna) => (
@@ -2248,4 +2250,5 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
+
 

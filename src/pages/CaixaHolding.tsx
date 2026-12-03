@@ -6,7 +6,7 @@ import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaH
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
 import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimentoHolding";
 import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
-import { correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
+import { contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
 import { exportarExtratoHolding } from "@/components/caixa-holding/relatorio";
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
 import { Button } from "@/components/ui/button";
@@ -107,7 +107,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
       if (!correspondeAoFluxo(linha, filtroFluxo)) return false;
       if (filtro !== "pendentes" && filtrarPorMes && !datasDoMovimento(linha, modoData).some((data) => mesesSelecionados.includes(data.slice(0, 7)))) return false;
       const m = linha.movimento;
-      return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, m.aeronave, m.numero_doc, m.numero_nf, m.numero_recibo]
+      return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, m.aeronave, documentoDoMovimento(linha), contaDoMovimento(linha)]
         .some((valor) => valor?.toLocaleLowerCase("pt-BR").includes(termo));
     });
     return selecionadas.sort((a, b) => {
@@ -117,13 +117,13 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
           case "data": return dataDoMovimento(linha, modoData);
           case "socio": return movimento.socio_nome || "";
           case "periodicidade": return movimento.periodicidade || "";
-          case "documento": return movimento.numero_doc || movimento.numero_nf || movimento.numero_recibo || movimento.numero_boleto || "";
+          case "documento": return documentoDoMovimento(linha);
           case "aeronave": return movimento.aeronave || "";
           case "descricao": return movimento.descricao || "";
           case "categoria": return movimento.categoria_nome || "";
           case "fluxo": return movimento.fluxo || "";
           case "favorecido": return movimento.fornecedor_nome || movimento.holding_nome || movimento.socio_nome || "";
-          case "contaBancaria": return movimento.conta_bancaria_nome || "";
+          case "contaBancaria": return contaDoMovimento(linha);
           case "situacao": return linha.situacao;
           case "valor": return movimento.valor_centavos;
         }
@@ -252,7 +252,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
         <option value="data">Data</option><option value="socio">Sócio</option><option value="periodicidade">Periodicidade</option>
         <option value="documento">Documento</option><option value="aeronave">Aeronave</option><option value="descricao">Descrição</option>
         <option value="categoria">Categoria</option><option value="fluxo">Fluxo</option><option value="favorecido">Favorecido / fornecedor</option>
-        <option value="contaBancaria">Conta bancária</option><option value="situacao">Situação</option><option value="valor">Valor</option>
+        <option value="contaBancaria">Origem do pagamento</option><option value="situacao">Situação</option><option value="valor">Valor</option>
       </select>
     </div>
   );
@@ -342,3 +342,4 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     </section>
   );
 }
+

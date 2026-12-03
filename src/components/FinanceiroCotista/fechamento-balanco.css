@@ -149,6 +149,14 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   margin: 0;
 }
 
+.fb .cotista-sort-btn {
+  justify-content: flex-start;
+}
+
+.fb .cotista-sort-btn > svg {
+  order: -1;
+}
+
 .fb .fb-lancamentos-kpis {
   gap: 8px 14px;
   margin-inline: 24px;

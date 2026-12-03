@@ -84,7 +84,7 @@
   --app-control-radius: .5rem;
   --app-control-height: 36px;
   --app-touch-size: 44px;
-  --app-header-content-height: 60px;
+  --app-header-content-height: 74px;
   --app-page-padding: clamp(12px, 2vw, 24px);
   --app-transition: 150ms ease;
 
@@ -271,8 +271,8 @@ html:has(.app-shell), body:has(.app-shell) {
 
 .app-shell .app-topbar {
   box-sizing: border-box;
-  min-height: var(--app-header-height);
-  padding-top: var(--safe-area-top);
+  height: var(--app-header-height);
+  padding-block: calc(var(--safe-area-top) + 11px) 10px;
   padding-left: max(12px, var(--safe-area-left));
   padding-right: max(12px, var(--safe-area-right));
   background-color: var(--app-cabecalho);
@@ -568,6 +568,7 @@ html:not(.dark) .app-topbar .menu-cabecalho[aria-pressed="true"] {
     --app-page-padding: clamp(12px, 3vw, 20px);
   }
   .app-shell .app-topbar {
+    padding-block: calc(var(--safe-area-top) + 5px) 6px;
     padding-left: max(8px, var(--safe-area-left));
     padding-right: max(8px, var(--safe-area-right));
     gap: 4px;

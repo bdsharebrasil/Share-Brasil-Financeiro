@@ -1522,7 +1522,7 @@ export type MovimentoHoldingPendente = {
 
   data_vencimento: string | null;
 
-  periodicidade?: Periodicidade | null;
+  periodicidade?: Periodicidade | string | null;
 
   numero_doc?: string | null;
 
@@ -1547,6 +1547,8 @@ export type MovimentoHoldingPendente = {
   descricao: string;
 
   categoria_nome: string | null;
+
+  observacoes?: string | null;
 
   valor_centavos: number;
 
@@ -1614,7 +1616,11 @@ export async function buscarMovimentosHolding({ historico = false } = {}) {
 
 export type RateioCaixaHolding = {
   id: string;
+  socio_id: string;
   socio_nome: string | null;
+  tipo_rateio?: string | null;
+  percentual_sociedade?: number | null;
+  percentual_uso?: number | null;
   valor_rateado_centavos: number;
   valor_pago_real_centavos: number | null;
   pago_diretamente: boolean | number | null;
@@ -2205,7 +2211,6 @@ export function gerarReembolso(dados: Record<string, unknown>) {
 export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknown> | null; itens: Array<Record<string, unknown>>; resumo: { folha_mes: number; salarios_pagos: number; salarios_pendentes: number; beneficios: number; encargos: number; impostos: number; total_folha: number } };
 
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
-
 
 
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { Button } from "@/components/ui/button";
@@ -11,10 +11,12 @@ import {
   buscarOpcoesCaixaHolding,
   buscarOpcoesFinanceiroShare,
   darBaixaMovimentoHolding,
+  buscarRateiosMovimentoHolding,
   editarLancamento,
   editarMovimentoHolding,
   type ContaBancaria,
   type MovimentoHoldingPendente,
+  type RateioCaixaHolding,
 } from "@/lib/financeiro-share-api";
 import { parseReaisToCentavos } from "@/lib/money";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
@@ -30,6 +32,9 @@ type Props = {
 };
 
 const FLUXOS = { SAIDA: "Saída", ENTRADA: "Entrada", APORTE: "Aporte", ESTORNO: "Estorno", REEMBOLSO: "Reembolso" };
+const TIPOS_RATEIO = { FIXO: "Fixo", VARIAVEL_POR_VOO: "Variável por voo", VARIAVEL_POR_HORA: "Variável por hora", EXTRA: "Extra" };
+const PERIODICIDADES = ["ÚNICO", "EVENTUAL", "MENSAL", "BIMESTRAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL", "A CADA 50 H", "A CADA 100 H"];
+type LinhaRateioEdicao = RateioCaixaHolding & { percentualTexto: string; valorTexto: string };
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
 const HOJE = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
 
@@ -47,6 +52,18 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const [descricao, setDescricao] = useState(movimento.descricao);
   const [fluxo, setFluxo] = useState(fluxoOriginal);
   const [valor, setValor] = useState((movimento.valor_centavos / 100).toFixed(2).replace(".", ","));
+  const [tipoRateio, setTipoRateio] = useState("FIXO");
+  const [rateios, setRateios] = useState<LinhaRateioEdicao[]>([]);
+  const [carregandoRateios, setCarregandoRateios] = useState(false);
+  const [periodicidade, setPeriodicidade] = useState<string>(movimento.periodicidade || "EVENTUAL");
+  const [categoriaNome, setCategoriaNome] = useState(movimento.categoria_nome || "");
+  const [fornecedorNome, setFornecedorNome] = useState(movimento.fornecedor_nome || "");
+  const [observacoes, setObservacoes] = useState(movimento.observacoes || "");
+  const [numeroDoc, setNumeroDoc] = useState(movimento.numero_doc || "");
+  const [numeroNf, setNumeroNf] = useState(movimento.numero_nf || "");
+  const [numeroRecibo, setNumeroRecibo] = useState(movimento.numero_recibo || "");
+  const [numeroBoleto, setNumeroBoleto] = useState(movimento.numero_boleto || "");
+  const [numeroDemonstrativo, setNumeroDemonstrativo] = useState(movimento.numero_demonstrativo || "");
   const [emissao, setEmissao] = useState(movimento.data_emissao?.slice(0, 10) || "");
   const [vencimento, setVencimento] = useState(movimento.data_vencimento?.slice(0, 10) || "");
   const [data, setData] = useState(editando ? dataOriginal : dataOriginal || HOJE.format());
@@ -64,6 +81,25 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const mudouConta = contaId !== contaOriginal;
   const mudouData = data !== dataOriginal;
   const mudouDireto = !legado && caixaConta === "HOLDING" && saidaDireta !== diretoOriginal;
+
+  useEffect(() => {
+    if (!editando || legado) return;
+    let ativo = true;
+    setCarregandoRateios(true);
+    void buscarRateiosMovimentoHolding(movimento.id).then((linhas) => {
+      if (!ativo) return;
+      const inicial = linhas.map((linha) => ({
+        ...linha,
+        percentualTexto: String(linha.percentual_uso ?? linha.percentual_sociedade ?? 0),
+        valorTexto: (linha.valor_rateado_centavos / 100).toFixed(2).replace(".", ","),
+      }));
+      setRateios(inicial);
+      if (linhas[0]?.tipo_rateio) setTipoRateio(String(linhas[0].tipo_rateio).toUpperCase());
+    }).catch((cause) => {
+      if (ativo) setErro(userFacingMessage(cause, "Não foi possível carregar o rateio por sócio."));
+    }).finally(() => { if (ativo) setCarregandoRateios(false); });
+    return () => { ativo = false; };
+  }, [editando, legado, movimento.id]);
 
   useEffect(() => {
     if (modo !== "baixa" || entrada || caixaOrigem !== "HOLDING") return;
@@ -94,6 +130,21 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
     return () => { ativo = false; };
   }, [caixaConta, editando, legado, mostrarPagamento, movimento.holding_id]);
 
+  const resumoRateio = useMemo(() => {
+    const valores = rateios.map((linha) => parseReaisToCentavos(linha.valorTexto));
+    const percentuais = rateios.map((linha) => Number(linha.percentualTexto.replace(",", ".")));
+    return {
+      somaCentavos: valores.reduce((soma, item) => soma + (Number.isSafeInteger(item) ? item : 0), 0),
+      somaPercentual: percentuais.reduce((soma, item) => soma + (Number.isFinite(item) ? item : 0), 0),
+      valoresValidos: valores.every((item) => Number.isSafeInteger(item) && item > 0),
+      percentuaisValidos: percentuais.every((item) => Number.isFinite(item) && item > 0),
+    };
+  }, [rateios]);
+  const valorTotalCentavos = parseReaisToCentavos(valor);
+  const rateioValido = rateios.length > 0 && resumoRateio.valoresValidos && resumoRateio.percentuaisValidos
+    && resumoRateio.somaCentavos === valorTotalCentavos && Math.abs(resumoRateio.somaPercentual - 100) <= 0.01;
+  const rateioBloqueado = baixado || Number(movimento.pago_centavos || 0) > 0;
+
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
     if (salvando) return;
@@ -105,6 +156,9 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
       if (editando && (!descricao.trim() || !emissao || !Number.isSafeInteger(centavos) || centavos <= 0)) {
         throw new Error("Informe a descrição, a emissão e um valor válido.");
       }
+      if (editando && !legado && !vinculado && rateios.length && !rateioBloqueado && !rateioValido) {
+        throw new Error("O rateio precisa somar o valor total e 100% entre os sócios.");
+      }
       const comprovanteUrl = arquivo
         ? (await enviarAnexoDocumentoSaida(arquivo, arquivo.name, { origem: "lancamento", documentoId: movimento.id })).url
         : undefined;
@@ -113,10 +167,27 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           descricao: descricao.trim(),
           data_emissao: emissao,
           data_vencimento: vencimento || null,
+          periodicidade,
+          categoria_nome: categoriaNome.trim() || null,
+          fornecedor_nome: fornecedorNome.trim() || null,
+          observacoes: observacoes.trim() || null,
+          numero_doc: numeroDoc.trim() || null,
+          numero_nf: numeroNf.trim() || null,
+          numero_recibo: numeroRecibo.trim() || null,
+          numero_boleto: numeroBoleto.trim() || null,
+          numero_demonstrativo: numeroDemonstrativo.trim() || null,
           ...(!vinculado ? { fluxo, valor_centavos: centavos } : {}),
           ...(mostrarPagamento && mudouData ? { data_pagamento: data } : {}),
           ...(mostrarPagamento && (mudouConta || mudouDireto) ? { conta_bancaria_id: saidaDireta ? null : contaId } : {}),
           ...(mostrarPagamento && mudouDireto ? { pago_diretamente: saidaDireta } : {}),
+          ...(!vinculado && !rateioBloqueado && rateios.length ? {
+            tipo_rateio: tipoRateio,
+            rateios: rateios.map((linha) => ({
+              socio_id: linha.socio_id,
+              percentual_uso: Number(linha.percentualTexto.replace(",", ".")),
+              valor_rateado_centavos: parseReaisToCentavos(linha.valorTexto),
+            })),
+          } : {}),
           ...(comprovanteUrl ? { comprovante_url: comprovanteUrl } : {}),
         });
       } else {
@@ -174,7 +245,47 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                   <Label htmlFor={`${id}-vencimento`}>Vencimento</Label>
                   <Input id={`${id}-vencimento`} type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
                 </div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-periodicidade`}>Periodicidade</Label>
+                  <select id={`${id}-periodicidade`} className={SELECT} value={periodicidade} onChange={(e) => setPeriodicidade(e.target.value)}>
+                    {!PERIODICIDADES.includes(periodicidade) && <option value={periodicidade}>{periodicidade}</option>}
+                    {PERIODICIDADES.map((item) => <option key={item} value={item}>{item}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-categoria`}>Categoria</Label><Input id={`${id}-categoria`} value={categoriaNome} onChange={(e) => setCategoriaNome(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-fornecedor`}>Fornecedor / favorecido</Label><Input id={`${id}-fornecedor`} value={fornecedorNome} onChange={(e) => setFornecedorNome(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-documento`}>Documento</Label><Input id={`${id}-documento`} value={numeroDoc} onChange={(e) => setNumeroDoc(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-nota`}>Nota fiscal</Label><Input id={`${id}-nota`} value={numeroNf} onChange={(e) => setNumeroNf(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-recibo`}>Recibo</Label><Input id={`${id}-recibo`} value={numeroRecibo} onChange={(e) => setNumeroRecibo(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-boleto`}>Boleto</Label><Input id={`${id}-boleto`} value={numeroBoleto} onChange={(e) => setNumeroBoleto(e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor={`${id}-demonstrativo`}>Demonstrativo</Label><Input id={`${id}-demonstrativo`} value={numeroDemonstrativo} onChange={(e) => setNumeroDemonstrativo(e.target.value)} /></div>
+                <div className="space-y-1.5 sm:col-span-2"><Label htmlFor={`${id}-observacoes`}>Observações</Label><Input id={`${id}-observacoes`} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} /></div>
               </div>
+              {!legado && !vinculado && (
+                <section aria-label="Rateio da movimentação por sócio" className="space-y-3 rounded-lg border border-border p-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`${id}-tipo-rateio`}>Tipo de rateio</Label>
+                    <select id={`${id}-tipo-rateio`} className={SELECT} value={tipoRateio} disabled={rateioBloqueado || carregandoRateios} onChange={(e) => setTipoRateio(e.target.value)}>
+                      {Object.entries(TIPOS_RATEIO).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
+                    </select>
+                  </div>
+                  <p className="text-xs text-muted-foreground">A soma dos valores deve ser igual ao total; os percentuais devem fechar em 100%.</p>
+                  {carregandoRateios ? <p className="text-sm text-muted-foreground">Carregando rateios…</p> : rateios.length ? (
+                    <div className="space-y-2">
+                      {rateios.map((linha, indice) => (
+                        <div key={linha.id} className="grid grid-cols-[minmax(0,1fr)_5rem_7rem] items-end gap-2">
+                          <div className="min-w-0"><Label htmlFor={`${id}-socio-${indice}`}>Sócio</Label><Input id={`${id}-socio-${indice}`} value={linha.socio_nome || "Sócio"} disabled /></div>
+                          <div><Label htmlFor={`${id}-percentual-${indice}`}>%</Label><Input id={`${id}-percentual-${indice}`} inputMode="decimal" value={linha.percentualTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, percentualTexto: e.target.value } : item))} /></div>
+                          <div><Label htmlFor={`${id}-valor-socio-${indice}`}>Valor (R$)</Label><Input id={`${id}-valor-socio-${indice}`} inputMode="decimal" value={linha.valorTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, valorTexto: e.target.value } : item))} /></div>
+                        </div>
+                      ))}
+                      <p className={`text-xs ${rateioValido ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+                        Rateado: {(resumoRateio.somaCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · {resumoRateio.somaPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
+                        {rateioBloqueado && " · bloqueado após pagamento confirmado"}
+                      </p>
+                    </div>
+                  ) : <p className="text-sm text-muted-foreground">Não há rateio por sócio neste movimento.</p>}
+                </section>
+              )}
             </>
           ) : <p className="text-sm font-medium">{movimento.descricao}</p>}
 
@@ -223,7 +334,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={salvando} onClick={aoFechar}>Cancelar</Button>
-            <Button type="submit" disabled={salvando}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
+            <Button type="submit" disabled={salvando || carregandoRateios || (editando && !legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

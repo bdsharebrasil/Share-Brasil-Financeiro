@@ -39,3 +39,20 @@ test('o caixa Holding permite pagamento direto na baixa e criação de movimento
   assert.match(pendentes, /Novo lançamento/);
   assert.match(pendentes, /Pagamento direto pela conta do sócio/);
 });
+
+test('a edição do Caixa Holding carrega rateios e permite ajustar tipo, percentuais e valor por sócio', () => {
+  assert.match(source, /buscarRateiosMovimentoHolding\(movimento\.id\)/);
+  assert.match(source, /Tipo de rateio/);
+  assert.match(source, /Rateio da movimentação por sócio/);
+  assert.match(source, /percentual_uso: Number\(linha\.percentualTexto/);
+  assert.match(source, /valor_rateado_centavos: parseReaisToCentavos\(linha\.valorTexto\)/);
+  assert.match(api, /socio_id: string/);
+  assert.match(api, /percentual_sociedade\?: number \| null/);
+  assert.match(api, /percentual_uso\?: number \| null/);
+});
+
+test('o formulário de edição Holding inclui os dados operacionais e documentais', () => {
+  for (const campo of ['Periodicidade', 'Categoria', 'Fornecedor / favorecido', 'Documento', 'Nota fiscal', 'Recibo', 'Boleto', 'Demonstrativo', 'Observações']) {
+    assert.ok(source.includes(campo), `faltou campo ${campo}`);
+  }
+});

@@ -413,7 +413,6 @@ export function LancamentosDespesaCotista({
   permiteBaixaShare?: boolean;
 }) {
   const [baixaSelecionada, setBaixaSelecionada] = useState<LancamentoEconomico | null>(null);
-  const [baixaShareSelecionada, setBaixaShareSelecionada] = useState<LancamentoEconomico | null>(null);
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
   const [documentoAberto, setDocumentoAberto] = useState<{ nome: string; url: string } | null>(
@@ -1052,10 +1051,11 @@ export function LancamentosDespesaCotista({
     );
 
   const podeDarBaixa = (item: LancamentoEconomico) =>
-    !item.reembolsavel &&
-    !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
-      normalizarStatus(item.status),
-    );
+    (permiteBaixaShare && item.baixaShare) ||
+    (!item.reembolsavel &&
+      !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
+        normalizarStatus(item.status),
+      ));
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
     const dinheiroInput = (centavos: number | null | undefined) =>
@@ -1794,11 +1794,6 @@ export function LancamentosDespesaCotista({
                                     >
                                       <Coins size={14} className="mr-2" /> Dar baixa
                                     </DropdownMenuItem>
-                                    {permiteBaixaShare && item.baixaShare && (
-                                      <DropdownMenuItem onSelect={() => setBaixaShareSelecionada(item)}>
-                                        <Coins size={14} className="mr-2" /> Dar baixa cotista – Share
-                                      </DropdownMenuItem>
-                                    )}
                                     <DropdownMenuItem
                                       className="text-destructive"
                                       onSelect={() => abrirAcao("excluir", item)}
@@ -1883,22 +1878,14 @@ export function LancamentosDespesaCotista({
 
       {/* Modal de Baixa */}
       <DarBaixaCotistaDialog
-        lancamento={baixaSelecionada?.reembolsavel ? null : baixaSelecionada}
+        lancamento={baixaSelecionada}
+        permiteBaixaShare={permiteBaixaShare}
         onFechar={() => setBaixaSelecionada(null)}
         onConcluido={async () => {
           await aoAtualizar();
           toast.success("Pagamento registrado.");
         }}
       />
-      {baixaShareSelecionada && <DarBaixaCotistaDialog
-        modoShare
-        lancamento={baixaShareSelecionada}
-        onFechar={() => setBaixaShareSelecionada(null)}
-        onConcluido={async () => {
-          await aoAtualizar();
-          toast.success("Pagamento registrado.");
-        }}
-      />}
 
       {/* Modal de Edição / Exclusão */}
       <Dialog

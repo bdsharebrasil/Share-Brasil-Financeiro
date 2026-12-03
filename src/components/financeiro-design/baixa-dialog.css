@@ -57,3 +57,86 @@ html dialog.baixa-dialog:not([open]) { display: none; }
 .baixa-dialog .nf-modal-head h2 { color: var(--fin-text); font-size: 20px; }
 .baixa-dialog .nf-modal-body { flex: 1; }
 .baixa-dialog .nf-modal-body form > .baixa-resumo { margin-bottom: 16px; }
+
+html .baixa-dialog.baixa-dialog-cotista { overflow: clip; }
+.baixa-dialog-cotista .baixa-body { flex: 1 1 auto; }
+.baixa-dialog-cotista .baixa-resumo-cotista {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+.baixa-dialog-cotista .baixa-resumo-cotista p { margin: 0; }
+.baixa-dialog-cotista .baixa-secao {
+  border: 1px solid var(--fin-border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.baixa-dialog-cotista .baixa-secao > legend {
+  padding-inline: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.baixa-dialog-cotista .baixa-opcoes-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.baixa-dialog-cotista .baixa-opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--fin-border);
+  border-radius: 9px;
+  background: var(--fin-surface);
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.baixa-dialog-cotista .baixa-opcao[data-selecionada="true"] {
+  background: var(--fin-accent-soft);
+  border-color: var(--fin-accent);
+}
+.baixa-dialog-cotista .baixa-opcao:has(input:focus-visible) {
+  outline: 2px solid var(--fin-accent);
+  outline-offset: 2px;
+}
+.baixa-dialog-cotista .baixa-opcao:has(input:disabled) { cursor: default; opacity: .65; }
+.baixa-dialog-cotista .baixa-opcao input[type="radio"] {
+  min-height: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
+.baixa-dialog-cotista .baixa-opcao-indicador {
+  flex: 0 0 14px;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border: 1px solid var(--fin-border);
+  border-radius: 50%;
+  background: var(--fin-surface);
+}
+.baixa-dialog-cotista [data-selecionada="true"] .baixa-opcao-indicador {
+  border: 4px solid var(--fin-accent);
+}
+.baixa-dialog-cotista .baixa-opcao strong,
+.baixa-dialog-cotista .baixa-opcao small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.baixa-dialog-cotista .baixa-opcao strong { font-size: 13px; }
+.baixa-dialog-cotista .baixa-opcao small { color: var(--fin-muted); font-size: 12px; }
+
+@media (max-width: 540px) {
+  .baixa-dialog-cotista .baixa-opcoes-grade { grid-template-columns: minmax(0, 1fr); }
+  .baixa-dialog-cotista .baixa-footer {
+    flex-wrap: nowrap;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .baixa-dialog-cotista .baixa-footer button[type="submit"] { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .baixa-dialog-cotista .baixa-opcao { transition: none; }
+}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Droplets, FileText, BookOpenCheck, CalendarDays, Check, Edit3, List, Plus, RefreshCw, Search, Trash2, X, PlaneTakeoff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { BlurVignette } from "@/components/ui/blur-vignette";
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
 import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
@@ -285,7 +286,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
           </div>
         </header>
 
-        {entryEditor === false && <section className="app-card app-grid p-4 [--col:20rem]">
+        {entryEditor === false && <BlurVignette radius="16px" inset="12px" transitionLength="40px" blur="6px"><section className="app-card app-grid p-4 [--col:20rem]">
           <div>
             <div className="mb-2"><span className="badge-info">Aeronave</span></div>
             <div className="app-stats [--col:7rem]">
@@ -336,7 +337,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <StatTile label="Ativo" value={`${decimal(month?.horimetro_ativo)}h`} onClick={month && !closed && !detailsLoading ? editHorimeter : undefined} />
             </div>}
           </div>
-        </section>}
+        </section></BlurVignette>}
 
         {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert no-print ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
         {optionsLoading && <div className="app-alert no-print">Carregando opções do formulário de voo…</div>}
@@ -451,8 +452,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, setModoCelula, l
     if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
     return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
   };
-  const pillCelula = (modo: "ttotal" | "tvoo", rotulo: string) => <button type="button" aria-pressed={modoCelula === modo} onClick={() => setModoCelula(modo)} className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase transition-colors ${modoCelula === modo ? "border-primary/50 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>{rotulo}</button>;
-  const botaoCelula = <span className="inline-flex flex-wrap items-center gap-1">{pillCelula("ttotal", "Célula")}{pillCelula("tvoo", "Célula TVOO")}</span>;
+  const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula e Célula TVOO" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
   const colunas = [
     { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
     { key: "data", label: "DATA", width: 106, render: (entry: DiarioLancamento) => date(entry.data_registro) },

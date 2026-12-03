@@ -1319,14 +1319,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
               }}
               className="documentos-despesas-opcao group flex items-start gap-3 text-left"
             >
-              <span className="mt-0.5 grid h-5 w-5 place-content-center rounded-full border border-primary/50">
-                <span className="h-2.5 w-2.5 rounded-full bg-primary/75" />
-              </span>
+              <span className="mt-0.5 grid h-5 w-5 place-content-center rounded-full border border-muted-foreground/50" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[12px] font-bold">Ler Demonstrativo</span>
                 <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">Importe INFRAERO ou DECEA, confira os voos e gere os recibos por cotista.</span>
               </span>
-              <FileText className="text-primary" size={18} />
+              <FileText className="text-muted-foreground/60" size={18} />
             </button>
           </div>
 
@@ -1336,7 +1334,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 <strong>{tipoSelecionado?.titulo}</strong>
               </div>
-              <div className="grid min-w-0 gap-4 md:grid-cols-2 [&>*]:min-w-0">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
                 {form.tipo === "recibo_pagamento" && (
                   <>
                     <Campo label={form.holding_id ? "Aeronave da despesa" : "Aeronave (opcional)"} obrigatorio={Boolean(form.holding_id)}>
@@ -1422,7 +1420,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
 
                 {form.tipo === "recibo_reembolso" && (
                   <>
-                    <div className="emissao-recibo-dados md:col-span-2">
+                    <div className="emissao-recibo-dados sm:col-span-2">
                       <p className="emissao-recibo-dados-cabecalho">
                         Recebedor (fixo)
                       </p>
@@ -1544,7 +1542,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       />
                     </Campo>
                     {form.pagador_id && (
-                      <div className="emissao-recibo-dados md:col-span-2">
+                      <div className="emissao-recibo-dados sm:col-span-2">
                         <p className="emissao-recibo-dados-cabecalho">
                           DADOS DO PAGADOR
                         </p>
@@ -1656,7 +1654,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       : "Descrição do serviço"
                   }
                   obrigatorio
-                  className="md:col-span-2"
+                  className="sm:col-span-2"
                 >
                   <Input
                     value={form.descricao_servico}
@@ -1672,7 +1670,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   />
                 </Campo>
                 {holdingSelecionada && (
-                  <p className="despesa-rateio-aviso md:col-span-2">
+                  <p className="despesa-rateio-aviso sm:col-span-2">
                     {holdingSelecionada.socios === 1
                       ? "O único sócio da holding vinculado a esta aeronave recebe 100% da despesa."
                       : `A despesa será dividida igualmente entre os ${holdingSelecionada.socios} sócios da holding vinculados à aeronave após o envio por e-mail.`}
@@ -1929,7 +1927,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         <Campo
                           label="Descrição da categoria"
                           obrigatorio
-                          className="md:col-span-2"
+                          className="sm:col-span-2"
                         >
                           <Input
                             value={form.categoria_nome_manual}
@@ -1944,7 +1942,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   </>
                 )}
 
-                <div className="md:col-span-2">
+                <div className="sm:col-span-2">
                   <Campo label="Anexo (opcional)">
                     <Input
                       type="file"
@@ -1987,7 +1985,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                     </div>
                   )}
                 </div>
-                <Campo label="Observações" className="md:col-span-2">
+                <Campo label="Observações" className="sm:col-span-2">
                   <Textarea
                     value={form.observacoes}
                     onChange={(e) => alterar("observacoes", e.target.value)}

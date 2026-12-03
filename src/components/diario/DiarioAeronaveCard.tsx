@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Plane, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, Clock, Plane, Timer, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { DiarioAeronaveResumo } from "@/lib/colaborador-api";
 import { formatHoras } from "@/utils/format";
@@ -9,12 +9,13 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
   const revisao = Number(aeronave.celula_prox_revisao_ttotal || 0);
   const restante = revisao > 0 ? Number(aeronave.celula_disponivel_ttotal ?? (revisao - atual)) : null;
   const urgente = restante !== null && restante <= 10;
+  const esgotado = restante !== null && restante < 0;
   const statusAtivo = (aeronave.status || "").toLowerCase().startsWith("ativ");
   const foto = aeronave.url_imagem && !fotoFalhou ? aeronave.url_imagem : null;
   const modelo = [aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado";
 
   return (
-    <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
+    <button type="button" onClick={onOpen} className="dark group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation-card)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
       <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
         {foto ? (
           <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -36,9 +37,10 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
         <div className="grid grid-cols-2 gap-2">
           <Indicador icone={Clock} rotulo="Célula atual" valor={formatHoras(atual)} />
           <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
+          <Indicador icone={Timer} rotulo="Disponível no mês" valor={restante === null ? "—" : `${restante < 0 ? "-" : ""}${formatHoras(Math.abs(restante))}`} alerta={urgente} critico={esgotado} className="col-span-2" />
         </div>
         <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-          <span><b className="font-mono text-sm text-foreground">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
+          <span><b className="text-sm tabular-nums text-foreground [font-family:var(--app-font)]">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:translate-x-0.5">
             <ArrowRight size={15} aria-hidden="true" />
           </span>
@@ -48,14 +50,15 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
   );
 }
 
-function Indicador({ icone: Icone, rotulo, valor, alerta = false }: { icone: LucideIcon; rotulo: string; valor: string; alerta?: boolean }) {
+function Indicador({ icone: Icone, rotulo, valor, alerta = false, critico = false, className = "" }: { icone: LucideIcon; rotulo: string; valor: string; alerta?: boolean; critico?: boolean; className?: string }) {
+  const cor = critico ? "text-[var(--app-danger)]" : alerta ? "text-[var(--app-warning)]" : "text-foreground";
   return (
-    <div className="rounded-lg border border-border/60 bg-secondary/60 px-3 py-2.5">
+    <div className={`rounded-lg border border-border/60 bg-secondary/60 px-3 py-2.5 ${className}`}>
       <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-muted-foreground">
         <Icone size={12} aria-hidden="true" />
         {rotulo}
       </p>
-      <p className={`mt-1 font-mono text-sm font-bold ${alerta ? "text-[var(--app-warning)]" : "text-foreground"}`}>{valor}</p>
+      <p className={`mt-1 text-sm font-bold tabular-nums [font-family:var(--app-font)] ${cor}`}>{valor}</p>
     </div>
   );
 }

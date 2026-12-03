@@ -32,6 +32,7 @@ const TIPOS_DOCUMENTO = [
   ["inspecao", "Inspeção"],
   ["licenca", "Licenças"],
   ["painel", "Painel"],
+  ["micca", "MICCA · Controle de componentes"],
   ["outro", "Outro documento"],
 ] as const;
 const CLASSES_TOM: Record<TomDocumento, { card: string; faixa: string; badge: string; icon: string; texto: string; rotulo: string }> = {

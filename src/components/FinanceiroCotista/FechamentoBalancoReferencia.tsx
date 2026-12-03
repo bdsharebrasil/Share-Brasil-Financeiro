@@ -42,7 +42,6 @@ import {
   pagadoresDoLancamento,
   rateioDoCotista,
   tipoRateioLancamento,
-  valorPagoLancamento,
   type OpcaoFornecedorLancamento,
 } from "@/lib/financeiro-cotista-lancamentos";
 import {
@@ -110,7 +109,7 @@ const COLUNAS_LANCAMENTOS = {
   favorecido: { largura: 170, minimo: 130 },
   categoria: { largura: 140, minimo: 110 },
   tipoRateio: { largura: 130, minimo: 115 },
-  valorPago: { largura: 120, minimo: 115 },
+  valorTotal: { largura: 120, minimo: 115 },
   pagoPor: { largura: 150, minimo: 120 },
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
@@ -211,11 +210,11 @@ export function FechamentoBalancoReferencia({
   const maximoCentavos = valorMaximo === "" ? Infinity : Math.round(Number(valorMaximo) * 100);
 
   const lancamentosFiltrados = lancamentos.filter((origem) => {
-    const valorPago = valorPagoLancamento(origem);
+    const valorTotal = origem.valorTotalCentavos ?? origem.valorCentavos;
     const pagoPor = pagadoresDoLancamento(origem, cotistas);
     return (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
       (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
-      valorPago >= minimoCentavos && valorPago <= maximoCentavos;
+      valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
 
   const totalListado = lancamentosFiltrados.reduce(
@@ -364,8 +363,8 @@ export function FechamentoBalancoReferencia({
         return origem.categoria || "Sem categoria";
       case "tipoRateio":
         return tipoRateioLancamento(origem);
-      case "valorPago":
-        return valorPagoLancamento(origem);
+      case "valorTotal":
+        return origem.valorTotalCentavos ?? origem.valorCentavos;
       case "pagoPor":
         return nomePagadoresDoLancamento(origem, cotistas);
       default:
@@ -1021,8 +1020,8 @@ export function FechamentoBalancoReferencia({
                     </th>
                     <th scope="col">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>
                     <th scope="col" className="text-right">
-                      {renderizarOrdenacao("valorPago", "Valor pago", undefined,
-                        <FiltroColuna rotulo="Filtrar por valor pago" ativo={Boolean(valorMinimo || valorMaximo)}>
+                      {renderizarOrdenacao("valorTotal", "Valor total", undefined,
+                        <FiltroColuna rotulo="Filtrar por valor total" ativo={Boolean(valorMinimo || valorMaximo)}>
                           <div className="grid grid-cols-2 gap-2">
                             <label>Mínimo (R$)<input type="number" min="0" step="0.01" value={valorMinimo} onChange={(event) => setValorMinimo(event.target.value)} /></label>
                             <label>Máximo (R$)<input type="number" min="0" step="0.01" value={valorMaximo} onChange={(event) => setValorMaximo(event.target.value)} /></label>
@@ -1031,7 +1030,7 @@ export function FechamentoBalancoReferencia({
                           <Button type="button" size="sm" variant="ghost" onClick={() => { setValorMinimo(""); setValorMaximo(""); }}>Limpar valores</Button>
                         </FiltroColuna>,
                       )}
-                      {renderizarRedimensionador("valorPago", COLUNAS_LANCAMENTOS.valorPago)}
+                      {renderizarRedimensionador("valorTotal", COLUNAS_LANCAMENTOS.valorTotal)}
                     </th>
                     <th scope="col">
                       {renderizarOrdenacao("pagoPor", "Pago por", undefined,
@@ -1124,7 +1123,7 @@ export function FechamentoBalancoReferencia({
                           </td>
                           <td>
                             <span className="cotista-cell-money">
-                              {formatarCentavos(valorPagoLancamento(origem))}
+                              {formatarCentavos(origem.valorTotalCentavos ?? origem.valorCentavos)}
                             </span>
                           </td>
                           <td>
@@ -1825,3 +1824,4 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
+

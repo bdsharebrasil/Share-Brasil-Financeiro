@@ -6,13 +6,35 @@ export type OpcaoFornecedorLancamento = { id: string; label: string };
 const normalizarNome = (valor: string) =>
   valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
 
+/** Percentual de uso define o custo; o valor efetivamente pago segue separado. */
+export function rateiosComValoresProporcionais(lancamento: LancamentoEconomico) {
+  const rateios = lancamento.rateios ?? [];
+  const tipo = lancamento.tipoRateio || rateios[0]?.tipoRateio || "";
+  if (!tipo.startsWith("VARIAVEL_POR_") || !rateios.length) return rateios;
+  const soma = rateios.reduce((total, linha) => total + Number(linha.percentual), 0);
+  if (!Number.isFinite(soma) || soma <= 0 || (Math.abs(soma - 100) > 0.01 && lancamento.valorTotalCentavos == null)
+    || rateios.some(linha => linha.percentual == null || !Number.isFinite(Number(linha.percentual)) || Number(linha.percentual) < 0)) return rateios;
+  const total = lancamento.valorTotalCentavos ?? lancamento.valorCentavos;
+  if (!Number.isSafeInteger(total) || total < 0) return rateios;
+  if (Math.abs(soma - 100) > 0.01) return rateios.map(linha => ({
+    ...linha, valorCentavos: Math.round(total * Number(linha.percentual) / 100),
+  }));
+  const exatos = rateios.map(linha => total * Number(linha.percentual) / soma);
+  const valores = exatos.map(Math.floor);
+  const ordem = exatos.map((valor, indice) => ({ indice, resto: valor - valores[indice] }))
+    .sort((a, b) => b.resto - a.resto || a.indice - b.indice);
+  const restante = total - valores.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < restante; i++) valores[ordem[i % ordem.length].indice]++;
+  return rateios.map((linha, indice) => ({ ...linha, valorCentavos: valores[indice] }));
+}
+
 export function rateioDoCotista(
   lancamento: LancamentoEconomico,
   cotista: CotistaAeronave,
   cotistas: CotistaAeronave[],
 ) {
   const ids = [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids ?? [])];
-  const rateios = lancamento.rateios ?? [];
+  const rateios = rateiosComValoresProporcionais(lancamento);
   const porId = rateios.find((rateio) => rateio.cotistaId && ids.includes(rateio.cotistaId));
   if (porId) return porId;
 
@@ -32,7 +54,7 @@ export function rateioDoCotista(
     if (pertence) {
       return {
         percentual: lancamento.percentualUso ?? lancamento.percentualSociedade ?? cotista.percentual_sociedade,
-        valorCentavos: lancamento.valorRateadoCentavos || lancamento.valorCentavos,
+        valorCentavos: lancamento.valorRateadoCentavos ?? lancamento.valorCentavos,
       };
     }
   }
@@ -177,3 +199,4 @@ export function valorPagoLancamento(lancamento: LancamentoEconomico) {
   }
   return Math.min(lancamento.valorCentavos, pagoInformado);
 }
+

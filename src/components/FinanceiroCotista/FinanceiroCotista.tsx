@@ -2011,7 +2011,7 @@ export default function FinanceiroCotista({ modoFechamento = false, aoVoltarDash
                       emptyMessage="Nenhum cotista encontrado."
                       icon={<User size={15} />}
                       disabled={!cotistasAeronave.length}
-                      className="h-8 w-48 max-w-full rounded-md border-border bg-background text-foreground hover:bg-muted"
+                      className="h-11 w-60 max-w-full rounded-md border-border bg-background text-foreground hover:bg-muted"
                       popoverClassName="border-border bg-popover text-popover-foreground"
                     />
                     {controlesMesesCotista}

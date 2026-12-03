@@ -192,7 +192,7 @@ function useDadosFichaOperacional({
   const vinculoValido =
     !item.solicitacao_origem_id ||
     (operacao.id === item.solicitacao_origem_id &&
-      !historicoAgenda(operacao));
+      (!historicoAgenda(operacao) || encerrado));
 
   const permiteJornada = statusPermiteAbrirJornada(operacao.status) && vinculoValido;
   // --- Consultas remotas ---

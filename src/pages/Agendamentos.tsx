@@ -1,4 +1,4 @@
-import { userFacingMessage } from "@/lib/errors";
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import "@/pages/agendamentos-screen.css";
 import { AgendamentoShell, cardAgenda, type AreaAgendamento } from "@/components/agendamento/AgendamentoShell";
 import { ListaAgenda, HistoricoAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
@@ -160,7 +160,10 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setSelecionada((atual) => {
         if (!atual) return atual;
         const atualizado = agendamentosAtualizados.find((item) => item.id === atual.id);
-        return atualizado || atual;
+        if (atual.solicitacao_origem_id && !historicoAgenda(atual) && atualizado?.status === "concluida") {
+          return agendamentosAtualizados.find(item => item.id === atual.solicitacao_origem_id) ?? atualizado;
+        }
+        return atualizado ?? null;
       });
       setOpcoes({
         ...opcoesAtuais,
@@ -287,10 +290,11 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       const resposta = await aprovarSolicitacaoVoo(selecionada.id, pilotoId, copilotoId || undefined, alteracoes);
       toast({ title: "Solicitação aprovada", description: `Número de voo gerado: ${resposta.numero_voo}.` });
       setMensagensConfirmacaoId(selecionada.id);
-      setSelecionada((atual) => atual ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
+      setSelecionada((atual) => atual?.id === resposta.solicitacao_id ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível aprovar", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
+      toast({ title: "Não foi possível aprovar", description: errorCode(error) === "conflito_escala"
+        ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, "Tente novamente."), variant: "destructive" });
     } finally {
       setProcessando(false);
     }
@@ -454,7 +458,9 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       toast({ title: 'Agendamento finalizado', description: 'A operação foi concluída e saiu do cronograma.' });
       await carregar(true);
     } catch (error) {
-      toast({ title: 'Não foi possível finalizar', description: userFacingMessage(error, 'Encerre todas as jornadas antes de finalizar.'), variant: 'destructive' });
+      toast({ title: 'Não foi possível finalizar', description: errorCode(error) === "agendamentos_pendentes"
+        ? "Conclua ou cancele os próximos agendamentos antes de encerrar a operação."
+        : userFacingMessage(error, 'Encerre todas as jornadas antes de finalizar.'), variant: 'destructive' });
     } finally {
       setProcessando(false);
     }
@@ -513,7 +519,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       await carregar(true);
       return true;
     } catch (error) {
-      toast({ title: "Não foi possível atualizar", description: userFacingMessage(error, "Confira os dados e tente novamente."), variant: "destructive" });
+      toast({ title: "Não foi possível atualizar", description: errorCode(error) === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, "Confira os dados e tente novamente."), variant: "destructive" });
       return false;
     } finally {
       setProcessando(false);

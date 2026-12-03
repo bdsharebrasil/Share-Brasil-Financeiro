@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { filtrarAgenda } from '../src/components/agendamento/agendaOperacionalModel.ts';
+import { filtrarAgenda, proximoAgenda } from '../src/components/agendamento/agendaOperacionalModel.ts';
 import { hojeBrasilia, operacaoNaData } from '../src/lib/agendamentos-hoje.ts';
 
 function agendamento(status, data_agendada = '2026-11-19', data_fim = data_agendada) {
@@ -35,4 +35,12 @@ test('o filtro Hoje usa a data da operação e a aprovação fica restrita a pen
   assert.deepEqual(filtrarAgenda(itens, 'dia', '2026-11-19').map(item => item.id).sort(), ['confirmado', 'operando']);
   const detalhes = await readFile(new URL('../src/components/agendamento/AgendamentoDetalhes.tsx', import.meta.url), 'utf8');
   assert.match(detalhes, /const podeConfirmar = statusPendente && !selecionada\.numero_voo/);
+});
+
+test('próximo voo mostra o trecho do mesmo dia que ainda está sem horário', () => {
+  const raiz = { id: 'raiz', aeronave_id: 'aeronave', ...agendamento('aprovada'), horario_previsto_agendamento: '09:00' };
+  const outro = { ...raiz, id: 'outro', horario_previsto_agendamento: null };
+  const trecho = { ...outro, id: 'trecho', solicitacao_origem_id: 'raiz' };
+  assert.equal(proximoAgenda(raiz, [raiz, outro, trecho])?.id, 'trecho');
+  assert.equal(proximoAgenda(raiz, [raiz, outro]), null);
 });

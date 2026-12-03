@@ -1,4 +1,5 @@
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
+import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { userFacingMessage } from "@/lib/errors";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -440,6 +441,7 @@ export function LancamentosDespesaCotista({
   const [menuColunasAberto, setMenuColunasAberto] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(25);
+  const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("financeiro-cotista-lancamentos-zoom");
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const colunasAnchorRef = useRef<HTMLDivElement>(null);
@@ -1504,6 +1506,11 @@ export function LancamentosDespesaCotista({
                 </option>
               ))}
             </select>
+            <ControleZoomTabela
+              zoom={zoom}
+              alterar={alterarZoom}
+              restaurar={() => definirZoom(100)}
+            />
           </div>
         </div>
       </div>
@@ -1622,7 +1629,7 @@ export function LancamentosDespesaCotista({
           }
         }}
       >
-        <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela }}>
+        <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela, zoom: zoom / 100 }}>
           <colgroup>
             <col style={{ width: 96 }} />
             {colunasVisiveis.map((coluna) => (
@@ -2250,5 +2257,4 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
-
 

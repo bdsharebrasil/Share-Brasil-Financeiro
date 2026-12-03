@@ -42,7 +42,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const editando = modo === "editar";
   const baixado = ["PAGO", "RECEBIDO"].includes(movimento.status.toUpperCase());
   const vinculado = editando && Boolean(movimento.receita_share_lancamento_id);
-  const caixaConta = editando && movimento.conta_tipo_caixa?.toUpperCase() === "SHARE" ? "SHARE" : caixaOrigem;
+  const origemInicial = editando && movimento.conta_tipo_caixa?.toUpperCase() === "SHARE" ? "SHARE" : caixaOrigem;
   const mostrarPagamento = !vinculado && (!editando || baixado);
   const [descricao, setDescricao] = useState(movimento.descricao);
   const [fluxo, setFluxo] = useState(fluxoOriginal);
@@ -51,17 +51,28 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const [vencimento, setVencimento] = useState(movimento.data_vencimento?.slice(0, 10) || "");
   const [data, setData] = useState(editando ? dataOriginal : dataOriginal || HOJE.format());
   const [contaId, setContaId] = useState(contaOriginal);
+  const [origemPagamento, setOrigemPagamento] = useState<"SHARE" | "HOLDING">(origemInicial);
   const [pagamentoDireto, setPagamentoDireto] = useState(diretoOriginal);
   const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const entrada = movimentoEhEntradaHolding(fluxo);
+  const caixaConta = origemPagamento;
   const permiteDireto = caixaConta === "HOLDING" && !entrada && !legado;
   const saidaDireta = permiteDireto && pagamentoDireto;
   const mudouConta = contaId !== contaOriginal;
   const mudouData = data !== dataOriginal;
   const mudouDireto = !legado && caixaConta === "HOLDING" && saidaDireta !== diretoOriginal;
+
+  useEffect(() => {
+    if (modo !== "baixa" || entrada || caixaOrigem !== "HOLDING") return;
+    setOrigemPagamento(origemInicial);
+  }, [caixaOrigem, entrada, modo, origemInicial]);
+
+  useEffect(() => {
+    if (caixaConta === "SHARE" && pagamentoDireto) setPagamentoDireto(false);
+  }, [caixaConta, pagamentoDireto]);
 
   useEffect(() => {
     if (!mostrarPagamento) return;
@@ -114,7 +125,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           contaBancariaId: saidaDireta ? "" : contaId,
           formaPagamento: movimento.forma_pagamento || "TRANSFERENCIA",
           comprovanteUrl,
-          caixaOrigem,
+          caixaOrigem: caixaConta,
           pagoDiretamente: saidaDireta,
         });
       }
@@ -169,6 +180,16 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
 
           {mostrarPagamento && (
             <>
+              {!editando && caixaOrigem === "HOLDING" && !entrada && (
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${id}-origem`}>Quem realizou o pagamento?</Label>
+                  <select id={`${id}-origem`} className={SELECT} value={caixaConta} onChange={(e) => { setOrigemPagamento(e.target.value as "SHARE" | "HOLDING"); setContaId(""); }}>
+                    <option value="HOLDING">Conta da Holding</option>
+                    <option value="SHARE">Conta da Share Brasil</option>
+                  </select>
+                  {caixaConta === "SHARE" && <p className="text-xs text-muted-foreground">A despesa permanece da Holding e será criado um reembolso devido à Share Brasil.</p>}
+                </div>
+              )}
               {permiteDireto && (
                 <div className="space-y-1.5">
                   <Label htmlFor={`${id}-saida`}>Tipo de saída</Label>

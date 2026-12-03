@@ -337,9 +337,8 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
       {acao && (acao.modo === "baixa" && acao.linha.movimento.receita_share_lancamento_id
         ? <BaixaVinculada key={acao.linha.movimento.id} linha={acao.linha} aoFechar={fecharAcao} aoSalvar={concluir} />
         : <ModalMovimentoHolding key={acao.linha.movimento.id} movimento={acao.linha.movimento} legado={acao.linha.legado}
-            modo={acao.modo} aoFechar={fecharAcao} aoSalvar={concluir} />)}
+            modo={acao.modo} caixaOrigem="HOLDING" aoFechar={fecharAcao} aoSalvar={concluir} />)}
       <CaixaHoldingDock filtro={filtro} aoFiltrar={filtrar} />
     </section>
   );
 }
-

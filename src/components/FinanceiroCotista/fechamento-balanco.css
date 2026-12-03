@@ -205,6 +205,21 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   color: var(--fb-blue);
 }
 
+html:not(.dark) .fb .cotista-th-inner .fb-acao-icone,
+html:not(.dark) .fb .cotista-th-inner .fb-acao-icone:hover,
+html:not(.dark) .fb .cotista-th-inner .fb-acao-icone[data-state="open"],
+html:not(.dark) .fb .cotista-th-inner .fb-acao-icone[data-filtro-ativo="true"] {
+  color: rgba(80, 212, 227, 1);
+}
+
+html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > span {
+  color: rgba(207, 226, 240, 1);
+}
+
+html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > small {
+  color: rgba(80, 212, 227, 1);
+}
+
 .fb-filtro-coluna {
   display: grid;
   gap: 8px;

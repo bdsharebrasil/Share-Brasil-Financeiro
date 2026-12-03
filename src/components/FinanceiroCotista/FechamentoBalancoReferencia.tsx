@@ -765,28 +765,28 @@ export function FechamentoBalancoReferencia({
                     <Bar
                       dataKey="fixos"
                       name="Fixos"
-                      stackId="custo"
+
                       fill={CORES.fixos}
                       isAnimationActive={false}
                     />
                     <Bar
                       dataKey="variaveis"
                       name="Variáveis"
-                      stackId="custo"
+
                       fill={CORES.variaveis}
                       isAnimationActive={false}
                     />
                     <Bar
                       dataKey="extras"
                       name="Extras"
-                      stackId="custo"
+
                       fill={CORES.extras}
                       isAnimationActive={false}
                     />
                     <Bar
                       dataKey="naoClassificados"
                       name="Sem natureza"
-                      stackId="custo"
+
                       fill={CORES.naoClassificados}
                       isAnimationActive={false}
                     />

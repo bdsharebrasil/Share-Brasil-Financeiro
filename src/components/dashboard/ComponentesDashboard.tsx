@@ -76,11 +76,11 @@ export function CartaoKpi({ label, value, detail, tone = "blue", icon, trend, cl
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className={cn("group min-w-0 rounded-xl border border-border dark:border-border bg-card p-3.5 text-card-foreground shadow-sm dark:bg-card/80 dark:text-card-foreground dark:shadow-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-4", className)}>
+    <button type="button" onClick={onClick} className={cn("dashboard-card group min-w-0 rounded-xl border border-border dark:border-border bg-card p-3.5 text-card-foreground shadow-sm dark:bg-card/80 dark:text-card-foreground dark:shadow-none text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-4", className)}>
       {content}
     </button>
   ) : (
-    <div className={cn("group min-w-0 rounded-xl border border-border dark:border-border bg-card p-3.5 text-card-foreground shadow-sm dark:bg-card/80 dark:text-card-foreground dark:shadow-none sm:p-4", className)}>{content}</div>
+    <div className={cn("dashboard-card group min-w-0 rounded-xl border border-border dark:border-border bg-card p-3.5 text-card-foreground shadow-sm dark:bg-card/80 dark:text-card-foreground dark:shadow-none sm:p-4", className)}>{content}</div>
   );
 }
 

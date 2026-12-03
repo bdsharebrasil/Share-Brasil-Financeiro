@@ -1,5 +1,4 @@
 import { userFacingMessage } from "@/lib/errors";
-import "@/styles/diario-bordo.css";
 import DiarioConsumo, { DiarioDiscrepancias } from "@/components/diario/DiarioConsumo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Droplets, FileText, BookOpenCheck, CalendarDays, Check, Edit3, List, Plus, RefreshCw, Search, Trash2, X, PlaneTakeoff } from "lucide-react";
@@ -12,7 +11,7 @@ import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
 import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
 
-const card = "rounded-xl border border-border bg-card/75 shadow-sm";
+const card = "app-card";
 const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
 const decimal = (value: number | string | null | undefined, digits = 1) => Number(value || 0).toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const duration = (value: number | string | null | undefined) => {
@@ -238,85 +237,83 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
       finally { setSaving(false); }
     };
     return (
-      <div className="diario-bordo db-month route-enter" aria-busy={detailsLoading}>
-        <header className="db-topbar">
-          <div className="db-heading">
-            <button type="button" onClick={backToList} className="db-btn db-back"><ArrowLeft size={12} /> Voltar</button>
+      <div className="app-page app-print-root route-enter" aria-busy={detailsLoading}>
+        <header className="app-page-header">
+          <div className="app-row">
+            <button type="button" onClick={backToList} className="btn no-print"><ArrowLeft size={12} /> Voltar</button>
             <h1>Diário {monthName(period.mes)} {period.ano} — {selected.matricula_registro}</h1>
           </div>
-          <div className="db-actions">
-            <div className="db-period">
-              <span>PERÍODO</span>
-              <select aria-label="Mês do diário" value={period.mes} onChange={(event) => changePeriod(`${period.ano}-${event.target.value}`)} disabled={saving}>
-                {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1} style={{ paddingLeft: 10 }}>{monthName(i + 1).slice(0, 3).toUpperCase()}</option>)}
+          <div className="app-row no-print">
+            <div className="app-row">
+              <span className="app-stat-label font-semibold">PERÍODO</span>
+              <select className="campo !w-auto" aria-label="Mês do diário" value={period.mes} onChange={(event) => changePeriod(`${period.ano}-${event.target.value}`)} disabled={saving}>
+                {Array.from({ length: 12 }, (_, i) => <option key={i + 1} value={i + 1}>{monthName(i + 1).slice(0, 3).toUpperCase()}</option>)}
               </select>
-              <select aria-label="Ano do diário" value={period.ano} onChange={(event) => changePeriod(`${event.target.value}-${period.mes}`)} disabled={saving}>
-                {years.map((year) => <option key={year} value={year} style={{ paddingLeft: 9 }}>{year}</option>)}
+              <select className="campo !w-auto" aria-label="Ano do diário" value={period.ano} onChange={(event) => changePeriod(`${event.target.value}-${period.mes}`)} disabled={saving}>
+                {years.map((year) => <option key={year} value={year}>{year}</option>)}
               </select>
             </div>
-            <button type="button" onClick={() => openEntryEditor(null)} disabled={!month || closed || detailsLoading || saving} className="db-btn db-cyan"><Plus size={13} /> Novo Voo</button>
-            <button type="button" onClick={() => window.print()} disabled={!month || detailsLoading} className="db-btn db-amber" title="Imprimir ou salvar como PDF"><FileText size={12} /> PDF</button>
-            <button type="button" onClick={() => setMonthEditor(true)} disabled={detailsLoading || saving} className="db-btn db-green"><CalendarDays size={12} /> Novo Mês</button>
+            <button type="button" onClick={() => openEntryEditor(null)} disabled={!month || closed || detailsLoading || saving} className="btn btn-primary"><Plus size={13} /> Novo Voo</button>
+            <button type="button" onClick={() => window.print()} disabled={!month || detailsLoading} className="btn btn-secondary" title="Imprimir ou salvar como PDF"><FileText size={12} /> PDF</button>
+            <button type="button" onClick={() => setMonthEditor(true)} disabled={detailsLoading || saving} className="btn btn-secondary"><CalendarDays size={12} /> Novo Mês</button>
           </div>
         </header>
 
-        {entryEditor === false && <div className="db-summary">
-          <section className="db-panel db-aircraft">
-            <div className="db-identification">
-              <div className="db-section-title db-title-cyan"><span>Aeronave</span></div>
-              <div className="db-stats db-four db-aircraft-stats">
-                <StatTile label="Matrícula" value={selected.matricula_registro} />
-                <StatTile label="Modelo" value={selected.modelo || "—"} />
-                <StatTile label="Ano" value={typeof aircraftYear === "number" || typeof aircraftYear === "string" ? String(aircraftYear) : "—"} />
-                <StatTile label="Base" value={month?.aerodromo_base || "—"} />
-              </div>
+        {entryEditor === false && <section className="app-card app-grid p-4 [--col:20rem]">
+          <div>
+            <div className="mb-2"><span className="badge-info">Aeronave</span></div>
+            <div className="app-stats [--col:7rem]">
+              <StatTile label="Matrícula" value={selected.matricula_registro} />
+              <StatTile label="Modelo" value={selected.modelo || "—"} />
+              <StatTile label="Ano" value={typeof aircraftYear === "number" || typeof aircraftYear === "string" ? String(aircraftYear) : "—"} />
+              <StatTile label="Base" value={month?.aerodromo_base || "—"} />
             </div>
-            <div className="db-cell">
-              <div className="db-section-title db-title-violet"><button type="button" disabled={cellEditor !== null} onClick={() => setModoCelulaCabecalho((modo) => modo === "celula" ? "tvoo" : "celula")} title="Alternar entre Célula e Célula TVOO">{usaTvoo ? "Célula TVOO" : "Célula"}</button></div>
-              <div className="db-stats db-four db-cell-stats">
-                <StatTile label="Anterior" value={`${decimal(anterior)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("anterior") : undefined} />
-                <StatTile label="Atual" value={`${decimal(atual)}h`} />
-                <StatTile label="Próx. Revisão" value={`${decimal(revisao)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("revisao") : undefined} />
-                <StatTile label="Disponível" value={`${decimal(disponivel)}h`} accent={disponivel < 0 ? "db-overdue" : "db-available"} />
-              </div>
-              {cellEditor && <form className="db-inline-editor" onSubmit={(event) => { event.preventDefault(); void saveCell(); }}>
-                <label>{cellEditor === "anterior" ? "Célula anterior" : "Próxima revisão"}<input aria-label="Horas de célula" type="text" inputMode="decimal" value={cellDraft} onChange={(event) => setCellDraft(event.target.value)} autoFocus /></label>
-                <button type="button" className="db-btn" disabled={saving} onClick={() => setCellEditor(null)}>Cancelar</button>
-                <button type="submit" className="db-btn db-cyan" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
-              </form>}
+          </div>
+          <div>
+            <div className="mb-2"><button type="button" className="badge-violet cursor-pointer" disabled={cellEditor !== null} onClick={() => setModoCelulaCabecalho((modo) => modo === "celula" ? "tvoo" : "celula")} title="Alternar entre Célula e Célula TVOO">{usaTvoo ? "Célula TVOO" : "Célula"}</button></div>
+            <div className="app-stats [--col:7rem]">
+              <StatTile label="Anterior" value={`${decimal(anterior)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("anterior") : undefined} />
+              <StatTile label="Atual" value={`${decimal(atual)}h`} />
+              <StatTile label="Próx. Revisão" value={`${decimal(revisao)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("revisao") : undefined} />
+              <StatTile label="Disponível" value={`${decimal(disponivel)}h`} accent={disponivel < 0 ? "app-stat--danger" : "app-stat--success"} />
             </div>
-            <div className="db-cell db-horimeter">
-            <div className="db-section-title db-title-amber"><span>Horímetro</span></div>
+            {cellEditor && <form className="app-row mt-2 items-end" onSubmit={(event) => { event.preventDefault(); void saveCell(); }}>
+              <label className="app-field flex-1 basis-40"><span className="app-field-label">{cellEditor === "anterior" ? "Célula anterior" : "Próxima revisão"}</span><input className="campo" aria-label="Horas de célula" type="text" inputMode="decimal" value={cellDraft} onChange={(event) => setCellDraft(event.target.value)} autoFocus /></label>
+              <button type="button" className="btn" disabled={saving} onClick={() => setCellEditor(null)}>Cancelar</button>
+              <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
+            </form>}
+          </div>
+          <div>
+            <div className="mb-2"><span className="badge-warning">Horímetro</span></div>
             {editingHorimeter && month ? <form onSubmit={(event) => { event.preventDefault(); void saveHorimeter(); }}>
-              <div className="db-stats db-three">
-                {(["inicio", "final", "ativo"] as const).map((field) => <label key={field} className="db-stat db-horimeter-input"><span>{field === "inicio" ? "Inicial" : field === "final" ? "Final" : "Ativo"}</span><input aria-label={`Horímetro ${field}`} type="number" min="0" step="0.01" required value={horimeterDraft[field]} onChange={(event) => setHorimeterDraft((current) => { const value = event.target.value; if (field === "ativo") return { ...current, ativo: value }; const next = { ...current, [field]: value }; next.ativo = String(Math.max(0, Number(next.final) - Number(next.inicio)).toFixed(2)); return next; })} /></label>)}
+              <div className="app-stats [--col:5.5rem]">
+                {(["inicio", "final", "ativo"] as const).map((field) => <label key={field} className="app-stat"><span className="app-stat-label">{field === "inicio" ? "Inicial" : field === "final" ? "Final" : "Ativo"}</span><input className="campo" aria-label={`Horímetro ${field}`} type="number" min="0" step="0.01" required value={horimeterDraft[field]} onChange={(event) => setHorimeterDraft((current) => { const value = event.target.value; if (field === "ativo") return { ...current, ativo: value }; const next = { ...current, [field]: value }; next.ativo = String(Math.max(0, Number(next.final) - Number(next.inicio)).toFixed(2)); return next; })} /></label>)}
               </div>
-              <div className="db-editor-actions"><button type="button" className="db-btn" onClick={() => setEditingHorimeter(false)} disabled={saving}><X size={12} /> Cancelar</button><button type="submit" className="db-btn db-cyan" disabled={saving}><Check size={12} /> Salvar</button></div>
-            </form> : <div className="db-stats db-three">
+              <div className="app-row mt-2"><button type="button" className="btn" onClick={() => setEditingHorimeter(false)} disabled={saving}><X size={12} /> Cancelar</button><button type="submit" className="btn btn-primary" disabled={saving}><Check size={12} /> Salvar</button></div>
+            </form> : <div className="app-stats [--col:5.5rem]">
               <StatTile label="Inicial" value={`${decimal(month?.horimetro_inicio)}h`} onClick={month && !closed && !detailsLoading ? editHorimeter : undefined} />
               <StatTile label="Final" value={`${decimal(month?.horimetro_final)}h`} onClick={month && !closed && !detailsLoading ? editHorimeter : undefined} />
               <StatTile label="Ativo" value={`${decimal(month?.horimetro_ativo)}h`} onClick={month && !closed && !detailsLoading ? editHorimeter : undefined} />
             </div>}
-            </div>
-          </section>
-        </div>}
+          </div>
+        </section>}
 
-        {(error || notice) && <div className={`rounded-xl border p-3 text-[11px] ${error ? "border-destructive/40 bg-destructive/10 text-[var(--app-danger)]" : "border-emerald-500/30 bg-emerald-500/10 text-[var(--app-success)]"}`}>{error || notice}</div>}
-        {optionsLoading && <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">Carregando opções do formulário de voo…</div>}
-        {optionsError && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-[var(--app-danger)]"><span>Os dados do diário foram carregados, mas as opções para incluir/editar voo não estão disponíveis: {optionsError}</span><Button type="button" variant="outline" onClick={() => void loadOptions()} disabled={optionsLoading} className="h-8">Tentar novamente</Button></div>}
+        {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert no-print ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
+        {optionsLoading && <div className="app-alert no-print">Carregando opções do formulário de voo…</div>}
+        {optionsError && <div className="app-alert app-alert--error no-print flex-wrap justify-between"><span>Os dados do diário foram carregados, mas as opções para incluir/editar voo não estão disponíveis: {optionsError}</span><Button type="button" variant="outline" onClick={() => void loadOptions()} disabled={optionsLoading} className="h-8">Tentar novamente</Button></div>}
         {detailsLoading && !details ? <div className="skeleton h-56 rounded-xl" /> : details && !month && <section className={`${card} flex flex-col items-center justify-center p-10 text-center`}><BookOpenCheck className="mb-3 text-primary" size={28} /><h2 className="text-sm font-bold">Este mês ainda não foi aberto</h2><p className="mt-1 max-w-md text-[11px] text-muted-foreground">Abra o diário de {monthName(period.mes)} para registrar voos, tempos, célula e combustível da aeronave.</p><Button type="button" onClick={() => setMonthEditor(true)} className="mt-4 h-9 gap-2 text-[11px]"><Plus size={13} /> Abrir diário do mês</Button></section>}
-        {month && <details className="db-consumption">
-          <summary><span className="db-fuel-icon"><Droplets size={16} /></span><span><strong>Consumo de combustível</strong><small>Referência: <b>{selected.consumo_combustivel == null ? "—" : decimal(selected.consumo_combustivel)} L/H</b><span>Detalhes do mês</span></small></span><ChevronDown size={14} className="db-chevron" /></summary>
-          <div className="db-consumption-body"><DiarioConsumo lancamentos={details?.lancamentos || []} modo={modoCelulaCabecalho} /></div>
+        {month && <details className="app-details group">
+          <summary><span className="app-section-icon app-section-icon--warning"><Droplets size={16} /></span><span><strong className="block">Consumo de combustível</strong><small className="block text-xs font-normal text-muted-foreground">Referência: <b>{selected.consumo_combustivel == null ? "—" : decimal(selected.consumo_combustivel)} L/H</b><span className="ml-2">Detalhes do mês</span></small></span><ChevronDown size={14} className="app-chevron" /></summary>
+          <div><DiarioConsumo lancamentos={details?.lancamentos || []} modo={modoCelulaCabecalho} /></div>
         </details>}
         {monthEditor && <CreateMonthDialog open={monthEditor} onOpenChange={setMonthEditor} aircraftId={selected.id} aircraftRegistration={selected.matricula_registro} month={period.mes} year={period.ano} currentModoCelula={month?.modo_celula || null} previousMonthData={month ? { celula_atual_ttotal: month.celula_atual_ttotal, celula_prox_revisao_ttotal: month.celula_prox_revisao_ttotal, celula_atual_tvoo: month.celula_atual_tvoo, celula_prox_revisao_tvoo: month.celula_prox_revisao_tvoo, horimetro_final: month.horimetro_final, aerodromo_base: month.aerodromo_base, consumo_combustivel: month.consumo_combustivel, tem_tarifa_diaria: Boolean(month.tem_tarifa_diaria), tarifa_diaria: month.tarifa_diaria } : null} onCreate={(payload) => saveMonth(payload)} />}
-        {entryEditor !== false && month && !closed && options && <DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={details?.lancamentos?.length ? details.lancamentos[details.lancamentos.length - 1].trecho || `${details.lancamentos[details.lancamentos.length - 1].aerodromo_partida} X ${details.lancamentos[details.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} />}
+        {entryEditor !== false && month && !closed && options && <div className="no-print"><DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={details?.lancamentos?.length ? details.lancamentos[details.lancamentos.length - 1].trecho || `${details.lancamentos[details.lancamentos.length - 1].aerodromo_partida} X ${details.lancamentos[details.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} /></div>}
         {month && (
-          <div className="db-records">
-            <div className="db-toolbar">
-              <label className="db-search"><Search size={13} /><input aria-label="Filtrar registros de voo" value={flightSearch} onChange={(event) => setFlightSearch(event.target.value)} placeholder="Filtrar registros..." /></label>
-              <button type="button" className="db-btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
-              <button type="button" className="db-btn db-refresh" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
+          <div className="app-stack">
+            <div className="app-toolbar no-print">
+              <label className="app-search"><Search size={13} /><input aria-label="Filtrar registros de voo" value={flightSearch} onChange={(event) => setFlightSearch(event.target.value)} placeholder="Filtrar registros..." /></label>
+              <button type="button" className="btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
+              <button type="button" className="btn" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
             </div>
             <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} modoCelula={modoCelulaCabecalho} onToggleModoCelula={() => setModoCelulaCabecalho((modo) => modo === "celula" ? "tvoo" : "celula")} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
           </div>
@@ -327,21 +324,24 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   }
 
   return (
-    <div className="diario-bordo route-enter space-y-4">
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0"><h1 className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie os diários digitais, horas de voo, célula e registros operacionais das aeronaves.</p></div>
-        <div className="flex flex-wrap gap-2">{aoVoltar && <Button type="button" variant="outline" onClick={aoVoltar} className="h-9 gap-1.5 text-sm"><ArrowLeft size={13} /> Voltar</Button>}{aoAbrirAerodromos && <Button type="button" variant="outline" onClick={aoAbrirAerodromos} className="h-9 px-3 text-sm">Aeródromos</Button>}</div>
+    <div className="app-page route-enter">
+      <div className="app-page-header">
+        <div className="min-w-0"><h1 className="app-row !flex-nowrap"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie os diários digitais, horas de voo, célula e registros operacionais das aeronaves.</p></div>
+        <div className="app-row">{aoVoltar && <Button type="button" variant="outline" onClick={aoVoltar} className="h-9 gap-1.5 text-sm"><ArrowLeft size={13} /> Voltar</Button>}{aoAbrirAerodromos && <Button type="button" variant="outline" onClick={aoAbrirAerodromos} className="h-9 px-3 text-sm">Aeródromos</Button>}</div>
       </div>
-      {(error || notice) && <div className={`rounded-lg border p-3 text-[11px] ${error ? "border-destructive/40 bg-destructive/10 text-[var(--app-danger)]" : "border-emerald-500/30 bg-emerald-500/10 text-[var(--app-success)]"}`}>{error || notice}</div>}
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-3"><div className="flex min-w-0 flex-1 flex-wrap items-center gap-2"><label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-3 text-[10px] text-muted-foreground sm:flex-none"><Search size={13} /><input aria-label="Buscar aeronave" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aeronave..." className="w-full min-w-0 bg-transparent outline-none text-foreground placeholder:text-muted-foreground sm:w-60" /></label><select aria-label="Ano dos diários" value={ano} onChange={(event) => setAno(Number(event.target.value))} className="campo !h-11 !w-[5.5rem] !py-1 !pl-3 !pr-9 text-[10px] font-bold"><option value={ano}>{ano}</option><option value={ano - 1}>{ano - 1}</option><option value={ano + 1}>{ano + 1}</option></select></div></div>
+      {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
+      <div className="app-row">
+        <label className="app-search flex-1 sm:flex-none"><Search size={13} /><input aria-label="Buscar aeronave" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aeronave..." className="sm:w-60" /></label>
+        <select aria-label="Ano dos diários" value={ano} onChange={(event) => setAno(Number(event.target.value))} className="campo !w-[5.5rem] font-bold"><option value={ano}>{ano}</option><option value={ano - 1}>{ano - 1}</option><option value={ano + 1}>{ano + 1}</option></select>
+      </div>
       <AircraftListContent loading={loading} aeronaves={filteredAircraft} ano={ano} search={search} onOpen={openAircraft} />
     </div>
   );
 }
 
 function StatTile({ label, value, accent = "", onClick }: { label: string; value: string; accent?: string; onClick?: () => void }) {
-  const content = <><span className="db-stat-label">{label}</span><strong>{value}</strong>{onClick && <Edit3 size={12} aria-hidden="true" />}</>;
-  return onClick ? <button type="button" className={`db-stat ${accent}`} onClick={onClick} aria-label={`Editar ${label}: ${value}`}>{content}</button> : <div className={`db-stat ${accent}`}>{content}</div>;
+  const content = <><span className="app-stat-label">{label}</span><strong>{value}</strong>{onClick && <Edit3 size={12} aria-hidden="true" className="absolute right-2 top-2 text-muted-foreground" />}</>;
+  return onClick ? <button type="button" className={`app-stat cursor-pointer pr-6 ${accent}`} onClick={onClick} aria-label={`Editar ${label}: ${value}`}>{content}</button> : <div className={`app-stat ${accent}`}>{content}</div>;
 }
 
 function tempoRestanteAeronave(aeronave: DiarioAeronaveResumo) {
@@ -358,12 +358,14 @@ function compararTempoRestante(a: DiarioAeronaveResumo, b: DiarioAeronaveResumo)
 }
 
 function AircraftListContent({ loading, aeronaves, ano, search, onOpen }: { loading: boolean; aeronaves: DiarioAeronaveResumo[]; ano: number; search: string; onOpen: (aeronave: DiarioAeronaveResumo) => void }) {
-  if (loading) return <div className="db-fleet-grid">{Array.from({ length: 6 }, (_, index) => <div key={index} className="skeleton h-48 rounded-lg" />)}</div>;
-  if (aeronaves.length > 0) return <div className="db-fleet-grid">{aeronaves.map((aircraft) => <DiarioAeronaveCard key={aircraft.id} aeronave={aircraft} ano={ano} onOpen={() => onOpen(aircraft)} />)}</div>;
+  if (loading) return <div className="app-grid app-grid--cards">{Array.from({ length: 6 }, (_, index) => <div key={index} className="skeleton h-48 rounded-lg" />)}</div>;
+  if (aeronaves.length > 0) return <div className="app-grid app-grid--cards">{aeronaves.map((aircraft) => <DiarioAeronaveCard key={aircraft.id} aeronave={aircraft} ano={ano} onOpen={() => onOpen(aircraft)} />)}</div>;
   return <EstadoVazio label={search ? "Nenhuma aeronave corresponde à busca" : "Nenhuma aeronave ativa encontrada"} />;
 }
 
-function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelula, lancamentos, closed, onEdit, onDelete }: { aba: "todos" | "resumo" | "emprestimos" | "discrepancias"; setAba: (value: "todos" | "resumo" | "emprestimos" | "discrepancias") => void; modoCelula: "celula" | "tvoo"; onToggleModoCelula: () => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
+type Aba = "todos" | "resumo" | "emprestimos" | "discrepancias";
+
+function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelula, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; modoCelula: "celula" | "tvoo"; onToggleModoCelula: () => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
@@ -442,40 +444,47 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
     window.addEventListener("pointerup", finalizar, { once: true });
     window.addEventListener("pointercancel", finalizar, { once: true });
   };
-  return <section className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
-    <div className="db-table-heading"><h2><PlaneTakeoff size={13} /> Registros de Voo</h2><div>{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="db-count">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span></div></div>
-    <div className="db-table-options" role="group" aria-label="Visualização dos registros">
-      <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={`rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${aba === "todos" ? "border-primary bg-card text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}><List size={12} className="mr-1 inline" /> Todos os voos</button>
-      <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={`rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${aba === "resumo" ? "border-primary bg-card text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}><List size={12} className="mr-1 inline" /> Resumo de voo</button>
-      <button type="button" aria-pressed={aba === "emprestimos"} onClick={() => setAba("emprestimos")} className={`rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${aba === "emprestimos" ? "border-amber-400 bg-card text-[var(--app-warning)]" : "border-transparent text-muted-foreground hover:text-foreground"}`}><PlaneTakeoff size={12} className="mr-1 inline" /> Voos empréstimo <span className="ml-1 rounded-full bg-amber-400/10 px-1.5 py-0.5 text-[11px]">{lancamentos.filter((entry) => Boolean(entry.voo_emprestado)).length}</span></button>
-      <button type="button" aria-pressed={aba === "discrepancias"} onClick={() => setAba("discrepancias")} className={`rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${aba === "discrepancias" ? "border-amber-400 bg-card text-[var(--app-warning)]" : "border-transparent text-muted-foreground hover:text-foreground"}`}>Discrepâncias <span className="ml-1 rounded-full bg-amber-400/10 px-1.5 py-0.5 text-[11px]">{lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()).length}</span></button>
+  const tab = (ativa: boolean, tom: "primary" | "warning" = "primary") =>
+    `rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${ativa ? (tom === "primary" ? "border-primary bg-card text-primary" : "border-[var(--app-warning-solid)] bg-card text-[var(--app-warning)]") : "border-transparent text-muted-foreground hover:text-foreground"}`;
+  const totalEmprestimos = lancamentos.filter((entry) => Boolean(entry.voo_emprestado)).length;
+  const totalDiscrepancias = lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()).length;
+  return <section className="app-card overflow-hidden">
+    <div className="app-section-header">
+      <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo</h2>
+      <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="text-xs tabular-nums text-muted-foreground">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span></div>
+    </div>
+    <div className="app-row no-print border-b border-border bg-secondary px-3 pt-2" role="group" aria-label="Visualização dos registros">
+      <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={tab(aba === "todos")}><List size={12} className="mr-1 inline" /> Todos os voos</button>
+      <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de voo</button>
+      <button type="button" aria-pressed={aba === "emprestimos"} onClick={() => setAba("emprestimos")} className={tab(aba === "emprestimos", "warning")}><PlaneTakeoff size={12} className="mr-1 inline" /> Voos empréstimo <span className="badge-warning ml-1">{totalEmprestimos}</span></button>
+      <button type="button" aria-pressed={aba === "discrepancias"} onClick={() => setAba("discrepancias")} className={tab(aba === "discrepancias", "warning")}>Discrepâncias <span className="badge-warning ml-1">{totalDiscrepancias}</span></button>
     </div>
     <div className={aba === "discrepancias" ? "hidden" : ""}>
     {exibidos.length > 0 && aba !== "discrepancias" && (
-      <div className="db-mobile-entries">
+      <div className="app-mobile-only">
         {exibidos.map((entry) => (
-          <details className="db-flight" key={entry.id}>
-            <summary>
-              <span><small>#{entry.numero_sequencial} · {date(entry.data_registro)}</small>
-                <strong>{entry.trecho || `${entry.aerodromo_partida} → ${entry.aerodromo_chegada}`}</strong></span>
-              <span><small>Tempo de voo</small><b>{duration(entry.tempo_voo)}</b></span>
-              <ChevronDown size={16} />
+          <details className="group border-b border-border" key={entry.id}>
+            <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 p-3 [&::-webkit-details-marker]:hidden">
+              <span><small className="block text-xs text-muted-foreground">#{entry.numero_sequencial} · {date(entry.data_registro)}</small>
+                <strong className="break-words">{entry.trecho || `${entry.aerodromo_partida} → ${entry.aerodromo_chegada}`}</strong></span>
+              <span><small className="block text-xs text-muted-foreground">Tempo de voo</small><b className="tabular-nums">{duration(entry.tempo_voo)}</b></span>
+              <ChevronDown size={16} className="transition-transform group-open:rotate-180" />
             </summary>
-            <dl>
+            <dl className="app-grid m-0 bg-secondary p-3 [--col:7rem]">
               {colunasCartao.map((coluna) => (
-                <div key={coluna.key}><dt>{coluna.label}</dt><dd>{coluna.render(entry)}</dd></div>
+                <div key={coluna.key}><dt className="app-stat-label">{coluna.label}</dt><dd className="m-0 break-words font-semibold tabular-nums">{coluna.render(entry)}</dd></div>
               ))}
             </dl>
-            {!closed && <div className="db-flight-actions">
-              <button type="button" className="db-btn" onClick={() => onEdit(entry)}><Edit3 size={14} /> Editar</button>
-              <button type="button" className="db-btn" onClick={() => onDelete(entry)}><Trash2 size={14} /> Excluir</button>
+            {!closed && <div className="app-row border-t border-border px-3 py-2">
+              <button type="button" className="btn" onClick={() => onEdit(entry)}><Edit3 size={14} /> Editar</button>
+              <button type="button" className="btn" onClick={() => onDelete(entry)}><Trash2 size={14} /> Excluir</button>
             </div>}
           </details>
         ))}
-        <p className="db-flight-totals"><strong>Totais</strong> · Voo {duration(totais.voo)} · Total {duration(totais.total)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
+        <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo)} · Total {duration(totais.total)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
       </div>
     )}
-    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="db-desktop-entries"><div className="db-table-scroll responsive-table"><table className="w-full min-w-[720px] table-fixed border-collapse text-left text-[10px] lg:min-w-0"><thead className="border-b border-border bg-muted/40"><tr className="text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground"><th className="px-4 py-3" /><th className="px-4 py-3">DATA</th><th className="px-4 py-3">TRECHO</th><th className="px-4 py-3">DEP</th><th className="px-4 py-3">POU</th><th className="px-4 py-3 text-primary">T VOO</th><th className="px-4 py-3">VOO PARA</th></tr></thead><tbody>{exibidos.map((entry, index) => <tr key={entry.id} className={`border-b border-border/60 ${index % 2 === 0 ? "bg-card/40" : "bg-card/10"} hover:bg-primary/5`}><td className="px-4 py-3"><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap px-4 py-3 text-foreground">{date(entry.data_registro)}</td><td className="px-4 py-3 font-mono font-bold text-foreground">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="px-4 py-3 font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="px-4 py-3 font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="px-4 py-3 font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="max-w-[260px] truncate px-4 py-3 font-bold text-foreground">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="db-desktop-entries"><div ref={scrollRef} className="db-table-scroll responsive-table cursor-grab select-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1080px] border-collapse text-left text-xs lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10 border-b border-border bg-card backdrop-blur"><tr className="text-xs font-bold uppercase tracking-[.08em] text-muted-foreground">{colunas.map((coluna) => <th key={coluna.key} className={`relative whitespace-nowrap text-ellipsis border-r border-border px-1.5 py-2 text-xs select-none sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <button type="button" title="Clique para alternar entre CÉLULA e CÉLULA TVOO" aria-label={`Alternar leitura da coluna: ${coluna.label}`} onClick={onToggleModoCelula} className={`block max-w-full truncate rounded-md border px-1 py-0.5 text-left shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary ${modoCelula === "celula" ? "border-amber-300/25 bg-amber-300/10 text-[var(--app-warning)] hover:bg-amber-300/15" : "border-emerald-400/25 bg-emerald-400/10 text-[var(--app-success)] hover:bg-emerald-400/15"}`}>{coluna.label}</button> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody className="text-xs text-foreground">{exibidos.map((entry, index) => <tr key={entry.id} className={`border-b border-border/50 ${index % 2 === 0 ? "bg-card/40" : "bg-card/10"} hover:bg-primary/5`}><td className="relative border-r border-border px-2 py-2 text-center font-mono font-bold text-primary sm:px-3 sm:py-3"><DropdownMenu>
+    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1080px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <button type="button" title="Clique para alternar entre CÉLULA e CÉLULA TVOO" aria-label={`Alternar leitura da coluna: ${coluna.label}`} onClick={onToggleModoCelula} className={`block max-w-full truncate rounded-md border px-1 py-0.5 text-left transition-colors ${modoCelula === "celula" ? "badge-warning" : "badge-success"}`}>{coluna.label}</button> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" disabled={closed} aria-label={`Ações do lançamento ${entry.numero_sequencial}`} className="underline underline-offset-2">#{entry.numero_sequencial}</button>
               </DropdownMenuTrigger>
@@ -483,7 +492,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
                 <DropdownMenuItem onSelect={() => onEdit(entry)}><Edit3 size={14} /> Editar</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onDelete(entry)}><Trash2 size={14} /> Excluir</DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`whitespace-nowrap overflow-hidden text-ellipsis border-r border-border/60 px-1.5 py-2 font-mono text-xs sm:px-2 sm:py-3 ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 border-t-2 border-primary/30 bg-card text-xs font-bold"><tr><td className="px-2 py-2 text-center text-primary sm:px-3 sm:py-3">TOTAL</td><td colSpan={7} /><td className="px-3 py-3 font-mono text-primary">{duration(totais.voo)}</td><td colSpan={3} /><td className="px-3 py-3 font-mono text-primary">{duration(totais.total)}</td><td className="px-3 py-3 text-center text-[var(--app-success)]">{totais.pousos}</td><td className="px-3 py-3 text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="px-3 py-3 text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={4} /></tr></tfoot></table></div></div>}
+            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`overflow-hidden text-ellipsis whitespace-nowrap border-r border-border/60 font-mono ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 text-xs font-bold"><tr><td className="text-center text-primary">TOTAL</td><td colSpan={7} /><td className="font-mono text-primary">{duration(totais.voo)}</td><td colSpan={3} /><td className="font-mono text-primary">{duration(totais.total)}</td><td className="text-center text-[var(--app-success)]">{totais.pousos}</td><td className="text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={4} /></tr></tfoot></table></div></div>}
     </div>
     {aba === "discrepancias" && <DiarioDiscrepancias lancamentos={lancamentos} fechado={closed} onEdit={onEdit} />}
   </section>;

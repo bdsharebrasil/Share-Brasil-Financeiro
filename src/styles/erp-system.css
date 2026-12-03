@@ -212,6 +212,17 @@ html:not(.dark) .atalho-card > span:first-child svg {
   stroke-width: 2.2;
   filter: drop-shadow(0 1px 0.5px color-mix(in srgb, var(--paleta-black-11-2) 25%, transparent));
 }
+.atalho-card {
+  transition: transform .2s ease, box-shadow .2s ease, border-color .16s ease, background-color .16s ease, color .16s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .atalho-card:hover {
+    transform: translateY(-3px);
+  }
+}
+.dark .atalho-card:hover {
+  box-shadow: inset 0 0 0 1px hsl(var(--primary)), 0 12px 24px -10px rgb(0 0 0 / .6);
+}
 html:not(.dark) .recados-card {
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--paleta-white-100) 85%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--paleta-black-11-2) 12%, transparent), 0 2px 5px color-mix(in srgb, var(--paleta-black-11-2) 20%, transparent);
 }
@@ -362,7 +373,7 @@ html:not(.dark) .app-table-frame table tbody tr:hover {
 
 /* Navegação responde por cor/borda, nunca por saltos */
 @media (hover: hover) {
-  :is(.menu-dashboard, .menu-cabecalho, .aba-dashboard):hover {
+  :is(.menu-dashboard, .menu-cabecalho, .aba-dashboard):not(.atalho-card):hover {
     transform: none;
   }
 }

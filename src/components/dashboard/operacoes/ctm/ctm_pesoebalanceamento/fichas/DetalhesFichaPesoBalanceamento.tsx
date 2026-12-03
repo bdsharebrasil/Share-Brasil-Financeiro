@@ -13,7 +13,7 @@ const data = (valor: unknown) => valor ? new Date(`${String(valor).slice(0, 10)}
 function gerarPdf(ficha: FichaPesoBalanceamentoLista) {
   const documento = new jsPDF({ unit: "mm", format: "a4" });
   documento.setFont("helvetica", "bold"); documento.setFontSize(16); documento.text("Ficha de Peso e Balanceamento", 14, 18);
-  documento.setFont("helvetica", "normal"); documento.setFontSize(9); documento.setTextColor(90); documento.text("Share Brasil · Controle Técnico de Manutenção", 14, 24); documento.setTextColor(20);
+  documento.setFont("helvetica", "normal"); documento.setFontSize(9); documento.setTextColor(90); documento.text("Share Brasil · Controle Técnico de Aeronaves", 14, 24); documento.setTextColor(20);
   autoTable(documento, { startY: 31, theme: "grid", head: [["Identificação", "Valor", "Identificação", "Valor"]], body: [["Voo", ficha.numero_voo || "—", "Data", data(ficha.data_voo)], ["Aeronave", ficha.matricula_registro || "—", "Modelo", ficha.modelo || "—"], ["Origem", ficha.origem || "—", "Destino", ficha.destino || "—"], ["Responsável", ficha.piloto_responsavel || ficha.assinatura_nome || "—", "Status", ficha.status || "RASCUNHO"]], styles: { fontSize: 8 }, headStyles: { fillColor: [15, 77, 112] } });
   const depoisIdentificacao = (documento as any).lastAutoTable.finalY + 8;
   documento.setFont("helvetica", "bold"); documento.setFontSize(11); documento.text("Resultado calculado", 14, depoisIdentificacao);

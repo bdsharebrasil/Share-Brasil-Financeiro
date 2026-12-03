@@ -15,12 +15,12 @@ import {
   Layers3,
   LayoutGrid,
   Plane,
+  PlaneTakeoff,
   Plus,
   RefreshCw,
   Scale,
   ShieldAlert,
   Wallet,
-  Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +45,7 @@ const secoes = [
     ],
   },
   {
-    nome: "Manutenção",
+    nome: "Acompanhamento técnico",
     itens: [
       { id: "oas", nome: "Ordens de serviço", icon: ClipboardList, novo: "Nova ordem de serviço" },
       { id: "ras", nome: "Relatórios de serviço", icon: History, novo: "Novo RAS" },
@@ -110,11 +110,11 @@ export default function CTM() {
         <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-5 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
-              <Wrench size={22} />
+              <PlaneTakeoff size={22} />
             </span>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">CTM</h1>
-              <p className="text-sm text-muted-foreground">Controle Técnico de Manutenção</p>
+              <p className="text-sm text-muted-foreground">Acompanhamento técnico da frota compartilhada</p>
             </div>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
@@ -144,7 +144,7 @@ export default function CTM() {
               className="h-11 w-11 shrink-0 rounded-xl"
               onClick={atualizar}
               disabled={painel.isFetching}
-              aria-label="Atualizar CTM"
+              aria-label="Atualizar acompanhamento técnico"
             >
               <RefreshCw size={16} className={painel.isFetching ? "animate-spin" : ""} />
             </Button>
@@ -228,6 +228,7 @@ export default function CTM() {
                     <p className="text-sm text-muted-foreground">
                       {[aviao?.fabricante, aviao?.modelo, aviao?.base].filter(Boolean).join(" · ")}
                     </p>
+                    <p className="mt-1 text-xs text-muted-foreground">Acompanhamento técnico para apoiar a continuidade operacional da aeronave.</p>
                   </div>
                   {podeEditar && (
                     <Button className="gap-2 rounded-xl" onClick={() => abrir("oas", true)}>
@@ -249,10 +250,10 @@ export default function CTM() {
                   </p>
                 )}
               </section>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
                 {[
                   {
-                    nome: "Ordens em aberto",
+                    nome: "OAS em aberto",
                     id: "oas",
                     valor: dados?.falhas?.includes("oas") ? undefined : dados?.resumo.ordens_abertas,
                     icon: ClipboardList,
@@ -270,6 +271,7 @@ export default function CTM() {
                     icon: ShieldAlert,
                   },
                   { nome: "Reportes em aberto", id: "reportes", valor: emAberto, icon: BellRing },
+                  { nome: "Aeronaves na frota", id: "overview", valor: painel.data?.data.aeronaves.length, icon: Plane },
                 ].map(({ nome, id, valor, icon: Icon }) => (
                   <button
                     key={id}
@@ -289,6 +291,40 @@ export default function CTM() {
                 ))}
               </div>
               <GraficoCustos ordens={dados?.oas ?? []} indisponivel={dados?.falhas?.includes("oas") || painel.isError} />
+              {!!dados?.horas_voadas_mensais?.length && (
+                <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+                  <div className="border-b border-border/70 px-4 py-3 sm:px-5">
+                    <h3 className="font-semibold">Utilização mensal por cotista</h3>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Horas registradas por período e OAS, conforme histórico importado da planilha da aeronave.
+                    </p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] text-left text-sm">
+                      <thead className="bg-muted/40 text-xs text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-4 py-2.5 font-medium">Período</th>
+                          <th scope="col" className="px-4 py-2.5 font-medium">OAS</th>
+                          <th scope="col" className="px-4 py-2.5 font-medium">Carvalima</th>
+                          <th scope="col" className="px-4 py-2.5 font-medium">Watt</th>
+                          <th scope="col" className="px-4 py-2.5 font-medium">Manutenção e testes</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border/60">
+                        {dados.horas_voadas_mensais.slice(0, 8).map((linha) => (
+                          <tr key={linha.id}>
+                            <td className="px-4 py-2.5 font-medium">{linha.periodo || "—"}</td>
+                            <td className="px-4 py-2.5">{linha.numero_oas ? `OAS ${linha.numero_oas}` : linha.fonte_aba || "—"}</td>
+                            <td className="px-4 py-2.5 tabular-nums">{linha.valor_carvalima ?? "—"}</td>
+                            <td className="px-4 py-2.5 tabular-nums">{linha.valor_watt ?? "—"}</td>
+                            <td className="px-4 py-2.5 tabular-nums">{linha.valor_manutencao_testes ?? "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
               <Previsoes aeronave={aeronaveId} resumido abrirCompleto={() => abrir("previsoes")} />
             </>
           )}

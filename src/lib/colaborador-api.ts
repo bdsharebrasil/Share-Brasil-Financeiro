@@ -1922,7 +1922,7 @@ export function buscarContasBancariasEmail() { return colaboradorRequest<{ conta
 export function salvarContaBancariaEmail(id: string, payload: Partial<Omit<ContaBancariaEmail, "id" | "texto">>) { return colaboradorRequest<{ ok: boolean }>(`/api/interno/emails/contas-bancarias/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function removerLogoAssinatura() { return Promise.resolve({ success: true }); }
 export type CtmRegistro = Record<string, any>
-export type CtmDashboard = { falhas?: string[]; aeronaves: CtmRegistro[]; aeronave: CtmRegistro | null; programa: CtmRegistro[]; diretrizes: CtmRegistro[]; componentes: CtmRegistro[]; oas: CtmRegistro[]; orcamentos: CtmRegistro[]; ras: CtmRegistro[]; carregamentos: CtmRegistro[]; resumo: Record<string, number> }
+export type CtmDashboard = { falhas?: string[]; aeronaves: CtmRegistro[]; aeronave: CtmRegistro | null; programa: CtmRegistro[]; diretrizes: CtmRegistro[]; componentes: CtmRegistro[]; oas: CtmRegistro[]; orcamentos: CtmRegistro[]; ras: CtmRegistro[]; carregamentos: CtmRegistro[]; horas_voadas_mensais: CtmRegistro[]; resumo: Record<string, number> }
 export function buscarCtmDashboard(aeronaveId?: string) { return colaboradorRequest<{ data: CtmDashboard }>(`/api/ctm/dashboard${aeronaveId ? `?aeronave_id=${encodeURIComponent(aeronaveId)}` : ""}`); }
 export type CtmDocumentoAeronave = { arquivado?: number; id: string; nome: string; descricao: string | null; tipo_arquivo: string | null; tamanho_arquivo: number | null; enviado_por: string | null; criado_em: string | null; aeronave_id: string; tipo_documento: string | null; data_validade: string | null; atualizado_em: string | null; dias_alerta: number | null; arquivo_url?: string };
 export type CtmDocumentoAeronavePayload = { nome: string; descricao?: string | null; tipo_documento?: string | null; data_validade?: string | null; dias_alerta?: number };
@@ -1955,4 +1955,3 @@ export function buscarAniversariosShare() { return colaboradorRequest<{ aniversa
 export function criarAniversarioShare(payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare }>("/api/interno/aniversarios", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarAniversarioShare(id: string, payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare; success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirAniversarioShare(id: string) { return colaboradorRequest<{ success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "DELETE" }); }
-

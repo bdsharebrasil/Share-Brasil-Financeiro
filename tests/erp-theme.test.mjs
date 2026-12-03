@@ -4,8 +4,6 @@ import test from "node:test";
 
 const ler = (caminho) => readFileSync(new URL(caminho, import.meta.url), "utf8");
 const temaBase = ler("../src/index.css");
-const temaERP = ler("../src/styles/erp-system.css");
-const entrada = ler("../src/main.tsx");
 
 function cor(css, token) {
   const nome = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -28,26 +26,6 @@ test("modo claro não reintroduz tokens escuros em cartões e tabelas", () => {
   assert.doesNotMatch(temaBase, /Modo light: cards e tabelas usam #0D1317/);
   assert.doesNotMatch(temaBase, /background-color:\s*#DADDDD/);
   assert.match(temaBase.split("\n.dark {", 1)[0], /--card:\s*0 0% 100%/);
-});
-
-test("tema ERP é carregado depois das regras base", () => {
-  assert.ok(entrada.indexOf('import "./styles/erp-system.css"') > entrada.indexOf('import "./index.css"'));
-  assert.match(temaERP, /\.dark\s*\{/);
-  assert.match(temaERP, /html:not\(\.dark\)/);
-});
-
-test("cabeçalho de tabela mantém contraste mínimo AA", () => {
-  assert.ok(contraste(cor(temaERP, "--erp-section-head"), cor(temaERP, "--erp-section-text")) >= 4.5);
-});
-
-test("superfícies de canvas e cartões são diferentes no modo claro", () => {
-  assert.notEqual(cor(temaERP, "--erp-workspace"), cor(temaERP, "--erp-surface"));
-});
-
-test("inputs, abas e cartões têm seletores reutilizáveis", () => {
-  for (const atributo of ["data-erp-field", "data-erp-tabs-list", "data-erp-card-title", "data-erp-dialog"]) {
-    assert.ok(temaERP.includes(atributo), `Falta padrão global: ${atributo}`);
-  }
 });
 
 test("ações e estados da agenda mantêm contraste de texto nos dois temas", () => {

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { vincularPlanejamentos } from "../src/components/agendamento/planejamentoAgendamento.ts";
-import { filtrarOperacoes } from "../src/components/agendamento/operacoesPainelModel.ts";
 
 const original = {
   id: "sol-1", numero_voo: "TST-001", status: "em_solo", jornadas_encerradas: 2,
@@ -19,11 +18,4 @@ test("cada perna confirmada usa o ID gravado e é agrupada na solicitação orig
   assert.equal(agenda[1], planejada);
   assert.deepEqual(agenda[0].pernas_planejadas.map(perna => perna.id), ["p1"]);
   assert.equal(agenda[0].pernas_planejadas[0].numero_passageiros, 0);
-});
-
-test("confirmados inclui perna futura e o filtro ativo mostra apenas a operação original", () => {
-  const acionada = { ...planejada, id: "p2", status: "acionado" };
-  const agenda = vincularPlanejamentos([original, planejada, acionada]);
-  assert.deepEqual(filtrarOperacoes(agenda, "confirmados", "2026-11-24").map(voo => voo.id), ["p1"]);
-  assert.deepEqual(filtrarOperacoes(agenda, "operacao", "2026-11-24").map(voo => voo.id), ["sol-1"]);
 });

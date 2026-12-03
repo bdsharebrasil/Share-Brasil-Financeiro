@@ -12,27 +12,27 @@
 :root {
   color-scheme: light;
 
-  --background: 214 47% 97%;
+  --background: 214 40% 92%;
   --foreground: 216 50% 12%;
   --card: 0 0% 100%;
   --card-foreground: 216 50% 12%;
-  --card-border: 212 35% 93%;
-  --border: 212 35% 90%;
+  --card-border: 212 30% 80%;
+  --border: 212 30% 78%;
   --popover: 0 0% 100%;
   --popover-foreground: 216 50% 12%;
-  --popover-border: 212 35% 88%;
+  --popover-border: 212 30% 74%;
 
   --primary: 215 80% 42%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 214 40% 95%;
+  --secondary: 214 36% 88%;
   --secondary-foreground: 216 50% 14%;
-  --muted: 214 40% 94%;
-  --muted-foreground: 215 19% 35%;
+  --muted: 214 36% 90%;
+  --muted-foreground: 215 22% 30%;
   --accent: 214 100% 97%;
   --accent-foreground: 215 80% 36%;
   --destructive: 0 65% 48%;
   --destructive-foreground: 0 0% 100%;
-  --input: 214 20% 78%;
+  --input: 214 22% 66%;
   --ring: 215 77% 50%;
 
   --sidebar: 216 50% 12%;
@@ -44,20 +44,20 @@
   --sidebar-accent-foreground: 215 51% 96%;
   --sidebar-ring: 217 100% 68%;
 
-  --table-head: 214 40% 95%;
-  --table-head-fg: 216 50% 14%;
-  --table-row-alt: 214 47% 98%;
+  --table-head: 210 58% 20%;
+  --table-head-fg: 212 32% 92%;
+  --table-row-alt: 214 40% 96%;
   --table-row-hover: 215 77% 50% / 0.06;
-  --table-line: 212 35% 91%;
+  --table-line: 212 30% 84%;
 
   --app-action-hover: #34547e;
   --app-action-line: var(--app-action);
   --app-action-line-hover: var(--app-action-hover);
   --app-selected: hsl(var(--primary) / .10);
   --app-selected-line: hsl(var(--primary) / .70);
-  --app-elevation: 0 1px 2px hsl(216 38% 15% / .05),
-                   0 4px 14px hsl(216 38% 15% / .04);
-  --app-elevation-popover: 0 10px 26px hsl(216 38% 15% / .15);
+  --app-elevation: 0 1px 2px hsl(216 38% 15% / .12),
+                   0 6px 16px hsl(216 38% 15% / .12);
+  --app-elevation-popover: 0 12px 28px hsl(216 38% 15% / .24);
 
   --app-info: #255597;
   --app-info-soft: #eef5ff;
@@ -209,6 +209,9 @@
   --erp-row-hover: hsl(var(--table-row-hover));
   --erp-control: var(--app-surface);
   --erp-panel-shadow: var(--app-elevation);
+  --erp-radius: 14px;
+  --erp-control-radius: 10px;
+  --erp-control-border: hsl(var(--input));
 }
 
 /* 04. BASE E TIPOGRAFIA */

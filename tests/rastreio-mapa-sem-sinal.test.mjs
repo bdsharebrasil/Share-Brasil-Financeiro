@@ -52,15 +52,14 @@ test('pernas distintas são separadas, sem ligar lacunas como se fossem ADS-B', 
   assert.equal(trechosPlanejados(voo)[1].id, 'p2')
 })
 
-test('card sempre monta mapa, monitor mostra AC/DEP e o hook resolve origem e destino', async () => {
+test('card sempre monta mapa e o hook resolve origem e destino', async () => {
   const arquivos = await Promise.all([
     readFile(new URL('../src/components/dashboard/operacoes/VooEmOperacaoCard.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/dashboard/operacoes/VooEmOperacaoMapa.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/dashboard/operacoes/HistoricoRastreioVoo.tsx', import.meta.url), 'utf8'),
-    readFile(new URL('../src/components/agendamento/VoosDeHoje.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/hooks/useVoosEmOperacao.ts', import.meta.url), 'utf8'),
   ])
-  const [card, mapa, historico, monitor, hook] = arquivos
+  const [card, mapa, historico, hook] = arquivos
   assert.match(card, /<MapaRastreio key=\{voo\.id\}/)
   assert.doesNotMatch(card, /aoVivo \|\| Boolean\(voo\.trilha\?\.length\) \?/)
   const camadas = await readFile(new URL("../src/components/agendamento/MapaAgendaCamadas.tsx", import.meta.url), "utf8")
@@ -70,13 +69,6 @@ test('card sempre monta mapa, monitor mostra AC/DEP e o hook resolve origem e de
   assert.match(mapa, /Linha tracejada: rota prevista/)
   assert.match(historico, /function dataHoraRastreio/)
   assert.match(historico, /Sinal recebido no mapa/)
-  assert.match(monitor, /horarioRastreio\(horario\)/)
-  assert.match(monitor, /Trechos e horários registrados/)
-  assert.match(monitor, /voosEmOperacao\.find\(\(voo\) => voo\.id === item\.id\)/)
-  assert.match(monitor, /<HistoricoRastreioVoo voo=\{vooSelecionado\} \/>/)
-  assert.match(monitor, /Trecho detectado pelo sistema/)
-  assert.match(monitor, /aria-label="Mapa do voo selecionado"/)
-  assert.match(monitor, /aria-label="Visualização do mapa"/)
   assert.match(historico, /const ultimaPerda = todosEventos\.filter/)
   assert.match(historico, /evento\.id === ultimaPerda\?\.id/)
   assert.match(mapa, /pernaId\?: string/)

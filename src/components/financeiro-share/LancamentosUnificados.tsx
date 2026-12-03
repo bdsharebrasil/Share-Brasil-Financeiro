@@ -1739,39 +1739,38 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
 export const ESTILOS_FINANCEIRO = `
 .erp-financeiro {
-  --erp-bg: var(--light-canvas, #111827);
-  --erp-panel: var(--light-surface, #161f30);
-  --erp-head: var(--light-soft, #0d131f);
-  --erp-row-odd: var(--light-surface, #141c2b);
-  --erp-row-even: var(--light-surface, #182132);
-  --erp-row-hover: var(--light-soft, #1f2b40);
-  --erp-border: var(--light-line, rgba(148, 163, 184, 0.14));
-  --erp-border-strong: var(--light-line, rgba(148, 163, 184, 0.24));
-  --erp-text: var(--light-text, #e2e8f0);
-  --erp-muted: var(--light-muted, #94a3b8);
-  --erp-blue: var(--light-info, #1d9bf0);
-  --erp-total: var(--light-success, #34d399);
-  --erp-accent: var(--light-info, #38bdf8);
-  --erp-accent-bg: var(--light-info-soft, rgba(56, 189, 248, 0.12));
-  --erp-accent-border: var(--light-line, rgba(56, 189, 248, 0.28));
-  --erp-success: var(--light-success, #34d399);
-  --erp-success-bg: var(--light-success-soft, rgba(52, 211, 153, 0.12));
-  --erp-success-border: var(--light-success-line, rgba(52, 211, 153, 0.26));
-  --erp-danger: var(--light-danger, #f87171);
-  --erp-danger-bg: var(--light-danger-soft, rgba(248, 113, 113, 0.12));
-  --erp-danger-border: var(--light-danger-line, rgba(248, 113, 113, 0.26));
-  --erp-warning: var(--light-warning, #fbbf24);
-  --erp-warning-bg: var(--light-warning-soft, rgba(251, 191, 36, 0.12));
-  --erp-warning-border: var(--light-warning-line, rgba(251, 191, 36, 0.26));
-  --erp-neutral: var(--light-muted, #94a3b8);
-  --erp-neutral-bg: var(--light-surface, rgba(148, 163, 184, 0.12));
-  --erp-neutral-border: var(--light-line, rgba(148, 163, 184, 0.22));
+  --erp-bg: var(--app-canvas);
+  --erp-panel: var(--app-surface);
+  --erp-head: var(--app-soft);
+  --erp-row-odd: var(--app-surface);
+  --erp-row-even: var(--app-surface);
+  --erp-row-hover: var(--app-soft);
+  --erp-border: var(--app-line);
+  --erp-border-strong: var(--app-line);
+  --erp-text: var(--app-text);
+  --erp-muted: var(--app-muted);
+  --erp-blue: var(--app-info);
+  --erp-total: var(--app-success);
+  --erp-accent: var(--app-info);
+  --erp-accent-bg: var(--app-info-soft);
+  --erp-accent-border: var(--app-line);
+  --erp-success: var(--app-success);
+  --erp-success-bg: var(--app-success-soft);
+  --erp-success-border: var(--app-success-line);
+  --erp-danger: var(--app-danger);
+  --erp-danger-bg: var(--app-danger-soft);
+  --erp-danger-border: var(--app-danger-line);
+  --erp-warning: var(--app-warning);
+  --erp-warning-bg: var(--app-warning-soft);
+  --erp-warning-border: var(--app-warning-line);
+  --erp-neutral: var(--app-muted);
+  --erp-neutral-bg: var(--app-surface);
+  --erp-neutral-border: var(--app-line);
   width: 100%;
   min-width: 0;
   margin: 0;
   padding: 14px 16px 88px;
   color: var(--erp-text);
-  color-scheme: var(--app-color-scheme, dark);
   background: var(--erp-bg);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 12.5px;
@@ -1779,15 +1778,15 @@ export const ESTILOS_FINANCEIRO = `
   border: 1px solid var(--erp-border);
   border-radius: 10px;
   -webkit-font-smoothing: antialiased;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--app-elevation);
 }
-.erp-financeiro.erp-saida { --erp-total: var(--light-danger, #fb7185); }
+.erp-financeiro.erp-saida { --erp-total: var(--app-danger); }
 .erp-financeiro *, .erp-financeiro *::before, .erp-financeiro *::after { box-sizing: border-box; }
 .erp-financeiro button, .erp-financeiro input, .erp-financeiro select { font: inherit; }
 .erp-financeiro button { cursor: pointer; }
 .erp-financeiro button:disabled { opacity: .42; cursor: not-allowed; }
 .erp-financeiro button:focus-visible, .erp-financeiro a:focus-visible, .erp-financeiro input:focus-visible,
-.erp-financeiro select:focus-visible, .erp-financeiro [tabindex]:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.erp-financeiro select:focus-visible, .erp-financeiro [tabindex]:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
 .erp-financeiro .erp-tela { margin: 0; padding: 0; }
 .erp-financeiro.erp-todos { margin: 0 -9px; padding-right: 32px; }
 
@@ -1844,19 +1843,19 @@ export const ESTILOS_FINANCEIRO = `
 }
 .erp-financeiro .erp-resumo > span { color: var(--erp-muted); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .erp-financeiro .erp-resumo strong { color: var(--erp-total); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: rgba(52, 211, 153, 0.06); }
+.erp-financeiro .erp-resumo-entrada { border-color: var(--erp-success-border); background: var(--app-success-soft); }
 .erp-financeiro .erp-resumo-entrada strong { color: var(--erp-success); }
-.erp-financeiro .erp-resumo-saida { border-color: var(--erp-danger-border); background: rgba(248, 113, 113, 0.08); }
+.erp-financeiro .erp-resumo-saida { border-color: rgba(214, 22, 46, 1); background: var(--app-danger-soft); }
 .erp-financeiro .erp-resumo-saida strong { color: var(--erp-danger); }
 .erp-financeiro .erp-resumo-botao { cursor: pointer; font: inherit; color: inherit; transition: filter .15s, box-shadow .15s; }
 .erp-financeiro .erp-resumo-botao:hover { filter: brightness(1.06); }
 .erp-financeiro .erp-resumo-botao[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--erp-total); }
-.erp-financeiro .erp-resumo-receber { border-color: rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.10); }
-.erp-financeiro .erp-resumo-receber strong { color: #eab308; }
+.erp-financeiro .erp-resumo-receber { border-color: rgba(252, 191, 44, 1); background: var(--app-warning-soft); }
+.erp-financeiro .erp-resumo-receber strong { color: var(--app-warning); }
 .erp-financeiro .erp-resumo-saida-borda { border-color: var(--erp-danger-border); }
 .erp-financeiro .erp-resumo-saida-borda strong { color: var(--erp-danger); }
-.erp-financeiro .erp-resumo-saldo { border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.08); }
-.erp-financeiro .erp-resumo-saldo strong { color: #3b82f6; }
+.erp-financeiro .erp-resumo-saldo { border-color: var(--app-info-line); background: var(--app-info-soft); }
+.erp-financeiro .erp-resumo-saldo strong { color: var(--app-info); }
 
 /* Toolbar principal: Busca + Período + Filtros à esquerda | Zoom + Colunas + Imprimir à direita */
 .erp-financeiro .erp-toolbar {
@@ -1948,7 +1947,7 @@ export const ESTILOS_FINANCEIRO = `
 }
 .erp-financeiro .erp-btn:hover:not(:disabled) {
   background: var(--erp-row-hover);
-  border-color: rgba(148, 163, 184, 0.42);
+  border-color: var(--app-line);
 }
 .erp-financeiro .erp-btn > svg { flex-shrink: 0; }
 .erp-financeiro .erp-btn-primario {
@@ -1962,9 +1961,9 @@ export const ESTILOS_FINANCEIRO = `
   margin: 0;
   gap: 6px;
   padding: 0 16px;
-  background: rgba(32, 63, 107, 1);
-  border-color: rgba(32, 63, 107, 1);
-  color: #ffffff;
+  background: var(--app-action);
+  border-color: var(--app-action);
+  color: var(--app-action-text);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -2000,7 +1999,7 @@ export const ESTILOS_FINANCEIRO = `
   background: var(--erp-blue);
   border-radius: 9px;
   padding: 0 5px;
-  color: #fff;
+  color: var(--app-action-text);
   font-size: 10px;
   font-weight: 700;
 }
@@ -2021,7 +2020,7 @@ export const ESTILOS_FINANCEIRO = `
   border: 1px solid var(--erp-border-strong);
   border-radius: 6px;
   background: var(--erp-panel);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--app-elevation-popover);
 }
 .erp-financeiro .erp-colunas-lista button {
   display: flex;
@@ -2056,10 +2055,10 @@ export const ESTILOS_FINANCEIRO = `
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: #1d9bf0;
+  color: var(--app-info);
 }
 .erp-financeiro .erp-colunas-lista button[aria-selected="false"] .erp-coluna-olho {
-  color: #64748b;
+  color: var(--app-muted);
 }
 
 /* Seletor de Período */
@@ -2067,7 +2066,7 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-btn-periodo { padding: 0 11px; gap: 6px; }
 .erp-financeiro .erp-navegacao-mes { display: inline-flex; align-items: center; gap: 4px; }
 .erp-financeiro .erp-rotulo-periodo { display: block; min-width: 104px; text-align: center; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--erp-text); }
-.erp-financeiro .erp-seletor-mes { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: 276px; padding: 12px; border: 1px solid var(--erp-border-strong); border-radius: 7px; background: var(--erp-panel); box-shadow: 0 16px 38px rgba(0,0,0,.28); }
+.erp-financeiro .erp-seletor-mes { position: absolute; z-index: 40; top: calc(100% + 8px); left: 0; width: 276px; padding: 12px; border: 1px solid var(--erp-border-strong); border-radius: 7px; background: var(--erp-panel); box-shadow: var(--app-elevation-popover); }
 .erp-financeiro .erp-seletor-cabecalho { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .erp-financeiro .erp-meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .erp-financeiro .erp-meses button { height: 32px; color: var(--erp-muted); border: 1px solid var(--erp-border); border-radius: 4px; background: var(--erp-row-odd); text-transform: capitalize; font-size: 12px; }
@@ -2105,13 +2104,13 @@ export const ESTILOS_FINANCEIRO = `
   text-align: left;
   color: var(--erp-text);
 }
-.erp-financeiro .erp-tabela thead { background: var(--erp-head); }
+.erp-financeiro .erp-tabela thead { background: var(--erp-section-head); color: var(--erp-section-text); }
 .erp-financeiro .erp-tabela th {
   position: relative;
   height: 36px;
   padding: 0 10px;
   border-bottom: 1px solid var(--erp-border-strong);
-  border-right: 1px solid rgba(148, 163, 184, 0.08);
+  border-right: 1px solid var(--app-line);
   font-weight: 600;
   vertical-align: middle;
 }
@@ -2146,12 +2145,12 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-status-filtro-anchor { position: relative; z-index: 20; flex: 0 0 auto; }
 .erp-financeiro .erp-status-filtro-trigger { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--erp-muted); }
 .erp-financeiro .erp-status-filtro-trigger:hover, .erp-financeiro .erp-status-filtro-trigger.erp-status-filtro-ativo { background: var(--erp-accent-bg); color: var(--erp-blue); }
-.erp-financeiro .erp-status-filtro-menu { position: absolute; top: calc(100% + 5px); left: 0; z-index: 50; width: 185px; max-height: 240px; overflow-y: auto; padding: 4px; border: 1px solid var(--erp-border-strong); border-radius: 6px; background: var(--erp-panel); box-shadow: 0 12px 28px rgba(0,0,0,.28); }
+.erp-financeiro .erp-status-filtro-menu { position: absolute; top: calc(100% + 5px); left: 0; z-index: 50; width: 185px; max-height: 240px; overflow-y: auto; padding: 4px; border: 1px solid var(--erp-border-strong); border-radius: 6px; background: var(--erp-panel); box-shadow: var(--app-elevation-popover); }
 .erp-financeiro .erp-status-filtro-menu button { display: block; width: 100%; min-height: 27px; padding: 4px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--erp-muted); font-size: 11px; text-align: left; }
 .erp-financeiro .erp-status-filtro-menu button:hover, .erp-financeiro .erp-status-filtro-menu button[aria-pressed="true"] { background: var(--erp-accent-bg); color: var(--erp-blue); }
 
 .erp-financeiro .erp-redimensionar { position: absolute; right: -3px; top: 0; bottom: 0; z-index: 1; width: 6px; cursor: col-resize; touch-action: none; }
-.erp-financeiro .erp-redimensionar:hover { background: rgba(56, 189, 248, 0.45); }
+.erp-financeiro .erp-redimensionar:hover { background: var(--app-selected-line); }
 
 /* Células compactas de 1 linha */
 .erp-financeiro .erp-tabela td {
@@ -2229,7 +2228,7 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro .erp-checkbox { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; flex-shrink: 0; cursor: pointer; }
 .erp-financeiro .erp-checkbox input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .erp-financeiro .erp-checkbox > span { display: flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1px solid var(--erp-border-strong); border-radius: 3px; color: transparent; background: var(--erp-panel); }
-.erp-financeiro .erp-checkbox input:checked + span, .erp-financeiro .erp-checkbox input:indeterminate + span { color: #fff; border-color: var(--erp-blue); background: var(--erp-blue); }
+.erp-financeiro .erp-checkbox input:checked + span, .erp-financeiro .erp-checkbox input:indeterminate + span { color: var(--app-action-text); border-color: var(--erp-blue); background: var(--erp-blue); }
 .erp-financeiro .erp-checkbox-traco { width: 8px; height: 2px; background: currentColor; }
 
 .erp-financeiro .erp-botao-menu { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; padding: 0; border: 0; border-radius: 4px; color: var(--erp-muted); background: transparent; }
@@ -2383,7 +2382,7 @@ export const ESTILOS_FINANCEIRO = `
   color: var(--erp-muted);
   pointer-events: none;
 }
-.erp-financeiro .erp-barra { color: rgba(148, 163, 184, 0.35); }
+.erp-financeiro .erp-barra { color: var(--app-line); }
 .erp-financeiro .erp-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .erp-financeiro .erp-relatorio-impressao { display: none; }
 .erp-financeiro .erp-girando { animation: erp-girar 1s linear infinite; }

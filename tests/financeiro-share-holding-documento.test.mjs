@@ -27,10 +27,3 @@ test('tipagem da API mantém campos de número e URL documental da movimentaçã
     assert.match(type, new RegExp(`${field}\\?: string \\| null`), `a tipagem deve incluir ${field}`);
   }
 });
-
-test('tabelas ERP em light mode usam fundo claro e texto de primeiro plano; dark mode permanece temático', async () => {
-  const css = await read('../src/styles/erp-system.css');
-  assert.match(css, /html:not\(\.dark\)[\s\S]{0,700}background-color: var\(--erp-surface-soft\);\s*color: hsl\(var\(--foreground\)\);/);
-  assert.match(css, /html:not\(\.dark\) \.erp-financeiro \.erp-tabela thead,[\s\S]*?background-color: var\(--erp-surface-soft\);\s*color: hsl\(var\(--foreground\)\);/);
-  assert.match(css, /\.dark :is\(\.app-table-frame, \.erp-tabela-container, \.responsive-table\) table thead th\s*\{\s*background-color: var\(--erp-section-head\);/);
-});

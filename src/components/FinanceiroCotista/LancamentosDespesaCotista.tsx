@@ -29,6 +29,7 @@ import {
   Filter,
   Loader2,
   MoreHorizontal,
+  Pencil,
   Plus,
   ReceiptText,
   RotateCcw,
@@ -44,6 +45,12 @@ import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { IconeAnexo } from "@/components/financeiro-share/IconeAnexo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogContent,
@@ -1039,6 +1046,12 @@ export function LancamentosDespesaCotista({
         : atual,
     );
 
+  const podeDarBaixa = (item: LancamentoEconomico) =>
+    !item.reembolsavel &&
+    !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
+      normalizarStatus(item.status),
+    );
+
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
     const dinheiroInput = (centavos: number | null | undefined) =>
       (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
@@ -1756,14 +1769,34 @@ export function LancamentosDespesaCotista({
                                   onChange={() => alternarSelecao(item.id)}
                                   className="h-3.5 w-3.5 accent-primary"
                                 />
-                                <button
-                                  type="button"
-                                  title="Editar"
-                                  onClick={() => abrirAcao("editar", item)}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
-                                >
-                                  <MoreHorizontal size={14} />
-                                </button>
+                                <DropdownMenu>
+                                  <DropdownMenuTrigger asChild>
+                                    <button
+                                      type="button"
+                                      aria-label={`Ações de ${item.descricao}`}
+                                      className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
+                                    >
+                                      <MoreHorizontal size={14} />
+                                    </button>
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="start" className="min-w-40">
+                                    <DropdownMenuItem onSelect={() => abrirAcao("editar", item)}>
+                                      <Pencil size={14} className="mr-2" /> Editar
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      disabled={!podeDarBaixa(item)}
+                                      onSelect={() => setBaixaSelecionada(item)}
+                                    >
+                                      <Coins size={14} className="mr-2" /> Dar baixa
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      className="text-destructive"
+                                      onSelect={() => abrirAcao("excluir", item)}
+                                    >
+                                      <Trash2 size={14} className="mr-2" /> Excluir
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
                               </>
                             )}
                           </div>
@@ -1875,14 +1908,7 @@ export function LancamentosDespesaCotista({
               {acao.tipo === "editar" && edicaoLancamento ? (
                 <div className="space-y-5">
                   <div className="flex flex-wrap justify-end gap-2">
-                    {!acao.item.reembolsavel &&
-                      ![
-                        "PAGO",
-                        "PAGO_DIRETAMENTE",
-                        "REEMBOLSADO",
-                        "CANCELADO",
-                        "ESTORNO",
-                      ].includes(normalizarStatus(acao.item.status)) && (
+                    {podeDarBaixa(acao.item) && (
                         <Button
                           type="button"
                           variant="outline"

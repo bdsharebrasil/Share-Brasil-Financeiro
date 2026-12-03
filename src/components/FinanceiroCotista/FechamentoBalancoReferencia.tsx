@@ -2,13 +2,14 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -135,7 +136,6 @@ export function FechamentoBalancoReferencia({
   const [pagador, setPagador] = useState("");
   const [valorMinimo, setValorMinimo] = useState("");
   const [valorMaximo, setValorMaximo] = useState("");
-  const [busca, setBusca] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
@@ -200,16 +200,13 @@ export function FechamentoBalancoReferencia({
   );
   const minimoCentavos = valorMinimo === "" ? -Infinity : Math.round(Number(valorMinimo) * 100);
   const maximoCentavos = valorMaximo === "" ? Infinity : Math.round(Number(valorMaximo) * 100);
-  const termoBusca = busca.trim().toLocaleLowerCase("pt-BR");
 
   const lancamentosFiltrados = lancamentos.filter((origem) => {
     const valorPago = valorPagoLancamento(origem);
     const pagoPor = pagadoresDoLancamento(origem, cotistas);
     return (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
       (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
-      valorPago >= minimoCentavos && valorPago <= maximoCentavos &&
-      `${nomeFornecedorLancamento(origem, fornecedores)} ${origem.descricao} ${numeroDocLancamento(origem) ?? ""}`
-        .toLocaleLowerCase("pt-BR").includes(termoBusca);
+      valorPago >= minimoCentavos && valorPago <= maximoCentavos;
   });
 
   const totalListado = lancamentosFiltrados.reduce(
@@ -575,18 +572,6 @@ export function FechamentoBalancoReferencia({
     <div className="fb">
       <div className="fb-controles">
         {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
-        {aba === "lancamentos" && (
-          <label className="fb-search fb-busca-lancamentos">
-            <Search size={15} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Buscar fornecedor, descrição ou doc…"
-              value={busca}
-              onChange={(event) => setBusca(event.target.value)}
-              aria-label="Buscar lançamentos"
-            />
-          </label>
-        )}
         <button
           type="button"
           className="fb-button fb-export"
@@ -617,22 +602,27 @@ export function FechamentoBalancoReferencia({
       )}
 
       <div className="fb-commandbar">
-        <nav className="fb-tabs" role="tablist" aria-label="Seções do fechamento">
-          {ABAS.map((item) => (
-            <button
-              type="button"
-              role="tab"
-              key={item.id}
-              id={`fb-tab-${item.id}`}
-              aria-selected={aba === item.id}
-              aria-controls={`fb-panel-${item.id}`}
-              onClick={() => setAba(item.id)}
-            >
-              {item.nome}
-            </button>
-          ))}
-        </nav>
-
+        <SlidingTabs
+          className="fb-tabs-raiz"
+          value={aba}
+          onValueChange={(valor) => {
+            const item = ABAS.find(({ id }) => id === valor);
+            if (item) setAba(item.id);
+          }}
+        >
+          <SlidingTabsList aria-label="Seções do fechamento" className="fb-tabs">
+            {ABAS.map((item) => (
+              <SlidingTabsTab
+                key={item.id}
+                value={item.id}
+                id={`fb-tab-${item.id}`}
+                aria-controls={`fb-panel-${item.id}`}
+              >
+                {item.nome}
+              </SlidingTabsTab>
+            ))}
+          </SlidingTabsList>
+        </SlidingTabs>
       </div>
 
       {aba === "balanco" && (

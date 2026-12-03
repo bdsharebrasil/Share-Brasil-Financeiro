@@ -1,12 +1,16 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Building2,
   Calendar,
   CheckCircle2,
+  ExternalLink,
   FileText,
   Hash,
+  ImageIcon,
   Loader2,
+  Maximize2,
+  Paperclip,
   Receipt,
   UploadCloud,
   X,
@@ -41,7 +45,9 @@ import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborad
 import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
+  carregarDocumentoFinanceiro,
   formatarCentavos,
+  type DocumentoVinculado,
   type LancamentoEconomico,
   type OpcoesLancamento,
 } from "@/lib/financeiro-share-api";
@@ -57,6 +63,13 @@ interface Props {
 }
 
 type Anexo = { url: string; nome: string };
+type AnexoDespesaItem = DocumentoVinculado & { responsaveis: string[] };
+type PreviewAnexoState = {
+  status: "carregando" | "pronto" | "erro";
+  objectUrl?: string;
+  ehImagem?: boolean;
+};
+
 type OrigemPagamento = "COTISTA" | "SHARE";
 type StatusReembolso = "PENDENTE" | "PAGO";
 type Parcela = {
@@ -84,7 +97,7 @@ const FORMAS = {
 const ACEITES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 
 const SELETOR =
-  "h-10 w-full min-w-0 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 text-[13px] text-[var(--fin-text)] transition-colors focus-visible:border-[var(--fin-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]/25 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-10 w-full min-w-0 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 text-[13px] font-medium text-[var(--fin-text)] shadow-2xs transition-colors hover:border-[var(--fin-border-strong)] focus-visible:border-[var(--fin-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 const ROTULO = "block text-[11px] font-semibold uppercase tracking-wider text-[var(--fin-muted)]";
 const CAMPOS = "min-w-0 space-y-1.5";
@@ -142,6 +155,69 @@ const novaParcela = (r: RateioBaixa): Parcela => ({
   recebimento: { data: hoje(), banco: "", forma: "PIX" },
 });
 
+const pareceImagemPorNomeOuUrl = (valor?: string | null) =>
+  /\.(png|jpe?g|webp|gif|bmp|avif)(?:$|[?#])/i.test(String(valor ?? ""));
+
+function extrairAnexosDaDespesa(
+  lancamento: LancamentoEconomico | null,
+  cotistas: CotistaAeronave[],
+): AnexoDespesaItem[] {
+  if (!lancamento) return [];
+  const mapa = new Map<string, AnexoDespesaItem>();
+  const extra = lancamento as LancamentoEconomico & {
+    documentoUrl?: string | null;
+    nfUrl?: string | null;
+    boletoUrl?: string | null;
+    anexos?: DocumentoVinculado[];
+  };
+
+  const adicionar = (doc: DocumentoVinculado, responsavel?: string) => {
+    const url = String(doc.url ?? "").trim();
+    if (!url) return;
+    const anterior = mapa.get(url);
+    mapa.set(url, {
+      ...anterior,
+      ...doc,
+      url,
+      nome: doc.nome || anterior?.nome || "Anexo",
+      numero: doc.numero?.trim() || anterior?.numero || null,
+      tipo: doc.tipo || anterior?.tipo || null,
+      responsaveis: [...new Set([...(anterior?.responsaveis ?? []), ...(responsavel ? [responsavel] : [])])],
+    });
+  };
+
+  const legados = [
+    { nome: "Documento", tipo: "documento", url: lancamento.urlDoc || extra.documentoUrl, numero: lancamento.numeroDoc },
+    { nome: "Nota fiscal", tipo: "nota_fiscal", url: lancamento.urlNf || extra.nfUrl, numero: lancamento.numeroNf },
+    { nome: "Recibo", tipo: "recibo", url: lancamento.urlRecibo, numero: lancamento.numeroRecibo },
+    {
+      nome: "Demonstrativo",
+      tipo: "demonstrativo",
+      url: lancamento.urlDemonstrativo,
+      numero: lancamento.numeroDemonstrativo,
+    },
+    { nome: "Boleto", tipo: "boleto", url: lancamento.urlBoleto || extra.boletoUrl, numero: lancamento.numeroBoleto },
+  ];
+
+  for (const item of legados) {
+    if (item.url) adicionar({ nome: item.nome, tipo: item.tipo, url: item.url, numero: item.numero });
+  }
+  for (const doc of lancamento.documentos ?? []) adicionar(doc);
+  for (const doc of extra.anexos ?? []) adicionar(doc);
+
+  for (const rateio of lancamento.rateios ?? []) {
+    const cotista = rateio.cotistaId
+      ? cotistas.find((c) =>
+          [c.id, c.cliente_id, c.socio_id, ...(c.cotista_ids ?? [])].includes(rateio.cotistaId ?? null),
+        )
+      : undefined;
+    const responsavel = cotista?.nome || rateio.cotista || undefined;
+    for (const doc of rateio.documentos ?? []) adicionar(doc, responsavel);
+  }
+
+  return [...mapa.values()];
+}
+
 type OpcaoBaixa<T> = { valor: T; titulo: string; detalhe: string };
 
 function OpcoesBaixa<T extends string>({
@@ -169,10 +245,10 @@ function OpcoesBaixa<T extends string>({
             <label
               key={opcao.valor}
               className={cn(
-                "group relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-all select-none motion-reduce:transition-none",
+                "group relative flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-all select-none motion-reduce:transition-none",
                 selecionada
-                  ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)]"
-                  : "border-[var(--fin-border)] bg-[var(--fin-surface)] hover:bg-[var(--fin-soft)]",
+                  ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)] shadow-xs"
+                  : "border-[var(--fin-border)] bg-[var(--fin-surface)] shadow-[var(--fin-card-shadow)] hover:border-[var(--fin-border-strong)]",
                 disabled && "pointer-events-none opacity-60",
               )}
             >
@@ -190,10 +266,10 @@ function OpcoesBaixa<T extends string>({
                   "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
                   selecionada
                     ? "border-[var(--fin-accent)] bg-[var(--fin-accent)]"
-                    : "border-[var(--fin-border)] bg-[var(--fin-surface)]",
+                    : "border-[var(--fin-border-strong)] bg-[var(--fin-surface)]",
                 )}
               >
-                {selecionada && <span className="h-1.5 w-1.5 rounded-full bg-[var(--fin-surface)]" />}
+                {selecionada && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
               </span>
               <span className="min-w-0 flex-1 leading-tight">
                 <strong className="block text-[13px] font-semibold text-[var(--fin-text)]">{opcao.titulo}</strong>
@@ -296,12 +372,12 @@ function CampoComprovante({
           )}
         </div>
       ) : (
-        <label className="group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--fin-border)] bg-[var(--fin-soft)] px-3.5 py-3 text-[13px] transition-colors hover:border-[var(--fin-accent)] focus-within:ring-2 focus-within:ring-[var(--fin-accent)]/30">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--fin-accent-soft)] text-[var(--fin-accent)] transition-transform group-hover:scale-105">
+        <label className="group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--fin-border-strong)] bg-[var(--fin-soft)] px-3.5 py-3 text-[13px] transition-all hover:border-[var(--fin-accent)] hover:bg-[var(--fin-accent-soft)]/50 focus-within:ring-2 focus-within:ring-[var(--fin-accent)]/30">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--fin-accent-border)] bg-[var(--fin-surface)] text-[var(--fin-accent)] shadow-2xs transition-transform group-hover:scale-105">
             <UploadCloud size={17} />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="block font-medium text-[var(--fin-text)]">Clique para anexar comprovante</span>
+            <span className="block font-semibold text-[var(--fin-text)]">Clique para anexar comprovante</span>
             <small className="block text-xs text-[var(--fin-muted)]">PDF, JPG, PNG ou WebP (máx. 20 MB)</small>
           </div>
           <input
@@ -339,6 +415,8 @@ export function DarBaixaCotistaDialog({
   const [enviando, setEnviando] = useState(false);
   const [upload, setUpload] = useState<"fornecedor" | "reembolso" | null>(null);
   const [atualizacaoPendente, setAtualizacaoPendente] = useState<"cotista" | "share" | null>(null);
+  const [previewsAnexos, setPreviewsAnexos] = useState<Record<string, PreviewAnexoState>>({});
+  const [anexoAmpliado, setAnexoAmpliado] = useState<{ titulo: string; subtitulo?: string; url: string } | null>(null);
 
   const trava = useRef(false);
   const tentativas = useRef<Record<string, { chave: string; snapshot?: string }>>({});
@@ -349,6 +427,57 @@ export function DarBaixaCotistaDialog({
   const socioPreferido = fechamento?.cotistas.find((c) => c.id === cotistaPreferido)?.socio_id;
   const lancamentoId = lancamento?.id;
   const podeOferecerShare = permiteBaixaShare && Boolean(lancamento?.baixaShare) && tabela !== "rateio_hold";
+  const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? [];
+
+  const anexosDespesa = useMemo(
+    () => extrairAnexosDaDespesa(lancamento, cotistas),
+    [lancamento, cotistas],
+  );
+  const assinaturaAnexos = anexosDespesa.map((a) => a.url).join("|");
+
+  useEffect(() => {
+    setAnexoAmpliado(null);
+    if (!lancamentoId || !anexosDespesa.length) {
+      setPreviewsAnexos({});
+      return;
+    }
+
+    const controller = new AbortController();
+    const urlsCriadas: string[] = [];
+
+    setPreviewsAnexos(
+      Object.fromEntries(anexosDespesa.map((item) => [item.url, { status: "carregando" as const }])),
+    );
+
+    anexosDespesa.forEach((item) => {
+      carregarDocumentoFinanceiro(item.url, controller.signal)
+        .then((blob) => {
+          if (controller.signal.aborted) return;
+          const objectUrl = URL.createObjectURL(blob);
+          urlsCriadas.push(objectUrl);
+          const ehImagem =
+            blob.type.startsWith("image/") ||
+            (!blob.type && (pareceImagemPorNomeOuUrl(item.nome) || pareceImagemPorNomeOuUrl(item.url)));
+          setPreviewsAnexos((prev) => ({
+            ...prev,
+            [item.url]: { status: "pronto", objectUrl, ehImagem },
+          }));
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setPreviewsAnexos((prev) => ({
+              ...prev,
+              [item.url]: { status: "erro" },
+            }));
+          }
+        });
+    });
+
+    return () => {
+      controller.abort();
+      urlsCriadas.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [lancamentoId, assinaturaAnexos]);
 
   useEffect(() => {
     const versao = ++sessao.current;
@@ -408,7 +537,6 @@ export function DarBaixaCotistaDialog({
   const pagoPelaShare = disponivelShare && parcela?.origem === "SHARE";
   const ocupado = enviando || Boolean(upload);
   const bloqueado = ocupado || Boolean(atualizacaoPendente);
-  const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? [];
 
   const nomeCotista = (r: RateioBaixa) =>
     cotistas.find((c) => c.id === r.cotista_id || ("socio_id" in c && r.socio_id && c.socio_id === r.socio_id))?.nome ||
@@ -619,439 +747,584 @@ export function DarBaixaCotistaDialog({
   };
 
   return (
-    <Dialog
-      open={Boolean(lancamento)}
-      onOpenChange={(aberto) => {
-        if (!aberto && !ocupado) onFechar();
-      }}
-    >
-      <DialogContent
-        className="despesas-theme flex max-h-[92dvh] w-[min(44rem,calc(100vw-1.5rem))] max-w-[44rem] flex-col gap-0 overflow-hidden rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-0 text-[var(--fin-text)] shadow-2xl"
-        onEscapeKeyDown={(e) => {
-          if (ocupado) e.preventDefault();
-        }}
-        onPointerDownOutside={(e) => {
-          if (ocupado) e.preventDefault();
+    <>
+      <Dialog
+        open={Boolean(lancamento)}
+        onOpenChange={(aberto) => {
+          if (!aberto && !ocupado) onFechar();
         }}
       >
-        {/* Cabeçalho fixo */}
-        <DialogHeader className="shrink-0 border-b border-[var(--fin-border)] bg-[var(--fin-soft)] px-4 py-3.5 text-left sm:px-5 sm:py-4">
-          <div className="flex items-center gap-3 pr-7">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--fin-accent-soft)] text-[var(--fin-accent)]">
-              <Receipt size={19} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <DialogTitle className="text-base font-semibold tracking-tight text-[var(--fin-text)] sm:text-lg">
-                {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
-              </DialogTitle>
-              <DialogDescription className="mt-0.5 line-clamp-2 text-xs text-[var(--fin-muted)]">
-                {lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista"}
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Corpo rolável */}
-        <form
-          id={formularioId}
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 sm:py-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void confirmar();
+        <DialogContent
+          className="despesas-theme flex max-h-[92dvh] w-[min(46rem,calc(100vw-1.5rem))] max-w-[46rem] flex-col gap-0 overflow-hidden rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-canvas)] p-0 text-[var(--fin-text)] shadow-2xl"
+          onEscapeKeyDown={(e) => {
+            if (ocupado) e.preventDefault();
+          }}
+          onPointerDownOutside={(e) => {
+            if (ocupado) e.preventDefault();
           }}
         >
-          {carregando && (
-            <div role="status" className="flex items-center justify-center gap-2.5 py-10 text-[13px] text-[var(--fin-muted)]">
-              <Loader2 size={18} className="animate-spin text-[var(--fin-accent)]" />
-              <span>Carregando dados da obrigação…</span>
+          {/* Cabeçalho elevado */}
+          <DialogHeader className="shrink-0 border-b border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-3.5 text-left sm:px-6 sm:py-4">
+            <div className="flex items-center gap-3.5 pr-7">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--fin-accent-border)] bg-gradient-to-br from-blue-500/15 to-sky-400/20 text-[var(--fin-accent)] shadow-2xs">
+                <Receipt size={19} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-base font-bold tracking-tight text-[var(--fin-text)] sm:text-lg">
+                  {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 line-clamp-2 text-xs font-medium text-[var(--fin-muted)]">
+                  {lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista"}
+                </DialogDescription>
+              </div>
             </div>
-          )}
+          </DialogHeader>
 
-          {contexto &&
-            !carregando &&
-            (pendentes.length ? (
-              <>
-                {/* Card de Resumo do Cotista e Saldo */}
-                <section className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] p-3.5 sm:p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      {pendentes.length > 1 ? (
-                        <>
-                          <Label htmlFor="baixa-cotista" className={ROTULO}>
-                            Cotista com pagamento pendente ({pendentes.length})
-                          </Label>
-                          <select
-                            id="baixa-cotista"
-                            className={SELETOR}
-                            value={selecionado}
-                            disabled={bloqueado}
-                            onChange={(e) => {
-                              setPagarOutrasPartes(false);
-                              setSelecionado(e.target.value);
-                              setErro("");
-                              setMensagem("");
-                            }}
-                          >
-                            {pendentes.map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {nomeCotista(r)} ({formatarCentavos(valorEmAberto(r))})
-                              </option>
-                            ))}
-                          </select>
-                        </>
-                      ) : (
-                        rateio && (
-                          <div>
-                            <span className={ROTULO}>Cotista com pagamento pendente</span>
-                            <h3 className="mt-1 break-words text-[15px] font-semibold text-[var(--fin-text)]">
-                              {nomeCotista(rateio)}
-                            </h3>
-                          </div>
-                        )
+          {/* Corpo rolável sobre canvas estruturado */}
+          <form
+            id={formularioId}
+            className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void confirmar();
+            }}
+          >
+            {carregando && (
+              <div
+                role="status"
+                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] py-10 text-[13px] font-medium text-[var(--fin-muted)] shadow-[var(--fin-card-shadow)]"
+              >
+                <Loader2 size={18} className="animate-spin text-[var(--fin-accent)]" />
+                <span>Carregando dados da obrigação…</span>
+              </div>
+            )}
+
+            {contexto &&
+              !carregando &&
+              (pendentes.length ? (
+                <>
+                  {/* Card de Resumo do Cotista e Saldo */}
+                  <section className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5">
+                    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        {pendentes.length > 1 ? (
+                          <>
+                            <Label htmlFor="baixa-cotista" className={ROTULO}>
+                              Cotista com pagamento pendente ({pendentes.length})
+                            </Label>
+                            <select
+                              id="baixa-cotista"
+                              className={SELETOR}
+                              value={selecionado}
+                              disabled={bloqueado}
+                              onChange={(e) => {
+                                setPagarOutrasPartes(false);
+                                setSelecionado(e.target.value);
+                                setErro("");
+                                setMensagem("");
+                              }}
+                            >
+                              {pendentes.map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {nomeCotista(r)} ({formatarCentavos(valorEmAberto(r))})
+                                </option>
+                              ))}
+                            </select>
+                          </>
+                        ) : (
+                          rateio && (
+                            <div>
+                              <span className={ROTULO}>Cotista com pagamento pendente</span>
+                              <h3 className="mt-1 break-words text-base font-bold tracking-tight text-[var(--fin-text)]">
+                                {nomeCotista(rateio)}
+                              </h3>
+                            </div>
+                          )
+                        )}
+                      </div>
+
+                      {rateio && (
+                        <div className="shrink-0 rounded-2xl border border-[var(--fin-success-border)] bg-[var(--fin-success-soft)] px-4 py-2.5 text-[var(--fin-success)] sm:text-right">
+                          <span className="block text-[10px] font-bold uppercase tracking-wider">
+                            {pagarOutrasPartes && !pagoPelaShare ? "Saldo total despesa" : "Em aberto"}
+                          </span>
+                          <strong className="mt-0.5 block text-lg font-extrabold tabular-nums">
+                            {formatarCentavos(
+                              pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio),
+                            )}
+                          </strong>
+                        </div>
                       )}
                     </div>
 
-                    {rateio && (
-                      <div className="shrink-0 rounded-xl border border-[var(--fin-success)]/40 bg-[var(--fin-success-soft)] px-3.5 py-2 text-[var(--fin-success)] sm:text-right">
-                        <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-85">
-                          {pagarOutrasPartes && !pagoPelaShare ? "Saldo total despesa" : "Em aberto"}
-                        </span>
-                        <strong className="mt-0.5 block text-lg font-bold tabular-nums">
-                          {formatarCentavos(
-                            pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio),
-                          )}
-                        </strong>
+                    {(lancamento?.fornecedor || documento || vencimento) && (
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--fin-border)] pt-3.5 text-xs">
+                        {lancamento?.fornecedor && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-text)]">
+                            <Building2 size={13} className="shrink-0 text-[var(--fin-accent)]" />
+                            <span>{lancamento.fornecedor}</span>
+                          </span>
+                        )}
+                        {documento && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-muted)]">
+                            <Hash size={13} className="shrink-0 text-[var(--fin-accent)]" />
+                            <span>Doc. {documento}</span>
+                          </span>
+                        )}
+                        {vencimento && (
+                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-muted)]">
+                            <Calendar size={13} className="shrink-0 text-[var(--fin-accent)]" />
+                            <span>Venc. {dataLegivel(vencimento)}</span>
+                          </span>
+                        )}
                       </div>
                     )}
-                  </div>
+                  </section>
 
-                  {(lancamento?.fornecedor || documento || vencimento) && (
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--fin-border)] pt-3 text-xs text-[var(--fin-muted)]">
-                      {lancamento?.fornecedor && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Building2 size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                          <span className="font-medium text-[var(--fin-text)]">{lancamento.fornecedor}</span>
-                        </span>
-                      )}
-                      {documento && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Hash size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                          <span>Doc. {documento}</span>
-                        </span>
-                      )}
-                      {vencimento && (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Calendar size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                          <span>Venc. {dataLegivel(vencimento)}</span>
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </section>
-
-                {/* Origem do Pagamento (Cotista vs Share) */}
-                {disponivelShare && parcela && (
-                  <OpcoesBaixa
-                    nome={`${formularioId}-pagador`}
-                    rotulo="Quem pagou o fornecedor?"
-                    opcoes={PAGADORES}
-                    valor={parcela.origem}
-                    disabled={bloqueado}
-                    onChange={(origem) => alterar({ origem, banco: "", comprovante: undefined })}
-                  />
-                )}
-
-                {/* Seção Dados do Pagamento */}
-                {rateio && parcela && (
-                  <fieldset
-                    disabled={bloqueado}
-                    className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 sm:p-4"
-                  >
-                    <div className="border-b border-[var(--fin-border)] pb-2.5">
-                      <legend className="text-[13px] font-semibold text-[var(--fin-text)]">
-                        {pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}
-                      </legend>
-                    </div>
-
-                    {/* Switch limpo substituindo o checkbox gigante */}
-                    {!pagoPelaShare && pendentes.length > 1 && (
-                      <div
-                        onClick={alternarOutrasPartes}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-3.5 transition-colors select-none",
-                          pagarOutrasPartes
-                            ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)]"
-                            : "border-[var(--fin-border)] bg-[var(--fin-soft)] hover:opacity-95",
-                          bloqueado && "pointer-events-none opacity-60",
-                        )}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <span className="block text-[13px] font-medium text-[var(--fin-text)]">
-                            Quitar também a parte de outros cotistas
-                          </span>
-                          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--fin-muted)]">
-                            Permite pagar o saldo total ({formatarCentavos(saldoDespesa)}). O rateio é mantido e o
-                            excedente gera crédito no balanço deste pagador.
+                  {/* Card de Anexos da Despesa (Preview de imagem + documentos vinculados) */}
+                  {anexosDespesa.length > 0 && (
+                    <section className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--fin-accent-soft)] text-[var(--fin-accent)]">
+                            <Paperclip size={13} />
+                          </div>
+                          <span className={ROTULO}>
+                            Anexos do lançamento ({anexosDespesa.length})
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={pagarOutrasPartes}
-                          aria-label="Quitar também a parte de outros cotistas"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            alternarOutrasPartes();
-                          }}
+                        <span className="text-[11px] font-medium text-[var(--fin-muted)]">
+                          Clique na imagem para ampliar
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {anexosDespesa.map((item) => {
+                          const preview = previewsAnexos[item.url];
+                          const tituloAnexo = [item.nome, item.numero].filter(Boolean).join(" · ");
+                          const subtituloAnexo = item.responsaveis.length
+                            ? item.responsaveis.join(", ")
+                            : undefined;
+
+                          return (
+                            <div
+                              key={item.url}
+                              className="group overflow-hidden rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] transition-all hover:border-[var(--fin-accent-border)]"
+                            >
+                              {preview?.status === "carregando" && (
+                                <div className="flex h-36 items-center justify-center gap-2 text-xs font-medium text-[var(--fin-muted)]">
+                                  <Loader2 size={16} className="animate-spin text-[var(--fin-accent)]" />
+                                  <span>Carregando anexo…</span>
+                                </div>
+                              )}
+
+                              {preview?.status === "pronto" && preview.ehImagem && preview.objectUrl && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setAnexoAmpliado({
+                                      titulo: tituloAnexo,
+                                      subtitulo: subtituloAnexo,
+                                      url: preview.objectUrl!,
+                                    })
+                                  }
+                                  className="relative block h-40 w-full cursor-zoom-in overflow-hidden bg-slate-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]"
+                                >
+                                  <img
+                                    src={preview.objectUrl}
+                                    alt={tituloAnexo}
+                                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                  />
+                                  <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
+                                    <Maximize2 size={12} />
+                                    Ampliar
+                                  </span>
+                                </button>
+                              )}
+
+                              {preview?.status === "pronto" && !preview.ehImagem && preview.objectUrl && (
+                                <a
+                                  href={preview.objectUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex h-28 items-center justify-center gap-2.5 px-4 text-xs font-semibold text-[var(--fin-accent)] transition-colors hover:bg-[var(--fin-accent-soft)]/60"
+                                >
+                                  <FileText size={20} />
+                                  <span>Abrir documento (PDF / Arquivo)</span>
+                                  <ExternalLink size={14} />
+                                </a>
+                              )}
+
+                              {preview?.status === "erro" && (
+                                <div className="flex h-24 items-center justify-center gap-2 px-3 text-center text-xs text-[var(--fin-muted)]">
+                                  <ImageIcon size={15} className="shrink-0 opacity-70" />
+                                  <span>Não foi possível carregar a pré-visualização.</span>
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between gap-2 border-t border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 py-2">
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-semibold text-[var(--fin-text)]">{tituloAnexo}</p>
+                                  {subtituloAnexo && (
+                                    <p className="truncate text-[11px] text-[var(--fin-muted)]">{subtituloAnexo}</p>
+                                  )}
+                                </div>
+                                {preview?.status === "pronto" && preview.objectUrl && (
+                                  <a
+                                    href={preview.objectUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="Abrir em nova aba"
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] text-[var(--fin-muted)] transition-colors hover:border-[var(--fin-accent)] hover:text-[var(--fin-accent)]"
+                                  >
+                                    <ExternalLink size={13} />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  )}
+
+                  {/* Origem do Pagamento (Cotista vs Share) */}
+                  {disponivelShare && parcela && (
+                    <OpcoesBaixa
+                      nome={`${formularioId}-pagador`}
+                      rotulo="Quem pagou o fornecedor?"
+                      opcoes={PAGADORES}
+                      valor={parcela.origem}
+                      disabled={bloqueado}
+                      onChange={(origem) => alterar({ origem, banco: "", comprovante: undefined })}
+                    />
+                  )}
+
+                  {/* Seção Dados do Pagamento */}
+                  {rateio && parcela && (
+                    <fieldset
+                      disabled={bloqueado}
+                      className="min-w-0 space-y-4 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5"
+                    >
+                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-3">
+                        <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
+                          {pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}
+                        </legend>
+                        <span className="rounded-full border border-[var(--fin-accent-border)] bg-[var(--fin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fin-accent)]">
+                          {pagoPelaShare ? "Via Share Brasil" : "Quitação"}
+                        </span>
+                      </div>
+
+                      {!pagoPelaShare && pendentes.length > 1 && (
+                        <div
+                          onClick={alternarOutrasPartes}
                           className={cn(
-                            "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]",
-                            pagarOutrasPartes ? "bg-[var(--fin-accent)]" : "bg-[var(--fin-border)]",
+                            "flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-3.5 transition-all select-none",
+                            pagarOutrasPartes
+                              ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)]"
+                              : "border-[var(--fin-border)] bg-[var(--fin-soft)] hover:border-[var(--fin-border-strong)]",
+                            bloqueado && "pointer-events-none opacity-60",
                           )}
                         >
-                          <span
-                            className={cn(
-                              "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
-                              pagarOutrasPartes ? "translate-x-4" : "translate-x-0",
-                            )}
-                          />
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Grade Responsiva dos Campos */}
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {!direto && (
-                        <div className={CAMPOS}>
-                          <Label htmlFor="baixa-tipo" className={ROTULO}>
-                            Tipo de pagador
-                          </Label>
-                          <select
-                            id="baixa-tipo"
-                            className={SELETOR}
-                            value={parcela.tipo}
-                            onChange={(e) =>
-                              alterar({ tipo: e.target.value === "HOLDING" ? "HOLDING" : "COTISTA", pagador: "" })
-                            }
-                          >
-                            <option value="COTISTA">Cotista</option>
-                            <option value="HOLDING">Holding</option>
-                          </select>
-                        </div>
-                      )}
-
-                      {!pagoPelaShare && (
-                        <div className={cn(CAMPOS, direto && "sm:col-span-2")}>
-                          <Label htmlFor="baixa-pagador" className={ROTULO}>
-                            {direto ? "Cotista pagador" : "Quem pagou"}
-                          </Label>
-                          <select
-                            id="baixa-pagador"
-                            className={SELETOR}
-                            value={pessoas.some((p) => p.id === parcela.pagador) ? parcela.pagador : ""}
-                            onChange={(e) => alterar({ pagador: e.target.value })}
-                          >
-                            <option value="">Selecione o pagador</option>
-                            {pessoas.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.nome}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      )}
-
-                      <DataLancamentoField
-                        id="baixa-data"
-                        label="DATA DO PAGAMENTO"
-                        value={parcela.data}
-                        onChange={(data) => alterar({ data })}
-                        disabled={bloqueado}
-                        inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                      />
-
-                      <CampoForma id="baixa-forma" valor={parcela.forma} onChange={(forma) => alterar({ forma })} />
-
-                      <div className={CAMPOS}>
-                        <Label htmlFor="baixa-valor" className={ROTULO}>
-                          {pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento"}
-                        </Label>
-                        <div className="relative">
-                          {!pagoPelaShare && (
-                            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-medium text-[var(--fin-muted)]">
-                              R$
+                          <div className="min-w-0 flex-1">
+                            <span className="block text-[13px] font-semibold text-[var(--fin-text)]">
+                              Quitar também a parte de outros cotistas
                             </span>
-                          )}
-                          <Input
-                            id="baixa-valor"
-                            inputMode="decimal"
+                            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--fin-muted)]">
+                              Permite pagar o saldo total ({formatarCentavos(saldoDespesa)}). O rateio é mantido e o
+                              excedente gera crédito no balanço deste pagador.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={pagarOutrasPartes}
+                            aria-label="Quitar também a parte de outros cotistas"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              alternarOutrasPartes();
+                            }}
                             className={cn(
-                              "h-10 rounded-lg border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)] tabular-nums",
-                              !pagoPelaShare && "pl-9",
-                              pagoPelaShare && "bg-[var(--fin-soft)] font-medium",
+                              "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]",
+                              pagarOutrasPartes ? "bg-[var(--fin-accent)]" : "bg-[var(--fin-border-strong)]",
                             )}
-                            readOnly={pagoPelaShare}
-                            value={pagoPelaShare ? formatarCentavos(valorEmAberto(rateio)) : parcela.valor}
-                            onChange={(e) => alterar({ valor: e.target.value })}
-                          />
+                          >
+                            <span
+                              className={cn(
+                                "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
+                                pagarOutrasPartes ? "translate-x-4" : "translate-x-0",
+                              )}
+                            />
+                          </button>
                         </div>
-                      </div>
-
-                      {(pagoPelaShare || !direto) && (
-                        <CampoConta
-                          id="baixa-banco"
-                          rotulo={
-                            pagoPelaShare ? "Conta da Share usada no pagamento" : "Conta que recebeu o pagamento"
-                          }
-                          contas={pagoPelaShare ? contasShare : contas}
-                          valor={parcela.banco}
-                          onChange={(banco) => alterar({ banco })}
-                        />
                       )}
-                    </div>
 
-                    {pagoPelaShare && !contasShare.length && (
-                      <p
-                        role="status"
-                        className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-700 dark:text-amber-300"
-                      >
-                        {opcoes
-                          ? "Cadastre uma conta bancária ativa da Share para registrar esta baixa."
-                          : "As contas da Share não puderam ser carregadas. Reabra a baixa para tentar novamente."}
-                      </p>
-                    )}
+                      {/* Grade Responsiva dos Campos */}
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {!direto && (
+                          <div className={CAMPOS}>
+                            <Label htmlFor="baixa-tipo" className={ROTULO}>
+                              Tipo de pagador
+                            </Label>
+                            <select
+                              id="baixa-tipo"
+                              className={SELETOR}
+                              value={parcela.tipo}
+                              onChange={(e) =>
+                                alterar({ tipo: e.target.value === "HOLDING" ? "HOLDING" : "COTISTA", pagador: "" })
+                              }
+                            >
+                              <option value="COTISTA">Cotista</option>
+                              <option value="HOLDING">Holding</option>
+                            </select>
+                          </div>
+                        )}
 
-                    <CampoComprovante
-                      rotulo="Comprovante do pagamento"
-                      anexo={parcela.comprovante}
-                      enviando={upload === "fornecedor"}
-                      onArquivo={(f) => void anexar("fornecedor", f)}
-                      onRemover={() => alterar({ comprovante: undefined })}
-                    />
+                        {!pagoPelaShare && (
+                          <div className={cn(CAMPOS, direto && "sm:col-span-2")}>
+                            <Label htmlFor="baixa-pagador" className={ROTULO}>
+                              {direto ? "Cotista pagador" : "Quem pagou"}
+                            </Label>
+                            <select
+                              id="baixa-pagador"
+                              className={SELETOR}
+                              value={pessoas.some((p) => p.id === parcela.pagador) ? parcela.pagador : ""}
+                              onChange={(e) => alterar({ pagador: e.target.value })}
+                            >
+                              <option value="">Selecione o pagador</option>
+                              {pessoas.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.nome}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
 
-                    <div className={CAMPOS}>
-                      <Label htmlFor="baixa-obs" className={ROTULO}>
-                        Observações
-                      </Label>
-                      <Textarea
-                        id="baixa-obs"
-                        rows={2}
-                        placeholder="Informações adicionais sobre esta baixa (opcional)…"
-                        className="min-h-0 resize-y rounded-lg border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)]"
-                        value={parcela.obs}
-                        onChange={(e) => alterar({ obs: e.target.value })}
-                      />
-                    </div>
-                  </fieldset>
-                )}
+                        <DataLancamentoField
+                          id="baixa-data"
+                          label="DATA DO PAGAMENTO"
+                          value={parcela.data}
+                          onChange={(data) => alterar({ data })}
+                          disabled={bloqueado}
+                          inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                        />
 
-                {/* Seção Reembolso Share */}
-                {pagoPelaShare && parcela && (
-                  <fieldset
-                    disabled={bloqueado}
-                    className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 sm:p-4"
-                  >
-                    <div className="border-b border-[var(--fin-border)] pb-2.5">
-                      <legend className="text-[13px] font-semibold text-[var(--fin-text)]">
-                        Reembolso do cliente à Share
-                      </legend>
-                    </div>
+                        <CampoForma id="baixa-forma" valor={parcela.forma} onChange={(forma) => alterar({ forma })} />
 
-                    <OpcoesBaixa
-                      nome={`${formularioId}-reembolso`}
-                      rotulo="Situação do reembolso"
-                      opcoes={SITUACOES_REEMBOLSO}
-                      valor={parcela.statusReembolso}
-                      onChange={(statusReembolso) => alterar({ statusReembolso })}
-                    />
-
-                    {parcela.statusReembolso === "PAGO" ? (
-                      <>
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                          <DataLancamentoField
-                            id="baixa-recebimento"
-                            label="DATA DE RECEBIMENTO"
-                            value={parcela.recebimento.data}
-                            onChange={(data) => alterarRecebimento({ data })}
-                            disabled={bloqueado}
-                            inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                          />
-                          <CampoForma
-                            id="baixa-reembolso-forma"
-                            valor={parcela.recebimento.forma}
-                            onChange={(forma) => alterarRecebimento({ forma })}
-                          />
-                          <div className="sm:col-span-2">
-                            <CampoConta
-                              id="baixa-reembolso-banco"
-                              rotulo="Conta da Share que recebeu o reembolso"
-                              contas={contasShare}
-                              valor={parcela.recebimento.banco}
-                              onChange={(banco) => alterarRecebimento({ banco })}
+                        <div className={CAMPOS}>
+                          <Label htmlFor="baixa-valor" className={ROTULO}>
+                            {pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento"}
+                          </Label>
+                          <div className="relative">
+                            {!pagoPelaShare && (
+                              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-semibold text-[var(--fin-muted)]">
+                                R$
+                              </span>
+                            )}
+                            <Input
+                              id="baixa-valor"
+                              inputMode="decimal"
+                              className={cn(
+                                "h-10 rounded-xl border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] font-semibold text-[var(--fin-text)] tabular-nums shadow-2xs hover:border-[var(--fin-border-strong)]",
+                                !pagoPelaShare && "pl-9",
+                                pagoPelaShare && "bg-[var(--fin-soft)]",
+                              )}
+                              readOnly={pagoPelaShare}
+                              value={pagoPelaShare ? formatarCentavos(valorEmAberto(rateio)) : parcela.valor}
+                              onChange={(e) => alterar({ valor: e.target.value })}
                             />
                           </div>
                         </div>
 
-                        <CampoComprovante
-                          rotulo="Comprovante do reembolso"
-                          anexo={parcela.recebimento.comprovante}
-                          enviando={upload === "reembolso"}
-                          onArquivo={(f) => void anexar("reembolso", f)}
-                          onRemover={() => alterarRecebimento({ comprovante: undefined })}
+                        {(pagoPelaShare || !direto) && (
+                          <CampoConta
+                            id="baixa-banco"
+                            rotulo={
+                              pagoPelaShare ? "Conta da Share usada no pagamento" : "Conta que recebeu o pagamento"
+                            }
+                            contas={pagoPelaShare ? contasShare : contas}
+                            valor={parcela.banco}
+                            onChange={(banco) => alterar({ banco })}
+                          />
+                        )}
+                      </div>
+
+                      {pagoPelaShare && !contasShare.length && (
+                        <p
+                          role="status"
+                          className="rounded-xl border border-[var(--fin-warning-border)] bg-[var(--fin-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--fin-warning)]"
+                        >
+                          {opcoes
+                            ? "Cadastre uma conta bancária ativa da Share para registrar esta baixa."
+                            : "As contas da Share não puderam ser carregadas. Reabra a baixa para tentar novamente."}
+                        </p>
+                      )}
+
+                      <CampoComprovante
+                        rotulo="Comprovante do pagamento"
+                        anexo={parcela.comprovante}
+                        enviando={upload === "fornecedor"}
+                        onArquivo={(f) => void anexar("fornecedor", f)}
+                        onRemover={() => alterar({ comprovante: undefined })}
+                      />
+
+                      <div className={CAMPOS}>
+                        <Label htmlFor="baixa-obs" className={ROTULO}>
+                          Observações
+                        </Label>
+                        <Textarea
+                          id="baixa-obs"
+                          rows={2}
+                          placeholder="Informações adicionais sobre esta baixa (opcional)…"
+                          className="min-h-0 resize-y rounded-xl border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
+                          value={parcela.obs}
+                          onChange={(e) => alterar({ obs: e.target.value })}
                         />
-                      </>
-                    ) : (
-                      <p className="rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-3.5 py-2.5 text-xs text-[var(--fin-muted)]">
-                        A Share registra a saída ao fornecedor e mantém o reembolso em aberto a receber do cliente.
-                      </p>
-                    )}
-                  </fieldset>
-                )}
-              </>
-            ) : (
-              <div className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] px-4 py-8 text-center text-[13px] text-[var(--fin-muted)]">
-                Nenhum cotista com pagamento pendente para este lançamento.
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {/* Seção Reembolso Share */}
+                  {pagoPelaShare && parcela && (
+                    <fieldset
+                      disabled={bloqueado}
+                      className="min-w-0 space-y-4 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-4 shadow-[var(--fin-card-shadow)] sm:p-5"
+                    >
+                      <div className="border-b border-[var(--fin-border)] pb-3">
+                        <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
+                          Reembolso do cliente à Share
+                        </legend>
+                      </div>
+
+                      <OpcoesBaixa
+                        nome={`${formularioId}-reembolso`}
+                        rotulo="Situação do reembolso"
+                        opcoes={SITUACOES_REEMBOLSO}
+                        valor={parcela.statusReembolso}
+                        onChange={(statusReembolso) => alterar({ statusReembolso })}
+                      />
+
+                      {parcela.statusReembolso === "PAGO" ? (
+                        <>
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <DataLancamentoField
+                              id="baixa-recebimento"
+                              label="DATA DE RECEBIMENTO"
+                              value={parcela.recebimento.data}
+                              onChange={(data) => alterarRecebimento({ data })}
+                              disabled={bloqueado}
+                              inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                            />
+                            <CampoForma
+                              id="baixa-reembolso-forma"
+                              valor={parcela.recebimento.forma}
+                              onChange={(forma) => alterarRecebimento({ forma })}
+                            />
+                            <div className="sm:col-span-2">
+                              <CampoConta
+                                id="baixa-reembolso-banco"
+                                rotulo="Conta da Share que recebeu o reembolso"
+                                contas={contasShare}
+                                valor={parcela.recebimento.banco}
+                                onChange={(banco) => alterarRecebimento({ banco })}
+                              />
+                            </div>
+                          </div>
+
+                          <CampoComprovante
+                            rotulo="Comprovante do reembolso"
+                            anexo={parcela.recebimento.comprovante}
+                            enviando={upload === "reembolso"}
+                            onArquivo={(f) => void anexar("reembolso", f)}
+                            onRemover={() => alterarRecebimento({ comprovante: undefined })}
+                          />
+                        </>
+                      ) : (
+                        <p className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--fin-muted)]">
+                          A Share registra a saída ao fornecedor e mantém o reembolso em aberto a receber do cliente.
+                        </p>
+                      )}
+                    </fieldset>
+                  )}
+                </>
+              ) : (
+                <div className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-8 text-center text-[13px] font-medium text-[var(--fin-muted)] shadow-[var(--fin-card-shadow)]">
+                  Nenhum cotista com pagamento pendente para este lançamento.
+                </div>
+              ))}
+
+            {mensagem && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-success-border)] bg-[var(--fin-success-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-success)]"
+              >
+                <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
+                <span>{mensagem}</span>
               </div>
-            ))}
+            )}
 
-          {mensagem && (
-            <div
-              role="status"
-              className="flex items-start gap-2.5 rounded-xl border border-[var(--fin-success)]/30 bg-[var(--fin-success-soft)] px-3.5 py-3 text-xs text-[var(--fin-success)]"
-            >
-              <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
-              <span>{mensagem}</span>
-            </div>
-          )}
+            {erro && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-danger-border)] bg-[var(--fin-danger-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-danger)]"
+              >
+                <AlertCircle size={17} className="mt-0.5 shrink-0" />
+                <span>{erro}</span>
+              </div>
+            )}
+          </form>
 
-          {erro && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-[var(--fin-danger)]/30 bg-[var(--fin-danger-soft)] px-3.5 py-3 text-xs text-[var(--fin-danger)]"
-            >
-              <AlertCircle size={17} className="mt-0.5 shrink-0" />
-              <span>{erro}</span>
-            </div>
-          )}
-        </form>
-
-        {/* Rodapé fixo com suporte a safe-area no mobile */}
-        <DialogFooter className="shrink-0 flex-row items-center justify-end gap-2 border-t border-[var(--fin-border)] bg-[var(--fin-soft)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
-          <Button type="button" variant="outline" className="rounded-lg" disabled={ocupado} onClick={onFechar}>
-            Fechar
-          </Button>
-          {(parcela || atualizacaoPendente) && (
+          {/* Rodapé elevado com destaque azul-cobalto no botão principal */}
+          <DialogFooter className="shrink-0 flex-row items-center justify-end gap-2.5 border-t border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 pt-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:px-6">
             <Button
-              type="submit"
-              form={formularioId}
-              className="flex-1 gap-2 rounded-lg sm:flex-initial"
-              disabled={carregando || ocupado || (!atualizacaoPendente && pagoPelaShare && !contasShare.length)}
+              type="button"
+              variant="outline"
+              className="rounded-xl border-[var(--fin-border)] bg-[var(--fin-soft)] font-semibold text-[var(--fin-text)] hover:border-[var(--fin-border-strong)] hover:bg-[var(--fin-canvas)]"
+              disabled={ocupado}
+              onClick={onFechar}
             >
-              {enviando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-              {atualizacaoPendente ? "Atualizar lançamentos" : "Confirmar baixa"}
+              Fechar
             </Button>
+            {(parcela || atualizacaoPendente) && (
+              <Button
+                type="submit"
+                form={formularioId}
+                className="flex-1 gap-2 rounded-xl bg-[var(--fin-accent)] font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-[var(--fin-accent-hover)] sm:flex-initial"
+                disabled={carregando || ocupado || (!atualizacaoPendente && pagoPelaShare && !contasShare.length)}
+              >
+                {enviando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                {atualizacaoPendente ? "Atualizar lançamentos" : "Confirmar baixa"}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Lightbox para inspecionar a imagem anexada em alta definição */}
+      <Dialog open={Boolean(anexoAmpliado)} onOpenChange={(aberto) => !aberto && setAnexoAmpliado(null)}>
+        <DialogContent className="despesas-theme max-h-[94dvh] w-[min(64rem,calc(100vw-1.5rem))] max-w-[64rem] overflow-hidden rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-0 text-[var(--fin-text)] shadow-2xl">
+          <DialogHeader className="border-b border-[var(--fin-border)] bg-[var(--fin-surface)] px-5 py-3.5 text-left">
+            <DialogTitle className="pr-8 text-sm font-bold text-[var(--fin-text)]">
+              {anexoAmpliado?.titulo}
+            </DialogTitle>
+            {anexoAmpliado?.subtitulo && (
+              <DialogDescription className="text-xs text-[var(--fin-muted)]">
+                {anexoAmpliado.subtitulo}
+              </DialogDescription>
+            )}
+          </DialogHeader>
+          {anexoAmpliado && (
+            <div className="flex max-h-[80dvh] items-center justify-center overflow-auto bg-[var(--fin-canvas)] p-4">
+              <img
+                src={anexoAmpliado.url}
+                alt={anexoAmpliado.titulo}
+                className="max-h-[74dvh] w-auto rounded-xl border border-[var(--fin-border)] bg-white object-contain shadow-lg"
+              />
+            </div>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -1,36 +1,61 @@
-import { Activity, ChevronRight, Gauge, Plane } from "lucide-react";
+import { ArrowRight, Check, Clock, Plane, Wrench, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import type { DiarioAeronaveResumo } from "@/lib/colaborador-api";
-import { EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
-
-function horas(value: number | string | null | undefined) {
-  return Number(value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
+import { formatHoras } from "@/utils/format";
 
 export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave: DiarioAeronaveResumo; ano: number; onOpen: () => void }) {
+  const [fotoFalhou, setFotoFalhou] = useState(false);
   const atual = Math.max(Number(aeronave.celula_atual_ttotal || 0), Number(aeronave.horas_ano || 0));
   const revisao = Number(aeronave.celula_prox_revisao_ttotal || 0);
   const restante = revisao > 0 ? Number(aeronave.celula_disponivel_ttotal ?? (revisao - atual)) : null;
-  const percentual = revisao > 0 ? Math.min(100, Math.max(0, (atual / revisao) * 100)) : 0;
   const urgente = restante !== null && restante <= 10;
   const statusAtivo = (aeronave.status || "").toLowerCase().startsWith("ativ");
+  const foto = aeronave.url_imagem && !fotoFalhou ? aeronave.url_imagem : null;
+  const modelo = [aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado";
 
   return (
-    <button type="button" onClick={onOpen} className="group w-full rounded-lg border border-border bg-card p-3.5 text-left shadow-sm transition-colors hover:border-primary/50 focus-visible:outline-primary">
-      <div className="relative">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary"><Plane size={19} /></span>
-            <div className="min-w-0"><h3 className="truncate text-base font-extrabold tracking-[-.02em]">{aeronave.matricula_registro}</h3><p className="break-words text-xs text-muted-foreground">{[aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado"}</p></div>
-          </div>
-          {!statusAtivo && <EtiquetaStatus tone="neutral">{aeronave.status || "Inativa"}</EtiquetaStatus>}
+    <button type="button" onClick={onOpen} className="group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-sm transition-colors hover:border-primary/50 focus-visible:outline-primary">
+      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
+        {foto ? (
+          <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <Plane aria-hidden="true" className="absolute inset-0 m-auto h-16 w-16 text-primary/30" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/50 to-transparent" />
+        <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur ${statusAtivo ? "bg-[var(--app-success-soft)] text-[var(--app-success)]" : "bg-background/70 text-muted-foreground"}`}>
+          {statusAtivo && <Check size={12} aria-hidden="true" />}
+          {aeronave.status || "Inativa"}
+        </span>
+        <div className="absolute inset-x-0 bottom-0 p-4">
+          <h3 className="truncate text-2xl font-extrabold tracking-tight text-foreground">{aeronave.matricula_registro}</h3>
+          <p className="mt-0.5 truncate text-xs font-semibold uppercase tracking-[.08em] text-muted-foreground">{modelo}</p>
         </div>
-        <div className="mb-3 grid grid-cols-2 gap-2 rounded-md bg-secondary px-3 py-2">
-          <div><p className="text-xs font-bold uppercase tracking-[.1em] text-muted-foreground">Diário</p><p className="mt-1 font-mono text-sm font-bold">{ano}</p></div>
-          <div><p className="flex items-center gap-1 text-xs font-bold uppercase tracking-[.1em] text-muted-foreground"><Gauge size={11} /> Célula atual</p><p className="mt-1 font-mono text-sm font-bold">{horas(atual)}h</p></div>
+      </div>
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-3">
+        <div className="grid grid-cols-2 gap-2">
+          <Indicador icone={Clock} rotulo="Célula atual" valor={formatHoras(atual)} />
+          <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
         </div>
-        {revisao > 0 ? <div className="mb-4"><div className="mb-1.5 flex flex-wrap items-center justify-between gap-2"><span className="flex items-center gap-1 text-xs text-muted-foreground"><Activity size={12} className={urgente ? "text-[var(--app-warning)]" : "text-primary"} /> Próxima revisão</span><span className={`font-mono text-xs font-bold ${urgente ? "text-[var(--app-warning)]" : "text-primary"}`}>{horas(restante)}h restantes</span></div><div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className={`h-full rounded-full transition-all ${urgente ? "bg-[var(--app-warning)]" : "bg-primary"}`} style={{ width: `${percentual}%` }} /></div></div> : <p className="mb-4 text-xs text-muted-foreground">Próxima revisão não informada</p>}
-        <div className="flex items-center justify-between border-t border-border/60 pt-2.5 text-xs text-muted-foreground"><span>Consumo: {aeronave.consumo_combustivel ? `${horas(aeronave.consumo_combustivel)} L/H` : "—"}</span><span className="flex items-center gap-1 font-bold text-primary">Abrir <ChevronRight size={13} className="transition-transform group-hover:translate-x-0.5" /></span></div>
+        <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
+          <span><b className="font-mono text-sm text-foreground">{formatHoras(aeronave.horas_ano)}</b> voadas em {ano}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:translate-x-0.5">
+            <ArrowRight size={15} aria-hidden="true" />
+          </span>
+        </div>
       </div>
     </button>
+  );
+}
+
+function Indicador({ icone: Icone, rotulo, valor, alerta = false }: { icone: LucideIcon; rotulo: string; valor: string; alerta?: boolean }) {
+  return (
+    <div className="rounded-lg border border-border/60 bg-secondary/60 px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[.12em] text-muted-foreground">
+        <Icone size={12} aria-hidden="true" />
+        {rotulo}
+      </p>
+      <p className={`mt-1 font-mono text-sm font-bold ${alerta ? "text-[var(--app-warning)]" : "text-foreground"}`}>{valor}</p>
+    </div>
   );
 }

@@ -1270,6 +1270,7 @@ export type DiarioAeronaveResumo = {
   celula_disponivel_tvoo?: number | null;
   mes_referencia: number;
   fechado: number;
+  url_imagem?: string | null;
 };
 
 export type DiarioTripulante = { id: string; canac: string; nome_completo: string; status: string | null; origem: string };

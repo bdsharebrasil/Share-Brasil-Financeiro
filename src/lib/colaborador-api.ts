@@ -1599,7 +1599,8 @@ export type AbastecimentoRecibo = { id: string; aeronave_id: string; data: strin
 export type CategoriaRecibo = { id: string; nome: string; grupo_categoria: string; tipo_despesa?: "fixo" | "variável" | null };
 export type FornecedorRecibo = { id: string; nome: string; nome_completo?: string | null; documento?: string | null; cnpj?: string | null; origem: "favorito" | "combustivel" | "agenda" | string };
 export type CategoriaClienteRecibo = { id: string; nome: string; subcategoria_1: string | null; subcategoria_2: string | null; subcategoria_3: string | null; subcategoria_4: string | null };
-export type OpcoesRecibos = { clientes: ClienteRecibo[]; colaboradores: ColaboradorRecibo[]; aeronaves: AeronaveRecibo[]; cotistas: CotistaRecibo[]; categorias: CategoriaRecibo[]; categorias_cliente: CategoriaClienteRecibo[]; abastecimentos: AbastecimentoRecibo[]; fornecedores: FornecedorRecibo[]; recebedores: RecebedorRecibo[] };
+export type HoldingRecibo = { id: string; nome: string; aeronave_id: string; socios: number };
+export type OpcoesRecibos = { holdings: HoldingRecibo[]; clientes: ClienteRecibo[]; colaboradores: ColaboradorRecibo[]; aeronaves: AeronaveRecibo[]; cotistas: CotistaRecibo[]; categorias: CategoriaRecibo[]; categorias_cliente: CategoriaClienteRecibo[]; abastecimentos: AbastecimentoRecibo[]; fornecedores: FornecedorRecibo[]; recebedores: RecebedorRecibo[] };
 
 export type TipoRecibo = "recibo_reembolso" | "recibo_colaborador" | "recibo_pagamento";
 export type StatusRecibo = "CRIADO" | "ANEXO_PENDENTE" | "PDF_PENDENTE" | "EMITIDO" | "EMAIL_ENVIADO" | "ERRO_ANEXO" | "ERRO_PDF" | "CANCELADO" | "emitido" | "aguardando_reembolso" | "reembolsado" | "cancelado";
@@ -1611,6 +1612,7 @@ export type Recibo = {
   pagador_tipo: "empresa" | "cotista_aeronave" | "cliente";
   pagador_id: string;
   cliente_id?: string | null;
+  holding_id?: string | null;
   colaborador_id: string | null;
   freelancer_id?: string | null;
   cotista_id?: string | null;
@@ -1651,6 +1653,7 @@ export type Recibo = {
   pdf_url?: string | null;
   conta_pagar_id?: string | null;
   despesa_programada?: boolean;
+  envio_email_registrado?: boolean;
   rateio_linhas?: Array<{ id: string; rateio_id: string | null; percentual: number; valor: number; cotista_id: string | null; cotista_nome?: string | null }>;
   /** Movimento da conta holding; nulo quando o recibo usa somente o caixa Share. */
   /** Lançamento do caixa Share; nulo quando o recibo é exclusivamente da holding. */
@@ -1669,6 +1672,7 @@ export type CriarReciboPayload = {
   rateado?: boolean;
   aeronave_id?: string | null;
   cliente_id?: string | null;
+  holding_id?: string | null;
   colaborador_id?: string | null;
   recebedor_id?: string | null;
   recebedor_nome?: string | null;
@@ -1750,6 +1754,7 @@ export async function buscarOpcoesRecibos(): Promise<OpcoesRecibos> {
   ];
   const recebedores = Array.isArray(resposta.recebedores) && resposta.recebedores.length > 0 ? resposta.recebedores : recebedorFallback;
   return {
+    holdings: Array.isArray(resposta.holdings) ? resposta.holdings : [],
     clientes: Array.isArray(resposta.clientes) ? resposta.clientes : [],
     colaboradores: Array.isArray(resposta.colaboradores) ? resposta.colaboradores : [],
     aeronaves: Array.isArray(resposta.aeronaves) ? resposta.aeronaves : [],
@@ -1782,7 +1787,8 @@ export function lerDemonstrativoRecibo(payload: { imageBase64: string; mimeType:
   return colaboradorRequest<LeituraDemonstrativoResponse>("/api/financeiro/recibos/leitura-demonstrativo", { method: "POST", body: JSON.stringify(payload) });
 }
 export type GrupoReciboDemonstrativo = {
-  cotista_id: string;
+  cotista_id: string | null;
+  holding_id?: string | null;
   aeronave_id: string;
   nome_pagador: string;
   documento_pagador?: string | null;

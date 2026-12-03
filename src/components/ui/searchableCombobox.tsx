@@ -1,4 +1,5 @@
 import * as React from "react"
+import "./searchable-combobox.css"
 import { Check, ChevronsUpDown } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -97,7 +98,7 @@ export function SearchableCombobox({
           data-placeholder={!value ? "" : undefined}
           disabled={disabled}
           className={cn(
-            "w-full justify-between h-11 px-3 bg-card hover:bg-secondary transition-colors touch-manipulation",
+            "searchable-combobox-trigger w-full justify-between h-11 px-3 bg-card hover:bg-secondary transition-colors touch-manipulation",
             "border-input rounded-lg lg:h-10",
             className,
             !value ? "data-[placeholder]:text-muted-foreground font-normal" : "text-foreground font-medium"
@@ -123,7 +124,7 @@ export function SearchableCombobox({
         onWheel={(e) => e.stopPropagation()}
         onTouchMove={(e) => e.stopPropagation()}
         className={cn(
-          "z-[10000] max-h-[calc(100dvh-1rem)] w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-xl border-border bg-card p-0 text-foreground shadow-lg",
+          "searchable-combobox z-[10000] max-h-[calc(100dvh-1rem)] w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-xl border-border bg-card p-0 text-foreground shadow-lg",
           popoverClassName
         )}
       >
@@ -131,15 +132,16 @@ export function SearchableCombobox({
           className="max-h-[calc(100dvh-1rem)] overflow-hidden rounded-xl bg-card text-foreground"
           shouldFilter={false}
         >
-          <div className="border-b border-border">
+          <div className="searchable-combobox-busca">
             <CommandInput
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
               value={searchValue}
               onValueChange={setSearchValue}
-              className="flex h-12 w-full rounded-md bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 border-0 focus:ring-0 lg:h-11 lg:text-sm"
+              className="flex h-12 w-full rounded-none bg-transparent py-3 text-base text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 border-0 focus:ring-0 lg:h-11 lg:text-sm"
             />
           </div>
-          <CommandList className="mx-[-5px] max-h-[min(50dvh,320px)] overflow-y-auto overscroll-contain px-0 py-[3px] [&>[cmdk-list-sizer]]:flex [&>[cmdk-list-sizer]]:flex-col [&>[cmdk-list-sizer]]:gap-0 [&>[cmdk-list-sizer]]:mx-[-24px] [&>[cmdk-list-sizer]]:p-0 scrollbar-thin scrollbar-thumb-muted-foreground/20 lg:max-h-[min(220px,calc(100dvh-9rem))]">
+          <CommandList className="max-h-[min(50dvh,320px)] overflow-y-auto overscroll-contain p-1 lg:max-h-[min(220px,calc(100dvh-9rem))]">
             {filteredItems.length === 0 && !allowFreeText && (
               <CommandEmpty className="py-6 text-center text-sm text-muted-foreground">
                 {emptyMessage}
@@ -148,7 +150,7 @@ export function SearchableCombobox({
             {filteredItems.length === 0 && allowFreeText && searchValue.trim() && (
               <CommandEmpty className="py-2" />
             )}
-            <CommandGroup>
+            <CommandGroup className="mx-0 p-0 [&_[cmdk-group-items]]:mx-0">
               {clearable && value && (
                 <CommandItem
                   value="__clear_selection__"
@@ -165,7 +167,7 @@ export function SearchableCombobox({
               {filteredItems.map((item) => (
                 <CommandItem
                   key={item.id}
-                  value={item.label}
+                  value={item.id}
                   onSelect={() => {
                     onChange(item.id, item.label)
                     setSearchValue("")

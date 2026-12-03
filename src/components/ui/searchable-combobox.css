@@ -1,0 +1,27 @@
+.searchable-combobox-trigger[data-erp-field]:focus-visible {
+  border-color: var(--app-muted);
+  outline: 1px solid var(--app-muted);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.searchable-combobox [cmdk-input-wrapper] {
+  border-bottom: 1px solid var(--app-line);
+}
+
+.searchable-combobox [cmdk-input]:focus,
+.searchable-combobox [cmdk-input]:focus-visible {
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.searchable-combobox-busca:has(input:focus-visible) [cmdk-input-wrapper] {
+  background: var(--erp-toolbar);
+  border-bottom-color: var(--app-muted);
+}
+
+html:not(.dark) .searchable-combobox-trigger[data-erp-field]:hover:not(:disabled),
+.searchable-combobox-trigger[data-erp-field][aria-expanded="true"] {
+  border-color: var(--app-muted);
+}

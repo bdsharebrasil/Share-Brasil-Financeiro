@@ -27,7 +27,7 @@ const dataPt = (valor: string) => {
 };
 const texto = (valor: unknown, fallback = "-") => String(valor ?? "").trim() || fallback;
 
-function linhasDoVoo(linha: any, cotistas: CotistaRecibo[]): ItemDemonstrativoPdf[] {
+function linhasDoVoo(linha: any, cotistas: Pick<CotistaRecibo, "id" | "nome">[]): ItemDemonstrativoPdf[] {
   const total = Number(linha.valor) || 0;
   const rateios = linha.percentuaisCotistas
     ? Object.entries(linha.percentuaisCotistas as Record<string, number>)
@@ -52,7 +52,7 @@ export function gerarDemonstrativoPdf(args: {
   competencia?: string | null;
   aeronave?: string | null;
   linhas: any[];
-  cotistas: CotistaRecibo[];
+  cotistas: Pick<CotistaRecibo, "id" | "nome">[];
 }) {
   const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
   const margem = 12;

@@ -282,6 +282,8 @@ function textoPreenchido(valor: unknown): string | null {
 }
 
 function tipoDocumentoDaConta(row: any): TipoDocumento | null {
+  const tipoInformado = textoPreenchido(row.tipoDocumento ?? row.tipo_documento);
+  if (tipoInformado) return tipoInformado as TipoDocumento;
   if (textoPreenchido(row.numero_nf ?? row.numeroNf)) return "NOTA FISCAL";
   if (textoPreenchido(row.numero_recibo ?? row.numeroRecibo)) return "RECIBO";
   if (textoPreenchido(row.numero_boleto ?? row.numeroBoleto)) return "BOLETO";
@@ -2193,3 +2195,4 @@ export function gerarReembolso(dados: Record<string, unknown>) {
 export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknown> | null; itens: Array<Record<string, unknown>>; resumo: { folha_mes: number; salarios_pagos: number; salarios_pendentes: number; beneficios: number; encargos: number; impostos: number; total_folha: number } };
 
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
+

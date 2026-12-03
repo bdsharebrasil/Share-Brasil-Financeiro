@@ -501,8 +501,7 @@ export default function LayoutInterno() {
     if (ambiente === "share-brasil" && menuAtivo === "senhas") return <SenhasPastas />;
     if (ambiente === "share-brasil" && menuAtivo === "tarefas") return <TarefasShareBrasil />;
     if (ambiente === "share-brasil" && menuAtivo === "contatos-clientes") return <ContatosClientesShareBrasil />;
-    if (ambiente === "share-brasil" && menuAtivo === "cotistas") return <ContatosClientesShareBrasil somenteCotistas aoVoltar={() => setMenuAtivo("overview")} />;
-    if (ambiente === "share-brasil" && menuAtivo === "gerenciar-cotistas") return <GerenciarCotistas aoVoltar={() => setMenuAtivo("overview")} />;
+    if (ambiente === "share-brasil" && (menuAtivo === "cotistas" || menuAtivo === "gerenciar-cotistas")) return <GerenciarCotistas aoVoltar={() => setMenuAtivo("overview")} />;
     if (ambiente === "share-brasil" && menuAtivo === "apps-share-brasil") return <AppsShareBrasil aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "share-brasil" && menuAtivo === "aeronaves") return <AeronavesShareBrasil />;
     if (ambiente === "share-brasil" && menuAtivo === "centro-treinamento") return <CentroTreinamento aoNavegar={selecionarMenu} />;

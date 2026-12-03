@@ -29,6 +29,7 @@ import {
   Mail,
   MapPin,
   MessageSquare,
+  MoreHorizontal,
   Pause,
   Pencil,
   Phone,
@@ -139,6 +140,14 @@ const card =
   "min-w-0 max-w-full rounded-xl border border-border bg-card/75 shadow-sm";
 const field =
   "h-10 min-w-0 max-w-full rounded-lg border-border/70 bg-background/70 text-sm";
+const abasNovoCotista = [
+  { id: "dados", label: "Dados gerais", icon: FileText },
+  { id: "endereco", label: "Endereço", icon: MapPin },
+  { id: "contato", label: "Contato", icon: Phone },
+  { id: "documentos", label: "Documentos", icon: Folder },
+  { id: "outros", label: "Outros", icon: MoreHorizontal },
+] as const;
+type AbaNovoCotista = (typeof abasNovoCotista)[number]["id"];
 const formatarDigitosMoeda = (digitos: string) =>
   digitos
     ? (Number(digitos) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -1134,6 +1143,7 @@ export function ContatosClientesShareBrasil({
     null,
   );
   const [showNewCotista, setShowNewCotista] = useState(false);
+  const [abaNovoCotista, setAbaNovoCotista] = useState<AbaNovoCotista>("dados");
   const [editingClient, setEditingClient] = useState(false);
   const [editingSocio, setEditingSocio] = useState(false);
   const [clientView, setClientView] = useState<"lista" | "grade">("grade");
@@ -2198,6 +2208,7 @@ export function ContatosClientesShareBrasil({
             type="button"
             onClick={() => {
               emptyClientForm();
+              setAbaNovoCotista("dados");
               setShowNewCotista(true);
             }}
             className="h-9 gap-2 text-xs"
@@ -2223,24 +2234,35 @@ export function ContatosClientesShareBrasil({
             </div>
             <Building2 className="text-primary" size={22} />
           </div>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            {input("razao_social", "Razão social", true)}
-            {input("codigo_cliente", "Código do cliente")}
-            {input("cnpj", "CNPJ")}
-            {input("inscricao_estadual", "Inscrição estadual")}
-            {input("proprietario", "Responsável / proprietário")}
-            {input("email_principal", "E-mail principal")}
-            {input("emails", "E-mails adicionais, separados por vírgula")}
-            {input("contato_financeiro", "Contato financeiro")}
-            {input("telefone_financeiro", "Telefone financeiro")}
-            {input("telefone_cliente", "Telefone principal")}
-            {clientForm.holding
-              ? input("conta_bancaria", "Conta bancária")
-              : null}
-            {input("endereco", "Endereço", true)}
-            {input("cidade", "Cidade")}
-            {input("uf", "UF")}
-          </div>
+          <nav
+            className="mt-5 flex gap-1 overflow-x-auto border-b border-border dark:border-white/[.07]"
+            aria-label="Seções do cadastro de cotista"
+          >
+            {abasNovoCotista.map(({ id, label, icon: Icone }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setAbaNovoCotista(id)}
+                aria-pressed={abaNovoCotista === id}
+                className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 pb-3 text-xs font-bold ${abaNovoCotista === id ? "border-primary text-primary" : "border-transparent text-slate-500 hover:text-foreground"}`}
+              >
+                <Icone size={14} />
+                {label}
+              </button>
+            ))}
+          </nav>
+          {abaNovoCotista === "dados" && (
+            <>
+              <div className="mt-5 grid gap-2 sm:grid-cols-2">
+                {input("razao_social", "Razão social", true)}
+                {input("codigo_cliente", "Código do cliente")}
+                {input("cnpj", "CNPJ")}
+                {input("inscricao_estadual", "Inscrição estadual")}
+                {input("proprietario", "Responsável / proprietário")}
+                {clientForm.holding
+                  ? input("conta_bancaria", "Conta bancária")
+                  : null}
+              </div>
           {!clientForm.holding && (
             <div className="mt-4 rounded-xl border border-cyan-400/20 bg-cyan-400/[.04] p-4">
               <div className="flex items-start gap-2">
@@ -2356,14 +2378,45 @@ export function ContatosClientesShareBrasil({
               />
             </div>
           )}
-          <Textarea
-            value={String(clientForm.observacoes ?? "")}
-            onChange={(e) =>
-              setClientForm({ ...clientForm, observacoes: e.target.value })
-            }
-            placeholder="Observações e informações complementares"
-            className="mt-2 min-h-24 bg-background/70 text-sm"
-          />
+            </>
+          )}
+          {abaNovoCotista === "endereco" && (
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              {input("endereco", "Endereço", true)}
+              {input("cidade", "Cidade")}
+              {input("uf", "UF")}
+            </div>
+          )}
+          {abaNovoCotista === "contato" && (
+            <div className="mt-5 grid gap-2 sm:grid-cols-2">
+              {input("email_principal", "E-mail principal")}
+              {input("emails", "E-mails adicionais, separados por vírgula")}
+              {input("contato_financeiro", "Contato financeiro")}
+              {input("telefone_financeiro", "Telefone financeiro")}
+              {input("telefone_cliente", "Telefone principal")}
+            </div>
+          )}
+          {abaNovoCotista === "documentos" && (
+            <div className="mt-5 grid place-items-center rounded-xl border border-dashed border-border p-8 text-center">
+              <Folder className="text-primary" size={22} />
+              <p className="mt-3 text-xs font-bold text-foreground">
+                Pasta de documentos liberada após criar o cotista
+              </p>
+              <p className="mt-1 max-w-md text-[11px] text-muted-foreground">
+                Os arquivos são vinculados ao cadastro salvo. Depois de criar, abra o perfil e use a aba Documentos.
+              </p>
+            </div>
+          )}
+          {abaNovoCotista === "outros" && (
+            <Textarea
+              value={String(clientForm.observacoes ?? "")}
+              onChange={(e) =>
+                setClientForm({ ...clientForm, observacoes: e.target.value })
+              }
+              placeholder="Observações e informações complementares"
+              className="mt-5 min-h-24 bg-background/70 text-sm"
+            />
+          )}
           <div className="mt-4 flex gap-2">
             <Button
               type="button"

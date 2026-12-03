@@ -568,7 +568,7 @@ body:has(.app-shell) {
   color: var(--app-info);
 }
 
-:where(input.campo, select.campo, textarea.campo, .campo, .app-control) {
+input.campo, select.campo, textarea.campo, .campo, .app-control {
   width: 100%;
   min-width: 0;
   max-width: 100%;

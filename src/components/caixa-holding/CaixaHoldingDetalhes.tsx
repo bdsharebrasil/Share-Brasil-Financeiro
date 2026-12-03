@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { buscarRateiosMovimentoHolding, carregarDocumentoFinanceiro, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
-import type { LinhaCaixaHolding } from "./movimentos";
+import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
 
 async function abrirDocumento(url: string) {
   try {
@@ -27,6 +27,7 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
     enabled: !linha.legado,
   });
   const campos = [
+    ["Origem do pagamento", contaDoMovimento(linha)],
     ["Emissão", formatarData(movimento.data_emissao)],
     ["Vencimento", formatarData(movimento.data_vencimento)],
     [linha.entrada ? "Recebimento" : "Pagamento", formatarData(movimento.data_pagamento)],
@@ -39,6 +40,7 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
     ] : []),
   ];
   const documentos = [
+    ...(movimento.documentos ?? []).map(d => [[d.tipo, d.numero].filter(Boolean).join(" "), d.url]),
     ["Comprovante", movimento.comprovante_url],
     ["Documento", movimento.url_doc],
     ["Nota fiscal", movimento.url_nf],
@@ -82,3 +84,4 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
     </div>
   );
 }
+

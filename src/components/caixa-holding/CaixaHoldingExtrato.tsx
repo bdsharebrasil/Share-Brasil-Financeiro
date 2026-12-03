@@ -8,7 +8,7 @@ import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/LancamentosUni
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 import { CaixaHoldingDetalhes } from "./CaixaHoldingDetalhes";
-import { datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
+import { contaDoMovimento, documentoDoMovimento, datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
 
 const ESTILOS_TABELA = `
 .caixa-holding-tabela.erp-financeiro { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
@@ -52,10 +52,7 @@ type Props = {
   aoBaixar: (linha: LinhaCaixaHolding) => void;
 };
 
-function documentoDoMovimento(linha: LinhaCaixaHolding) {
-  const { movimento } = linha;
-  return movimento.numero_doc || movimento.numero_nf || movimento.numero_recibo || movimento.numero_boleto || "—";
-}
+
 
 function favorecidoDoMovimento(linha: LinhaCaixaHolding) {
   const { movimento } = linha;
@@ -172,7 +169,7 @@ export function CaixaHoldingExtrato({
       case "favorecido":
         return <td key={chave} title={favorecidoDoMovimento(linha)}>{favorecidoDoMovimento(linha)}</td>;
       case "contaBancaria":
-        return <td key={chave} title={movimento.conta_bancaria_nome || undefined}>{movimento.conta_bancaria_nome || (linha.pagoDireto ? "Conta do sócio" : "—")}</td>;
+        return <td key={chave} title="Origem do pagamento">{contaDoMovimento(linha)}</td>;
       case "situacao":
         return <td key={chave}><span className={`erp-status ${classeStatus(linha)}`}>{linha.situacao}</span></td>;
       case "valor":
@@ -370,3 +367,4 @@ export function CaixaHoldingExtrato({
     </div>
   );
 }
+

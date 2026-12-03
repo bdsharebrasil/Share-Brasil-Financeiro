@@ -684,3 +684,16 @@ html:not(.dark) .cotista-ledger-shell .cotista-summary-chip strong {
 .lancamentos-mensais-erp .cotista-resizer:hover {
   background: var(--app-selected-line);
 }
+
+
+/* A tabela utiliza o mesmo estilo-base do Caixa Share; só preserva os controles próprios. */
+.erp-financeiro.lancamentos-mensais-erp { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.lancamentos-mensais-erp .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); }
+.lancamentos-mensais-erp .cotista-grid-table thead th.is-cotista-col { border-top: 0; background: var(--erp-section-head); }
+.lancamentos-mensais-erp .cotista-grid-table :is(th, td).is-cotista-first { border-left: 1px solid var(--app-line); }
+.lancamentos-mensais-erp .cotista-grid-table td.is-cotista-col { background-image: none; }
+.erp-financeiro.lancamentos-mensais-erp .cotista-grid-table thead th { position: sticky; }
+.erp-financeiro.lancamentos-mensais-erp .cotista-grid-table .cotista-sticky-left { position: sticky; left: 0; }
+.erp-financeiro.lancamentos-mensais-erp .cotista-cell-money { font-family: inherit; font-size: inherit; }
+
+.lancamentos-mensais-erp .cotista-row[data-expanded="true"] { background: var(--erp-row-hover); }

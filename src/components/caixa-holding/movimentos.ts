@@ -146,3 +146,27 @@ export function datasDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
 export function dataDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
   return datasDoMovimento(linha, modo)[0] ?? "";
 }
+
+
+/** Origem do dinheiro da despesa, separada da conta que recebeu a transferência. */
+export function contaDoMovimento(linha: LinhaCaixaHolding) {
+  const m = linha.movimento;
+  if (m.origem_pagamento) return m.origem_pagamento;
+  if (!linha.entrada && (linha.pagoDireto || Number(m.pago_direto_centavos) > 0)) return "SÓCIO";
+  if (!linha.entrada && !m.receita_share_lancamento_id && m.conta_tipo_caixa?.toUpperCase() === "SHARE") return "SHARE";
+  return "HOLD";
+}
+
+export function documentoDoMovimento(linha: LinhaCaixaHolding) {
+  const m = linha.movimento;
+  const docs = m.documentos?.length ? m.documentos : [
+    {tipo:"NF",numero:m.numero_nf,url:m.url_nf},
+    {tipo:"REC",numero:m.numero_recibo,url:m.url_recibo},
+    {tipo:"COMANDA",numero:m.numero_comanda,url:m.comanda_url},
+    {tipo:"DOC",numero:m.numero_doc,url:m.url_doc},
+    {tipo:"BOLETO",numero:m.numero_boleto,url:m.url_boleto},
+    {tipo:"DEMONSTRATIVO",numero:m.numero_demonstrativo,url:m.url_demonstrativo},
+  ];
+  return [...new Set(docs.filter(d => d.numero?.trim() || d.url?.trim())
+    .map(d => [d.tipo, d.numero?.trim()].filter(Boolean).join(" ")))].join(" · ") || "—";
+}

@@ -1496,6 +1496,11 @@ export type ReembolsoColaborador = CamposLancamento & {
 };
 
 export type MovimentoHoldingPendente = {
+  documentos?: Array<{ tipo: string; numero?: string | null; url?: string | null }>;
+  origem_pagamento?: string | null;
+  numero_comanda?: string | null;
+  comanda_url?: string | null;
+
 
   receita_share_lancamento_id?: string | null;
 
@@ -2196,5 +2201,6 @@ export function gerarReembolso(dados: Record<string, unknown>) {
 export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknown> | null; itens: Array<Record<string, unknown>>; resumo: { folha_mes: number; salarios_pagos: number; salarios_pendentes: number; beneficios: number; encargos: number; impostos: number; total_folha: number } };
 
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
+
 
 

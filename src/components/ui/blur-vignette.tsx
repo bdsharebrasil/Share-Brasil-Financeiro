@@ -34,3 +34,23 @@ export function BlurVignette({ children, radius = "24px", inset = "10px", transi
     </div>
   );
 }
+
+type BlurVignetteArticleProps = {
+  children: ReactNode;
+  radius?: string;
+  blur?: string;
+  classname?: string;
+};
+
+export function BlurVignetteArticle({ children, radius = "15px", blur = "15px", classname }: BlurVignetteArticleProps) {
+  return (
+    <div className={cn("relative overflow-hidden", classname)} style={{ borderRadius: radius }}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-black/20"
+        style={{ backdropFilter: `blur(${blur})`, WebkitBackdropFilter: `blur(${blur})` }}
+      />
+      <div className="relative">{children}</div>
+    </div>
+  );
+}

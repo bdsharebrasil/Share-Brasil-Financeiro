@@ -1,9 +1,9 @@
 import { errorCode, userFacingMessage } from "@/lib/errors";
 import "@/pages/agendamentos-screen.css";
 import { AgendamentoShell, cardAgenda, type AreaAgendamento } from "@/components/agendamento/AgendamentoShell";
-import { ListaAgenda, HistoricoAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
+import { ListaAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
 import FichaAgendaOperacional from "@/components/agendamento/FichaAgendaOperacional";
-import { historicoAgenda, type FiltroAgenda } from "@/components/agendamento/agendaOperacionalModel";
+import { historicoAgenda, statusNormalizado } from "@/components/agendamento/agendaOperacionalModel";
 import { CalendarioAgendamento, type VisaoEscala } from "@/components/agendamento/AgendamentoCalendario";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
   atualizarAgendamento,
   buscarOpcoesAgendamento,
   buscarPainelAgendamento,
-  buscarHorasVoadasOperacionais,
   buscarExtratoJornadaTripulante,
   criarAgendamento,
   definirDisponibilidadeTripulacao,
@@ -30,7 +29,6 @@ import {
   type OpcoesAgendamentoResponse,
   type PainelAgendamentoResponse,
   type SolicitacaoVooInterna,
-  type HorasVoadasOperacionaisResponse,
 } from "@/lib/colaborador-api";
 import { buscarAerodromos, type AerodromoOption } from "@/lib/flightplan-api";
 import { conflitosDoTripulante, DIA, montarBlocos } from "@/lib/escala-tempo";
@@ -42,12 +40,14 @@ import { AGENDAMENTO_ABRIR_SESSAO_KEY } from "@/lib/agendamento-navigation";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { vincularPlanejamentos } from "@/components/agendamento/planejamentoAgendamento";
 import { useVoosEmOperacao } from "@/hooks/useVoosEmOperacao";
-import type { AbaAgendamento } from "@/components/agendamento/AgendamentoNavigation";
+import HistoricoAgenda from "@/components/agendamento/HistoricoAgenda";
+import HorasAgenda from "@/components/agendamento/HorasAgenda";
+import JornadaVoo from "@/components/agendamento/JornadaVoo";
+import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import EscalaCalendario from "@/components/agendamento/EscalaCalendario";
 import { DetalhesSolicitacao } from "@/components/agendamento/AgendamentoDetalhes";
 import { FormularioAgendamento, FormularioDisponibilidade } from "@/components/agendamento/AgendamentoFormularios";
 import PesoBalanceamentoFicha from "@/components/agendamento/PesoBalanceamentoFicha";
-import { DetalhamentoHorasVoadas } from "@/components/agendamento/DetalhamentoHorasVoadas";
 
 function normalizarAgendamentos(itens: SolicitacaoVooInterna[] | null | undefined) {
   const porId = new Map<string, SolicitacaoVooInterna>();
@@ -106,15 +106,16 @@ function itensTitulares(opcoes: OpcoesAgendamentoResponse) {
 
 export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?: (id: string) => void; aoFechar?: () => void } = {}) {
   const { toast } = useToast();
-  const { voos: voosAoVivo, carregando: carregandoAoVivo, erro: erroAoVivo, atualizadoEm: atualizadoAoVivo } = useVoosEmOperacao();
-  const [aba, setAba] = useState<AbaAgendamento>("cronograma");
-  const [filtroAgenda, setFiltroAgenda] = useState<FiltroAgenda>("todos");
+  const [areaAtual, setAreaAtual] = useState<AreaAgendamento>("agenda");
+  const [acaoFicha, setAcaoFicha] = useState<"aprovar" | "horarios" | null>(null);
+  const [recusa, setRecusa] = useState<SolicitacaoVooInterna | null>(null);
+  const [alvoEscala, setAlvoEscala] = useState<SolicitacaoVooInterna | null>(null);
+  const [proximoTrecho, setProximoTrecho] = useState<SolicitacaoVooInterna | null>(null);
   const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("lista");
   const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [visaoCalendario, setVisaoCalendario] = useState<VisaoEscala>("semanal");
   const [buscaCalendario, setBuscaCalendario] = useState("");
-  const [clienteHistorico, setClienteHistorico] = useState<string | null>(null);
   const [painel, setPainel] = useState<PainelAgendamentoResponse | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesAgendamentoResponse>({ clientes: [], socios: [], aeronaves: [], vinculos: [] });
   const [aerodromos, setAerodromos] = useState<AerodromoOption[]>([]);
@@ -124,9 +125,8 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [mostrarNovo, setMostrarNovo] = useState(false);
   const [extrato, setExtrato] = useState<{ tripulante: TripulanteAgendamento; inicio: string; fim: string; carregando: boolean; erro: string | null; jornadas: JornadaRegistro[] } | null>(null);
   const [mostrarDisponibilidade, setMostrarDisponibilidade] = useState(false);
-  const [dadosHoras, setDadosHoras] = useState<HorasVoadasOperacionaisResponse | null>(null);
-  const [carregandoHoras, setCarregandoHoras] = useState(true);
-  const [erroHoras, setErroHoras] = useState<string | null>(null);
+  const { voos: voosAoVivo, carregando: carregandoAoVivo, erro: erroAoVivo, atualizadoEm: atualizadoAoVivo } =
+    useVoosEmOperacao(areaAtual === "ao-vivo" || Boolean(selecionada && !historicoAgenda(selecionada)));
   const [carregando, setCarregando] = useState(true);
   const [processando, setProcessando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -159,11 +159,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       });
       setSelecionada((atual) => {
         if (!atual) return atual;
-        const atualizado = agendamentosAtualizados.find((item) => item.id === atual.id);
-        if (atual.solicitacao_origem_id && !historicoAgenda(atual) && atualizado?.status === "concluida") {
-          return agendamentosAtualizados.find(item => item.id === atual.solicitacao_origem_id) ?? atualizado;
-        }
-        return atualizado ?? null;
+        return agendamentosAtualizados.find(item => item.id === atual.id) ?? null;
       });
       setOpcoes({
         ...opcoesAtuais,
@@ -180,12 +176,11 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   useEffect(() => { void carregar(); }, [carregar]);
 
   useEffect(() => {
-    if (aba !== "voos-hoje") return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void carregar(true);
-    }, 15_000);
+    }, 60_000);
     return () => window.clearInterval(timer);
-  }, [aba, carregar]);
+  }, [carregar]);
 
   useEffect(() => {
     let ativo = true;
@@ -208,35 +203,18 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     [agendamentos],
   );
   const diasVisiveisCalendario = useMemo(() => diasDoCalendario(mesCalendario), [mesCalendario]);
-  const referenciaHoras = hojeBrasilia();
-  const anoHoras = Number(referenciaHoras.slice(0, 4));
-  const mesHoras = Number(referenciaHoras.slice(5, 7));
-  const carregarHorasOperacionais = useCallback(async () => {
-    setCarregandoHoras(true);
-    setErroHoras(null);
-    try {
-      const resposta = await buscarHorasVoadasOperacionais(anoHoras);
-      setDadosHoras(resposta);
-    } catch (erro) {
-      setDadosHoras(null);
-      setErroHoras(userFacingMessage(erro, "Falha ao carregar horas voadas."));
-    } finally {
-      setCarregandoHoras(false);
-    }
-  }, [anoHoras]);
-
-  useEffect(() => { void carregarHorasOperacionais(); }, [carregarHorasOperacionais]);
-
   const titulares = useMemo(() => itensTitulares(opcoes), [opcoes]);
 
-  const selecionarAba = (proxima: AbaAgendamento) => {
-    setClienteHistorico(null);
+  const selecionarArea = (area: AreaAgendamento) => {
+    setMostrarNovo(false);
     setMensagensConfirmacaoId(null);
-    setAba(proxima);
+    setAreaAtual(area);
     setSelecionada(null);
+    setAcaoFicha(null);
   };
 
-  const abrirSolicitacao = useCallback((item: SolicitacaoVooInterna) => {
+  const abrirSolicitacao = useCallback((item: SolicitacaoVooInterna, acao: "aprovar" | "horarios" | null = null) => {
+    setAcaoFicha(acao);
     setMensagensConfirmacaoId(null);
     setSelecionada(item);
     setPilotoId(item.piloto_id || "");
@@ -253,7 +231,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       return;
     }
     window.sessionStorage.removeItem(AGENDAMENTO_ABRIR_SESSAO_KEY);
-    setAba(historicoAgenda(item) ? "historico" : "cronograma");
+    setAreaAtual(historicoAgenda(item) ? "historico" : "agenda");
     abrirSolicitacao(item);
   }, [abrirSolicitacao, carregando, painel?.agendamentos]);
 
@@ -290,6 +268,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       const resposta = await aprovarSolicitacaoVoo(selecionada.id, pilotoId, copilotoId || undefined, alteracoes);
       toast({ title: "Solicitação aprovada", description: `Número de voo gerado: ${resposta.numero_voo}.` });
       setMensagensConfirmacaoId(selecionada.id);
+      setAcaoFicha(null);
       setSelecionada((atual) => atual?.id === resposta.solicitacao_id ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
       await carregar(true);
     } catch (error) {
@@ -300,14 +279,15 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     }
   };
 
-  const reprovar = async () => {
-    if (!selecionada || !motivo.trim()) {
+  const reprovar = async (alvo = selecionada) => {
+    if (!alvo || !motivo.trim()) {
       toast({ title: "Motivo obrigatório", description: "Informe o motivo da reprovação.", variant: "destructive" });
       return;
     }
     setProcessando(true);
     try {
-      await reprovarSolicitacaoVoo(selecionada.id, motivo.trim());
+      await reprovarSolicitacaoVoo(alvo.id, motivo.trim());
+      setRecusa(null);
       toast({ title: "Solicitação reprovada", description: "O motivo foi registrado no histórico." });
       setSelecionada(null);
       await carregar(true);
@@ -429,7 +409,8 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
         copiloto_id: novo.copiloto_id || null,
       });
       setMostrarNovo(false);
-      selecionarArea(resposta.status === "pendente" ? "pendentes" : "calendario");
+      selecionarArea("agenda");
+      setVisualizacaoAgenda("lista");
       setNovo({ aeronave_id: "", origem: "", destino: "", data_agendada: hojeUtc(), data_fim: hojeUtc(), horario_previsto_agendamento: "", numero_passageiros: 1, passageiros: [""], piloto_id: "", copiloto_id: "", observacoes: "" });
       await carregar(true);
     } catch (error) {
@@ -602,17 +583,9 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     setMostrarDisponibilidade(true);
   };
 
-  const areaAtual: AreaAgendamento = aba === "escala" ? "escala" : aba === "historico" ? "historico" : aba === "horas-voadas" ? "horas" : aba === "voos-hoje" ? "ao-vivo" : "agenda";
-  const selecionarArea = (proxima: AbaAgendamento) => {
-    setMostrarNovo(false);
-    const destino = proxima === "calendario" ? "cronograma" : proxima;
-    selecionarAba(destino);
-    setFiltroAgenda(destino === "pendentes" ? "pendentes" : destino === "aprovados" ? "confirmados" : "todos");
-  };
-  const selecionarAreaShell = (area: AreaAgendamento) => selecionarArea(({ agenda: "cronograma", escala: "escala", historico: "historico", horas: "horas-voadas", "ao-vivo": "voos-hoje" } as const)[area]);
   const voltarTelaAnterior = () => {
-    if (!selecionada && clienteHistorico) setClienteHistorico(null);
     setSelecionada(null);
+    setAcaoFicha(null);
     setMensagensConfirmacaoId(null);
   };
   const renderizarDetalhes = (item: SolicitacaoVooInterna, somenteLeitura = false) => (
@@ -642,12 +615,30 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   );
 
   const operacaoSelecionada = selecionada ? agendamentos.find(item => item.id === (selecionada.solicitacao_origem_id || selecionada.id)) || selecionada : null;
+  const jornadaAtiva = agendamentos.filter(item => item.jornada_ativa_inicio && !historicoAgenda(item))
+    .sort((a, b) => String(b.jornada_ativa_inicio).localeCompare(String(a.jornada_ativa_inicio)))[0];
+  const pendentes = agendamentos.filter(item => item.status === "pendente").length;
+  const abrirHorarios = (item: SolicitacaoVooInterna) => abrirSolicitacao(item, "horarios");
+  const opcoesTripulacao = (painel?.tripulacao || []).map(t => ({ id: t.id, label: t.nome_completo }));
+
   return (
     <div className="min-w-0">
-      <AgendamentoShell area={areaAtual} title={selecionada ? "Voo " + (selecionada.numero_voo || "sem número") : undefined} detalhe={Boolean(selecionada || (areaAtual === "historico" && clienteHistorico))} aoSelecionar={selecionarAreaShell} aoVoltar={voltarTelaAnterior} aoFechar={() => { if (aoFechar) aoFechar(); else selecionarArea("cronograma"); }}>
+      <AgendamentoShell area={areaAtual}
+        title={selecionada ? acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : "Voo " + (selecionada.numero_voo || "sem número") : undefined}
+        detalhe={Boolean(selecionada)} pendentes={pendentes}
+        jornada={jornadaAtiva?.jornada_ativa_inicio ? {
+          inicio: jornadaAtiva.jornada_ativa_inicio,
+          rotulo: jornadaAtiva.numero_voo ? "Jornada " + jornadaAtiva.numero_voo : "Jornada ativa",
+          aoAbrir: () => { setAreaAtual("agenda"); abrirHorarios(jornadaAtiva); },
+        } : undefined}
+        aoSelecionar={selecionarArea} aoVoltar={voltarTelaAnterior}
+        aoFechar={() => { if (aoFechar) aoFechar(); else selecionarArea("agenda"); }}>
         {erro && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{erro}<button type="button" className="underline" onClick={() => void carregar()}>Tentar novamente</button></div>}
-        {selecionada && operacaoSelecionada ? (
-          <FichaAgendaOperacional key={selecionada.id} item={selecionada} operacao={operacaoSelecionada} aeronave={painel?.aeronaves.find(a => a.id === selecionada.aeronave_id)} itens={agendaCompleta} voosAoVivo={voosAoVivo} erroAoVivo={erroAoVivo}
+        {selecionada && acaoFicha === "aprovar" && selecionada.status === "pendente" ? (
+          renderizarDetalhes(selecionada)
+        ) : selecionada && operacaoSelecionada ? (
+          <FichaAgendaOperacional key={selecionada.id + (acaoFicha || "")} acaoInicial={mensagensConfirmacaoId === selecionada.id ? "dados" : acaoFicha === "horarios" ? "horarios" : undefined}
+            aoNovoAgendamento={() => setProximoTrecho(operacaoSelecionada)} item={selecionada} operacao={operacaoSelecionada} aeronave={painel?.aeronaves.find(a => a.id === selecionada.aeronave_id)} itens={agendaCompleta} voosAoVivo={voosAoVivo} erroAoVivo={erroAoVivo}
             detalhes={renderizarDetalhes(selecionada, historicoAgenda(selecionada))} processando={processando} aoAbrir={abrirSolicitacao} aoAbrirPlano={aoAbrirPlano} aoAtualizar={() => carregar(true)} aoFinalizar={finalizar} aoExcluir={excluir} />
         ) : areaAtual === "agenda" ? (
           <div className="space-y-3">
@@ -676,19 +667,61 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
                 aoNovoAgendamento={abrirNovoAgendamento}
               />
             ) : (
-              <ListaAgenda itens={agendaCompleta} filtro={filtroAgenda} aoFiltro={setFiltroAgenda} aoAbrir={abrirSolicitacao} aoNovo={() => abrirNovoAgendamento()} carregando={carregando} />
+              <ListaAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} aoNovo={() => abrirNovoAgendamento()} carregando={carregando}
+                aoAprovar={item => abrirSolicitacao(item, "aprovar")} aoRecusar={item => { setMotivo(""); setRecusa(item); }}
+                aoEscalar={item => { setPilotoId(item.piloto_id || ""); setCopilotoId(item.copiloto_id || ""); setAlvoEscala(item); }}
+                aoHorarios={abrirHorarios} aoNovoTrecho={setProximoTrecho} />
             )}
           </div>
         ) : areaAtual === "historico" ? (
-          <HistoricoAgenda clienteSelecionado={clienteHistorico} aoSelecionarCliente={setClienteHistorico} itens={agendaCompleta} clientes={opcoes.clientes} socios={opcoes.socios} aoAbrir={abrirSolicitacao} carregando={carregando} />
+          <HistoricoAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} />
         ) : areaAtual === "ao-vivo" ? (
           <AoVivoAgenda voos={voosAoVivo} carregando={carregandoAoVivo} erro={erroAoVivo} atualizado={atualizadoAoVivo} itens={agendaCompleta} aoAbrir={abrirSolicitacao} />
         ) : areaAtual === "horas" ? (
-          <section className={cardAgenda + " p-3 sm:p-4"}><DetalhamentoHorasVoadas dados={dadosHoras} carregando={carregandoHoras} erro={erroHoras} ano={anoHoras} mes={mesHoras} /></section>
+          <HorasAgenda />
         ) : (
-          <section className={cardAgenda + " p-3 sm:p-4"}><EscalaCalendario tripulacao={painel?.tripulacao || []} escala={painel?.escala || []} disponibilidades={painel?.disponibilidades || []} aoCriarEscala={abrirCriacaoEscala} aoAbrirVoo={(id) => { const item = agendaCompleta.find(a => a.id === id); if (item) abrirSolicitacao(item); }} aoAbrirExtrato={abrirExtrato} /></section>
+          <section className={cardAgenda + " p-3 sm:p-4"}><EscalaCalendario tripulacao={painel?.tripulacao || []} escala={painel?.escala || []} disponibilidades={painel?.disponibilidades || []} aoCriarEscala={abrirCriacaoEscala} emVoo={agendaCompleta.filter(item => ["decolado", "em_voo", "em_rota"].includes(statusNormalizado(item.status)) && !item.perna_atual_horario_pouso).flatMap(item => [item.piloto_id, item.copiloto_id]).filter((id): id is string => Boolean(id))} aoAbrirVoo={(id) => { const item = agendaCompleta.find(a => a.id === id); if (item) abrirSolicitacao(item); }} aoAbrirExtrato={abrirExtrato} /></section>
         )}
       </AgendamentoShell>
+
+      <Dialog open={Boolean(recusa)} onOpenChange={aberto => { if (!aberto && !processando) setRecusa(null); }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+          <DialogHeader>
+            <DialogTitle>Recusar solicitação</DialogTitle>
+            <DialogDescription>{recusa?.origem} → {recusa?.destino}</DialogDescription>
+          </DialogHeader>
+          <label htmlFor="agenda-motivo-recusa" className="text-sm font-medium">Motivo da recusa</label>
+          <textarea id="agenda-motivo-recusa" className="min-h-24 rounded-md border border-border bg-background p-2 text-sm"
+            value={motivo} onChange={event => setMotivo(event.target.value)} />
+          <DialogFooter><Button type="button" variant="destructive" disabled={processando || !motivo.trim()}
+            onClick={() => { if (recusa) void reprovar(recusa); }}>Confirmar recusa</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(alvoEscala)} onOpenChange={aberto => { if (!aberto && !processando) setAlvoEscala(null); }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+          <DialogHeader><DialogTitle>Escalar tripulação</DialogTitle><DialogDescription>{alvoEscala?.numero_voo} · {alvoEscala?.origem} → {alvoEscala?.destino}</DialogDescription></DialogHeader>
+          <div className="space-y-2">
+            <SearchableCombobox items={opcoesTripulacao} value={pilotoId} onChange={id => { setPilotoId(id); if (id === copilotoId) setCopilotoId(""); }} placeholder="Selecionar comandante" />
+            <SearchableCombobox items={opcoesTripulacao.filter(t => t.id !== pilotoId)} value={copilotoId} onChange={setCopilotoId} placeholder="Selecionar copiloto (opcional)" />
+          </div>
+          <DialogFooter><Button type="button" disabled={processando || !pilotoId} onClick={async () => {
+            if (alvoEscala && await atualizarSelecionada(alvoEscala, { piloto_id: pilotoId, copiloto_id: copilotoId || undefined })) setAlvoEscala(null);
+          }}>Salvar escala</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(proximoTrecho)} onOpenChange={aberto => { if (!aberto) setProximoTrecho(null); }}>
+        <DialogContent data-operacoes-folha="" className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Novo agendamento</DialogTitle>
+            <DialogDescription>Operação {proximoTrecho?.numero_voo || "em andamento"}</DialogDescription>
+          </DialogHeader>
+          {proximoTrecho && <JornadaVoo item={proximoTrecho} modo="planejar" incorporadoNaFicha
+            aoFechar={() => setProximoTrecho(null)} aoAtualizarAgendamento={async () => { await carregar(true); setProximoTrecho(null); }}
+            aoAbrirAgendamento={id => window.sessionStorage.setItem(AGENDAMENTO_ABRIR_SESSAO_KEY, id)} />}
+        </DialogContent>
+      </Dialog>
 
       {/* Novo Agendamento */}
       <Dialog open={mostrarNovo} onOpenChange={(aberto) => { if (!aberto && !processando) setMostrarNovo(false); }}>

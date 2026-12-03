@@ -21,6 +21,7 @@ import type { FeatureCollection, LineString } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   Plane,
+  CalendarPlus,
   Clock3,
   Navigation,
   Play,
@@ -87,6 +88,8 @@ type AcaoPerna = "checklist" | "horarios" | "dados" | null;
 
 export interface FichaAgendaOperacionalProps {
   item: SolicitacaoVooInterna;
+  acaoInicial?: AcaoPerna;
+  aoNovoAgendamento?: () => void;
   operacao: SolicitacaoVooInterna;
   aeronave?: AeronaveAgendamento;
   itens: SolicitacaoVooInterna[];
@@ -235,9 +238,9 @@ function useDadosFichaOperacional({
   });
 
   const consultaHistorico = useQuery({
-    queryKey: ["agenda-shell-rastreio", operacao.id],
-    queryFn: () => buscarHistoricoRastreio(operacao.id),
-    enabled: permiteJornada && !item.solicitacao_origem_id && abaAtiva === "mapa",
+    queryKey: ["agenda-shell-rastreio", item.id],
+    queryFn: () => buscarHistoricoRastreio(item.id),
+    enabled: permiteJornada && abaAtiva === "mapa",
     staleTime: 30000,
     retry: 1,
   });
@@ -258,9 +261,9 @@ function useDadosFichaOperacional({
   const plano = planoAgenda(consultaPlanos.data || [], item);
   const coordenadasSalvas = plano?.payload?.coordenadas || {};
   const vivo = voosAoVivo.find((v) => v.id === operacao.id);
-  const rastreio = !item.solicitacao_origem_id
-    ? vivo || consultaHistorico.data
-    : undefined;
+  const rastreio = item.solicitacao_origem_id
+    ? vivo?.trilha_id === item.id ? { ...vivo, trilha: vivo.trilha?.filter(p => p.trilha_id === item.id) } : consultaHistorico.data
+    : vivo || consultaHistorico.data;
 
   const coordOrigemSalva =
     extrairCoord(coordenadasSalvas[item.origem]) ||
@@ -481,6 +484,7 @@ function CabecalhoFichaVoo({
   aoFinalizar,
   aoAbrirPlanejamentos,
   aoAbrirAcao,
+  aoNovoAgendamento,
 }: {
   item: SolicitacaoVooInterna;
   aeronave?: AeronaveAgendamento;
@@ -490,6 +494,7 @@ function CabecalhoFichaVoo({
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlanejamentos: () => void;
   aoAbrirAcao: (acao: AcaoPerna) => void;
+  aoNovoAgendamento?: () => void;
 }) {
   const [fichaAberta, setFichaAberta] = useState(true);
   const [fotoFalhou, setFotoFalhou] = useState(false);
@@ -614,6 +619,13 @@ function CabecalhoFichaVoo({
           aoAbrirPlanejamentos={aoAbrirPlanejamentos}
           aoAbrirAcao={aoAbrirAcao}
         />
+
+        {aoNovoAgendamento && <button type="button" className="agenda-control" onClick={aoNovoAgendamento}>
+          <CalendarPlus size={15} aria-hidden /> Novo agendamento
+        </button>}
+        {dados.podeHorarios && dados.passo.acao !== "horarios" && <button type="button" className="agenda-control" onClick={() => aoAbrirAcao("horarios")}>
+          <Clock3 size={15} aria-hidden /> Atualizar horários
+        </button>}
 
         {acaoAtiva !== "dados" && !dados.encerrado && (
           <button
@@ -1139,6 +1151,8 @@ function ConteudoAbaProximoVoo({
 
 export default function FichaAgendaOperacional({
   item,
+  acaoInicial,
+  aoNovoAgendamento,
   operacao,
   aeronave,
   itens,
@@ -1153,7 +1167,7 @@ export default function FichaAgendaOperacional({
   aoExcluir,
 }: FichaAgendaOperacionalProps) {
   const [tab, setTab] = useState<AbaId>("perna");
-  const [acaoEscolhida, setAcao] = useState<AcaoPerna>(null);
+  const [acaoEscolhida, setAcao] = useState<AcaoPerna>(acaoInicial ?? null);
   const statusAnterior = useRef(item.status);
   const conteudoRef = useRef<HTMLDivElement>(null);
   const focarConteudo = useRef(false);
@@ -1174,7 +1188,8 @@ export default function FichaAgendaOperacional({
     abaAtiva: tab,
   });
 
-  const acao = acaoEscolhida ?? (dados.passo.acao === "dados" ? "dados" :
+  const precisaChecklist = acaoEscolhida === "horarios" && !dados.podeHorarios && dados.acoes.mostrarChecklist && !dados.acoes.checklistConcluido && !dados.consultaJornada.isLoading;
+  const acao = precisaChecklist ? "checklist" : acaoEscolhida ?? (dados.passo.acao === "dados" ? "dados" :
     dados.passo.acao === "checklist" || dados.consultaJornada.isLoading ? null : "horarios");
 
   useEffect(() => {
@@ -1206,7 +1221,7 @@ export default function FichaAgendaOperacional({
       dados.permiteJornada
         ? dados.consultaJornada.refetch()
         : Promise.resolve(),
-      dados.permiteJornada && !item.solicitacao_origem_id && tab === "mapa"
+      dados.permiteJornada && tab === "mapa"
         ? dados.consultaHistorico.refetch()
         : Promise.resolve(),
       statusPermiteAbrirJornada(item.status)
@@ -1280,6 +1295,7 @@ export default function FichaAgendaOperacional({
           focarConteudo.current = true;
         }}
         aoAbrirAcao={abrirAcaoNaPerna}
+        aoNovoAgendamento={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
       />
 
       {/* 2. Painel operacional dividido em abas */}
@@ -1355,6 +1371,7 @@ export default function FichaAgendaOperacional({
           tabIndex={0}
           className="min-w-0 pt-3"
         >
+          {tab === "perna" && precisaChecklist && <p className="mb-3 text-sm text-muted-foreground">Conclua o checklist deste trecho para registrar o acionamento.</p>}
           {tab === "perna" && (
             <ConteudoAbaPerna
               item={item}

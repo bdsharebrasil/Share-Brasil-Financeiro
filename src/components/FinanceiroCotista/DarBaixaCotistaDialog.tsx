@@ -190,6 +190,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     Promise.all([carregar, carregarOpcoes]).then(([ctx, opts]) => {
       if (sessao.current !== versao) return;
       const abertos = ctx.rateios.filter(pendente);
+      setPagarOutrasPartes(false);
       setContexto(ctx);
       setOpcoes(opts);
       const preferido = abertos.find(r =>
@@ -203,7 +204,9 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     return () => { ++sessao.current; };
   }, [lancamentoId, tabela, cotistaPreferido, socioPreferido, podeOferecerShare]);
 
+  const [pagarOutrasPartes, setPagarOutrasPartes] = useState(false);
   const pendentes = contexto?.rateios.filter(pendente) ?? [];
+  const saldoDespesa = pendentes.reduce((total, r) => total + valorEmAberto(r), 0);
   const rateio = pendentes.find(r => r.id === selecionado);
   const parcela = rateio ? parcelas[rateio.id] : undefined;
   const direto = Boolean(tabela) || contexto?.natureza === "PAGAMENTO_DIRETO";
@@ -262,6 +265,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     if (tipo === "cotista") {
       const ctx = await (tabela ? buscarContextoBaixaFechamento(tabela, id) : buscarContextoBaixa(id));
       const abertos = ctx.rateios.filter(pendente);
+      setPagarOutrasPartes(false);
       setContexto(ctx);
       setSelecionado(abertos.find(r => r.id === selecionado)?.id ?? abertos[0]?.id ?? "");
       setParcelas(anteriores => Object.fromEntries(abertos.map(r => [
@@ -285,7 +289,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
         const valor = pagoPelaShare ? valorEmAberto(rateio) :
           /^\d+([,.]\d{1,2})?$/.test(parcela.valor.trim()) ? Math.round(Number(parcela.valor.replace(",", ".")) * 100) : NaN;
         if (!dataValida(parcela.data)) throw new UserFacingError("Informe uma data de pagamento válida.");
-        if (!Number.isSafeInteger(valor) || valor <= 0 || valor > valorEmAberto(rateio)) {
+        if (!Number.isSafeInteger(valor) || valor <= 0 || valor > (pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio))) {
           throw new UserFacingError("Confira o valor do pagamento para o cotista selecionado.");
         }
         const tentativa = tentativas.current[rateio.id] ??= { chave: crypto.randomUUID() };
@@ -322,7 +326,15 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
           const pagamento: PagamentoConciliado = {
             ...dados, tipo_pagador: parcela.tipo,
             ...(parcela.tipo === "COTISTA" ? { pagador_cotista_id: parcela.pagador } : { pagador_holding_id: parcela.pagador }),
-            conta_bancaria_id: direto ? null : parcela.banco, rateios: [{ rateio_id: rateio.id, valor_centavos: valor }],
+            conta_bancaria_id: direto ? null : parcela.banco, rateios: (() => {
+              let restante = valor;
+              return (pagarOutrasPartes ? [rateio, ...pendentes.filter(r => r.id !== rateio.id)] : [rateio])
+                .flatMap(r => {
+                  const parte = Math.min(restante, valorEmAberto(r));
+                  restante -= parte;
+                  return parte > 0 ? [{ rateio_id: r.id, valor_centavos: parte }] : [];
+                });
+            })(),
           };
           salvar(pagamento);
           if (tabela) await confirmarBaixaFechamento(tabela, lancamentoId, pagamento);
@@ -331,7 +343,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
         }
         delete tentativas.current[rateio.id];
         setAtualizacaoPendente(tipo);
-        setMensagem(tipo === "share" ? "Pagamento ao fornecedor registrado." : `Pagamento de ${nomeCotista(rateio)} registrado.`);
+        setMensagem(tipo === "share" ? "Pagamento ao fornecedor registrado." : `Pagamento de ${pessoas.find(p => p.id === parcela.pagador)?.nome || nomeCotista(rateio)} registrado.`);
         avisarAtualizacaoFinanceiro();
       }
       if (tipo) await atualizar(tipo, lancamentoId);
@@ -377,6 +389,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
               {pendentes.length > 1 ? <>
                 <Label htmlFor="baixa-cotista" className={ROTULO}>Cotista com pagamento pendente</Label>
                 <select id="baixa-cotista" className={SELETOR} value={selecionado} disabled={bloqueado} onChange={e => {
+                  setPagarOutrasPartes(false);
                   setSelecionado(e.target.value);
                   setErro("");
                   setMensagem("");
@@ -403,6 +416,15 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
 
             {rateio && parcela && <fieldset disabled={bloqueado} className="baixa-secao min-w-0 space-y-4">
               <legend>{pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}</legend>
+              {!pagoPelaShare && pendentes.length > 1 && <label className="flex items-start gap-2 text-sm">
+                <input type="checkbox" checked={pagarOutrasPartes} onChange={e => {
+                  setPagarOutrasPartes(e.target.checked);
+                  alterar({ valor: (e.target.checked ? saldoDespesa / 100 : valorEmAberto(rateio) / 100).toFixed(2) });
+                }}/>
+                <span>Este pagador também está pagando a parte de outros cotistas.
+                  <span className="block text-xs text-muted-foreground">Pode pagar todo o saldo da despesa. O rateio é mantido e o balanço credita o pagamento a quem pagou.</span>
+                </span>
+              </label>}
               <div className="baixa-campos">
                 {!direto && <div className={CAMPOS}>
                   <Label htmlFor="baixa-tipo" className={ROTULO}>Tipo de pagador</Label>
@@ -496,3 +518,4 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     </DialogContent>
   </Dialog>;
 }
+

@@ -1,5 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -23,6 +24,7 @@ import {
   formatarMoeda,
   buscarOpcoesFinanceiroShare,
   buscarSolicitacoesBaixaPortal,
+  buscarResumoPagamentosHolding,
   type ContaBancaria,
   type SolicitacaoBaixaPortal,
 } from "@/lib/financeiro-share-api";
@@ -186,7 +188,7 @@ function LinhaPendencia({ rotulo, nota, contagem, tom, Icon, carregando, onClick
   );
 }
 
-function AtalhoModulo({ rotulo, detalhe, Icon, onClick }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void }) {
+function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0 }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number }) {
   return (
     <button
       type="button"
@@ -194,8 +196,12 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick }: { rotulo: string; deta
       title={detalhe}
       className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
+      <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
         <Icon size={16} />
+        {pendentes > 0 && <span role="status" className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground ring-2 ring-card"
+          aria-label={`${pendentes} ${pendentes === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`}>
+          <span aria-hidden="true">{pendentes > 99 ? "99+" : pendentes}</span>
+        </span>}
       </span>
       <span className="min-w-0 flex-1">
         <strong className="block truncate text-[13px] font-semibold leading-tight text-foreground">{rotulo}</strong>
@@ -230,6 +236,11 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
   const contasPagar = useContasAPagar();
   const contasReceber = useContasAReceber();
+  const pagamentosHolding = useQuery({
+    queryKey: ["caixa-holding", "pagamentos-pendentes"],
+    queryFn: buscarResumoPagamentosHolding,
+    refetchOnWindowFocus: true,
+  });
 
   const lancamentos = useMemo(
     () => [...linhasDeContasAPagar(contasPagar.contas), ...linhasDeContasAReceber(contasReceber.contas)],
@@ -242,6 +253,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
   };
 
   const carregar = useCallback(async (silencioso = false) => {
+    void pagamentosHolding.refetch();
     if (silencioso) setAtualizando(true);
     else setCarregando(true);
     setErro(null);
@@ -258,7 +270,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       setCarregando(false);
       setAtualizando(false);
     }
-  }, []);
+  }, [pagamentosHolding.refetch]);
 
   useEffect(() => {
     void carregar();
@@ -583,6 +595,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
           {/* Acesso rápido */}
           <section className="min-w-0">
             <CabecalhoSecao titulo="Acesso rápido" />
+            {pagamentosHolding.isError && <p role="alert" className="mb-2 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {modulos.map(({ id, rotulo, detalhe, Icon }) => (
                 <AtalhoModulo
@@ -590,6 +603,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
                   rotulo={rotulo}
                   detalhe={detalhe}
                   Icon={Icon}
+                  pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : 0}
                   onClick={() => abrir(id)}
                 />
               ))}
@@ -600,3 +614,4 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
     </div>
   );
 }
+

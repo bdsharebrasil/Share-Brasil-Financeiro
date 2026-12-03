@@ -143,7 +143,6 @@ export function FechamentoBalancoReferencia({
   const [valorMaximo, setValorMaximo] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
-  const [alvoBaixaShare, setAlvoBaixaShare] = useState<LancamentoDoBalanco | null>(null);
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
   const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -1068,9 +1067,6 @@ export function FechamentoBalancoReferencia({
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
                                     <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>
-                                    {permiteBaixaShare && origem.baixaShare && (
-                                      <DropdownMenuItem onSelect={() => setAlvoBaixaShare(origem)}>Dar baixa cotista – Share</DropdownMenuItem>
-                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               )}
@@ -1570,19 +1566,14 @@ export function FechamentoBalancoReferencia({
         <DarBaixaCotistaDialog
           lancamento={alvoBaixa}
           fechamento={{ tabela: alvoBaixa.tipo, cotistas, cotistaId }}
+          permiteBaixaShare={permiteBaixaShare}
           onFechar={() => setAlvoBaixa(null)}
+          onConcluido={async () => {
+            await aoAtualizar?.();
+            toast.success("Pagamento registrado.");
+          }}
         />
       )}
-      {alvoBaixaShare && <DarBaixaCotistaDialog
-        modoShare
-        cotistaInicial={cotistaId}
-        lancamento={alvoBaixaShare}
-        onFechar={() => setAlvoBaixaShare(null)}
-        onConcluido={async () => {
-          await aoAtualizar?.();
-          toast.success("Pagamento registrado.");
-        }}
-      />}
 
       <Dialog open={dialogPdfAberto} onOpenChange={setDialogPdfAberto}>
         <DialogContent className="despesas-theme despesa-dialog max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-lg">

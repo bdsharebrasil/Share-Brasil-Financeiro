@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, FileText, Loader2, Receipt, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -20,7 +20,7 @@ import {
   type TabelaBaixaFechamento,
 } from "@/lib/baixa-conciliada-api";
 import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborador-api";
-import { userFacingMessage } from "@/lib/errors";
+import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import { buscarOpcoesLancamento, formatarCentavos, type LancamentoEconomico, type OpcoesLancamento } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 
@@ -29,21 +29,23 @@ interface Props {
   onFechar: () => void;
   onConcluido?: () => Promise<void>;
   fechamento?: { tabela: TabelaBaixaFechamento; cotistas: CotistaAeronave[]; cotistaId?: string };
-  modoShare?: boolean;
-  cotistaInicial?: string;
+  permiteBaixaShare?: boolean;
 }
 
 type Anexo = { url: string; nome: string };
+type OrigemPagamento = "COTISTA" | "SHARE";
+type StatusReembolso = "PENDENTE" | "PAGO";
 type Parcela = {
   data: string;
   banco: string;
   forma: string;
   pagador: string;
+  origem: OrigemPagamento;
   tipo: "COTISTA" | "HOLDING";
   obs: string;
   valor: string;
   comprovante?: Anexo;
-  statusReembolso: "PENDENTE" | "PAGO";
+  statusReembolso: StatusReembolso;
   recebimento: { data: string; banco: string; forma: string; comprovante?: Anexo };
 };
 
@@ -53,6 +55,14 @@ const SELETOR = "h-10 w-full min-w-0 rounded-md border border-input bg-backgroun
 const ROTULO = "block text-sm font-medium";
 const CAMPOS = "min-w-0 space-y-1.5";
 const QUITADOS = ["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "RECEBIDO", "CONFIRMADO", "LIQUIDADO", "CANCELADO", "ESTORNO"];
+const PAGADORES = [
+  { valor: "COTISTA", titulo: "Cotista", detalhe: "Pagamento direto ao fornecedor" },
+  { valor: "SHARE", titulo: "Share Brasil", detalhe: "Pagamento pela Share com reembolso do cliente" },
+] satisfies OpcaoBaixa<OrigemPagamento>[];
+const SITUACOES_REEMBOLSO = [
+  { valor: "PENDENTE", titulo: "Pendente", detalhe: "O cliente ainda vai reembolsar a Share" },
+  { valor: "PAGO", titulo: "Já recebido", detalhe: "A Share já recebeu o reembolso" },
+] satisfies OpcaoBaixa<StatusReembolso>[];
 
 const hoje = () => {
   const d = new Date();
@@ -66,11 +76,31 @@ const dataValida = (data: string) => {
   return /^\d{4}-\d{2}-\d{2}$/.test(data) && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
 };
 const valorInput = (r: RateioBaixa) => (valorEmAberto(r) / 100).toFixed(2).replace(".", ",");
-const novaParcela = (r: RateioBaixa, modoShare: boolean): Parcela => ({
-  data: hoje(), banco: "", forma: "PIX", pagador: modoShare ? "SHARE" : r.cotista_id || r.socio_id || "",
+const novaParcela = (r: RateioBaixa): Parcela => ({
+  data: hoje(), banco: "", forma: "PIX", pagador: r.cotista_id || r.socio_id || "", origem: "COTISTA",
   tipo: "COTISTA", obs: "", valor: valorInput(r), statusReembolso: "PENDENTE",
   recebimento: { data: hoje(), banco: "", forma: "PIX" },
 });
+
+type OpcaoBaixa<T> = { valor: T; titulo: string; detalhe: string };
+
+function OpcoesBaixa<T extends string>({ nome, rotulo, opcoes, valor, onChange, disabled }: {
+  nome: string; rotulo: string; opcoes: OpcaoBaixa<T>[]; valor: T; onChange: (valor: T) => void; disabled?: boolean;
+}) {
+  return <fieldset disabled={disabled} className="baixa-opcoes min-w-0">
+    <legend className={ROTULO}>{rotulo}</legend>
+    <div className="baixa-opcoes-grade">
+      {opcoes.map(opcao => (
+        <label className="baixa-opcao" key={opcao.valor} data-selecionada={valor === opcao.valor}>
+          <input type="radio" className="sr-only" name={nome} value={opcao.valor}
+            checked={valor === opcao.valor} onChange={() => onChange(opcao.valor)} />
+          <span className="baixa-opcao-indicador" aria-hidden="true" />
+          <span><strong>{opcao.titulo}</strong><small>{opcao.detalhe}</small></span>
+        </label>
+      ))}
+    </div>
+  </fieldset>;
+}
 
 function CampoForma({ id, valor, onChange }: { id: string; valor: string; onChange: (valor: string) => void }) {
   return <div className={CAMPOS}>
@@ -117,7 +147,8 @@ function CampoComprovante({ rotulo, anexo, enviando, onArquivo, onRemover }: {
   </div>;
 }
 
-export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fechamento, modoShare = false, cotistaInicial }: Props) {
+export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fechamento, permiteBaixaShare = false }: Props) {
+  const formularioId = useId();
   const [contexto, setContexto] = useState<ContextoBaixa | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
   const [parcelas, setParcelas] = useState<Record<string, Parcela>>({});
@@ -132,9 +163,10 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
   const tentativas = useRef<Record<string, { chave: string; snapshot?: string }>>({});
   const sessao = useRef(0);
   const tabela = fechamento?.tabela;
-  const cotistaPreferido = fechamento?.cotistaId ?? cotistaInicial;
+  const cotistaPreferido = fechamento?.cotistaId;
   const socioPreferido = fechamento?.cotistas.find(c => c.id === cotistaPreferido)?.socio_id;
   const lancamentoId = lancamento?.id;
+  const podeOferecerShare = permiteBaixaShare && Boolean(lancamento?.baixaShare) && tabela !== "rateio_hold";
 
   useEffect(() => {
     const versao = ++sessao.current;
@@ -150,7 +182,11 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     setSelecionado("");
     tentativas.current = {};
     const carregar = tabela ? buscarContextoBaixaFechamento(tabela, lancamentoId) : buscarContextoBaixa(lancamentoId);
-    Promise.all([carregar, tabela ? null : buscarOpcoesLancamento()]).then(([ctx, opts]) => {
+    const carregarOpcoes = !tabela || podeOferecerShare ? buscarOpcoesLancamento().catch(erro => {
+      if (!tabela) throw erro;
+      return null;
+    }) : null;
+    Promise.all([carregar, carregarOpcoes]).then(([ctx, opts]) => {
       if (sessao.current !== versao) return;
       const abertos = ctx.rateios.filter(pendente);
       setContexto(ctx);
@@ -159,19 +195,19 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
         (cotistaPreferido && r.cotista_id === cotistaPreferido) || (socioPreferido && r.socio_id === socioPreferido),
       );
       setSelecionado((preferido || abertos[0])?.id || "");
-      setParcelas(Object.fromEntries(abertos.map(r => [r.id, novaParcela(r, modoShare)])));
+      setParcelas(Object.fromEntries(abertos.map(r => [r.id, novaParcela(r)])));
     }).catch(e => {
       if (sessao.current === versao) setErro(userFacingMessage(e, "Falha ao carregar a obrigação."));
     }).finally(() => { if (sessao.current === versao) setCarregando(false); });
     return () => { ++sessao.current; };
-  }, [lancamentoId, tabela, cotistaPreferido, socioPreferido, modoShare]);
+  }, [lancamentoId, tabela, cotistaPreferido, socioPreferido, podeOferecerShare]);
 
   const pendentes = contexto?.rateios.filter(pendente) ?? [];
   const rateio = pendentes.find(r => r.id === selecionado);
   const parcela = rateio ? parcelas[rateio.id] : undefined;
   const direto = Boolean(tabela) || contexto?.natureza === "PAGAMENTO_DIRETO";
-  const disponivelShare = modoShare && !tabela && direto;
-  const pagoPelaShare = disponivelShare && parcela?.pagador === "SHARE";
+  const disponivelShare = podeOferecerShare && direto && Boolean(rateio?.cotista_id);
+  const pagoPelaShare = disponivelShare && parcela?.origem === "SHARE";
   const ocupado = enviando || Boolean(upload);
   const bloqueado = ocupado || Boolean(atualizacaoPendente);
   const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? [];
@@ -228,7 +264,7 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
       setContexto(ctx);
       setSelecionado(abertos.find(r => r.id === selecionado)?.id ?? abertos[0]?.id ?? "");
       setParcelas(anteriores => Object.fromEntries(abertos.map(r => [
-        r.id, r.id === selecionado ? novaParcela(r, modoShare) : anteriores[r.id] ?? novaParcela(r, modoShare),
+        r.id, r.id === selecionado ? novaParcela(r) : anteriores[r.id] ?? novaParcela(r),
       ])));
     }
     await onConcluido?.();
@@ -246,10 +282,10 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
     try {
       if (!tipo && rateio && parcela) {
         const valor = pagoPelaShare ? valorEmAberto(rateio) :
-          /^\d+(,\d{1,2})?$/.test(parcela.valor.trim()) ? Math.round(Number(parcela.valor.replace(",", ".")) * 100) : NaN;
-        if (!dataValida(parcela.data)) throw new Error("Informe uma data de pagamento válida.");
+          /^\d+([,.]\d{1,2})?$/.test(parcela.valor.trim()) ? Math.round(Number(parcela.valor.replace(",", ".")) * 100) : NaN;
+        if (!dataValida(parcela.data)) throw new UserFacingError("Informe uma data de pagamento válida.");
         if (!Number.isSafeInteger(valor) || valor <= 0 || valor > valorEmAberto(rateio)) {
-          throw new Error("Confira o valor do pagamento para o cotista selecionado.");
+          throw new UserFacingError("Confira o valor do pagamento para o cotista selecionado.");
         }
         const tentativa = tentativas.current[rateio.id] ??= { chave: crypto.randomUUID() };
         const dados = {
@@ -259,15 +295,15 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
         const salvar = (pagamento: BaixaFornecedorShare | PagamentoConciliado) => {
           const snapshot = JSON.stringify(pagamento);
           if (tentativa.snapshot && tentativa.snapshot !== snapshot) {
-            throw new Error("Reabra a baixa para conferir os dados antes de enviar uma nova tentativa.");
+            throw new UserFacingError("Reabra a baixa para conferir os dados antes de enviar uma nova tentativa.");
           }
           tentativa.snapshot = snapshot;
         };
         if (pagoPelaShare) {
           const recebido = parcela.statusReembolso === "PAGO" ? parcela.recebimento : null;
-          if (!contasShare.some(c => c.id === parcela.banco)) throw new Error("Selecione a conta da Share usada para pagar o fornecedor.");
+          if (!contasShare.some(c => c.id === parcela.banco)) throw new UserFacingError("Selecione a conta da Share usada para pagar o fornecedor.");
           if (recebido && (!dataValida(recebido.data) || !contasShare.some(c => c.id === recebido.banco))) {
-            throw new Error("Informe a data e a conta em que a Share recebeu o reembolso.");
+            throw new UserFacingError("Informe a data e a conta em que a Share recebeu o reembolso.");
           }
           const pagamento: BaixaFornecedorShare = {
             ...dados, rateio_id: rateio.id, conta_bancaria_id: parcela.banco, status_reembolso: parcela.statusReembolso,
@@ -280,8 +316,8 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
           await confirmarBaixaFornecedorShare(lancamentoId, pagamento);
           tipo = "share";
         } else {
-          if (!pessoas.some(p => p.id === parcela.pagador)) throw new Error("Selecione quem pagou.");
-          if (!direto && !contas.some(c => c.id === parcela.banco)) throw new Error("Selecione a conta que recebeu o pagamento.");
+          if (!pessoas.some(p => p.id === parcela.pagador)) throw new UserFacingError("Selecione quem pagou.");
+          if (!direto && !contas.some(c => c.id === parcela.banco)) throw new UserFacingError("Selecione a conta que recebeu o pagamento.");
           const pagamento: PagamentoConciliado = {
             ...dados, tipo_pagador: parcela.tipo,
             ...(parcela.tipo === "COTISTA" ? { pagador_cotista_id: parcela.pagador } : { pagador_holding_id: parcela.pagador }),
@@ -299,7 +335,13 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
       }
       if (tipo) await atualizar(tipo, lancamentoId);
     } catch (e) {
-      setErro(tipo ? "Pagamento salvo. Atualize os lançamentos para ver a situação atual." : userFacingMessage(e, "Falha ao registrar o pagamento."));
+      if (!tipo && rateio && e instanceof UserFacingError && [400, 422].includes(e.status ?? 0)) {
+        delete tentativas.current[rateio.id];
+      }
+      const orientacao = errorCode(e) === "categoria_share_vinculada_nao_encontrada"
+        ? "Vincule a categoria desta despesa a uma categoria da Share para registrar o reembolso."
+        : userFacingMessage(e, "Falha ao registrar o pagamento.");
+      setErro(tipo ? "Pagamento salvo. Atualize os lançamentos para ver a situação atual." : orientacao);
     } finally {
       trava.current = false;
       setEnviando(false);
@@ -308,42 +350,59 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
 
   return <Dialog open={Boolean(lancamento)} onOpenChange={aberto => { if (!aberto && !ocupado) onFechar(); }}>
     <DialogContent
-      className="despesas-theme baixa-dialog"
+      className="despesas-theme baixa-dialog baixa-dialog-cotista"
       onEscapeKeyDown={e => { if (ocupado) e.preventDefault(); }}
       onPointerDownOutside={e => { if (ocupado) e.preventDefault(); }}>
       <DialogHeader className="baixa-header">
         <DialogTitle className="baixa-titulo pr-6">
           <Receipt size={20} className="shrink-0 text-primary"/>
-          {modoShare ? "Dar baixa cotista – Share" : "Dar baixa cotista"}
+          {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
         </DialogTitle>
         <DialogDescription className="break-words">
           {lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista"}
         </DialogDescription>
       </DialogHeader>
 
-      <div className="baixa-body">
+      <form id={formularioId} className="baixa-body" onSubmit={event => {
+        event.preventDefault();
+        void confirmar();
+      }}>
         {carregando && <div role="status" className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
           <Loader2 size={16} className="animate-spin"/> Carregando cotistas…
         </div>}
         {contexto && !carregando && (
           pendentes.length ? <>
-            <div className="space-y-2">
-              <Label htmlFor="baixa-cotista" className={ROTULO}>Cotista com pagamento pendente</Label>
-              <select id="baixa-cotista" className={SELETOR} value={selecionado} disabled={bloqueado} onChange={e => {
-                setSelecionado(e.target.value);
-                setErro("");
-                setMensagem("");
-              }}>
-                {pendentes.map(r => <option key={r.id} value={r.id}>{nomeCotista(r)}</option>)}
-              </select>
-              {(lancamento?.fornecedor || documento || vencimento) && <p className="break-words text-xs text-muted-foreground">
+            <section className="baixa-resumo baixa-resumo-cotista">
+              {pendentes.length > 1 ? <>
+                <Label htmlFor="baixa-cotista" className={ROTULO}>Cotista com pagamento pendente</Label>
+                <select id="baixa-cotista" className={SELETOR} value={selecionado} disabled={bloqueado} onChange={e => {
+                  setSelecionado(e.target.value);
+                  setErro("");
+                  setMensagem("");
+                }}>
+                  {pendentes.map(r => <option key={r.id} value={r.id}>{nomeCotista(r)}</option>)}
+                </select>
+              </> : rateio && <>
+                <span className="text-xs text-muted-foreground">Cotista com pagamento pendente</span>
+                <h3>{nomeCotista(rateio)}</h3>
+              </>}
+              {(lancamento?.fornecedor || documento || vencimento) && <p>
                 {[lancamento?.fornecedor, documento && `Documento ${documento}`, vencimento && `Vencimento ${dataLegivel(vencimento)}`].filter(Boolean).join(" · ")}
               </p>}
-            </div>
+            </section>
 
-            {rateio && parcela && <fieldset disabled={bloqueado} className="min-w-0 space-y-4 rounded-lg border border-border p-3 sm:p-4">
-              <legend className="px-1 text-sm font-semibold">{pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
+            {disponivelShare && parcela && <OpcoesBaixa
+              nome={`${formularioId}-pagador`}
+              rotulo="Quem pagou o fornecedor?"
+              opcoes={PAGADORES}
+              valor={parcela.origem}
+              disabled={bloqueado}
+              onChange={origem => alterar({ origem, banco: "", comprovante: undefined })}
+            />}
+
+            {rateio && parcela && <fieldset disabled={bloqueado} className="baixa-secao min-w-0 space-y-4">
+              <legend>{pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}</legend>
+              <div className="baixa-campos">
                 {!direto && <div className={CAMPOS}>
                   <Label htmlFor="baixa-tipo" className={ROTULO}>Tipo de pagador</Label>
                   <select id="baixa-tipo" className={SELETOR} value={parcela.tipo}
@@ -351,22 +410,21 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
                     <option value="COTISTA">Cotista</option><option value="HOLDING">Holding</option>
                   </select>
                 </div>}
-                <div className={cn(CAMPOS, direto && "sm:col-span-2")}>
-                  <Label htmlFor="baixa-pagador" className={ROTULO}>Quem pagou</Label>
-                  <select id="baixa-pagador" className={SELETOR} value={pagoPelaShare || pessoas.some(p => p.id === parcela.pagador) ? parcela.pagador : ""}
+                {!pagoPelaShare && <div className={cn(CAMPOS, direto && "baixa-campo-inteiro")}>
+                  <Label htmlFor="baixa-pagador" className={ROTULO}>{direto ? "Cotista pagador" : "Quem pagou"}</Label>
+                  <select id="baixa-pagador" className={SELETOR} value={pessoas.some(p => p.id === parcela.pagador) ? parcela.pagador : ""}
                     onChange={e => alterar({ pagador: e.target.value })}>
                     <option value="">Selecione o pagador</option>
-                    {disponivelShare && <option value="SHARE">SHARE BRASIL</option>}
                     {pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}
                   </select>
-                </div>
+                </div>}
                 <div className={CAMPOS}>
                   <Label htmlFor="baixa-data" className={ROTULO}>Data do pagamento</Label>
                   <Input id="baixa-data" type="date" className="min-w-0" value={parcela.data} onChange={e => alterar({ data: e.target.value })}/>
                 </div>
                 <CampoForma id="baixa-forma" valor={parcela.forma} onChange={forma => alterar({ forma })}/>
                 <div className={CAMPOS}>
-                  <Label htmlFor="baixa-valor" className={ROTULO}>Valor do pagamento (R$)</Label>
+                  <Label htmlFor="baixa-valor" className={ROTULO}>{pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento (R$)"}</Label>
                   <Input id="baixa-valor" inputMode="decimal" className="tabular-nums" readOnly={pagoPelaShare}
                     value={pagoPelaShare ? formatarCentavos(valorEmAberto(rateio)) : parcela.valor}
                     onChange={e => alterar({ valor: e.target.value })}/>
@@ -375,6 +433,9 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
                   rotulo={pagoPelaShare ? "Conta da Share usada no pagamento" : "Conta que recebeu o pagamento"}
                   contas={pagoPelaShare ? contasShare : contas} valor={parcela.banco} onChange={banco => alterar({ banco })}/>}
               </div>
+              {pagoPelaShare && !contasShare.length && <p role="status" className="baixa-nota">
+                {opcoes ? "Cadastre uma conta bancária ativa da Share para registrar esta baixa." : "As contas da Share não puderam ser carregadas. Reabra a baixa para tentar novamente."}
+              </p>}
               <CampoComprovante rotulo="Comprovante do pagamento" anexo={parcela.comprovante} enviando={upload === "fornecedor"}
                 onArquivo={f => void anexar("fornecedor", f)} onRemover={() => alterar({ comprovante: undefined })}/>
               <div className={CAMPOS}>
@@ -383,30 +444,26 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
               </div>
             </fieldset>}
 
-            {pagoPelaShare && parcela && <fieldset disabled={bloqueado} className="min-w-0 space-y-3 rounded-lg border border-border bg-muted/20 p-3 sm:p-4">
-              <legend className="px-1 text-sm font-semibold">Reembolso do cliente à Share</legend>
-              <div className={CAMPOS}>
-                <Label htmlFor="baixa-reembolso-status" className={ROTULO}>Situação do reembolso</Label>
-                <select id="baixa-reembolso-status" className={SELETOR} value={parcela.statusReembolso}
-                  onChange={e => alterar({ statusReembolso: e.target.value === "PAGO" ? "PAGO" : "PENDENTE" })}>
-                  <option value="PENDENTE">Pendente</option>
-                  <option value="PAGO">Já recebido</option>
-                </select>
-              </div>
+            {pagoPelaShare && parcela && <fieldset disabled={bloqueado} className="baixa-secao min-w-0 space-y-4">
+              <legend>Reembolso do cliente à Share</legend>
+              <OpcoesBaixa nome={`${formularioId}-reembolso`} rotulo="Situação do reembolso" opcoes={SITUACOES_REEMBOLSO}
+                valor={parcela.statusReembolso} onChange={statusReembolso => alterar({ statusReembolso })} />
               {parcela.statusReembolso === "PAGO" ? <>
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="baixa-campos">
                   <div className={CAMPOS}>
                     <Label htmlFor="baixa-recebimento" className={ROTULO}>Data de recebimento</Label>
                     <Input id="baixa-recebimento" type="date" className="min-w-0" value={parcela.recebimento.data}
                       onChange={e => alterarRecebimento({ data: e.target.value })}/>
                   </div>
                   <CampoForma id="baixa-reembolso-forma" valor={parcela.recebimento.forma} onChange={forma => alterarRecebimento({ forma })}/>
+                  <div className="baixa-campo-inteiro">
+                    <CampoConta id="baixa-reembolso-banco" rotulo="Conta da Share que recebeu o reembolso" contas={contasShare}
+                      valor={parcela.recebimento.banco} onChange={banco => alterarRecebimento({ banco })}/>
+                  </div>
                 </div>
-                <CampoConta id="baixa-reembolso-banco" rotulo="Conta da Share que recebeu o reembolso" contas={contasShare}
-                  valor={parcela.recebimento.banco} onChange={banco => alterarRecebimento({ banco })}/>
                 <CampoComprovante rotulo="Comprovante do reembolso" anexo={parcela.recebimento.comprovante} enviando={upload === "reembolso"}
                   onArquivo={f => void anexar("reembolso", f)} onRemover={() => alterarRecebimento({ comprovante: undefined })}/>
-              </> : <p className="text-sm text-muted-foreground">A saída da Share será baixada. O reembolso do cliente ficará em aberto.</p>}
+              </> : <p className="baixa-nota">A Share registra a saída ao fornecedor e fica com o reembolso a receber do cliente.</p>}
             </fieldset>}
           </> : <p className="rounded-lg border border-border bg-muted/20 px-4 py-5 text-center text-sm text-muted-foreground">
             Nenhum cotista com pagamento pendente.
@@ -418,13 +475,14 @@ export function DarBaixaCotistaDialog({ lancamento, onFechar, onConcluido, fecha
         {erro && <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/25 bg-destructive/10 p-3 text-sm">
           <AlertCircle size={17} className="shrink-0 text-destructive"/> {erro}
         </div>}
-      </div>
+      </form>
 
       <DialogFooter className="baixa-footer flex-row">
         <Button type="button" variant="outline" disabled={ocupado} onClick={onFechar}>Fechar</Button>
-        {(parcela || atualizacaoPendente) && <Button type="button" disabled={carregando || ocupado} onClick={() => void confirmar()}>
-          {enviando ? <Loader2 size={16} className="mr-2 animate-spin"/> : <CheckCircle2 size={16} className="mr-2"/>}
-          {atualizacaoPendente ? "Atualizar lançamentos" : pagoPelaShare ? "Registrar baixa da Share" : "Confirmar baixa"}
+        {(parcela || atualizacaoPendente) && <Button type="submit" form={formularioId}
+          disabled={carregando || ocupado || (!atualizacaoPendente && pagoPelaShare && !contasShare.length)}>
+          {enviando ? <Loader2 size={16} className="animate-spin"/> : <CheckCircle2 size={16}/>}
+          {atualizacaoPendente ? "Atualizar lançamentos" : "Confirmar baixa"}
         </Button>}
       </DialogFooter>
     </DialogContent>

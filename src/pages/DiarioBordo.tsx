@@ -462,7 +462,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
     window.addEventListener("pointercancel", finalizar, { once: true });
   };
   const tab = (ativa: boolean, tom: "primary" | "warning" = "primary") =>
-    `rounded-t-lg border-b-2 px-3 py-2 text-xs font-bold transition-colors ${ativa ? (tom === "primary" ? "border-primary bg-card text-primary" : "border-[var(--app-warning-solid)] bg-card text-[var(--app-warning)]") : "border-transparent text-muted-foreground hover:text-foreground"}`;
+    `inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${ativa ? (tom === "primary" ? "border-primary/40 bg-card text-primary shadow-sm" : "border-[var(--app-warning-line)] bg-card text-[var(--app-warning)] shadow-sm") : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"}`;
   const totalEmprestimos = lancamentos.filter((entry) => Boolean(entry.voo_emprestado)).length;
   const totalDiscrepancias = lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()).length;
   return <section className="app-card overflow-hidden">
@@ -470,7 +470,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
       <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo</h2>
       <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="text-xs tabular-nums text-muted-foreground">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span></div>
     </div>
-    <div className="app-row no-print border-b border-border bg-secondary px-3 pt-2" role="group" aria-label="Visualização dos registros">
+    <div className="app-row no-print flex-nowrap overflow-x-auto border-b border-border bg-secondary px-3 py-2" role="group" aria-label="Visualização dos registros">
       <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={tab(aba === "todos")}><List size={12} className="mr-1 inline" /> Todos os voos</button>
       <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de voo</button>
       <button type="button" aria-pressed={aba === "emprestimos"} onClick={() => setAba("emprestimos")} className={tab(aba === "emprestimos", "warning")}><PlaneTakeoff size={12} className="mr-1 inline" /> Voos empréstimo <span className="badge-warning ml-1">{totalEmprestimos}</span></button>
@@ -493,8 +493,8 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
               ))}
             </dl>
             {!closed && <div className="app-row border-t border-border px-3 py-2">
-              <button type="button" className="btn" onClick={() => onEdit(entry)}><Edit3 size={14} /> Editar</button>
-              <button type="button" className="btn" onClick={() => onDelete(entry)}><Trash2 size={14} /> Excluir</button>
+              <button type="button" className="btn btn-primary flex-1 sm:flex-none" onClick={() => onEdit(entry)}><Edit3 size={14} /> Editar</button>
+              <button type="button" className="btn flex-1 text-[var(--app-danger)] sm:flex-none" onClick={() => onDelete(entry)}><Trash2 size={14} /> Excluir</button>
             </div>}
           </details>
         ))}

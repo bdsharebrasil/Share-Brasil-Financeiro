@@ -1,7 +1,7 @@
 import type { ConfiguracaoPesoBalanceamento, PontoEnvelopePeso } from "@/lib/colaborador-api";
 
 type Fase = "decolagem" | "pouso" | "zero_fuel";
-type PontoFase = { fase: Fase; rotulo: string; peso: number; cg: number; dentroEnvelope: boolean; dentroPeso: boolean };
+type PontoFase = { fase: Fase; rotulo: string; peso: number; cg: number; dentroEnvelope: boolean | null; dentroPeso: boolean | null };
 const fmt = (valor: number, casas = 1) =>
   valor.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 
@@ -165,19 +165,27 @@ export function GraficoEnvelope({
           )}
           {fasesValidas.map((fase) => (
             <g key={fase.fase}>
+              {(() => {
+                const avaliado = fase.dentroEnvelope != null && fase.dentroPeso != null;
+                const dentro = avaliado && fase.dentroEnvelope === true && fase.dentroPeso === true;
+                const status = !avaliado ? "não avaliado" : dentro ? "dentro" : "fora";
+                return <>
               <circle
                 cx={px(fase.cg)}
                 cy={py(fase.peso)}
                 r="7"
                 fill={paleta[fase.fase]}
-                stroke={fase.dentroEnvelope && fase.dentroPeso ? "#052e16" : "#7f1d1d"}
+                stroke={!avaliado ? "#64748b" : dentro ? "#052e16" : "#7f1d1d"}
                 strokeWidth="2"
+                strokeDasharray={avaliado ? undefined : "2 2"}
               >
-                <title>{`${fase.rotulo}: ${fmt(fase.cg, 2)} m/estação; ${fmt(fase.peso, 1)} kg — ${fase.dentroEnvelope && fase.dentroPeso ? "dentro" : "fora"}`}</title>
+                <title>{`${fase.rotulo}: ${fmt(fase.cg, 2)} m/estação; ${fmt(fase.peso, 1)} kg — ${status}`}</title>
               </circle>
               <text x={px(fase.cg) + 9} y={py(fase.peso) - 8} fill={paleta[fase.fase]} fontSize="10" fontWeight="700">
                 {fase.fase === "decolagem" ? "DEP" : fase.fase === "pouso" ? "POU" : "ZFW"}
               </text>
+                </>;
+              })()}
             </g>
           ))}
           <text

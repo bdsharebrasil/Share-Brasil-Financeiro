@@ -228,6 +228,11 @@ html:not(.dark) .fb .cotista-sort-btn .cotista-th-title > small {
   font-size: 12px;
 }
 
+.fb-filtro-coluna select:focus-visible {
+  outline: 1px solid var(--fb-border);
+  outline-offset: 0;
+}
+
 .fb-filtro-coluna :is(select, input) {
   width: 100%;
   min-height: 32px;

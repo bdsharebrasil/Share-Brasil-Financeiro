@@ -40,7 +40,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           <Indicador icone={Timer} rotulo="Disponível no mês" valor={restante === null ? "—" : `${restante < 0 ? "-" : ""}${formatHoras(Math.abs(restante))}`} alerta={urgente} critico={esgotado} className="col-span-2" />
         </div>
         <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
-          <span><b className="font-mono text-sm text-foreground">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
+          <span><b className="text-sm tabular-nums text-foreground [font-family:var(--app-font)]">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:translate-x-0.5">
             <ArrowRight size={15} aria-hidden="true" />
           </span>
@@ -58,7 +58,7 @@ function Indicador({ icone: Icone, rotulo, valor, alerta = false, critico = fals
         <Icone size={12} aria-hidden="true" />
         {rotulo}
       </p>
-      <p className={`mt-1 font-mono text-sm font-bold ${cor}`}>{valor}</p>
+      <p className={`mt-1 text-sm font-bold tabular-nums [font-family:var(--app-font)] ${cor}`}>{valor}</p>
     </div>
   );
 }

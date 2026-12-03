@@ -40,7 +40,7 @@ import { AGENDAMENTO_ABRIR_SESSAO_KEY } from "@/lib/agendamento-navigation";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { vincularPlanejamentos } from "@/components/agendamento/planejamentoAgendamento";
 import { useVoosEmOperacao } from "@/hooks/useVoosEmOperacao";
-import HistoricoAgenda from "@/components/agendamento/HistoricoAgenda";
+import HistoricoAgenda, { type NavegacaoHistorico } from "@/components/agendamento/HistoricoAgenda";
 import HorasAgenda from "@/components/agendamento/HorasAgenda";
 import JornadaVoo from "@/components/agendamento/JornadaVoo";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -111,6 +111,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [recusa, setRecusa] = useState<SolicitacaoVooInterna | null>(null);
   const [alvoEscala, setAlvoEscala] = useState<SolicitacaoVooInterna | null>(null);
   const [proximoTrecho, setProximoTrecho] = useState<SolicitacaoVooInterna | null>(null);
+  const [navegacaoHistorico, setNavegacaoHistorico] = useState<NavegacaoHistorico>({ aba: "mes", cotista: null });
   const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("lista");
   const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
@@ -674,7 +675,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             )}
           </div>
         ) : areaAtual === "historico" ? (
-          <HistoricoAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} />
+          <HistoricoAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} opcoes={opcoes} navegacao={navegacaoHistorico} aoNavegar={setNavegacaoHistorico} />
         ) : areaAtual === "ao-vivo" ? (
           <AoVivoAgenda voos={voosAoVivo} carregando={carregandoAoVivo} erro={erroAoVivo} atualizado={atualizadoAoVivo} itens={agendaCompleta} aoAbrir={abrirSolicitacao} />
         ) : areaAtual === "horas" ? (

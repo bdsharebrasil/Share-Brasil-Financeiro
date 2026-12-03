@@ -715,8 +715,9 @@ export type EtapaHistoricoAgenda = {
   minutos_jornada: number | null;
 };
 
-export function buscarHistoricoOperacionalAgenda(dias: number) {
-  return colaboradorRequest<{ etapas: EtapaHistoricoAgenda[] }>(`/api/interno/agendamento/historico-operacional?dias=${dias}`);
+export function buscarHistoricoOperacionalAgenda(periodo: number | "mes-atual") {
+  const filtro = periodo === "mes-atual" ? "periodo=mes-atual" : `dias=${periodo}`;
+  return colaboradorRequest<{ etapas: EtapaHistoricoAgenda[] }>(`/api/interno/agendamento/historico-operacional?${filtro}`);
 }
 
 export function buscarInspecoes100hAgenda() {
@@ -727,7 +728,7 @@ export function buscarInspecoes100hAgenda() {
 
 export function buscarHorasTripulantesAgenda() {
   return colaboradorRequest<{ tripulantes: Array<{
-    id: string; nome: string; minutos_7d: number; minutos_28d: number; minutos_ano: number;
+    id: string; nome: string; canac?: string | null; identificacao_ambigua?: boolean; minutos_7d: number; minutos_28d: number; minutos_ano: number;
   }> }>("/api/interno/diario-bordo/horas-tripulantes");
 }
 

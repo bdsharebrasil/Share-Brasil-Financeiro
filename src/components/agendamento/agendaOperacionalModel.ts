@@ -58,15 +58,19 @@ export type ReservaHistoricoAgenda = {
   agendamentos: SolicitacaoVooInterna[];
 };
 
-export function agruparHistoricoAgenda(itens: SolicitacaoVooInterna[], clientes: { id: string; nome: string }[] = [], socios: { id: string; cliente_id?: string | null }[] = []) {
+export function agruparHistoricoAgenda(itens: SolicitacaoVooInterna[], clientes: { id: string; nome: string }[] = [], socios: { id: string; nome?: string; cliente_id?: string | null }[] = []) {
   const porId = new Map(itens.map(item => [item.id, item]));
   const grupos = new Map<string, { nome: string; reservas: Map<string, ReservaHistoricoAgenda> }>();
   for (const item of itens.filter(historicoAgenda).sort((a,b) => b.data_agendada.localeCompare(a.data_agendada))) {
     const reservaId = item.solicitacao_origem_id || item.id;
     const solicitacao = porId.get(reservaId) || item;
-    const clienteId = solicitacao.cliente_id || item.cliente_id || socios.find(s => s.id === (solicitacao.socio_id || item.socio_id))?.cliente_id;
-    const chave = clienteId ? "cliente:" + clienteId : solicitacao.socio_id || item.socio_id ? "socio:" + (solicitacao.socio_id || item.socio_id) : "sem-cliente";
-    const grupo = grupos.get(chave) || { nome: clientes.find(c => c.id === clienteId)?.nome || solicitacao.cliente_razao_social || item.cliente_razao_social || solicitacao.socio_nome || item.socio_nome || "Cliente não informado", reservas: new Map<string, ReservaHistoricoAgenda>() };
+    const socioId = solicitacao.socio_id || item.socio_id;
+    const clienteId = solicitacao.cliente_id || item.cliente_id;
+    const chave = socioId ? "socio:" + socioId : clienteId ? "cliente:" + clienteId : "sem-cliente";
+    const nome = socioId
+      ? socios.find(s => s.id === socioId)?.nome || solicitacao.socio_nome || item.socio_nome
+      : clientes.find(c => c.id === clienteId)?.nome || solicitacao.cliente_razao_social || item.cliente_razao_social;
+    const grupo = grupos.get(chave) || { nome: nome || "Cotista não informado", reservas: new Map<string, ReservaHistoricoAgenda>() };
     if (!grupo.reservas.has(reservaId)) {
       const agendamentos = itens
         .filter(registro => registro.id === reservaId || registro.solicitacao_origem_id === reservaId)

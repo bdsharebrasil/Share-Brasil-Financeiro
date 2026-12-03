@@ -780,16 +780,14 @@
   padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
   border: 1px solid var(--db-border);
   border-radius: var(--app-card-radius);
-  background: color-mix(in srgb, var(--app-surface) 88%, transparent);
+  background: var(--erp-section-head);
   box-shadow: var(--app-elevation-lift);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
 .db-footer-info {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--app-muted);
+  color: var(--erp-section-text);
   font-size: 12px;
 }
 .db-footer-dot {

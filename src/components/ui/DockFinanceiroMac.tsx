@@ -35,41 +35,36 @@ function DockItemMac({
   aoSelecionar: (botao: HTMLButtonElement) => void;
   reduzirMovimento: boolean;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-
+  // Mede a célula imóvel, nunca o botão transformado: sem realimentação do hover.
+  const ref = useRef<HTMLDivElement>(null);
   const distancia = useTransform(mouseX, (valor) => {
-    const limites = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return valor - limites.x - limites.width / 2;
+    const limites = ref.current?.getBoundingClientRect();
+    return limites ? valor - limites.left - limites.width / 2 : Infinity;
   });
-  const tamanhoSincrono = useTransform(distancia, [-125, 0, 125], [54, 66, 54]);
-  const tamanho = useSpring(tamanhoSincrono, {
-    mass: 0.1,
-    stiffness: 170,
-    damping: 19,
-  });
+  const escalaAlvo = useTransform(distancia, [-112, -56, 0, 56, 112], [1, 1.10, 1.52, 1.10, 1]);
+  const subidaAlvo = useTransform(distancia, [-112, -56, 0, 56, 112], [0, -3, -9, -3, 0]);
+  const mola = { mass: 0.12, stiffness: 210, damping: 16 };
+  const escala = useSpring(escalaAlvo, mola);
+  const subida = useSpring(subidaAlvo, mola);
+  const camada = useTransform(escala, (valor) => Math.round(valor * 10));
 
   return (
-    <div className="group relative flex flex-col items-center">
+    <motion.div ref={ref} className="share-dock-slot group" style={{ zIndex: reduzirMovimento ? 1 : camada }}>
       <span
         role="tooltip"
-        className="pointer-events-none absolute -top-9 z-50 whitespace-nowrap rounded-md border border-white/15 bg-slate-900/95 px-2.5 py-1 text-[11px] font-medium text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        className="share-dock-tooltip"
       >
         {item.rotulo}
       </span>
       <motion.button
-        ref={ref}
         type="button"
         aria-label={item.aviso ? `${item.rotulo}, ${item.aviso} pendências` : item.rotulo}
         aria-pressed={item.ativo}
         data-area={item.id}
         title={item.rotulo}
         onClick={(evento) => aoSelecionar(evento.currentTarget)}
-        style={{
-          width: reduzirMovimento ? 54 : tamanho,
-          height: reduzirMovimento ? 54 : tamanho,
-        }}
-        whileTap={reduzirMovimento ? undefined : { scale: 0.94 }}
-        className={`share-dock-button relative flex aspect-square items-center justify-center rounded-2xl border transition-colors motion-reduce:transform-none ${
+        style={{ scale: reduzirMovimento ? 1 : escala, y: reduzirMovimento ? 0 : subida, transformOrigin: "center bottom" }}
+        className={`share-dock-button relative flex aspect-square items-center justify-center rounded-xl border transition-colors motion-reduce:transform-none ${
           item.ativo
             ? "border-white/60 ring-2 ring-white/40 shadow-md"
             : "border-white/15 hover:border-white/30"
@@ -81,11 +76,11 @@ function DockItemMac({
       {item.rotuloMobile && <span className="share-dock-mobile-label" aria-hidden="true">{item.rotuloMobile}</span>}
       <span
         aria-hidden="true"
-        className={`mt-1 h-1 w-1 rounded-full transition-opacity ${
-          item.ativo ? "bg-sky-400 opacity-100" : "opacity-0"
+        className={`share-dock-indicator ${
+          item.ativo ? "opacity-100" : "opacity-0"
         }`}
       />
-    </div>
+    </motion.div>
   );
 }
 
@@ -184,7 +179,7 @@ export function DockFinanceiroMac({ itens, variante = "financeiro", ariaLabel }:
         aria-label={ariaLabel ?? "Menu rápido financeiro"}
         className={`share-dock share-dock--${variante} print:hidden`}
       >
-        <motion.div
+        <div
           onPointerMove={(evento) => { if (evento.pointerType === "mouse") mouseX.set(evento.clientX); }}
           onPointerLeave={() => mouseX.set(Number.POSITIVE_INFINITY)}
           className="share-dock-track"
@@ -198,7 +193,7 @@ export function DockFinanceiroMac({ itens, variante = "financeiro", ariaLabel }:
               aoSelecionar={(botao) => selecionar(item, botao)}
             />
           ))}
-        </motion.div>
+        </div>
       </nav>
     </>
   );

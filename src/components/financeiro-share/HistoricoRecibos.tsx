@@ -1,3 +1,4 @@
+import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -289,7 +290,7 @@ export default function HistoricoRecibos({
                 size={14}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <InputCalendario
                 type="date"
                 value={filtros.data_inicial || ""}
                 onChange={(event) =>
@@ -311,7 +312,7 @@ export default function HistoricoRecibos({
                 size={14}
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <InputCalendario
                 type="date"
                 value={filtros.data_final || ""}
                 onChange={(event) =>

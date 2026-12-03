@@ -36,11 +36,20 @@ const DateInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'input
       }
       setAberto(false);
     };
-    return <div className="relative min-w-0 w-full">
-      <input {...props} type="date" data-erp-field="" ref={vincular} className={cn(estilo,className,'share-date-native pr-10')} />
+    return <div className={cn("relative min-w-0 w-full", className?.split(/\s+/).filter(token => /^(?:flex-1|shrink-0|w-|max-w-|min-w-)/.test(token)))}>
+      <input {...props} type="date" lang={props.lang ?? 'pt-BR'} data-erp-field="" ref={vincular}
+        onPointerDown={event => {
+          props.onPointerDown?.(event);
+          if (!event.defaultPrevented && !props.disabled && !props.readOnly && event.button === 0) {
+            event.preventDefault();
+            setData(dataLocalISO(interno.current?.value ?? ''));
+            setAberto(true);
+          }
+        }}
+        className={cn(estilo,className,'share-date-native w-full pr-10')} />
       <Popover open={aberto} onOpenChange={open => { if (open) setData(dataLocalISO(interno.current?.value ?? '')); setAberto(open); }}>
         <PopoverTrigger asChild>
-          <button type="button" disabled={props.disabled || props.readOnly} aria-label="Abrir calendário" className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-foreground hover:bg-muted disabled:opacity-40"><CalendarDays size={16}/></button>
+          <button type="button" disabled={props.disabled || props.readOnly} aria-label={props["aria-label"] ? `Abrir calendário: ${props["aria-label"]}` : "Abrir calendário"} className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-foreground hover:bg-muted disabled:opacity-40"><CalendarDays size={16}/></button>
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={6} collisionPadding={12} className="z-[100] w-auto max-w-[calc(100vw-24px)] rounded-xl p-3">
           {aberto && <CalendarPanel value={data} min={dataLocalISO(String(props.min ?? ''))} max={dataLocalISO(String(props.max ?? ''))} onConfirm={confirmar} onCancel={() => setAberto(false)} />}

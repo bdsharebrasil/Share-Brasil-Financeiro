@@ -1,3 +1,4 @@
+import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Building2, CalendarDays, Fuel, Loader2, Plus, Send, X } from "lucide-react";
@@ -514,7 +515,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                   <Campo rotulo="Vencimento" htmlFor="pcp-vencimento">
                     <div className="relative">
                       <CalendarDays size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                      <input id="pcp-vencimento" type="date" value={dataVencimento} onChange={(event) => setDataVencimento(event.target.value)} className={`${controle} pl-9`} />
+                      <InputCalendario id="pcp-vencimento" type="date" value={dataVencimento} onChange={(event) => setDataVencimento(event.target.value)} className={`${controle} pl-9`} />
                     </div>
                   </Campo>
 

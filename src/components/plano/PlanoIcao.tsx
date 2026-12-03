@@ -1,3 +1,4 @@
+import { Input as InputCalendario } from "@/components/ui/input";
 import { Campo } from "./Secao";
 import type { FormularioIcao } from "@/lib/tipos";
 
@@ -82,7 +83,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
       <Bloco titulo="Item 13 — Partida">
         <Campo rotulo="ADEP">{texto("adep", "SBMT")}</Campo>
         <Campo rotulo="Data do voo">
-          <input
+          <InputCalendario
             type="date"
             value={formulario.dataVoo}
             onChange={(e) => atualizar("dataVoo", e.target.value)}

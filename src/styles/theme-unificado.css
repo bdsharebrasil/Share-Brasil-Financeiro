@@ -584,17 +584,19 @@ input.campo, select.campo, textarea.campo, .campo, .app-control {
   transition: border-color var(--app-transition), box-shadow var(--app-transition), background-color var(--app-transition);
 }
 
-:where(.campo, .app-control):hover:not(:disabled) {
+.campo:hover:not(:disabled):not(:focus),
+.app-control:hover:not(:disabled):not(:focus) {
   border-color: hsl(var(--primary) / .65);
 }
 
-:where(.campo, .app-control):focus {
+.campo:focus,
+.app-control:focus {
   border-color: hsl(var(--primary));
-  box-shadow: 0 0 0 3px hsl(var(--primary) / .18);
+  box-shadow: var(--app-inset), 0 0 0 3px hsl(var(--primary) / .18);
 }
 
-:where(.campo, .app-control):disabled,
-:where(.campo, .app-control)[readonly] {
+.campo:disabled, .campo[readonly],
+.app-control:disabled, .app-control[readonly] {
   opacity: .65;
   cursor: not-allowed;
   background-color: var(--app-soft);
@@ -605,7 +607,7 @@ input.campo, select.campo, textarea.campo, .campo, .app-control {
   opacity: 1;
 }
 
-:where(textarea.campo, textarea.app-control) {
+textarea.campo, textarea.app-control {
   resize: vertical;
   min-height: 6rem;
   line-height: 1.6;
@@ -1480,10 +1482,6 @@ html:not(.dark) :is(.agenda-primary,
   box-shadow: var(--app-inset);
 }
 
-:where(.campo, .app-control):focus {
-  box-shadow: var(--app-inset), 0 0 0 3px hsl(var(--primary) / .18);
-}
-
 .app-search {
   box-shadow: var(--app-inset);
 }
@@ -1722,7 +1720,7 @@ button.app-stat {
     font-size: max(16px, 1rem);
   }
 
-  :where(.campo, .app-control, .btn) {
+  input.campo, select.campo, textarea.campo, .campo, .app-control, .btn {
     min-height: var(--app-touch-size);
   }
 

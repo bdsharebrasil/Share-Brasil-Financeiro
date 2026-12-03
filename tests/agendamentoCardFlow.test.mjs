@@ -7,9 +7,9 @@ import {
   statusPermiteChecklist,
 } from "../src/components/agendamento/agendamentoCardFlow.ts";
 
-const paginaAgendamentos = readFileSync(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx", import.meta.url), "utf8");
+const ficha = readFileSync(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx", import.meta.url), "utf8");
 
-test("status acionado e decolado mantêm a jornada acessível", () => {
+test("status acionado e decolado mantêm o modal de jornada acessível", () => {
   for (const status of ["acionado", "decolado"]) {
     assert.equal(statusPermiteAbrirJornada(status), true);
     assert.equal(statusPermiteChecklist(status), true);
@@ -23,7 +23,8 @@ test("a abertura da jornada preserva o histórico encerrado e bloqueia solicita�
   assert.equal(statusPermiteAbrirJornada("pendente"), false);
 });
 
-test("a ficha usa a regra compartilhada e valida o vínculo antes de renderizar a jornada", () => {
-  assert.match(paginaAgendamentos, /statusPermiteAbrirJornada\(operacao\.status\)\s*&&\s*vinculoValido/);
-  assert.match(paginaAgendamentos, /acao === "horarios" && \(podeHorarios/);
+test("a ficha usa a regra compartilhada para consultar a jornada e montar o editor", () => {
+  assert.match(ficha, /statusPermiteAbrirJornada\(operacao\.status\) && vinculoValido/);
+  assert.match(ficha, /enabled: permiteJornada/);
+  assert.match(ficha, /<JornadaVoo[\s\S]*item=\{operacao\}/);
 });

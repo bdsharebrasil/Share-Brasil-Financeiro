@@ -138,7 +138,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
   const [excluindo, setExcluindo] = useState(false);
   const [criandoPerna, setCriandoPerna] = useState(false);
   const [agendandoProximaJornada, setAgendandoProximaJornada] = useState(false);
-  const [editandoPernaAtual, setEditandoPernaAtual] = useState(false);
+  const [pernaEditando, setPernaEditando] = useState<string | null>(null);
   const [formPernaAtual, setFormPernaAtual] = useState<PernaForm>(pernaVazia());
   const [aerodromos, setAerodromos] = useState<AerodromoOption[]>([]);
   const [aerodromosCarregando, setAerodromosCarregando] = useState(true);
@@ -201,7 +201,8 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     const ultimaPlanejada = [...planejadas].sort((a, b) => a.data_prevista.localeCompare(b.data_prevista) || a.criado_em.localeCompare(b.criado_em)).at(-1);
     const proxima = jornada ? prepararProximaJornada(jornada, item, hoje()) : null;
     setErro(""); setMensagem(""); setHorarioPrevistoPlanejado("");
-    setData((ultimaPlanejada && dataSeguinte(ultimaPlanejada.data_prevista)) || proxima?.data || hoje());
+    const dataOperacao = jornada && jornada.status !== "encerrada" ? dataDoUltimoLancamento(ultimaPerna, jornada.data) : null;
+    setData((ultimaPlanejada && dataSeguinte(ultimaPlanejada.data_prevista)) || proxima?.data || dataOperacao || hoje());
     setPerna({ ...pernaVazia(), origem: ultimaPlanejada?.destino || proxima?.origem || ultimaPerna?.destino || item.destino || item.origem,
       numero_passageiros: String(ultimaPlanejada?.numero_passageiros ?? proxima?.numero_passageiros ?? ultimaPerna?.numero_passageiros ?? item.numero_passageiros ?? 0) });
     setAcionamento(""); setApresentacao(""); setPlanejadaIniciandoId(null);
@@ -241,10 +242,9 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     catch (error) { setErro(userFacingMessage(error, "Não foi possível cancelar o planejamento.")); }
     finally { setSalvando(false); }
   };
-  const iniciarEdicaoPernaAtual = () => {
-    if (!ultimaPerna) return;
-    setFormPernaAtual({ origem: ultimaPerna.origem || "", destino: ultimaPerna.destino || "", numero_passageiros: String(ultimaPerna.numero_passageiros ?? 0), horario_ac: hora(ultimaPerna.horario_ac), horario_dep: hora(ultimaPerna.horario_dep), horario_pouso: hora(ultimaPerna.horario_pouso), horario_corte: hora(ultimaPerna.horario_corte) });
-    setEditandoPernaAtual(true);
+  const iniciarEdicaoPernaAtual = (alvo: Jornada["pernas"][number]) => {
+    setFormPernaAtual({ origem: alvo.origem || "", destino: alvo.destino || "", numero_passageiros: String(alvo.numero_passageiros ?? 0), horario_ac: hora(alvo.horario_ac), horario_dep: hora(alvo.horario_dep), horario_pouso: hora(alvo.horario_pouso), horario_corte: hora(alvo.horario_corte) });
+    setPernaEditando(alvo.id);
   };
   const salvarInicio = async () => {
     if (!data || !perna.origem || !perna.destino || !apresentacao || !acionamento) { setErro("Confirme a data, os aeródromos e o acionamento."); return; }
@@ -259,8 +259,9 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
         perna_planejada_id: planejadaIniciandoId || undefined, horario_apresentacao: horarioApresentacao,
         horario_acionamento: horarioAcionamento, horario_dep: horarioDep,
         tripulantes: [item.piloto_id && { tripulante_id: item.piloto_id, funcao: "PIC" as const }, item.copiloto_id && { tripulante_id: item.copiloto_id, funcao: "SIC" as const }].filter((tripulante): tripulante is { tripulante_id: string; funcao: "PIC" | "SIC" } => Boolean(tripulante)) });
-      setPlanejadaIniciandoId(null); await carregar();
+      await carregar();
       await aoAtualizarAgendamento?.(horarioDep ? "decolado" : "acionado");
+      setPlanejadaIniciandoId(null);
       setMensagem(horarioDep ? "Check-in, AC e DEP salvos." : "Acionamento registrado. A jornada foi iniciada.");
     } catch (error) { setErro(userFacingMessage(error, "Não foi possível iniciar a jornada.")); }
     finally { setSalvando(false); }
@@ -279,13 +280,25 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     finally { setSalvando(false); }
   };
   const salvarCorte = async () => {
-    if (!jornada || !ultimaPerna || !perna.horario_pouso || !perna.horario_corte) return;
+    if (!jornada || !ultimaPerna || !perna.horario_pouso) return;
     setSalvando(true); setErro(""); setMensagem("");
     const horarioPouso = utcDepois(ultimaPerna.horario_dep?.slice(0, 10) || jornada.data, perna.horario_pouso, ultimaPerna.horario_dep || ultimaPerna.horario_ac);
-    const horarioCorte = utcDepois(horarioPouso?.slice(0, 10) || jornada.data, perna.horario_corte, horarioPouso);
-    if (!horarioPouso || !horarioCorte) { setErro("Os horários POU/COR não são válidos em UTC."); setSalvando(false); return; }
-    try { const atualizada = await atualizarPernaJornada(jornada.id, ultimaPerna.id, { numero_passageiros: Number(perna.numero_passageiros), horario_pouso: horarioPouso, tempo_pou: horarioPouso, horario_corte: horarioCorte, tempo_cor: horarioCorte }); await carregar(); await aoAtualizarAgendamento?.(atualizada.status_agendamento || "em_solo"); setMensagem("POU e corte salvos. Você pode agendar outro voo ou encerrar a jornada."); }
-    catch (e) { setErro(userFacingMessage(e, "Não foi possível salvar pouso e corte.")); } finally { setSalvando(false); }
+    const horarioCorte = perna.horario_corte ? utcDepois(horarioPouso?.slice(0, 10) || jornada.data, perna.horario_corte, horarioPouso) : null;
+    if (!horarioPouso || (perna.horario_corte && !horarioCorte)) { setErro("Os horários POU/COR não são válidos em UTC."); setSalvando(false); return; }
+    try {
+      const atualizada = await atualizarPernaJornada(jornada.id, ultimaPerna.id, {
+        numero_passageiros: Number(perna.numero_passageiros),
+        ...(hora(ultimaPerna.horario_pouso) !== perna.horario_pouso
+          ? { horario_pouso: horarioPouso }
+          : {}),
+        ...(horarioCorte ? { horario_corte: horarioCorte, tempo_cor: horarioCorte } : {}),
+      });
+      await carregar();
+      await aoAtualizarAgendamento?.(atualizada.status_agendamento || "em_solo");
+      setMensagem(horarioCorte ? "Pouso e corte registrados." : "Pouso registrado. Informe o corte quando ocorrer.");
+    } catch (e) {
+      setErro(userFacingMessage(e, "Não foi possível salvar os horários da chegada."));
+    } finally { setSalvando(false); }
   };
   const salvarNovaPerna = async (confirmar = false) => {
     if (!jornada) return;
@@ -345,7 +358,19 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
   const salvarEdicaoPerna = async (registro: Jornada, alvo: Jornada["pernas"][number], form: PernaForm) => {
     if (!form.origem || !form.destino) { setErro("Informe origem e destino da perna."); return; }
     setSalvando(true); setErro(""); setMensagem("");
-    try { await atualizarPernaJornada(alvo.jornada_id || registro.id, alvo.id, { origem: form.origem, destino: form.destino, numero_passageiros: Number(form.numero_passageiros), horario_ac: form.horario_ac || null, horario_dep: form.horario_dep || null, horario_pouso: form.horario_pouso || null, horario_corte: form.horario_corte || null }); await carregar(); setMensagem(`Perna ${alvo.numero} atualizada.`); } catch (e) { setErro(userFacingMessage(e, "Não foi possível editar a perna.")); } finally { setSalvando(false); }
+    try {
+      await atualizarPernaJornada(alvo.jornada_id || registro.id, alvo.id, {
+        origem: form.origem, destino: form.destino, numero_passageiros: Number(form.numero_passageiros),
+        horario_ac: form.horario_ac || null, horario_dep: form.horario_dep || null,
+        horario_pouso: form.horario_pouso || null, horario_corte: form.horario_corte || null,
+      });
+      setPernaEditando(null);
+      await carregar();
+      await aoAtualizarAgendamento?.();
+      setMensagem(`Perna ${alvo.numero} atualizada.`);
+    } catch (e) {
+      setErro(userFacingMessage(e, "Não foi possível editar a perna."));
+    } finally { setSalvando(false); }
   };
   const pedirExclusaoJornada = (registro: Jornada) => setExclusao({ tipo: "jornada", jornadaId: registro.id, resumo: `Jornada ${registro.numero_jornada} · ${dataBr(registro.data)} · ${registro.tripulante_nome || registro.funcao_tripulante} · ${registro.pernas?.length || 0} perna(s)` });
   const pedirExclusaoPerna = (registro: Jornada, alvo: Jornada["pernas"][number]) => setExclusao({ tipo: "perna", jornadaId: alvo.jornada_id || registro.id, pernaId: alvo.id, resumo: `Perna ${alvo.numero} · ${alvo.origem} → ${alvo.destino} · ${alvo.numero_passageiros} passageiro(s)` });
@@ -371,7 +396,10 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     </details>}
     {agendamentoSelecionado && !planejadaIniciandoId ? <section className="space-y-3">
       {jornada && jornada.status !== "encerrada" && !pernaCortada
-        ? <p className="text-xs text-muted-foreground">Registre o pouso e o corte do voo anterior para iniciar este voo.</p>
+        ? <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">Registre o pouso e o corte da perna anterior para iniciar este voo.</p>
+          {aoAbrirAgendamento && <Button type="button" variant="outline" onClick={() => aoAbrirAgendamento(item.id)}>Abrir operação anterior</Button>}
+        </div>
         : <Button type="button" onClick={() => iniciarPlanejada(agendamentoSelecionado)}>Informar acionamento</Button>}
     </section> : agendandoProximaJornada ? <section className="rounded-xl border border-primary/25 bg-primary/5 p-4" aria-label="Novo agendamento">
       <h3 className="mb-3 text-xs font-bold">Novo agendamento da operação</h3>
@@ -401,10 +429,34 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     </div> : <>
       {permitirMapa && modoHistorico && abaHistorico === "mapa" && <AcompanhamentoVooAgendado item={item} voosEmOperacao={voosEmOperacao} />}
       {modoHistorico && abaHistorico === "jornada" && <HistoricoJornadas somenteLeitura={somenteLeitura} jornadas={jornada.historico?.length ? jornada.historico : [jornada]} aoSalvarJornada={salvarEdicaoJornada} aoSalvarPerna={salvarEdicaoPerna} salvando={salvando} aoExcluirJornada={pedirExclusaoJornada} aoExcluirPerna={pedirExclusaoPerna} />}
-      {!modoHistorico && jornada.status !== "encerrada" && ultimaPerna && <div>{editandoPernaAtual ? <PernaInlineForm form={formPernaAtual} onChange={(campo, valor) => setFormPernaAtual((atual) => ({ ...atual, [campo]: valor }))} onSave={() => { void salvarEdicaoPerna(jornada, ultimaPerna, formPernaAtual); setEditandoPernaAtual(false); }} onCancel={() => setEditandoPernaAtual(false)} salvando={salvando} /> : <div className="flex justify-end"><Button type="button" variant="outline" onClick={iniciarEdicaoPernaAtual} className="gap-2 text-xs"><Pencil size={13} /> Editar trecho atual</Button></div>}</div>}
+      {!modoHistorico && jornada.pernas.length > 0 && <section aria-label="Pernas registradas" className="space-y-2">
+        <h3 className="text-sm font-semibold">Jornada {jornada.numero_jornada} · Pernas registradas</h3>
+        <ul className="space-y-2">
+          {jornada.pernas.map((trecho) => <li key={trecho.id} className="rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-sm">Perna {trecho.numero} · {trecho.origem} → {trecho.destino}</strong>
+              {trecho.id !== pernaEditando && <Button type="button" variant="outline" size="sm"
+                disabled={salvando} onClick={() => iniciarEdicaoPernaAtual(trecho)}>
+                <Pencil size={14} className="mr-1.5" /> Editar horários
+              </Button>}
+            </div>
+            <dl className="mt-2 grid grid-cols-4 gap-2 text-xs tabular-nums">
+              {([["AC", trecho.horario_ac], ["DEP", trecho.horario_dep], ["POU", trecho.horario_pouso], ["COR", trecho.horario_corte]] as const).map(([rotulo, valor]) => (
+                <div key={rotulo}><dt className="text-muted-foreground">{rotulo}</dt><dd className="font-semibold">{horaHistorico(valor)}</dd></div>
+              ))}
+            </dl>
+            {trecho.id === pernaEditando && <div className="mt-3">
+              <PernaInlineForm form={formPernaAtual} salvando={salvando}
+                onChange={(campo, valor) => setFormPernaAtual((atual) => ({ ...atual, [campo]: valor }))}
+                onSave={() => void salvarEdicaoPerna(jornada, trecho, formPernaAtual)}
+                onCancel={() => setPernaEditando(null)} />
+            </div>}
+          </li>)}
+        </ul>
+      </section>}
       {!modoHistorico && jornada.status !== "encerrada" && pernaAguardandoDecolagem && ultimaPerna && <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4"><div className="mb-3 flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-200"><Clock3 size={15} /> Acionado · aguardando decolagem</div><p className="mb-3 text-xs text-muted-foreground">A jornada foi iniciada. Registre o horário DEP para atualizar o status para Decolado.</p><div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"><Campo label="Decolagem / saída (DEP) UTC *"><input type="time" value={perna.horario_dep} onChange={(e) => alterarPerna("horario_dep", e.target.value)} className={input} /></Campo><Button onClick={() => void salvarDecolagem()} disabled={salvando || !perna.horario_dep} className="h-10 gap-2 text-xs"><Plane size={14} /> Registrar decolagem</Button></div></div>}
-      {!modoHistorico && jornada.status !== "encerrada" && pernaEmVoo && ultimaPerna && <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 p-4"><div className="mb-3 flex items-center gap-2 text-xs font-bold text-sky-800 dark:text-sky-200"><Clock3 size={15} /> Perna {ultimaPerna.numero} aguardando POU</div><div className="mb-4 grid gap-2 rounded-lg border border-border/60 bg-card p-3 text-xs sm:grid-cols-4"><div><span className="text-[11px] text-muted-foreground">Trecho</span><strong className="block">{ultimaPerna.origem} → {ultimaPerna.destino}</strong></div><div><span className="text-[11px] text-muted-foreground">AC</span><strong className="block">{hora(ultimaPerna.horario_ac) || hora(jornada.horario_acionamento)}</strong></div><div><span className="text-[11px] text-muted-foreground">DEP</span><strong className="block">{hora(ultimaPerna.horario_dep) || "—"}</strong></div><div><span className="text-[11px] text-muted-foreground">Data</span><strong className="block">{dataBr(jornada.data)}</strong></div></div><div className="grid gap-3 sm:grid-cols-3"><Campo label="Passageiros"><input type="number" min="0" step="1" value={perna.numero_passageiros} onChange={(e) => alterarPerna("numero_passageiros", e.target.value)} className={input} /></Campo><Campo label="Pouso (POU) *"><input type="time" value={perna.horario_pouso} onChange={(e) => alterarPerna("horario_pouso", e.target.value)} className={input} /></Campo><Campo label="Corte (CORT) *"><input type="time" value={perna.horario_corte} onChange={(e) => alterarPerna("horario_corte", e.target.value)} className={input} /></Campo></div><Button onClick={() => void salvarCorte()} disabled={salvando || !perna.horario_pouso || !perna.horario_corte} className="mt-4 h-10 gap-2 text-xs"><CheckCircle2 size={14} /> Salvar POU e corte</Button></div>}
-      {!modoHistorico && pernaCortada && !criandoPerna && <div className="flex flex-wrap gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4"><p className="w-full text-xs font-medium text-emerald-800 dark:text-emerald-200">POU e corte salvos. Você pode encerrar a jornada ou programar o próximo voo para outro dia na mesma solicitação.</p>{jornada.status !== "encerrada" && <Button variant="outline" onClick={() => void encerrar()} disabled={salvando} className="h-10 gap-2 text-xs"><Flag size={14} /> Encerrar jornada</Button>}<Button type="button" onClick={agendarProximaJornada} disabled={salvando} className="h-10 gap-2 text-xs"><CalendarDays size={14} /> Agendar próximo voo</Button></div>}
+      {!modoHistorico && jornada.status !== "encerrada" && pernaEmVoo && ultimaPerna && <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 p-4"><div className="mb-3 flex items-center gap-2 text-xs font-bold text-sky-800 dark:text-sky-200"><Clock3 size={15} /> Perna {ultimaPerna.numero} · {ultimaPerna.horario_pouso ? "Aguardando corte" : "Aguardando pouso"}</div><div className="mb-4 grid gap-2 rounded-lg border border-border/60 bg-card p-3 text-xs sm:grid-cols-4"><div><span className="text-[11px] text-muted-foreground">Trecho</span><strong className="block">{ultimaPerna.origem} → {ultimaPerna.destino}</strong></div><div><span className="text-[11px] text-muted-foreground">AC</span><strong className="block">{hora(ultimaPerna.horario_ac) || hora(jornada.horario_acionamento)}</strong></div><div><span className="text-[11px] text-muted-foreground">DEP</span><strong className="block">{hora(ultimaPerna.horario_dep) || "—"}</strong></div><div><span className="text-[11px] text-muted-foreground">Data</span><strong className="block">{dataBr(jornada.data)}</strong></div></div><div className="grid gap-3 sm:grid-cols-3"><Campo label="Passageiros"><input type="number" min="0" step="1" value={perna.numero_passageiros} onChange={(e) => alterarPerna("numero_passageiros", e.target.value)} className={input} /></Campo><Campo label="Pouso (POU) *"><input type="time" value={perna.horario_pouso} onChange={(e) => alterarPerna("horario_pouso", e.target.value)} className={input} /></Campo><Campo label="Corte (COR), se já ocorreu"><input type="time" value={perna.horario_corte} onChange={(e) => alterarPerna("horario_corte", e.target.value)} className={input} /></Campo></div><Button onClick={() => void salvarCorte()} disabled={salvando || !perna.horario_pouso || Boolean(ultimaPerna.horario_pouso && !perna.horario_corte)} className="mt-4 h-10 gap-2 text-xs"><CheckCircle2 size={14} /> {perna.horario_corte ? "Salvar pouso e corte" : "Salvar pouso"}</Button></div>}
+      {!modoHistorico && pernaCortada && !criandoPerna && <div className="flex flex-wrap gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4"><p className="w-full text-xs font-medium text-emerald-800 dark:text-emerald-200">POU e corte salvos. Encerre a jornada ao terminar a atividade ou agende o próximo voo desta operação.</p>{jornada.status !== "encerrada" && <Button variant="outline" onClick={() => void encerrar()} disabled={salvando} className="h-10 gap-2 text-xs"><Flag size={14} /> Encerrar jornada</Button>}<Button type="button" onClick={agendarProximaJornada} disabled={salvando} className="h-10 gap-2 text-xs"><CalendarDays size={14} /> Agendar próximo voo</Button></div>}
       {!modoHistorico && jornada.status !== "encerrada" && pernaCortada && criandoPerna && <div className="rounded-xl border border-primary/25 bg-primary/5 p-4"><p className="mb-1 text-xs font-bold">Nova perna</p><p className="mb-3 text-[11px] text-muted-foreground">A saída foi definida automaticamente como o destino da perna anterior.</p><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"><Campo label="Data da perna"><input type="date" value={dataNovaPerna || jornada.data} readOnly disabled className={input} /></Campo><AeroportoCampo label="Aeródromo de saída *" value={perna.origem} aerodromos={opcoesAerodromos} carregando={aerodromosCarregando} onChange={(valor) => alterarPerna("origem", valor)} /><AeroportoCampo label="Aeródromo de destino *" value={perna.destino} aerodromos={opcoesAerodromos} carregando={aerodromosCarregando} onChange={(valor) => alterarPerna("destino", valor)} /><Campo label="Passageiros"><input type="number" min="0" step="1" value={perna.numero_passageiros} onChange={(e) => alterarPerna("numero_passageiros", e.target.value)} className={input} /></Campo><Campo label="Acionamento / AC *"><input type="time" value={perna.horario_ac} onChange={(e) => alterarPerna("horario_ac", e.target.value)} className={input} /></Campo><Campo label="Decolagem / DEP, se já ocorreu"><input type="time" value={perna.horario_dep} onChange={(e) => alterarPerna("horario_dep", e.target.value)} className={input} /></Campo></div><div className="mt-3 flex flex-wrap gap-2"><Button onClick={() => void salvarNovaPerna()} disabled={salvando || !perna.origem || !perna.destino || !perna.horario_ac} className="h-10 gap-2 text-xs"><Save size={14} /> Registrar acionamento da perna</Button><Button variant="outline" onClick={() => { setCriandoPerna(false); setPlanejadaIniciandoId(null); setDataNovaPerna(""); setPerna(pernaVazia()); }} className="h-10 text-xs">Cancelar</Button></div></div>}
     </>}
     </>}

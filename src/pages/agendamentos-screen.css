@@ -19,9 +19,59 @@
 }
 
 .agenda-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--erp-stroke);
+  border-radius: 12px;
+  background: var(--app-canvas);
+}
+
+.agenda-dock-atalho {
+  display: grid;
+  min-width: 0;
+  min-height: 56px;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--app-muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.agenda-dock-atalho:hover,
+.agenda-dock-atalho[aria-current="page"] {
+  color: var(--app-text);
+  background: var(--app-surface);
+}
+
+.agenda-dock-atalho[aria-current="page"] {
+  border-color: var(--erp-stroke);
+}
+
+.agenda-dock-icone {
+  display: grid;
+  width: 30px;
+  height: 28px;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--app-soft);
+  color: var(--app-info);
+}
+
+.agenda-dock-atalho[aria-current="page"] .agenda-dock-icone {
+  background: var(--app-info-soft);
+}
+
+.agenda-dock-atalho:focus-visible {
+  outline: 2px solid var(--app-info);
+  outline-offset: 1px;
 }
 
 .agenda-content {
@@ -163,10 +213,8 @@
     min-height: 40px;
   }
 
-  .agenda-nav {
-    width: 100%;
-    gap: 4px;
-  }
+  .agenda-nav { width: 100%; gap: 2px; }
+  .agenda-dock-atalho { padding-inline: 2px; }
 
   .agenda-tab {
     padding-inline: 8px;

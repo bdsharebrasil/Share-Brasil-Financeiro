@@ -2,6 +2,8 @@ import {
   lazy,
   Suspense,
   useState,
+  useEffect,
+  useRef,
   useMemo,
   useId,
   type KeyboardEvent,
@@ -58,6 +60,7 @@ import {
   proximoAgenda,
   planoAgenda,
 } from "./agendaOperacionalModel";
+import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
 import {
   AvisoCartaAgenda,
@@ -189,19 +192,40 @@ function useDadosFichaOperacional({
   const vinculoValido =
     !item.solicitacao_origem_id ||
     (operacao.id === item.solicitacao_origem_id &&
-      Boolean(planejada) &&
       !historicoAgenda(operacao));
 
   const permiteJornada = statusPermiteAbrirJornada(operacao.status) && vinculoValido;
-  const podeHorarios =
-    permiteJornada &&
-    (acoes.mostrarJornada || (Boolean(planejada) && acoes.checklistConcluido));
-
   // --- Consultas remotas ---
   const consultaJornada = useQuery({
     queryKey: ["agenda-shell-jornada", operacao.id],
     queryFn: () => buscarJornadaVoo(operacao.id),
     enabled: permiteJornada,
+  });
+
+  const jornadaAtual = consultaJornada.data;
+  const ultimaPerna = jornadaAtual?.pernas?.at(-1) ?? {
+    horario_ac: operacao.perna_atual_horario_ac,
+    horario_dep: operacao.perna_atual_horario_dep,
+    horario_pouso: operacao.perna_atual_horario_pouso,
+    horario_corte: operacao.perna_atual_horario_corte,
+  };
+  const pernaVinculada = Boolean(item.solicitacao_origem_id &&
+    [jornadaAtual, ...(jornadaAtual?.historico ?? [])].some(j => j?.pernas?.some(p => p.id === item.id)));
+  const podeHorarios = permiteJornada && !encerrado && (item.solicitacao_origem_id
+    ? pernaVinculada || (Boolean(planejada) && acoes.checklistConcluido)
+    : acoes.mostrarJornada || Boolean(jornadaAtual));
+  const passo = proximoPassoAgendamento({
+    status: item.status,
+    encerrado,
+    planejada: Boolean(planejada),
+    podeHorarios,
+    mostraChecklist: acoes.mostrarChecklist,
+    checklistIniciado: Boolean(item.checklist_status || progressoChecklist || item.checklist_itens_respondidos),
+    podeFinalizar: !item.solicitacao_origem_id && acoes.podeFinalizar && (!jornadaAtual || jornadaAtual.status === "encerrada"),
+    temPlanejamento: operacao.pernas_planejadas?.some(p => p.status === "PLANEJADA"),
+    pernaAnteriorEmCurso: Boolean(jornadaAtual && jornadaAtual.status !== "encerrada" &&
+      (!ultimaPerna?.horario_pouso || !ultimaPerna.horario_corte)),
+    ultimaPerna,
   });
 
   const consultaPlanos = useQuery({
@@ -300,7 +324,6 @@ function useDadosFichaOperacional({
   const chegadaEstimada = calcularChegadaEstimada(partidaMs, minutosEstimados);
 
   // --- Jornada e pernas realizadas ---
-  const jornadaAtual = consultaJornada.data;
   const jornadas = jornadaAtual
     ? [jornadaAtual, ...(jornadaAtual.historico || [])].filter(
         (j, i, arr) => arr.findIndex((x) => x.id === j.id) === i
@@ -324,7 +347,7 @@ function useDadosFichaOperacional({
     .sort((a, b) => a.jornada - b.jornada || a.numero - b.numero);
 
   const futuros = (operacao.pernas_planejadas || []).filter(
-    (p) => p.status === "PLANEJADA" && p.data_prevista.slice(0, 10) === dataItem
+    (p) => p.status === "PLANEJADA"
   );
 
   // --- Horários reais desta perna ---
@@ -338,7 +361,7 @@ function useDadosFichaOperacional({
           p.origem === item.origem &&
           p.destino === item.destino
       ) || (correspondentes.length === 1 ? correspondentes[0] : undefined)
-    : undefined;
+    : pernas.find(p => p.id === item.id);
 
   const pernaAtualCorresponde =
     !item.solicitacao_origem_id &&
@@ -371,6 +394,7 @@ function useDadosFichaOperacional({
 
   return {
     encerrado,
+    passo,
     acoes,
     planejada,
     vinculoValido,
@@ -419,85 +443,32 @@ function BotaoAcaoPrincipal({
   dados,
   processando,
   aoFinalizar,
+  aoAbrirPlanejamentos,
   aoAbrirAcao,
 }: {
   item: SolicitacaoVooInterna;
   dados: DadosFicha;
   processando: boolean;
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
+  aoAbrirPlanejamentos: () => void;
   aoAbrirAcao: (acao: AcaoPerna) => void;
 }) {
-  if (dados.encerrado) {
-    return (
-      <button
-        type="button"
-        className={botaoAgenda}
-        onClick={() => aoAbrirAcao("dados")}
-      >
-        Ver detalhes do voo
-      </button>
-    );
-  }
-
-  if (item.status === "pendente") {
-    return (
-      <button
-        type="button"
-        className={botaoAgenda}
-        onClick={() => aoAbrirAcao("dados")}
-      >
-        Analisar solicitação
-      </button>
-    );
-  }
-
-  if (dados.acoes.podeFinalizar && !item.solicitacao_origem_id) {
-    return (
-      <button
-        type="button"
-        className={botaoAgenda}
-        disabled={processando}
-        onClick={() => aoFinalizar(item)}
-      >
-        Encerrar operação
-      </button>
-    );
-  }
-
-  if (dados.podeHorarios) {
-    return (
-      <button
-        type="button"
-        className={botaoAgenda}
-        onClick={() => aoAbrirAcao("horarios")}
-      >
-        <Play size={15} />
-        {dados.acoes.jornadaIniciada ? "Atualizar horários" : "Iniciar operação"}
-      </button>
-    );
-  }
-
-  if (dados.acoes.mostrarChecklist) {
-    return (
-      <button
-        type="button"
-        className={botaoAgenda}
-        onClick={() => aoAbrirAcao("checklist")}
-      >
-        <Play size={15} />
-        Iniciar checklist de preparação
-      </button>
-    );
-  }
-
+  const { passo, consultaJornada } = dados;
+  const carregando = dados.podeHorarios && consultaJornada.isLoading;
   return (
-    <button
-      type="button"
-      className={botaoAgenda}
-      onClick={() => aoAbrirAcao("dados")}
-    >
-      Ver detalhes do voo
-    </button>
+    <div className={`${subcardAgenda} space-y-2 p-3`}>
+      <p className="text-xs text-muted-foreground">{passo.etapa}</p>
+      <button type="button" className={botaoAgenda}
+        disabled={processando || carregando}
+        onClick={() => {
+          if (passo.acao === "finalizar") aoFinalizar(item);
+          else if (passo.acao === "planejamento") aoAbrirPlanejamentos();
+          else aoAbrirAcao(passo.acao);
+        }}>
+        <Play size={15} aria-hidden />
+        {carregando ? "Consultando jornada…" : passo.rotulo}
+      </button>
+    </div>
   );
 }
 
@@ -508,6 +479,7 @@ function CabecalhoFichaVoo({
   acaoAtiva,
   processando,
   aoFinalizar,
+  aoAbrirPlanejamentos,
   aoAbrirAcao,
 }: {
   item: SolicitacaoVooInterna;
@@ -516,6 +488,7 @@ function CabecalhoFichaVoo({
   acaoAtiva: AcaoPerna;
   processando: boolean;
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
+  aoAbrirPlanejamentos: () => void;
   aoAbrirAcao: (acao: AcaoPerna) => void;
 }) {
   const [fichaAberta, setFichaAberta] = useState(true);
@@ -558,10 +531,9 @@ function CabecalhoFichaVoo({
       {fichaAberta && (
         <div
           id="ficha-voo-corpo"
-          className="grid gap-3 sm:grid-cols-2 sm:items-start"
+          className="grid gap-3"
         >
-          {/* Coluna esquerda: aeronave e resumo da rota */}
-          <div className="flex min-w-0 flex-col gap-3">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:items-start">
             <div
               className={`${subcardAgenda} flex min-h-20 items-center gap-3 px-3 py-2`}
             >
@@ -594,7 +566,7 @@ function CabecalhoFichaVoo({
             {!dados.vinculoValido && !dados.encerrado && (
               <p
                 role="alert"
-                className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+                className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200 sm:col-span-2"
               >
                 O vínculo com a operação original não está disponível. Confira o
                 agendamento antes de iniciar horários.
@@ -631,31 +603,30 @@ function CabecalhoFichaVoo({
               </div>
             )}
           </div>
-
-          {/* Coluna direita: ações rápidas */}
-          <div className="flex min-w-0 flex-col gap-2">
-            <BotaoAcaoPrincipal
-              item={item}
-              dados={dados}
-              processando={processando}
-              aoFinalizar={aoFinalizar}
-              aoAbrirAcao={aoAbrirAcao}
-            />
-
-            {acaoAtiva !== "dados" && !dados.encerrado && (
-              <button
-                type="button"
-                className="agenda-control"
-                onClick={() => aoAbrirAcao("dados")}
-              >
-                <FileText size={13} />
-                Ver detalhes do voo
-                <ChevronRight size={13} />
-              </button>
-            )}
-          </div>
         </div>
       )}
+      <div className="flex flex-wrap items-end gap-2">
+        <BotaoAcaoPrincipal
+          item={item}
+          dados={dados}
+          processando={processando}
+          aoFinalizar={aoFinalizar}
+          aoAbrirPlanejamentos={aoAbrirPlanejamentos}
+          aoAbrirAcao={aoAbrirAcao}
+        />
+
+        {acaoAtiva !== "dados" && !dados.encerrado && (
+          <button
+            type="button"
+            className="agenda-control"
+            onClick={() => aoAbrirAcao("dados")}
+          >
+            <FileText size={13} />
+            Ver detalhes do voo
+            <ChevronRight size={13} />
+          </button>
+        )}
+      </div>
     </section>
   );
 }
@@ -892,116 +863,62 @@ function ConteudoAbaMapa({
 function ConteudoAbaJornada({
   dados,
   aoAbrirHorarios,
+  aoAbrirPlanejamento,
 }: {
   dados: DadosFicha;
   aoAbrirHorarios: () => void;
+  aoAbrirPlanejamento: (id: string) => void;
 }) {
-  const {
-    pernas,
-    futuros,
-    consultaJornada,
-    permiteJornada,
-    encerrado,
-    podeHorarios,
-  } = dados;
-
-  const colunas = [
-    "#",
-    "Trecho",
-    "Partida (UTC)",
-    "Chegada (UTC)",
-    "Duração",
-    "Status",
-  ];
+  const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios } = dados;
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[580px] text-left text-xs">
-        <thead className="text-muted-foreground">
-          <tr>
-            {colunas.map((coluna) => (
-              <th key={coluna} className="px-2 py-2 font-medium">
-                {coluna}
-              </th>
-            ))}
-          </tr>
-        </thead>
-
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-          {pernas.map((p) => (
-            <tr key={p.id}>
-              <td className="px-2 py-2.5">
-                {p.jornada}.{p.numero}
-              </td>
-              <td className="px-2 py-2.5">
-                {p.origem} → {p.destino}
-              </td>
-              <td className="px-2 py-2.5">
-                {formatarInstante(p.horario_dep)}
-              </td>
-              <td className="px-2 py-2.5">
-                {formatarInstante(p.horario_pouso)}
-              </td>
-              <td className="px-2 py-2.5">
-                {calcularDuracaoReal(p.horario_dep, p.horario_pouso)}
-              </td>
-              <td className="px-2 py-2.5">{p.status}</td>
-            </tr>
-          ))}
-
-          {futuros.map((p) => (
-            <tr key={p.id}>
-              <td className="px-2 py-2.5">—</td>
-              <td className="px-2 py-2.5 font-semibold">
-                {p.origem} → {p.destino}
-              </td>
-              <td className="px-2 py-2.5">
-                {dataAgenda(p.data_prevista)} · {horaAgenda(p.horario_previsto)}
-              </td>
-              <td className="px-2 py-2.5">—</td>
-              <td className="px-2 py-2.5">—</td>
-              <td className="px-2 py-2.5">Planejada</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {consultaJornada.isError ? (
-        <p
-          role="alert"
-          className="py-3 text-sm text-amber-700 dark:text-amber-300"
-        >
-          Não foi possível consultar a jornada.{" "}
-          <button
-            type="button"
-            className="underline"
-            onClick={() => void consultaJornada.refetch()}
-          >
-            Tentar novamente
-          </button>
-        </p>
-      ) : consultaJornada.isLoading ? (
-        <p className="py-3 text-sm text-muted-foreground">
-          Carregando jornada…
-        </p>
-      ) : (
-        !pernas.length &&
-        !futuros.length && (
-          <p className="py-3 text-sm text-muted-foreground">
-            Ainda não há pernas registradas nesta jornada.
-          </p>
-        )
-      )}
-
+    <div className="space-y-3">
       {permiteJornada && (encerrado || podeHorarios) && (
-        <button
-          type="button"
-          className="mt-2 text-xs font-semibold text-[color:var(--app-info)]"
-          onClick={aoAbrirHorarios}
-        >
-          {encerrado ? "Ver histórico completo" : "Abrir horários e jornada"} →
+        <button type="button" className={botaoAgenda} onClick={aoAbrirHorarios}>
+          <Clock3 size={15} aria-hidden />
+          {encerrado ? "Ver histórico completo" : "Abrir horários e jornada"}
         </button>
       )}
+
+      {consultaJornada.isError ? (
+        <p role="alert" className="text-sm text-[color:var(--app-warning)]">
+          Não foi possível consultar a jornada.{" "}
+          <button type="button" className="underline" onClick={() => void consultaJornada.refetch()}>Tentar novamente</button>
+        </p>
+      ) : consultaJornada.isLoading ? (
+        <p role="status" className="text-sm text-muted-foreground">Carregando jornada…</p>
+      ) : !pernas.length && !futuros.length && (
+        <p className="text-sm text-muted-foreground">Ainda não há pernas registradas nesta jornada.</p>
+      )}
+
+      {pernas.length > 0 && <ul className="space-y-2" aria-label="Pernas registradas">
+        {pernas.map(p => (
+          <li key={p.id} className={`${subcardAgenda} space-y-2 p-3`}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+              <strong>{p.jornada}.{p.numero} · {p.origem} → {p.destino}</strong>
+              <span className="text-xs text-muted-foreground">{calcularDuracaoReal(p.horario_dep, p.horario_pouso)}</span>
+            </div>
+            <dl className="grid grid-cols-4 gap-2 text-xs tabular-nums">
+              {([["AC", p.horario_ac], ["DEP", p.horario_dep], ["POU", p.horario_pouso], ["COR", p.horario_corte]] as const)
+                .map(([rotulo, horario]) => (
+                  <div key={rotulo}><dt className="text-muted-foreground">{rotulo}</dt><dd>{horaAgenda(horario)}</dd></div>
+                ))}
+            </dl>
+          </li>
+        ))}
+      </ul>}
+
+      {futuros.length > 0 && <section aria-label="Próximos voos da operação" className="space-y-2">
+        <h3 className="text-sm font-semibold">Próximos voos da operação</h3>
+        {futuros.map(p => <button key={p.id} type="button"
+          className={`${subcardAgenda} flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted/40`}
+          onClick={() => aoAbrirPlanejamento(p.id)}>
+          <span><strong className="block text-sm">{p.origem} → {p.destino}</strong>
+            <span className="text-xs text-muted-foreground">{dataAgenda(p.data_prevista)} · {horaAgenda(p.horario_previsto)}</span>
+          </span>
+          <ChevronRight size={15} className="shrink-0" aria-hidden />
+        </button>)}
+      </section>}
     </div>
   );
 }
@@ -1236,7 +1153,10 @@ export default function FichaAgendaOperacional({
   aoExcluir,
 }: FichaAgendaOperacionalProps) {
   const [tab, setTab] = useState<AbaId>("perna");
-  const [acao, setAcao] = useState<AcaoPerna>(null);
+  const [acaoEscolhida, setAcao] = useState<AcaoPerna>(null);
+  const statusAnterior = useRef(item.status);
+  const conteudoRef = useRef<HTMLDivElement>(null);
+  const focarConteudo = useRef(false);
   const [progresso, setProgresso] = useState<number | undefined>();
   const [modoMapa, setModoMapa] = useState<ModoMapaAgenda>("satelite");
 
@@ -1254,10 +1174,31 @@ export default function FichaAgendaOperacional({
     abaAtiva: tab,
   });
 
+  const acao = acaoEscolhida ?? (dados.passo.acao === "dados" ? "dados" :
+    dados.passo.acao === "checklist" || dados.consultaJornada.isLoading ? null : "horarios");
+
+  useEffect(() => {
+    if (statusAnterior.current === "pendente" && item.status !== "pendente") setAcao(null);
+    statusAnterior.current = item.status;
+  }, [item.status]);
+
   const abrirAcaoNaPerna = (novaAcao: AcaoPerna) => {
     setTab("perna");
     setAcao(novaAcao);
+    if (tab === "perna" && novaAcao === acao) {
+      conteudoRef.current?.focus();
+      conteudoRef.current?.scrollIntoView({ block: "start", behavior: reduzirMovimento ? "instant" : "smooth" });
+    } else {
+      focarConteudo.current = true;
+    }
   };
+
+  useEffect(() => {
+    if (!focarConteudo.current) return;
+    focarConteudo.current = false;
+    conteudoRef.current?.focus();
+    conteudoRef.current?.scrollIntoView({ block: "start", behavior: reduzirMovimento ? "instant" : "smooth" });
+  });
 
   const atualizarTudo = async () => {
     await aoAtualizar();
@@ -1277,17 +1218,17 @@ export default function FichaAgendaOperacional({
   const abas: { id: AbaId; label: string; descricao: string }[] = [
     {
       id: "perna",
-      label: "Horários e checklist",
-      descricao: "Tempos e preparação",
+      label: "Preparação e horários",
+      descricao: dados.passo.etapa,
     },
     {
       id: "jornada",
-      label: "Jornada",
+      label: "Pernas da jornada",
       descricao: `${dados.pernas.length} registrada(s)`,
     },
     {
       id: "proximo",
-      label: "Próximo Agendamento",
+      label: "Próximo voo",
       descricao: dados.proximo
         ? `${dados.proximo.origem} → ${dados.proximo.destino}`
         : "Sem próximo voo",
@@ -1333,22 +1274,17 @@ export default function FichaAgendaOperacional({
         acaoAtiva={acao}
         processando={processando}
         aoFinalizar={aoFinalizar}
+        aoAbrirPlanejamentos={() => {
+          setTab("jornada");
+          setAcao(null);
+          focarConteudo.current = true;
+        }}
         aoAbrirAcao={abrirAcaoNaPerna}
       />
 
       {/* 2. Painel operacional dividido em abas */}
       <section className={`${cardAgenda} min-w-0 p-3 sm:p-4`}>
-        <div className="grid gap-3 border-b border-border pb-3 lg:grid-cols-[155px_minmax(0,1fr)]">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Operação do voo
-            </p>
-            <h3 className="text-sm font-bold">Horários e checklist</h3>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Registre os horários, confira a preparação e acompanhe a operação.
-            </p>
-          </div>
-
+        <div className="border-b border-border pb-3">
           <LayoutGroup id={`agenda-tabs-${tabId}`}>
             <nav
               role="tablist"
@@ -1412,6 +1348,7 @@ export default function FichaAgendaOperacional({
 
         {/* Conteúdo da aba ativa */}
         <div
+          ref={conteudoRef}
           id={`agenda-panel-${tabId}`}
           role="tabpanel"
           aria-labelledby={`agenda-tab-${tabId}-${tab}`}
@@ -1440,6 +1377,10 @@ export default function FichaAgendaOperacional({
             <ConteudoAbaJornada
               dados={dados}
               aoAbrirHorarios={() => abrirAcaoNaPerna("horarios")}
+              aoAbrirPlanejamento={(id) => {
+                const planejamento = itens.find(v => v.id === id);
+                if (planejamento) aoAbrir(planejamento);
+              }}
             />
           )}
 

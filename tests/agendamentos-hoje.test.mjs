@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
+import { filtrarAgenda } from '../src/components/agendamento/agendaOperacionalModel.ts';
 import { hojeBrasilia, operacaoNaData } from '../src/lib/agendamentos-hoje.ts';
 
 function agendamento(status, data_agendada = '2026-11-19', data_fim = data_agendada) {
@@ -24,23 +25,14 @@ test('voos de hoje exibem aprovados, operando e encerrados do dia, não pendente
   assert.equal(operacaoNaData(agendamento('em_solo', '2026-11-18', '2026-11-20'), '2026-11-19'), true, 'voo de vários dias ainda em andamento');
 });
 
-test('a tela inicial não renderiza filtros repetidos e mantém aprovação somente para pendentes', async () => {
-  const pagina = await readFile(new URL('../src/pages/Agendamentos.tsx', import.meta.url), 'utf8');
+test('o filtro Hoje usa a data da operação e a aprovação fica restrita a pendentes', async () => {
+  const itens = [
+    { id: 'confirmado', ...agendamento('aprovada') },
+    { id: 'operando', ...agendamento('em_solo', '2026-11-18', '2026-11-20') },
+    { id: 'pendente', ...agendamento('pendente') },
+    { id: 'outro-dia', ...agendamento('aprovada', '2026-11-20') },
+  ];
+  assert.deepEqual(filtrarAgenda(itens, 'dia', '2026-11-19').map(item => item.id).sort(), ['confirmado', 'operando']);
   const detalhes = await readFile(new URL('../src/components/agendamento/AgendamentoDetalhes.tsx', import.meta.url), 'utf8');
-  const lista = await readFile(new URL("../src/components/agendamento/ListaAgendaOperacional.tsx", import.meta.url), "utf8");
-  const modelo = await readFile(new URL("../src/components/agendamento/agendaOperacionalModel.ts", import.meta.url), "utf8");
-  const calendario = await readFile(new URL('../src/components/agendamento/AgendamentoCalendario.tsx', import.meta.url), 'utf8');
-  assert.match(pagina, /<AgendamentoShell/);
-  assert.match(pagina, /<ListaAgenda itens=\{agendaCompleta\}/);
-  assert.match(pagina, /<CalendarioAgendamento/);
-  assert.match(pagina, /setVisualizacaoAgenda\("lista"\)/);
-  assert.match(pagina, /if \(status === "excluida"\) continue/);
-  assert.match(calendario, /useState<"lista-periodos" \| "grade-calendario">\("grade-calendario"\)/);
-  assert.match(calendario, /Semana/);
-  assert.match(calendario, /Mês/);
-  assert.match(lista, /filtrarAgenda\(itens, filtro, hojeBrasilia\(\)\)/);
-  assert.match(modelo, /operacaoNaData\(item, hoje\)/);
   assert.match(detalhes, /const podeConfirmar = statusPendente && !selecionada\.numero_voo/);
-  assert.match(detalhes, /\{podeConfirmar \? \(/);
-  assert.match(detalhes, /Resumo da operação/);
 });

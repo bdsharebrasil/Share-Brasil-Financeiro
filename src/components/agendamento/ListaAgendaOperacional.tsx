@@ -19,7 +19,7 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
   const status = statusNormalizado(item.status);
   const [rotulo, cor] = emVooAgenda(item) ? ["Em voo", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
-    ["acionado", "em_solo"].includes(status) ? ["Em operação", "info"] :
+    ["acionado", "em_solo", "pousado"].includes(status) ? ["Em operação", "info"] :
     status === "aprovada" ? (operacaoNaData(item, hojeBrasilia()) ? ["No dia", "info"] : ["Confirmado", "success"]) :
     [statusFinais[status] || status || "Não informado", ["cancelada", "reprovada"].includes(status) ? "danger" : "neutral"];
   return <span className="agenda-status" data-tone={cor}>
@@ -242,16 +242,58 @@ export function HistoricoAgenda({ itens, clientes, socios, aoAbrir, carregando, 
 
 export function AoVivoAgenda({ voos, carregando, erro, atualizado, itens, aoAbrir }: { voos: VooEmOperacao[]; carregando: boolean; erro: string | null; atualizado: string | null; itens: SolicitacaoVooInterna[]; aoAbrir: (v: SolicitacaoVooInterna) => void }) {
   const [id, setId] = useState<string | null>(null);
-  const voo = voos.find(v => v.id === id) || voos[0];
-  const agendamento = itens.find(v => v.id === voo?.id);
+  const operacoes = new Map<string, { voo?: VooEmOperacao; item?: SolicitacaoVooInterna }>(
+    voos.map(voo => [voo.id, { voo, item: itens.find(item => item.id === voo.id) }]),
+  );
+  for (const item of itens) {
+    if (item.solicitacao_origem_id || operacoes.has(item.id)) continue;
+    const emOperacao = ["acionado", "decolado", "em_voo", "em_rota", "em_solo", "pousado"].includes(statusNormalizado(item.status));
+    if (emOperacao || (statusNormalizado(item.status) === "aprovada" && Number(item.jornadas_abertas) > 0)) {
+      operacoes.set(item.id, { item });
+    }
+  }
+  const chave = id && operacoes.has(id) ? id : operacoes.keys().next().value;
+  const selecionada = chave ? operacoes.get(chave) : undefined;
+  const voo = selecionada?.voo;
+  const item = selecionada?.item;
+  const sinal = Boolean(voo && !erro && vooComSinalNoAr(voo));
+
   return <section className="space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2 text-sm"><h2 className="flex items-center gap-2 font-semibold"><Radio size={17}/> Voos em operação</h2><span className="text-xs text-muted-foreground">{atualizado ? "Atualizado: " + horaAgenda(atualizado) : "Aguardando atualização"}</span></div>
-    {erro && <p role="alert" className="text-sm text-[color:var(--app-warning)]">Rastreio indisponível: {erro}. A última informação pode estar desatualizada.</p>}
-    {!voos.length && <p className="py-10 text-center text-sm text-muted-foreground">{carregando ? "Carregando operações…" : "Nenhum voo em operação neste momento."}</p>}
-    {voo && <>
-      <div className="flex flex-wrap gap-2">{voos.map(v => <button key={v.id} type="button" aria-pressed={v.id === voo.id} className="agenda-control" onClick={() => setId(v.id)}>{v.numero_voo || v.matricula_registro || "Sem número"} · {v.origem || "—"} → {v.destino || "—"}</button>)}</div>
-      <div className={cardAgenda + " p-3"}><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><strong>{voo.matricula_registro || "Aeronave não informada"} · {voo.modelo || "—"}</strong><p className="text-xs text-muted-foreground">{!erro && vooComSinalNoAr(voo) ? "Sinal ADS-B em voo" : "Sem posição ao vivo confirmada"}</p></div>{agendamento && <button type="button" className={botaoAgenda} onClick={() => aoAbrir(agendamento)}>Abrir voo <ChevronRight size={15}/></button>}</div>
-      <Suspense fallback={<p role="status">Carregando mapa…</p>}><MapaAoVivo key={voo.id} voo={voo} historico={Boolean(erro) || !vooComSinalNoAr(voo)} altura={400} /></Suspense></div>
-    </>}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="flex items-center gap-2 font-semibold"><Radio size={17} aria-hidden /> Voos em operação</h2>
+      {atualizado && <span className="text-xs text-muted-foreground">Rastreio atualizado às {horaAgenda(atualizado)}</span>}
+    </div>
+    {erro && <p role="alert" className="text-sm text-[color:var(--app-warning)]">Rastreio indisponível. Os horários registrados continuam na ficha do voo.</p>}
+    {!selecionada ? <p className="py-10 text-center text-sm text-muted-foreground">
+      {carregando ? "Carregando operações…" : "Nenhum voo em operação neste momento."}
+    </p> : <div className="grid gap-3 lg:grid-cols-[minmax(220px,1fr)_minmax(0,3fr)]">
+      <ul aria-label="Operações abertas" className="space-y-2">
+        {[...operacoes].map(([operacaoId, registro]) => {
+          const atual = registro.item;
+          const rota = registro.voo ?? atual;
+          return <li key={operacaoId}><button type="button" aria-pressed={operacaoId === chave}
+            className="agenda-panel w-full space-y-1 p-3 text-left hover:bg-muted/30 aria-pressed:border-primary"
+            onClick={() => setId(operacaoId)}>
+            <strong className="block text-sm">{rota?.numero_voo || rota?.matricula_registro || "Voo sem número"}</strong>
+            <span className="block text-xs text-muted-foreground">{rota?.origem || "—"} → {rota?.destino || "—"}</span>
+            {atual && <StatusAgenda item={atual} />}
+          </button></li>;
+        })}
+      </ul>
+      <div className={cardAgenda + " min-w-0 space-y-3 p-3"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <strong>{voo?.matricula_registro || item?.matricula_registro || "Aeronave não informada"}</strong>
+            <p className="text-xs text-muted-foreground">{sinal ? "Sinal ADS-B em voo" : "Sem posição ao vivo confirmada"}</p>
+          </div>
+          {item && <button type="button" className={botaoAgenda} onClick={() => aoAbrir(item)}>
+            Abrir operação <ChevronRight size={15} aria-hidden />
+          </button>}
+        </div>
+        {voo && <Suspense fallback={<p role="status">Carregando mapa…</p>}>
+          <MapaAoVivo key={voo.id} voo={voo} historico={!sinal} altura={400} />
+        </Suspense>}
+      </div>
+    </div>}
   </section>;
 }

@@ -1,3 +1,4 @@
+
 @import './financeiro-tema.css';
 
 html .baixa-dialog {
@@ -5,6 +6,68 @@ html .baixa-dialog {
   max-width: 44rem !important; max-height: 92dvh !important; height: auto !important;
   padding: 0 !important; overflow: hidden; border: 1px solid var(--fin-border); border-radius: 12px;
   background: var(--fin-surface); color: var(--fin-text); box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-0) 26.667%, transparent);
+}
+html.dark .despesas-theme,
+.dark .despesas-theme {
+  --fin-canvas: #0b1120;
+  --fin-surface: #111827;
+}
+.despesas-theme {
+  --fin-canvas: #eef2f6;
+  --fin-surface: #ffffff;
+  --fin-soft: #f6f8fb;
+  --fin-border: #d8e0ea;
+  --fin-border-strong: #c2cddb;
+  --fin-text: #0f172a;
+  --fin-muted: #475569;
+
+  --fin-accent: #2563eb;
+  --fin-accent-hover: #1d4ed8;
+  --fin-accent-soft: #eff6ff;
+  --fin-accent-border: #93c5fd;
+
+  --fin-success: #059669;
+  --fin-success-soft: #ecfdf5;
+  --fin-success-border: #6ee7b7;
+
+  --fin-warning: #d97706;
+  --fin-warning-soft: #fffbeb;
+  --fin-warning-border: #fcd34d;
+
+  --fin-danger: #dc2626;
+  --fin-danger-soft: #fef2f2;
+  --fin-danger-border: #fca5a5;
+
+  --fin-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -4px rgba(15, 23, 42, 0.06);
+}
+
+.dark .despesas-theme {
+  --fin-canvas: #0b1120;
+  --fin-surface: #111827;
+  --fin-soft: #182234;
+  --fin-border: #263248;
+  --fin-border-strong: #334155;
+  --fin-text: #f8fafc;
+  --fin-muted: #94a3b8;
+
+  --fin-accent: #3b82f6;
+  --fin-accent-hover: #2563eb;
+  --fin-accent-soft: rgba(59, 130, 246, 0.14);
+  --fin-accent-border: rgba(59, 130, 246, 0.35);
+
+  --fin-success: #34d399;
+  --fin-success-soft: rgba(16, 185, 129, 0.14);
+  --fin-success-border: rgba(16, 185, 129, 0.35);
+
+  --fin-warning: #fbbf24;
+  --fin-warning-soft: rgba(245, 158, 11, 0.14);
+  --fin-warning-border: rgba(245, 158, 11, 0.35);
+
+  --fin-danger: #f87171;
+  --fin-danger-soft: rgba(239, 68, 68, 0.14);
+  --fin-danger-border: rgba(239, 68, 68, 0.35);
+
+  --fin-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 }
 .baixa-dialog .baixa-header { flex-shrink: 0; padding: 16px 20px 14px; border-bottom: 1px solid var(--fin-border); text-align: left; }
 .baixa-dialog .baixa-kicker { margin-bottom: 8px; color: var(--fin-accent); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }

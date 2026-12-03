@@ -726,6 +726,13 @@ export function buscarInspecoes100hAgenda() {
   );
 }
 
+export function buscarHorasEscala(inicio: string, fim: string) {
+  const query = new URLSearchParams({ inicio, fim });
+  return colaboradorRequest<{ inicio: string; fim: string; tripulantes: Array<{ id: string; canac: string | null; minutos: number }> }>(
+    `/api/interno/diario-bordo/horas-tripulantes/periodo?${query}`
+  );
+}
+
 export function buscarHorasTripulantesAgenda() {
   return colaboradorRequest<{ tripulantes: Array<{
     id: string; nome: string; canac?: string | null; identificacao_ambigua?: boolean; minutos_7d: number; minutos_28d: number; minutos_ano: number;

@@ -1,0 +1,17 @@
+.share-dock { z-index: 40; width: max-content; max-width: calc(100% - 12px); }
+.share-dock--financeiro { position: sticky; bottom: max(16px, env(safe-area-inset-bottom)); margin: 0 auto; }
+.share-dock--operacoes { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.share-dock-track { display: flex; align-items: end; justify-content: center; gap: 9px; min-height: 84px; padding: 8px 13px; border: 1px solid color-mix(in srgb, var(--app-info-solid) 30%, var(--app-line)); border-radius: 22px; background: color-mix(in srgb, var(--brand-navy) 94%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, var(--brand-navy) 25%, transparent); backdrop-filter: blur(12px); }
+.share-dock-button { color: var(--app-action-text); background: linear-gradient(150deg, color-mix(in srgb, var(--app-info-solid) 75%, var(--app-action-text)), var(--app-action) 90%); box-shadow: 0 3px 8px color-mix(in srgb, var(--brand-navy) 24%, transparent); }
+.share-dock-button svg { width: 23px; height: 23px; color: inherit; }
+.share-dock-button[aria-pressed="true"] { background: linear-gradient(150deg, var(--app-info-solid), var(--app-action)); }
+.share-dock-badge { position: absolute; top: -5px; right: -5px; min-width: 20px; padding: 2px 4px; border: 1px solid var(--app-action-text); border-radius: 99px; background: var(--app-danger-solid); color: var(--app-action-text); font-size: 10px; line-height: 14px; font-weight: 700; }
+.share-dock-mobile-label { display: none; }
+@media (min-width: 768px) { .share-dock--operacoes { left: calc((100% + var(--sidebar-w, 0px)) / 2); } }
+@media (max-width: 639px), (pointer: coarse) {
+ .share-dock-track { min-height: 72px; gap: 6px; padding: 7px 8px; border-radius: 18px; }
+ .share-dock-button { width: clamp(42px, 12vw, 52px) !important; height: clamp(42px, 12vw, 52px) !important; border-radius: 12px; }
+ .share-dock-button svg { width: 20px; height: 20px; }
+ .share-dock-mobile-label { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: var(--app-action-text); }
+ .share-dock-track [role="tooltip"] { display: none; }
+}

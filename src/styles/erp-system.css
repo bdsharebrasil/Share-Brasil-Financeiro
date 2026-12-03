@@ -288,11 +288,11 @@ html:not(.dark) .erp-financeiro .erp-tabela-container {
 html:not(.dark) .erp-financeiro .erp-tabela thead,
 html:not(.dark) .erp-financeiro .erp-tabela thead th {
   background-color: var(--erp-surface-soft);
-  color: hsl(var(--foreground));
+  color: var(--erp-section-text);
   border-color: var(--erp-stroke);
 }
 html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar {
-  color: hsl(var(--foreground));
+  color: var(--erp-section-text);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger {
   color: hsl(var(--foreground));

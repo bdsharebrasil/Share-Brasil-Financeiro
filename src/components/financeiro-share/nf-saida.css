@@ -37,7 +37,7 @@ html .nf-workspace .nf-list-heading { padding: 16px; gap: 12px; }
 html .nf-workspace .nf-list-heading h2 { color: var(--fin-text); font-size: 14px; font-weight: 600; }
 html .nf-workspace .nf-list-heading p { margin-top: 4px; font-size: 11px; color: var(--fin-muted); }
 html .nf-workspace .nf-table { font-size: 12px; line-height: 1.5; }
-html .nf-workspace .nf-table th { height: 44px; padding: 12px; background: var(--fin-header); color: var(--fin-muted); border-color: var(--fin-border); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+html .nf-workspace .nf-table th { height: 44px; padding: 12px; background: var(--fin-header); color: var(--erp-section-text); border-color: var(--fin-border); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
 html .nf-workspace .nf-table td { padding: 14px 12px; border-color: var(--fin-grid); color: var(--fin-text); }
 html .nf-workspace .nf-table tbody tr:hover { background: var(--fin-hover); }
 html .nf-workspace .nf-doc-cell strong { color: var(--fin-text); font-size: 12px; }

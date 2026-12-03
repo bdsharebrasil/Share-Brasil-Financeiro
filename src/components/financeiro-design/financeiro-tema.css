@@ -3,7 +3,7 @@
   --fin-canvas: var(--app-canvas);
   --fin-surface: var(--app-surface);
   --fin-soft: var(--app-soft);
-  --fin-header: var(--app-soft);
+  --fin-header: var(--erp-section-head);
   --fin-hover: var(--app-soft);
   --fin-selected: var(--app-selected);
   --fin-border: var(--app-line);

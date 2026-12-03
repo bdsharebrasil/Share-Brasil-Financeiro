@@ -215,8 +215,8 @@ html .financeiro-profissional .cotista-portal > div:first-child { padding: 20px;
    superfície neutra e a grade seguem o padrão dos demais demonstrativos. */
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela-container { background: var(--fin-surface); border-color: var(--fin-border); box-shadow: none; }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela thead { background: var(--fin-header); }
-html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th { color: var(--fin-muted); border-color: var(--fin-border); }
-html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th .erp-ordenar { color: var(--fin-muted); }
+html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th { color: var(--erp-section-text); border-color: var(--fin-border); }
+html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th .erp-ordenar { color: var(--erp-section-text); }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela td { color: var(--fin-text); border-color: var(--fin-grid); }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-linha { background: var(--fin-surface); }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-linha:nth-child(even) { background: var(--fin-surface); }

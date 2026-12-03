@@ -43,10 +43,10 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   const [flightSearch, setFlightSearch] = useState("");
   const [ascending, setAscending] = useState(true);
   const [tableTab, setTableTab] = useState<"todos" | "resumo" | "emprestimos" | "discrepancias">("todos");
-  const [cellEditor, setCellEditor] = useState<"anterior" | "revisao" | null>(null);
+  const [cellEditor, setCellEditor] = useState<{ tipo: "ttotal" | "tvoo"; campo: "anterior" | "revisao" } | null>(null);
   const [cellDraft, setCellDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
-  const [modoCelulaCabecalho, setModoCelulaCabecalho] = useState<"celula" | "tvoo">("celula");
+  const [modoConsumo, setModoConsumo] = useState<"celula" | "tvoo">("celula");
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
 
@@ -116,7 +116,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
-    setFlightSearch(""); setAscending(true); setTableTab("todos"); setEditingHorimeter(false); setCellEditor(null); setSelected(aircraft); setPeriod(nextPeriod); setDetails(null); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoCelulaCabecalho("celula"); void loadDetails(aircraft, nextPeriod);
+    setFlightSearch(""); setAscending(true); setTableTab("todos"); setEditingHorimeter(false); setCellEditor(null); setSelected(aircraft); setPeriod(nextPeriod); setDetails(null); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
   };
   const backToList = () => { setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
   const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
@@ -210,11 +210,25 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
   if (selected) {
     const month = details?.diario_mes;
     const closed = Boolean(month?.fechado);
-    const usaTvoo = modoCelulaCabecalho === "tvoo";
-    const atual = Number(usaTvoo ? month?.celula_atual_tvoo ?? 0 : month?.celula_atual_ttotal ?? selected.celula_atual_ttotal ?? 0);
-    const revisao = Number(usaTvoo ? month?.celula_prox_revisao_tvoo ?? 0 : month?.celula_prox_revisao_ttotal ?? 0);
-    const disponivel = Number(usaTvoo ? month?.celula_disponivel_tvoo ?? (revisao - atual) : month?.celula_disponivel_ttotal ?? (revisao - atual));
-    const anterior = usaTvoo ? month?.celula_anterior_tvoo : month?.celula_anterior_ttotal;
+    const celulas = ([
+      {
+        tipo: "ttotal", titulo: "Célula", intervalo: "Acionamento ao corte",
+        anterior: month?.celula_anterior_ttotal,
+        atual: month?.celula_atual_ttotal,
+        revisao: month?.celula_prox_revisao_ttotal,
+        disponivel: month?.celula_disponivel_ttotal,
+        horas: month?.horas_periodo_ttotal,
+      },
+      {
+        tipo: "tvoo", titulo: "Célula TVOO", intervalo: "Decolagem ao pouso",
+        anterior: month?.celula_anterior_tvoo,
+        atual: month?.celula_atual_tvoo,
+        revisao: month?.celula_prox_revisao_tvoo,
+        disponivel: month?.celula_tvoo_com_referencia === false ? null : month?.celula_disponivel_tvoo,
+        horas: month?.horas_periodo_tvoo,
+      },
+    ] as const);
+    const leitura = (horas: number | null | undefined) => horas == null ? "—" : `${decimal(horas, 2)} h`;
     const years = [...new Set(selectedMonthOptions.map((item) => item.ano).concat(period.ano - 1, period.ano, period.ano + 1))].sort((a, b) => b - a);
     // O resumo original não declara o ano: só exibir se o Worker o fornecer.
     const aircraftYear = selected.ano_fabricacao ?? selected.ano ?? null;
@@ -230,15 +244,15 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
       setHorimeterDraft({ inicio: String(month.horimetro_inicio ?? 0), final: String(month.horimetro_final ?? 0), ativo: String(month.horimetro_ativo ?? 0) });
       setEditingHorimeter(true);
     };
-    const editCell = (field: "anterior" | "revisao") => {
-      setCellDraft(String(field === "anterior" ? anterior ?? 0 : revisao));
-      setCellEditor(field);
+    const editCell = (tipo: "ttotal" | "tvoo", campo: "anterior" | "revisao", valor: number | null | undefined) => {
+      setCellDraft(valor == null ? "" : String(valor));
+      setCellEditor({ tipo, campo });
     };
     const saveCell = async () => {
       if (!month || !cellEditor || closed || detailsLoading) return;
       const value = Number(cellDraft.replace(",", "."));
       if (!cellDraft.trim() || !Number.isFinite(value) || value < 0) { setError("Informe um valor válido e não negativo para a célula."); return; }
-      const field = `celula_${cellEditor === "anterior" ? "anterior" : "prox_revisao"}_${usaTvoo ? "tvoo" : "ttotal"}`;
+      const field = `celula_${cellEditor.campo === "anterior" ? "anterior" : "prox_revisao"}_${cellEditor.tipo}`;
       setSaving(true); setError(null);
       try {
         await atualizarMesDiario(month.id, { [field]: value });
@@ -280,20 +294,34 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <StatTile label="Base" value={month?.aerodromo_base || "—"} />
             </div>
           </div>
-          <div>
-            <div className="mb-2"><button type="button" className="badge-violet cursor-pointer" disabled={cellEditor !== null} onClick={() => setModoCelulaCabecalho((modo) => modo === "celula" ? "tvoo" : "celula")} title="Alternar entre Célula e Célula TVOO">{usaTvoo ? "Célula TVOO" : "Célula"}</button></div>
-            <div className="app-stats [--col:7rem]">
-              <StatTile label="Anterior" value={`${decimal(anterior)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("anterior") : undefined} />
-              <StatTile label="Atual" value={`${decimal(atual)}h`} />
-              <StatTile label="Próx. Revisão" value={`${decimal(revisao)}h`} onClick={month && !closed && !detailsLoading ? () => editCell("revisao") : undefined} />
-              <StatTile label="Disponível" value={`${decimal(disponivel)}h`} accent={disponivel < 0 ? "app-stat--danger" : "app-stat--success"} />
-            </div>
-            {cellEditor && <form className="app-row mt-2 items-end" onSubmit={(event) => { event.preventDefault(); void saveCell(); }}>
-              <label className="app-field flex-1 basis-40"><span className="app-field-label">{cellEditor === "anterior" ? "Célula anterior" : "Próxima revisão"}</span><input className="campo" aria-label="Horas de célula" type="text" inputMode="decimal" value={cellDraft} onChange={(event) => setCellDraft(event.target.value)} autoFocus /></label>
-              <button type="button" className="btn" disabled={saving} onClick={() => setCellEditor(null)}>Cancelar</button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
-            </form>}
-          </div>
+          {celulas.map((celula) => (
+            <section key={celula.tipo} aria-label={celula.titulo} className="min-w-0">
+              <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className={celula.tipo === "tvoo" ? "badge-violet" : "badge-info"}>{celula.titulo}</span>
+                <span className="text-xs text-muted-foreground">{celula.intervalo}</span>
+              </div>
+              <div className="app-stats [--col:7rem]">
+                <StatTile label="Anterior" value={leitura(celula.anterior)} onClick={month && !closed && !detailsLoading ? () => editCell(celula.tipo, "anterior", celula.anterior) : undefined} />
+                <StatTile label="Atual" value={leitura(celula.atual)} />
+                <StatTile label="Próx. Revisão" value={celula.revisao ? leitura(celula.revisao) : "—"} onClick={month && !closed && !detailsLoading ? () => editCell(celula.tipo, "revisao", celula.revisao) : undefined} />
+                <StatTile label="Disponível" value={celula.revisao ? leitura(celula.disponivel) : "—"} accent={celula.revisao && celula.disponivel != null ? (celula.disponivel < 0 ? "app-stat--danger" : "app-stat--success") : ""} />
+              </div>
+              {celula.horas != null && <p className="mt-2 text-xs text-muted-foreground">Somado no mês <strong className="ml-1 tabular-nums text-foreground">{duration(celula.horas)}</strong></p>}
+              {celula.tipo === "tvoo" && month?.celula_tvoo_com_referencia === false && (
+                <p className="mt-1 text-xs text-muted-foreground">Sem leitura anterior registrada. O acumulado considera as horas de voo do diário.</p>
+              )}
+              {cellEditor?.tipo === celula.tipo && (
+                <form className="app-row mt-2 items-end" onSubmit={(event) => { event.preventDefault(); void saveCell(); }}>
+                  <label className="app-field flex-1 basis-40">
+                    <span className="app-field-label">{cellEditor.campo === "anterior" ? `${celula.titulo} anterior` : `Próxima revisão · ${celula.titulo}`}</span>
+                    <input className="campo" type="text" inputMode="decimal" value={cellDraft} onChange={(event) => setCellDraft(event.target.value)} disabled={saving} autoFocus />
+                  </label>
+                  <button type="button" className="btn" disabled={saving} onClick={() => setCellEditor(null)}>Cancelar</button>
+                  <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
+                </form>
+              )}
+            </section>
+          ))}
           <div>
             <div className="mb-2"><span className="badge-warning">Horímetro</span></div>
             {editingHorimeter && month ? <form onSubmit={(event) => { event.preventDefault(); void saveHorimeter(); }}>
@@ -315,9 +343,15 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
         {detailsLoading && !details ? <div className="skeleton h-56 rounded-xl" /> : details && !month && <section className={`${card} flex flex-col items-center justify-center p-10 text-center`}><BookOpenCheck className="mb-3 text-primary" size={28} /><h2 className="text-sm font-bold">Este mês ainda não foi aberto</h2><p className="mt-1 max-w-md text-[11px] text-muted-foreground">Abra o diário de {monthName(period.mes)} para registrar voos, tempos, célula e combustível da aeronave.</p><Button type="button" onClick={() => setMonthEditor(true)} className="mt-4 h-9 gap-2 text-[11px]"><Plus size={13} /> Abrir diário do mês</Button></section>}
         {month && <details className="app-details group">
           <summary><span className="app-section-icon app-section-icon--warning"><Droplets size={16} /></span><span><strong className="block">Consumo de combustível</strong><small className="block text-xs font-normal text-muted-foreground">Referência: <b>{selected.consumo_combustivel == null ? "—" : decimal(selected.consumo_combustivel)} L/H</b><span className="ml-2">Detalhes do mês</span></small></span><ChevronDown size={14} className="app-chevron" /></summary>
-          <div><DiarioConsumo lancamentos={details?.lancamentos || []} modo={modoCelulaCabecalho} /></div>
+          <div>
+            <div className="app-row px-3 pt-3" role="group" aria-label="Base de cálculo do consumo">
+              <button type="button" className="btn" aria-pressed={modoConsumo === "celula"} onClick={() => setModoConsumo("celula")}>Tempo total</button>
+              <button type="button" className="btn" aria-pressed={modoConsumo === "tvoo"} onClick={() => setModoConsumo("tvoo")}>Tempo de voo</button>
+            </div>
+            <DiarioConsumo lancamentos={details?.lancamentos || []} modo={modoConsumo} />
+          </div>
         </details>}
-        {monthEditor && <CreateMonthDialog open={monthEditor} onOpenChange={setMonthEditor} aircraftId={selected.id} aircraftRegistration={selected.matricula_registro} month={period.mes} year={period.ano} currentModoCelula={month?.modo_celula || null} previousMonthData={month ? { celula_atual_ttotal: month.celula_atual_ttotal, celula_prox_revisao_ttotal: month.celula_prox_revisao_ttotal, celula_atual_tvoo: month.celula_atual_tvoo, celula_prox_revisao_tvoo: month.celula_prox_revisao_tvoo, horimetro_final: month.horimetro_final, aerodromo_base: month.aerodromo_base, consumo_combustivel: month.consumo_combustivel, tem_tarifa_diaria: Boolean(month.tem_tarifa_diaria), tarifa_diaria: month.tarifa_diaria } : null} onCreate={(payload) => saveMonth(payload)} />}
+        {monthEditor && <CreateMonthDialog open={monthEditor} onOpenChange={setMonthEditor} aircraftId={selected.id} aircraftRegistration={selected.matricula_registro} month={period.mes} year={period.ano} currentModoCelula={month?.modo_celula || null} previousMonthData={month ? { celula_atual_ttotal: month.celula_atual_ttotal, celula_prox_revisao_ttotal: month.celula_prox_revisao_ttotal, horimetro_final: month.horimetro_final, aerodromo_base: month.aerodromo_base, consumo_combustivel: month.consumo_combustivel, tem_tarifa_diaria: Boolean(month.tem_tarifa_diaria), tarifa_diaria: month.tarifa_diaria } : null} onCreate={(payload) => saveMonth(payload)} />}
         {entryEditor !== false && month && !closed && options && <div className="no-print"><DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={details?.lancamentos?.length ? details.lancamentos[details.lancamentos.length - 1].trecho || `${details.lancamentos[details.lancamentos.length - 1].aerodromo_partida} X ${details.lancamentos[details.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} /></div>}
         {month && (
           <div className="app-stack">
@@ -326,7 +360,7 @@ export default function DiarioBordo({ aoVoltar, aoAbrirAerodromos }: { aoVoltar?
               <button type="button" className="btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
               <button type="button" className="btn" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
             </div>
-            <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} modoCelula={modoCelulaCabecalho} onToggleModoCelula={() => setModoCelulaCabecalho((modo) => modo === "celula" ? "tvoo" : "celula")} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
+            <LancamentosTableConfigurada aba={tableTab} setAba={setTableTab} lancamentos={visibleEntries} closed={closed} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
           </div>
         )}
         {month && <DiarioBancoHoras lancamentos={details?.lancamentos || []} horasCotistas={details?.horas_cotistas} horasEmprestadas={details?.horas_emprestadas} />}
@@ -376,7 +410,7 @@ function AircraftListContent({ loading, aeronaves, ano, search, onOpen }: { load
 
 type Aba = "todos" | "resumo" | "emprestimos" | "discrepancias";
 
-function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelula, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; modoCelula: "celula" | "tvoo"; onToggleModoCelula: () => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
+function LancamentosTableConfigurada({ aba, setAba, lancamentos, closed, onEdit, onDelete }: { aba: Aba; setAba: (value: Aba) => void; lancamentos: DiarioLancamento[]; closed: boolean; onEdit: (entry: DiarioLancamento) => void; onDelete: (entry: DiarioLancamento) => void }) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0 });
@@ -433,15 +467,16 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
     { key: "pousos", label: "POUSOS", width: 84, className: "text-center text-[var(--app-success)]", render: (entry: DiarioLancamento) => entry.pousos_total },
     { key: "abast", label: "ABAST+", width: 84, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_abastecido, 1) },
     { key: "fuel", label: "FUEL", width: 54, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_inicio_voo, 1) },
-    { key: "celula", label: modoCelula === "celula" ? "CÉLULA" : "CÉLULA TVOO", width: 92, render: (entry: DiarioLancamento) => { const valor = modoCelula === "celula" ? entry.celula : entry.celula_tvoo; return valor == null ? "—" : `${decimal(valor, 1)}h`; } },
+    { key: "celula", label: "CÉLULA", width: 112, render: (entry: DiarioLancamento) => entry.celula == null ? "—" : `${decimal(entry.celula, 2)} h` },
+    { key: "celula_tvoo", label: "CÉLULA TVOO", width: 112, render: (entry: DiarioLancamento) => entry.celula_tvoo == null ? "—" : `${decimal(entry.celula_tvoo, 2)} h` },
     { key: "pic", label: "PIC", width: 100, render: (entry: DiarioLancamento) => entry.pic_nome_exibicao || entry.pic_nome || entry.pic_canac || "—" },
     { key: "sic", label: "SIC", width: 100, render: (entry: DiarioLancamento) => entry.sic_nome_exibicao || entry.sic_nome || entry.sic_canac || "—" },
     { key: "voopara", label: "VOO PARA", width: 120, render: (entry: DiarioLancamento) => nomeDestino(entry) },
   ];
   const colunasCartao = colunas.filter(({ key }) => aba === "resumo"
-    ? ["dep", "pou", "voopara"].includes(key)
+    ? ["dep", "pou", "cor", "ttotal", "celula", "celula_tvoo", "voopara"].includes(key)
     : !["ref", "data", "de", "para", "tvoo"].includes(key));
-  const totais = exibidos.reduce((acc, entry) => ({ voo: acc.voo + Number(entry.tempo_voo || 0), total: acc.total + Number(entry.tempo_total || 0), pousos: acc.pousos + Number(entry.pousos_total || 0), abast: acc.abast + Number(entry.litros_combustivel_abastecido || 0), fuel: acc.fuel + Number(entry.litros_combustivel_inicio_voo || 0) }), { voo: 0, total: 0, pousos: 0, abast: 0, fuel: 0 });
+  const totais = exibidos.reduce((acc, entry) => ({ voo: acc.voo + Math.round(Number(entry.tempo_voo || 0) * 60), total: acc.total + Math.round(Number(entry.tempo_total || 0) * 60), pousos: acc.pousos + Number(entry.pousos_total || 0), abast: acc.abast + Number(entry.litros_combustivel_abastecido || 0), fuel: acc.fuel + Number(entry.litros_combustivel_inicio_voo || 0) }), { voo: 0, total: 0, pousos: 0, abast: 0, fuel: 0 });
   const [largurasColunas, setLargurasColunas] = useState<Record<string, number>>(() => Object.fromEntries(colunas.map((coluna) => [coluna.key, coluna.width])));
   const iniciarRedimensionamento = (event: React.PointerEvent<HTMLSpanElement>, key: string, larguraAtual: number) => {
     event.preventDefault();
@@ -498,10 +533,10 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
             </div>}
           </details>
         ))}
-        <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo)} · Total {duration(totais.total)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
+        <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo / 60)} · Total {duration(totais.total / 60)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
       </div>
     )}
-    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1080px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <button type="button" title="Clique para alternar entre CÉLULA e CÉLULA TVOO" aria-label={`Alternar leitura da coluna: ${coluna.label}`} onClick={onToggleModoCelula} className={`block max-w-full truncate rounded-md border px-1 py-0.5 text-left transition-colors ${modoCelula === "celula" ? "badge-warning" : "badge-success"}`}>{coluna.label}</button> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
+    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th /><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>CÉLULA</th><th>CÉLULA TVOO</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{entry.celula == null ? "—" : `${decimal(entry.celula, 2)} h`}</td><td className="font-mono">{entry.celula_tvoo == null ? "—" : `${decimal(entry.celula_tvoo, 2)} h`}</td><td className="max-w-[260px] truncate font-bold">{nomeDestino(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}><span className="block truncate pr-2">{coluna.label}</span><span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" disabled={closed} aria-label={`Ações do lançamento ${entry.numero_sequencial}`} className="underline underline-offset-2">#{entry.numero_sequencial}</button>
               </DropdownMenuTrigger>
@@ -509,7 +544,7 @@ function LancamentosTableConfigurada({ aba, setAba, modoCelula, onToggleModoCelu
                 <DropdownMenuItem onSelect={() => onEdit(entry)}><Edit3 size={14} /> Editar</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onDelete(entry)}><Trash2 size={14} /> Excluir</DropdownMenuItem>
               </DropdownMenuContent>
-            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`overflow-hidden text-ellipsis whitespace-nowrap border-r border-border/60 font-mono ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 text-xs font-bold"><tr><td className="text-center text-primary">TOTAL</td><td colSpan={7} /><td className="font-mono text-primary">{duration(totais.voo)}</td><td colSpan={3} /><td className="font-mono text-primary">{duration(totais.total)}</td><td className="text-center text-[var(--app-success)]">{totais.pousos}</td><td className="text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={4} /></tr></tfoot></table></div></div>}
+            </DropdownMenu></td>{colunas.slice(1).map((coluna) => <td key={coluna.key} className={`overflow-hidden text-ellipsis whitespace-nowrap border-r border-border/60 font-mono ${coluna.className || ""}`}>{coluna.render(entry)}</td>)}</tr>)}</tbody><tfoot className="sticky bottom-0 text-xs font-bold"><tr><td className="text-center text-primary">TOTAL</td><td colSpan={7} /><td className="font-mono text-primary">{duration(totais.voo / 60)}</td><td colSpan={3} /><td className="font-mono text-primary">{duration(totais.total / 60)}</td><td className="text-center text-[var(--app-success)]">{totais.pousos}</td><td className="text-[var(--app-warning)]">{decimal(totais.abast, 1)}</td><td className="text-[var(--app-warning)]">{decimal(totais.fuel, 1)}</td><td colSpan={5} /></tr></tfoot></table></div></div>}
     </div>
     {aba === "discrepancias" && <DiarioDiscrepancias lancamentos={lancamentos} fechado={closed} onEdit={onEdit} />}
   </section>;

@@ -17,7 +17,7 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
 
   return (
     <button type="button" onClick={onOpen} className="dark group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation-card)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
+      <div className="relative h-56 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
         {foto ? (
           <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
@@ -30,20 +30,20 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
           {aeronave.status || "Inativa"}
         </span>
         <div className="absolute inset-0 flex flex-col justify-end">
-          <BlurVignetteArticle classname="mx-2 mb-2 h-[35%] border border-white/15 text-foreground">
+          <BlurVignetteArticle classname="mx-2 mb-2 border border-white/15 text-foreground">
             <div className="px-3 py-2">
               <h3 className="truncate text-xl font-extrabold tracking-tight">{aeronave.matricula_registro}</h3>
               <p className="truncate text-[10px] font-semibold uppercase tracking-[.08em] text-muted-foreground">{modelo}</p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <Indicador icone={Clock} rotulo="Célula atual" valor={formatHoras(atual)} />
+                <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
+                <Indicador icone={Timer} rotulo="Disponível no mês" valor={restante === null ? "—" : `${restante < 0 ? "-" : ""}${formatHoras(Math.abs(restante))}`} alerta={urgente} critico={esgotado} className="col-span-2" />
+              </div>
             </div>
           </BlurVignetteArticle>
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-3">
-        <div className="grid grid-cols-2 gap-2">
-          <Indicador icone={Clock} rotulo="Célula atual" valor={formatHoras(atual)} />
-          <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
-          <Indicador icone={Timer} rotulo="Disponível no mês" valor={restante === null ? "—" : `${restante < 0 ? "-" : ""}${formatHoras(Math.abs(restante))}`} alerta={urgente} critico={esgotado} className="col-span-2" />
-        </div>
         <div className="mt-auto flex items-center justify-between border-t border-border/60 pt-3 text-xs text-muted-foreground">
           <span><b className="text-sm tabular-nums text-foreground [font-family:var(--app-font)]">{formatHoras(aeronave.horas_ano)}</b> horas voadas em {ano}</span>
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary transition-transform group-hover:translate-x-0.5">

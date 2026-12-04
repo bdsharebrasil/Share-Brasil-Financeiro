@@ -1,3 +1,4 @@
+import type { ReembolsoVinculado } from './status-pagamento-cotista';
 import { rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
 export { tipificarBlobDocumento } from "./documentos-financeiros";
 import type {
@@ -962,7 +963,7 @@ export type PagamentoLancamentoCotista = {
   observacoes?: string | null;
 };
 
-export type ReembolsoShareCotista = {
+export type ReembolsoShareCotista = ReembolsoVinculado & {
   status: string;
   valor_centavos: number;
   data_pagamento?: string | null;
@@ -983,6 +984,7 @@ export type LancamentoEconomico = {
   baixaShare?: boolean;
   pagamentos?: PagamentoLancamentoCotista[];
   reembolsoShare?: ReembolsoShareCotista | null;
+  reembolsosShare?: ReembolsoVinculado[];
 
   aeronaveId?: string | null;
 
@@ -2215,3 +2217,9 @@ export type ResumoSalarios = { disponivel: boolean; folha: Record<string, unknow
 export function buscarResumoSalarios() { return financeiroRequest<ResumoSalarios>("/api/financeiro/salarios/resumo"); }
 
 
+
+
+export async function buscarVinculosReembolso(): Promise<ReembolsoVinculado[]> {
+  const resposta = await financeiroRequest<{ reembolsos: ReembolsoVinculado[] }>("/api/financeiro/reembolsos/vinculos");
+  return resposta.reembolsos ?? [];
+}

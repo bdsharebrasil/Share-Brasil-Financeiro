@@ -1,3 +1,5 @@
+import { ReembolsosVinculados } from "./ReembolsosVinculados";
+import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
 import { ESTILOS_FINANCEIRO } from "./estilos-tabela-financeira";
 export { ESTILOS_FINANCEIRO } from "./estilos-tabela-financeira";
 import { userFacingMessage } from "@/lib/errors";
@@ -59,6 +61,7 @@ import { IconeAnexo } from "./IconeAnexo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   buscarLancamentosComContasBancarias,
+  buscarVinculosReembolso,
   buscarMovimentosHolding,
   buscarOpcoesFinanceiroShare,
   carregarDocumentoFinanceiro,
@@ -523,14 +526,19 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const ehTodos = fluxo === "TODOS";
   const fluxosFiltro: FluxoLinha[] = fluxo === "TODOS" ? ["ENTRADA", "SAIDA"] : ehEntrada ? ["ENTRADA", "ENTRADA REEMBOLSO"] : ["SAIDA", "SAIDA REEMBOLSO"];
   const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "Caixa Share · Entradas e Saídas" : `${ehEntrada ? "Registrar Entrada" : "Registrar Saída"}`);
+  const [vinculosReembolso, setVinculosReembolso] = useState<ReembolsoVinculado[]>([]);
+  const [erroVinculos, setErroVinculos] = useState<string | null>(null);
+  const [agruparReembolsos, setAgruparReembolsos] = useState(false);
   const [lancamentosShareDiretos, setLancamentosShareDiretos] = useState<Lancamento[]>([]);
   const [movimentosHoldingShare, setMovimentosHoldingShare] = useState<MovimentoHoldingPendente[]>([]);
   const carregarAuxiliaresShare = useCallback(async () => {
     try {
-      const [movimentos, diretos] = await Promise.all([
+      const [movimentos, diretos, vinculos] = await Promise.all([
         buscarMovimentosHolding().catch(() => [] as MovimentoHoldingPendente[]),
         ehTodos ? buscarLancamentosComContasBancarias().catch(() => [] as Lancamento[]) : Promise.resolve([] as Lancamento[]),
+        buscarVinculosReembolso().then(r => { setErroVinculos(null); return r; }).catch(() => { setErroVinculos("Não foi possível conferir os vínculos dos reembolsos. Atualize para tentar novamente."); return [] as ReembolsoVinculado[]; }),
       ]);
+      setVinculosReembolso(vinculos);
       setMovimentosHoldingShare(movimentos);
       setLancamentosShareDiretos(diretos);
     } catch {
@@ -549,6 +557,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     }
     if (ehEntrada) {
       receber.recarregar();
+      await carregarAuxiliaresShare();
     } else {
       pagar.recarregar();
       await carregarAuxiliaresShare();
@@ -1517,7 +1526,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                       {colunasExibidas.map((coluna) => celulaLancamento(coluna.chave, linha, modoData))}
                     </tr>
                     {aberta && <tr className="erp-linha-detalhes"><td colSpan={colunasExibidas.length + 1}>
-                      <div id={detalheId}><Detalhes linha={linha} dados={dadosDetalhe} /></div>
+                      <div id={detalheId}><Detalhes linha={linha} dados={dadosDetalhe} />
+                        <ReembolsosVinculados reembolsos={vinculosReembolso.filter(r => [...(r.saida_ids ?? []), r.lancamento_origem_id, r.lancamento_cliente_id, r.entrada_id].includes(linha.raw.lancamentoId || "") || linha.id === r.conta_receber_id)} />
+                      </div>
                     </td></tr>}
                   </Fragment>;
                 }) : <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado">Nenhum lançamento encontrado para os filtros.</td></tr>}
@@ -1527,6 +1538,14 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           </table>
         </div>
 
+        {ehTodos && <div className="space-y-3 border-t border-border p-3">
+          <button type="button" className="erp-btn" aria-expanded={agruparReembolsos} onClick={() => setAgruparReembolsos(v => !v)}>
+            <Layers size={14} /> {agruparReembolsos ? "Recolher" : "Agrupar"} reembolsos vinculados
+          </button>
+          {erroVinculos && <p role="alert" className="text-xs text-destructive">{erroVinculos}</p>}
+          {agruparReembolsos && <ReembolsosVinculados reembolsos={vinculosReembolso.filter(r => filtrados.some(l =>
+            [...(r.saida_ids ?? []), r.lancamento_origem_id, r.lancamento_cliente_id, r.entrada_id].includes(l.raw.lancamentoId || "") || l.id === r.conta_receber_id))} />}
+        </div>}
         <footer className="erp-rodape">
           <div className="erp-rodape-info">
             <span>{selecionadosVisiveis.length} {selecionadosVisiveis.length === 1 ? "selecionado" : "selecionados"}</span>
@@ -1658,3 +1677,4 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
+

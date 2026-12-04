@@ -1,3 +1,4 @@
+import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { userFacingMessage } from "@/lib/errors";
@@ -222,26 +223,6 @@ function statusLancamento(status: string | null | undefined) {
       label: value ? value.replace(/_/g, " ") : "Não informado",
       Icon: CircleAlert,
     }
-  );
-}
-
-const COR_STATUS: Record<string, string> = {
-  PAGO: "bg-[var(--app-success-soft)] text-[var(--app-success)] border-[var(--app-success-line)]",
-  PAGO_DIRETAMENTE: "bg-[var(--app-success-soft)] text-[var(--app-success)] border-[var(--app-success-line)]",
-  RECEBIDO: "bg-[var(--app-success-soft)] text-[var(--app-success)] border-[var(--app-success-line)]",
-  REEMBOLSADO: "bg-[var(--app-success-soft)] text-[var(--app-success)] border-[var(--app-success-line)]",
-  EM_ABERTO: "bg-[var(--app-warning-soft)] text-[var(--app-warning)] border-[var(--app-warning-line)]",
-  EM_ATRASO: "bg-[var(--app-danger-soft)] text-[var(--app-danger)] border-[var(--app-danger-line)]",
-  AGUARDANDO_REEMBOLSO: "bg-[var(--app-violet-soft)] text-[var(--app-violet)] border-[var(--app-violet-line)]",
-};
-
-function BadgeStatus({ status }: { status: string }) {
-  const visual = statusLancamento(status);
-  const classe = COR_STATUS[visual.value] ?? "bg-secondary text-muted-foreground border-border";
-  return (
-    <span className={`inline-flex h-[21px] items-center rounded-[4px] border px-[7px] text-[10px] font-bold tracking-[0.02em] ${classe}`}>
-      {visual.label}
-    </span>
   );
 }
 
@@ -788,7 +769,7 @@ export function LancamentosDespesaCotista({
       largura: 155,
       minimo: 130,
       valor: (item) => statusLancamento(item.status).label,
-      render: (item) => <BadgeStatus status={item.status} />,
+      render: (item) => <StatusPagamentoCotista lancamento={item} />,
     },
     {
       id: "tipo",
@@ -1906,6 +1887,7 @@ export function LancamentosDespesaCotista({
             </tbody>
           )}
         </table>
+        <LegendaPagamentosCotista />
       </div>
 
       {/* Rodapé consolidado com resumo de cada cliente/cotista no final */}
@@ -2346,3 +2328,4 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
+

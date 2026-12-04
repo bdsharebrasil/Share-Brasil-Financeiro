@@ -24,6 +24,7 @@ import {
   type ItemPagamentoPayload,
   type PagamentoFolha,
   type RotuloPagamento,
+  type EmpresaFolha,
 } from '@/lib/pagamentoSalarioApi'
 
 type Campo = CampoFolha
@@ -99,6 +100,8 @@ export function PagamentoSalarioTab() {
   const dataAtual = new Date()
   const [colaboradores, setColaboradores] = useState<ColaboradorGestao[]>([])
   const [contas, setContas] = useState<ContaBancaria[]>([])
+  const [empresas, setEmpresas] = useState<EmpresaFolha[]>([])
+  const [empresaId, setEmpresaId] = useState('')
   const [linhas, setLinhas] = useState<Linha[]>([])
   const [mes, setMes] = useState(String(dataAtual.getMonth() + 1).padStart(2, '0'))
   const [ano, setAno] = useState(String(dataAtual.getFullYear()))
@@ -117,9 +120,11 @@ export function PagamentoSalarioTab() {
 
   useEffect(() => {
     let ativo = true
-    void Promise.all([buscarGestaoColaboradores(), buscarOpcoesFinanceiroShare()])
-      .then(([pessoas, opcoes]) => {
+    void Promise.all([buscarGestaoColaboradores(), buscarOpcoesFinanceiroShare(), buscarPagamentosFolha(dataAtual.getFullYear(), dataAtual.getMonth() + 1)])
+      .then(([pessoas, opcoes, folha]) => {
         if (!ativo) return
+        setEmpresas(folha.empresas)
+        setEmpresaId(folha.empresa_id || '')
         setColaboradores(pessoas.filter((pessoa) => String(pessoa.status ?? 'ativo').toLowerCase() === 'ativo'))
         setContas((opcoes.contas_bancarias ?? []).filter((conta) =>
           (!conta.tipo_caixa || conta.tipo_caixa.toUpperCase() === 'SHARE') && conta.ativo !== 0 && conta.ativo !== false,
@@ -147,7 +152,14 @@ export function PagamentoSalarioTab() {
     if (!ano || !mes) return toast.error('Selecione mês e ano.')
     setCarregando(true)
     try {
-      const { pagamentos, pode_marcar_pago } = await buscarPagamentosFolha(Number(ano), Number(mes))
+      const { pagamentos, pode_marcar_pago, empresas: opcoesEmpresas, empresa_id } = await buscarPagamentosFolha(Number(ano), Number(mes), empresaId)
+      setEmpresas(opcoesEmpresas)
+      setEmpresaId(empresa_id || '')
+      if (!empresa_id) {
+        setLinhas([])
+        toast.info('Selecione a empresa da folha e carregue a competência.')
+        return
+      }
       setPodeMarcarPago(pode_marcar_pago === true)
       const novasLinhas = colaboradores.map((colaborador) => montarLinha(colaborador, pagamentos))
       novasLinhas.sort((a, b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -189,9 +201,10 @@ export function PagamentoSalarioTab() {
 
     patch(userId, { loading: true })
     try {
-      const chave = await chaveRegistroFolha(userId, ano, mes, { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: linha.jaPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovante: linha.comprovanteUrl, observacoes: linha.observacoes })
+      const chave = await chaveRegistroFolha(userId, ano, mes, { empresa: empresaId, itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: linha.jaPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovante: linha.comprovanteUrl, observacoes: linha.observacoes })
       const resposta = await registrarPagamentoFolha({
         user_id: userId,
+        empresa_id: empresaId,
         ano: Number(ano),
         mes: Number(mes),
         data_pagamento: linha.dataPagamento || null,
@@ -229,7 +242,7 @@ export function PagamentoSalarioTab() {
     if (!window.confirm(`Excluir os pagamentos de ${linha.nome} em ${mes}/${ano}?`)) return
     patch(linha.userId, { loading: true })
     try {
-      await excluirPagamentosFolhaColaborador(linha.userId, Number(ano), Number(mes))
+      await excluirPagamentosFolhaColaborador(linha.userId, Number(ano), Number(mes), empresaId)
       const colaborador = colaboradores.find((pessoa) => pessoa.id === linha.userId)
       if (colaborador) patch(linha.userId, montarLinha(colaborador, []))
       setExpandido(null)
@@ -254,19 +267,19 @@ export function PagamentoSalarioTab() {
       let leitura: HoleriteLido | null = null
       let novasLinhas: Linha[] | null = null
       if (tipo === 'holerite' && leituraAutomatica) {
-        const resposta = await lerHoleriteArquivo(arquivo, linha.userId)
+        const resposta = await lerHoleriteArquivo(arquivo, linha.userId, empresaId)
         leitura = resposta.leitura
         anoDestino = leitura.ano
         mesDestino = leitura.mes
         if (anoDestino !== Number(ano) || mesDestino !== Number(mes)) {
           if (linhas.some(item=>item.dirty)) throw new Error('Salve as alterações da competência atual antes de importar um holerite de outro mês.')
-          const destino = await buscarPagamentosFolha(anoDestino, mesDestino)
+          const destino = await buscarPagamentosFolha(anoDestino, mesDestino, empresaId)
           novasLinhas = colaboradores.map(pessoa=>montarLinha(pessoa,destino.pagamentos))
           linhaDestino = novasLinhas.find(item=>item.userId===linha.userId) || linha
         }
         if (linhaDestino.status === 'PAGO') throw new Error('O pagamento desta competência já foi realizado e não pode ser alterado.')
       }
-      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino)
+      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino, empresaId)
       const campo = leitura ? campoDoHolerite(leitura) : null
       const atualizada: Linha = {
         ...linhaDestino,
@@ -315,6 +328,17 @@ export function PagamentoSalarioTab() {
     <CardContent className="space-y-4">
       {erroBase && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Falha ao carregar colaboradores ou contas: {erroBase}</p>}
       <div className="flex flex-col items-end gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:flex-row">
+        {empresas.length > 1 && <div className="w-full space-y-1.5 sm:flex-1">
+          <Label htmlFor="pagamentos-folha-empresa">Empresa da folha</Label>
+          <Select value={empresaId || '__selecionar__'} disabled={carregando || linhas.some(l=>l.loading)} onValueChange={valor=>{
+            if (valor === '__selecionar__' || valor === empresaId) return
+            if (linhas.some(l=>l.dirty) && !window.confirm('Existem alterações não salvas. Deseja trocar a empresa e descartá-las?')) return
+            setEmpresaId(valor); setLinhas([]); setExpandido(null)
+          }}>
+            <SelectTrigger id="pagamentos-folha-empresa"><SelectValue placeholder="Selecione a empresa" /></SelectTrigger>
+            <SelectContent><SelectItem value="__selecionar__">Selecione a empresa</SelectItem>{empresas.map(empresa=><SelectItem key={empresa.id} value={empresa.id}>{empresa.nome}{empresa.cnpj ? ` · ${empresa.cnpj}` : ''}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>}
         <div className="w-full space-y-1.5 sm:flex-1">
           <Label htmlFor="pagamentos-folha-mes">Mês</Label>
           <Select value={mes} onValueChange={valor=>alterarCompetencia('mes',valor)} disabled={linhas.some(l=>l.loading)}>
@@ -445,4 +469,5 @@ export function PagamentoSalarioTab() {
     </Dialog>
   </Card>
 }
+
 

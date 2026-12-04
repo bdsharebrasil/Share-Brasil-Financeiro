@@ -18,6 +18,7 @@ type PropriedadesSidebar = {
   aberta: boolean;
   recolhida: boolean;
   podeAcessarMenuGestor: boolean;
+  podeGerirPonto: boolean;
   podeVerMenuGestor: boolean;
   aoFechar: () => void;
   aoAlternarRecolhimento: () => void;
@@ -35,11 +36,11 @@ function agruparMenus(itens: ItemMenu[]) {
   ];
 }
 
-export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
+export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
   const [gruposAbertos, setGruposAbertos] = useState(gruposFixos);
   const [dados, setDados] = useState<PerfilColaboradorResponse | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("/icon.pilot.png");
-  const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeAcessarMenuGestor)).map((item) => ({ ...item, badge: undefined })), [ambiente, podeAcessarMenuGestor, podeVerMenuGestor]);
+  const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeGerirPonto)).map((item) => ({ ...item, badge: undefined })), [ambiente, podeGerirPonto, podeVerMenuGestor]);
   const grupos = useMemo(() => agruparMenus(itens), [itens]);
 
   useEffect(() => {
@@ -195,3 +196,4 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     </>
   );
 }
+

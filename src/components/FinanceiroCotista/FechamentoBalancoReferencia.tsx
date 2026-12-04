@@ -2,7 +2,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Pencil } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Bar,
   BarChart,
@@ -31,7 +34,7 @@ import {
   YAxis,
 } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
-import { buscarDocumentoFinanceiro, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
+import { buscarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import {
   documentoDoLancamento,
@@ -75,6 +78,7 @@ type Props = {
   cotistaId?: string;
   filtrosAbas?: ReactNode;
   permiteBaixaShare?: boolean;
+  permiteEditarLancamentos?: boolean;
   aoAtualizar?: () => Promise<void>;
 };
 
@@ -130,6 +134,7 @@ export function FechamentoBalancoReferencia({
   cotistaId,
   filtrosAbas,
   permiteBaixaShare = false,
+  permiteEditarLancamentos = false,
   aoAtualizar,
 }: Props) {
   const [aba, setAba] = useState<Aba>("balanco");
@@ -142,6 +147,8 @@ export function FechamentoBalancoReferencia({
   const [valorMaximo, setValorMaximo] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
+  const [alvoEdicao, setAlvoEdicao] = useState<EdicaoFechamento | null>(null);
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
   const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
   const [gerandoPdf, setGerandoPdf] = useState(false);
@@ -216,6 +223,59 @@ export function FechamentoBalancoReferencia({
       (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
       valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
+
+  const lancamentoEmAberto = (item: LancamentoDoBalanco) => ["EM_ABERTO", "EM_ATRASO", "ABERTO", "EM ABERTO"].includes(norm(item.status));
+  const abrirEdicaoLancamento = (item: LancamentoDoBalanco) => {
+    if (!permiteEditarLancamentos || !lancamentoEmAberto(item)) return;
+    setAlvoEdicao({
+      item,
+      dataEmissao: (item.dataEmissao || item.data || "").slice(0, 10),
+      dataVencimento: (item.prazo || "").slice(0, 10),
+      descricao: item.descricao || "",
+      valor: ((item.valorTotalCentavos ?? item.valorCentavos ?? 0) / 100).toFixed(2).replace(".", ","),
+      observacoes: item.observacoes || "",
+    });
+  };
+  const salvarEdicaoLancamento = async () => {
+    if (!alvoEdicao || salvandoEdicao) return;
+    if (!lancamentoEmAberto(alvoEdicao.item)) {
+      toast.error("Somente lançamentos em aberto podem ser editados neste fechamento.");
+      setAlvoEdicao(null);
+      return;
+    }
+    const tipoOrigem = norm(alvoEdicao.item.tipo).toLowerCase();
+    if (!["lancamentos", "rateio_despesas", "rateio_hold"].includes(tipoOrigem)) {
+      toast.error("Este tipo de registro não pode ser editado pelo fechamento.");
+      return;
+    }
+    const valorCentavos = Math.round(Number(alvoEdicao.valor.replace(/\./g, "").replace(",", ".")) * 100);
+    if (!alvoEdicao.descricao.trim()) {
+      toast.error("Informe a descrição do lançamento.");
+      return;
+    }
+    if (tipoOrigem === "lancamentos" && (!Number.isInteger(valorCentavos) || valorCentavos <= 0)) {
+      toast.error("Informe um valor total válido.");
+      return;
+    }
+    setSalvandoEdicao(true);
+    try {
+      await editarLancamento(alvoEdicao.item.id, {
+        data: alvoEdicao.dataEmissao || null,
+        data_emissao: alvoEdicao.dataEmissao || null,
+        data_vencimento: alvoEdicao.dataVencimento || null,
+        descricao: alvoEdicao.descricao.trim(),
+        observacoes: alvoEdicao.observacoes || null,
+        ...(tipoOrigem === "lancamentos" ? { valor_centavos: valorCentavos } : {}),
+      });
+      setAlvoEdicao(null);
+      await aoAtualizar?.();
+      toast.success("Lançamento atualizado.");
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível editar o lançamento."));
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  };
 
   const totalListado = lancamentosFiltrados.reduce(
     (soma, item) => soma + (item.valorCentavos ?? 0),
@@ -1071,6 +1131,11 @@ export function FechamentoBalancoReferencia({
                                 onClick={() => alternarDetalhes(origem.id)}>
                                 {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               </button>
+                              {permiteEditarLancamentos && lancamentoEmAberto(origem) && (
+                                <button type="button" className="fb-acao-icone" aria-label={`Editar lançamento ${origem.descricao}`} title="Editar lançamento em aberto" onClick={() => abrirEdicaoLancamento(origem)}>
+                                  <Pencil size={15} />
+                                </button>
+                              )}
                               {origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold") && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
@@ -1573,6 +1638,26 @@ export function FechamentoBalancoReferencia({
         </section>
       )}
 
+      <Dialog open={Boolean(alvoEdicao)} onOpenChange={(aberto) => { if (!aberto && !salvandoEdicao) setAlvoEdicao(null); }}>
+        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Editar lançamento em aberto</DialogTitle>
+            <DialogDescription>Atualize os dados do lançamento. A edição de valores fica disponível somente para registros financeiros principais; os rateios são preservados.</DialogDescription>
+          </DialogHeader>
+          {alvoEdicao && <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="fechamento-edicao-emissao">Data de emissão</Label><Input id="fechamento-edicao-emissao" type="date" value={alvoEdicao.dataEmissao} disabled={salvandoEdicao} onChange={(event) => setAlvoEdicao((atual) => atual ? { ...atual, dataEmissao: event.target.value } : atual)} /></div>
+            <div className="space-y-1.5"><Label htmlFor="fechamento-edicao-vencimento">Data de vencimento</Label><Input id="fechamento-edicao-vencimento" type="date" value={alvoEdicao.dataVencimento} disabled={salvandoEdicao} onChange={(event) => setAlvoEdicao((atual) => atual ? { ...atual, dataVencimento: event.target.value } : atual)} /></div>
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="fechamento-edicao-descricao">Descrição</Label><Input id="fechamento-edicao-descricao" value={alvoEdicao.descricao} disabled={salvandoEdicao} onChange={(event) => setAlvoEdicao((atual) => atual ? { ...atual, descricao: event.target.value } : atual)} /></div>
+            {norm(alvoEdicao.item.tipo).toLowerCase() === "lancamentos" && <div className="space-y-1.5"><Label htmlFor="fechamento-edicao-valor">Valor total (R$)</Label><Input id="fechamento-edicao-valor" inputMode="decimal" value={alvoEdicao.valor} disabled={salvandoEdicao} onChange={(event) => setAlvoEdicao((atual) => atual ? { ...atual, valor: event.target.value } : atual)} /></div>}
+            <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="fechamento-edicao-observacoes">Observações</Label><Textarea id="fechamento-edicao-observacoes" rows={3} value={alvoEdicao.observacoes} disabled={salvandoEdicao} onChange={(event) => setAlvoEdicao((atual) => atual ? { ...atual, observacoes: event.target.value } : atual)} /></div>
+          </div>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={salvandoEdicao} onClick={() => setAlvoEdicao(null)}>Cancelar</Button>
+            <Button type="button" disabled={salvandoEdicao} onClick={() => void salvarEdicaoLancamento()}>{salvandoEdicao ? "Salvando…" : "Salvar alterações"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {alvoBaixa && (alvoBaixa.tipo === "rateio_despesas" || alvoBaixa.tipo === "rateio_hold") && (
         <DarBaixaCotistaDialog
           lancamento={alvoBaixa}
@@ -1690,6 +1775,14 @@ function Vazio({ children }: { children: ReactNode }) {
 }
 
 type LancamentoDoBalanco = DashboardBalanco["lancamentos"][number];
+type EdicaoFechamento = {
+  item: LancamentoDoBalanco;
+  dataEmissao: string;
+  dataVencimento: string;
+  descricao: string;
+  valor: string;
+  observacoes: string;
+};
 
 function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: boolean; children: ReactNode }) {
   return (
@@ -1824,4 +1917,3 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
-

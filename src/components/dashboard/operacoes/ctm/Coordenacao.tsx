@@ -751,7 +751,13 @@ export function Previsoes({
                 className="group flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-base font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="min-w-0 truncate">{q.data.horas == null ? "Sem leitura" : `${num(q.data.horas)} h`}</span>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-200 bg-white/90 px-2 py-1 text-xs font-semibold text-sky-800 shadow-sm transition group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary">
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold shadow-sm transition ${
+                    q.data.modo === "tvoo"
+                      ? "border-orange-300 bg-orange-100 text-orange-800 group-hover:border-orange-400 group-hover:bg-orange-200 dark:border-orange-400/40 dark:bg-orange-500/15 dark:text-orange-300"
+                      : "border-sky-200 bg-white/90 text-sky-800 group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary"
+                  }`}
+                >
                   {q.data.modo === "tvoo" ? "T. voo" : "Célula"}<ArrowLeftRight size={13} aria-hidden="true" />
                 </span>
               </button>

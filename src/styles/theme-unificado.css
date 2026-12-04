@@ -345,6 +345,12 @@ body {
   font-family: inherit;
 }
 
+/* Sobrescreve as classes mono por módulo que ainda existem dentro de tabelas. */
+table,
+table * {
+  font-family: var(--app-font) !important;
+}
+
 :where(button, a, input, select, textarea, [role="button"], [role="tab"], summary):focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;

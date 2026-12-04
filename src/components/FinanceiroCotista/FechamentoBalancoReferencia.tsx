@@ -640,7 +640,6 @@ export function FechamentoBalancoReferencia({
     <div className="fb">
       <header className="fb-page-header">
         <div>
-          <span className="fb-kicker">Fechamento financeiro</span>
           <h1>Fechamento de balanço</h1>
           <p title={competencias.map(rotuloMesCotista).join(" · ")}>{aeronave} <span aria-hidden="true">·</span> {periodo}</p>
         </div>

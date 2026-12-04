@@ -1800,7 +1800,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               searchPlaceholder="Buscar matrícula..."
               emptyMessage="Nenhuma aeronave encontrada."
               icon={<Plane size={14} aria-hidden />}
-              className="h-9 w-56"
+              className="h-9 w-56 rounded-[11px] overflow-hidden !border-[rgba(79,124,179,1)]"
             />
             {(modoFechamento || !paginaAberta) && (
               <Button

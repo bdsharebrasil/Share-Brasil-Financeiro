@@ -69,6 +69,11 @@ const modulos: Array<{ id: Modulo; rotulo: string; detalhe: string; Icon: Lucide
 
 const SITUACOES: SituacaoFiltro[] = ["PENDENTE", "ATRASADO", "PAGO", "CANCELADO"];
 
+const TEXTO_PENDENTES: Partial<Record<Modulo, (quantidade: number) => string>> = {
+  holding: (n) => `${n === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`,
+  saida: (n) => (n === 1 ? "conta a pagar em aberto" : "contas a pagar em aberto"),
+};
+
 /** Classes estáticas (o Tailwind precisa enxergar a string completa) — funcionam em light e dark. */
 const TONS: Record<Tom, string> = {
   receber: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -179,7 +184,7 @@ function LinhaPendencia({ rotulo, nota, contagem, tom, Icon, carregando, onClick
   );
 }
 
-function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0 }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number }) {
+function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPendentes }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number; textoPendentes?: (quantidade: number) => string }) {
   return (
     <button
       type="button"
@@ -190,7 +195,7 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0 }: { rotul
       <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
         <Icon size={16} />
         {pendentes > 0 && <span role="status" className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground ring-2 ring-card"
-          aria-label={`${pendentes} ${pendentes === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`}>
+          aria-label={`${pendentes} ${textoPendentes?.(pendentes) ?? "pendente(s)"}`}>
           <span aria-hidden="true">{pendentes > 99 ? "99+" : pendentes}</span>
         </span>}
       </span>
@@ -307,6 +312,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       pagarSemana: daSemana("SAIDA"),
       receberVencidosMais7: vencidosMais7("ENTRADA"),
       pagarVencidosMais7: vencidosMais7("SAIDA"),
+      contasAPagarAbertas: pendentes.filter((l) => l.fluxo === "SAIDA").length,
       feriasPendentes: ferias.filter((f) => f.status === "solicitada"),
       feriasProximas: ferias.filter((f) => f.status === "aprovada" && f.data_inicio >= hoje && f.data_inicio <= dataMaisDias(10)),
     };
@@ -589,7 +595,8 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
                     rotulo={rotulo}
                     detalhe={detalhe}
                     Icon={Icon}
-                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : 0}
+                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : id === "saida" ? resumo.contasAPagarAbertas : 0}
+                    textoPendentes={TEXTO_PENDENTES[id]}
                     onClick={() => abrir(id)}
                   />
                 ))}

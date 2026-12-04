@@ -659,6 +659,9 @@ html:not(.dark) .cotista-ledger-shell .cotista-summary-chip strong {
 .lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-slate-400, .text-slate-500) {
   color: var(--app-muted);
 }
+html:not(.dark) .lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-slate-300, .text-slate-400, .text-slate-500) {
+  color: var(--app-text);
+}
 .lancamentos-mensais-erp .cotista-grid-table tbody td .font-mono {
   font-size: 12px;
 }

@@ -587,7 +587,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const porId = new Map<string, string>();
     const porNome = new Map<string, string>();
     for (const cat of categorias) {
-      const grupo = String(cat.grupo ?? "").trim();
+      const bruta = cat as CategoriaCaixaShare & { grupoCategoria?: string | null; grupo_categoria?: string | null };
+      const grupo = String(bruta.grupo ?? bruta.grupoCategoria ?? bruta.grupo_categoria ?? "").trim();
       if (!grupo) continue;
       if (cat.id) porId.set(cat.id, grupo);
       if (cat.nome) porNome.set(cat.nome.trim().toUpperCase(), grupo);
@@ -1678,4 +1679,3 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
-

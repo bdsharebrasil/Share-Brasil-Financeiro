@@ -26,7 +26,31 @@
   border-radius: .875rem;
   margin-bottom: .875rem;
 }
-.plano-pagina .plano-submenu { background: var(--app-soft); border-radius: .75rem; margin-bottom: .75rem; }
+.plano-pagina .plano-submenu {
+  background: var(--app-soft);
+  border: 1px solid var(--app-line);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: .75rem;
+}
+.plano-pagina section.rounded-xl {
+  border-radius: 10px;
+  border-color: var(--app-line);
+  background: var(--app-surface);
+}
+.plano-pagina section.rounded-xl > header:first-child {
+  background: var(--erp-section-head);
+  border-bottom-color: var(--app-line);
+  border-radius: 10px 10px 0 0;
+}
+.plano-pagina section.rounded-xl > header:first-child .text-foreground {
+  color: var(--erp-section-text);
+}
+.plano-pagina .rounded-lg.border,
+.plano-pagina .rounded-md.border {
+  border-color: var(--app-line);
+}
+.plano-pagina .rounded-lg.border { border-radius: 10px; }
 .plano-pagina [role="tab"] { min-height: 44px; border-radius: .5rem; color: var(--app-muted); }
 .plano-pagina [role="tab"][aria-selected="true"] { color: var(--app-action-text); }
 .plano-pagina [data-tabs-indicator] { background: var(--app-action); }

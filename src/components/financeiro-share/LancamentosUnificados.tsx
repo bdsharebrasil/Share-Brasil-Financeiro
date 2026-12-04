@@ -625,6 +625,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return [...entradasReceber, ...entradasDiretas, ...saidasPagar, ...movimentosShare].map(enriquecerLinha);
   }, [receber.contas, lancamentosShareDiretos, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
 
+  const [lancamentosExcluidos, setLancamentosExcluidos] = useState<string[]>([]);
   const lancamentos = useMemo(() => {
     const base = ehTodos
       ? todasLinhasShareUnificadas
@@ -636,10 +637,11 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
               && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id))),
           ].map(enriquecerLinha);
+    const visiveis = base.filter((linha) => !lancamentosExcluidos.includes(linha.raw.lancamentoId ?? ""));
     return segmentoFixo && segmentoFixo !== "TODOS"
-      ? base.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
-      : base;
-  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
+      ? visiveis.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
+      : visiveis;
+  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
@@ -1088,6 +1090,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       for (const { linha, lancamentoId } of alvos) {
         await excluirLancamento(lancamentoId);
         excluidos += 1;
+        setLancamentosExcluidos((atuais) => [...atuais, lancamentoId]);
         setSelecionados((atuais) => atuais.filter((item) => item !== linha.id));
       }
       toast.success(`${excluidos} ${excluidos === 1 ? "lançamento excluído" : "lançamentos excluídos"}.`);

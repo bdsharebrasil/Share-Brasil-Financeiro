@@ -1,3 +1,6 @@
+import "@/components/financeiro-design/baixa-dialog.css";
+import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
+import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
@@ -211,14 +214,15 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
 
   return (
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) aoFechar(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{editando ? "Editar movimento da holding" : entrada ? "Registrar recebimento" : "Registrar pagamento"}</DialogTitle>
+      <DialogContent aria-busy={salvando} onEscapeKeyDown={event => { if (salvando) event.preventDefault(); }} onPointerDownOutside={event => { if (salvando) event.preventDefault(); }} className={editando ? "max-h-[90dvh] overflow-y-auto sm:max-w-lg" : "despesas-theme baixa-dialog"}>
+        <DialogHeader className={editando ? undefined : "baixa-header"}>
+          <DialogTitle className={editando ? undefined : "baixa-titulo"}>{editando ? "Editar movimento da holding" : entrada ? "Registrar recebimento" : "Registrar pagamento"}</DialogTitle>
           <DialogDescription>
             {vinculado ? "O valor e a baixa estão vinculados a um recebimento em Recibos e NFs Saída." : movimento.holding_nome || "Movimento da holding"}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(evento) => void salvar(evento)} className="space-y-4">
+        <form id={`${id}-form`} onSubmit={(evento) => void salvar(evento)} className={editando ? "space-y-4" : "baixa-body"}>
+          <fieldset disabled={salvando} className="min-w-0 space-y-3">
           {editando ? (
             <>
               <div className="space-y-1.5">
@@ -229,7 +233,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                 <div className="space-y-1.5">
                   <Label htmlFor={`${id}-fluxo`}>Fluxo na holding</Label>
                   <select id={`${id}-fluxo`} className={SELECT} value={fluxo} disabled={vinculado} onChange={(e) => setFluxo(e.target.value)}>
-                    {!(fluxoOriginal in FLUXOS) && <option value={fluxoOriginal}>{fluxoOriginal}</option>}
+                    {!(fluxoOriginal in FLUXOS) && <option value={fluxoOriginal}>{rotuloFinanceiro(fluxoOriginal)}</option>}
                     {Object.entries(FLUXOS).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
                   </select>
                 </div>
@@ -247,7 +251,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                 </div>
                 <div className="space-y-1.5"><Label htmlFor={`${id}-periodicidade`}>Periodicidade</Label>
                   <select id={`${id}-periodicidade`} className={SELECT} value={periodicidade} onChange={(e) => setPeriodicidade(e.target.value)}>
-                    {!PERIODICIDADES.includes(periodicidade) && <option value={periodicidade}>{periodicidade}</option>}
+                    {!PERIODICIDADES.includes(periodicidade) && <option value={periodicidade}>{rotuloFinanceiro(periodicidade)}</option>}
                     {PERIODICIDADES.map((item) => <option key={item} value={item}>{item}</option>)}
                   </select>
                 </div>
@@ -287,10 +291,13 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                 </section>
               )}
             </>
-          ) : <p className="text-sm font-medium">{movimento.descricao}</p>}
+          ) : <BaixaResumo descricao={movimento.descricao || "Movimento da holding"} detalhe={movimento.holding_nome || undefined}
+            valor={(Number(movimento.valor_centavos) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            vencimento={movimento.data_vencimento?.slice(0, 10).split("-").reverse().join("/") || "—"}
+            categoria={movimento.categoria_nome || "—"} situacao={movimento.status} />}
 
           {mostrarPagamento && (
-            <>
+            <div className={editando ? "space-y-3" : "baixa-campos"}>
               {!editando && caixaOrigem === "HOLDING" && !entrada && (
                 <div className="space-y-1.5">
                   <Label htmlFor={`${id}-origem`}>Quem realizou o pagamento?</Label>
@@ -326,17 +333,18 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                   </select>
                 </div>
               )}
-              <AnexosDinamicos file={arquivo} onFileChange={setArquivo} accept="application/pdf,image/*" maxSizeMb={20} label="Comprovante"
+              <AnexosDinamicos inline className="baixa-campo-inteiro" file={arquivo} onFileChange={setArquivo} accept="application/pdf,image/*" maxSizeMb={20} label="Comprovante"
                 existingUrl={movimento.comprovante_url} existingName={movimento.comprovante_url ? "Comprovante atual" : null}
                 onView={(url) => window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")} />
-            </>
+            </div>
           )}
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={salvando} onClick={aoFechar}>Cancelar</Button>
-            <Button type="submit" disabled={salvando || carregandoRateios || (editando && !legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
-          </DialogFooter>
+          </fieldset>
         </form>
+          <DialogFooter className={editando ? undefined : "baixa-footer"}>
+            <Button type="button" variant="outline" disabled={salvando} onClick={aoFechar}>Cancelar</Button>
+            <Button type="submit" form={`${id}-form`} disabled={salvando || carregandoRateios || (editando && !legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
+          </DialogFooter>
       </DialogContent>
     </Dialog>
   );

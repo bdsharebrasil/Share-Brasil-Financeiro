@@ -1,3 +1,5 @@
+import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
+import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import { useRef, useState } from "react";
@@ -5,9 +7,6 @@ import {
   ArrowDownToLine,
   CheckCircle2,
   CircleDollarSign,
-  FileCheck2,
-  Paperclip,
-  UploadCloud,
 } from "lucide-react";
 import {
   Dialog,
@@ -94,7 +93,7 @@ export function ModalContaAPagar({
   const trava = useRef(false);
   const contas = contasBancarias
     .filter((item) => item.ativo !== false && item.ativo !== 0)
-    .map((item) => ({ id: item.id, label: nomeConta(item) }));
+    .map((item) => ({ id: item.id, label: rotuloFinanceiro(nomeConta(item)) }));
   const contaSelecionada = contasBancarias.find((item) => item.id === contaBancariaId);
   const moeda = Number(conta.valor || 0).toLocaleString("pt-BR", {
     style: "currency",
@@ -170,28 +169,30 @@ export function ModalContaAPagar({
     <Dialog open={aberto} onOpenChange={(valor) => { if (!valor && !ocupada) onFechar(); }}>
       <DialogContent
         className="despesas-theme baixa-dialog"
+        aria-busy={ocupada}
         onEscapeKeyDown={(evento) => { if (ocupada) evento.preventDefault(); }}
         onPointerDownOutside={(evento) => { if (ocupada) evento.preventDefault(); }}
       >
         <DialogHeader className="baixa-header">
           <p className="baixa-kicker">Financeiro Share · {ehEntrada ? "Entrada" : "Saída"}{progresso ? ` · ${progresso}` : ""}</p>
           <DialogTitle className="baixa-titulo">{ehEntrada ? <ArrowDownToLine size={20}/> : <CircleDollarSign size={20}/>}Registrar {acao}</DialogTitle>
-          <DialogDescription>Registre a {ehEntrada ? "entrada" : "saída"} na conta bancária da Share com a data e o comprovante do {acao}.</DialogDescription>
+          <DialogDescription>Informe os dados do {acao} e confirme a baixa.</DialogDescription>
         </DialogHeader>
 
         <div className="baixa-body">
           <BaixaResumo descricao={conta.descricao || conta.categoriaNome || (ehEntrada ? "Entrada a receber" : "Conta a pagar")} detalhe={conta.fornecedor || "Fornecedor não informado"} valor={moeda} rotuloValor={ehEntrada ? "Valor da entrada" : "Valor da saída"} vencimento={dataLegivel(conta.dataVencimento)} categoria={conta.categoriaNome || "—"} situacao={conta.status || "Em aberto"}/>
-          <fieldset disabled={ocupada} className="min-w-0 space-y-4">
+          <fieldset disabled={ocupada} className="min-w-0 space-y-3">
             <section className="space-y-3">
               <h3 className="text-xs font-semibold text-foreground dark:text-slate-100">Dados do {acao}</h3>
               <div className="grid min-w-0 gap-3 sm:grid-cols-2">
                 <div className="min-w-0 space-y-1">
-                  <Label htmlFor={`data-${acao}`} className="text-xs text-muted-foreground dark:text-slate-300">Data do {acao}</Label>
+                  <Label htmlFor={`data-${acao}`} className="baixa-rotulo">Data do {acao}</Label>
                   <Input id={`data-${acao}`} type="date" value={dataPagamento} onChange={(evento) => setDataPagamento(evento.target.value)} className="h-9 min-w-0 border-border dark:border-white/[.08] bg-card dark:bg-secondary text-foreground dark:text-slate-100" />
                 </div>
                 <div className="min-w-0 space-y-1">
-                  <Label className="text-xs text-muted-foreground dark:text-slate-300">Conta bancária</Label>
+                  <Label htmlFor={`conta-${acao}`} className="baixa-rotulo">Conta bancária</Label>
                   <SearchableCombobox
+                    id={`conta-${acao}`}
                     items={contas}
                     value={contaBancariaId}
                     onChange={setContaBancariaId}
@@ -203,8 +204,9 @@ export function ModalContaAPagar({
                   />
                 </div>
                 <div className="min-w-0 space-y-1 sm:col-span-2">
-                  <Label htmlFor={`forma-${acao}`} className="text-xs text-muted-foreground dark:text-slate-300">Forma de {acao}</Label>
+                  <Label htmlFor={`forma-${acao}`} className="baixa-rotulo">Forma de {acao}</Label>
                   <SearchableCombobox
+                    id={`forma-${acao}`}
                     items={FORMAS_PAGAMENTO.map((forma) => ({ id: forma, label: forma }))}
                     value={formaPagamento}
                     onChange={setFormaPagamento}
@@ -217,26 +219,14 @@ export function ModalContaAPagar({
               </div>
             </section>
 
-            <section className="space-y-1.5">
-              <Label htmlFor={`comprovante-${acao}-${conta.id}`} className="text-xs text-muted-foreground dark:text-slate-300">Comprovante do {acao}</Label>
-              <label htmlFor={`comprovante-${acao}-${conta.id}`} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-dashed border-slate-600 px-3 py-2.5 text-xs text-muted-foreground dark:text-slate-300 transition hover:border-cyan-400/70 hover:bg-cyan-950/20">
-                <UploadCloud className="h-4 w-4 shrink-0 text-cyan-300" />
-                <span className="min-w-0 flex-1"><strong className="block break-all font-medium text-foreground dark:text-slate-100">{enviandoComprovante ? "Enviando arquivo…" : arquivo?.name || "Anexar imagem ou PDF"}</strong><small className="mt-0.5 block text-[11px] text-muted-foreground dark:text-slate-400">PDF, JPG, PNG ou WebP · até 10 MB</small></span>
-                {enviandoComprovante ? <span className="shrink-0 text-[11px] text-cyan-300">Enviando</span> : comprovanteUrl ? <FileCheck2 className="h-4 w-4 shrink-0 text-emerald-400" /> : <Paperclip className="h-4 w-4 shrink-0 text-slate-500" />}
-                <Input
-                  id={`comprovante-${acao}-${conta.id}`}
-                  type="file"
-                  accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp"
-                  className="sr-only"
-                  onChange={(evento) => { void selecionarComprovante(evento.target.files?.[0]); evento.currentTarget.value = ""; }}
-                />
-              </label>
-              {arquivo && <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground dark:text-slate-400"><span className="truncate">{comprovanteUrl ? "Comprovante anexado · pronto para salvar" : "Aguardando envio"}</span><button type="button" disabled={ocupada} onClick={() => { setArquivo(null); setComprovanteUrl(""); }} className="text-muted-foreground dark:text-slate-300 hover:text-white">Remover</button></div>}
-            </section>
+            <AnexosDinamicos inline label="Comprovante" file={arquivo} disabled={ocupada} uploading={enviandoComprovante}
+              existingUrl={comprovanteUrl || null} existingName={comprovanteUrl ? "Comprovante anexado" : null}
+              accept={TIPOS_COMPROVANTE.join(",")} maxSizeMb={10}
+              onFileChange={(file) => { if (file) void selecionarComprovante(file); else { setArquivo(null); setComprovanteUrl(""); } }} />
 
             <section className="space-y-1">
-              <Label htmlFor={`observacoes-${acao}-${conta.id}`} className="text-xs text-muted-foreground dark:text-slate-300">Observações do {acao}</Label>
-              <Textarea id={`observacoes-${acao}-${conta.id}`} value={observacoes} onChange={(evento) => setObservacoes(evento.target.value)} rows={2} className="min-h-16 border-slate-700 bg-slate-950/60" placeholder="Detalhes adicionais para conferência" />
+              <Label htmlFor={`observacoes-${acao}-${conta.id}`} className="baixa-rotulo">Observações do {acao}</Label>
+              <Textarea id={`observacoes-${acao}-${conta.id}`} value={observacoes} onChange={(evento) => setObservacoes(evento.target.value)} rows={2} className="min-h-14 border-border bg-card text-foreground" placeholder="Detalhes adicionais para conferência" />
             </section>
             {erro && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{erro}</p>}
           </fieldset>

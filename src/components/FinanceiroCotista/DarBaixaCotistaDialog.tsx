@@ -1,18 +1,15 @@
+import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
+import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
+import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Building2,
   Calendar,
   CheckCircle2,
-  ExternalLink,
-  FileText,
   Hash,
-  ImageIcon,
   Loader2,
-  Maximize2,
-  Paperclip,
   Receipt,
-  UploadCloud,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +42,6 @@ import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborad
 import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
-  carregarDocumentoFinanceiro,
   formatarCentavos,
   type DocumentoVinculado,
   type LancamentoEconomico,
@@ -71,12 +67,6 @@ type CotistaResponsavelAnexo = {
   socio_id?: string | null;
   cotista_ids?: string[];
 };
-type PreviewAnexoState = {
-  status: "carregando" | "pronto" | "erro";
-  objectUrl?: string;
-  ehImagem?: boolean;
-};
-
 type OrigemPagamento = "COTISTA" | "SHARE";
 type StatusReembolso = "PENDENTE" | "PAGO";
 type Parcela = {
@@ -104,9 +94,9 @@ const FORMAS = {
 const ACEITES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 
 const SELETOR =
-  "h-10 w-full min-w-0 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 text-[13px] font-medium text-[var(--fin-text)] shadow-2xs transition-colors hover:border-[var(--fin-border-strong)] focus-visible:border-[var(--fin-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "h-9 w-full min-w-0 rounded-md border border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 text-[13px] font-medium text-[var(--fin-text)] shadow-2xs transition-colors hover:border-[var(--fin-border-strong)] focus-visible:border-[var(--fin-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]/20 disabled:cursor-not-allowed disabled:opacity-60";
 
-const ROTULO = "block text-[11px] font-semibold uppercase tracking-wider text-[var(--fin-muted)]";
+const ROTULO = "baixa-rotulo block text-xs font-semibold text-[var(--fin-text)]";
 const CAMPOS = "min-w-0 space-y-1.5";
 const QUITADOS = [
   "PAGO",
@@ -162,9 +152,6 @@ const novaParcela = (r: RateioBaixa): Parcela => ({
   statusReembolso: "PENDENTE",
   recebimento: { data: hoje(), banco: "", forma: "PIX" },
 });
-
-const pareceImagemPorNomeOuUrl = (valor?: string | null) =>
-  /\.(png|jpe?g|webp|gif|bmp|avif)(?:$|[?#])/i.test(String(valor ?? ""));
 
 function extrairAnexosDaDespesa(
   lancamento: LancamentoEconomico | null,
@@ -246,23 +233,23 @@ function OpcoesBaixa<T extends string>({
   return (
     <fieldset disabled={disabled} className="min-w-0 space-y-2">
       <legend className={ROTULO}>{rotulo}</legend>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {opcoes.map((opcao) => {
           const selecionada = valor === opcao.valor;
           return (
             <label
               key={opcao.valor}
               className={cn(
-                "group relative flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition-all select-none motion-reduce:transition-none",
+                "baixa-opcao group relative flex cursor-pointer border transition-colors select-none motion-reduce:transition-none",
                 selecionada
                   ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)] shadow-xs"
-                  : "border-[var(--fin-border)] bg-[var(--fin-surface)] shadow-[var(--fin-card-shadow)] hover:border-[var(--fin-border-strong)]",
+                  : "border-[var(--fin-border)] bg-[var(--fin-surface)] shadow-none hover:border-[var(--fin-border-strong)]",
                 disabled && "pointer-events-none opacity-60",
               )}
             >
               <input
                 type="radio"
-                className="sr-only"
+                className="peer sr-only"
                 name={nome}
                 value={opcao.valor}
                 checked={selecionada}
@@ -281,7 +268,7 @@ function OpcoesBaixa<T extends string>({
               </span>
               <span className="min-w-0 flex-1 leading-tight">
                 <strong className="block text-[13px] font-semibold text-[var(--fin-text)]">{opcao.titulo}</strong>
-                <small className="mt-1 block text-xs leading-relaxed text-[var(--fin-muted)]">{opcao.detalhe}</small>
+                <small className="mt-0.5 block text-[11px] leading-snug text-[var(--fin-muted)]">{opcao.detalhe}</small>
               </span>
             </label>
           );
@@ -330,7 +317,7 @@ function CampoConta({
         <option value="">Selecione a conta</option>
         {contas.map((c) => (
           <option key={c.id} value={c.id}>
-            {[c.nome || c.banco, c.numero_conta].filter(Boolean).join(" · ")}
+            {rotuloFinanceiro([c.nome || c.banco, c.numero_conta].filter(Boolean).join(" · "))}
           </option>
         ))}
       </select>
@@ -338,70 +325,13 @@ function CampoConta({
   );
 }
 
-function CampoComprovante({
-  rotulo,
-  anexo,
-  enviando,
-  onArquivo,
-  onRemover,
-}: {
-  rotulo: string;
-  anexo?: Anexo;
-  enviando: boolean;
-  onArquivo: (arquivo?: File) => void;
-  onRemover: () => void;
+function CampoComprovante({ rotulo, anexo, enviando, onArquivo, onRemover }: {
+  rotulo: string; anexo?: Anexo; enviando: boolean;
+  onArquivo: (arquivo?: File) => void; onRemover: () => void;
 }) {
-  return (
-    <div className={CAMPOS}>
-      <p className={ROTULO}>{rotulo}</p>
-      {anexo || enviando ? (
-        <div className="flex min-h-11 items-center gap-2.5 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] px-3.5 py-2 text-[13px]">
-          {enviando ? (
-            <Loader2 size={16} className="shrink-0 animate-spin text-[var(--fin-accent)]" />
-          ) : (
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--fin-accent-soft)] text-[var(--fin-accent)]">
-              <FileText size={15} />
-            </div>
-          )}
-          <span className="min-w-0 flex-1 truncate font-medium text-[var(--fin-text)]">
-            {enviando ? "Enviando comprovante…" : anexo?.nome}
-          </span>
-          {!enviando && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 shrink-0 text-[var(--fin-muted)] hover:text-[var(--fin-danger)]"
-              aria-label={`Remover ${rotulo.toLowerCase()}`}
-              onClick={onRemover}
-            >
-              <X size={15} />
-            </Button>
-          )}
-        </div>
-      ) : (
-        <label className="group flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-[var(--fin-border-strong)] bg-[var(--fin-soft)] px-3.5 py-3 text-[13px] transition-all hover:border-[var(--fin-accent)] hover:bg-[var(--fin-accent-soft)]/50 focus-within:ring-2 focus-within:ring-[var(--fin-accent)]/30">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--fin-accent-border)] bg-[var(--fin-surface)] text-[var(--fin-accent)] shadow-2xs transition-transform group-hover:scale-105">
-            <UploadCloud size={17} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="block font-semibold text-[var(--fin-text)]">Clique para anexar comprovante</span>
-            <small className="block text-xs text-[var(--fin-muted)]">PDF, JPG, PNG ou WebP (máx. 20 MB)</small>
-          </div>
-          <input
-            className="sr-only"
-            aria-label={rotulo}
-            type="file"
-            accept={ACEITES.join(",")}
-            onChange={(e) => {
-              onArquivo(e.currentTarget.files?.[0]);
-              e.currentTarget.value = "";
-            }}
-          />
-        </label>
-      )}
-    </div>
-  );
+  return <AnexosDinamicos inline label={rotulo} uploading={enviando}
+    existingName={anexo?.nome} existingUrl={anexo?.url} accept={ACEITES.join(",")} maxSizeMb={20}
+    onFileChange={(file) => file ? onArquivo(file) : onRemover()} />;
 }
 
 export function DarBaixaCotistaDialog({
@@ -423,9 +353,6 @@ export function DarBaixaCotistaDialog({
   const [enviando, setEnviando] = useState(false);
   const [upload, setUpload] = useState<"fornecedor" | "reembolso" | null>(null);
   const [atualizacaoPendente, setAtualizacaoPendente] = useState<"cotista" | "share" | null>(null);
-  const [previewsAnexos, setPreviewsAnexos] = useState<Record<string, PreviewAnexoState>>({});
-  const [anexoAmpliado, setAnexoAmpliado] = useState<{ titulo: string; subtitulo?: string; url: string } | null>(null);
-
   const trava = useRef(false);
   const tentativas = useRef<Record<string, { chave: string; snapshot?: string }>>({});
   const sessao = useRef(0);
@@ -441,50 +368,6 @@ export function DarBaixaCotistaDialog({
     () => extrairAnexosDaDespesa(lancamento, cotistas),
     [lancamento, cotistas],
   );
-  useEffect(() => {
-    setAnexoAmpliado(null);
-    if (!lancamentoId || !anexosDespesa.length) {
-      setPreviewsAnexos({});
-      return;
-    }
-
-    const controller = new AbortController();
-    const urlsCriadas: string[] = [];
-
-    setPreviewsAnexos(
-      Object.fromEntries(anexosDespesa.map((item) => [item.url, { status: "carregando" as const }])),
-    );
-
-    anexosDespesa.forEach((item) => {
-      carregarDocumentoFinanceiro(item.url, controller.signal)
-        .then((blob) => {
-          if (controller.signal.aborted) return;
-          const objectUrl = URL.createObjectURL(blob);
-          urlsCriadas.push(objectUrl);
-          const ehImagem =
-            blob.type.startsWith("image/") ||
-            (!blob.type && (pareceImagemPorNomeOuUrl(item.nome) || pareceImagemPorNomeOuUrl(item.url)));
-          setPreviewsAnexos((prev) => ({
-            ...prev,
-            [item.url]: { status: "pronto", objectUrl, ehImagem },
-          }));
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) {
-            setPreviewsAnexos((prev) => ({
-              ...prev,
-              [item.url]: { status: "erro" },
-            }));
-          }
-        });
-    });
-
-    return () => {
-      controller.abort();
-      urlsCriadas.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [lancamentoId, anexosDespesa]);
-
   useEffect(() => {
     const versao = ++sessao.current;
     if (!lancamentoId) return;
@@ -762,6 +645,7 @@ export function DarBaixaCotistaDialog({
       >
         <DialogContent
           className="despesas-theme baixa-dialog"
+          aria-busy={ocupado}
           onEscapeKeyDown={(e) => {
             if (ocupado) e.preventDefault();
           }}
@@ -769,10 +653,9 @@ export function DarBaixaCotistaDialog({
             if (ocupado) e.preventDefault();
           }}
         >
-          {/* Cabeçalho elevado */}
-          <DialogHeader className="baixa-header">
+              <DialogHeader className="baixa-header">
             <div className="flex items-center gap-3.5 pr-7">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--fin-accent-border)] bg-gradient-to-br from-blue-500/15 to-sky-400/20 text-[var(--fin-accent)] shadow-2xs">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--fin-accent-border)] bg-[var(--fin-surface)] text-[var(--fin-accent)]">
                 <Receipt size={19} />
               </div>
               <div className="min-w-0 flex-1">
@@ -780,7 +663,7 @@ export function DarBaixaCotistaDialog({
                   {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
                 </DialogTitle>
                 <DialogDescription className="mt-0.5 line-clamp-2 text-xs font-medium text-[var(--fin-muted)]">
-                  {lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista"}
+                  {rotuloFinanceiro(lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista")}
                 </DialogDescription>
               </div>
             </div>
@@ -798,7 +681,7 @@ export function DarBaixaCotistaDialog({
             {carregando && (
               <div
                 role="status"
-                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] py-10 text-[13px] font-medium text-[var(--fin-muted)] shadow-[var(--fin-card-shadow)]"
+                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] py-10 text-[13px] font-medium text-[var(--fin-muted)] shadow-none"
               >
                 <Loader2 size={18} className="animate-spin text-[var(--fin-accent)]" />
                 <span>Carregando dados da obrigação…</span>
@@ -810,8 +693,8 @@ export function DarBaixaCotistaDialog({
               (pendentes.length ? (
                 <>
                   {/* Card de Resumo do Cotista e Saldo */}
-                  <section className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4">
-                    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:justify-between">
+                  <section className="baixa-secao">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0 flex-1 space-y-1.5">
                         {pendentes.length > 1 ? (
                           <>
@@ -841,7 +724,7 @@ export function DarBaixaCotistaDialog({
                           rateio && (
                             <div>
                               <span className={ROTULO}>Cotista com pagamento pendente</span>
-                              <h3 className="mt-1 break-words text-base font-bold tracking-tight text-[var(--fin-text)]">
+                              <h3 className="mt-1 break-words text-sm font-semibold tracking-tight text-[var(--fin-text)]">
                                 {nomeCotista(rateio)}
                               </h3>
                             </div>
@@ -850,11 +733,11 @@ export function DarBaixaCotistaDialog({
                       </div>
 
                       {rateio && (
-                        <div className="shrink-0 rounded-2xl border border-[var(--fin-success-border)] bg-[var(--fin-success-soft)] px-4 py-2.5 text-[var(--fin-success)] sm:text-right">
+                        <div className="shrink-0 rounded-md bg-[var(--fin-soft)] px-3 py-1.5 text-[var(--fin-text)] sm:text-right">
                           <span className="block text-[10px] font-bold uppercase tracking-wider">
                             {pagarOutrasPartes && !pagoPelaShare ? "Saldo total despesa" : "Em aberto"}
                           </span>
-                          <strong className="mt-0.5 block text-lg font-extrabold tabular-nums">
+                          <strong className="mt-0.5 block text-base font-bold tabular-nums">
                             {formatarCentavos(
                               pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio),
                             )}
@@ -864,7 +747,7 @@ export function DarBaixaCotistaDialog({
                     </div>
 
                     {(lancamento?.fornecedor || documento || vencimento) && (
-                      <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-[var(--fin-border)] pt-3.5 text-xs">
+                      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--fin-border)] pt-2 text-xs">
                         {lancamento?.fornecedor && (
                           <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-text)]">
                             <Building2 size={13} className="shrink-0 text-[var(--fin-accent)]" />
@@ -887,112 +770,7 @@ export function DarBaixaCotistaDialog({
                     )}
                   </section>
 
-                  {/* Card de Anexos da Despesa (Preview de imagem + documentos vinculados) */}
-                  {anexosDespesa.length > 0 && (
-                    <section className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4">
-                      <div className="mb-3 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--fin-accent-soft)] text-[var(--fin-accent)]">
-                            <Paperclip size={13} />
-                          </div>
-                          <span className={ROTULO}>
-                            Anexos do lançamento ({anexosDespesa.length})
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-medium text-[var(--fin-muted)]">
-                          Clique na imagem para ampliar
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {anexosDespesa.map((item) => {
-                          const preview = previewsAnexos[item.url];
-                          const tituloAnexo = [item.nome, item.numero].filter(Boolean).join(" · ");
-                          const subtituloAnexo = item.responsaveis.length
-                            ? item.responsaveis.join(", ")
-                            : undefined;
-
-                          return (
-                            <div
-                              key={item.url}
-                              className="group overflow-hidden rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] transition-all hover:border-[var(--fin-accent-border)]"
-                            >
-                              {preview?.status === "carregando" && (
-                                <div className="flex h-28 items-center justify-center gap-2 text-xs font-medium text-[var(--fin-muted)]">
-                                  <Loader2 size={16} className="animate-spin text-[var(--fin-accent)]" />
-                                  <span>Carregando anexo…</span>
-                                </div>
-                              )}
-
-                              {preview?.status === "pronto" && preview.ehImagem && preview.objectUrl && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setAnexoAmpliado({
-                                      titulo: tituloAnexo,
-                                      subtitulo: subtituloAnexo,
-                                      url: preview.objectUrl!,
-                                    })
-                                  }
-                                  className="relative block h-28 w-full cursor-zoom-in overflow-hidden bg-slate-900/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]"
-                                >
-                                  <img
-                                    src={preview.objectUrl}
-                                    alt={tituloAnexo}
-                                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                                  />
-                                  <span className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-lg border border-white/20 bg-slate-900/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-xs">
-                                    <Maximize2 size={12} />
-                                    Ampliar
-                                  </span>
-                                </button>
-                              )}
-
-                              {preview?.status === "pronto" && !preview.ehImagem && preview.objectUrl && (
-                                <a
-                                  href={preview.objectUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="flex h-24 items-center justify-center gap-2.5 px-4 text-xs font-semibold text-[var(--fin-accent)] transition-colors hover:bg-[var(--fin-accent-soft)]/60"
-                                >
-                                  <FileText size={20} />
-                                  <span>Abrir documento (PDF / Arquivo)</span>
-                                  <ExternalLink size={14} />
-                                </a>
-                              )}
-
-                              {preview?.status === "erro" && (
-                                <div className="flex h-20 items-center justify-center gap-2 px-3 text-center text-xs text-[var(--fin-muted)]">
-                                  <ImageIcon size={15} className="shrink-0 opacity-70" />
-                                  <span>Não foi possível carregar a pré-visualização.</span>
-                                </div>
-                              )}
-
-                              <div className="flex items-center justify-between gap-2 border-t border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 py-2">
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-semibold text-[var(--fin-text)]">{tituloAnexo}</p>
-                                  {subtituloAnexo && (
-                                    <p className="truncate text-[11px] text-[var(--fin-muted)]">{subtituloAnexo}</p>
-                                  )}
-                                </div>
-                                {preview?.status === "pronto" && preview.objectUrl && (
-                                  <a
-                                    href={preview.objectUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title="Abrir em nova aba"
-                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] text-[var(--fin-muted)] transition-colors hover:border-[var(--fin-accent)] hover:text-[var(--fin-accent)]"
-                                  >
-                                    <ExternalLink size={13} />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-                  )}
+                  <BaixaDocumentos documentos={anexosDespesa} disabled={ocupado} />
 
                   {/* Origem do Pagamento (Cotista vs Share) */}
                   {disponivelShare && parcela && (
@@ -1010,12 +788,13 @@ export function DarBaixaCotistaDialog({
                   {rateio && parcela && (
                     <fieldset
                       disabled={bloqueado}
-                      className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4"
+                      className="baixa-secao space-y-3"
                     >
-                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-3">
-                        <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
+                      <legend className="sr-only">{pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}</legend>
+                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-2">
+                        <h3 className="text-sm font-semibold text-[var(--fin-text)]">
                           {pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}
-                        </legend>
+                        </h3>
                         <span className="rounded-full border border-[var(--fin-accent-border)] bg-[var(--fin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fin-accent)]">
                           {pagoPelaShare ? "Via Share Brasil" : "Quitação"}
                         </span>
@@ -1066,7 +845,7 @@ export function DarBaixaCotistaDialog({
                       )}
 
                       {/* Grade Responsiva dos Campos */}
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                         {!direto && (
                           <div className={CAMPOS}>
                             <Label htmlFor="baixa-tipo" className={ROTULO}>
@@ -1109,7 +888,7 @@ export function DarBaixaCotistaDialog({
 
                         <DataLancamentoField
                           id="baixa-data"
-                          label="DATA DO PAGAMENTO"
+                          label="Data do pagamento"
                           value={parcela.data}
                           onChange={(data) => alterar({ data })}
                           disabled={bloqueado}
@@ -1132,8 +911,8 @@ export function DarBaixaCotistaDialog({
                               id="baixa-valor"
                               inputMode="decimal"
                               className={cn(
-                                "h-10 rounded-xl border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] font-semibold text-[var(--fin-text)] tabular-nums shadow-2xs hover:border-[var(--fin-border-strong)]",
-                                !pagoPelaShare && "pl-9",
+                                "h-9 rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] font-semibold text-[var(--fin-text)] tabular-nums shadow-2xs hover:border-[var(--fin-border-strong)]",
+                                !pagoPelaShare && "baixa-valor-com-prefixo",
                                 pagoPelaShare && "bg-[var(--fin-soft)]",
                               )}
                               readOnly={pagoPelaShare}
@@ -1183,7 +962,7 @@ export function DarBaixaCotistaDialog({
                           id="baixa-obs"
                           rows={2}
                           placeholder="Informações adicionais sobre esta baixa (opcional)…"
-                          className="min-h-0 resize-y rounded-xl border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
+                          className="min-h-0 resize-y rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
                           value={parcela.obs}
                           onChange={(e) => alterar({ obs: e.target.value })}
                         />
@@ -1195,13 +974,12 @@ export function DarBaixaCotistaDialog({
                   {pagoPelaShare && parcela && (
                     <fieldset
                       disabled={bloqueado}
-                      className="min-w-0 space-y-4 rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3.5 shadow-[var(--fin-card-shadow)] sm:p-4"
+                      className="baixa-secao space-y-3"
                     >
-                      <div className="border-b border-[var(--fin-border)] pb-3">
-                        <legend className="text-sm font-bold tracking-tight text-[var(--fin-text)]">
-                          Reembolso do cliente à Share
-                        </legend>
-                      </div>
+                      <legend className="sr-only">Reembolso do cliente à Share</legend>
+                      <h3 className="border-b border-[var(--fin-border)] pb-2 text-sm font-semibold text-[var(--fin-text)]">
+                        Reembolso do cliente à Share
+                      </h3>
 
                       <OpcoesBaixa
                         nome={`${formularioId}-reembolso`}
@@ -1213,10 +991,10 @@ export function DarBaixaCotistaDialog({
 
                       {parcela.statusReembolso === "PAGO" ? (
                         <>
-                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                             <DataLancamentoField
                               id="baixa-recebimento"
-                              label="DATA DE RECEBIMENTO"
+                              label="Data de recebimento"
                               value={parcela.recebimento.data}
                               onChange={(data) => alterarRecebimento({ data })}
                               disabled={bloqueado}
@@ -1255,7 +1033,7 @@ export function DarBaixaCotistaDialog({
                   )}
                 </>
               ) : (
-                <div className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-8 text-center text-[13px] font-medium text-[var(--fin-muted)] shadow-[var(--fin-card-shadow)]">
+                <div className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-8 text-center text-[13px] font-medium text-[var(--fin-muted)] shadow-none">
                   Nenhum cotista com pagamento pendente para este lançamento.
                 </div>
               ))}
@@ -1281,12 +1059,11 @@ export function DarBaixaCotistaDialog({
             )}
           </form>
 
-          {/* Rodapé elevado com destaque azul-cobalto no botão principal */}
           <DialogFooter className="baixa-footer flex-row items-center">
             <Button
               type="button"
               variant="outline"
-              className="rounded-xl border-[var(--fin-border)] bg-[var(--fin-soft)] font-semibold text-[var(--fin-text)] hover:border-[var(--fin-border-strong)] hover:bg-[var(--fin-canvas)]"
+              className="rounded-md border-[var(--fin-border)] bg-[var(--fin-soft)] font-semibold text-[var(--fin-text)] hover:border-[var(--fin-border-strong)] hover:bg-[var(--fin-canvas)]"
               disabled={ocupado}
               onClick={onFechar}
             >
@@ -1296,7 +1073,7 @@ export function DarBaixaCotistaDialog({
               <Button
                 type="submit"
                 form={formularioId}
-                className="flex-1 gap-2 rounded-xl bg-[var(--fin-accent)] font-semibold text-white shadow-sm shadow-blue-600/20 hover:bg-[var(--fin-accent-hover)] sm:flex-initial"
+                className="flex-1 gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90 sm:flex-initial"
                 disabled={carregando || ocupado || (!atualizacaoPendente && pagoPelaShare && !contasShare.length)}
               >
                 {enviando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
@@ -1307,30 +1084,6 @@ export function DarBaixaCotistaDialog({
         </DialogContent>
       </Dialog>
 
-      {/* Lightbox para inspecionar a imagem anexada em alta definição */}
-      <Dialog open={Boolean(anexoAmpliado)} onOpenChange={(aberto) => !aberto && setAnexoAmpliado(null)}>
-        <DialogContent className="despesas-theme max-h-[94dvh] w-[min(64rem,calc(100vw-1.5rem))] max-w-[64rem] overflow-hidden rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-0 text-[var(--fin-text)] shadow-2xl">
-          <DialogHeader className="border-b border-[var(--fin-border)] bg-[var(--fin-surface)] px-5 py-3.5 text-left">
-            <DialogTitle className="pr-8 text-sm font-bold text-[var(--fin-text)]">
-              {anexoAmpliado?.titulo}
-            </DialogTitle>
-            {anexoAmpliado?.subtitulo && (
-              <DialogDescription className="text-xs text-[var(--fin-muted)]">
-                {anexoAmpliado.subtitulo}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          {anexoAmpliado && (
-            <div className="flex max-h-[80dvh] items-center justify-center overflow-auto bg-[var(--fin-canvas)] p-4">
-              <img
-                src={anexoAmpliado.url}
-                alt={anexoAmpliado.titulo}
-                className="max-h-[74dvh] w-auto rounded-xl border border-[var(--fin-border)] bg-white object-contain shadow-lg"
-              />
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

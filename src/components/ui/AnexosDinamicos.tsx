@@ -17,6 +17,7 @@ export interface AnexosDinamicosProps {
   className?: string;
   name?: string;
   compact?: boolean;
+  inline?: boolean;
   maxSizeMb?: number;
 }
 
@@ -46,6 +47,7 @@ export default function AnexosDinamicos({
   className,
   name,
   compact = false,
+  inline = false,
   maxSizeMb = 10,
 }: AnexosDinamicosProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -75,6 +77,29 @@ export default function AnexosDinamicos({
 
   const shownName = file?.name || existingName;
   const hasExisting = !file && Boolean(existingUrl);
+
+  if (inline) return (
+    <div className={cn("min-w-0 space-y-1", className)}>
+      <div className="baixa-comprovante flex min-w-0 items-center gap-2">
+        <input ref={inputRef} name={name} type="file" accept={accept} disabled={disabled || uploading} onChange={onInputChange} className="sr-only" tabIndex={-1} aria-label={label} />
+        <Button type="button" variant="outline" size="sm" disabled={disabled || uploading}
+          onClick={() => inputRef.current?.click()} aria-label={`${file || hasExisting ? 'Substituir' : 'Anexar'} ${label.toLowerCase()}`}
+          title={`${description} · até ${maxSizeMb} MB`}
+          className="h-8 shrink-0 gap-1.5 rounded-md px-2.5 text-xs font-medium">
+          {uploading ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Paperclip size={14} aria-hidden="true" />}
+          {uploading ? "Enviando…" : label}
+        </Button>
+        <span className="baixa-arquivo-nome min-w-0 flex-1 truncate text-xs" title={shownName || (hasExisting ? "Arquivo anexado" : undefined)}>
+          {shownName || (hasExisting ? "Arquivo anexado" : "Opcional")}
+        </span>
+        {hasExisting && existingUrl && onView && <Button type="button" variant="ghost" size="sm" disabled={uploading}
+          onClick={() => onView(existingUrl, existingName || undefined, fileType(existingUrl))} className="h-8 shrink-0 px-2 text-xs">Abrir</Button>}
+        {(file || hasExisting) && <Button type="button" variant="ghost" size="icon" disabled={disabled || uploading}
+          onClick={() => onFileChange(null)} className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Remover ${label.toLowerCase()}`}><X size={14} aria-hidden="true" /></Button>}
+      </div>
+      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+    </div>
+  );
 
   return (
     <div className={cn("w-full min-w-0 space-y-1.5", className)}>

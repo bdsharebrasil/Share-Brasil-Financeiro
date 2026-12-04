@@ -1033,8 +1033,8 @@ export function AbaMovimentosHolding() {
       </nav>
 
       {/* Modal de baixa / recebimento */}
-      <Dialog open={Boolean(alvo)} onOpenChange={(aberto) => { if (!aberto) setAlvo(null); }}>
-        <DialogContent className="despesas-theme baixa-dialog">
+      <Dialog open={Boolean(alvo)} onOpenChange={(aberto) => { if (!aberto && !salvando) setAlvo(null); }}>
+        <DialogContent className="despesas-theme baixa-dialog" aria-busy={salvando} onEscapeKeyDown={event => { if (salvando) event.preventDefault(); }} onPointerDownOutside={event => { if (salvando) event.preventDefault(); }}>
           <DialogHeader className="baixa-header">
             <DialogTitle className="baixa-titulo">
               {movimentoEhEntrada(alvo)
@@ -1047,8 +1047,8 @@ export function AbaMovimentosHolding() {
                 : "Confirme a entrada ou saída na conta bancária da própria Holding."}
             </DialogDescription>
           </DialogHeader>
-          <div className="baixa-body">
-            <div className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] p-3.5">
+          <fieldset disabled={salvando} className="baixa-body baixa-campos">
+            <div className="baixa-campo-inteiro rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] p-3.5">
               <p className="break-words text-sm font-semibold">{alvo?.descricao}</p>
               <p className="mt-1 text-xs text-[var(--fin-muted)]">
                 {alvo?.holding_nome} · {formatarCentavos(alvo?.valor_centavos ?? 0)}
@@ -1102,7 +1102,8 @@ export function AbaMovimentosHolding() {
                 </Select>
               </div>
             )}
-            <AnexosDinamicos
+            <AnexosDinamicos inline className="baixa-campo-inteiro"
+              disabled={salvando}
               file={comprovanteArquivo}
               onFileChange={(file) => {
                 if (
@@ -1116,7 +1117,7 @@ export function AbaMovimentosHolding() {
               }}
               accept={ACEITOS_COMPROVANTE}
               maxSizeMb={20}
-              label="Comprovante do pagamento/recebimento"
+              label="Comprovante"
               description="PDF ou imagem · até 20 MB"
               existingUrl={alvo?.comprovante_url ?? null}
               existingName={alvo?.comprovante_url ? "Comprovante já anexado" : null}
@@ -1124,7 +1125,7 @@ export function AbaMovimentosHolding() {
                 window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")
               }
             />
-          </div>
+          </fieldset>
           <DialogFooter className="baixa-footer">
             <Button variant="outline" onClick={() => setAlvo(null)}>
               Cancelar

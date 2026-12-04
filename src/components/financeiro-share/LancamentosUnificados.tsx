@@ -59,6 +59,7 @@ import { API_BASE } from "@/lib/api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
 import { IconeAnexo } from "./IconeAnexo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   buscarLancamentosComContasBancarias,
   buscarVinculosReembolso,
@@ -680,6 +681,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     ? receber.contas.find(c => c.lancamentoId === movimentoBaixa.receita_share_lancamento_id)
     : undefined;
   const [menuLinhaId, setMenuLinhaId] = useState<string | null>(null);
+  const [exclusaoPendente, setExclusaoPendente] = useState<{ linha: LinhaConta; lancamentoId: string }[] | null>(null);
   const [abaSaida, setAbaSaida] = useState<"lancamentos" | "solicitacoes">("lancamentos");
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
@@ -1067,25 +1069,20 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     setBusca(""); setSituacaoFiltro("TODAS"); setCaixaFiltro("TODOS"); setFluxoFiltro("TODOS"); setTotalFiltro(null);
     setContaFiltro(null); setDocFiltro(null); setModoData("EMISSAO");
   }
-  async function excluirLinha(linha: LinhaConta) {
+  function excluirLinha(linha: LinhaConta) {
     const lancamentoId = linha.raw.lancamentoId;
     if (!lancamentoId) return;
     setMenuLinhaId(null);
-    if (!window.confirm(`Excluir o lançamento "${linha.descricao}"? Esta ação não pode ser desfeita.`)) return;
-    try {
-      await excluirLancamento(lancamentoId);
-      setSelecionados((atuais) => atuais.filter((item) => item !== linha.id));
-      await recarregar();
-      toast.success("Lançamento excluído.");
-    } catch (erro) {
-      toast.error(userFacingMessage(erro, "Não foi possível excluir o lançamento."));
-    }
+    setExclusaoPendente([{ linha, lancamentoId }]);
   }
 
-  async function excluirSelecionados() {
-    const alvos = excluiveisSelecionados;
-    const rotulo = alvos.length === 1 ? "lançamento selecionado" : "lançamentos selecionados";
-    if (!window.confirm(`Excluir ${alvos.length} ${rotulo}? Esta ação não pode ser desfeita.`)) return;
+  function excluirSelecionados() {
+    setExclusaoPendente(excluiveisSelecionados);
+  }
+
+  async function confirmarExclusao() {
+    const alvos = exclusaoPendente ?? [];
+    setExclusaoPendente(null);
     let excluidos = 0;
     try {
       for (const { linha, lancamentoId } of alvos) {
@@ -1095,7 +1092,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       }
       toast.success(`${excluidos} ${excluidos === 1 ? "lançamento excluído" : "lançamentos excluídos"}.`);
     } catch (erro) {
-      toast.error(`${excluidos} de ${alvos.length} excluídos. ${userFacingMessage(erro, "Não foi possível excluir o restante.")}`);
+      const mensagem = userFacingMessage(erro, "Não foi possível excluir o lançamento.");
+      toast.error(excluidos ? `${excluidos} de ${alvos.length} excluídos. ${mensagem}` : mensagem);
     } finally {
       await recarregar();
     }
@@ -1394,7 +1392,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <button type="button" className="erp-btn erp-btn-primario" disabled={!baixaveisSelecionados.length} onClick={iniciarBaixaEmLote}>
               DAR BAIXA ({baixaveisSelecionados.length})
             </button>
-            <button type="button" className="erp-btn erp-btn-perigo" disabled={!excluiveisSelecionados.length} onClick={() => void excluirSelecionados()}>
+            <button type="button" className="erp-btn erp-btn-perigo" disabled={!excluiveisSelecionados.length} onClick={excluirSelecionados}>
               <Trash2 size={14} aria-hidden="true" />EXCLUIR ({excluiveisSelecionados.length})
             </button>
           </div>
@@ -1520,7 +1518,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                           <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenuItem onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
                             <DropdownMenuItem disabled={!podeBaixar(linha)} onSelect={() => setContaBaixa(linha)}>Dar baixa</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" disabled={!linha.raw.lancamentoId} onSelect={() => void excluirLinha(linha)}>Excluir</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" disabled={!linha.raw.lancamentoId} onSelect={() => excluirLinha(linha)}>Excluir</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div></td>
@@ -1620,6 +1618,29 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 
       {movimentoEditando && <ModalMovimentoHolding key={`editar:${movimentoEditando.id}`} movimento={movimentoEditando} modo="editar" caixaOrigem="SHARE" aoFechar={() => setMovimentoEditando(null)} aoSalvar={async () => { await recarregar(); setMovimentoEditando(null); }} />}
       {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}:SHARE`} movimento={movimentoBaixa} modo="baixa" caixaOrigem="SHARE" aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
+      <AlertDialog open={Boolean(exclusaoPendente)} onOpenChange={(aberto) => { if (!aberto) setExclusaoPendente(null); }}>
+        <AlertDialogContent className="max-w-md gap-0 overflow-hidden p-0">
+          <div className="flex gap-4 p-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+              <Trash2 size={18} aria-hidden="true" />
+            </span>
+            <div className="space-y-1.5">
+              <AlertDialogTitle>
+                {exclusaoPendente && exclusaoPendente.length > 1 ? `Excluir ${exclusaoPendente.length} lançamentos?` : "Excluir lançamento?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {exclusaoPendente && exclusaoPendente.length > 1
+                  ? "Os lançamentos selecionados serão removidos. Esta ação não pode ser desfeita."
+                  : <>O lançamento <span className="font-medium text-foreground">{exclusaoPendente?.[0]?.linha.descricao}</span> será removido. Esta ação não pode ser desfeita.</>}
+              </AlertDialogDescription>
+            </div>
+          </div>
+          <AlertDialogFooter className="gap-2 border-t bg-muted/40 px-6 py-4">
+            <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void confirmarExclusao()}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {movimentoBaixa && recebivelHolding && <ModalContaAReceber key={`receita-holding:${recebivelHolding.id}`} conta={recebivelHolding} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias} progresso={progressoBaixa}
         onConfirmar={async dados => { await darBaixaContaAReceber(recebivelHolding.id, dados); concluirBaixa(); await recarregar(); toast.success("Pagamento da holding e recebimento da Share conciliados."); }} />}
       {movimentoBaixa?.receita_share_lancamento_id && !recebivelHolding && <Dialog open onOpenChange={aberto => { if (!aberto) fecharBaixa(); }}><DialogContent><DialogTitle>Recebimento vinculado</DialogTitle><DialogDescription>Não foi possível carregar a conta a receber desta operação. Atualize a lista ou abra a nota em Recibos e NFs Saída para registrar o recebimento.</DialogDescription><button type="button" className="erp-btn" onClick={fecharBaixa}>Fechar</button></DialogContent></Dialog>}

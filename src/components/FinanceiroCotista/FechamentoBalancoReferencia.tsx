@@ -2,7 +2,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Pencil } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -1119,6 +1119,8 @@ export function FechamentoBalancoReferencia({
                   {lancamentosExibidos.map((origem) => {
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
+                    const podeDarBaixa = origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold");
+                    const podeEditar = permiteEditarLancamentos && lancamentoEmAberto(origem);
                     return (
                       <Fragment key={origem.id}>
                         <tr className="cotista-row">
@@ -1130,18 +1132,14 @@ export function FechamentoBalancoReferencia({
                                 onClick={() => alternarDetalhes(origem.id)}>
                                 {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               </button>
-                              {permiteEditarLancamentos && lancamentoEmAberto(origem) && (
-                                <button type="button" className="fb-acao-icone" aria-label={`Editar lançamento ${origem.descricao}`} title="Editar lançamento em aberto" onClick={() => abrirEdicaoLancamento(origem)}>
-                                  <Pencil size={15} />
-                                </button>
-                              )}
-                              {origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold") && (
+                              {(podeDarBaixa || podeEditar) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <button type="button" className="fb-acao-icone" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
-                                    <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>
+                                    {podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
+                                    {podeEditar && <DropdownMenuItem onSelect={() => abrirEdicaoLancamento(origem)}>Editar</DropdownMenuItem>}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               )}

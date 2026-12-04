@@ -1604,7 +1604,7 @@ export type AbastecimentoRecibo = { id: string; aeronave_id: string; data: strin
 export type CategoriaRecibo = { id: string; nome: string; grupo_categoria: string; tipo_despesa?: "fixo" | "variável" | null };
 export type FornecedorRecibo = { id: string; nome: string; nome_completo?: string | null; documento?: string | null; cnpj?: string | null; origem: "favorito" | "combustivel" | "agenda" | string };
 export type CategoriaClienteRecibo = { id: string; nome: string; subcategoria_1: string | null; subcategoria_2: string | null; subcategoria_3: string | null; subcategoria_4: string | null };
-export type HoldingRecibo = { id: string; nome: string; aeronave_id: string; socios: number; cnpj?: string | null; endereco?: string | null; cidade?: string | null; uf?: string | null };
+export type HoldingRecibo = { id: string; nome: string; codigo_cliente?: string | null; aeronave_id: string; socios: number; cnpj?: string | null; endereco?: string | null; cidade?: string | null; uf?: string | null };
 export type OpcoesRecibos = { holdings: HoldingRecibo[]; clientes: ClienteRecibo[]; colaboradores: ColaboradorRecibo[]; aeronaves: AeronaveRecibo[]; cotistas: CotistaRecibo[]; categorias: CategoriaRecibo[]; categorias_cliente: CategoriaClienteRecibo[]; abastecimentos: AbastecimentoRecibo[]; fornecedores: FornecedorRecibo[]; recebedores: RecebedorRecibo[] };
 
 export type TipoRecibo = "recibo_reembolso" | "recibo_colaborador" | "recibo_pagamento";

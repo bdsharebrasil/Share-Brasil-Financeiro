@@ -1,4 +1,5 @@
 import { userFacingMessage } from "@/lib/errors";
+import { lerCompetenciaFolha, guardarCompetenciaFolha, escolherCompetenciaFolha, type CompetenciaFolha } from '@/lib/folha-competencia'
 import { useEffect, useMemo, useState } from 'react'
 import { Calendar, ChevronDown, Eye, FileText, Loader2, Receipt, Save, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
@@ -97,11 +98,13 @@ function totalCentavos(linha: Linha) {
 
 export function PagamentoSalarioTab() {
   const dataAtual = new Date()
+  const [competenciaPreferida] = useState(() => { try { return lerCompetenciaFolha(window.sessionStorage) } catch { return null } })
+  const [competenciasSalvas, setCompetenciasSalvas] = useState<CompetenciaFolha[]>([])
   const [colaboradores, setColaboradores] = useState<ColaboradorGestao[]>([])
   const [contas, setContas] = useState<ContaBancaria[]>([])
   const [linhas, setLinhas] = useState<Linha[]>([])
-  const [mes, setMes] = useState(String(dataAtual.getMonth() + 1).padStart(2, '0'))
-  const [ano, setAno] = useState(String(dataAtual.getFullYear()))
+  const [mes, setMes] = useState(String(competenciaPreferida?.mes || dataAtual.getMonth() + 1).padStart(2, '0'))
+  const [ano, setAno] = useState(String(competenciaPreferida?.ano || dataAtual.getFullYear()))
   const [carregandoBase, setCarregandoBase] = useState(true)
   const [carregando, setCarregando] = useState(false)
   const [erroBase, setErroBase] = useState('')
@@ -134,6 +137,37 @@ export function PagamentoSalarioTab() {
 
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url) }, [preview])
 
+  useEffect(() => {
+    try { guardarCompetenciaFolha(window.sessionStorage, { ano: Number(ano), mes: Number(mes) }) } catch { /* armazenamento indisponível */ }
+  }, [ano, mes])
+
+  useEffect(() => {
+    if (carregandoBase || erroBase) return
+    let ativo = true
+    setCarregando(true)
+    void (async () => {
+      const agora = new Date()
+      const inicial = competenciaPreferida || { ano: agora.getFullYear(), mes: agora.getMonth() + 1 }
+      let folha = await buscarPagamentosFolha(inicial.ano, inicial.mes)
+      const destino = escolherCompetenciaFolha(competenciaPreferida, inicial, folha.competencias || [])
+      if (destino.ano !== inicial.ano || destino.mes !== inicial.mes) folha = await buscarPagamentosFolha(destino.ano, destino.mes)
+      if (!ativo) return
+      setAno(String(destino.ano)); setMes(String(destino.mes).padStart(2, '0'))
+      setCompetenciasSalvas(folha.competencias || [])
+      setPodeMarcarPago(folha.pode_marcar_pago === true)
+      setLinhas(colaboradores.map(pessoa => montarLinha(pessoa, folha.pagamentos)).sort((a,b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR')))
+    })().catch(cause => { if (ativo) toast.error(userFacingMessage(cause, 'Não foi possível carregar a folha.')) })
+      .finally(() => { if (ativo) setCarregando(false) })
+    return () => { ativo = false }
+  }, [carregandoBase, erroBase, colaboradores, competenciaPreferida])
+
+  useEffect(() => {
+    if (!linhas.some(l => l.dirty)) return
+    const avisar = (evento: BeforeUnloadEvent) => { evento.preventDefault(); evento.returnValue = '' }
+    window.addEventListener('beforeunload', avisar)
+    return () => window.removeEventListener('beforeunload', avisar)
+  }, [linhas])
+
   const patch = (userId: string, mudanca: Partial<Linha>) => {
     setLinhas((atuais) => atuais.map((linha) => linha.userId === userId ? { ...linha, ...mudanca } : linha))
   }
@@ -144,10 +178,12 @@ export function PagamentoSalarioTab() {
   }
 
   const carregarPeriodo = async () => {
+    if (linhas.some(l => l.dirty)) return toast.info('Salve as alterações antes de recarregar a competência.')
     if (!ano || !mes) return toast.error('Selecione mês e ano.')
     setCarregando(true)
     try {
-      const { pagamentos, pode_marcar_pago } = await buscarPagamentosFolha(Number(ano), Number(mes))
+      const { pagamentos, pode_marcar_pago, competencias } = await buscarPagamentosFolha(Number(ano), Number(mes))
+      setCompetenciasSalvas(competencias || [])
       setPodeMarcarPago(pode_marcar_pago === true)
       const novasLinhas = colaboradores.map((colaborador) => montarLinha(colaborador, pagamentos))
       novasLinhas.sort((a, b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -160,10 +196,12 @@ export function PagamentoSalarioTab() {
     }
   }
 
-  const salvar = async (userId: string, silencioso = false): Promise<boolean> => {
-    const linha = linhas.find((item) => item.userId === userId)
+  const salvar = async (userId: string, silencioso = false, importacao?: { linha: Linha; ano: number; mes: number }): Promise<boolean> => {
+    const linha = importacao?.linha || linhas.find((item) => item.userId === userId)
+    const anoRegistro = importacao?.ano ?? Number(ano), mesRegistro = importacao?.mes ?? Number(mes)
+    const registrarPago = !importacao && linha?.jaPago
     if (!linha || linha.status === 'PAGO') return false
-    if (linha.jaPago && (!linha.dataPagamento || !linha.contaId)) {
+    if (registrarPago && (!linha.dataPagamento || !linha.contaId)) {
       toast.error('Informe a data efetiva e a conta Share para registrar como pago.'); return false
     }
     if (linha.holeriteDados && !linha.campoHolerite) {
@@ -189,11 +227,11 @@ export function PagamentoSalarioTab() {
 
     patch(userId, { loading: true })
     try {
-      const chave = await chaveRegistroFolha(userId, ano, mes, { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: linha.jaPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovante: linha.comprovanteUrl, observacoes: linha.observacoes })
+      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovante: linha.comprovanteUrl, observacoes: linha.observacoes })
       const resposta = await registrarPagamentoFolha({
         user_id: userId,
-        ano: Number(ano),
-        mes: Number(mes),
+        ano: anoRegistro,
+        mes: mesRegistro,
         data_pagamento: linha.dataPagamento || null,
         data_prevista: linha.dataPrevista || (!linha.jaPago ? linha.dataPagamento : null),
         conta_pagamento_id: linha.contaId || null,
@@ -202,11 +240,12 @@ export function PagamentoSalarioTab() {
         holerite_url: linha.holeriteUrl,
         itens: itensPayload,
         idempotency_key: chave,
-        status_pagamento: linha.jaPago ? 'PAGO' : 'PENDENTE',
+        status_pagamento: registrarPago ? 'PAGO' : 'PENDENTE',
         holerite_dados: linha.holeriteDados,
       })
       const colaborador = colaboradores.find((pessoa) => pessoa.id === userId)
-      if (colaborador) patch(userId, montarLinha(colaborador, resposta.pagamentos))
+      if (colaborador) patch(userId, { ...montarLinha(colaborador, resposta.pagamentos), ...(importacao && linha.jaPago ? { jaPago: true, dirty: true, dataPagamento: linha.dataPagamento } : {}) })
+      setCompetenciasSalvas(atuais => [{ ano: anoRegistro, mes: mesRegistro, total: 1, holerites: linha.holeriteUrl ? 1 : 0 }, ...atuais.filter(c => c.ano !== anoRegistro || c.mes !== mesRegistro)])
       if (!silencioso) toast.success(`Pagamentos de ${linha.nome} registrados.`)
       return true
     } catch (cause) {
@@ -280,7 +319,9 @@ export function PagamentoSalarioTab() {
         setLinhas(novasLinhas.map(item=>item.userId===linha.userId ? atualizada : item))
       } else patch(linha.userId, atualizada)
       setExpandido(linha.userId)
-      toast.success(leitura ? 'Holerite lido e preenchido. Confira a situação do pagamento e salve.' : 'Comprovante anexado. Salve para vinculá-lo ao pagamento.')
+      const salvo = await salvar(linha.userId, true, { linha: atualizada, ano: anoDestino, mes: mesDestino })
+      if (salvo) toast.success(leitura ? 'Holerite salvo como pendente. A baixa pode ser feita após a conferência.' : 'Anexo vinculado ao registro pendente.')
+      else toast.info('O anexo foi enviado, mas o registro ainda precisa ser salvo. Confira os campos e clique em Salvar.')
 
     } catch (cause) {
       patch(linha.userId, { loading: false })
@@ -316,15 +357,15 @@ export function PagamentoSalarioTab() {
       {erroBase && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Falha ao carregar colaboradores ou contas: {erroBase}</p>}
       <div className="flex flex-col items-end gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:flex-row">
         <div className="w-full space-y-1.5 sm:flex-1">
-          <Label htmlFor="pagamentos-folha-mes">Mês</Label>
-          <Select value={mes} onValueChange={valor=>alterarCompetencia('mes',valor)} disabled={linhas.some(l=>l.loading)}>
+          <Label htmlFor="pagamentos-folha-mes">Mês de competência</Label>
+          <Select value={mes} onValueChange={valor=>alterarCompetencia('mes',valor)} disabled={carregando || linhas.some(l=>l.loading)}>
             <SelectTrigger id="pagamentos-folha-mes"><SelectValue placeholder="Selecione" /></SelectTrigger>
-            <SelectContent>{MESES.map((nome, index) => <SelectItem key={nome} value={String(index + 1).padStart(2, '0')}>{nome}</SelectItem>)}</SelectContent>
+            <SelectContent>{MESES.map((nome, index) => <SelectItem key={nome} value={String(index + 1).padStart(2, '0')}>{nome}{competenciasSalvas.some(c => c.ano === Number(ano) && c.mes === index + 1 && Number(c.holerites) > 0) ? ' · Holerites salvos' : ''}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div className="w-full space-y-1.5 sm:flex-1">
           <Label htmlFor="pagamentos-folha-ano">Ano</Label>
-          <Select value={ano} onValueChange={valor=>alterarCompetencia('ano',valor)} disabled={linhas.some(l=>l.loading)}>
+          <Select value={ano} onValueChange={valor=>alterarCompetencia('ano',valor)} disabled={carregando || linhas.some(l=>l.loading)}>
             <SelectTrigger id="pagamentos-folha-ano"><SelectValue placeholder="Selecione" /></SelectTrigger>
             <SelectContent>{anos.map((valor) => <SelectItem key={valor} value={valor}>{valor}</SelectItem>)}</SelectContent>
           </Select>
@@ -410,7 +451,7 @@ export function PagamentoSalarioTab() {
                       </label>
                     </div>
                     {tipo === 'holerite' && !bloqueado && <label className="mt-2 block cursor-pointer text-[11px] text-muted-foreground underline underline-offset-2">
-                      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0]; if(arquivo) void enviarAnexo(linha,arquivo,'holerite',false);event.currentTarget.value=''}} />
+                      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={carregando || linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0]; if(arquivo) void enviarAnexo(linha,arquivo,'holerite',false);event.currentTarget.value=''}} />
                       Anexar sem leitura, para preenchimento manual
                     </label>}
                     {url && <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1 text-xs" onClick={() => void abrirPreview(url, tipo)}><Eye size={13} className="mr-1" /> Visualizar (autenticado)</Button>}
@@ -445,6 +486,7 @@ export function PagamentoSalarioTab() {
     </Dialog>
   </Card>
 }
+
 
 
 

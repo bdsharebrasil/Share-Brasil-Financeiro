@@ -1,5 +1,6 @@
 import { carregarArquivoColaborador, colaboradorRequest } from '@/lib/colaborador-api'
 import type { HoleriteLido } from './holerite-parser'
+import type { CompetenciaFolha } from './folha-competencia'
 
 export type TipoPagamentoFolha = 'SALARIO' | 'FERIAS' | 'DECIMO_TERCEIRO' | 'RESCISAO' | 'ADIANTAMENTO' | 'OUTRO'
 export type StatusPagamentoFolha = 'PENDENTE' | 'AGUARDANDO_APROVACAO' | 'APROVADO' | 'AGENDADO' | 'PAGO' | 'REJEITADO' | 'CANCELADO'
@@ -51,7 +52,7 @@ export type RegistrarPagamentoPayload = {
 
 export function buscarPagamentosFolha(ano: number, mes: number) {
   const query = new URLSearchParams({ ano: String(ano), mes: String(mes) })
-  return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean }>(`/api/financeiro/pagamentos-folha?${query}`)
+  return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean; competencias?: CompetenciaFolha[] }>(`/api/financeiro/pagamentos-folha?${query}`)
 }
 
 export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload) {
@@ -92,6 +93,7 @@ export function lerHoleriteArquivo(arquivo: File, userId: string) {
   body.append('user_id', userId)
   return colaboradorRequest<{ leitura: HoleriteLido }>('/api/financeiro/pagamentos-folha/ler-holerite', { method: 'POST', body })
 }
+
 
 
 

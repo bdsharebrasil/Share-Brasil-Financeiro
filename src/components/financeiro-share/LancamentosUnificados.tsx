@@ -1,3 +1,4 @@
+import { situacaoVisivelNoCaixa } from "@/lib/visibilidade-caixa";
 import { ReembolsosVinculados } from "./ReembolsosVinculados";
 import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
 import { ESTILOS_FINANCEIRO } from "./estilos-tabela-financeira";
@@ -903,7 +904,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         const dentro = datasDoModo.some((data) => mesesSelecionados.includes((data || "").slice(0, 7)));
         if (!dentro) return false;
       }
-      if (situacaoFiltro !== "TODAS" && statusParaFiltro(linha) !== situacaoFiltro) return false;
+      if (!situacaoVisivelNoCaixa(statusParaFiltro(linha), situacaoFiltro)) return false;
       if (!correspondeAoSegmentoCaixa(linha, caixaFiltro)) return false;
       if (!correspondeAoFluxo(linha, fluxoFiltro)) return false;
       if (totalFiltro !== null && !(ehEmAberto(linha) && fluxoRelatorio(linha) === (totalFiltro === "A_RECEBER" ? "ENTRADA" : "SAIDA"))) return false;
@@ -938,6 +939,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const itensRelatorio = selecionadosVisiveis.length ? selecionadosVisiveis : filtrados;
   const totalRelatorio = itensRelatorio.reduce((soma, linha) => soma + linha.valor, 0);
   const totaisFluxoVisiveis = useMemo(() => itensRelatorio.reduce((acc, linha) => {
+    if (statusParaFiltro(linha) === "CANCELADO") return acc;
     if (fluxoRelatorio(linha) === "ENTRADA") {
       if (linha.situacao === "PAGO") acc.entradas += linha.valor;
       else if (ehEmAberto(linha)) acc.aReceber += linha.valor;
@@ -1703,3 +1705,4 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
+

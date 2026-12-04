@@ -1,8 +1,9 @@
 import { carregarArquivoColaborador, colaboradorRequest } from '@/lib/colaborador-api'
+import type { HoleriteLido } from './holerite-parser'
 
 export type TipoPagamentoFolha = 'SALARIO' | 'FERIAS' | 'DECIMO_TERCEIRO' | 'RESCISAO' | 'ADIANTAMENTO' | 'OUTRO'
 export type StatusPagamentoFolha = 'PENDENTE' | 'AGUARDANDO_APROVACAO' | 'APROVADO' | 'AGENDADO' | 'PAGO' | 'REJEITADO' | 'CANCELADO'
-export type RotuloPagamento = 'SALARIO' | 'BENEFICIO' | 'HORAS_VOO' | 'EXTRA' | 'FERIAS' | '13_P1' | '13_P2'
+export type RotuloPagamento = 'SALARIO' | 'BENEFICIO' | 'HORAS_VOO' | 'EXTRA' | 'FERIAS' | '13_P1' | '13_P2' | 'RESCISAO' | 'ADIANTAMENTO'
 
 export type PagamentoFolha = {
   id: string
@@ -22,6 +23,7 @@ export type PagamentoFolha = {
   observacoes: string | null
   idempotency_key?: string | null
   lancamento_rh_id?: string | null
+  holerite_dados_json?: string | null
 }
 
 export type ItemPagamentoPayload = {
@@ -34,19 +36,22 @@ export type RegistrarPagamentoPayload = {
   user_id: string
   ano: number
   mes: number
-  /** Data programada; o Worker persiste em data_prevista até a baixa efetiva. */
+  /** Efetiva se PAGO; compatibilidade com clientes antigos usa a prevista enquanto pendente. */
   data_pagamento: string | null
+  data_prevista?: string | null
   conta_pagamento_id: string | null
   observacoes: string | null
   comprovante_url: string | null
   holerite_url: string | null
   itens: ItemPagamentoPayload[]
   idempotency_key: string
+  status_pagamento?: 'PENDENTE' | 'PAGO'
+  holerite_dados?: HoleriteLido | null
 }
 
 export function buscarPagamentosFolha(ano: number, mes: number) {
   const query = new URLSearchParams({ ano: String(ano), mes: String(mes) })
-  return colaboradorRequest<{ pagamentos: PagamentoFolha[] }>(`/api/financeiro/pagamentos-folha?${query}`)
+  return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean }>(`/api/financeiro/pagamentos-folha?${query}`)
 }
 
 export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload) {
@@ -80,3 +85,11 @@ export function enviarAnexoPagamentoFolha(
 export function carregarAnexoPagamentoFolha(url: string) {
   return carregarArquivoColaborador(url)
 }
+
+export function lerHoleriteArquivo(arquivo: File, userId: string) {
+  const body = new FormData()
+  body.append('arquivo', arquivo, arquivo.name)
+  body.append('user_id', userId)
+  return colaboradorRequest<{ leitura: HoleriteLido }>('/api/financeiro/pagamentos-folha/ler-holerite', { method: 'POST', body })
+}
+

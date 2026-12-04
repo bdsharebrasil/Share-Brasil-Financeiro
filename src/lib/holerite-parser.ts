@@ -6,6 +6,20 @@ export type HoleriteLido = {
   totalDescontosCentavos: number | null
   totalLiquidoCentavos: number
   salarioBaseCentavos: number | null
+  cpf?: string | null
+  matricula?: string | null
+  empresaNome?: string | null
+  cnpj?: string | null
+  tipoPagamento?: 'SALARIO' | 'FERIAS' | 'DECIMO_TERCEIRO' | 'RESCISAO' | 'ADIANTAMENTO' | 'OUTRO'
+  parcelaDecimoTerceiro?: 'PRIMEIRA' | 'SEGUNDA' | null
+  baseInssCentavos?: number | null
+  baseFgtsCentavos?: number | null
+  fgtsCentavos?: number | null
+  baseIrrfCentavos?: number | null
+  rubricas?: { codigo: string | null; descricao: string; referencia: string | null; vencimentosCentavos: number | null; descontosCentavos: number | null }[]
+  camposAdicionais?: { rotulo: string; valor: string }[]
+  avisos?: string[]
+  rotuloPagamento?: string | null
 }
 
 const MESES = [
@@ -50,3 +64,4 @@ export function analisarTextoHolerite(textoOriginal: string): HoleriteLido | nul
     salarioBaseCentavos,
   }
 }
+

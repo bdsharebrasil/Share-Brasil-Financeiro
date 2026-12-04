@@ -651,7 +651,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [mesAtualIso()]);
   const [seletorMesAberto, setSeletorMesAberto] = useState(false);
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(25);
+  const [porPagina, setPorPagina] = useState(0);
   const [ordenacao, setOrdenacao] = useState<{ chave: ChaveColuna; crescente: boolean }>({ chave: "data", crescente: true });
   const [larguras, setLarguras] = useState<Partial<Record<ChaveColuna, number>>>({});
   const [ordemColunas, setOrdemColunas] = useOrdemColunas<ChaveColuna>("erp-share-colunas-ordem", ORDEM_PADRAO_COLUNAS);
@@ -924,9 +924,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const excluiveisSelecionados = selecionadosVisiveis.flatMap((linha) => linha.raw.lancamentoId && linha.caixa !== "HOLDING" ? [{ linha, lancamentoId: linha.raw.lancamentoId }] : []);
   const progressoBaixa = loteBaixa && loteBaixa.total > 1 ? `Lançamento ${loteBaixa.total - loteBaixa.fila.length} de ${loteBaixa.total}` : undefined;
   const totalListado = filtrados.reduce((soma, linha) => soma + linha.valor, 0);
-  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+  const paginas = porPagina === 0 ? 1 : Math.max(1, Math.ceil(filtrados.length / porPagina));
   const paginaAtual = Math.max(1, Math.min(pagina, paginas));
-  const linhas = filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
+  const linhas = porPagina === 0 ? filtrados : filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
   const todasSelecionadas = linhas.length > 0 && linhas.every((linha) => selecao.has(linha.id));
   const algumasSelecionadas = linhas.some((linha) => selecao.has(linha.id));
   const todasExpandidas = linhas.length > 0 && linhas.every((linha) => expansao.has(linha.id));
@@ -1552,7 +1552,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <span className="erp-barra" aria-hidden="true">|</span>
             <span>
               {filtrados.length
-                ? `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, filtrados.length)} de ${filtrados.length} registros`
+                ? porPagina === 0 ? `Exibindo todos os ${filtrados.length} registros` : `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, filtrados.length)} de ${filtrados.length} registros`
                 : "0 registros"}
             </span>
           </div>
@@ -1575,6 +1575,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <label className="erp-por-pagina">
               <span className="erp-sr-only">Linhas por página</span>
               <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))}>
+                <option value={0}>Todos</option>
                 {[10, 25, 50, 100].map((quantidade) => <option key={quantidade} value={quantidade}>{quantidade}</option>)}
               </select>
               <ChevronDown size={11} aria-hidden="true" />

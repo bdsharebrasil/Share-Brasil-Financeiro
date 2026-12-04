@@ -376,7 +376,7 @@ export const ESTILOS_FINANCEIRO = `
   vertical-align: middle;
 }
 .erp-financeiro .erp-tabela th.erp-th-acoes { padding: 0 8px; text-align: center; }
-.erp-financeiro.erp-todos .erp-tabela-container { max-height: 68dvh; }
+.erp-financeiro.erp-todos .erp-tabela-container { max-height: 85dvh; min-height: 60dvh; }
 .erp-financeiro.erp-todos .erp-tabela th { position: sticky; top: 0; z-index: 2; background: var(--erp-section-head); }
 .erp-financeiro .erp-tabela th:last-child,
 .erp-financeiro .erp-tabela td:last-child { border-right: 0; }

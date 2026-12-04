@@ -32,11 +32,11 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
     <div className="grid min-w-0 gap-3">
       <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={plano.selecionarPerna} />
       <Secao titulo="Pontos A e B" descricao="Consulte a rota publicada e veja o trecho no mapa">
-        <form onSubmit={consultar} className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-end">
+        <form onSubmit={consultar} className="plano-rota-form">
           <label className="text-xs font-semibold text-muted-foreground">Ponto A · ADEP
             <input value={origem} onChange={(e) => plano.atualizar("adep", e.target.value.toUpperCase())} maxLength={4} placeholder="SBGR" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
           </label>
-          <Route className="hidden h-5 w-5 text-primary sm:block" />
+          <Route className="plano-rota-icone h-5 w-5 text-primary" />
           <label className="text-xs font-semibold text-muted-foreground">Ponto B · ADES
             <input value={destino} onChange={(e) => plano.atualizar("ades", e.target.value.toUpperCase())} maxLength={4} placeholder="SBRJ" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
           </label>
@@ -52,7 +52,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
       </Secao>
 
       {plano.segmentos.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="plano-metricas">
           <Metric label="Distância" value={`${plano.distanciaTotalNM.toFixed(1)} NM`} />
           <Metric label="Tempo estimado" value={`${Math.floor(plano.minutosVoo / 60).toString().padStart(2, "0")}:${Math.round(plano.minutosVoo % 60).toString().padStart(2, "0")}`} />
           <Metric label="Velocidade" value={plano.velocidadeKt ? `${plano.velocidadeKt} kt` : "—"} />

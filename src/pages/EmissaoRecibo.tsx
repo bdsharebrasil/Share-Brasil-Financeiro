@@ -871,7 +871,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         ...dadosPagador,
         holding_id: holdingSelecionada?.id || null,
         cliente_id: form.pagador_tipo === "cliente" && !holdingSelecionada ? form.pagador_id : null,
-        codigo_cliente: form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.codigo_cliente || null : null,
+        codigo_cliente: holdingSelecionada ? holdingSelecionada.codigo_cliente || null : form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.codigo_cliente || null : null,
         valor_centavos: valorReciboCentavos,
         descricao: form.descricao_servico.trim(),
         data_emissao: form.data_emissao,

@@ -1789,6 +1789,19 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             </Button>
           )}
           <div className="cotista-contexto-acoes flex flex-wrap items-center gap-2">
+            <SearchableCombobox
+              id="cotista-aeronave-selecao"
+              items={aeronaves.map((aeronave) => ({ id: aeronave.id, label: aeronave.matricula_registro, descricao: aeronave.modelo }))}
+              value={aeronaveSelecionada}
+              onChange={(id) => {
+                if (id) setAeronaveSelecionada(id);
+              }}
+              placeholder="Selecione a aeronave"
+              searchPlaceholder="Buscar matrícula..."
+              emptyMessage="Nenhuma aeronave encontrada."
+              icon={<Plane size={14} aria-hidden />}
+              className="h-9 w-56 rounded-[11px] overflow-hidden !border-[rgba(79,124,179,1)]"
+            />
             {(modoFechamento || !paginaAberta) && (
               <Button
                 type="button"

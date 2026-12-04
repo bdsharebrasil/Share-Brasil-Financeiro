@@ -70,6 +70,12 @@ const nome: Record<string, string> = {
 };
 const rotulo = (v: string) => nome[v] || v.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const dia = (v: unknown) => (v ? String(v).slice(0, 10).split("-").reverse().join("/") : "—");
+const semUnderline = (v: unknown) => (v == null || v === "" ? "—" : String(v).replace(/_/g, " "));
+const mesAtual = () => {
+  const hoje = new Date();
+  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+};
+const rotuloMes = (chave: string) => chave.split("-").reverse().join("/");
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 const aviso = (e: unknown) => (userFacingMessage(e, "Falha ao acessar o CTM."));
 const base = (id: string) => raiz + "/aeronaves/" + encodeURIComponent(id);
@@ -751,7 +757,13 @@ export function Previsoes({
                 className="group flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-base font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="min-w-0 truncate">{q.data.horas == null ? "Sem leitura" : `${num(q.data.horas)} h`}</span>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-200 bg-white/90 px-2 py-1 text-xs font-semibold text-sky-800 shadow-sm transition group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary">
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold shadow-sm transition ${
+                    q.data.modo === "tvoo"
+                      ? "border-orange-300 bg-orange-100 text-orange-800 group-hover:border-orange-400 group-hover:bg-orange-200 dark:border-orange-400/40 dark:bg-orange-500/15 dark:text-orange-300"
+                      : "border-sky-200 bg-white/90 text-sky-800 group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary"
+                  }`}
+                >
                   {q.data.modo === "tvoo" ? "T. voo" : "Célula"}<ArrowLeftRight size={13} aria-hidden="true" />
                 </span>
               </button>
@@ -793,7 +805,8 @@ export function Previsoes({
 }
 export function Custos({ aeronave, ordens }: { aeronave: string; ordens: Linha[] }) {
   const [sel, setSel] = useState(""),
-    [cat, setCat] = useState("");
+    [cat, setCat] = useState(""),
+    [mes, setMes] = useState(mesAtual);
   const id = sel || ordens[0]?.id;
   const divisao = useDados<Linha>(base(aeronave) + "/rateio/" + id, !!id);
   const financeiro = useDados<{ registros: Linha[] }>(base(aeronave) + "/financeiro", !!aeronave);
@@ -802,9 +815,14 @@ export function Custos({ aeronave, ordens }: { aeronave: string; ordens: Linha[]
     ...new Set((financeiro.data?.registros || []).map((r) => String(r.categoria_nome || "Sem categoria"))),
   ].sort();
   const categoria = cat || categorias.find((c) => /manuten/i.test(c)) || "";
-  const rateios = (financeiro.data?.registros || []).filter(
+  const rateiosDaCategoria = (financeiro.data?.registros || []).filter(
     (r) => String(r.categoria_nome || "Sem categoria") === categoria,
   );
+  const meses = [...new Set([mesAtual(), ...rateiosDaCategoria.map((r) => String(r.competencia || "").slice(0, 7))])]
+    .filter(Boolean)
+    .sort()
+    .reverse();
+  const rateios = rateiosDaCategoria.filter((r) => String(r.competencia || "").slice(0, 7) === mes);
   const totalPecas = ordens.reduce((soma, ordem) => soma + Number(ordem.total_pecas ?? 0), 0);
   const totalMaoObra = ordens.reduce((soma, ordem) => soma + Number(ordem.total_mao_obra ?? 0), 0);
   return (
@@ -903,21 +921,37 @@ export function Custos({ aeronave, ordens }: { aeronave: string; ordens: Linha[]
         titulo="Rateios registrados no Financeiro"
         descricao="Despesas da categoria selecionada divididas entre os cotistas"
         acao={
-          <label className="flex w-full items-center gap-2 text-xs text-muted-foreground sm:w-auto">
-            Categoria
-            <select
-              className={select + " h-10 min-w-0 flex-1 sm:w-64 sm:flex-none"}
-              value={categoria}
-              onChange={(e) => setCat(e.target.value)}
-            >
-              <option value="">Selecione</option>
-              {categorias.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <label className="flex w-full items-center gap-2 text-xs text-muted-foreground sm:w-auto">
+              Mês
+              <select
+                className={select + " h-10 min-w-0 flex-1 sm:w-40 sm:flex-none"}
+                value={mes}
+                onChange={(e) => setMes(e.target.value)}
+              >
+                {meses.map((m) => (
+                  <option key={m} value={m}>
+                    {rotuloMes(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex w-full items-center gap-2 text-xs text-muted-foreground sm:w-auto">
+              Categoria
+              <select
+                className={select + " h-10 min-w-0 flex-1 sm:w-64 sm:flex-none"}
+                value={categoria}
+                onChange={(e) => setCat(e.target.value)}
+              >
+                <option value="">Selecione</option>
+                {categorias.map((c) => (
+                  <option key={c} value={c}>
+                    {semUnderline(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         }
       >
         {financeiro.isError ? (
@@ -930,14 +964,14 @@ export function Custos({ aeronave, ordens }: { aeronave: string; ordens: Linha[]
           </p>
         ) : (
           <Grade
-            vazio="Nenhum rateio registrado nesta categoria."
+            vazio={`Nenhum rateio registrado em ${rotuloMes(mes)}.`}
             titulos={["Emissão", "Cotista", "Origem", "Despesa", "Situação", "Valor rateado"]}
             linhas={rateios.map((r) => [
               dia(r.competencia),
-              r.cotista,
+              semUnderline(r.cotista),
               String(r.dominio).startsWith("HOLD") ? "Holding" : "Cliente",
-              r.descricao_despesa,
-              r.status,
+              semUnderline(r.descricao_despesa),
+              semUnderline(r.status),
               formatarMoeda(r.valor_rateado_centavos / 100),
             ])}
           />

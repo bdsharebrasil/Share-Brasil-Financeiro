@@ -165,9 +165,7 @@ export default function PlanosVooSalvos({ planos, carregando, erro, onRecarregar
     <section className="space-y-5">
       <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[.16em] text-primary">Operações · Arquivo</p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-foreground">Planos de voo salvos</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Organizados por matrícula da aeronave e mês do voo. Selecione um plano para abrir seus dados.</p>
+          <h2 className="text-2xl font-extrabold tracking-tight text-foreground">Planos de voo salvos</h2>
         </div>
         <div className="relative w-full sm:w-80">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />

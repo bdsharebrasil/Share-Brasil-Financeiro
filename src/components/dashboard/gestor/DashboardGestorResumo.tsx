@@ -69,6 +69,11 @@ const modulos: Array<{ id: Modulo; rotulo: string; detalhe: string; Icon: Lucide
 
 const SITUACOES: SituacaoFiltro[] = ["PENDENTE", "ATRASADO", "PAGO", "CANCELADO"];
 
+const TEXTO_PENDENTES: Partial<Record<Modulo, (quantidade: number) => string>> = {
+  holding: (n) => `${n === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`,
+  saida: (n) => (n === 1 ? "conta a pagar em aberto" : "contas a pagar em aberto"),
+};
+
 /** Classes estáticas (o Tailwind precisa enxergar a string completa) — funcionam em light e dark. */
 const TONS: Record<Tom, string> = {
   receber: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
@@ -114,15 +119,6 @@ const titulos = (n: number) => `${n} ${n === 1 ? "título" : "títulos"}`;
 function Valor({ carregando, children, className = "" }: { carregando: boolean; children: React.ReactNode; className?: string }) {
   if (carregando) return <span className="skeleton mt-1 block h-7 w-28 max-w-full rounded-md" aria-hidden />;
   return <span className={className}>{children}</span>;
-}
-
-function CabecalhoSecao({ titulo, descricao }: { titulo: string; descricao?: string }) {
-  return (
-    <div className="mb-1.5 min-w-0">
-      <h2 className="text-[13px] font-semibold tracking-tight text-foreground">{titulo}</h2>
-      {descricao && <p className="mt-0.5 text-xs text-muted-foreground sm:text-[13px]">{descricao}</p>}
-    </div>
-  );
 }
 
 type CelulaFluxoProps = {
@@ -188,18 +184,18 @@ function LinhaPendencia({ rotulo, nota, contagem, tom, Icon, carregando, onClick
   );
 }
 
-function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0 }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number }) {
+function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPendentes }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number; textoPendentes?: (quantidade: number) => string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       title={detalhe}
-      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
+      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
       <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
         <Icon size={16} />
         {pendentes > 0 && <span role="status" className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground ring-2 ring-card"
-          aria-label={`${pendentes} ${pendentes === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`}>
+          aria-label={`${pendentes} ${textoPendentes?.(pendentes) ?? "pendente(s)"}`}>
           <span aria-hidden="true">{pendentes > 99 ? "99+" : pendentes}</span>
         </span>}
       </span>
@@ -316,6 +312,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       pagarSemana: daSemana("SAIDA"),
       receberVencidosMais7: vencidosMais7("ENTRADA"),
       pagarVencidosMais7: vencidosMais7("SAIDA"),
+      contasAPagarAbertas: pendentes.filter((l) => l.fluxo === "SAIDA").length,
       feriasPendentes: ferias.filter((f) => f.status === "solicitada"),
       feriasProximas: ferias.filter((f) => f.status === "aprovada" && f.data_inicio >= hoje && f.data_inicio <= dataMaisDias(10)),
     };
@@ -341,9 +338,9 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
   const totalReceberSemana = somar(resumo.receberSemana);
   const totalPagarSemana = somar(resumo.pagarSemana);
-  const saldoSemana = totalReceberSemana - totalPagarSemana;
 
   const hoje = hojeISO();
+  const dataRotulo = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
   const fim7 = dataMaisDias(7);
   const fimVencidosMais7 = dataMenosDias(7);
 
@@ -547,71 +544,67 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       ) : (
         /* ------------------------------ Visão geral ------------------------------ */
         <>
-          <div className="grid min-w-0 gap-4 xl:grid-cols-12 xl:items-start">
-            {/* Fluxo de caixa */}
-            <section className="min-w-0 xl:col-span-7 2xl:col-span-8" aria-busy={carregando}>
-              <CabecalhoSecao titulo="" />
-              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
-                  <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
-                    <TrendingUp size={12} /> A receber
-                  </span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
-                    <TrendingDown size={12} /> A pagar
-                  </span>
-                </div>
-                {linhasFluxo.map((linha) => (
-                  <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
-                    <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
-                    {linha.celulas.map((c) => (
-                      <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />
-                    ))}
-                  </div>
-                ))}
-                <div className="flex items-center justify-between gap-3 bg-muted/40 px-3 py-1.5 sm:px-4">
-                  <span className="text-[11px] font-medium text-muted-foreground">Saldo previsto em 7 dias</span>
-                  <Valor
-                    carregando={carregando}
-                    className={`text-xs font-bold tabular-nums sm:text-sm ${saldoSemana < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}
-                  >
-                    {formatarMoeda(saldoSemana)}
-                  </Valor>
-                </div>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Fluxo de caixa</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Recebimentos e pagamentos pendentes por vencimento</p>
               </div>
-            </section>
+              <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{dataRotulo}</span>
+            </div>
+            <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
+              <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
+              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
+                <TrendingUp size={12} /> A receber
+              </span>
+              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
+                <TrendingDown size={12} /> A pagar
+              </span>
+            </div>
+            {linhasFluxo.map((linha) => (
+              <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
+                <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
+                {linha.celulas.map((c) => (
+                  <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />
+                ))}
+              </div>
+            ))}
+          </section>
 
-            {/* Pendências */}
-            <section className="min-w-0 xl:col-span-5 2xl:col-span-4" aria-busy={carregando}>
-              <CabecalhoSecao titulo="Precisa da sua atenção" />
-              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
+              <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Precisa da sua atenção</h2>
+              </div>
+              <div className="divide-y divide-border">
                 {pendencias.map((p) => (
                   <LinhaPendencia key={p.rotulo} {...p} carregando={carregando} />
                 ))}
               </div>
             </section>
-          </div>
 
-          {/* Acesso rápido */}
-          <section className="min-w-0">
-            <CabecalhoSecao titulo="Acesso rápido" />
-            {pagamentosHolding.isError && <p role="alert" className="mb-2 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {modulos.map(({ id, rotulo, detalhe, Icon }) => (
-                <AtalhoModulo
-                  key={id}
-                  rotulo={rotulo}
-                  detalhe={detalhe}
-                  Icon={Icon}
-                  pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : 0}
-                  onClick={() => abrir(id)}
-                />
-              ))}
-            </div>
-          </section>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]">
+              <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Acesso rápido</h2>
+              </div>
+              {pagamentosHolding.isError && <p role="alert" className="px-4 pt-3 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
+              <div className="grid gap-2 p-3 sm:p-4">
+                {modulos.map(({ id, rotulo, detalhe, Icon }) => (
+                  <AtalhoModulo
+                    key={id}
+                    rotulo={rotulo}
+                    detalhe={detalhe}
+                    Icon={Icon}
+                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : id === "saida" ? resumo.contasAPagarAbertas : 0}
+                    textoPendentes={TEXTO_PENDENTES[id]}
+                    onClick={() => abrir(id)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
         </>
       )}
     </div>
   );
 }
-

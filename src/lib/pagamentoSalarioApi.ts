@@ -34,7 +34,6 @@ export type ItemPagamentoPayload = {
 
 export type RegistrarPagamentoPayload = {
   user_id: string
-  empresa_id?: string
   ano: number
   mes: number
   /** Efetiva se PAGO; compatibilidade com clientes antigos usa a prevista enquanto pendente. */
@@ -50,12 +49,9 @@ export type RegistrarPagamentoPayload = {
   holerite_dados?: HoleriteLido | null
 }
 
-export type EmpresaFolha = { id: string; nome: string; cnpj: string | null }
-
-export function buscarPagamentosFolha(ano: number, mes: number, empresaId?: string) {
+export function buscarPagamentosFolha(ano: number, mes: number) {
   const query = new URLSearchParams({ ano: String(ano), mes: String(mes) })
-  if (empresaId) query.set('empresa_id', empresaId)
-  return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean; empresas: EmpresaFolha[]; empresa_id: string | null }>(`/api/financeiro/pagamentos-folha?${query}`)
+  return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean }>(`/api/financeiro/pagamentos-folha?${query}`)
 }
 
 export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload) {
@@ -65,9 +61,8 @@ export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload) {
   )
 }
 
-export function excluirPagamentosFolhaColaborador(userId: string, ano: number, mes: number, empresaId?: string) {
+export function excluirPagamentosFolhaColaborador(userId: string, ano: number, mes: number) {
   const query = new URLSearchParams({ user_id: userId, ano: String(ano), mes: String(mes) })
-  if (empresaId) query.set('empresa_id', empresaId)
   return colaboradorRequest<{ ok: boolean }>(`/api/financeiro/pagamentos-folha?${query}`, { method: 'DELETE' })
 }
 
@@ -77,7 +72,6 @@ export function enviarAnexoPagamentoFolha(
   userId: string,
   ano: number,
   mes: number,
-  empresaId?: string,
 ) {
   const body = new FormData()
   body.append('arquivo', arquivo, arquivo.name)
@@ -85,7 +79,6 @@ export function enviarAnexoPagamentoFolha(
   body.append('user_id', userId)
   body.append('ano', String(ano))
   body.append('mes', String(mes))
-  if (empresaId) body.append('empresa_id', empresaId)
   return colaboradorRequest<{ url: string }>('/api/financeiro/pagamentos-folha/anexos', { method: 'POST', body })
 }
 
@@ -93,12 +86,12 @@ export function carregarAnexoPagamentoFolha(url: string) {
   return carregarArquivoColaborador(url)
 }
 
-export function lerHoleriteArquivo(arquivo: File, userId: string, empresaId?: string) {
+export function lerHoleriteArquivo(arquivo: File, userId: string) {
   const body = new FormData()
   body.append('arquivo', arquivo, arquivo.name)
   body.append('user_id', userId)
-  if (empresaId) body.append('empresa_id', empresaId)
   return colaboradorRequest<{ leitura: HoleriteLido }>('/api/financeiro/pagamentos-folha/ler-holerite', { method: 'POST', body })
 }
+
 
 

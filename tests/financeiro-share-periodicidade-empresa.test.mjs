@@ -33,21 +33,22 @@ test('criar saída e entrada preserva periodicidade no corpo enviado ao kernel',
     assert.ok(chamadas.at(-1).url.endsWith('/lancamentos/receita'))
   }finally{globalThis.fetch=original}
 })
-test('empresa acompanha leitura, upload, registro, consulta e exclusão da folha',async()=>{
+test('operações da folha deixam a empresa Share definida pelo backend, sem seleção no cliente',async()=>{
   const chamadas=[]
   const api=carregarModulo('../src/lib/pagamentoSalarioApi.ts',{
     '@/lib/colaborador-api':{colaboradorRequest:async(path,init)=>{chamadas.push({path,init});return {}}},
   })
   const arquivo=new File(['%PDF-1.7'],'teste.pdf',{type:'application/pdf'})
-  await api.lerHoleriteArquivo(arquivo,'colaborador','empresa')
-  assert.equal(chamadas.at(-1).init.body.get('empresa_id'),'empresa')
-  await api.enviarAnexoPagamentoFolha(arquivo,'holerite','colaborador',2026,12,'empresa')
-  assert.equal(chamadas.at(-1).init.body.get('empresa_id'),'empresa')
-  await api.registrarPagamentoFolha({user_id:'colaborador',empresa_id:'empresa'})
-  assert.equal(JSON.parse(chamadas.at(-1).init.body).empresa_id,'empresa')
-  await api.buscarPagamentosFolha(2026,12,'empresa')
-  assert.equal(new URL(chamadas.at(-1).path,'https://api.test').searchParams.get('empresa_id'),'empresa')
-  await api.excluirPagamentosFolhaColaborador('colaborador',2026,12,'empresa')
-  assert.equal(new URL(chamadas.at(-1).path,'https://api.test').searchParams.get('empresa_id'),'empresa')
+  await api.lerHoleriteArquivo(arquivo,'colaborador')
+  assert.equal(chamadas.at(-1).init.body.get('empresa_id'),null)
+  await api.enviarAnexoPagamentoFolha(arquivo,'holerite','colaborador',2026,12)
+  assert.equal(chamadas.at(-1).init.body.get('empresa_id'),null)
+  await api.registrarPagamentoFolha({user_id:'colaborador'})
+  assert.equal(JSON.parse(chamadas.at(-1).init.body).empresa_id,undefined)
+  await api.buscarPagamentosFolha(2026,12)
+  assert.equal(new URL(chamadas.at(-1).path,'https://api.test').searchParams.get('empresa_id'),null)
+  await api.excluirPagamentosFolhaColaborador('colaborador',2026,12)
+  assert.equal(new URL(chamadas.at(-1).path,'https://api.test').searchParams.get('empresa_id'),null)
   assert.equal(chamadas.at(-1).init.method,'DELETE')
 })
+

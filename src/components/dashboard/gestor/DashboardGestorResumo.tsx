@@ -185,7 +185,7 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0 }: { rotul
       type="button"
       onClick={onClick}
       title={detalhe}
-      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-card px-3 py-2.5 text-left shadow-[0_10px_24px_-12px_rgba(15,23,42,.35)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
+      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
       <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
         <Icon size={16} />
@@ -538,7 +538,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       ) : (
         /* ------------------------------ Visão geral ------------------------------ */
         <>
-          <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_22px_45px_-20px_rgba(15,23,42,.45)] ring-1 ring-black/[.03] dark:shadow-[0_22px_45px_-20px_rgba(0,0,0,.7)] dark:ring-white/5" aria-busy={carregando}>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Fluxo de caixa</h2>
@@ -566,7 +566,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
           </section>
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_22px_45px_-20px_rgba(15,23,42,.45)] ring-1 ring-black/[.03] dark:shadow-[0_22px_45px_-20px_rgba(0,0,0,.7)] dark:ring-white/5" aria-busy={carregando}>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
               <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Precisa da sua atenção</h2>
               </div>
@@ -577,7 +577,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
               </div>
             </section>
 
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-[0_22px_45px_-20px_rgba(15,23,42,.45)] ring-1 ring-black/[.03] dark:shadow-[0_22px_45px_-20px_rgba(0,0,0,.7)] dark:ring-white/5">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]">
               <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Acesso rápido</h2>
               </div>

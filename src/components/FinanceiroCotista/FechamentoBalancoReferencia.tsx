@@ -1,3 +1,4 @@
+import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
@@ -115,6 +116,7 @@ const COLUNAS_LANCAMENTOS = {
   tipoRateio: { largura: 130, minimo: 115 },
   valorTotal: { largura: 120, minimo: 115 },
   pagoPor: { largura: 150, minimo: 120 },
+  situacao: { largura: 180, minimo: 160 },
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
 const CORES = {
@@ -1103,6 +1105,7 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}
                     </th>
+                    <th scope="col">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>
                     {cotistas.map((cotista, indice) => (
                       <th
                         key={cotista.id}
@@ -1196,6 +1199,7 @@ export function FechamentoBalancoReferencia({
                               {nomePagadoresDoLancamento(origem, cotistas)}
                             </span>
                           </td>
+                          <td><StatusPagamentoCotista lancamento={origem} /></td>
                           {cotistas.map((cotista, indice) => {
                             const rateio = rateioDoCotista(origem, cotista, cotistas);
                             return (
@@ -1238,6 +1242,7 @@ export function FechamentoBalancoReferencia({
               </div>
             )}
 
+            <LegendaPagamentosCotista />
             <footer className="cotista-summary-footer">
               <div className="flex flex-wrap items-center gap-3">
                 <span>
@@ -1914,3 +1919,4 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
+

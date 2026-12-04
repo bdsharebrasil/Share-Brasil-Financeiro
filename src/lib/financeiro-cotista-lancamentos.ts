@@ -1,3 +1,4 @@
+import { reembolsosDoLancamento } from "./status-pagamento-cotista";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import type { DocumentoVinculado, LancamentoEconomico } from "@/lib/financeiro-share-api";
 
@@ -100,6 +101,7 @@ export function pagadoresDoLancamento(
   item: LancamentoEconomico,
   cotistas: CotistaAeronave[],
 ) {
+  if (reembolsosDoLancamento(item).some(r => r.saida_paga !== false)) return ["SHARE BRASIL"];
   const resolveNome = (valor: string) => {
     const id = valor.trim();
     if (!id) return "";
@@ -199,4 +201,5 @@ export function valorPagoLancamento(lancamento: LancamentoEconomico) {
   }
   return Math.min(lancamento.valorCentavos, pagoInformado);
 }
+
 

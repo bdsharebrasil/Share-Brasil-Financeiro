@@ -1,3 +1,4 @@
+import { contextoPonto } from "@/lib/ponto-api";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 const Perfil = lazy(() => import("@/pages/perfil"));
@@ -54,6 +55,8 @@ export default function LayoutInterno() {
   const [ambiente, setAmbiente] = useState<Ambiente>(navegacaoFinanceiroShareLegada ? "gestor" : navegacaoInicial.ambiente);
   const [podeAcessarGestor, setPodeAcessarGestor] = useState(false);
   const [podeAcessarMenuGestor, setPodeAcessarMenuGestor] = useState(false);
+  const [podeGerirPonto, setPodeGerirPonto] = useState(false);
+  const revisaoPermissaoPonto = useRef(0);
   const [podeVerMenuGestor, setPodeVerMenuGestor] = useState(false);
   const [usuarioPontoId, setUsuarioPontoId] = useState<string | null>(null);
   const [usuarioAtualId, setUsuarioAtualId] = useState<string | null>(null);
@@ -163,6 +166,8 @@ export default function LayoutInterno() {
     });
 
   const carregarIdentidade = useCallback(async () => {
+    const revisaoPonto = ++revisaoPermissaoPonto.current;
+    setPodeGerirPonto(false);
     const papeisPermitidosGestor = new Set([
       "admin",
       "administrador",
@@ -409,6 +414,13 @@ export default function LayoutInterno() {
         setMenuAtivo(menuInicial("gestor"));
       }
     }
+    // Gestão de ponto tem política própria, independente do ambiente Gestor.
+    try {
+      const contexto = await contextoPonto();
+      if (revisaoPonto === revisaoPermissaoPonto.current) setPodeGerirPonto(contexto.permissoes.gestor === true);
+    } catch {
+      if (revisaoPonto === revisaoPermissaoPonto.current) setPodeGerirPonto(false);
+    }
   }, [rotaRecibo, rotaFinanceiroShare, rotaFinanceiroCotista, rotaEnviarPagamento, rotaMovimentacoes, salaReuniaoDireta]);
 
   useEffect(() => {
@@ -453,7 +465,7 @@ export default function LayoutInterno() {
   const trocarAmbiente = (proximo: Ambiente) => { if (proximo === "gestor" && !podeAcessarGestor) return; navegacaoManual.current = true; setAmbiente(proximo); setMenuAtivo(menuInicial(proximo)); if (rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); setMenuAberto(false); };
   const selecionarMenu = (menu: string, aba?: string) => {
     if (ambiente === "gestor" && menu === "gestor" && !podeVerMenuGestor) return;
-    if (ambiente === "gestor" && menu === "gestao-ponto" && !podeAcessarMenuGestor) return;
+    if (ambiente === "gestor" && menu === "gestao-ponto" && !podeGerirPonto) return;
     navegacaoManual.current = true;
     setPlanoAgendamentoId(undefined);
     setMenuAtivo(menu);
@@ -481,7 +493,7 @@ export default function LayoutInterno() {
     if (ambiente === "operacoes" && menuAtivo === "tripulacao") return <GestaoTripulacao aoVoltar={() => setMenuAtivo("overview")} />;
     if (ambiente === "operacoes" && menuAtivo === "abastecimentos") return <ControleAbastecimento aoVoltar={() => setMenuAtivo("overview")} />;
     if (ambiente === "operacoes" && menuAtivo === "ctm") return <CTM />;
-    if (ambiente === "gestor" && menuAtivo === "gestao-ponto" && podeAcessarMenuGestor) return <PontoShareBrasil gestaoInicial />;
+    if (ambiente === "gestor" && menuAtivo === "gestao-ponto" && podeGerirPonto) return <PontoShareBrasil gestaoInicial />;
     if (ambiente === "gestor" && menuAtivo === "ferias") return <Ferias />;
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeVerMenuGestor) return <MenuGestor />;
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista permiteBaixaShare />;
@@ -516,5 +528,6 @@ export default function LayoutInterno() {
   };
 
   const aniversarianteAtual = useMemo(() => aniversariantesHoje.find((item) => item.user_profile_id === usuarioAtualId) ?? null, [aniversariantesHoje, usuarioAtualId]);
-  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar ambiente={ambiente} menuAtivo={menuAtivo} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className="mx-auto md:mx-[-2px] min-w-0 w-full max-w-[1540px] dark:bg-background px-4 py-6 md:px-[22px] md:py-8"><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">Carregando módulo…</div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
+  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar ambiente={ambiente} menuAtivo={menuAtivo} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className="mx-auto md:mx-[-2px] min-w-0 w-full max-w-[1540px] dark:bg-background px-4 py-6 md:px-[22px] md:py-8"><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground" role="status">Carregando módulo…</div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
 }
+

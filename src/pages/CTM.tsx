@@ -67,6 +67,14 @@ const secoes = [
   },
 ];
 const modulos = secoes.flatMap(({ itens }) => itens);
+const tonsAeronave = [
+  { card: "border-sky-300/70 bg-sky-50 dark:border-sky-400/30 dark:bg-sky-500/10", icone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  { card: "border-emerald-300/70 bg-emerald-50 dark:border-emerald-400/30 dark:bg-emerald-500/10", icone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  { card: "border-amber-300/70 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10", icone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  { card: "border-violet-300/70 bg-violet-50 dark:border-violet-400/30 dark:bg-violet-500/10", icone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
+  { card: "border-rose-300/70 bg-rose-50 dark:border-rose-400/30 dark:bg-rose-500/10", icone: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
+  { card: "border-teal-300/70 bg-teal-50 dark:border-teal-400/30 dark:bg-teal-500/10", icone: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
+];
 
 export default function CTM() {
   const cliente = useQueryClient();
@@ -83,9 +91,13 @@ export default function CTM() {
     queryKey: ["ctm-permissoes"],
     queryFn: () => colaboradorRequest<{ podeEditar: boolean }>("/api/ctm/coordenacao/permissoes"),
   });
-  const dados = painel.isPlaceholderData ? undefined : painel.data?.data;
-  const aviao = dados?.aeronave;
-  const aeronaveId = selecao || String(aviao?.id ?? "");
+  const trocando = painel.isPlaceholderData;
+  const dadosVisiveis = painel.data?.data;
+  const dados = trocando ? undefined : dadosVisiveis;
+  const aeronaveId = selecao || String(dadosVisiveis?.aeronave?.id ?? "");
+  const indiceAeronave = dadosVisiveis?.aeronaves.findIndex((item) => String(item.id) === aeronaveId) ?? -1;
+  const aviao = (indiceAeronave >= 0 ? dadosVisiveis?.aeronaves[indiceAeronave] : undefined) ?? dados?.aeronave;
+  const tom = tonsAeronave[Math.max(indiceAeronave, 0) % tonsAeronave.length];
   const reportes = useReportesCtm(aeronaveId);
   const emAberto = reportes.data?.registros.filter(
     (item) => String(item.aeronave_id) === aeronaveId && item.status !== "resolved",
@@ -190,7 +202,7 @@ export default function CTM() {
         </nav>
 
         <motion.div
-          key={aeronaveId + ":" + aba}
+          key={aba}
           initial={reduzirMovimento ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
@@ -218,9 +230,12 @@ export default function CTM() {
 
           {aeronaveId && aba === "overview" && (
             <>
-              <section className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
+              <section
+                aria-busy={trocando}
+                className={`rounded-2xl border p-5 shadow-sm transition-colors duration-300 ${tom.card}`}
+              >
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <span className={`grid h-11 w-11 place-items-center rounded-xl transition-colors duration-300 ${tom.icone}`}>
                     <Plane size={21} />
                   </span>
                   <div className="mr-auto">
@@ -250,24 +265,24 @@ export default function CTM() {
                   </p>
                 )}
               </section>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+              <div className={`grid grid-cols-2 gap-3 transition-opacity xl:grid-cols-4 ${trocando ? "opacity-60" : ""}`}>
                 {[
                   {
                     nome: "OAS em aberto",
                     id: "oas",
-                    valor: dados?.falhas?.includes("oas") ? undefined : dados?.resumo.ordens_abertas,
+                    valor: dadosVisiveis?.falhas?.includes("oas") ? undefined : dadosVisiveis?.resumo.ordens_abertas,
                     icon: ClipboardList,
                   },
                   {
                     nome: "Manutenções monitoradas",
                     id: "programa",
-                    valor: dados?.falhas?.includes("programa") ? undefined : dados?.resumo.itens_manutencao,
+                    valor: dadosVisiveis?.falhas?.includes("programa") ? undefined : dadosVisiveis?.resumo.itens_manutencao,
                     icon: Gauge,
                   },
                   {
                     nome: "Diretrizes pendentes",
                     id: "diretrizes",
-                    valor: dados?.falhas?.includes("diretrizes") ? undefined : dados?.resumo.diretrizes_pendentes,
+                    valor: dadosVisiveis?.falhas?.includes("diretrizes") ? undefined : dadosVisiveis?.resumo.diretrizes_pendentes,
                     icon: ShieldAlert,
                   },
                   { nome: "Reportes em aberto", id: "reportes", valor: emAberto, icon: BellRing },
@@ -289,9 +304,11 @@ export default function CTM() {
                   </button>
                 ))}
               </div>
-              <GraficoCustos ordens={dados?.oas ?? []} indisponivel={dados?.falhas?.includes("oas") || painel.isError} />
-              {!!dados?.horas_voadas_mensais?.length && (
-                <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
+              <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
+                <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
+              </div>
+              {!!dadosVisiveis?.horas_voadas_mensais?.length && (
+                <section className={`overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-opacity ${trocando ? "opacity-60" : ""}`}>
                   <div className="border-b border-border/70 px-4 py-3 sm:px-5">
                     <h3 className="font-semibold">Utilização mensal por cotista</h3>
                     <p className="mt-1 text-xs text-muted-foreground">
@@ -310,7 +327,7 @@ export default function CTM() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border/60">
-                        {dados.horas_voadas_mensais.slice(0, 8).map((linha) => (
+                        {dadosVisiveis.horas_voadas_mensais.slice(0, 8).map((linha) => (
                           <tr key={linha.id}>
                             <td className="px-4 py-2.5 font-medium">{linha.periodo || "—"}</td>
                             <td className="px-4 py-2.5">{linha.numero_oas ? `OAS ${linha.numero_oas}` : linha.fonte_aba || "—"}</td>

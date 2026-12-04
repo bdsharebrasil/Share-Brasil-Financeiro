@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import {
   buscarAerodromos,
@@ -38,7 +39,8 @@ interface DadosAerodromo {
 
 const VAZIO: DadosAerodromo = { erros: [], carregando: true };
 
-function urlCarta(url: string) {
+function urlCarta(url?: string) {
+  if (!url) return "";
   try {
     const absoluta = new URL(url, window.location.origin);
     if (absoluta.protocol === "http:" || absoluta.protocol === "https:") return absoluta.toString();
@@ -206,6 +208,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
   const [revisao, setRevisao] = useState(0);
   const [categoria, setCategoria] = useState<Categoria>("Todas");
   const [buscaCarta, setBuscaCarta] = useState("");
+  const [cartaAberta, setCartaAberta] = useState<{ titulo: string; url: string } | null>(null);
 
   useEffect(() => {
     if (!ativo) return;
@@ -418,26 +421,14 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
                         {[c.tipo, c.descricao].filter(Boolean).join(" · ")}
                       </span>
                     </span>
-                    {c.url && (
-                      <span className="flex shrink-0 gap-1">
-                        <a
-                          href={urlCarta(c.url)}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground"
-                        >
-                          Ver
-                        </a>
-                        <a
-                          href={urlCarta(c.url)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download
-                          className="rounded border border-border px-2 py-1 text-[10px] font-semibold text-muted-foreground"
-                        >
-                          Baixar
-                        </a>
-                      </span>
+                    {urlCarta(c.url) && (
+                      <button
+                        type="button"
+                        onClick={() => setCartaAberta({ titulo: c.title || "Carta", url: urlCarta(c.url) })}
+                        className="shrink-0 rounded bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground"
+                      >
+                        Ver
+                      </button>
                     )}
                   </li>
                 ))}
@@ -456,6 +447,18 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
           )}
         </div>
       )}
+
+      <Dialog open={Boolean(cartaAberta)} onOpenChange={(aberto) => { if (!aberto) setCartaAberta(null); }}>
+        <DialogContent className="flex h-[min(92dvh,900px)] max-h-[92dvh] w-[calc(100vw-1.5rem)] max-w-6xl flex-col gap-0 overflow-hidden rounded-2xl border-border bg-background p-0 text-foreground">
+          <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12">
+            <DialogTitle className="truncate text-base">{cartaAberta?.titulo || "Carta"}</DialogTitle>
+            <DialogDescription className="text-xs">Carta aeronáutica publicada pelo AISWEB/DECEA</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 bg-slate-950/90 p-2 sm:p-4">
+            {cartaAberta && <iframe src={cartaAberta.url} title={cartaAberta.titulo} className="h-full w-full rounded-lg bg-white" />}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

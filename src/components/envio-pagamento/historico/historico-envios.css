@@ -174,7 +174,9 @@
 }
 @container pagamentos (min-width: 1080px) {
   .hp-workspace--selected { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
-  .hp-aside { display: block; position: sticky; top: 16px; }
+  /* O detalhe acompanha o fluxo da página; sticky prendia o card e escondia
+     o final das informações durante a rolagem. */
+  .hp-aside { display: block; align-self: start; position: static; }
   .hp-inline-detail { display: none; }
   /* Com a coluna de detalhe aberta, cada linha precisa voltar a se empilhar. */
   .hp-workspace--selected .hp-row { grid-template-columns: minmax(0, 1fr); }

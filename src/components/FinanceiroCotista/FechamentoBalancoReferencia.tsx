@@ -106,7 +106,7 @@ const dataDoLancamento = (item: LancamentoDoBalanco, tipo: TipoData) => {
 
 const MESES_PROJECAO = Array.from({ length: 45 }, (_, index) => index + 1);
 const COLUNAS_LANCAMENTOS = {
-  acoes: { largura: 78, minimo: 78 },
+  acoes: { largura: 110, minimo: 110 },
   data: { largura: 132, minimo: 120 },
   doc: { largura: 110, minimo: 88 },
   descricao: { largura: 240, minimo: 150 },

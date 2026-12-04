@@ -184,6 +184,8 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   display: flex;
   align-items: center;
   gap: 2px;
+  font-size: 8px;
+  line-height: 14.2px;
 }
 
 .fb .fb-acao-icone {
@@ -936,7 +938,7 @@ html:not(.dark) .fb .fb-scroll {
 .fb .cotista-sort-btn .cotista-th-title > small, .fb .cotista-th-inner .fb-acao-icone { color: var(--app-info); }
 .fb .cotista-sort-btn[data-active="true"] > svg { color: var(--app-info); }
 .fb .fb-lancamento-detalhes-celula { background: var(--fb-soft); }
-.fb .fb-ledger .cotista-table-viewport:has(+ .cotista-summary-footer) { border-radius: var(--app-card-radius) var(--app-card-radius) 0 0; }
+.fb .fb-ledger .cotista-table-viewport:has(+ .cotista-summary-footer) { border-radius: 9px; }
 .fb .fb-ledger .cotista-summary-footer { border-radius: 0 0 var(--app-card-radius) var(--app-card-radius); }
 .fb .fb-subtabs { max-width: 100%; overflow-x: auto; background: var(--fb-card); }
 .fb .fb-subtabs button { min-height: 34px; white-space: nowrap; color: var(--fb-text); }

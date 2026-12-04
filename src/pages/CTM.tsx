@@ -49,7 +49,7 @@ const secoes = [
     itens: [
       { id: "oas", nome: "Ordens de serviço", icon: ClipboardList, novo: "Nova ordem de serviço" },
       { id: "ras", nome: "Relatórios de serviço", icon: History, novo: "Novo RAS" },
-      { id: "programa", nome: "Programa de manutenção", icon: Gauge, novo: "Novo item do programa" },
+      { id: "programa", nome: "Manutenções", icon: Gauge, novo: "Nova manutenção" },
       { id: "componentes", nome: "Componentes", icon: Layers3, novo: "Novo componente" },
       { id: "pecas", nome: "Peças trocadas", icon: Boxes, novo: "Registrar troca de peça" },
       { id: "oleo", nome: "Análise de óleo", icon: Droplet, novo: "Nova análise de óleo" },
@@ -114,7 +114,7 @@ export default function CTM() {
             </span>
             <div>
               <h1 className="text-2xl font-bold tracking-tight">CTM</h1>
-              <p className="text-sm text-muted-foreground">Acompanhamento técnico da frota compartilhada</p>
+              <p className="text-sm text-muted-foreground">Acompanhamento técnico da aeronave selecionada</p>
             </div>
           </div>
           <div className="flex w-full gap-2 sm:w-auto">
@@ -250,7 +250,7 @@ export default function CTM() {
                   </p>
                 )}
               </section>
-              <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 {[
                   {
                     nome: "OAS em aberto",
@@ -259,7 +259,7 @@ export default function CTM() {
                     icon: ClipboardList,
                   },
                   {
-                    nome: "Itens do programa",
+                    nome: "Manutenções monitoradas",
                     id: "programa",
                     valor: dados?.falhas?.includes("programa") ? undefined : dados?.resumo.itens_manutencao,
                     icon: Gauge,
@@ -271,12 +271,11 @@ export default function CTM() {
                     icon: ShieldAlert,
                   },
                   { nome: "Reportes em aberto", id: "reportes", valor: emAberto, icon: BellRing },
-                  { nome: "Aeronaves na frota", id: "overview", valor: painel.data?.data.aeronaves.length, icon: Plane },
                 ].map(({ nome, id, valor, icon: Icon }) => (
                   <button
                     key={id}
                     onClick={() => abrir(id)}
-                    className="group rounded-2xl border border-border/70 bg-card p-3 text-left shadow-sm transition hover:border-primary/35 sm:p-4"
+                    className="group rounded-2xl border border-slate-200/90 bg-card p-3 text-left shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.28)] transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_5px_10px_rgba(15,23,42,0.08),0_18px_30px_-18px_rgba(15,23,42,0.34)] dark:border-border/70 dark:shadow-sm sm:p-4"
                   >
                     <span className="flex items-center justify-between gap-2 text-primary">
                       <Icon size={17} />
@@ -330,6 +329,18 @@ export default function CTM() {
           )}
 
           {aeronaveId && modulo.novo && (
+            <>
+            {aba === "programa" && (
+              <section className="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-white via-sky-50/70 to-slate-50 p-4 shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
+                <h3 className="text-sm font-semibold">Manutenções acompanhadas nesta aeronave</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Registre e acompanhe o plano técnico; a execução é realizada por oficinas e prestadores autorizados.</p>
+                <div className="mt-3 flex flex-wrap gap-2" aria-label="Tipos de manutenção">
+                  {["Preventiva", "Corretiva", "Programada", "C.V.A."].map((tipo) => (
+                    <span key={tipo} className="rounded-full border border-sky-200 bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 shadow-sm dark:border-border dark:bg-background dark:text-foreground">{tipo}</span>
+                  ))}
+                </div>
+              </section>
+            )}
             <Cadastro
               aeronave={aeronaveId}
               modulo={aba}
@@ -341,6 +352,7 @@ export default function CTM() {
               ras={dados?.ras ?? []}
               atualizar={atualizar}
             />
+            </>
           )}
           {aeronaveId && aba === "reportes" && <Reportes aeronave={aeronaveId} />}
           {aeronaveId && aba === "previsoes" && <Previsoes aeronave={aeronaveId} />}

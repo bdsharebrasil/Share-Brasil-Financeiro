@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
+  ArrowLeftRight,
   BellRing,
   Boxes,
   Calculator,
@@ -662,8 +663,8 @@ function Secao({
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border/70 p-4 sm:p-5">
+    <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-card shadow-[0_2px_4px_rgba(15,23,42,0.05),0_14px_28px_-18px_rgba(15,23,42,0.34)] dark:border-border/70 dark:shadow-sm">
+      <header className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 via-white to-sky-50/50 p-4 dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
           <Icone size={18} />
         </span>
@@ -681,7 +682,7 @@ function Metricas({ itens, colunas = "md:grid-cols-4" }: { itens: [string, strin
   return (
     <dl className={"grid grid-cols-2 gap-3 " + colunas}>
       {itens.map(([nome, valor]) => (
-        <div key={nome} className="rounded-xl border border-border/70 bg-card p-3 shadow-sm">
+        <div key={nome} className="rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm">
           <dt className="text-xs text-muted-foreground">{nome}</dt>
           <dd className="mt-1 truncate text-base font-semibold tabular-nums">{valor}</dd>
         </div>
@@ -698,8 +699,11 @@ export function Previsoes({
   resumido?: boolean;
   abrirCompleto?: () => void;
 }) {
-  const q = useDados<{ horas: number | null; media: number | null; itens: Linha[] }>(
-    base(aeronave) + "/previsoes",
+  const [modoForcado, setModoForcado] = useState<"celula" | "tvoo" | null>(null);
+  useEffect(() => setModoForcado(null), [aeronave]);
+  const caminhoPrevisoes = base(aeronave) + "/previsoes" + (modoForcado ? `?modo=${modoForcado}` : "");
+  const q = useDados<{ modo: "celula" | "tvoo"; horas: number | null; media: number | null; itens: Linha[] }>(
+    caminhoPrevisoes,
     !!aeronave,
   );
   if (!q.data)
@@ -735,14 +739,33 @@ export function Previsoes({
       }
     >
       <div className="border-b border-border/70 p-4 sm:p-5">
-        <Metricas
-          colunas="md:grid-cols-3"
-          itens={[
-            ["Horas de célula", q.data.horas == null ? "Sem leitura" : num(q.data.horas) + " h"],
-            ["Utilização média (90 dias)", q.data.media == null ? "Sem base" : num(q.data.media) + " h/dia"],
-            ["Itens monitorados", String(q.data.itens.length)],
-          ]}
-        />
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="rounded-xl border border-sky-200/90 bg-gradient-to-br from-white via-white to-sky-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.06),0_10px_18px_-14px_rgba(15,23,42,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_5px_10px_rgba(15,23,42,0.09),0_16px_24px_-16px_rgba(15,23,42,0.34)] dark:border-border/70 dark:from-card dark:via-card dark:to-card dark:shadow-sm dark:hover:shadow-md">
+            <dt className="text-xs text-muted-foreground">Contador de referência · selecione para alternar</dt>
+            <dd className="mt-1">
+              <button
+                type="button"
+                aria-label={`Alternar contador de ${q.data.modo === "tvoo" ? "T. voo para célula" : "célula para T. voo"}`}
+                aria-live="polite"
+                onClick={() => setModoForcado(q.data!.modo === "tvoo" ? "celula" : "tvoo")}
+                className="group flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-base font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span className="min-w-0 truncate">{q.data.horas == null ? "Sem leitura" : `${num(q.data.horas)} h`}</span>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-200 bg-white/90 px-2 py-1 text-xs font-semibold text-sky-800 shadow-sm transition group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary">
+                  {q.data.modo === "tvoo" ? "T. voo" : "Célula"}<ArrowLeftRight size={13} aria-hidden="true" />
+                </span>
+              </button>
+            </dd>
+          </div>
+          <div className="rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm">
+            <dt className="text-xs text-muted-foreground">Utilização média (90 dias)</dt>
+            <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.media == null ? "Sem base" : `${num(q.data.media)} h/dia`}</dd>
+          </div>
+          <div className="col-span-2 rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm md:col-span-1">
+            <dt className="text-xs text-muted-foreground">Itens monitorados</dt>
+            <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.itens.length}</dd>
+          </div>
+        </dl>
       </div>
       <Grade
         vazio="Nenhuma previsão calculada para esta aeronave."

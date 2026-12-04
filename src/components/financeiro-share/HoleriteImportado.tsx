@@ -19,7 +19,7 @@ export function HoleriteImportado({ dados }: { dados: HoleriteLido }) {
     <details className="mt-3 border-t border-border pt-3">
       <summary className="cursor-pointer text-xs font-semibold">Ver dados completos e rubricas ({dados.rubricas?.length ?? 0})</summary>
       <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-        {([['Empresa',dados.empresaNome],['CNPJ',dados.cnpj],['CPF',dados.cpf],['Matrícula',dados.matricula],['Tipo',dados.tipoPagamento?.replaceAll('_',' ')],['Parcela do 13º',dados.parcelaDecimoTerceiro],...(dados.camposAdicionais || []).map(c=>[c.rotulo,c.valor])] as Array<[string,string|null|undefined]>).map(([k,v],i)=><div key={`${k}-${i}`}><dt className="text-muted-foreground">{k}</dt><dd className="mt-1 break-words font-medium">{v || 'Não informado'}</dd></div>)}
+        {([['Empresa',dados.empresaNome],['CNPJ',dados.cnpj],['CPF',dados.cpf],['Matrícula',dados.matricula],['Tipo',dados.tipoPagamento?.replace(/_/g,' ')],['Parcela do 13º',dados.parcelaDecimoTerceiro],...(dados.camposAdicionais || []).map(c=>[c.rotulo,c.valor])] as Array<[string,string|null|undefined]>).map(([k,v],i)=><div key={`${k}-${i}`}><dt className="text-muted-foreground">{k}</dt><dd className="mt-1 break-words font-medium">{v || 'Não informado'}</dd></div>)}
       </dl>
       <div className="mt-3 overflow-x-auto rounded-md border border-border">
         <table className="w-full min-w-[520px] text-xs"><thead className="bg-muted/40"><tr><th className="p-2 text-left">Código</th><th className="p-2 text-left">Rubrica</th><th className="p-2 text-left">Referência</th><th className="p-2 text-right">Vencimentos</th><th className="p-2 text-right">Descontos</th></tr></thead>

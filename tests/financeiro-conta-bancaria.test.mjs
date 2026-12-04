@@ -19,7 +19,7 @@ test("o ID e o nome da conta bancária são exibidos e ordenados na coluna Conta
   assert.match(hookReceber, /contasPorLancamento\.get\(conta\.lancamentoId\)/);
   assert.match(tabela, /\{ chave: "contaBancaria", rotulo: "Conta", largura: 118 \}/);
   assert.match(tabela, /"fornecedor" \| "contaBancaria" \| "data"/);
-  assert.match(tabela, /String\(chave === "data" \? a\.dataLancamento \?\? "" : a\[chave\] \?\? ""\)\.localeCompare\(/);
+  assert.match(tabela, /String\(chave === "data" \? dataParaOrdenacao\(a, modoData\) : a\[chave\] \?\? ""\)\.localeCompare\(/);
   assert.match(tabela, /case "contaBancaria":\s*return <td key=\{chave\} title=\{linha\.contaBancaria \|\| undefined\}>\{linha\.contaBancaria \|\| "—"\}<\/td>;/);
 });
 

@@ -24,7 +24,7 @@ function fluxoSaida(lancamento: Lancamento) {
   return lancamento.caixa === "SHARE" && ["SAIDA", "DESPESA", "SAIDA REEMBOLSO", "REEMBOLSO"].includes(fluxo);
 }
 
-function comoContaAPagar(lancamento: Lancamento): ContaAPagar {
+export function comoContaAPagar(lancamento: Lancamento): ContaAPagar {
   return {
     id: lancamento.id,
     anexos: lancamento.anexos,

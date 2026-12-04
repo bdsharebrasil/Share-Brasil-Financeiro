@@ -37,7 +37,7 @@ export function reembolsosDoLancamento(item: Pagamento) {
 }
 export function statusPagamentoCotista(item: Pagamento) {
   const status = norm(item.status);
-  const neutro = { tom: 'neutro', rotulo: status ? status.replaceAll('_', ' ') : 'Não informado', detalhe: '' };
+  const neutro = { tom: 'neutro', rotulo: status ? status.replace(/_/g, ' ') : 'Não informado', detalhe: '' };
   if (['CANCELADO', 'ESTORNO'].includes(status)) return neutro;
   const reembolsos = reembolsosDoLancamento(item);
   if (reembolsos.length) {

@@ -303,6 +303,12 @@ function numerosDocumentoDaConta(row: any): string[] {
   ].map(textoPreenchido).filter((numero): numero is string => numero !== null);
 }
 
+function grupoCategoriaDaLinha(row: Record<string, unknown>): string | null {
+  return textoPreenchido(row.grupoCategoria)
+    ?? textoPreenchido(row.grupo_categoria)
+    ?? textoPreenchido(row.grupo);
+}
+
 function normalizarContaFinanceira<T extends ContaAPagar | ContaAReceber>(row: any): T {
 
   return {
@@ -322,6 +328,8 @@ function normalizarContaFinanceira<T extends ContaAPagar | ContaAReceber>(row: a
     categoriaId: row.categoriaId ?? row.categoria_share_id ?? row.categoria_id ?? null,
 
     categoriaNome: row.categoriaNome ?? row.categoria_nome ?? null,
+
+    grupoCategoria: grupoCategoriaDaLinha(row),
 
     descricao: row.descricao ?? null,
 
@@ -473,7 +481,7 @@ function normalizarLancamentoCaixa(row: any): Lancamento {
     categoriaId: row.categoriaId ?? row.categoria_share_id ?? row.categoria_id ?? null,
     categoriaClienteId: row.categoriaClienteId ?? row.categoria_cliente_id ?? null,
 
-    grupoCategoria: String(row.grupoCategoria ?? row.grupo_categoria ?? ""),
+    grupoCategoria: grupoCategoriaDaLinha(row) ?? "",
     tipo: row.tipo ?? row.tipo_despesa ?? null,
 
     prazo: prazoBruto ? String(prazoBruto).slice(0, 10) : null,
@@ -720,10 +728,9 @@ export function criarDespesa(payload: Record<string, unknown>): Promise<Lancamen
 
 export function emitirReceita(payload: Record<string, unknown>): Promise<Lancamento> { return criarLancamentoPeloKernel(payload, "ENTRADA"); }
 
-export function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Promise<ContaAPagar[]> {
-
-  return financeiroRequest<ContaAPagar[]>(`/api/financeiro/contas-apagar${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, fornecedorId: filtros.fornecedorId, incluirReembolsos: filtros.incluirReembolsos ? "true" : undefined })}`);
-
+export async function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Promise<ContaAPagar[]> {
+  const contas = await financeiroRequest<unknown[]>(`/api/financeiro/contas-apagar${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, fornecedorId: filtros.fornecedorId, incluirReembolsos: filtros.incluirReembolsos ? "true" : undefined })}`);
+  return contas.map((conta) => normalizarContaFinanceira<ContaAPagar>(conta));
 }
 
 export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; observacoes?: string }): Promise<ContaAPagar> {

@@ -63,6 +63,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   buscarLancamentosComContasBancarias,
+  buscarCaixaEmpresa,
   buscarVinculosReembolso,
   buscarMovimentosHolding,
   buscarOpcoesFinanceiroShare,
@@ -78,7 +79,7 @@ import {
   type ContaBancaria,
   type MovimentoHoldingPendente,
 } from "@/lib/financeiro-share-api";
-import { useContasAPagar } from "@/hooks/useContasAPagar";
+import { comoContaAPagar, useContasAPagar } from "@/hooks/useContasAPagar";
 import { useContasAReceber } from "@/hooks/useContasAReceber";
 import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./tipos";
 import {
@@ -223,7 +224,9 @@ function fluxoRelatorio(linha: LinhaConta): "ENTRADA" | "SAIDA" {
 }
 function grupoNormalizado(linha: LinhaConta): string {
   const raw = linha.raw as unknown as Record<string, unknown>;
-  return String(linha.grupoCategoria ?? raw.grupoCategoria ?? raw.grupo_categoria ?? "").trim().toUpperCase();
+  return [linha.grupoCategoria, raw.grupoCategoria, raw.grupo_categoria, raw.grupo]
+    .find((grupo): grupo is string => typeof grupo === "string" && Boolean(grupo.trim()))
+    ?.trim().toLocaleUpperCase("pt-BR") ?? "";
 }
 function ehImposto(linha: LinhaConta): boolean {
   const grupo = grupoNormalizado(linha);
@@ -522,6 +525,10 @@ function BotaoNovoLancamento({ aoClicar }: { aoClicar: () => void }) {
 }
 
 export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
+  const [revisaoSaidasShare, setRevisaoSaidasShare] = useState(0);
+  const [lancamentosSaidasShareMes, setLancamentosSaidasShareMes] = useState<Lancamento[]>([]);
+  const [carregandoSaidasShareMes, setCarregandoSaidasShareMes] = useState(false);
+  const [erroSaidasShareMes, setErroSaidasShareMes] = useState<string | null>(null);
   const pagar = useContasAPagar({ incluirLancamentos: true, incluirReembolsos: true });
   const receber = useContasAReceber();
   const ehEntrada = fluxo === "ENTRADA";
@@ -562,11 +569,12 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       await carregarAuxiliaresShare();
     } else {
       pagar.recarregar();
+      setRevisaoSaidasShare((atual) => atual + 1);
       await carregarAuxiliaresShare();
     }
   }, [ehTodos, ehEntrada, pagar, receber, carregarAuxiliaresShare]);
-  const carregando = ehTodos ? (pagar.carregando || receber.carregando) : ehEntrada ? receber.carregando : pagar.carregando;
-  const erro = ehTodos ? (pagar.erro || receber.erro) : ehEntrada ? receber.erro : pagar.erro;
+  const carregando = ehTodos ? (pagar.carregando || receber.carregando) : ehEntrada ? receber.carregando : pagar.carregando || carregandoSaidasShareMes;
+  const erro = ehTodos ? (pagar.erro || receber.erro) : ehEntrada ? receber.erro : pagar.erro || erroSaidasShareMes;
   const recarregar = recarregarTudo;
   const id = useId().replace(/:/g, "");
   const periodoRef = useRef<HTMLDivElement>(null);
@@ -627,13 +635,42 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   }, [receber.contas, lancamentosShareDiretos, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
 
   const [lancamentosExcluidos, setLancamentosExcluidos] = useState<string[]>([]);
+  const [modoData, setModoData] = useState<ModoData>(() => filtroInicial?.inicio || filtroInicial?.fim ? "VENCIMENTO" : "EMISSAO");
+  const contasSaidasShare = useMemo(() => {
+    if (fluxo !== "SAIDA" || modoData !== "EMISSAO" || filtroInicial?.inicio || filtroInicial?.fim) return pagar.contas;
+
+    const contasPorLancamento = new Map<string, ContaAPagar>();
+    for (const conta of pagar.contas) {
+      contasPorLancamento.set(conta.id, conta);
+      if (conta.lancamentoId) contasPorLancamento.set(conta.lancamentoId, conta);
+    }
+
+    const idsLancamentosDoCaixa = new Set(lancamentosSaidasShareMes.map((lancamento) => lancamento.id));
+    const contasLegadas = pagar.contas.filter((conta) =>
+      !idsLancamentosDoCaixa.has(conta.id) && !idsLancamentosDoCaixa.has(conta.lancamentoId ?? ""),
+    );
+    const saidasDoCaixa = lancamentosSaidasShareMes.map((lancamento) => {
+      const conta = comoContaAPagar(lancamento);
+      const vinculada = contasPorLancamento.get(lancamento.id);
+      return vinculada
+        ? {
+          ...conta,
+          ...vinculada,
+          dataEmissao: vinculada.dataEmissao || conta.dataEmissao,
+          fluxo: conta.fluxo,
+          lancamentoId: vinculada.lancamentoId || conta.lancamentoId,
+        }
+        : conta;
+    });
+    return [...contasLegadas, ...saidasDoCaixa];
+  }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, pagar.contas, lancamentosSaidasShareMes]);
   const lancamentos = useMemo(() => {
     const base = ehTodos
       ? todasLinhasShareUnificadas
       : ehEntrada
         ? linhasDeContasAReceber(receber.contas).map(enriquecerLinha)
         : [
-          ...linhasDeContasAPagar(pagar.contas),
+          ...linhasDeContasAPagar(contasSaidasShare),
             ...linhasDeMovimentosHoldingNoCaixaShare(movimentosHoldingShare.filter((movimento) =>
               movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
               && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id))),
@@ -642,7 +679,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return segmentoFixo && segmentoFixo !== "TODOS"
       ? visiveis.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
       : visiveis;
-  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
+  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, contasSaidasShare, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
@@ -666,7 +703,29 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [colunaFiltroAberta, setColunaFiltroAberta] = useState<ChaveColuna | null>(null);
   const [contaFiltro, setContaFiltro] = useState<string | null>(null);
   const [docFiltro, setDocFiltro] = useState<TipoDocumento | null>(null);
-  const [modoData, setModoData] = useState<ModoData>(() => filtroInicial?.inicio || filtroInicial?.fim ? "VENCIMENTO" : "EMISSAO");
+  useEffect(() => {
+    if (fluxo !== "SAIDA" || modoData !== "EMISSAO" || filtroInicial?.inicio || filtroInicial?.fim) {
+      setLancamentosSaidasShareMes([]);
+      setErroSaidasShareMes(null);
+      setCarregandoSaidasShareMes(false);
+      return;
+    }
+
+    let ativo = true;
+    setCarregandoSaidasShareMes(true);
+    setErroSaidasShareMes(null);
+    void Promise.all(mesesSelecionados.map((competencia) =>
+      buscarCaixaEmpresa({ caixa: "SHARE", fluxo: "SAIDA", competencia }),
+    )).then((grupos) => {
+      if (ativo) setLancamentosSaidasShareMes(grupos.flat());
+    }).catch((error) => {
+      if (ativo) setErroSaidasShareMes(userFacingMessage(error, "Não foi possível carregar as saídas do Caixa Share."));
+    }).finally(() => {
+      if (ativo) setCarregandoSaidasShareMes(false);
+    });
+
+    return () => { ativo = false; };
+  }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, revisaoSaidasShare]);
   const [novo, setNovo] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);

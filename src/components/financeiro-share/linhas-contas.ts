@@ -65,8 +65,10 @@ function situacaoDaConta(status: string, vencimento: string | null): SituacaoLin
 function lerGrupoCategoria(conta: unknown): string | null {
   if (!conta || typeof conta !== "object") return null;
   const dados = conta as Record<string, unknown>;
-  const valor = dados.grupoCategoria ?? dados.grupo_categoria;
-  return typeof valor === "string" && valor.trim() ? valor.trim() : null;
+  const valor = [dados.grupoCategoria, dados.grupo_categoria, dados.grupo].find(
+    (item): item is string => typeof item === "string" && Boolean(item.trim()),
+  );
+  return valor?.trim() || null;
 }
 
 export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {

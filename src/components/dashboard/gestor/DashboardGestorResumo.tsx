@@ -116,15 +116,6 @@ function Valor({ carregando, children, className = "" }: { carregando: boolean; 
   return <span className={className}>{children}</span>;
 }
 
-function CabecalhoSecao({ titulo, descricao }: { titulo: string; descricao?: string }) {
-  return (
-    <div className="mb-1.5 min-w-0">
-      <h2 className="text-[13px] font-semibold tracking-tight text-foreground">{titulo}</h2>
-      {descricao && <p className="mt-0.5 text-xs text-muted-foreground sm:text-[13px]">{descricao}</p>}
-    </div>
-  );
-}
-
 type CelulaFluxoProps = {
   rotulo: string;
   tom: Extract<Tom, "receber" | "pagar">;
@@ -344,6 +335,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
   const saldoSemana = totalReceberSemana - totalPagarSemana;
 
   const hoje = hojeISO();
+  const dataRotulo = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
   const fim7 = dataMaisDias(7);
   const fimVencidosMais7 = dataMenosDias(7);
 
@@ -547,71 +539,93 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       ) : (
         /* ------------------------------ Visão geral ------------------------------ */
         <>
-          <div className="grid min-w-0 gap-4 xl:grid-cols-12 xl:items-start">
-            {/* Fluxo de caixa */}
-            <section className="min-w-0 xl:col-span-7 2xl:col-span-8" aria-busy={carregando}>
-              <CabecalhoSecao titulo="" />
-              <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
-                  <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
-                    <TrendingUp size={12} /> A receber
-                  </span>
-                  <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
-                    <TrendingDown size={12} /> A pagar
-                  </span>
-                </div>
-                {linhasFluxo.map((linha) => (
-                  <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
-                    <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
-                    {linha.celulas.map((c) => (
-                      <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />
-                    ))}
-                  </div>
-                ))}
-                <div className="flex items-center justify-between gap-3 bg-muted/40 px-3 py-1.5 sm:px-4">
-                  <span className="text-[11px] font-medium text-muted-foreground">Saldo previsto em 7 dias</span>
-                  <Valor
-                    carregando={carregando}
-                    className={`text-xs font-bold tabular-nums sm:text-sm ${saldoSemana < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}
-                  >
-                    {formatarMoeda(saldoSemana)}
-                  </Valor>
-                </div>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-busy={carregando}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Fluxo de caixa</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Recebimentos e pagamentos pendentes por vencimento</p>
               </div>
-            </section>
+              <span className="rounded-lg border border-border bg-muted/40 px-2.5 py-1 text-xs font-medium text-muted-foreground">{dataRotulo}</span>
+            </div>
+            <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
+              <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
+              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
+                <TrendingUp size={12} /> A receber
+              </span>
+              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">
+                <TrendingDown size={12} /> A pagar
+              </span>
+            </div>
+            {linhasFluxo.map((linha) => (
+              <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
+                <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
+                {linha.celulas.map((c) => (
+                  <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />
+                ))}
+              </div>
+            ))}
+          </section>
 
-            {/* Pendências */}
-            <section className="min-w-0 xl:col-span-5 2xl:col-span-4" aria-busy={carregando}>
-              <CabecalhoSecao titulo="Precisa da sua atenção" />
-              <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm" aria-busy={carregando}>
+              <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Precisa da sua atenção</h2>
+              </div>
+              <div className="divide-y divide-border">
                 {pendencias.map((p) => (
                   <LinhaPendencia key={p.rotulo} {...p} carregando={carregando} />
                 ))}
               </div>
             </section>
-          </div>
 
-          {/* Acesso rápido */}
-          <section className="min-w-0">
-            <CabecalhoSecao titulo="Acesso rápido" />
-            {pagamentosHolding.isError && <p role="alert" className="mb-2 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {modulos.map(({ id, rotulo, detalhe, Icon }) => (
-                <AtalhoModulo
-                  key={id}
-                  rotulo={rotulo}
-                  detalhe={detalhe}
-                  Icon={Icon}
-                  pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : 0}
-                  onClick={() => abrir(id)}
-                />
-              ))}
-            </div>
-          </section>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+              <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+                <h2 className="text-sm font-bold tracking-tight text-foreground">Acesso rápido</h2>
+              </div>
+              {pagamentosHolding.isError && <p role="alert" className="px-4 pt-3 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
+              <div className="grid gap-2 p-3 sm:p-4">
+                {modulos.map(({ id, rotulo, detalhe, Icon }) => (
+                  <AtalhoModulo
+                    key={id}
+                    rotulo={rotulo}
+                    detalhe={detalhe}
+                    Icon={Icon}
+                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : 0}
+                    onClick={() => abrir(id)}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-border bg-card p-5 text-center shadow-sm">
+              <div
+                aria-hidden="true"
+                className="mt-2 size-24 rounded-full bg-[radial-gradient(circle_at_30%_30%,#ffffff,#7dd3fc_45%,#2563eb_85%)] opacity-90 shadow-[0_0_48px_rgba(56,189,248,.35)]"
+              />
+              <p className="mt-5 text-xs font-medium text-muted-foreground">Saldo previsto em 7 dias</p>
+              <Valor
+                carregando={carregando}
+                className={`mt-1 text-2xl font-bold tabular-nums ${saldoSemana < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}
+              >
+                {formatarMoeda(saldoSemana)}
+              </Valor>
+              {!carregando && (
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Entradas {formatarMoeda(totalReceberSemana)} · Saídas {formatarMoeda(totalPagarSemana)}
+                </p>
+              )}
+              <div className="mt-auto grid w-full grid-cols-2 gap-2 pt-5">
+                <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={() => abrir("entrada")}>
+                  Registrar entrada
+                </Button>
+                <Button type="button" variant="outline" size="sm" className="h-9 text-xs" onClick={() => abrir("saida")}>
+                  Registrar saída
+                </Button>
+              </div>
+            </section>
+          </div>
         </>
       )}
     </div>
   );
 }
-

@@ -93,6 +93,13 @@ import {
 } from "@/lib/financeiro-cotista-lancamentos";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { mesAtualLocal, rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
+import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
+import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
+import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
+import { anexarDocumentoLancamento } from "@/lib/financeiro-share-api";
+
+const LIMITE_DOCUMENTO_FINANCEIRO = 20 * 1024 * 1024;
+const ACEITOS_DOCUMENTOS_FINANCEIROS = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
 
 export function deslocarMes(competencia: string, deslocamento: number): string {
   const [ano, mes] = competencia.split("-").map(Number);
@@ -591,7 +598,29 @@ export function LancamentosDespesaCotista({
   const [edicaoLancamento, setEdicaoLancamento] = useState<EdicaoLancamento | null>(null);
   const [processando, setProcessando] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
+  const [anexosNovos, setAnexosNovos] = useState<AnexoLinha[]>([]);
   const processandoRef = useRef(false);
+
+  const idDestinoAnexo = (item: LancamentoEconomico): string | null => {
+    const origem = String(item.tipo ?? "").trim().toLowerCase();
+    // O dashboard exibe cada rateio como uma linha independente e agrega seus
+    // documentos pela própria chave do rateio; preservar esse vínculo.
+    if (origem === "rateio_despesas") return item.rateios?.find((rateio) => rateio.id)?.id?.trim() || item.id?.trim() || null;
+    if (origem === "rateio_hold") return item.id?.trim() || null;
+    const extensao = item as LancamentoEconomico & {
+      lancamentoId?: string | null;
+      lancamento_id?: string | null;
+      parentId?: string | null;
+      parent_id?: string | null;
+    };
+    const explicito = [extensao.lancamentoId, extensao.lancamento_id, extensao.parentId, extensao.parent_id]
+      .find((id): id is string => typeof id === "string" && Boolean(id.trim()));
+    if (explicito) return explicito.trim();
+    // Algumas linhas Cotista usam o próprio ID do rateio. Nesse caso não é seguro
+    // anexar usando item.id: só aceitamos uma identidade pai explícita.
+    if (item.rateios?.some((rateio) => rateio.id === item.id)) return null;
+    return item.id?.trim() || null;
+  };
 
   // Regra Financeiro Cotista: apenas lançamentos de SAÍDA
   const despesas = useMemo(
@@ -1045,6 +1074,7 @@ export function LancamentosDespesaCotista({
       ));
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
+    setAnexosNovos([]);
     const dinheiroInput = (centavos: number | null | undefined) =>
       (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
@@ -1155,6 +1185,10 @@ export function LancamentosDespesaCotista({
 
   const confirmarAcao = async () => {
     if (!acao || processandoRef.current) return;
+    if (acao.tipo === "editar" && anexosNovos.some((anexo) => anexo.uploading)) {
+      setErroAcao("Aguarde o término do envio dos anexos antes de salvar.");
+      return;
+    }
     if (acao.tipo === "editar") {
       if (!edicaoLancamento?.descricao.trim()) {
         setErroAcao("Informe a descrição do lançamento.");
@@ -1238,6 +1272,17 @@ export function LancamentosDespesaCotista({
           ? fornecedorSelecionado.id.slice(fornecedorSelecionado.id.indexOf(":") + 1)
           : edicaoLancamento.fornecedorId;
 
+        const pendentes = anexosNovos.filter((anexo) => anexo.file && !anexo.url);
+        const idDocumento = pendentes.length ? idDestinoAnexo(acao.item) : null;
+        if (pendentes.length && !idDocumento) {
+          throw new Error("Não foi possível validar o registro do lançamento para vincular os anexos.");
+        }
+        for (const anexo of pendentes) {
+          if (!anexo.file || !tipoAnexoLancamentoPermitido(anexo.file) || anexo.file.size > LIMITE_DOCUMENTO_FINANCEIRO) {
+            throw new Error(`Arquivo inválido: ${anexo.file?.name || "anexo"}. Selecione um PDF ou imagem compatível de até 20 MB.`);
+          }
+        }
+
         await editarLancamento(acao.item.id, {
           data: edicaoLancamento.dataEmissao || null,
           data_emissao: edicaoLancamento.dataEmissao || null,
@@ -1256,6 +1301,28 @@ export function LancamentosDespesaCotista({
           observacoes: edicaoLancamento.observacoes || null,
           rateios: [...rateiosEditados, ...rateiosSemCotistaCorrespondente],
         });
+        if (pendentes.length && idDocumento) {
+          for (const anexo of pendentes) {
+            const arquivo = anexo.file!;
+            setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, uploading: true } : linha));
+            try {
+              const enviado = await enviarAnexoDocumentoSaida(arquivo, arquivo.name, {
+                origem: "lancamento",
+                documentoId: idDocumento,
+              });
+              await anexarDocumentoLancamento(idDocumento, {
+                nome: `${anexoTipoLabel(anexo.tipo)}${anexo.numero.trim() ? ` · ${anexo.numero.trim()}` : ""}`,
+                url: enviado.url,
+                tipo: anexo.tipo,
+                numero: anexo.numero.trim() || undefined,
+              });
+              setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, url: enviado.url, file: null, uploading: false } : linha));
+            } catch (error) {
+              setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, uploading: false } : linha));
+              throw error;
+            }
+          }
+        }
         avisarAtualizacaoFinanceiro();
       }
       if (acao.tipo === "excluir") {
@@ -1264,6 +1331,7 @@ export function LancamentosDespesaCotista({
       toast.success(acao.tipo === "editar" ? "Lançamento atualizado." : "Despesa excluída.");
       setAcao(null);
       setEdicaoLancamento(null);
+      setAnexosNovos([]);
       await aoAtualizar();
     } catch (error) {
       const mensagem =
@@ -1888,6 +1956,7 @@ export function LancamentosDespesaCotista({
           if (!open && !processandoRef.current) {
             setAcao(null);
             setEdicaoLancamento(null);
+            setAnexosNovos([]);
           }
         }}
       >
@@ -2176,6 +2245,25 @@ export function LancamentosDespesaCotista({
                       disabled={processando}
                     />
                   </div>
+                  <section className="space-y-3 border-t border-slate-800 pt-4" aria-label="Novos anexos">
+                    <AnexosDinamicosField
+                      anexos={anexosNovos}
+                      onChange={setAnexosNovos}
+                      heading="Adicionar documentos ao lançamento"
+                      accept={ACEITOS_DOCUMENTOS_FINANCEIROS}
+                      maxSizeMb={20}
+                      uploadFile={async (arquivo) => {
+                        if (!tipoAnexoLancamentoPermitido(arquivo) || arquivo.size > LIMITE_DOCUMENTO_FINANCEIRO) {
+                          throw new Error("Selecione um PDF ou imagem compatível de até 20 MB.");
+                        }
+                        // A seleção não faz requisição; o envio ocorre somente ao salvar.
+                        return "";
+                      }}
+                    />
+                    {anexosNovos.length > 0 && <p className="text-xs text-slate-400">
+                      {anexosNovos.filter((anexo) => anexo.file && !anexo.url).length} anexo(s) pendente(s); serão enviados ao salvar.
+                    </p>}
+                  </section>
                 </div>
               ) : (
                 <div className="rounded-lg border border-border bg-card p-4">
@@ -2198,6 +2286,7 @@ export function LancamentosDespesaCotista({
               onClick={() => {
                 setAcao(null);
                 setEdicaoLancamento(null);
+                setAnexosNovos([]);
               }}
             >
               Cancelar
@@ -2205,7 +2294,7 @@ export function LancamentosDespesaCotista({
             <Button
               type="button"
               variant={acao?.tipo === "excluir" ? "destructive" : "default"}
-              disabled={processando}
+              disabled={processando || Boolean(acao?.tipo === "editar" && anexosNovos.some((anexo) => anexo.uploading))}
               onClick={() => void confirmarAcao()}
             >
               {processando && <Loader2 size={14} className="mr-2 animate-spin" />}
@@ -2257,4 +2346,3 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
-

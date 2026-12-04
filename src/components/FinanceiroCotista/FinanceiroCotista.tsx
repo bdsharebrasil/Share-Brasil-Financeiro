@@ -1398,9 +1398,10 @@ export function NovoLancamentoCotistaDialog({
   );
 }
 
-export default function FinanceiroCotista({ modoFechamento = false, permiteBaixaShare = false, aoVoltarDashboard }: {
+export default function FinanceiroCotista({ modoFechamento = false, permiteBaixaShare = false, permiteEditarLancamentos = false, aoVoltarDashboard }: {
   modoFechamento?: boolean;
   permiteBaixaShare?: boolean;
+  permiteEditarLancamentos?: boolean;
   aoVoltarDashboard?: () => void;
 }) {
   const { data: fontesFornecedores = [], refetch: recarregarFornecedores } = useFornecedores({ includeFavorites: true, includeHotels: true });
@@ -1976,6 +1977,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <FechamentoBalancoReferencia
                 dashboard={dashboard}
                 permiteBaixaShare={permiteBaixaShare}
+                permiteEditarLancamentos={modoFechamento && permiteEditarLancamentos}
                 aoAtualizar={carregar}
                 carregando={carregando}
                 erro={erroDashboard}

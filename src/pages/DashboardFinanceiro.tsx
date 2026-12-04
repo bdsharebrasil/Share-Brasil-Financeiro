@@ -189,6 +189,7 @@ export default function DashboardFinanceiro({
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [nomeColaborador, setNomeColaborador] = useState("Colaborador");
+  const [podeEditarLancamentos, setPodeEditarLancamentos] = useState(false);
   const [mostrarPendencias, setMostrarPendencias] = useState(false);
   const [abaMovimentacoes, setAbaMovimentacoes] = useState<"movimentacoes" | "abastecimentos_pendentes">("movimentacoes");
   const [abastecimentosPendentes, setAbastecimentosPendentes] = useState<AbastecimentoPendenteFinanceiro[]>([]);
@@ -229,11 +230,17 @@ export default function DashboardFinanceiro({
   useEffect(() => {
     void carregar();
     void buscarPerfilColaborador()
-      .then((response) =>
+      .then((response) => {
         setNomeColaborador(
           response?.perfil?.nome_exibicao || response?.perfil?.nome_completo || "Colaborador",
-        ),
-      )
+        );
+        const papeis = [
+          response?.perfil?.tipo_user,
+          response?.perfil?.departamento,
+          ...(response?.funcoes ?? []).map((funcao) => funcao.funcao),
+        ].map((papel) => String(papel ?? "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[ -]+/g, "_"));
+        setPodeEditarLancamentos(papeis.some((papel) => ["financeiro", "financeiro_master", "financeiromaster", "gestor_master", "gestormaster", "admin", "administrador"].includes(papel)));
+      })
       .catch(() => undefined);
   }, [carregar]);
 
@@ -264,7 +271,7 @@ export default function DashboardFinanceiro({
     return (
       <div className="route-enter balanco-cotista-workspace mx-auto w-full min-w-0">
         <Suspense fallback={<div className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Carregando balanço cotista…</div>}>
-          <FinanceiroCotista modoFechamento aoVoltarDashboard={() => setBalancoCotistaAberto(false)} />
+          <FinanceiroCotista modoFechamento permiteEditarLancamentos={podeEditarLancamentos} aoVoltarDashboard={() => setBalancoCotistaAberto(false)} />
         </Suspense>
       </div>
     );

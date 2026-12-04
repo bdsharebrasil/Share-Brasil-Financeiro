@@ -1,126 +1,101 @@
-
 @import './financeiro-tema.css';
 
+/* Escopo exclusivo das baixas; a paleta acompanha o tema global, inclusive em portais. */
 html .baixa-dialog {
-  display: flex; flex-direction: column; gap: 0; width: min(44rem, calc(100vw - 2rem)) !important;
-  max-width: 44rem !important; max-height: 92dvh !important; height: auto !important;
-  padding: 0 !important; overflow: hidden; border: 1px solid var(--fin-border); border-radius: 12px;
-  background: var(--fin-surface); color: var(--fin-text); box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-0) 26.667%, transparent);
+  --fin-border-strong: var(--app-line-strong, var(--app-line));
+  --fin-accent-border: var(--app-info-line);
+  --fin-accent-hover: var(--app-action-hover);
+  --fin-success-border: var(--app-success-line);
+  --fin-warning-border: var(--app-warning-line);
+  --fin-danger-border: var(--app-danger-line);
+  --baixa-control-shadow: 0 1px 2px color-mix(in srgb, var(--fin-text) 7%, transparent);
+  display: flex; flex-direction: column; gap: 0;
+  width: min(36rem, calc(100vw - 2rem)) !important;
+  max-width: 36rem !important; max-height: min(88dvh, 54rem) !important; height: auto !important;
+  padding: 0 !important; overflow: hidden; border: 1px solid var(--fin-border-strong); border-radius: 10px;
+  background: var(--fin-surface); color: var(--fin-text); box-shadow: var(--app-elevation-popover);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.45;
 }
-html.dark .despesas-theme,
-.dark .despesas-theme {
-  --fin-canvas: #0b1120;
-  --fin-surface: #111827;
+.baixa-dialog .baixa-header {
+  flex-shrink: 0; padding: 12px 16px; border-bottom: 1px solid var(--fin-border);
+  background: color-mix(in srgb, var(--fin-accent-soft) 65%, var(--fin-surface));
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--fin-text) 4%, transparent); text-align: left;
 }
-.despesas-theme {
-  --fin-canvas: #eef2f6;
-  --fin-surface: #ffffff;
-  --fin-soft: #f6f8fb;
-  --fin-border: #d8e0ea;
-  --fin-border-strong: #c2cddb;
-  --fin-text: #0f172a;
-  --fin-muted: #475569;
-
-  --fin-accent: #2563eb;
-  --fin-accent-hover: #1d4ed8;
-  --fin-accent-soft: #eff6ff;
-  --fin-accent-border: #93c5fd;
-
-  --fin-success: #059669;
-  --fin-success-soft: #ecfdf5;
-  --fin-success-border: #6ee7b7;
-
-  --fin-warning: #d97706;
-  --fin-warning-soft: #fffbeb;
-  --fin-warning-border: #fcd34d;
-
-  --fin-danger: #dc2626;
-  --fin-danger-soft: #fef2f2;
-  --fin-danger-border: #fca5a5;
-
-  --fin-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -4px rgba(15, 23, 42, 0.06);
-}
-
-.dark .despesas-theme {
-  --fin-canvas: #0b1120;
-  --fin-surface: #111827;
-  --fin-soft: #182234;
-  --fin-border: #263248;
-  --fin-border-strong: #334155;
-  --fin-text: #f8fafc;
-  --fin-muted: #94a3b8;
-
-  --fin-accent: #3b82f6;
-  --fin-accent-hover: #2563eb;
-  --fin-accent-soft: rgba(59, 130, 246, 0.14);
-  --fin-accent-border: rgba(59, 130, 246, 0.35);
-
-  --fin-success: #34d399;
-  --fin-success-soft: rgba(16, 185, 129, 0.14);
-  --fin-success-border: rgba(16, 185, 129, 0.35);
-
-  --fin-warning: #fbbf24;
-  --fin-warning-soft: rgba(245, 158, 11, 0.14);
-  --fin-warning-border: rgba(245, 158, 11, 0.35);
-
-  --fin-danger: #f87171;
-  --fin-danger-soft: rgba(239, 68, 68, 0.14);
-  --fin-danger-border: rgba(239, 68, 68, 0.35);
-
-  --fin-card-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
-}
-.baixa-dialog .baixa-header { flex-shrink: 0; padding: 16px 20px 14px; border-bottom: 1px solid var(--fin-border); text-align: left; }
-.baixa-dialog .baixa-kicker { margin-bottom: 8px; color: var(--fin-accent); font-size: 10px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
-.baixa-dialog .baixa-titulo { display: flex; gap: 8px; align-items: center; font-size: 18px; font-weight: 600; color: var(--fin-text); }
-.baixa-dialog .baixa-header > p:last-child { font-size: 12px; line-height: 1.4; color: var(--fin-muted); }
-.baixa-dialog .baixa-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px; display: grid; gap: 16px; }
-.baixa-dialog .baixa-footer { flex-shrink: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--fin-border); padding: 12px 20px; background: var(--fin-soft); }
-.baixa-dialog .baixa-resumo { min-width: 0; padding: 16px; border: 1px solid var(--fin-border); border-radius: 12px; background: var(--fin-soft); }
-.baixa-resumo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
-.baixa-resumo-topo > div:first-child { flex: 1 1 220px; min-width: 0; }
-.baixa-resumo h3 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.baixa-resumo p { margin: 6px 0 0; color: var(--fin-muted); font-size: 12px; overflow-wrap: anywhere; }
-.baixa-resumo-valor { padding: 10px 14px; border: 1px solid var(--fin-success); border-radius: 12px; background: var(--fin-success-soft); color: var(--fin-success); text-align: right; }
-.baixa-resumo-valor span { display: block; font-size: 9px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.baixa-resumo-valor strong { font-size: 22px; line-height: 1.4; font-variant-numeric: tabular-nums; }
-.baixa-resumo-fatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--fin-border); }
-.baixa-resumo-fatos > div { display: flex; align-items: flex-start; min-width: 0; gap: 8px; }
-.baixa-resumo-fatos svg { flex-shrink: 0; margin-top: 2px; color: var(--fin-accent); }
-.baixa-resumo-fatos dt { color: var(--fin-muted); font-size: 9px; text-transform: uppercase; }
-.baixa-resumo-fatos dd { margin: 4px 0 0; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-cotistas { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.baixa-dialog .baixa-cotista { width: 100%; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; border: 1px solid var(--fin-border); border-radius: 10px; background: var(--fin-soft); color: var(--fin-text); }
-.baixa-dialog .baixa-cotista[aria-checked="true"] { border-color: var(--fin-accent); background: var(--fin-accent-soft); }
-.baixa-cotista strong { display: block; font-size: 13px; overflow-wrap: anywhere; }
-.baixa-cotista small { display: block; margin-top: 4px; font-size: 11px; color: var(--fin-muted); }
-.baixa-cotista > span:last-child { flex-shrink: 0; font-size: 11px; color: var(--fin-accent); }
-.baixa-dialog .baixa-campos { display: grid; gap: 16px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.baixa-dialog .baixa-kicker { margin: 0 0 3px; color: var(--fin-accent); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.baixa-dialog .baixa-titulo { display: flex; gap: 7px; align-items: center; padding-right: 20px; font-size: 16px; font-weight: 700; color: var(--fin-text); }
+.baixa-dialog .baixa-header :is(p:not(.baixa-kicker), [data-description]) { font-size: 12px; line-height: 1.45; color: var(--fin-text); }
+.baixa-dialog .baixa-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; display: grid; gap: 12px; }
+.baixa-dialog .baixa-body > * { min-width: 0; }
+.baixa-dialog .baixa-footer { flex-shrink: 0; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; border-top: 1px solid var(--fin-border); padding: 10px 16px; background: var(--fin-soft); }
+.baixa-dialog .baixa-footer > button { margin: 0; }
+.baixa-dialog .baixa-footer > div { width: 100%; }
+.baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 36px; height: auto; border-radius: 6px; font-size: 12px; font-weight: 600; }
+.baixa-dialog .baixa-resumo { min-width: 0; padding: 10px 12px; border: 1px solid var(--fin-border); border-radius: 7px; background: var(--fin-soft); }
+.baixa-dialog .baixa-resumo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+.baixa-dialog .baixa-resumo-topo > div:first-child { flex: 1 1 12rem; min-width: 0; }
+.baixa-dialog .baixa-resumo h3 { margin: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.baixa-dialog .baixa-resumo p { margin: 3px 0 0; color: var(--fin-text); font-size: 11px; overflow-wrap: anywhere; }
+.baixa-dialog .baixa-resumo-valor { min-width: 0; text-align: right; }
+.baixa-dialog .baixa-resumo-valor span { display: block; font-size: 10px; font-weight: 500; color: var(--fin-text); }
+.baixa-dialog .baixa-resumo-valor strong { font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--fin-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.baixa-dialog .baixa-resumo-fatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--fin-border); }
+.baixa-dialog .baixa-resumo-fatos > div { display: flex; align-items: flex-start; min-width: 0; gap: 5px; }
+.baixa-dialog .baixa-resumo-fatos svg { flex-shrink: 0; margin-top: 2px; color: var(--fin-muted); }
+.baixa-dialog .baixa-resumo-fatos dt { color: var(--fin-text); font-size: 10px; font-weight: 500; }
+.baixa-dialog .baixa-resumo-fatos dd { margin: 2px 0 0; color: var(--fin-text); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.baixa-dialog .baixa-campos { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .baixa-dialog .baixa-campos > div { min-width: 0; }
 .baixa-dialog .baixa-campo-inteiro { grid-column: 1 / -1; }
-.baixa-dialog .baixa-campos label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; }
-html .baixa-dialog :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]), textarea, select, .campo) {
-  min-height: 40px; width: 100%; border: 1px solid var(--fin-border); border-radius: 7px; padding: 8px 12px; background: var(--fin-surface); color: var(--fin-text); font-size: 13px;
+.baixa-dialog .baixa-campos label, .baixa-dialog .baixa-rotulo { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--fin-text); }
+html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) {
+  min-height: 36px; height: auto; max-width: 100%; border: 1px solid var(--fin-border-strong); border-radius: 6px;
+  background: var(--fin-surface); color: var(--fin-text); font-size: 13px; font-weight: 500;
+  box-shadow: var(--baixa-control-shadow); transition: border-color .15s, box-shadow .15s;
 }
-.baixa-dialog .baixa-upload { display: flex !important; align-items: center; gap: 12px; position: relative; padding: 16px; border: 1px dashed var(--fin-border); border-radius: 10px; background: var(--fin-soft); cursor: pointer; }
-.baixa-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.baixa-upload small, .baixa-nota { color: var(--fin-muted); font-size: 12px; }
-.baixa-upload strong { display: block; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-mensagem { padding: 12px; border-radius: 8px; font-size: 12px; background: var(--fin-success-soft); color: var(--fin-success); }
-.baixa-dialog [role="alert"] { padding: 12px; border-radius: 8px; background: var(--fin-danger-soft); color: var(--fin-danger); }
-.baixa-dialog .baixa-historico { padding: 14px; border: 1px solid var(--fin-border); border-radius: 10px; font-size: 12px; }
-.baixa-historico li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--fin-border); }
-.baixa-historico a { color: var(--fin-accent); text-decoration: underline; }
-
-@media (max-width: 540px) {
-  .baixa-dialog .baixa-header, .baixa-dialog .baixa-body, .baixa-dialog .baixa-footer { padding: 16px; }
-  .baixa-dialog .baixa-campos { grid-template-columns: minmax(0,1fr); }
-  .baixa-resumo-fatos { grid-template-columns: minmax(0,1fr); gap: 10px; }
-  .baixa-dialog .baixa-cotista { align-items: flex-start; }
-}
-
-/* A mesma composição no recebimento de notas e recibos de saída. */
-html dialog.baixa-dialog:not([open]) { display: none; }
+html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select) { width: 100%; padding: 7px 10px; }
+html .baixa-dialog :is(input, textarea, select, [role=combobox]):focus-visible { border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
+html .baixa-dialog :is(input, select, textarea, button):disabled { cursor: not-allowed; opacity: .65; }
+html .baixa-dialog input.baixa-valor-com-prefixo { padding-left: 2.5rem; }
+html .baixa-dialog textarea { min-height: 56px; resize: vertical; }
+html .baixa-dialog :is(label, legend) { color: var(--fin-text); }
+.baixa-dialog .baixa-nota { color: var(--fin-muted); font-size: 11px; }
+.baixa-dialog .baixa-mensagem { padding: 10px; border-radius: 6px; font-size: 12px; background: var(--fin-success-soft); color: var(--fin-success); }
+.baixa-dialog [role=alert] { padding: 10px; border-radius: 6px; font-size: 12px; background: var(--fin-danger-soft); color: var(--fin-danger); }
+.baixa-dialog .baixa-historico { padding: 10px; border: 1px solid var(--fin-border); border-radius: 7px; font-size: 12px; }
+.baixa-dialog .baixa-historico li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--fin-border); }
+.baixa-dialog .baixa-historico a { color: var(--fin-accent); text-decoration: underline; }
+.baixa-dialog .baixa-secao { min-width: 0; padding: 10px 12px; border: 1px solid var(--fin-border); border-radius: 7px; background: var(--fin-surface); }
+.baixa-dialog .baixa-opcao { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 7px; }
+.baixa-dialog .baixa-opcao:focus-within { outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
+.baixa-dialog .baixa-comprovante { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.baixa-dialog .baixa-comprovante .baixa-arquivo-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--fin-text); }
+.baixa-dialog .baixa-documentos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.baixa-dialog .baixa-documento { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid var(--fin-border); border-radius: 6px; background: var(--fin-surface); text-align: left; color: var(--fin-text); }
+.baixa-dialog .baixa-documento:hover { background: var(--fin-soft); border-color: var(--fin-border-strong); }
+.baixa-dialog .baixa-documento > svg { flex-shrink: 0; color: var(--fin-muted); }
+.baixa-dialog .baixa-documento > span { flex: 1; min-width: 0; }
+.baixa-dialog .baixa-documento strong, .baixa-dialog .baixa-documento small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.baixa-dialog .baixa-documento strong { font-size: 12px; font-weight: 600; }
+.baixa-dialog .baixa-documento small { font-size: 11px; color: var(--fin-muted); }
+/* A folha de notas tem estilos próprios; estas regras mantêm a baixa no padrão comum. */
+html .nf-modal.baixa-dialog .baixa-header { padding: 12px 16px; background: color-mix(in srgb, var(--fin-accent-soft) 65%, var(--fin-surface)); }
+html .nf-modal.baixa-dialog .baixa-body { padding: 12px 16px; }
+/* Recebimentos de NF/recibo usam a mesma densidade. */
 .baixa-dialog .nf-modal-head { display: flex; justify-content: space-between; align-items: flex-start; }
-.baixa-dialog .nf-modal-head h2 { color: var(--fin-text); font-size: 20px; }
+html .baixa-dialog .nf-modal-head h2 { font-size: 16px; color: var(--fin-text); }
 .baixa-dialog .nf-modal-body { flex: 1; }
-.baixa-dialog .nf-modal-body form > .baixa-resumo { margin-bottom: 16px; }
+.baixa-dialog .nf-modal-body form > .baixa-resumo { margin-bottom: 10px; }
+html .baixa-dialog .nf-info { margin: 8px 0; padding: 8px; font-size: 11px; background: var(--fin-accent-soft); color: var(--fin-text); }
+html .baixa-dialog .nf-form-grid { gap: 10px; }
+html .baixa-dialog .nf-modal-footer { margin-top: 12px; padding-top: 10px; }
+html dialog.baixa-dialog:not([open]) { display: none; }
+@media (max-width: 540px) {
+  html .baixa-dialog { width: calc(100vw - 1rem) !important; max-height: calc(100dvh - 1rem) !important; }
+  .baixa-dialog .baixa-header, .baixa-dialog .baixa-body, html .nf-modal.baixa-dialog .baixa-header, html .nf-modal.baixa-dialog .baixa-body { padding: 12px; }
+  .baixa-dialog .baixa-footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .baixa-dialog .baixa-campos { grid-template-columns: minmax(0,1fr); }
+  .baixa-dialog .baixa-resumo-fatos { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) { min-height: 44px; font-size: 16px; }
+  .baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 44px; }
+  .baixa-dialog .baixa-comprovante button { min-width: 36px; min-height: 36px; }
+}

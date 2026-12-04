@@ -1,3 +1,5 @@
+import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
+import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import { useId, useRef, useState } from 'react';
@@ -6,7 +8,6 @@ import {
   ArrowDownToLine,
   Check,
   Loader2,
-  Paperclip,
   Plus,
   Trash2,
   X,
@@ -78,8 +79,8 @@ const TIPOS_COMPROVANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/
 const LIMITE_COMPROVANTE = 10 * 1024 * 1024;
 const numeroBR = new Intl.NumberFormat('pt-BR');
 const dataBR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
-const classeCampo = 'campo min-h-11 min-w-0 max-w-full !text-base md:!text-sm';
-const rotulo = 'mb-1.5 block text-sm font-medium text-foreground';
+const classeCampo = 'campo min-w-0 max-w-full';
+const rotulo = 'baixa-rotulo mb-1 block text-xs font-semibold text-foreground';
 
 function lerCentavos(texto: string, vazioComoZero = false): number {
   const valor = texto.trim();
@@ -258,7 +259,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
 
   const bancos = contasBancarias.map((banco) => ({
     id: banco.id,
-    label: [banco.banco, banco.numero_conta].filter(Boolean).join(' · ') || 'Conta bancária',
+    label: rotuloFinanceiro([banco.banco, banco.numero_conta].filter(Boolean).join(' · ') || 'Conta bancária'),
   }));
 
   function criarPagamento(preencher: boolean): Pagamento {
@@ -377,12 +378,12 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
       <DialogHeader className="baixa-header relative pr-14">
         <p className="baixa-kicker">Financeiro Share · Entrada{progresso ? ` · ${progresso}` : ""}</p>
         <DialogTitle className="baixa-titulo"><ArrowDownToLine size={20}/>Registrar recebimento</DialogTitle>
-        <p id={descricaoId}>Registre os pagamentos recebidos na conta da Share, com datas, pagadores e comprovantes individuais.</p>
+        <p id={descricaoId}>Informe o pagador e os dados do recebimento.</p>
         <Button type="button" variant="ghost" size="icon" aria-label="Fechar" disabled={enviando} onClick={onFechar} className="absolute right-3 top-3 text-muted-foreground"><X size={18}/></Button>
       </DialogHeader>
 
       <div className="baixa-body">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-3">
           <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(totalInformado)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
           <dl className="grid grid-cols-3 gap-3 text-xs">
             <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
@@ -391,7 +392,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
           </dl>
           <div className="min-w-0">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-foreground">Pagamentos</h3>
+              <h3 className="text-sm font-semibold text-foreground">Pagamentos</h3>
               <span className="text-xs text-foreground">
                 {pagamentos.length} {pagamentos.length === 1 ? 'pagamento' : 'pagamentos'}
               </span>
@@ -431,7 +432,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
               <Button
                 type="button"
                 variant="outline"
-                className="min-h-11 w-full gap-2 border-input bg-card text-foreground hover:bg-secondary sm:w-auto"
+                className="min-h-9 w-full gap-2 border-input bg-card text-foreground hover:bg-secondary sm:w-auto"
                 onClick={() => {
                   const pagamento = criarPagamento(false);
                   setErro('');
@@ -464,7 +465,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
             <Button
               type="button"
               variant="outline"
-              className="min-h-11 border-input bg-card text-foreground hover:bg-secondary"
+              className="min-h-9 border-input bg-card text-foreground hover:bg-secondary"
               disabled={enviando}
               onClick={onFechar}
             >
@@ -473,7 +474,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
             {!concluido && (
               <Button
                 type="button"
-                className="financeiro-primary-action h-auto !min-h-11 min-w-0 flex-1 gap-2 whitespace-normal bg-[color:color-mix(in_srgb,hsl(var(--primary)),hsl(var(--card))_18%)] px-3 py-2 text-primary-foreground hover:brightness-110 sm:flex-none sm:px-4 [.dark_&]:bg-primary"
+                className="financeiro-primary-action h-auto min-w-0 flex-1 gap-2 whitespace-normal bg-[color:color-mix(in_srgb,hsl(var(--primary)),hsl(var(--card))_18%)] px-3 py-2 text-primary-foreground hover:brightness-110 sm:flex-none sm:px-4 [.dark_&]:bg-primary"
                 onClick={confirmar}
                 disabled={enviando || Boolean(bloqueio)}
               >
@@ -514,7 +515,7 @@ function EditorPagamento({
 
   return (
     <section aria-labelledby={`${id}-titulo`} className="financeiro-panel min-w-0 !overflow-visible text-card-foreground">
-      <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border px-3 sm:px-4">
+      <div className="flex min-h-10 items-center justify-between gap-2 border-b border-border bg-muted/30 px-3">
         <h4 id={`${id}-titulo`} className="text-sm font-semibold text-foreground">Pagamento {numero}</h4>
         {onRemover && (
           <Button
@@ -522,7 +523,7 @@ function EditorPagamento({
             variant="ghost"
             onClick={onRemover}
             aria-label={`Remover pagamento ${numero}`}
-            className="min-h-11 gap-2 px-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            className="h-8 gap-1.5 px-2 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 size={15} aria-hidden="true" />
             Remover
@@ -530,7 +531,7 @@ function EditorPagamento({
         )}
       </div>
 
-      <div className="space-y-4 p-3 sm:p-4">
+      <div className="space-y-3 p-3">
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <div className="min-w-0">
             <Label htmlFor={`${id}-pagador`} className={rotulo}>Pagador</Label>
@@ -558,7 +559,7 @@ function EditorPagamento({
                 value={pagamento.valor}
                 placeholder="0,00"
                 onChange={(event) => onAlterar({ valor: event.currentTarget.value })}
-                className={`${classeCampo} !pl-10 font-mono tabular-nums`}
+                className={`${classeCampo} baixa-valor-com-prefixo font-mono tabular-nums`}
               />
             </div>
           </div>
@@ -616,7 +617,7 @@ function EditorPagamento({
               searchPlaceholder="Buscar banco ou número da conta…"
               emptyMessage="Nenhuma conta encontrada."
               wrapSelectedLabel
-              className={`${classeCampo} h-auto !min-h-11 justify-between text-left`}
+              className={`${classeCampo} h-auto justify-between text-left`}
             />
           </div>
         </div>
@@ -662,49 +663,8 @@ function EditorPagamento({
           </div>
         )}
 
-        <div className="border-t border-border pt-3">
-          <p className="text-sm font-medium text-foreground">
-            Comprovante <span className="ml-1 font-normal text-muted-foreground">(opcional)</span>
-          </p>
-          {pagamento.arquivo && (
-            <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
-              <p className="min-w-0 break-all text-sm text-foreground">{pagamento.arquivo.name}</p>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Remover comprovante do pagamento ${numero}`}
-                className="h-11 w-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => onArquivo(null)}
-              >
-                <X size={16} aria-hidden="true" />
-              </Button>
-            </div>
-          )}
-          <input
-            id={`${id}-arquivo`}
-            type="file"
-            accept={TIPOS_COMPROVANTE.join(',')}
-            aria-describedby={`${id}-arquivo-ajuda`}
-            className="peer sr-only"
-            onChange={(event) => {
-              const arquivo = event.currentTarget.files?.[0];
-              if (arquivo) onArquivo(arquivo);
-              event.currentTarget.value = '';
-            }}
-          />
-          <Label
-            htmlFor={`${id}-arquivo`}
-            className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm text-foreground hover:bg-muted/40 peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-card peer-disabled:cursor-default peer-disabled:opacity-60"
-          >
-            <Paperclip size={15} aria-hidden="true" />
-            {pagamento.arquivo ? 'Trocar comprovante' : 'Anexar comprovante'}
-            <span className="sr-only"> do pagamento {numero}</span>
-          </Label>
-          <p id={`${id}-arquivo-ajuda`} className="mt-1 text-xs text-muted-foreground">
-            PDF, JPG, PNG ou WebP · até 10 MB
-          </p>
-        </div>
+        <AnexosDinamicos inline label="Comprovante" name={`${id}-arquivo`} file={pagamento.arquivo}
+          onFileChange={onArquivo} accept={TIPOS_COMPROVANTE.join(',')} maxSizeMb={10} />
       </div>
     </section>
   );

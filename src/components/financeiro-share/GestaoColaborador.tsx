@@ -481,11 +481,7 @@ export default function GestaoColaborador() {
     <div className="rh rh-enter">
       <header className="rh-top">
         <div>
-          <p className="rh-eyebrow">Share Brasil / Pessoas</p>
           <h1>Gestão de Colaboradores</h1>
-          <p className="rh-subtitle">
-            Sua equipe, os cadastros e as informações de RH em um só lugar.
-          </p>
         </div>
         <div className="rh-actions">
           <button

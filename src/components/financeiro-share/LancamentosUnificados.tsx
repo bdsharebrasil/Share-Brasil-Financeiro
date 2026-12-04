@@ -59,6 +59,7 @@ import { API_BASE } from "@/lib/api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
 import { IconeAnexo } from "./IconeAnexo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   buscarLancamentosComContasBancarias,
   buscarVinculosReembolso,
@@ -587,7 +588,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const porId = new Map<string, string>();
     const porNome = new Map<string, string>();
     for (const cat of categorias) {
-      const grupo = String(cat.grupo ?? "").trim();
+      const bruta = cat as CategoriaCaixaShare & { grupoCategoria?: string | null; grupo_categoria?: string | null };
+      const grupo = String(bruta.grupo ?? bruta.grupoCategoria ?? bruta.grupo_categoria ?? "").trim();
       if (!grupo) continue;
       if (cat.id) porId.set(cat.id, grupo);
       if (cat.nome) porNome.set(cat.nome.trim().toUpperCase(), grupo);
@@ -623,6 +625,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return [...entradasReceber, ...entradasDiretas, ...saidasPagar, ...movimentosShare].map(enriquecerLinha);
   }, [receber.contas, lancamentosShareDiretos, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
 
+  const [lancamentosExcluidos, setLancamentosExcluidos] = useState<string[]>([]);
   const lancamentos = useMemo(() => {
     const base = ehTodos
       ? todasLinhasShareUnificadas
@@ -634,10 +637,11 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               movimentoImpactaCaixaShare(movimento) && String(movimento.fluxo).toUpperCase() === "SAIDA"
               && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id))),
           ].map(enriquecerLinha);
+    const visiveis = base.filter((linha) => !lancamentosExcluidos.includes(linha.raw.lancamentoId ?? ""));
     return segmentoFixo && segmentoFixo !== "TODOS"
-      ? base.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
-      : base;
-  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo]);
+      ? visiveis.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
+      : visiveis;
+  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
@@ -651,7 +655,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [mesAtualIso()]);
   const [seletorMesAberto, setSeletorMesAberto] = useState(false);
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(25);
+  const [porPagina, setPorPagina] = useState(0);
   const [ordenacao, setOrdenacao] = useState<{ chave: ChaveColuna; crescente: boolean }>({ chave: "data", crescente: true });
   const [larguras, setLarguras] = useState<Partial<Record<ChaveColuna, number>>>({});
   const [ordemColunas, setOrdemColunas] = useOrdemColunas<ChaveColuna>("erp-share-colunas-ordem", ORDEM_PADRAO_COLUNAS);
@@ -679,6 +683,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     ? receber.contas.find(c => c.lancamentoId === movimentoBaixa.receita_share_lancamento_id)
     : undefined;
   const [menuLinhaId, setMenuLinhaId] = useState<string | null>(null);
+  const [exclusaoPendente, setExclusaoPendente] = useState<{ linha: LinhaConta; lancamentoId: string }[] | null>(null);
   const [abaSaida, setAbaSaida] = useState<"lancamentos" | "solicitacoes">("lancamentos");
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
@@ -924,9 +929,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const excluiveisSelecionados = selecionadosVisiveis.flatMap((linha) => linha.raw.lancamentoId && linha.caixa !== "HOLDING" ? [{ linha, lancamentoId: linha.raw.lancamentoId }] : []);
   const progressoBaixa = loteBaixa && loteBaixa.total > 1 ? `Lançamento ${loteBaixa.total - loteBaixa.fila.length} de ${loteBaixa.total}` : undefined;
   const totalListado = filtrados.reduce((soma, linha) => soma + linha.valor, 0);
-  const paginas = Math.max(1, Math.ceil(filtrados.length / porPagina));
+  const paginas = porPagina === 0 ? 1 : Math.max(1, Math.ceil(filtrados.length / porPagina));
   const paginaAtual = Math.max(1, Math.min(pagina, paginas));
-  const linhas = filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
+  const linhas = porPagina === 0 ? filtrados : filtrados.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
   const todasSelecionadas = linhas.length > 0 && linhas.every((linha) => selecao.has(linha.id));
   const algumasSelecionadas = linhas.some((linha) => selecao.has(linha.id));
   const todasExpandidas = linhas.length > 0 && linhas.every((linha) => expansao.has(linha.id));
@@ -1066,35 +1071,32 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     setBusca(""); setSituacaoFiltro("TODAS"); setCaixaFiltro("TODOS"); setFluxoFiltro("TODOS"); setTotalFiltro(null);
     setContaFiltro(null); setDocFiltro(null); setModoData("EMISSAO");
   }
-  async function excluirLinha(linha: LinhaConta) {
+  function excluirLinha(linha: LinhaConta) {
     const lancamentoId = linha.raw.lancamentoId;
     if (!lancamentoId) return;
     setMenuLinhaId(null);
-    if (!window.confirm(`Excluir o lançamento "${linha.descricao}"? Esta ação não pode ser desfeita.`)) return;
-    try {
-      await excluirLancamento(lancamentoId);
-      setSelecionados((atuais) => atuais.filter((item) => item !== linha.id));
-      await recarregar();
-      toast.success("Lançamento excluído.");
-    } catch (erro) {
-      toast.error(userFacingMessage(erro, "Não foi possível excluir o lançamento."));
-    }
+    setExclusaoPendente([{ linha, lancamentoId }]);
   }
 
-  async function excluirSelecionados() {
-    const alvos = excluiveisSelecionados;
-    const rotulo = alvos.length === 1 ? "lançamento selecionado" : "lançamentos selecionados";
-    if (!window.confirm(`Excluir ${alvos.length} ${rotulo}? Esta ação não pode ser desfeita.`)) return;
+  function excluirSelecionados() {
+    setExclusaoPendente(excluiveisSelecionados);
+  }
+
+  async function confirmarExclusao() {
+    const alvos = exclusaoPendente ?? [];
+    setExclusaoPendente(null);
     let excluidos = 0;
     try {
       for (const { linha, lancamentoId } of alvos) {
         await excluirLancamento(lancamentoId);
         excluidos += 1;
+        setLancamentosExcluidos((atuais) => [...atuais, lancamentoId]);
         setSelecionados((atuais) => atuais.filter((item) => item !== linha.id));
       }
       toast.success(`${excluidos} ${excluidos === 1 ? "lançamento excluído" : "lançamentos excluídos"}.`);
     } catch (erro) {
-      toast.error(`${excluidos} de ${alvos.length} excluídos. ${userFacingMessage(erro, "Não foi possível excluir o restante.")}`);
+      const mensagem = userFacingMessage(erro, "Não foi possível excluir o lançamento.");
+      toast.error(excluidos ? `${excluidos} de ${alvos.length} excluídos. ${mensagem}` : mensagem);
     } finally {
       await recarregar();
     }
@@ -1393,7 +1395,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <button type="button" className="erp-btn erp-btn-primario" disabled={!baixaveisSelecionados.length} onClick={iniciarBaixaEmLote}>
               DAR BAIXA ({baixaveisSelecionados.length})
             </button>
-            <button type="button" className="erp-btn erp-btn-perigo" disabled={!excluiveisSelecionados.length} onClick={() => void excluirSelecionados()}>
+            <button type="button" className="erp-btn erp-btn-perigo" disabled={!excluiveisSelecionados.length} onClick={excluirSelecionados}>
               <Trash2 size={14} aria-hidden="true" />EXCLUIR ({excluiveisSelecionados.length})
             </button>
           </div>
@@ -1519,7 +1521,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                           <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
                             <DropdownMenuItem onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
                             <DropdownMenuItem disabled={!podeBaixar(linha)} onSelect={() => setContaBaixa(linha)}>Dar baixa</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" disabled={!linha.raw.lancamentoId} onSelect={() => void excluirLinha(linha)}>Excluir</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" disabled={!linha.raw.lancamentoId} onSelect={() => excluirLinha(linha)}>Excluir</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div></td>
@@ -1552,7 +1554,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <span className="erp-barra" aria-hidden="true">|</span>
             <span>
               {filtrados.length
-                ? `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, filtrados.length)} de ${filtrados.length} registros`
+                ? porPagina === 0 ? `Exibindo todos os ${filtrados.length} registros` : `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, filtrados.length)} de ${filtrados.length} registros`
                 : "0 registros"}
             </span>
           </div>
@@ -1575,6 +1577,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <label className="erp-por-pagina">
               <span className="erp-sr-only">Linhas por página</span>
               <select value={porPagina} onChange={(e) => setPorPagina(Number(e.target.value))}>
+                <option value={0}>Todos</option>
                 {[10, 25, 50, 100].map((quantidade) => <option key={quantidade} value={quantidade}>{quantidade}</option>)}
               </select>
               <ChevronDown size={11} aria-hidden="true" />
@@ -1618,6 +1621,29 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 
       {movimentoEditando && <ModalMovimentoHolding key={`editar:${movimentoEditando.id}`} movimento={movimentoEditando} modo="editar" caixaOrigem="SHARE" aoFechar={() => setMovimentoEditando(null)} aoSalvar={async () => { await recarregar(); setMovimentoEditando(null); }} />}
       {movimentoBaixa && !movimentoBaixa.receita_share_lancamento_id && <ModalMovimentoHolding key={`baixa:${movimentoBaixa.id}:SHARE`} movimento={movimentoBaixa} modo="baixa" caixaOrigem="SHARE" aoFechar={fecharBaixa} aoSalvar={async () => { concluirBaixa(); await recarregar(); }} />}
+      <AlertDialog open={Boolean(exclusaoPendente)} onOpenChange={(aberto) => { if (!aberto) setExclusaoPendente(null); }}>
+        <AlertDialogContent className="max-w-md gap-0 overflow-hidden p-0">
+          <div className="flex gap-4 p-6">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+              <Trash2 size={18} aria-hidden="true" />
+            </span>
+            <div className="space-y-1.5">
+              <AlertDialogTitle>
+                {exclusaoPendente && exclusaoPendente.length > 1 ? `Excluir ${exclusaoPendente.length} lançamentos?` : "Excluir lançamento?"}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {exclusaoPendente && exclusaoPendente.length > 1
+                  ? "Os lançamentos selecionados serão removidos. Esta ação não pode ser desfeita."
+                  : <>O lançamento <span className="font-medium text-foreground">{exclusaoPendente?.[0]?.linha.descricao}</span> será removido. Esta ação não pode ser desfeita.</>}
+              </AlertDialogDescription>
+            </div>
+          </div>
+          <AlertDialogFooter className="gap-2 border-t bg-muted/40 px-6 py-4">
+            <AlertDialogCancel className="mt-0">Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => void confirmarExclusao()}>Excluir</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {movimentoBaixa && recebivelHolding && <ModalContaAReceber key={`receita-holding:${recebivelHolding.id}`} conta={recebivelHolding} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias} progresso={progressoBaixa}
         onConfirmar={async dados => { await darBaixaContaAReceber(recebivelHolding.id, dados); concluirBaixa(); await recarregar(); toast.success("Pagamento da holding e recebimento da Share conciliados."); }} />}
       {movimentoBaixa?.receita_share_lancamento_id && !recebivelHolding && <Dialog open onOpenChange={aberto => { if (!aberto) fecharBaixa(); }}><DialogContent><DialogTitle>Recebimento vinculado</DialogTitle><DialogDescription>Não foi possível carregar a conta a receber desta operação. Atualize a lista ou abra a nota em Recibos e NFs Saída para registrar o recebimento.</DialogDescription><button type="button" className="erp-btn" onClick={fecharBaixa}>Fechar</button></DialogContent></Dialog>}
@@ -1677,4 +1703,3 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
-

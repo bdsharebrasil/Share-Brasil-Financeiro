@@ -48,29 +48,35 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     let objectUrl: string | null = null;
 
     const carregar = async () => {
+      let response: PerfilColaboradorResponse;
       try {
-        const response = await buscarPerfilColaborador();
-        if (!ativo) return;
-        setDados(response);
-        const foto = response?.perfil?.foto_url || (response?.perfil?.url_avatar ? "/api/colaborador/foto" : null);
-        if (!foto) {
+        response = await buscarPerfilColaborador();
+      } catch {
+        if (ativo) {
+          setDados(null);
           setAvatarUrl("/icon.pilot.png");
-          return;
         }
-        if (foto.startsWith("https://") || foto.startsWith("http://")) {
-          setAvatarUrl(foto);
-          return;
-        }
+        return;
+      }
+      if (!ativo) return;
+      setDados(response);
+      const foto = response?.perfil?.foto_url || (response?.perfil?.url_avatar ? "/api/colaborador/foto" : null);
+      if (!foto) {
+        setAvatarUrl("/icon.pilot.png");
+        return;
+      }
+      if (foto.startsWith("https://") || foto.startsWith("http://")) {
+        setAvatarUrl(foto);
+        return;
+      }
+      try {
         const blob = await carregarArquivoColaborador(foto);
         if (!ativo) return;
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         setAvatarUrl(objectUrl);
       } catch {
-        if (ativo) {
-          setDados(null);
-          setAvatarUrl("/icon.pilot.png");
-        }
+        if (ativo) setAvatarUrl("/icon.pilot.png");
       }
     };
 
@@ -196,4 +202,3 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     </>
   );
 }
-

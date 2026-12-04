@@ -684,6 +684,7 @@ async function criarLancamentoPeloKernel(
     "rateio_linhas",
     "rateios",
     "tipo_rateio",
+    "periodicidade",
     "reembolsavel",
     "colaborador_id",
     "motivo",
@@ -2223,3 +2224,4 @@ export async function buscarVinculosReembolso(): Promise<ReembolsoVinculado[]> {
   const resposta = await financeiroRequest<{ reembolsos: ReembolsoVinculado[] }>("/api/financeiro/reembolsos/vinculos");
   return resposta.reembolsos ?? [];
 }
+

@@ -96,7 +96,7 @@ import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimento
 import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
-import { NovaSaidaEmpresaDialog } from "./NovaSaidaEmpresaDialog";
+import { NovaSaidaDialog, type TipoNovaSaida } from "./NovaSaidaDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
 import { RelatorioMensalCaixaShare } from "./RelatorioMensalCaixaShare";
@@ -731,7 +731,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, todosOsMeses, revisaoSaidasShare]);
   const [novo, setNovo] = useState(false);
   const [escolhaNovaSaidaAberta, setEscolhaNovaSaidaAberta] = useState(false);
-  const [novaSaidaEmpresaAberta, setNovaSaidaEmpresaAberta] = useState(false);
+  const [novaSaidaTipo, setNovaSaidaTipo] = useState<TipoNovaSaida | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
@@ -1725,18 +1725,19 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <DialogDescription>Escolha o tipo de saída que deseja registrar.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <button type="button" className="erp-btn erp-btn-primario" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaEmpresaAberta(true); }}>
+            <button type="button" className="erp-btn erp-btn-primario" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}>
               Saída despesa empresa
             </button>
-            <button type="button" className="erp-btn" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovo(true); }}>
+            <button type="button" className="erp-btn" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}>
               Saída despesa cliente
             </button>
           </div>
         </DialogContent>
       </Dialog>
-      {novaSaidaEmpresaAberta && (
-        <NovaSaidaEmpresaDialog
-          aoFechar={() => setNovaSaidaEmpresaAberta(false)}
+      {novaSaidaTipo && (
+        <NovaSaidaDialog
+          tipo={novaSaidaTipo}
+          aoFechar={() => setNovaSaidaTipo(null)}
           aoCriar={() => void recarregar()}
           categorias={categorias}
           fornecedores={fornecedores}

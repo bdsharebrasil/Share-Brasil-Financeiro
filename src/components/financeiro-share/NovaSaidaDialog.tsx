@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Calendar, CheckCircle2, Layers, Loader2, Plus, Receipt } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Calendar, CheckCircle2, Layers, Loader2, Plane, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -35,9 +35,21 @@ import {
   type ContaBancaria,
   type FornecedorLancamento,
 } from "@/lib/financeiro-share-api";
-import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
+import {
+  buscarAeronavesShare,
+  buscarCotistasAeronave,
+  type AeronaveShare,
+  type CotistaAeronave,
+} from "@/lib/colaborador-api";
+import {
+  buscarOpcoesNotasSaida,
+  enviarAnexoDocumentoSaida,
+  type CategoriaDespesaOpcao,
+} from "@/lib/nfSaidaApi";
+import { allocateCentavos, formatCentavos } from "@/lib/money";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
 import { userFacingMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 import {
   ACCEPT_ANEXO_LANCAMENTO,
   FORMAS_BAIXA,
@@ -57,9 +69,36 @@ const GRUPOS_DESPESA_EMPRESA = [
   "IMPOSTOS",
   "FOLHA DE PAGAMENTO",
 ];
+const GRUPO_REEMBOLSAVEL = "DESPESAS REEMBOLSÁVEIS";
+const GRUPO_CATEGORIA_CLIENTE = "CATEGORIAS DO CLIENTE";
 const OPCOES_PAGO_POR = ["FINANCEIRO MASTER", "GESTOR MASTER", "OUTRO"];
+const TIPOS_RATEIO = [
+  { id: "FIXO", label: "FIXO" },
+  { id: "VARIAVEL_POR_VOO", label: "VARIÁVEL POR VOO" },
+  { id: "VARIAVEL_POR_HORA", label: "VARIÁVEL POR HORA" },
+  { id: "EXTRA", label: "EXTRA" },
+];
+const CAMPOS_SUBCATEGORIA = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;
+const BORDA_CLIENTE = "border border-[#d0021b]";
+
+export type TipoNovaSaida = "EMPRESA" | "CLIENTE";
+
+type OpcaoCategoria = { valor: string; nome: string };
+type LinhaRateio = { id: string; cotistaId: string; percentual: string };
+
+let sequenciaLinhaRateio = 0;
+
+function ehCategoriaDeSaida(categoria: CategoriaCaixaShare) {
+  const tipo = String(categoria.tipo ?? "").trim().toUpperCase();
+  return !tipo || tipo === "DESPESA" || tipo === "SAIDA";
+}
+
+function lerPercentual(valor: string) {
+  return Number(valor.replace(",", ".")) || 0;
+}
 
 type Props = {
+  tipo: TipoNovaSaida;
   aoFechar: () => void;
   aoCriar: (lancamento: Lancamento) => void;
   categorias: CategoriaCaixaShare[];
@@ -67,20 +106,24 @@ type Props = {
   contasBancarias: ContaBancaria[];
 };
 
-export function NovaSaidaEmpresaDialog({
+export function NovaSaidaDialog({
+  tipo,
   aoFechar,
   aoCriar,
   categorias,
   fornecedores,
   contasBancarias,
 }: Props) {
+  const cliente = tipo === "CLIENTE";
+  const botaoCliente = cliente ? BORDA_CLIENTE : "";
   const [salvando, setSalvando] = useState(false);
   const [pago, setPago] = useState(false);
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
   const [fornecedorId, setFornecedorId] = useState("");
   const [fornecedorNome, setFornecedorNome] = useState("");
-  const [categoriaId, setCategoriaId] = useState("");
+  const [categoriaValor, setCategoriaValor] = useState("");
+  const [subcategoriaCampo, setSubcategoriaCampo] = useState("");
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>("ÚNICO");
   const [dataEmissao, setDataEmissao] = useState(() => new Date().toISOString().slice(0, 10));
   const [dataVencimento, setDataVencimento] = useState("");
@@ -91,21 +134,111 @@ export function NovaSaidaEmpresaDialog({
   const [pagoPorOutro, setPagoPorOutro] = useState("");
   const [anexos, setAnexos] = useState<AnexoLinha[]>([]);
   const [observacoes, setObservacoes] = useState("");
+  const [categoriasCliente, setCategoriasCliente] = useState<CategoriaDespesaOpcao[]>([]);
+  const [aeronaves, setAeronaves] = useState<AeronaveShare[]>([]);
+  const [aeronaveId, setAeronaveId] = useState("");
+  const [numeroVoo, setNumeroVoo] = useState("");
+  const [tipoRateio, setTipoRateio] = useState("FIXO");
+  const [cotistas, setCotistas] = useState<CotistaAeronave[]>([]);
+  const [carregandoCotistas, setCarregandoCotistas] = useState(false);
+  const [linhasRateio, setLinhasRateio] = useState<LinhaRateio[]>([]);
 
-  const gruposCategoria = useMemo(
-    () =>
-      GRUPOS_DESPESA_EMPRESA.map((grupo) => {
-        const itens = categorias.filter((categoria) => {
-          const tipo = String(categoria.tipo ?? "").trim().toUpperCase();
-          return (
-            formatarTextoUi(categoria.grupo) === grupo &&
-            (!tipo || tipo === "DESPESA" || tipo === "SAIDA")
-          );
-        });
-        return [grupo, itens] as const;
-      }).filter(([, itens]) => itens.length > 0),
-    [categorias],
-  );
+  useEffect(() => {
+    if (!cliente) return;
+    let ativo = true;
+    void Promise.all([buscarOpcoesNotasSaida(), buscarAeronavesShare("ativa")])
+      .then(([opcoes, resposta]) => {
+        if (!ativo) return;
+        setCategoriasCliente(opcoes.categoriasDespesa ?? []);
+        setAeronaves(resposta.aeronaves ?? []);
+      })
+      .catch(() => {
+        if (ativo) toast.error("Não foi possível carregar as categorias e aeronaves do cliente.");
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [cliente]);
+
+  useEffect(() => {
+    setLinhasRateio([]);
+    if (!cliente || !aeronaveId) {
+      setCotistas([]);
+      return;
+    }
+    let ativo = true;
+    setCarregandoCotistas(true);
+    void buscarCotistasAeronave(aeronaveId)
+      .then((resposta) => {
+        if (ativo) setCotistas(resposta.cotistas ?? []);
+      })
+      .catch((erro) => {
+        if (ativo) toast.error(userFacingMessage(erro, "Não foi possível carregar os cotistas da aeronave."));
+      })
+      .finally(() => {
+        if (ativo) setCarregandoCotistas(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [aeronaveId, cliente]);
+
+  const gruposCategoria = useMemo<Array<[string, OpcaoCategoria[]]>>(() => {
+    if (!cliente) {
+      return GRUPOS_DESPESA_EMPRESA.map((grupo) => [
+        grupo,
+        categorias
+          .filter((categoria) => formatarTextoUi(categoria.grupo) === grupo && ehCategoriaDeSaida(categoria))
+          .map((categoria) => ({ valor: `share:${categoria.id}`, nome: formatarTextoUi(categoria.nome) })),
+      ] as [string, OpcaoCategoria[]]).filter(([, itens]) => itens.length > 0);
+    }
+    const reembolsaveis = categorias
+      .filter((categoria) => formatarTextoUi(categoria.grupo) === GRUPO_REEMBOLSAVEL && ehCategoriaDeSaida(categoria))
+      .map((categoria) => ({ valor: `share:${categoria.id}`, nome: formatarTextoUi(categoria.nome) }));
+    const doCliente = categoriasCliente.map((categoria) => ({
+      valor: `cliente:${categoria.id}`,
+      nome: formatarTextoUi(categoria.nome),
+    }));
+    return [
+      [GRUPO_REEMBOLSAVEL, reembolsaveis],
+      [GRUPO_CATEGORIA_CLIENTE, doCliente],
+    ].filter(([, itens]) => itens.length > 0) as Array<[string, OpcaoCategoria[]]>;
+  }, [categorias, categoriasCliente, cliente]);
+
+  const categoriaShare = categorias.find((item) => categoriaValor === `share:${item.id}`);
+  const categoriaCliente = categoriasCliente.find((item) => categoriaValor === `cliente:${item.id}`);
+  const opcoesSubcategoria = CAMPOS_SUBCATEGORIA.flatMap((campo) => {
+    const nome = categoriaCliente?.[campo]?.trim();
+    return nome ? [{ campo, nome }] : [];
+  });
+
+  const valorNumerico = Number(valor.replace(/\./g, "").replace(",", "."));
+  const valorCentavos = Number.isFinite(valorNumerico) ? Math.round(valorNumerico * 100) : 0;
+  const percentuaisRateio = linhasRateio.map((linha) => lerPercentual(linha.percentual));
+  const valoresRateio = allocateCentavos(valorCentavos, percentuaisRateio);
+  const totalPercentual = percentuaisRateio.reduce((soma, percentual) => soma + percentual, 0);
+  const totalRateadoCentavos = valoresRateio.reduce((soma, centavos) => soma + centavos, 0);
+  const percentualOk = Math.abs(totalPercentual - 100) < 0.01;
+  const cotistasDisponiveis = cotistas.filter((cotista) => !linhasRateio.some((linha) => linha.cotistaId === cotista.id));
+
+  function cotistasDaLinha(linha: LinhaRateio) {
+    return cotistas
+      .filter((cotista) => cotista.id === linha.cotistaId || !linhasRateio.some((item) => item.cotistaId === cotista.id))
+      .map((cotista) => ({ id: cotista.id, label: formatarTextoUi(cotista.nome) }));
+  }
+
+  function adicionarLinhaRateio() {
+    sequenciaLinhaRateio += 1;
+    setLinhasRateio((atual) => [...atual, { id: `rateio-${sequenciaLinhaRateio}`, cotistaId: "", percentual: "" }]);
+  }
+
+  function atualizarLinhaRateio(id: string, alteracao: Partial<Omit<LinhaRateio, "id">>) {
+    setLinhasRateio((atual) => atual.map((linha) => (linha.id === id ? { ...linha, ...alteracao } : linha)));
+  }
+
+  function removerLinhaRateio(id: string) {
+    setLinhasRateio((atual) => atual.filter((linha) => linha.id !== id));
+  }
 
   function alternarStatus(valorStatus: string) {
     const proximoPago = valorStatus === "pago";
@@ -117,14 +250,40 @@ export function NovaSaidaEmpresaDialog({
     if (anexos.some((anexo) => anexo.uploading || (anexo.file && !anexo.url))) {
       return toast.error("Aguarde o término do upload dos documentos antes de salvar.");
     }
-    const categoria = categorias.find((item) => item.id === categoriaId);
     const fornecedorSelecionado = fornecedores.find((item) => item.id === fornecedorId);
-    const valorNumerico = Number(valor.replace(/\./g, "").replace(",", "."));
     const pagoPorFinal = pagoPorOpcao === "OUTRO" ? formatarTextoUi(pagoPorOutro) : pagoPorOpcao;
+    const opcaoSubcategoria = opcoesSubcategoria.find((opcao) => opcao.campo === subcategoriaCampo);
+    const categoriaPayload = categoriaShare
+      ? {
+          categoria_id: categoriaShare.id,
+          categoria_nome: formatarTextoUi(categoriaShare.nome),
+          grupo_categoria: formatarTextoUi(categoriaShare.grupo),
+        }
+      : categoriaCliente
+        ? {
+            categoria_id: null,
+            categoria_cliente_id: categoriaCliente.id,
+            categoria_nome: formatarTextoUi(categoriaCliente.nome),
+            grupo_categoria: null,
+            ...(opcaoSubcategoria ? { [opcaoSubcategoria.campo]: formatarTextoUi(opcaoSubcategoria.nome) } : {}),
+          }
+        : null;
 
     if (!descricao.trim()) return toast.error("Informe a descrição do lançamento.");
     if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) return toast.error("Informe um valor válido.");
-    if (!categoria) return toast.error("Selecione a categoria.");
+    if (!categoriaPayload) return toast.error("Selecione a categoria.");
+    if (opcoesSubcategoria.length > 0 && !opcaoSubcategoria) return toast.error("Selecione a subcategoria.");
+    if (cliente) {
+      if (!aeronaveId) return toast.error("Selecione a aeronave.");
+      if (linhasRateio.length === 0) return toast.error("Adicione ao menos um cotista no rateio.");
+      if (linhasRateio.some((linha) => !linha.cotistaId || lerPercentual(linha.percentual) <= 0)) {
+        return toast.error("Informe o cotista e o percentual de cada linha do rateio.");
+      }
+      if (new Set(linhasRateio.map((linha) => linha.cotistaId)).size !== linhasRateio.length) {
+        return toast.error("Cada cotista deve aparecer uma única vez no rateio.");
+      }
+      if (!percentualOk) return toast.error(`O rateio deve somar 100%. Atual: ${totalPercentual.toFixed(2)}%.`);
+    }
     if (pago && !dataPagamento) return toast.error("Informe a data do pagamento.");
     if (pago && contaBancariaId === "nenhuma") return toast.error("Selecione o banco do pagamento.");
     if (pagoPorOpcao === "OUTRO" && !pagoPorFinal) return toast.error("Informe quem realizou o pagamento.");
@@ -132,12 +291,24 @@ export function NovaSaidaEmpresaDialog({
     setSalvando(true);
     try {
       const fornecedorFinal = formatarTextoUi(fornecedorSelecionado?.nome ?? fornecedorNome) || null;
+      const camposCliente = cliente
+        ? {
+            aeronave_id: aeronaveId,
+            numero_voo: formatarTextoUi(numeroVoo) || null,
+            tipo_rateio: tipoRateio,
+            reembolsavel: true,
+            rateios: linhasRateio.map((linha, indice) => ({
+              cotista_id: linha.cotistaId,
+              percentual: lerPercentual(linha.percentual),
+              valor_centavos: valoresRateio[indice],
+            })),
+          }
+        : {};
+
       const lancamento = await criarDespesa({
         descricao: formatarTextoUi(descricao),
         tipo_caixa: "SHARE",
-        categoria_id: categoria.id,
-        categoria_nome: formatarTextoUi(categoria.nome),
-        grupo_categoria: formatarTextoUi(categoria.grupo),
+        ...categoriaPayload,
         valor_total: valorNumerico,
         data: dataEmissao || null,
         data_emissao: dataEmissao || null,
@@ -148,6 +319,7 @@ export function NovaSaidaEmpresaDialog({
         fornecedor_nome: fornecedorFinal,
         periodicidade,
         observacoes: formatarTextoUi(observacoes) || null,
+        ...camposCliente,
       });
 
       const errosUpload: string[] = [];
@@ -216,10 +388,12 @@ export function NovaSaidaEmpresaDialog({
       <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-[992px] overflow-y-auto rounded-[24px] border-border bg-background px-px py-0 text-foreground uppercase shadow-2xl sm:w-full [&>button]:right-5 [&>button]:top-5">
         <DialogHeader className="border-b border-border/60 bg-transparent px-5 pb-5 pt-5 text-left sm:px-6">
           <DialogTitle className="text-xl font-bold uppercase tracking-[-0.02em] text-[rgba(50,56,56,1)]">
-            Saída · Despesa empresa
+            {cliente ? "Saída · Despesa cliente" : "Saída · Despesa empresa"}
           </DialogTitle>
           <DialogDescription className="text-[11px] font-medium uppercase tracking-wide text-black">
-            Despesas da Share Brasil lançadas no Caixa Share.
+            {cliente
+              ? "Despesas de clientes lançadas no Caixa Share com rateio por cotista."
+              : "Despesas da Share Brasil lançadas no Caixa Share."}
           </DialogDescription>
         </DialogHeader>
 
@@ -307,14 +481,20 @@ export function NovaSaidaEmpresaDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>Categoria *</Label>
-                <Select value={categoriaId} onValueChange={setCategoriaId}>
+                <Select
+                  value={categoriaValor}
+                  onValueChange={(proximoValor) => {
+                    setCategoriaValor(proximoValor);
+                    setSubcategoriaCampo("");
+                  }}
+                >
                   <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                     <SelectValue placeholder="Selecione a categoria" />
                   </SelectTrigger>
                   <SelectContent className="max-h-[300px] uppercase">
                     {gruposCategoria.length === 0 && (
                       <div className="px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
-                        Nenhuma categoria de despesa empresa configurada.
+                        Nenhuma categoria configurada para este tipo de saída.
                       </div>
                     )}
                     {gruposCategoria.map(([grupo, itens]) => (
@@ -322,9 +502,9 @@ export function NovaSaidaEmpresaDialog({
                         <p className="bg-muted/70 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
                           {grupo}
                         </p>
-                        {itens.map((categoria) => (
-                          <SelectItem key={categoria.id} value={categoria.id} className={SELECT_ITEM_CLASS}>
-                            {formatarTextoUi(categoria.nome)}
+                        {itens.map((item) => (
+                          <SelectItem key={item.valor} value={item.valor} className={SELECT_ITEM_CLASS}>
+                            {item.nome}
                           </SelectItem>
                         ))}
                       </div>
@@ -348,8 +528,163 @@ export function NovaSaidaEmpresaDialog({
                   </SelectContent>
                 </Select>
               </div>
+
+              {opcoesSubcategoria.length > 0 && (
+                <div className="space-y-1.5">
+                  <Label className={LABEL_CLASS}>Subcategoria *</Label>
+                  <Select value={subcategoriaCampo} onValueChange={setSubcategoriaCampo}>
+                    <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                      <SelectValue placeholder="Selecione a subcategoria" />
+                    </SelectTrigger>
+                    <SelectContent className="uppercase">
+                      {opcoesSubcategoria.map((opcao) => (
+                        <SelectItem key={opcao.campo} value={opcao.campo} className={SELECT_ITEM_CLASS}>
+                          {formatarTextoUi(opcao.nome)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
           </section>
+
+          {cliente && (
+            <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <div className="flex items-center gap-2 border-b border-border/70 pb-2.5">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Plane size={13} />
+                </span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">
+                  Aeronave e rateio
+                </span>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label className={LABEL_CLASS}>Aeronave *</Label>
+                  <div className="uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground">
+                    <SearchableCombobox
+                      items={aeronaves.map((aeronave) => ({ id: aeronave.id, label: formatarTextoUi(aeronave.matricula_registro) }))}
+                      value={aeronaveId}
+                      onChange={(id) => setAeronaveId(id)}
+                      placeholder="Selecione a aeronave"
+                      searchPlaceholder="Buscar aeronave..."
+                      emptyMessage="Nenhuma aeronave encontrada."
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="nse-numero-voo" className={LABEL_CLASS}>Número de voo</Label>
+                  <Input
+                    id="nse-numero-voo"
+                    className={INPUT_CLASS}
+                    value={numeroVoo}
+                    onChange={(evento) => setNumeroVoo(sanitizarDigitacao(evento.target.value))}
+                    placeholder="Ex.: SHR1234"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className={LABEL_CLASS}>Tipo de rateio</Label>
+                  <Select value={tipoRateio} onValueChange={setTipoRateio}>
+                    <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                      <SelectValue placeholder="Selecione o tipo" />
+                    </SelectTrigger>
+                    <SelectContent className="uppercase">
+                      {TIPOS_RATEIO.map((tipoOpcao) => (
+                        <SelectItem key={tipoOpcao.id} value={tipoOpcao.id} className={SELECT_ITEM_CLASS}>
+                          {tipoOpcao.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-3 rounded-xl border border-border bg-muted/35 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Rateio por cotista</h4>
+                    <p className="text-[10px] font-medium uppercase text-muted-foreground">
+                      Cotistas vinculados à aeronave selecionada. O valor é calculado sobre o total da despesa.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={adicionarLinhaRateio}
+                    disabled={!aeronaveId || carregandoCotistas || cotistasDisponiveis.length === 0}
+                    className={cn("min-h-9 gap-2 rounded-full bg-background px-4 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-muted", botaoCliente)}
+                  >
+                    <Plus size={14} />
+                    Adicionar cotista
+                  </Button>
+                </div>
+
+                {!aeronaveId ? (
+                  <p className="py-2 text-[11px] font-semibold uppercase text-muted-foreground">Selecione a aeronave para listar os cotistas.</p>
+                ) : carregandoCotistas ? (
+                  <p className="py-2 text-[11px] font-semibold uppercase text-muted-foreground">Carregando cotistas...</p>
+                ) : cotistas.length === 0 ? (
+                  <p className="py-2 text-[11px] font-semibold uppercase text-muted-foreground">Nenhum cotista vinculado a esta aeronave.</p>
+                ) : linhasRateio.length === 0 ? (
+                  <p className="py-2 text-[11px] font-semibold uppercase text-muted-foreground">Nenhum cotista adicionado ao rateio.</p>
+                ) : (
+                  linhasRateio.map((linha, indice) => (
+                    <div key={linha.id} className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px_150px_40px] sm:items-center">
+                      <div className="uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground">
+                        <SearchableCombobox
+                          items={cotistasDaLinha(linha)}
+                          value={linha.cotistaId}
+                          onChange={(id) => atualizarLinhaRateio(linha.id, { cotistaId: id })}
+                          placeholder="Selecione o cotista"
+                          searchPlaceholder="Buscar cotista..."
+                          emptyMessage="Nenhum cotista disponível."
+                        />
+                      </div>
+                      <div className="relative">
+                        <Input
+                          className={`${INPUT_CLASS} pr-7 text-right tabular-nums`}
+                          inputMode="decimal"
+                          value={linha.percentual}
+                          onChange={(evento) => atualizarLinhaRateio(linha.id, { percentual: evento.target.value })}
+                          placeholder="% USO"
+                          aria-label="Percentual de uso do cotista"
+                        />
+                        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+                      </div>
+                      <Input
+                        readOnly
+                        className={`${INPUT_CLASS} font-mono tabular-nums`}
+                        value={formatCentavos(valoresRateio[indice])}
+                        aria-label="Valor rateado do cotista"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => removerLinhaRateio(linha.id)}
+                        aria-label="Remover cotista do rateio"
+                        className={cn("h-10 w-10 rounded-xl bg-background", botaoCliente)}
+                      >
+                        <Trash2 size={15} className="text-[#d0021b]" />
+                      </Button>
+                    </div>
+                  ))
+                )}
+
+                <p className="flex flex-wrap justify-between gap-2 pt-1 text-[11px] font-semibold uppercase text-muted-foreground">
+                  <span>
+                    Total rateado: <strong className="text-foreground">{formatCentavos(totalRateadoCentavos)}</strong> de{" "}
+                    <strong className="text-foreground">{formatCentavos(valorCentavos)}</strong>
+                  </span>
+                  <span className={percentualOk ? "text-emerald-600" : "text-amber-600"}>{totalPercentual.toFixed(2)}%</span>
+                </p>
+              </div>
+            </section>
+          )}
 
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-2 border-b border-border/70 pb-2.5">
@@ -476,7 +811,7 @@ export function NovaSaidaEmpresaDialog({
               </span>
             </div>
 
-            <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3">
+            <div className={cn("space-y-2 rounded-xl border border-border bg-muted/35 p-3", cliente && "[&_button]:border [&_button]:border-[#f97316]")}>
               <AnexosDinamicosField
                 anexos={anexos}
                 onChange={setAnexos}
@@ -516,7 +851,7 @@ export function NovaSaidaEmpresaDialog({
             variant="outline"
             onClick={aoFechar}
             disabled={salvando}
-            className="min-h-10 rounded-full border-border bg-background px-5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-muted"
+            className={cn("min-h-10 rounded-full border-border bg-background px-5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-muted", botaoCliente)}
           >
             Cancelar
           </Button>
@@ -524,7 +859,7 @@ export function NovaSaidaEmpresaDialog({
             type="button"
             onClick={() => void salvar()}
             disabled={salvando}
-            className="min-h-10 gap-2 rounded-full bg-primary px-6 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary/90"
+            className={cn("min-h-10 gap-2 rounded-full bg-primary px-6 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary/90", cliente && "border border-[#d0021b]")}
           >
             {salvando ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
             Salvar lançamento

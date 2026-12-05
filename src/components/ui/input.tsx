@@ -52,7 +52,7 @@ const DateInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'input
           <button type="button" disabled={props.disabled || props.readOnly} aria-label={props["aria-label"] ? `Abrir calendário: ${props["aria-label"]}` : "Abrir calendário"} className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-md text-foreground hover:bg-muted disabled:opacity-40"><CalendarDays size={16}/></button>
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={6} collisionPadding={12} className="z-[100] w-auto max-w-[calc(100vw-24px)] rounded-xl p-3">
-          {aberto && <CalendarPanel value={data} min={dataLocalISO(String(props.min ?? ''))} max={dataLocalISO(String(props.max ?? ''))} onConfirm={confirmar} onCancel={() => setAberto(false)} />}
+          {aberto && <CalendarPanel value={data} min={dataLocalISO(String(props.min ?? ''))} max={dataLocalISO(String(props.max ?? ''))} onConfirm={confirmar} />}
         </PopoverContent>
       </Popover>
     </div>;

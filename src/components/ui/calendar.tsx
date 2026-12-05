@@ -28,7 +28,7 @@ export function Calendar({value,onChange,placeholder="DD/MM/AAAA",label,events=[
         }} className="min-w-0 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"/>
       </div>
       <PopoverContent align="start" collisionPadding={12} className="z-[100] w-auto max-w-[calc(100vw-24px)] rounded-xl p-3">
-        {open && <CalendarPanel value={selecionada} eventos={events.flatMap(event => {const data=dataLocalISO(event.date);return data?[data]:[];})} onConfirm={date=>{selecionar(date);setOpen(false);}} onCancel={()=>setOpen(false)}/>}
+        {open && <CalendarPanel value={selecionada} eventos={events.flatMap(event => {const data=dataLocalISO(event.date);return data?[data]:[];})} onConfirm={date=>{selecionar(date);setOpen(false);}}/>}
       </PopoverContent>
     </Popover>
   </div>;

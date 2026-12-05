@@ -271,17 +271,17 @@ export default function AeronavesShareBrasil() {
 
       <Dialog open={aberto} onOpenChange={fecharFormulario}>
         <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
-          <DialogHeader className="border-b border-border px-4 py-3 pr-11 text-left">
-            <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
-            <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
+          <DialogHeader className="border-b border-border px-4 pb-3 pt-0 pr-11 text-left">
+            <DialogTitle className="text-[13px]">{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
+            <DialogDescription className="text-[12px]">Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
           <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
               <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
-                <div className="border-b border-border px-3 py-2 sm:px-6">
-                  <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full">
-                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
-                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
-                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
+                <div className="border-b border-border px-3 py-0 text-[12px] font-light sm:px-6">
+                  <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full !py-0 text-[8px] [html:not(.dark)_&_[data-active]]:overflow-hidden [html:not(.dark)_&_[data-active]]:rounded-[8px] [html:not(.dark)_&_[data-active]]:border [html:not(.dark)_&_[data-active]]:border-[rgba(8,77,143,1)]">
+                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
+                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
+                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
                 <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">

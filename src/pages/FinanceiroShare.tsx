@@ -267,10 +267,7 @@ export default function FinanceiroShare({
 
       {abaAtiva === "caixa-holding" && (
         <section className="min-w-0" aria-label="Caixa Holding">
-          <CaixaHolding aoVoltar={() => {
-            setAbaAtiva("inicio");
-            aoSelecionarAba?.("inicio");
-          }} />
+          <CaixaHolding />
         </section>
       )}
 

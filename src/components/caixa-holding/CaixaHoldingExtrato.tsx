@@ -56,6 +56,7 @@ type Props = {
   aoMarcar: (id: string, marcado: boolean) => void;
   aoEditar: (linha: LinhaCaixaHolding) => void;
   aoBaixar: (linha: LinhaCaixaHolding) => void;
+  aoExportarPdf: () => void;
 };
 
 
@@ -73,7 +74,7 @@ function classeStatus(linha: LinhaCaixaHolding) {
 }
 
 export function CaixaHoldingExtrato({
-  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar,
+  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar, aoExportarPdf,
 }: Props) {
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
@@ -228,7 +229,7 @@ export function CaixaHoldingExtrato({
                 })}
               </div>}
             </div>
-            <button type="button" className="erp-btn erp-btn-imprimir" disabled={!linhas.length} onClick={() => window.print()}>
+            <button type="button" className="erp-btn erp-btn-imprimir" disabled={!linhas.length} onClick={aoExportarPdf}>
               <Printer size={14} aria-hidden="true" />Imprimir
             </button>
           </div>

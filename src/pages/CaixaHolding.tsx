@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, FileDown, Plus, RefreshCw, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, FileDown, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaHolding } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
@@ -16,7 +16,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 import { buscarCaixaEmpresa, buscarContasAReceber, buscarMovimentosHolding, buscarOpcoesFinanceiroShare, darBaixaContaAReceber } from "@/lib/financeiro-share-api";
 
-const SELECT_CLASS = "h-10 min-w-0 rounded-md border border-input bg-background px-2.5 text-sm";
 const CLASSE_ABA_HOLDING = "inline-flex min-h-[30px] items-center rounded-[5px] px-3 text-[11.5px] font-semibold text-[color:var(--app-muted)] hover:text-[color:var(--app-text)] data-[active=true]:text-[color:var(--app-text)]";
 type VisaoHolding = "extrato" | "solicitacoes";
 const FORMATADOR_MES = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -71,7 +70,7 @@ function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHoldin
   );
 }
 
-export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
+export default function CaixaHolding() {
   const client = useQueryClient();
   const [visaoHolding, setVisaoHolding] = useState<VisaoHolding>("extrato");
   const movimentos = useQuery({
@@ -87,7 +86,6 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
 
   const [filtro, setFiltro] = useState<FiltroCaixaHolding>("todos");
   const [filtroFluxo, setFiltroFluxo] = useState<FiltroFluxoHolding>("todos");
-  const [holding, setHolding] = useState("");
   const [modoData, setModoData] = useState<ModoData>("emissao");
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [DATA_HOJE.format().slice(0, 7)]);
   const [anoMeses, setAnoMeses] = useState(() => Number(DATA_HOJE.format().slice(0, 4)));
@@ -102,15 +100,11 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const [marcados, setMarcados] = useState<string[]>([]);
   const [filaBaixa, setFilaBaixa] = useState<LinhaCaixaHolding[]>([]);
 
-  const holdings = useMemo(() => [...new Map(linhas.flatMap(({ movimento }) => movimento.holding_id
-    ? [[movimento.holding_id, movimento.holding_nome || "Holding"] as const] : [])).entries()]
-    .sort((a, b) => a[1].localeCompare(b[1], "pt-BR")), [linhas]);
-  const linhasDaHolding = useMemo(() => holding ? linhas.filter(({ movimento }) => movimento.holding_id === holding) : linhas, [linhas, holding]);
-  const totais = useMemo(() => movimentos.data ? resumirCaixaHolding(linhasDaHolding) : null, [linhasDaHolding, movimentos.data]);
+  const totais = useMemo(() => movimentos.data ? resumirCaixaHolding(linhas) : null, [linhas, movimentos.data]);
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    const selecionadas = linhasDaHolding.filter((linha) => {
+    const selecionadas = linhas.filter((linha) => {
       if (!correspondeAoDock(linha, filtro)) return false;
       if (!correspondeAoFluxo(linha, filtroFluxo)) return false;
       if (filtro !== "pendentes" && filtrarPorMes && !datasDoMovimento(linha, modoData).some((data) => mesesSelecionados.includes(data.slice(0, 7)))) return false;
@@ -143,7 +137,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
         : String(valorA).localeCompare(String(valorB), "pt-BR", { numeric: true, sensitivity: "base" });
       return ordem.crescente ? comparacao : -comparacao;
     });
-  }, [busca, filtro, filtroFluxo, filtrarPorMes, linhasDaHolding, mesesSelecionados, modoData, ordem]);
+  }, [busca, filtro, filtroFluxo, filtrarPorMes, linhas, mesesSelecionados, modoData, ordem]);
 
   const tamanhoPagina = porPagina === "todos" ? Math.max(visiveis.length, 1) : porPagina;
   const totalPaginas = Math.max(1, Math.ceil(visiveis.length / tamanhoPagina));
@@ -151,10 +145,14 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const selecionadas = visiveis.slice((paginaAtual - 1) * tamanhoPagina, paginaAtual * tamanhoPagina);
   const marcadosVisiveis = visiveis.filter((linha) => marcados.includes(linha.movimento.id) && !linha.efetivado && !linha.cancelado && !linha.legado);
   const carregando = movimentos.isPending || legados.isPending;
-  const atualizando = movimentos.isFetching || legados.isFetching;
 
   async function atualizar() {
     await client.invalidateQueries({ queryKey: ["caixa-holding"] });
+  }
+
+  function exportarPdf() {
+    void exportarExtratoHolding(visiveis, modoData, filtrarPorMes && filtro !== "pendentes" ? mesesSelecionados.map(rotuloMes).join(", ") || "Nenhum mês" : "Todos os meses")
+      .catch(() => toast.error("Não foi possível exportar o extrato."));
   }
 
   async function concluir() {
@@ -309,18 +307,6 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   return (
     <section aria-label="Caixa Holding" className="min-w-0 space-y-3 pb-24">
       <header className="space-y-2 border-b border-border pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            {aoVoltar && <Button variant="ghost" size="icon" aria-label="Voltar ao Financeiro Share" onClick={aoVoltar}><ArrowLeft size={17} aria-hidden="true" /></Button>}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {holdings.length > 1 && <select aria-label="Selecionar holding" className={SELECT_CLASS} value={holding} onChange={(e) => { setHolding(e.target.value); setPagina(1); }}>
-              <option value="">Todas as holdings</option>
-              {holdings.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-            </select>}
-            <Button type="button" variant="outline" size="icon" disabled={atualizando} aria-label="Atualizar extrato" onClick={() => void atualizar()}><RefreshCw size={16} aria-hidden="true" /></Button>
-          </div>
-        </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
@@ -338,13 +324,12 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
 
       {visaoHolding === "solicitacoes" && <AbaSolicitacoesPagamento modo="holding" />}
       {visaoHolding === "extrato" && <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4 sm:py-[9px]">
           <div>
             <h2 className="text-sm font-semibold">Extrato da holding</h2>
-            <p className="text-xs text-muted-foreground">{visiveis.length} {visiveis.length === 1 ? "movimento" : "movimentos"}</p>
           </div>
           <Button type="button" variant="outline" size="sm" disabled={!visiveis.length || carregando}
-            onClick={() => void exportarExtratoHolding(visiveis, modoData, filtrarPorMes && filtro !== "pendentes" ? mesesSelecionados.map(rotuloMes).join(", ") || "Nenhum mês" : "Todos os meses").catch(() => toast.error("Não foi possível exportar o extrato."))}>
+            onClick={exportarPdf}>
             <FileDown size={15} aria-hidden="true" />Exportar PDF
           </Button>
         </div>
@@ -372,7 +357,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
               quantidadeTotal={visiveis.length}
               totalCentavos={visiveis.reduce((total, linha) => total + linha.movimento.valor_centavos, 0)}
               aoMarcar={(id, marcado) => setMarcados((atuais) => marcado ? [...atuais, id] : atuais.filter((item) => item !== id))}
-              aoEditar={(linha) => setAcao({ linha, modo: "editar" })} aoBaixar={(linha) => iniciarBaixa([linha])} />
+              aoEditar={(linha) => setAcao({ linha, modo: "editar" })} aoBaixar={(linha) => iniciarBaixa([linha])} aoExportarPdf={exportarPdf} />
             : null}
 
         {!carregando && <nav aria-label="Páginas do extrato" className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-xs sm:px-4">

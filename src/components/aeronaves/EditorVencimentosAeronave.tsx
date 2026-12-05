@@ -42,8 +42,9 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
       {itens.map(item => {
         const status = situacao(item.data_vencimento);
         const id = `vencimento-${item.id}`;
+        const tom = status.texto === "Vencido" ? "danger" : status.texto === "Vigente" ? "success" : "warning";
         return (
-          <div key={item.id} className="grid min-w-0 gap-3 rounded-xl border border-border bg-card p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end">
+          <div key={item.id} className={`aero-card aero-tom-${tom} grid min-w-0 gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-categoria`}>Categoria</Label>
               <select id={`${id}-categoria`} value={item.categoria} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>

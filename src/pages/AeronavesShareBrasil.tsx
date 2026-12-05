@@ -223,7 +223,7 @@ export default function AeronavesShareBrasil() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {aeronaves.map(aeronave => (
           <button key={aeronave.id} type="button" disabled={Boolean(abrindo)} onClick={() => void abrirAeronave(aeronave.id)}
-            className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
+            className="aero-card group min-w-0 overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
             <div className="relative flex aspect-[2.25] items-center justify-center overflow-hidden bg-muted">
               {aeronave.url_imagem ? <img src={aeronave.url_imagem} alt="" loading="lazy" className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-[1.03]" /> : <Plane className="size-8 text-muted-foreground" />}
               {abrindo === aeronave.id && <Loader2 aria-label="Abrindo aeronave" className="absolute size-6 animate-spin text-primary" />}
@@ -231,10 +231,13 @@ export default function AeronavesShareBrasil() {
             <div className="p-4">
               <p className="font-semibold">{aeronave.matricula_registro}</p>
               <p className="truncate text-sm text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3 text-xs">
-                <div><dt className="text-muted-foreground">Base</dt><dd>{aeronave.base || "—"}</dd></div>
-                <div><dt className="text-muted-foreground">Ano</dt><dd>{aeronave.ano || "—"}</dd></div>
-                <div><dt className="text-muted-foreground">Cruzeiro</dt><dd>{aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"}</dd></div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                {[["Base", aeronave.base || "—"], ["Ano", aeronave.ano || "—"],
+                  ["Cruzeiro", aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"]].map(([r, v]) => (
+                  <div key={r} className="rounded-lg border border-border bg-muted px-2 py-1.5 shadow-[var(--app-inset)]">
+                    <dt className="text-muted-foreground">{r}</dt><dd className="font-semibold">{v}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           </button>
@@ -246,7 +249,7 @@ export default function AeronavesShareBrasil() {
   const preview = imagem ? previewImagem : dados.url_imagem;
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 aero-card p-4">
         <h1 className="flex items-center gap-2 text-xl font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
         <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
       </header>
@@ -267,14 +270,14 @@ export default function AeronavesShareBrasil() {
       )}
 
       <Dialog open={aberto} onOpenChange={fecharFormulario}>
-        <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl p-0 sm:w-full">
+        <DialogContent className="aero-form flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:w-full">
           <DialogHeader className="border-b border-border px-4 py-4 pr-11 text-left sm:px-6">
             <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
             <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={salvar} noValidate className="flex min-h-0 flex-col">
-            <fieldset disabled={salvando} className="flex min-h-0 min-w-0 flex-col">
-              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-col">
+          <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
+            <fieldset disabled={salvando} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
+              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="border-b border-border px-3 py-2 sm:px-6">
                   <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full">
                     <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
@@ -282,11 +285,11 @@ export default function AeronavesShareBrasil() {
                     <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
-                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+                <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
                   <SlidingTabsPanels>
                     <SlidingTabsPanel value="cadastro">
                       <div className="space-y-4">
-                        <Grupo titulo="Identificação e operação">
+                        <Grupo titulo="Identificação e operação" tom="info">
                           {identificacao.map(campo)}
                           <div className="space-y-1.5">
                             <Label htmlFor="tipo_aeronave">Tipo de aeronave</Label>
@@ -301,7 +304,7 @@ export default function AeronavesShareBrasil() {
                             </select>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Imagem da aeronave">
+                        <Grupo titulo="Imagem da aeronave" tom="violet">
                           <div onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); escolherImagem(event.dataTransfer.files[0]); }}
                             className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
                             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={event => escolherImagem(event.target.files?.[0])} />
@@ -317,14 +320,14 @@ export default function AeronavesShareBrasil() {
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="performance">
                       <div className="space-y-4">
-                        <Grupo titulo="Desempenho de voo">
+                        <Grupo titulo="Desempenho de voo" tom="success">
                           {desempenho.map(campo)}
                           <div className="flex items-center gap-2 self-end pb-2">
                             <input id="aprovado_rvsm" type="checkbox" className="size-4 accent-primary" checked={dados.aprovado_rvsm === "true"} onChange={event => atualizar("aprovado_rvsm", String(event.target.checked))} />
                             <Label htmlFor="aprovado_rvsm">Aprovação RVSM</Label>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Identificação e equipamentos ICAO">
+                        <Grupo titulo="Identificação e equipamentos ICAO" tom="info">
                           {equipamentos.map(campo)}
                           <div className="space-y-1.5">
                             <Label htmlFor="esteira_turbulencia">Categoria de esteira</Label>
@@ -333,7 +336,7 @@ export default function AeronavesShareBrasil() {
                             </select>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Informação suplementar · Item 19">{suplementares.map(campo)}</Grupo>
+                        <Grupo titulo="Informação suplementar · Item 19" tom="warning">{suplementares.map(campo)}</Grupo>
                       </div>
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="vencimentos">
@@ -356,10 +359,10 @@ export default function AeronavesShareBrasil() {
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Grupo({ titulo, tom, children }: { titulo: string; tom?: "info" | "success" | "warning" | "violet"; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
-      <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
+    <section className={`aero-grupo p-3 sm:p-4 ${tom ? `aero-tom-${tom}` : ""}`}>
+      <h2 className="mb-3 text-sm">{titulo}</h2>
       <div className="grid gap-3 sm:grid-cols-2">{children}</div>
     </section>
   );

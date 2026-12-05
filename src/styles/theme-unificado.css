@@ -1786,6 +1786,57 @@ button.app-stat {
   }
 }
 
+/* ===== Aeronaves: cards "gordinhos" com relevo (claro e escuro) ===== */
+.aero-card,
+.aero-grupo {
+  --tom-bg: var(--app-surface);
+  --tom-line: var(--app-card-line);
+  --tom-fg: var(--app-text);
+  background-color: var(--tom-bg);
+  background-image: var(--app-sheen-soft);
+  border: 1px solid var(--tom-line);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-raise-soft), var(--app-elevation);
+  color: var(--app-text);
+}
+.aero-grupo > h2 { color: var(--tom-fg); font-weight: 700; }
+
+.aero-tom-info    { --tom-bg: var(--app-info-soft);    --tom-line: var(--app-info-line);    --tom-fg: var(--app-info); }
+.aero-tom-success { --tom-bg: var(--app-success-soft); --tom-line: var(--app-success-line); --tom-fg: var(--app-success); }
+.aero-tom-warning { --tom-bg: var(--app-warning-soft); --tom-line: var(--app-warning-line); --tom-fg: var(--app-warning); }
+.aero-tom-violet  { --tom-bg: var(--app-violet-soft);  --tom-line: var(--app-violet-line);  --tom-fg: var(--app-violet); }
+.aero-tom-danger  { --tom-bg: var(--app-danger-soft);  --tom-line: var(--app-danger-line);  --tom-fg: var(--app-danger); }
+
+@media (hover: hover) and (pointer: fine) {
+  button.aero-card { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+  button.aero-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: hsl(var(--primary) / .55);
+    box-shadow: var(--app-elevation-lift);
+  }
+}
+
+/* Campos afundados dentro do formulário */
+.aero-form :is(input:not([type="checkbox"]):not([type="file"]), select) {
+  background-color: var(--erp-control);
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--app-control-radius);
+  box-shadow: var(--app-inset);
+}
+.aero-form :is(input, select):focus-visible {
+  border-color: hsl(var(--primary));
+  box-shadow: var(--app-inset), 0 0 0 3px hsl(var(--primary) / .18);
+  outline: none;
+}
+.aero-form [role="dialog"], .aero-form { background-color: var(--app-canvas); }
+
+/* Scroll fininho */
+.scroll-fino { scrollbar-width: thin; scrollbar-color: hsl(var(--input)) transparent; }
+.scroll-fino::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-fino::-webkit-scrollbar-track { background: transparent; }
+.scroll-fino::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; }
+.scroll-fino::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary) / .7); }
+
 /* 14. PALETA LEGADA — compatibilidade temporária.
    Cores fixas não alternam com o tema. Migrar consumidores para --app-* / --erp-*
    antes de remover estas declarações. Não utilizar em novos módulos. */

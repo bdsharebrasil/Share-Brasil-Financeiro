@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { buscarAerodromos, buscarRotaer, calcularPlanoVoo } from "@/lib/flightplan-api";
 import { supabase } from "@/lib/supabase";
-import { codigoAerodromoValido, formularioDaPerna, ordenarPernas, pernaInicial, pernaPodePlanejar, guardarRascunho, lerRascunho, localizarAgendamento, pernaDoAgendamento, vinculosDoAgendamento, horarioFpl, type RascunhoPlano } from "@/lib/plano-voo";
-import { buscarPainelAgendamento, buscarPernasPlanoVoo } from "@/lib/colaborador-api";
+import { codigoAerodromoValido, formularioDaPerna, ordenarPernas, pernaInicial, pernaPodePlanejar, guardarRascunho, lerRascunho, localizarAgendamento, pernaDoAgendamento, vinculosDoAgendamento, horarioFpl, preencherCadastroIcao, pessoasNoPlano, type RascunhoPlano } from "@/lib/plano-voo";
+import { buscarAeronaveShare, buscarPainelAgendamento, buscarPernasPlanoVoo } from "@/lib/colaborador-api";
 import {
   calcularCombustivel,
   distanciaKm,
@@ -16,6 +16,7 @@ import {
 import { chaveNumeroVoo, horaMinutoParaMinutos } from "@/lib/format";
 import type {
   ContextoVoo,
+  DadosIcaoAeronave,
   FormularioIcao,
   PontoRota,
   PernaPlanoVoo,
@@ -69,6 +70,10 @@ export function usePlanoVoo() {
 
   const [coordenadas, setCoordenadas] = useState<Record<string, { lat: number; lon: number; nome: string }>>({});
   const [rotaAisweb, setRotaAisweb] = useState<RespostaRotas | null>(null);
+  const [consultandoRota, setConsultandoRota] = useState(false);
+  const [revisaoRota, setRevisaoRota] = useState(0);
+  const idAeronave = contexto?.aeronave?.id;
+  const [erroCadastroIcao, setErroCadastroIcao] = useState(false);
   const [minutosReserva, setMinutosReserva] = useState(45);
   const [minutosTaxi, setMinutosTaxi] = useState(10);
   const [ventoKt, setVentoKt] = useState(0);
@@ -144,12 +149,17 @@ export function usePlanoVoo() {
   }, [pronto, usuario, pernas, pernaSelecionadaId, formulariosPorPerna, formulario, contexto, coordenadas, rotaAisweb, minutosReserva, minutosTaxi, ventoKt, combustivelABordo, consultaAerodromo, aerodromoAtivo]);
 
   const atualizar = useCallback(<C extends keyof FormularioIcao>(campo: C, valor: FormularioIcao[C]) => {
-    if (campo === "adep" || campo === "ades") {
+    const mudaRota = campo === "adep" || campo === "ades" || campo === "regraVoo";
+    if (mudaRota) {
       consulta.current += 1;
       setCarregando(false);
       setRotaAisweb(null);
     }
-    setFormulario((atual) => ({ ...atual, [campo]: valor }));
+    setFormulario((atual) => ({
+      ...atual,
+      ...(mudaRota && atual[campo] !== valor ? { rota: "", nivel: "" } : {}),
+      [campo]: valor,
+    }));
   }, []);
 
   const resetar = useCallback(() => restaurar(null), [restaurar]);
@@ -272,17 +282,18 @@ export function usePlanoVoo() {
         tipoAeronave: aeronave?.modelo ?? atual.tipoAeronave,
         esteira: ESTEIRA_POR_TIPO[aeronave?.tipo_aeronave?.toUpperCase() ?? ""] ?? atual.esteira,
         velocidade: velocidade ? `N${String(Math.round(velocidade)).padStart(4, "0")}` : atual.velocidade,
-        pessoasABordo: String(solicitacao.numero_passageiros || ""),
+        pessoasABordo: pessoasNoPlano(solicitacao.numero_passageiros, Number(Boolean(piloto)) + Number(Boolean(copiloto))),
         piloto: piloto?.nome_completo ?? atual.piloto,
         outrasInformacoes: aeronave?.matricula_registro
           ? `REG/${aeronave.matricula_registro.replace("-", "")} TYP/${aeronave.modelo ?? ""}`.trim()
           : atual.outrasInformacoes,
       };
+      setRevisaoPlano(r => r + 1);
       setPernas(pernasDoVoo);
       if (avisoPernas) setErro(avisoPernas);
       setPernaSelecionadaId(selecionada?.id ?? "");
       setFormulariosPorPerna({});
-      setFormulario(selecionada ? formularioDaPerna(base, selecionada, (abrirAgendamentoExato || pernasDoVoo[0]?.id === selecionada.id) && selecionada.data.slice(0, 10) === solicitacao.data_agendada.slice(0, 10) ? solicitacao.horario_previsto_agendamento : null) : base);
+      setFormulario(selecionada ? formularioDaPerna(base, selecionada, (abrirAgendamentoExato || pernasDoVoo[0]?.id === selecionada.id) && selecionada.data.slice(0, 10) === solicitacao.data_agendada.slice(0, 10) ? solicitacao.horario_previsto_agendamento : null, Number(Boolean(piloto)) + Number(Boolean(copiloto))) : base);
     } catch (e) {
       if (sequencia !== consulta.current) return;
       setErro(userFacingMessage(e, "Falha ao consultar o voo."));
@@ -298,7 +309,7 @@ export function usePlanoVoo() {
     setCarregando(false);
     setFormulariosPorPerna(atual => ({ ...atual, ...(pernaSelecionadaId ? { [pernaSelecionadaId]: formulario } : {}) }));
     setFormulario(formulariosPorPerna[id] ?? formularioDaPerna(formulario, perna,
-      pernas[0]?.id === id && perna.data.slice(0, 10) === contexto?.solicitacao.data_agendada.slice(0, 10) ? contexto?.solicitacao.horario_previsto_agendamento : null));
+      pernas[0]?.id === id && perna.data.slice(0, 10) === contexto?.solicitacao.data_agendada.slice(0, 10) ? contexto?.solicitacao.horario_previsto_agendamento : null, Number(Boolean(contexto?.tripulacao.piloto)) + Number(Boolean(contexto?.tripulacao.copiloto))));
     setPernaSelecionadaId(id);
     setRotaAisweb(null);
     setConsultaAerodromo("");
@@ -337,48 +348,67 @@ export function usePlanoVoo() {
     return () => { ativo = false; };
   }, [icaosDeInteresse, revisaoPlano]);
 
-  const consultarRotaAisweb = useCallback(async (adepInformado?: string, adesInformado?: string) => {
-    const adep = (adepInformado ?? formulario.adep).trim().toUpperCase();
-    const ades = (adesInformado ?? formulario.ades).trim().toUpperCase();
-    if (!codigoAerodromoValido(adep) || !codigoAerodromoValido(ades)) return;
-    const sequencia = ++consulta.current;
-    setFormulario((atual) => ({ ...atual, adep, ades }));
-    setCarregando(true);
-    setErro(null);
-    try {
-      const velocidadeConsulta = Number(formulario.velocidade.replace(/[^\d]/g, "")) || Number(contexto?.aeronave?.performance_velocidade_cruzeiro_kt) || Number(contexto?.aeronave?.velocidade_cruzeiro) || 120;
-      const consumoConsulta = Number(contexto?.aeronave?.consumo_combustivel) || 36;
-      const dados = await calcularPlanoVoo({
-        adep,
-        ades,
-        speed: velocidadeConsulta,
-        fuelBurn: consumoConsulta,
-        reserveMin: minutosReserva,
-        aircraftId: contexto?.aeronave?.id,
-      });
-      if (sequencia !== consulta.current) return;
-      const resposta: RespostaRotas = {
-        adep,
-        ades,
-        routes: [{ route: dados.flightplan.route, source: dados.flightplan.route_source }],
-        preferred_available: dados.flightplan.route_source === "AISWEB/DECEA",
-        source: dados.flightplan.route_source,
-      };
-      setRotaAisweb(resposta);
-      setCoordenadas((atual) => ({
-        ...atual,
-        [adep]: { lat: dados.departure.lat, lon: dados.departure.lon, nome: dados.departure.name },
-        [ades]: { lat: dados.destination.lat, lon: dados.destination.lon, nome: dados.destination.name },
-      }));
-      atualizar("rota", dados.flightplan.route);
-    } catch (e) {
-      if (sequencia !== consulta.current) return;
-      setRotaAisweb(null);
-      setErro("Não foi possível consultar a rota. Confira os aeródromos e tente novamente.");
-    } finally {
-      if (sequencia === consulta.current) setCarregando(false);
-    }
-  }, [formulario.adep, formulario.ades, formulario.velocidade, contexto, atualizar, minutosReserva]);
+  useEffect(() => {
+    if (!idAeronave) return;
+    let ativo = true;
+    setErroCadastroIcao(false);
+    void buscarAeronaveShare(idAeronave).then(({ aeronave }) => {
+      if (!ativo) return;
+      const dados: DadosIcaoAeronave = aeronave;
+      setFormulario(atual => preencherCadastroIcao(atual, dados));
+      setFormulariosPorPerna(atuais => Object.fromEntries(
+        Object.entries(atuais).map(([id, atual]) => [id, preencherCadastroIcao(atual, dados)]),
+      ));
+    }).catch(() => { if (ativo) setErroCadastroIcao(true); });
+    return () => { ativo = false; };
+  }, [idAeronave, contexto?.solicitacao.id, revisaoPlano, revisaoVoos]);
+
+  const { adep: origem, ades: destino, regraVoo, dataVoo } = formulario;
+  useEffect(() => {
+    const adep = origem.trim().toUpperCase();
+    const ades = destino.trim().toUpperCase();
+    setConsultandoRota(false);
+    if ((!idAeronave && !revisaoRota) || !codigoAerodromoValido(adep) || !codigoAerodromoValido(ades) || adep === ades) return;
+    let ativo = true;
+    const timer = window.setTimeout(async () => {
+      setConsultandoRota(true);
+      try {
+        const dados = await calcularPlanoVoo({ adep, ades, aircraftId: idAeronave, regraVoo, dataVoo, reserveMin: minutosReserva });
+        if (!ativo) return;
+        const sugestao = dados.flightplan.sugestao_icao;
+        setRotaAisweb({
+          adep,
+          ades,
+          routes: sugestao?.rota ? [{ route: sugestao.rota, level: sugestao.nivel, remarks: sugestao.observacoes, source: "AISWEB/DECEA" }] : [],
+          preferred_available: Boolean(sugestao?.rota),
+          source: dados.flightplan.route_source,
+          warning: sugestao?.aviso ?? "Sugestão de rota e nível indisponível. Preencha o item 15 pelas cartas.",
+        });
+        setCoordenadas(atual => ({
+          ...atual,
+          [adep]: { lat: dados.departure.lat, lon: dados.departure.lon, nome: dados.departure.name },
+          [ades]: { lat: dados.destination.lat, lon: dados.destination.lon, nome: dados.destination.name },
+        }));
+        if (sugestao) setFormulario(atual => {
+          if (atual.adep.trim().toUpperCase() !== adep || atual.ades.trim().toUpperCase() !== ades || atual.regraVoo !== regraVoo) return atual;
+          // O nível da rota publicada só acompanha essa mesma rota.
+          const rota = atual.rota || sugestao.rota;
+          const nivel = atual.nivel || (rota === sugestao.rota ? sugestao.nivel : "");
+          return { ...atual, rota, nivel };
+        });
+      } catch {
+        if (ativo) setRotaAisweb({
+          adep, ades, routes: [], preferred_available: false, source: "fallback",
+          warning: "Não foi possível consultar a rota. Confira os aeródromos ou tente novamente em Rotas e mapa.",
+        });
+      } finally {
+        if (ativo) setConsultandoRota(false);
+      }
+    }, 300);
+    return () => { ativo = false; window.clearTimeout(timer); };
+  }, [origem, destino, regraVoo, dataVoo, idAeronave, pernaSelecionadaId, contexto?.solicitacao.id, minutosReserva, revisaoRota, revisaoPlano]);
+
+  const consultarRotaAisweb = () => setRevisaoRota(atual => atual + 1);
 
   const pontos: PontoRota[] = useMemo(() => {
     const lista: PontoRota[] = [];
@@ -501,6 +531,8 @@ export function usePlanoVoo() {
     combustivel,
     consumoHora,
     rotaAisweb,
+    consultandoRota,
+    erroCadastroIcao: Boolean(idAeronave) && erroCadastroIcao,
     consultarRotaAisweb,
     horaMinutoParaMinutos,
   };

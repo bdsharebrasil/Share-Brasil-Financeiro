@@ -1,6 +1,6 @@
 import { chaveNumeroVoo } from "./format";
 import type { SolicitacaoVooInterna } from "./colaborador-api";
-import type { ContextoVoo, FormularioIcao, PernaPlanoVoo, RespostaRotas } from "./tipos";
+import type { ContextoVoo, DadosIcaoAeronave, FormularioIcao, PernaPlanoVoo, RespostaRotas } from "./tipos";
 
 export function codigoAerodromoValido(valor: string): boolean {
   return /^[A-Z0-9]{4}$/i.test(valor.trim());
@@ -30,10 +30,33 @@ export function pernaDoAgendamento(pernas: PernaPlanoVoo[], voo: Pick<Solicitaca
   return correspondentes.find(p => p.id === voo.perna_atual_id) ?? (correspondentes.length === 1 ? correspondentes[0] : undefined);
 }
 
-export function formularioDaPerna(base: FormularioIcao, perna: PernaPlanoVoo, horarioInicial?: string | null): FormularioIcao {
+export function formularioDaPerna(base: FormularioIcao, perna: PernaPlanoVoo, horarioInicial?: string | null, tripulantes = 0): FormularioIcao {
   const horario = horarioFpl(perna.horario_dep || perna.horario_ac || perna.horario_programado || horarioInicial, perna.data.slice(0, 10));
   return { ...base, adep: perna.origem.trim().toUpperCase(), ades: perna.destino.trim().toUpperCase(), dataVoo: horario.data, eobt: horario.hora,
-    pessoasABordo: String(perna.numero_passageiros ?? ""), rota: "", alternado1: "", alternado2: "", eet: "" };
+    pessoasABordo: pessoasNoPlano(perna.numero_passageiros, tripulantes), rota: "", nivel: "", alternado1: "", alternado2: "", eet: "" };
+}
+
+export function pessoasNoPlano(passageiros: number | null | undefined, tripulantes: number): string {
+  return passageiros == null || tripulantes === 0 ? "" : String(passageiros + tripulantes);
+}
+
+export function preencherCadastroIcao(form: FormularioIcao, dados: DadosIcaoAeronave): FormularioIcao {
+  const [navegacao, vigilanciaCombinada] = (dados.equipamentos_icao ?? "").toUpperCase().replace(/\s/g, "").split("/");
+  const vigilancia = (dados.vigilancia_icao ?? "").toUpperCase().replace(/\s/g, "") || vigilanciaCombinada;
+  const minutos = Number(dados.autonomia_padrao_minutos);
+  const autonomia = Number.isInteger(minutos) && minutos > 0 && minutos < 6000
+    ? `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}` : "";
+  const equipamento = form.equipamento || (navegacao && vigilancia ? `${navegacao}/${vigilancia}` : "");
+  const pbn = (dados.pbn_icao ?? "").trim().toUpperCase().replace(/^PBN\/\s*/, "").replace(/\s/g, "");
+  const outras = equipamento.split("/")[0].includes("R") && pbn && !/\bPBN\//i.test(form.outrasInformacoes)
+    ? `${form.outrasInformacoes.trim()} PBN/${pbn}`.trim() : form.outrasInformacoes;
+  return {
+    ...form,
+    equipamento,
+    outrasInformacoes: outras,
+    autonomia: form.autonomia || autonomia,
+    corAeronave: form.corAeronave || (dados.cor_marcas ?? "").trim().toUpperCase(),
+  };
 }
 
 export function vinculosDoAgendamento(voo: SolicitacaoVooInterna): Pick<ContextoVoo, "cliente" | "cotista"> {

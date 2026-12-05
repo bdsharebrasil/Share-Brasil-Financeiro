@@ -149,3 +149,12 @@ export interface FormularioIcao {
   observacoes: string;
   piloto: string;
 }
+
+/** Campos do cadastro da aeronave usados no preenchimento ICAO. */
+export interface DadosIcaoAeronave {
+  equipamentos_icao?: string | null;
+  vigilancia_icao?: string | null;
+  pbn_icao?: string | null;
+  autonomia_padrao_minutos?: number | null;
+  cor_marcas?: string | null;
+}

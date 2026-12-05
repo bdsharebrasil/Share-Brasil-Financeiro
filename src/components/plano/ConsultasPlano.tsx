@@ -14,7 +14,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
   const destino = plano.formulario.ades;
   const [validacao, setValidacao] = useState("");
 
-  const consultar = async (event: React.FormEvent) => {
+  const consultar = (event: React.FormEvent) => {
     event.preventDefault();
     const adep = origem.trim().toUpperCase();
     const ades = destino.trim().toUpperCase();
@@ -25,7 +25,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
     setValidacao("");
     plano.atualizar("adep", adep);
     plano.atualizar("ades", ades);
-    await plano.consultarRotaAisweb(adep, ades);
+    plano.consultarRotaAisweb();
   };
 
   return (
@@ -40,13 +40,15 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
           <label className="text-xs font-semibold text-muted-foreground">Ponto B · ADES
             <input value={destino} onChange={(e) => plano.atualizar("ades", e.target.value.toUpperCase())} maxLength={4} placeholder="SBRJ" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
           </label>
-          <button type="submit" disabled={plano.carregando} className="h-11 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">{plano.carregando ? "Consultando..." : "Consultar rota"}</button>
+          <button type="submit" disabled={plano.consultandoRota} className="h-11 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">{plano.consultandoRota ? "Consultando..." : "Consultar rota"}</button>
         </form>
         {(validacao || plano.erro) && <Aviso erro>{validacao || plano.erro}</Aviso>}
+        {plano.rotaAisweb?.warning && <Aviso>{plano.rotaAisweb.warning}</Aviso>}
         {plano.rotaAisweb?.routes[0] && (
           <div className="mt-4 rounded-lg border border-primary/25 bg-primary/[.06] p-3 text-sm">
             <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Rota sugerida · {plano.rotaAisweb.source}</p>
             <p className="mt-1 break-words font-mono text-xs">{plano.rotaAisweb.routes[0].route}</p>
+            {plano.rotaAisweb.routes[0].remarks && <p className="mt-2 text-xs">{plano.rotaAisweb.routes[0].remarks}</p>}
           </div>
         )}
       </Secao>

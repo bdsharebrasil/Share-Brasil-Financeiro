@@ -46,6 +46,9 @@
 .plano-pagina section.rounded-xl > header:first-child .text-foreground {
   color: var(--erp-section-text);
 }
+.dark .plano-pagina section.rounded-xl > header:first-child {
+  background: #0A101A;
+}
 .plano-pagina .rounded-lg.border,
 .plano-pagina .rounded-md.border {
   border-color: var(--app-line);

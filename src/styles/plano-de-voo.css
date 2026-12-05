@@ -144,9 +144,6 @@
   .plano-rota-icone { display: block; }
   .plano-metricas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@container (min-width: 60rem) {
-  .plano-colunas { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.5fr); align-items: start; gap: 1rem; }
-}
 @container (max-width: 37rem) {
   .plano-pagina .plano-submenu { align-self: stretch; }
   .plano-submenu [role="tab"] { flex: 1; }

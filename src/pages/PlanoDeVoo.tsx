@@ -153,21 +153,23 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               </SlidingTabsList>
               <SlidingTabsPanels>
                 <SlidingTabsPanel value="formulario">
+                  <div className="mb-3">
+                    <BuscaVoo
+                      carregando={plano.carregando || plano.carregandoSugestoes}
+                      selecionado={plano.contexto?.solicitacao.id}
+                      aoRecarregar={plano.recarregarVoos}
+                      erro={plano.erro}
+                      resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
+                      sugestoes={plano.sugestoes}
+                      aoBuscar={(numero) => {
+                        setSalvo(false);
+                        setMensagem(null);
+                        void plano.buscarVoo(numero);
+                      }}
+                    />
+                  </div>
                   <div className="plano-colunas">
                     <div className="plano-contexto">
-                      <BuscaVoo
-                        carregando={plano.carregando || plano.carregandoSugestoes}
-                        selecionado={plano.contexto?.solicitacao.id}
-                        aoRecarregar={plano.recarregarVoos}
-                        erro={plano.erro}
-                        resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
-                        sugestoes={plano.sugestoes}
-                        aoBuscar={(numero) => {
-                          setSalvo(false);
-                          setMensagem(null);
-                          void plano.buscarVoo(numero);
-                        }}
-                      />
                       <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={(id) => { plano.selecionarPerna(id); setSalvo(false); setMensagem(null); }} />
                       {plano.contexto && <Secao titulo="Resumo do voo consultado" descricao="Dados do agendamento usados para auxiliar o preenchimento"><ResumoVoo contexto={plano.contexto} perna={plano.pernaSelecionada} formulario={plano.formulario} /></Secao>}
                     </div>

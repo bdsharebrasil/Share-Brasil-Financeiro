@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { horarioRastreio, segmentosTrilha, vooComSinalNoAr } from '../src/lib/rastreio.ts';
+import { combinarTrilhas, horarioRastreio, segmentosTrilha, vooComSinalNoAr } from '../src/lib/rastreio.ts';
 
 test('horários D1 sem fuso são UTC e não dependem do fuso do navegador', () => {
   assert.equal(horarioRastreio('2026-11-11 14:25:00'), '14:25 UTC');
@@ -35,4 +35,12 @@ test('avião no mapa ao vivo exige sinal recente no ar e operação aberta', () 
   assert.equal(vooComSinalNoAr({ ...voo, rastreio_status: 'sem_sinal' }), false);
   assert.equal(vooComSinalNoAr({ ...voo, rastreio: { no_solo: true } }), false);
   assert.equal(vooComSinalNoAr({ ...voo, status: 'encerrada' }), false);
+});
+
+test('combine histórico e sinais recentes em ordem e sem duplicar pontos', () => {
+  const ponto = (minuto, lon) => ({ lat: -15, lon, trilha_id: 'perna-1', registrado_em: `2026-12-05T12:0${minuto}:00Z` });
+  const a = ponto(1, -56), b = ponto(2, -55), c = ponto(3, -54);
+  const trilha = combinarTrilhas([b, a], [b, c]);
+  assert.deepEqual(trilha, [a, b, c]);
+  assert.equal(segmentosTrilha(trilha).length, 2);
 });

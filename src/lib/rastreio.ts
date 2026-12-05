@@ -24,3 +24,12 @@ export function segmentosTrilha(pontos: PontoRastreio[]) {
     return [{ anterior, ponto }];
   });
 }
+
+/** Preserva os pontos gravados quando a resposta ao vivo vem com histórico parcial. */
+export function combinarTrilhas(salva: PontoRastreio[] = [], aoVivo: PontoRastreio[] = []): PontoRastreio[] {
+  const pontos = new Map<string, PontoRastreio>();
+  for (const ponto of [...salva, ...aoVivo]) {
+    pontos.set(JSON.stringify([ponto.trilha_id, ponto.registrado_em, ponto.lat, ponto.lon]), ponto);
+  }
+  return [...pontos.values()].sort((a, b) => (Date.parse(a.registrado_em ?? '') || 0) - (Date.parse(b.registrado_em ?? '') || 0));
+}

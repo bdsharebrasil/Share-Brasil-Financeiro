@@ -19,6 +19,8 @@ interface MapaVooProps {
   compacto?: boolean;
   altura?: number;
   modoMapa?: ModoMapaAgenda;
+  modoInicial?: ModoMapaAgenda;
+  priorizarRastreio?: boolean;
 }
 
 type Coord = { lat: number; lon: number };
@@ -32,10 +34,10 @@ const COR_POR_ALTITUDE: ExpressionSpecification = [
 const par = (c: Coord): [number, number] => [c.lon, c.lat];
 
 export default function VooEmOperacaoMapa({
-  voo, pernaId, historico = !vooComSinalNoAr(voo), compacto = false, altura, modoMapa,
+  voo, pernaId, historico = !vooComSinalNoAr(voo), compacto = false, altura, modoMapa, modoInicial = "satelite", priorizarRastreio = false,
 }: MapaVooProps) {
   const mapaRef = useRef<MapRef>(null);
-  const [modoLocal,setModoLocal] = useState<ModoMapaAgenda>("satelite");
+  const [modoLocal,setModoLocal] = useState<ModoMapaAgenda>(modoInicial);
   const modo = modoMapa ?? modoLocal;
   const estilo = useMemo(() => estiloMapaAgenda(modo), [modo]);
   const [erroModo,setErroModo] = useState<ModoMapaAgenda | null>(null);
@@ -91,8 +93,8 @@ export default function VooEmOperacaoMapa({
       if (!anterior || anterior.lat !== posicaoAoVivo.lat || anterior.lon !== posicaoAoVivo.lon) {
         pontos.push({
           lat: posicaoAoVivo.lat, lon: posicaoAoVivo.lon,
-          alt_ft: voo.rastreio.alt_ft, registrado_em: new Date().toISOString(),
-          trilha_id: anterior?.trilha_id || voo.perna_atual?.id || voo.id,
+          alt_ft: voo.rastreio.alt_ft, registrado_em: new Date(Date.now() - Math.max(0, voo.rastreio.visto_ha_s ?? 0) * 1000).toISOString(),
+          trilha_id: voo.trilha_id || voo.perna_atual?.id || voo.id,
         });
       }
     }
@@ -107,7 +109,7 @@ export default function VooEmOperacaoMapa({
         },
       })),
     };
-  }, [trilhaVisivel, voo.rastreio, voo.id, voo.perna_atual?.id, posicaoAoVivo]);
+  }, [trilhaVisivel, voo.rastreio, voo.id, voo.trilha_id, voo.perna_atual?.id, posicaoAoVivo]);
 
   const pontos = useMemo(() => {
     if (!pernaId) return pontosParaEnquadrar(voo);
@@ -161,7 +163,7 @@ export default function VooEmOperacaoMapa({
   }, [mapaCarregado, assinatura, compacto, pontos]);
 
   const temTrilha = trilhaVisivel.length > 0;
-  const temRota = rotaPlanejada.features.length > 0;
+  const temRota = rotaPlanejada.features.length > 0 && !(priorizarRastreio && (temTrilha || posicaoAoVivo));
   const semGeometria = !pontos.length;
 
   return (
@@ -203,7 +205,7 @@ export default function VooEmOperacaoMapa({
               paint={{ "line-color": "#111827", "line-width": 6, "line-opacity": 0.85 }} />
             <Layer id="trilha-real" type="line"
               layout={{ "line-cap": "round", "line-join": "round" }}
-              paint={{ "line-color": COR_POR_ALTITUDE, "line-width": 3.5 }} />
+              paint={{ "line-color": priorizarRastreio ? "#20e4ac" : COR_POR_ALTITUDE, "line-width": 3.5 }} />
           </Source>
         )}
 

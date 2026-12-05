@@ -1,7 +1,8 @@
 import { ArrowRight, CalendarPlus, ChevronRight, Radio } from "lucide-react";
 import { useState, lazy, Suspense, type ReactNode } from "react";
-import type { SolicitacaoVooInterna, VooEmOperacao } from "@/lib/colaborador-api";
-import { vooComSinalNoAr } from "@/lib/rastreio";
+import { useQuery } from "@tanstack/react-query";
+import { buscarHistoricoRastreio, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
+import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { dataAgenda, emVooAgenda, filtrarAgenda, horaAgenda, statusNormalizado } from "./agendaOperacionalModel";
 import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
@@ -178,9 +179,18 @@ export function AoVivoAgenda({ voos, carregando, erro, atualizado, itens, aoAbri
   }
   const chave = id && operacoes.has(id) ? id : operacoes.keys().next().value;
   const selecionada = chave ? operacoes.get(chave) : undefined;
-  const voo = selecionada?.voo;
+  const vivo = selecionada?.voo;
+  const idHistorico = selecionada?.item?.id ?? (!vivo?.sem_agendamento ? vivo?.id : undefined);
+  const historico = useQuery({
+    queryKey: ["agenda-shell-rastreio", idHistorico],
+    queryFn: () => buscarHistoricoRastreio(idHistorico!),
+    enabled: Boolean(idHistorico && (vivo?.trilha?.length ?? 0) < 2),
+    staleTime: 30_000,
+    retry: 1,
+  });
+  const voo = vivo ? { ...vivo, trilha: combinarTrilhas(historico.data?.trilha, vivo.trilha) } : historico.data;
   const item = selecionada?.item;
-  const sinal = Boolean(voo && !erro && vooComSinalNoAr(voo));
+  const sinal = Boolean(vivo && !erro && vooComSinalNoAr(vivo));
   const legendaSinal = sinal ? "Sinal ADS-B em voo"
     : voo?.rastreio_status === "atrasado" ? "Última posição recebida com atraso"
     : voo?.rastreio_status === "indisponivel" || erro ? "Provedor ADS-B indisponível"
@@ -222,7 +232,7 @@ export function AoVivoAgenda({ voos, carregando, erro, atualizado, itens, aoAbri
         {voo?.gravacao_rastreio === "indisponivel" && <p role="alert" className="text-sm text-[color:var(--app-warning)]">O banco não confirmou a gravação do rastreio.</p>}
         {Boolean(voo?.trilha?.length) && <p className="text-xs text-muted-foreground">{voo?.trilha?.length} posições gravadas</p>}
         {voo && <Suspense fallback={<p role="status">Carregando mapa…</p>}>
-          <MapaAoVivo key={voo.id} voo={voo} historico={!sinal} altura={400} />
+          <MapaAoVivo key={voo.id} voo={voo} historico={!sinal} altura={400} priorizarRastreio modoInicial="terrestre" />
         </Suspense>}
       </div>
     </div>}

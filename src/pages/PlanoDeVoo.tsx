@@ -123,24 +123,26 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
 
   return (
     <div className="plano-pagina">
-      <header className="plano-cabecalho">
-        <h1>Plano de voo</h1>
-        <button type="button" onClick={iniciarNovo} className="plano-novo">
-          <FilePlus2 size={17} aria-hidden /> Novo plano
-        </button>
-      </header>
       <SlidingTabs value={aba} onValueChange={(valor) => {
         const item = MENU_PLANO.find(({ id }) => id === valor);
         if (item) setAba(item.id);
       }}>
-        <SlidingTabsList aria-label="Menu do plano de voo" className="plano-menu">
-          {MENU_PLANO.map(({ id, label, icon: Icon }) => (
-            <SlidingTabsTab key={id} value={id}>
-              <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden />{label}</span>
-            </SlidingTabsTab>
-          ))}
-        </SlidingTabsList>
-        <SlidingTabsPanels>
+        <header className="plano-cabecalho">
+          <div className="plano-aba-titulo">
+            <h1>Plano de voo</h1>
+          </div>
+          <SlidingTabsList aria-label="Menu do plano de voo" className="plano-menu">
+            {MENU_PLANO.map(({ id, label, icon: Icon }) => (
+              <SlidingTabsTab key={id} value={id}>
+                <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden />{label}</span>
+              </SlidingTabsTab>
+            ))}
+          </SlidingTabsList>
+          <button type="button" onClick={iniciarNovo} className="plano-novo">
+            <FilePlus2 size={17} aria-hidden /> Novo plano
+          </button>
+        </header>
+        <SlidingTabsPanels className="plano-moldura">
           <SlidingTabsPanel value="completo">
             <SlidingTabs value={abaCompleto} onValueChange={(valor) => {
               if (valor === "formulario" || valor === "rotas") setAbaCompleto(valor);

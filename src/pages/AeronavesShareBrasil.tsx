@@ -220,21 +220,21 @@ export default function AeronavesShareBrasil() {
   function lista(aeronaves: AeronaveShare[], mensagemVazia: string) {
     if (!aeronaves.length) return <EstadoVazio label={mensagemVazia} />;
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {aeronaves.map(aeronave => (
           <button key={aeronave.id} type="button" disabled={Boolean(abrindo)} onClick={() => void abrirAeronave(aeronave.id)}
             className="aero-card group min-w-0 overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
-            <div className="relative flex aspect-[2.25] items-center justify-center overflow-hidden bg-muted">
+            <div className="relative flex aspect-[2.6] items-center justify-center overflow-hidden bg-muted">
               {aeronave.url_imagem ? <img src={aeronave.url_imagem} alt="" loading="lazy" className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-[1.03]" /> : <Plane className="size-8 text-muted-foreground" />}
               {abrindo === aeronave.id && <Loader2 aria-label="Abrindo aeronave" className="absolute size-6 animate-spin text-primary" />}
             </div>
-            <div className="p-4">
-              <p className="font-semibold">{aeronave.matricula_registro}</p>
-              <p className="truncate text-sm text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
+            <div className="p-3">
+              <p className="text-sm font-semibold">{aeronave.matricula_registro}</p>
+              <p className="truncate text-xs text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
+              <dl className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
                 {[["Base", aeronave.base || "—"], ["Ano", aeronave.ano || "—"],
                   ["Cruzeiro", aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"]].map(([r, v]) => (
-                  <div key={r} className="rounded-lg border border-border bg-muted px-2 py-1.5 shadow-[var(--app-inset)]">
+                  <div key={r} className="rounded-md border border-border bg-muted px-1.5 py-1 shadow-[var(--app-inset)]">
                     <dt className="text-muted-foreground">{r}</dt><dd className="font-semibold">{v}</dd>
                   </div>
                 ))}
@@ -249,9 +249,9 @@ export default function AeronavesShareBrasil() {
   const preview = imagem ? previewImagem : dados.url_imagem;
   return (
     <div className="space-y-5">
-      <header className="aero-card flex flex-wrap items-center justify-between gap-3 p-4">
-        <h1 className="flex items-center gap-2 text-xl font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
-        <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
+      <header className="aero-card flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <h1 className="flex items-center gap-2 text-base font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
+        <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} size="sm" className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
       </header>
       {erro && <div role="alert" className="app-alert app-alert--error flex-wrap items-center justify-between">
         {erro}<Button variant="outline" size="sm" onClick={() => void carregar()}>Tentar novamente</Button>
@@ -291,14 +291,14 @@ export default function AeronavesShareBrasil() {
                       <div className="space-y-3">
                         <Grupo titulo="Identificação e operação" tom="info">
                           {identificacao.map(campo)}
-                          <div className="space-y-1.5">
-                            <Label htmlFor="tipo_aeronave">Tipo de aeronave</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="tipo_aeronave" className="text-xs">Tipo de aeronave</Label>
                             <select id="tipo_aeronave" value={dados.tipo_aeronave ?? ""} onChange={event => atualizar("tipo_aeronave", event.target.value)} className={selectClass}>
                               <option value="">Não informado</option><option value="PISTAO">Pistão</option><option value="TURBOELICE">Turboélice</option><option value="JATO">Jato</option>
                             </select>
                           </div>
-                          <div className="space-y-1.5">
-                            <Label htmlFor="status">Situação</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="status" className="text-xs">Situação</Label>
                             <select id="status" value={dados.status || "ativa"} onChange={event => atualizar("status", event.target.value)} className={selectClass}>
                               <option value="ativa">Ativa</option><option value="inativa">Inativa</option><option value="cancelada">Cancelada</option>
                             </select>
@@ -306,14 +306,14 @@ export default function AeronavesShareBrasil() {
                         </Grupo>
                         <Grupo titulo="Imagem da aeronave" tom="violet">
                           <div onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); escolherImagem(event.dataTransfer.files[0]); }}
-                            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
+                            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
                             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={event => escolherImagem(event.target.files?.[0])} />
                             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="gap-1.5"><Upload className="size-4" /> {preview ? "Substituir imagem" : "Selecionar imagem"}</Button>
                             <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WEBP · até 25 MB</p>
                             {preview && <Button type="button" variant="ghost" size="sm" onClick={() => { setImagem(null); atualizar("url_imagem", ""); }} className="gap-1.5"><Trash2 className="size-4" /> Remover imagem</Button>}
                           </div>
-                          <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                            {preview ? <img src={preview} alt="Pré-visualização da aeronave" className="max-h-40 w-full object-cover" /> : <ImageOff className="size-5 text-muted-foreground" />}
+                          <div className="flex min-h-20 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+                            {preview ? <img src={preview} alt="Pré-visualização da aeronave" className="max-h-28 w-full object-cover" /> : <ImageOff className="size-5 text-muted-foreground" />}
                           </div>
                         </Grupo>
                       </div>
@@ -329,8 +329,8 @@ export default function AeronavesShareBrasil() {
                         </Grupo>
                         <Grupo titulo="Identificação e equipamentos ICAO" tom="info">
                           {equipamentos.map(campo)}
-                          <div className="space-y-1.5">
-                            <Label htmlFor="esteira_turbulencia">Categoria de esteira</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="esteira_turbulencia" className="text-xs">Categoria de esteira</Label>
                             <select id="esteira_turbulencia" value={dados.esteira_turbulencia ?? ""} onChange={event => atualizar("esteira_turbulencia", event.target.value)} className={selectClass}>
                               <option value="">Não informada</option><option value="L">L · Leve</option><option value="M">M · Média</option><option value="H">H · Pesada</option><option value="J">J · Super</option>
                             </select>

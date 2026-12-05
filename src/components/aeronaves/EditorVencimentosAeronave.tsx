@@ -32,7 +32,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
     aoAlterar(itens.map(item => item.id === id ? { ...item, ...alteracao } : item));
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-2.5">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-primary" /> Vencimentos da aeronave</h2>
         <Button type="button" variant="outline" size="sm" className="gap-1.5" disabled={itens.length >= 50} onClick={() =>
@@ -47,7 +47,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
         const tomCard = status.tom === "neutro" ? "" : `aero-tom-${status.tom}`;
         const tomBadge = status.tom === "neutro" ? "" : `badge-${status.tom}`;
         return (
-          <div key={item.id} className={`aero-card ${tomCard} grid min-w-0 gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
+          <div key={item.id} className={`aero-card ${tomCard} grid min-w-0 gap-2 p-2.5 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-categoria`}>Categoria</Label>
               <select id={`${id}-categoria`} value={item.categoria} className="campo" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>

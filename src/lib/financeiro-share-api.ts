@@ -686,6 +686,11 @@ async function criarLancamentoPeloKernel(
     "conta_bancaria_id",
     "observacoes",
     "numero_doc",
+    "numero_voo",
+    "subcategoria_1",
+    "subcategoria_2",
+    "subcategoria_3",
+    "subcategoria_4",
     "pago_diretamente",
     "pagoDiretamente",
     "pago_por",
@@ -2231,4 +2236,3 @@ export async function buscarVinculosReembolso(): Promise<ReembolsoVinculado[]> {
   const resposta = await financeiroRequest<{ reembolsos: ReembolsoVinculado[] }>("/api/financeiro/reembolsos/vinculos");
   return resposta.reembolsos ?? [];
 }
-

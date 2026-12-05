@@ -99,9 +99,9 @@ type Props = {
   lancamentoInicial?: LancamentoEdicao;
 };
 
-const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO"];
-const LIMITE_ANEXO_LANCAMENTO = 20 * 1024 * 1024;
-const ACCEPT_ANEXO_LANCAMENTO = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
+export const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO"];
+export const LIMITE_ANEXO_LANCAMENTO = 20 * 1024 * 1024;
+export const ACCEPT_ANEXO_LANCAMENTO = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
 const TIPOS_DOCUMENTAIS: AnexoTipoId[] = ["recibo", "nf", "boleto", "demonstrativo", "comanda", "outro"];
 const CAMPOS_DOCUMENTAIS: Record<AnexoTipoId, { numero: string; url: string }> = {
   comprovante: { numero: "numero_doc", url: "url_doc" },
@@ -113,7 +113,7 @@ const CAMPOS_DOCUMENTAIS: Record<AnexoTipoId, { numero: string; url: string }> =
   outro: { numero: "numero_doc", url: "url_doc" },
 };
 
-function camposDosDocumentos(anexos: AnexoLinha[]) {
+export function camposDosDocumentos(anexos: AnexoLinha[]) {
   const campos: Record<string, unknown> = {};
   for (const anexo of anexos) {
     if (!anexo.file || !anexo.url) continue;
@@ -127,13 +127,13 @@ function camposDosDocumentos(anexos: AnexoLinha[]) {
 }
 
 /** Remove underscores e padroniza textos exibidos na UI em MAIÚSCULAS */
-function formatarTextoUi(valor?: string | null): string {
+export function formatarTextoUi(valor?: string | null): string {
   if (!valor) return "";
   return String(valor).replace(/_/g, " ").replace(/\s+/g, " ").trim().toUpperCase();
 }
 
 /** Padroniza digitação em tempo real (maiúsculas e sem underscores, preservando espaços) */
-function sanitizarDigitacao(valor: string): string {
+export function sanitizarDigitacao(valor: string): string {
   return valor.replace(/_/g, " ").toUpperCase();
 }
 
@@ -151,13 +151,13 @@ function normalizarDataInput(valor?: string | null): string {
   return "";
 }
 
-const LABEL_CLASS =
+export const LABEL_CLASS =
   "text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground";
-const INPUT_CLASS =
+export const INPUT_CLASS =
   "h-10 rounded-xl border-input bg-background text-xs font-semibold uppercase tracking-wide text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-primary/20";
-const SELECT_TRIGGER_CLASS =
+export const SELECT_TRIGGER_CLASS =
   "h-10 rounded-xl border-input bg-background text-xs font-semibold uppercase tracking-wide text-foreground focus:ring-primary/20";
-const SELECT_ITEM_CLASS = "text-xs font-semibold uppercase tracking-wide";
+export const SELECT_ITEM_CLASS = "text-xs font-semibold uppercase tracking-wide";
 
 export function NovoLancamentoShareDialog({
   aberto,

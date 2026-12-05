@@ -346,10 +346,12 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
   const linhasFluxo: Array<{
     titulo: string;
+    corTitulo?: string;
     celulas: Array<Omit<CelulaFluxoProps, "carregando">>;
   }> = [
     {
       titulo: "Hoje",
+      corTitulo: "text-[#417505]",
       celulas: [
         {
           rotulo: "A receber",
@@ -392,6 +394,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
     },
     {
       titulo: "Vencidos > 7 dias",
+      corTitulo: "text-[#d0021b]",
       celulas: [
         {
           rotulo: "Entradas vencidas",
@@ -563,7 +566,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
             </div>
             {linhasFluxo.map((linha) => (
               <div key={linha.titulo} className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border sm:grid-cols-[6rem_1fr_1fr]">
-                <span className="flex items-center px-3 text-xs font-medium text-foreground sm:px-4">{linha.titulo}</span>
+                <span className={`flex items-center px-3 text-xs font-medium sm:px-4 ${linha.corTitulo ?? "text-foreground"}`}>{linha.titulo}</span>
                 {linha.celulas.map((c) => (
                   <CelulaFluxo key={`${linha.titulo}-${c.rotulo}`} {...c} carregando={carregando} />
                 ))}

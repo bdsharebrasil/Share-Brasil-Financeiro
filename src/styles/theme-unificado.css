@@ -1574,6 +1574,7 @@ html:not(.dark) :is(.agenda-primary, .sb-toggle) {
 
 button.app-stat {
   background-image: var(--app-sheen-soft);
+  border-color: hsl(215 60% 28% / .7);
   box-shadow: var(--app-raise-soft);
   transition: transform .15s ease, box-shadow .15s ease;
 }

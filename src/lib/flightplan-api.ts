@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api";
+import type { FormularioIcao } from "./tipos";
 
 export type AerodromoOption = {
   id: string;
@@ -83,6 +84,7 @@ export type FlightPlanResponse = {
     estimated_time: string;
     flight_minutes: number;
     cruise_speed: number;
+    sugestao_icao?: { rota: string; nivel: string; observacoes: string; aviso: string };
   };
   performance?: {
     source: "performance_aeronave" | "aeronave";
@@ -139,18 +141,22 @@ export async function buscarSol(icao: string, date?: string): Promise<SolarRespo
 export async function calcularPlanoVoo(params: {
   adep: string;
   ades: string;
-  speed: number;
-  fuelBurn: number;
+  speed?: number;
+  fuelBurn?: number;
+  regraVoo?: FormularioIcao["regraVoo"];
+  dataVoo?: string;
   reserveMin: number;
   aircraftId?: string;
 }): Promise<FlightPlanResponse> {
   const query = new URLSearchParams({
     adep: params.adep,
     ades: params.ades,
-    speed: String(params.speed),
-    fuel_burn: String(params.fuelBurn),
     reserve: String(params.reserveMin),
   });
+  if (params.speed) query.set("speed", String(params.speed));
+  if (params.fuelBurn) query.set("fuel_burn", String(params.fuelBurn));
+  if (params.dataVoo) query.set("data_voo", params.dataVoo);
+  if (params.regraVoo) query.set("regra_voo", params.regraVoo);
   if (params.aircraftId) query.set("aeronave_id", params.aircraftId);
   return apiFetch(`/api/flightplan?${query.toString()}`) as Promise<FlightPlanResponse>;
 }

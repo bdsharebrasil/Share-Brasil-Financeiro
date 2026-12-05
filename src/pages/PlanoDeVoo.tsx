@@ -171,7 +171,14 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
                     </div>
                     <div className="plano-editor">
                       <Secao titulo="Formulário de plano de voo ICAO" descricao="Itens 7 a 19 · revise e confirme os dados antes de encaminhar ao órgão AIS">
-                        <PlanoIcao formulario={plano.formulario} atualizar={plano.atualizar} />
+                        {plano.erroCadastroIcao && <Aviso erro>Não foi possível consultar os dados ICAO da aeronave. Recarregue o voo ou preencha o formulário.</Aviso>}
+                        <PlanoIcao
+                          formulario={plano.formulario}
+                          atualizar={plano.atualizar}
+                          avisoCruzeiro={plano.rotaAisweb?.warning}
+                          observacoesRota={plano.rotaAisweb?.routes[0]?.remarks}
+                          consultandoRota={plano.consultandoRota}
+                        />
                       </Secao>
                       {mensagem && <Aviso erro={!salvo} sucesso={salvo}>{mensagem}</Aviso>}
                       <div className="flex justify-end border-t border-border pt-4">

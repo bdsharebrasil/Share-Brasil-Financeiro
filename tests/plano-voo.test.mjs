@@ -11,7 +11,7 @@ async function modulo(path, substituir = {}) {
   return 'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64');
 }
 const format = await modulo('src/lib/format.ts');
-const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
+const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
 
 
@@ -86,12 +86,25 @@ test('carrega a perna em operação ou a próxima, sem escolher uma cancelada', 
 });
 test('campos da perna substituem os da solicitação, sem inventar horário nem reutilizar rota anterior', () => {
   const base = { adep: 'SBGR', ades: 'SBRJ', dataVoo: '2026-11-18', eobt: '12:00', pessoasABordo: '8', rota: 'ROTA ANTIGA', alternado1: 'SBCF', alternado2: 'SBSP', eet: '0100', equipamento: 'SDFG/LB1', piloto: 'Piloto', nivel: 'F250' };
-  const nova = formularioDaPerna(base, trecho('b', 2, { origem: 'SN9T', destino: 'SBCY', numero_passageiros: 0, data: '2026-11-19' }));
+  const nova = formularioDaPerna(base, trecho('b', 2, { origem: 'SN9T', destino: 'SBCY', numero_passageiros: 0, data: '2026-11-19' }), null, 2);
   assert.equal(nova.adep, 'SN9T'); assert.equal(nova.ades, 'SBCY'); assert.equal(nova.dataVoo, '2026-11-19');
-  assert.equal(nova.eobt, ''); assert.equal(nova.pessoasABordo, '0'); assert.equal(nova.rota, ''); assert.equal(nova.alternado1, '');
+  assert.equal(nova.eobt, ''); assert.equal(nova.pessoasABordo, '2'); assert.equal(nova.rota, ''); assert.equal(nova.nivel, ''); assert.equal(nova.alternado1, '');
   assert.equal(nova.equipamento, base.equipamento); assert.equal(nova.piloto, base.piloto);
   const comHorario = formularioDaPerna(base, trecho('b', 2, { horario_dep: '2026-11-18T23:30:00-03:00' }));
   assert.equal(comHorario.dataVoo, '2026-11-19'); assert.equal(comHorario.eobt, '02:30');
+});
+
+test('cadastro preenche os itens 10 e 19 e preserva os valores editados por voo', () => {
+  const vazio = { equipamento: '', autonomia: '', corAeronave: '', outrasInformacoes: 'REG/PRABC' };
+  const cadastro = { equipamentos_icao: ' sd fgr ', vigilancia_icao: 'lb1', pbn_icao: 'b2 c2', autonomia_padrao_minutos: 250, cor_marcas: ' Branco e azul ' };
+  const preenchido = preencherCadastroIcao(vazio, cadastro);
+  assert.deepEqual(preenchido, {
+    equipamento: 'SDFGR/LB1', autonomia: '04:10', corAeronave: 'BRANCO E AZUL', outrasInformacoes: 'REG/PRABC PBN/B2C2',
+  });
+  const editado = { ...preenchido, equipamento: 'SDFG/S', autonomia: '03:50', corAeronave: 'BRANCA' };
+  assert.deepEqual(preencherCadastroIcao(editado, cadastro), editado);
+  assert.deepEqual(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG', autonomia_padrao_minutos: 0 }), vazio);
+  assert.equal(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG/S' }).equipamento, 'SDFG/S');
 });
 
 test('abertura pela agenda mantém o trecho e data selecionados, sem trocar por outra perna', () => {

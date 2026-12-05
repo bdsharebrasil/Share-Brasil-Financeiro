@@ -7,10 +7,13 @@ export const classeEntrada =
 
 interface Props {
   formulario: FormularioIcao;
+  avisoCruzeiro?: string;
+  observacoesRota?: string;
+  consultandoRota?: boolean;
   atualizar: <C extends keyof FormularioIcao>(campo: C, valor: FormularioIcao[C]) => void;
 }
 
-export function PlanoIcao({ formulario, atualizar }: Props) {
+export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRota, consultandoRota }: Props) {
   const texto = (campo: keyof FormularioIcao, placeholder = "", extra?: string) => (
     <input
       value={formulario[campo]}
@@ -107,6 +110,12 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
             placeholder="DCT ..."
           />
         </Campo>
+        {(consultandoRota || avisoCruzeiro) && (
+          <p role="status" className="col-span-full text-xs text-muted-foreground">
+            {consultandoRota ? "Consultando rota e nível de cruzeiro…" : avisoCruzeiro}
+          </p>
+        )}
+        {observacoesRota && <p className="col-span-full text-xs text-muted-foreground">{observacoesRota}</p>}
       </Bloco>
 
       <Bloco titulo="Item 16 — Destino, EET e alternados">
@@ -133,7 +142,7 @@ export function PlanoIcao({ formulario, atualizar }: Props) {
       </Bloco>
 
       <Bloco titulo="Item 19 — Informação suplementar">
-        <Campo rotulo="Autonomia (HH:MM)">{texto("autonomia", "05:20")}</Campo>
+        <Campo rotulo="Autonomia (HH:MM)" ajuda="Confirme a autonomia para o combustível a bordo neste voo.">{texto("autonomia", "05:20")}</Campo>
         <Campo rotulo="Pessoas a bordo">{texto("pessoasABordo", "6")}</Campo>
         <Campo rotulo="Rádio de emergência">{texto("radioEmergencia", "UHF VHF ELT")}</Campo>
         <Campo rotulo="Equipamento de sobrevivência">{texto("sobrevivencia", "P D M J")}</Campo>

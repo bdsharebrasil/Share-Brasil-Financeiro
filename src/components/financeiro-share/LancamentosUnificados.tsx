@@ -1734,13 +1734,13 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                 borderWidth: 1,
                 borderRadius: 16,
                 overflow: "hidden",
-                marginLeft: 99,
-                marginRight: 99,
-                padding: "6px 24px",
+                marginLeft: 80,
+                marginRight: 80,
+                padding: "5px 21px",
                 color: "rgba(143, 94, 9, 1)",
                 fontWeight: 600,
                 textShadow: "0 0 1px rgba(107, 69, 7, 1)",
-                boxShadow: "0 1px 1px 0 rgba(150, 99, 15, 1)",
+                boxShadow: "1px 1px 3px 0 rgba(0, 0, 0, 1)",
               }}
               onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}
             >
@@ -1755,12 +1755,13 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                 borderWidth: 1,
                 borderRadius: 16,
                 overflow: "hidden",
-                marginLeft: 99,
-                marginRight: 99,
-                padding: "6px 24px",
+                marginLeft: 80,
+                marginRight: 80,
+                padding: "5px 21px",
                 color: "rgba(208, 2, 27, 1)",
                 fontWeight: 600,
-                boxShadow: "1px 1px 0 0 rgba(0, 0, 0, 1)",
+                textShadow: "0 0 1px rgba(48, 2, 2, 1)",
+                boxShadow: "1px 1px 0 0 rgba(77, 14, 14, 1)",
               }}
               onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}
             >

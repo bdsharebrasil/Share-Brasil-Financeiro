@@ -1724,11 +1724,46 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <DialogTitle>Nova saída</DialogTitle>
             <DialogDescription>Escolha o tipo de saída que deseja registrar.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            <button type="button" className="erp-btn" style={{ backgroundColor: "#f97316", borderColor: "#f97316", color: "#fff" }} onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}>
+          <div className="my-[5px] grid gap-[21px] py-[9px]">
+            <button
+              type="button"
+              className="erp-btn"
+              style={{
+                backgroundColor: "rgba(249, 115, 22, 0)",
+                borderColor: "rgb(249, 115, 22)",
+                borderWidth: 1,
+                borderRadius: 16,
+                overflow: "hidden",
+                marginLeft: 99,
+                marginRight: 99,
+                padding: "6px 24px",
+                color: "rgba(143, 94, 9, 1)",
+                fontWeight: 600,
+                textShadow: "0 0 1px rgba(107, 69, 7, 1)",
+                boxShadow: "0 1px 1px 0 rgba(150, 99, 15, 1)",
+              }}
+              onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}
+            >
               Saída despesa empresa
             </button>
-            <button type="button" className="erp-btn" style={{ backgroundColor: "#d0021b", borderColor: "#d0021b", color: "#fff" }} onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}>
+            <button
+              type="button"
+              className="erp-btn"
+              style={{
+                backgroundColor: "rgba(208, 2, 27, 0)",
+                borderColor: "rgb(208, 2, 27)",
+                borderWidth: 1,
+                borderRadius: 16,
+                overflow: "hidden",
+                marginLeft: 99,
+                marginRight: 99,
+                padding: "6px 24px",
+                color: "rgba(208, 2, 27, 1)",
+                fontWeight: 600,
+                boxShadow: "1px 1px 0 0 rgba(0, 0, 0, 1)",
+              }}
+              onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}
+            >
               Saída despesa cliente
             </button>
           </div>

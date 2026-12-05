@@ -12,13 +12,15 @@ const categorias: Record<VencimentoAeronave["categoria"], string> = {
 };
 const dateFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
 
-function situacao(data: string) {
-  if (!data) return { texto: "Sem data", classe: "text-muted-foreground" };
+type Tom = "danger" | "warning" | "success" | "neutro";
+
+function situacao(data: string): { texto: string; tom: Tom } {
+  if (!data) return { texto: "Sem data", tom: "neutro" };
   const hoje = dateFormat.format(new Date());
-  const dias = (Date.parse(data) - Date.parse(hoje)) / 86400000;
-  if (dias < 0) return { texto: "Vencido", classe: "border-destructive/30 text-destructive" };
-  if (dias <= 30) return { texto: dias === 0 ? "Vence hoje" : `Vence em ${dias} d`, classe: "border-warning/35 text-warning" };
-  return { texto: "Vigente", classe: "border-success/35 text-success" };
+  const dias = Math.round((Date.parse(data) - Date.parse(hoje)) / 86400000);
+  if (dias < 0) return { texto: "Vencido", tom: "danger" };
+  if (dias <= 30) return { texto: dias === 0 ? "Vence hoje" : `Vence em ${dias} d`, tom: "warning" };
+  return { texto: "Vigente", tom: "success" };
 }
 
 export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
@@ -38,13 +40,14 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
         }><Plus className="size-4" /> Adicionar vencimento</Button>
       </header>
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
-      {itens.length === 0 && <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">Nenhum vencimento cadastrado.</p>}
+      {itens.length === 0 && <p className="aero-card p-5 text-sm text-muted-foreground">Nenhum vencimento cadastrado.</p>}
       {itens.map(item => {
         const status = situacao(item.data_vencimento);
         const id = `vencimento-${item.id}`;
-        const tom = status.texto === "Vencido" ? "danger" : status.texto === "Vigente" ? "success" : "warning";
+        const tomCard = status.tom === "neutro" ? "" : `aero-tom-${status.tom}`;
+        const tomBadge = status.tom === "neutro" ? "" : `badge-${status.tom}`;
         return (
-          <div key={item.id} className={`aero-card aero-tom-${tom} grid min-w-0 gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
+          <div key={item.id} className={`aero-card ${tomCard} grid min-w-0 gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-categoria`}>Categoria</Label>
               <select id={`${id}-categoria`} value={item.categoria} className="campo" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>
@@ -60,7 +63,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
               <Input id={`${id}-data`} type="date" lang="pt-BR" value={item.data_vencimento} required onChange={event => atualizar(item.id, { data_vencimento: event.target.value })} />
             </div>
             <div className="flex min-h-10 items-center justify-between gap-1.5">
-              <span className={`whitespace-nowrap rounded-md border px-2 py-1 text-xs ${status.classe}`}>{status.texto}</span>
+              <span className={`${tomBadge} whitespace-nowrap text-xs ${tomBadge ? "" : "text-muted-foreground"}`}>{status.texto}</span>
               <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${item.descricao || "vencimento"}`} onClick={() => aoAlterar(itens.filter(atual => atual.id !== item.id))}><Trash2 className="size-4 text-destructive" /></Button>
             </div>
             <div className="space-y-1.5 sm:col-span-full">

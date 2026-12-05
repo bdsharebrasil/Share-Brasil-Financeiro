@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Plane, Timer, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, Clock, Plane, Timer, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { BlurVignetteArticle } from "@/components/ui/blur-vignette";
 import type { DiarioAeronaveResumo } from "@/lib/colaborador-api";
@@ -11,28 +11,23 @@ export default function DiarioAeronaveCard({ aeronave, ano, onOpen }: { aeronave
   const restante = revisao > 0 ? Number(aeronave.celula_disponivel_ttotal ?? (revisao - atual)) : null;
   const urgente = restante !== null && restante <= 10;
   const esgotado = restante !== null && restante < 0;
-  const statusAtivo = (aeronave.status || "").toLowerCase().startsWith("ativ");
   const foto = aeronave.url_imagem && !fotoFalhou ? aeronave.url_imagem : null;
   const modelo = [aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado";
 
   return (
-    <button type="button" onClick={onOpen} className="dark group flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card text-left shadow-[var(--app-elevation-card)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
-      <div className="relative h-44 overflow-hidden bg-gradient-to-br from-primary/25 via-secondary to-card">
+    <button type="button" onClick={onOpen} className="dark group -my-px flex w-full flex-col overflow-hidden rounded-xl border border-border bg-card py-0 text-left shadow-[var(--app-elevation-card)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--app-elevation-lift)] focus-visible:outline-primary">
+      <div className="relative h-44 overflow-hidden border border-[rgba(27,34,42,1)] bg-[rgba(10,15,19,1)] bg-gradient-to-br from-primary/25 via-secondary to-card">
         {foto ? (
-          <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <img src={foto} alt="" loading="lazy" onError={() => setFotoFalhou(true)} className="absolute inset-0 m-0 h-full w-full border-0 bg-[rgba(15,18,22,1)] object-cover p-0 transition-transform duration-500 group-hover:scale-105 [border-color:rgba(32,38,49,1)]" />
         ) : (
           <Plane aria-hidden="true" className="absolute inset-0 m-auto h-16 w-16 text-primary/30" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent" />
         <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/50 to-transparent" />
-        <span className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur ${statusAtivo ? "bg-[var(--app-success-soft)] text-[var(--app-success)]" : "bg-background/70 text-muted-foreground"}`}>
-          {statusAtivo && <Check size={12} aria-hidden="true" />}
-          {aeronave.status || "Inativa"}
-        </span>
         <h3 className="absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate text-xl font-extrabold tracking-tight text-foreground">{aeronave.matricula_registro}</h3>
       </div>
-      <div className="flex flex-1 flex-col gap-3 px-4 pb-3 pt-3">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-2 pt-2">
+        <div className="grid grid-cols-2 gap-2 py-[7px]">
           <Indicador icone={Clock} rotulo="Célula atual" valor={formatHoras(atual)} />
           <Indicador icone={Wrench} rotulo="Próxima revisão" valor={revisao > 0 ? formatHoras(revisao) : "—"} alerta={urgente} />
           <Indicador icone={Timer} rotulo="Disponível no mês" valor={restante === null ? "—" : `${restante < 0 ? "-" : ""}${formatHoras(Math.abs(restante))}`} alerta={urgente} critico={esgotado} className="col-span-2" />

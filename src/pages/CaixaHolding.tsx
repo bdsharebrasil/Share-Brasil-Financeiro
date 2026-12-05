@@ -96,7 +96,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState<OrdenacaoCaixaHolding>({ chave: "data", crescente: false });
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(25);
+  const [porPagina, setPorPagina] = useState<number | "todos">("todos");
   const [novo, setNovo] = useState(false);
   const [acao, setAcao] = useState<AcaoMovimento | null>(null);
   const [marcados, setMarcados] = useState<string[]>([]);
@@ -145,9 +145,10 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     });
   }, [busca, filtro, filtroFluxo, filtrarPorMes, linhasDaHolding, mesesSelecionados, modoData, ordem]);
 
-  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / porPagina));
+  const tamanhoPagina = porPagina === "todos" ? Math.max(visiveis.length, 1) : porPagina;
+  const totalPaginas = Math.max(1, Math.ceil(visiveis.length / tamanhoPagina));
   const paginaAtual = Math.min(pagina, totalPaginas);
-  const selecionadas = visiveis.slice((paginaAtual - 1) * porPagina, paginaAtual * porPagina);
+  const selecionadas = visiveis.slice((paginaAtual - 1) * tamanhoPagina, paginaAtual * tamanhoPagina);
   const marcadosVisiveis = visiveis.filter((linha) => marcados.includes(linha.movimento.id) && !linha.efetivado && !linha.cancelado && !linha.legado);
   const carregando = movimentos.isPending || legados.isPending;
   const atualizando = movimentos.isFetching || legados.isFetching;
@@ -375,7 +376,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
             : null}
 
         {!carregando && <nav aria-label="Páginas do extrato" className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-3 text-xs sm:px-4">
-          <span className="text-muted-foreground">{visiveis.length ? `Exibindo ${(paginaAtual - 1) * porPagina + 1} a ${Math.min(paginaAtual * porPagina, visiveis.length)} de ${visiveis.length} movimentos` : "0 movimentos"}</span>
+          <span className="text-muted-foreground">{visiveis.length ? `Exibindo ${(paginaAtual - 1) * tamanhoPagina + 1} a ${Math.min(paginaAtual * tamanhoPagina, visiveis.length)} de ${visiveis.length} movimentos` : "0 movimentos"}</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted-foreground">Página {paginaAtual} de {totalPaginas}</span>
             <Button variant="outline" size="sm" disabled={paginaAtual === 1} onClick={() => setPagina(1)}>Primeira</Button>
@@ -383,7 +384,8 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
             <Button variant="outline" size="sm" disabled={paginaAtual === totalPaginas} onClick={() => setPagina(paginaAtual + 1)}>Próxima</Button>
             <Button variant="outline" size="sm" disabled={paginaAtual === totalPaginas} onClick={() => setPagina(totalPaginas)}>Última</Button>
             <label className="flex items-center gap-1 text-muted-foreground"><span>Por página</span>
-              <select aria-label="Movimentos por página" className="h-8 rounded-md border border-input bg-background px-2 text-foreground" value={porPagina} onChange={(e) => { setPorPagina(Number(e.target.value)); setPagina(1); }}>
+              <select aria-label="Movimentos por página" className="h-8 rounded-md border border-input bg-background px-2 text-foreground" value={porPagina} onChange={(e) => { setPorPagina(e.target.value === "todos" ? "todos" : Number(e.target.value)); setPagina(1); }}>
+                <option value="todos">Todos</option>
                 {[10, 25, 50, 100].map((quantidade) => <option key={quantidade} value={quantidade}>{quantidade}</option>)}
               </select>
             </label>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, FileDown, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaHolding } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
@@ -324,16 +324,6 @@ export default function CaixaHolding() {
 
       {visaoHolding === "solicitacoes" && <AbaSolicitacoesPagamento modo="holding" />}
       {visaoHolding === "extrato" && <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4 sm:py-[9px]">
-          <div>
-            <h2 className="text-sm font-semibold">Extrato da holding</h2>
-          </div>
-          <Button type="button" variant="outline" size="sm" disabled={!visiveis.length || carregando}
-            onClick={exportarPdf}>
-            <FileDown size={15} aria-hidden="true" />Exportar PDF
-          </Button>
-        </div>
-
         {marcadosVisiveis.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 sm:px-4">
             <Button variant="outline" size="sm" onClick={() => iniciarBaixa(marcadosVisiveis)}>

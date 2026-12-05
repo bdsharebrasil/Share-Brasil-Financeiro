@@ -11,7 +11,7 @@ async function modulo(path, substituir = {}) {
   return 'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64');
 }
 const format = await modulo('src/lib/format.ts');
-const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
+const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
 
 
@@ -95,16 +95,27 @@ test('campos da perna substituem os da solicitação, sem inventar horário nem 
 });
 
 test('cadastro preenche os itens 10 e 19 e preserva os valores editados por voo', () => {
-  const vazio = { equipamento: '', autonomia: '', corAeronave: '', outrasInformacoes: 'REG/PRABC' };
-  const cadastro = { equipamentos_icao: ' sd fgr ', vigilancia_icao: 'lb1', pbn_icao: 'b2 c2', autonomia_padrao_minutos: 250, cor_marcas: ' Branco e azul ' };
+  const vazio = { tipoAeronave: '', esteira: '', equipamento: '', autonomia: '', corAeronave: '', outrasInformacoes: 'REG/PRABC',
+    radioEmergencia: '', sobrevivencia: '', coletes: '', botes: '' };
+  const cadastro = { equipamentos_icao: ' sd fgr ', vigilancia_icao: 'lb1', pbn_icao: 'b2 c2', autonomia_padrao_minutos: 250, cor_marcas: ' Branco e azul ', designador_icao: ' sr20 ', esteira_turbulencia: 'L',
+    radio_emergencia_icao: ' vhf elt ', equipamento_sobrevivencia_icao: ' m j ', coletes_salva_vidas_icao: ' l ', botes_icao: '1 4 amarelo' };
   const preenchido = preencherCadastroIcao(vazio, cadastro);
   assert.deepEqual(preenchido, {
+    tipoAeronave: 'SR20', esteira: 'L', radioEmergencia: 'VHF ELT', sobrevivencia: 'M J', coletes: 'L', botes: '1 4 AMARELO',
     equipamento: 'SDFGR/LB1', autonomia: '04:10', corAeronave: 'BRANCO E AZUL', outrasInformacoes: 'REG/PRABC PBN/B2C2',
   });
-  const editado = { ...preenchido, equipamento: 'SDFG/S', autonomia: '03:50', corAeronave: 'BRANCA' };
+  const editado = { ...preenchido, equipamento: 'SDFG/S', autonomia: '03:50', corAeronave: 'BRANCA', radioEmergencia: 'ELT', botes: 'NIL' };
   assert.deepEqual(preencherCadastroIcao(editado, cadastro), editado);
   assert.deepEqual(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG', autonomia_padrao_minutos: 0 }), vazio);
   assert.equal(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG/S' }).equipamento, 'SDFG/S');
+});
+
+test('monta rascunho DCT com ou sem fixos sem duplicar os aeródromos', () => {
+  assert.equal(montarRascunhoDct('', 'SBGR', 'SBBR'), 'DCT');
+  assert.equal(montarRascunhoDct('BOKAT, dct METIM', 'SBGR', 'SBBR'), 'DCT BOKAT DCT METIM DCT');
+  for (const pontos of ['SBGR', 'IFR BOKAT', 'BOKAT BOKAT', 'BOKAT/TESTE']) {
+    assert.equal(montarRascunhoDct(pontos, 'SBGR', 'SBBR'), null);
+  }
 });
 
 test('abertura pela agenda mantém o trecho e data selecionados, sem trocar por outra perna', () => {

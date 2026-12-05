@@ -1,47 +1,366 @@
-import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ImageOff, Loader2, Plane, Plus, Trash2, Upload, X } from "lucide-react";
+import { CalendarClock, Gauge, ImageOff, Loader2, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { atualizarAeronaveShare, buscarAeronavesShare, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare } from "@/lib/colaborador-api";
+import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component";
+import { atualizarAeronaveShare, buscarAeronavesShare, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
+import { userFacingMessage } from "@/lib/errors";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
+import { EditorVencimentosAeronave } from "@/components/aeronaves/EditorVencimentosAeronave";
 
-type Form = Record<string, string>;
-const vazio: Form = { status: "ativa", tipo_aeronave: "", aprovado_rvsm: "false" };
-const obrigatorios = ["matricula_registro", "fabricante", "modelo", "numero_serie", "nome_proprietario"];
-const campos: Array<[string, string, string, string?]> = [
-  ["matricula_registro", "Matrícula / Registro", "Ex.: PR-XXX"], ["fabricante", "Fabricante", "Ex.: Cirrus"], ["modelo", "Modelo", "Ex.: SR20"], ["numero_serie", "Número de série", "Número de série"], ["nome_proprietario", "Nome do proprietário", "Nome ou empresa"],
-  ["numero_motores", "Número de motores", "Ex.: 1", "number"], ["ano", "Ano de fabricação", "AAAA", "text"], ["base", "Base", "Ex.: SBSP"],
-  ["consumo_combustivel", "Consumo de combustível (L/h)", "L/h", "number"], ["velocidade_cruzeiro", "Velocidade de cruzeiro (kt)", "kt", "text"], ["preco_hora", "Preço por hora (R$)", "R$", "text"],
+type Campo = { chave: string; rotulo: string; exemplo?: string; numero?: boolean; decimal?: boolean; obrigatorio?: boolean };
+type Dados = Record<string, string>;
+type Aba = "cadastro" | "performance" | "vencimentos";
+
+const identificacao: Campo[] = [
+  { chave: "matricula_registro", rotulo: "Matrícula", exemplo: "PR-XXX", obrigatorio: true },
+  { chave: "fabricante", rotulo: "Fabricante", exemplo: "Cirrus", obrigatorio: true },
+  { chave: "modelo", rotulo: "Modelo", exemplo: "SR20", obrigatorio: true },
+  { chave: "numero_serie", rotulo: "Número de série", obrigatorio: true },
+  { chave: "nome_proprietario", rotulo: "Proprietário", obrigatorio: true },
+  { chave: "numero_motores", rotulo: "Número de motores", numero: true },
+  { chave: "ano", rotulo: "Ano de fabricação", exemplo: "AAAA" },
+  { chave: "base", rotulo: "Base", exemplo: "SBSP" },
+  { chave: "preco_hora", rotulo: "Preço por hora (R$)" },
 ];
-const camposPerformance: Array<[string, string, string]> = [["performance_categoria", "Categoria de performance", "Categoria"], ["performance_teto_servico_ft", "Teto de serviço (ft)", "ft"], ["performance_nivel_cruzeiro_min_ft", "Nível de cruzeiro mínimo (ft)", "ft"], ["performance_nivel_cruzeiro_max_ft", "Nível de cruzeiro máximo (ft)", "ft"], ["performance_velocidade_cruzeiro_kt", "Performance — velocidade (kt)", "kt"], ["performance_taxa_subida_fpm", "Taxa de subida (fpm)", "fpm"], ["performance_taxa_descida_fpm", "Taxa de descida (fpm)", "fpm"]];
-const camposNumericos = new Set(["numero_motores", "consumo_combustivel", ...camposPerformance.slice(1).map(([key]) => key)]);
-function valorAeronave(a: AeronaveShare, chave: string) { const valor = a[chave as keyof AeronaveShare]; return valor == null || valor === "" ? "Não informado" : String(valor); }
-function moeda(valor: unknown) { const n = Number(valor); return Number.isFinite(n) && n > 0 ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(n) : "Não informado"; }
+const desempenho: Campo[] = [
+  { chave: "performance_categoria", rotulo: "Categoria de performance" },
+  { chave: "performance_teto_servico_ft", rotulo: "Teto de serviço (ft)", numero: true },
+  { chave: "performance_nivel_cruzeiro_min_ft", rotulo: "Cruzeiro mínimo (ft)", numero: true },
+  { chave: "performance_nivel_cruzeiro_max_ft", rotulo: "Cruzeiro máximo (ft)", numero: true },
+  { chave: "performance_velocidade_cruzeiro_kt", rotulo: "Velocidade de performance (kt)", numero: true },
+  { chave: "velocidade_cruzeiro", rotulo: "Velocidade de cruzeiro cadastrada (kt)", numero: true },
+  { chave: "consumo_combustivel", rotulo: "Consumo de combustível (L/h)", numero: true, decimal: true },
+  { chave: "performance_taxa_subida_fpm", rotulo: "Taxa de subida (ft/min)", numero: true },
+  { chave: "performance_taxa_descida_fpm", rotulo: "Taxa de descida (ft/min)", numero: true },
+];
+const equipamentos: Campo[] = [
+  { chave: "designador_icao", rotulo: "Designador ICAO", exemplo: "SR20" },
+  { chave: "equipamentos_icao", rotulo: "Comunicação e navegação (10a)", exemplo: "SDFGR" },
+  { chave: "vigilancia_icao", rotulo: "Vigilância (10b)", exemplo: "LB1" },
+  { chave: "pbn_icao", rotulo: "Designadores PBN (18)", exemplo: "B2C2" },
+];
+const suplementares: Campo[] = [
+  { chave: "autonomia_padrao_minutos", rotulo: "Autonomia padrão (min)", exemplo: "250", numero: true },
+  { chave: "cor_marcas", rotulo: "Cor e marcas da aeronave" },
+  { chave: "radio_emergencia_icao", rotulo: "Rádio de emergência (R)", exemplo: "UHF VHF ELT" },
+  { chave: "equipamento_sobrevivencia_icao", rotulo: "Equipamento de sobrevivência (S)", exemplo: "P D M J" },
+  { chave: "coletes_salva_vidas_icao", rotulo: "Coletes salva-vidas (J)", exemplo: "L F U V" },
+  { chave: "botes_icao", rotulo: "Botes (D)", exemplo: "Quantidade, capacidade, cobertura e cor" },
+];
+const campos = [...identificacao, ...desempenho, ...equipamentos, ...suplementares];
+const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+const cadastroVazio: Dados = { status: "ativa", tipo_aeronave: "", aprovado_rvsm: "false", esteira_turbulencia: "" };
+
+function dadosIniciais(aeronave?: AeronaveShare): Dados {
+  if (!aeronave) return { ...cadastroVazio };
+  const dados = Object.fromEntries([...campos.map(c => c.chave), "status", "tipo_aeronave", "esteira_turbulencia", "url_imagem"].map(chave =>
+    [chave, String(aeronave[chave as keyof AeronaveShare] ?? cadastroVazio[chave] ?? "")]));
+  dados.aprovado_rvsm = aeronave.performance_aprovado_rvsm ? "true" : "false";
+  return dados;
+}
 
 export default function AeronavesShareBrasil() {
-  const [ativas, setAtivas] = useState<AeronaveShare[]>([]); const [inativas, setInativas] = useState<AeronaveShare[]>([]); const [carregando, setCarregando] = useState(true);const [erro, setErro] = useState<string | null>(null);
-  const [selecionada, setSelecionada] = useState<AeronaveShare | null>(null); const [formAberto, setFormAberto] = useState(false); const [editando, setEditando] = useState<AeronaveShare | null>(null); const [form, setForm] = useState<Form>(vazio); const [imagem, setImagem] = useState<File | null>(null); const [preview, setPreview] = useState(""); const [salvando, setSalvando] = useState(false); const [validacao, setValidacao] = useState<Record<string, string>>({}); const fileRef = useRef<HTMLInputElement>(null); const baseline = useRef("");
-  const carregar = useCallback(async () => { setCarregando(true); setErro(null); try { const [a, i] = await Promise.all([buscarAeronavesShare("ativa"), buscarAeronavesShare("inativa")]); setAtivas(a.aeronaves || []); setInativas(i.aeronaves || []); } catch (e) { setErro(userFacingMessage(e, "Não foi possível carregar as aeronaves.")); } finally { setCarregando(false); } }, []);
+  const [ativas, setAtivas] = useState<AeronaveShare[]>([]);
+  const [inativas, setInativas] = useState<AeronaveShare[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [frota, setFrota] = useState("ativas");
+  const [abrindo, setAbrindo] = useState<string | null>(null);
+  const [aberto, setAberto] = useState(false);
+  const [aba, setAba] = useState<Aba>("cadastro");
+  const [editando, setEditando] = useState<AeronaveShare>();
+  const [dados, setDados] = useState<Dados>(cadastroVazio);
+  const [validacao, setValidacao] = useState<Record<string, string>>({});
+  const [vencimentos, setVencimentos] = useState<VencimentoAeronave[]>([]);
+  const [imagem, setImagem] = useState<File | null>(null);
+  const [previewImagem, setPreviewImagem] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const originais = useRef<Dados>(cadastroVazio);
+
+  const carregar = useCallback(async () => {
+    setErro(null);
+    try {
+      const [ativas, inativas] = await Promise.all([buscarAeronavesShare("ativa"), buscarAeronavesShare("inativa")]);
+      setAtivas(ativas.aeronaves);
+      setInativas(inativas.aeronaves);
+    } catch (error) {
+      setErro(userFacingMessage(error, "Não foi possível carregar as aeronaves."));
+    } finally {
+      setCarregando(false);
+    }
+  }, []);
+
   useEffect(() => { void carregar(); }, [carregar]);
-  useEffect(() => { if (!imagem) return; const url = URL.createObjectURL(imagem); setPreview(url); return () => URL.revokeObjectURL(url); }, [imagem]);
-  const atualizarCampo = (chave: string, valor: string) => { setForm(atual => ({ ...atual, [chave]: valor })); setValidacao(atual => ({ ...atual, [chave]: "" })); };
-  const abrirFormulario = (a?: AeronaveShare) => { const dados: Form = a ? Object.fromEntries(Object.entries(a).filter(([, v]) => v != null).map(([k, v]) => [k, String(v)])) : { ...vazio }; if (a) dados.aprovado_rvsm = a.performance_aprovado_rvsm ? "true" : "false"; setEditando(a || null); setForm(dados); setImagem(null); setPreview(a?.url_imagem || ""); setValidacao({}); baseline.current = JSON.stringify({ dados, preview: a?.url_imagem || "" }); setFormAberto(true); setSelecionada(null); };
-  const fecharFormulario = (open: boolean) => { if (!open && !salvando) { const changed = JSON.stringify({ dados: form, preview }) !== baseline.current || Boolean(imagem); if (changed && !window.confirm("Descartar as alterações não salvas?")) return; setFormAberto(false); } };
-  const escolherImagem = (file?: File) => { if (!file) return; if (!/^image\/(jpeg|png|webp)$/.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) { toast.error("Selecione uma imagem JPG, JPEG, PNG ou WEBP."); return; } if (file.size > 25 * 1024 * 1024) { toast.error("A imagem deve ter no máximo 25 MB."); return; } setImagem(file); };
-  const salvar = async () => { const errs: Record<string, string> = {}; for (const key of obrigatorios) if (!form[key]?.trim()) errs[key] = "Campo obrigatório."; if (form.tipo_aeronave && !["PISTAO", "TURBOELICE", "JATO"].includes(form.tipo_aeronave)) errs.tipo_aeronave = "Selecione um tipo válido."; if (Object.keys(errs).length) { setValidacao(errs); toast.error("Revise os campos obrigatórios."); return; } if (salvando) return; setSalvando(true);
-    try { let url = form.url_imagem || ""; if (imagem) url = (await enviarImagemAeronave(imagem)).url; const payload: Record<string, unknown> = { ...form, url_imagem: url || null }; for (const key of camposNumericos) if (payload[key] === "") payload[key] = key === "consumo_combustivel" ? 0 : null; else if (payload[key] != null) payload[key] = Number(payload[key]); payload.aprovado_rvsm = form.aprovado_rvsm === "true"; if (!payload.numero_motores) payload.numero_motores = null; if (editando) await atualizarAeronaveShare(editando.id, payload as AeronavePayload); else await criarAeronaveShare(payload as AeronavePayload); setFormAberto(false); setImagem(null); toast.success(editando ? "Alterações salvas." : "Aeronave cadastrada com sucesso."); await carregar(); } catch (e) { toast.error(userFacingMessage(e, "Não foi possível salvar a aeronave.")); } finally { setSalvando(false); }
-  };
-  const renderCards = (lista: AeronaveShare[], vaziaLabel: string) => lista.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{lista.map(a => <button key={a.id} type="button" onClick={async () => { try { setSelecionada((await buscarAeronaveShare(a.id)).aeronave); } catch { setSelecionada(a); toast.error("Não foi possível atualizar o detalhe."); } }} className="overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-ring"><div className="relative aspect-[2.2] overflow-hidden bg-muted">{a.url_imagem ? <img src={a.url_imagem} alt={`${a.matricula_registro} — ${a.fabricante} ${a.modelo}`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><Plane size={32}/></div>}<div className="absolute inset-x-0 bottom-0 bg-black/55 px-3 py-2 text-white"><p className="truncate text-sm font-semibold">{a.matricula_registro}</p><p className="truncate text-xs text-white/80">{a.fabricante} {a.modelo}</p></div></div><div className="grid grid-cols-3 gap-2 p-3 text-xs"><div><p className="text-muted-foreground">Base</p><b>{a.base || "—"}</b></div><div><p className="text-muted-foreground">Ano</p><b>{a.ano || "—"}</b></div><div><p className="text-muted-foreground">Performance</p><b>{a.performance_velocidade_cruzeiro_kt ? `${a.performance_velocidade_cruzeiro_kt} kt` : "—"}</b></div></div></button>)}</div> : <EstadoVazio label={vaziaLabel}/>;
-  const renderField = (key: string, label: string, placeholder: string, type = "text", required = false) => <div key={key} className="space-y-1"><Label htmlFor={`aircraft-${key}`} className="text-xs">{label}{required && <span className="ml-1 text-destructive">*</span>}</Label><Input id={`aircraft-${key}`} type={type} value={form[key] || ""} onChange={e => atualizarCampo(key, e.target.value)} placeholder={placeholder} className="h-9 text-sm" aria-invalid={Boolean(validacao[key])}/>{validacao[key] && <p className="text-xs text-destructive">{validacao[key]}</p>}</div>;
-  if (carregando) return <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="animate-spin text-muted-foreground" size={26}/></div>;
-  return <div className="space-y-5"><header className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between"><div><div className="mb-1 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Plane size={15}/> Frota Share Brasil</div><h1 className="text-xl font-semibold">Aeronaves</h1></div><div className="flex gap-2"><Button type="button" onClick={() => abrirFormulario()} className="h-9 gap-2 text-xs"><Plus size={14}/> Nova aeronave</Button></div></header>{erro && <div className="flex items-center justify-between rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive"><span>{erro}</span><Button variant="outline" size="sm" onClick={() => void carregar()}>Tentar novamente</Button></div>}<Tabs defaultValue="ativas" className="space-y-4"><TabsList><TabsTrigger value="ativas">Ativas ({ativas.length})</TabsTrigger><TabsTrigger value="inativas">Inativas ({inativas.length})</TabsTrigger></TabsList><TabsContent value="ativas">{renderCards(ativas, "Nenhuma aeronave ativa cadastrada.")}</TabsContent><TabsContent value="inativas">{renderCards(inativas, "Nenhuma aeronave inativa cadastrada.")}</TabsContent></Tabs>
-    <Dialog open={Boolean(selecionada)} onOpenChange={open => !open && setSelecionada(null)}><DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>{selecionada?.matricula_registro} · {selecionada?.fabricante} {selecionada?.modelo}</DialogTitle><DialogDescription>Cadastro, informações operacionais e performance.</DialogDescription></DialogHeader>{selecionada && <div className="space-y-5">{selecionada.url_imagem && <img src={selecionada.url_imagem} alt={selecionada.matricula_registro} className="max-h-64 w-full rounded-md object-cover"/>}<DetailGroup title="Identificação e operação" items={[["Matrícula", valorAeronave(selecionada,"matricula_registro")],["Fabricante",valorAeronave(selecionada,"fabricante")],["Modelo",valorAeronave(selecionada,"modelo")],["Número de série",valorAeronave(selecionada,"numero_serie")],["Proprietário",valorAeronave(selecionada,"nome_proprietario")],["Tipo",valorAeronave(selecionada,"tipo_aeronave")],["Status",valorAeronave(selecionada,"status")],["Ano",valorAeronave(selecionada,"ano")],["Base",valorAeronave(selecionada,"base")],["Motores",valorAeronave(selecionada,"numero_motores")],["Consumo (L/h)",valorAeronave(selecionada,"consumo_combustivel")],["Velocidade (kt)",valorAeronave(selecionada,"velocidade_cruzeiro")],["Preço/hora",moeda(selecionada.preco_hora)]]}/><DetailGroup title="Performance" items={[["Categoria",valorAeronave(selecionada,"performance_categoria")],["Teto de serviço",valorAeronave(selecionada,"performance_teto_servico_ft")],["Cruzeiro mínimo",valorAeronave(selecionada,"performance_nivel_cruzeiro_min_ft")],["Cruzeiro máximo",valorAeronave(selecionada,"performance_nivel_cruzeiro_max_ft")],["RVSM",Number(selecionada.performance_aprovado_rvsm)?"Sim":"Não"],["Velocidade",valorAeronave(selecionada,"performance_velocidade_cruzeiro_kt")],["Subida",valorAeronave(selecionada,"performance_taxa_subida_fpm")],["Descida",valorAeronave(selecionada,"performance_taxa_descida_fpm")]]}/></div>}<DialogFooter><Button variant="outline" onClick={() => setSelecionada(null)}>Fechar</Button><Button onClick={() => selecionada && abrirFormulario(selecionada)}>Editar aeronave</Button></DialogFooter></DialogContent></Dialog>
-    <Dialog open={formAberto} onOpenChange={fecharFormulario}><DialogContent className="max-h-[92vh] max-w-4xl overflow-y-auto"><DialogHeader><DialogTitle>{editando ? "Editar aeronave" : "Nova aeronave"}</DialogTitle><DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription></DialogHeader><div className="space-y-5"><section><h3 className="mb-3 border-b border-border pb-2 text-sm font-semibold">Identificação da aeronave</h3><div className="grid gap-3 sm:grid-cols-2">{campos.slice(0,8).map(([k,l,p,t]) => renderField(k,l,p,t,obrigatorios.includes(k)))}<div className="space-y-1"><Label htmlFor="aircraft-type" className="text-xs">Tipo de aeronave</Label><select id="aircraft-type" value={form.tipo_aeronave || ""} onChange={e => atualizarCampo("tipo_aeronave",e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Não informado</option><option value="PISTAO">PISTAO</option><option value="TURBOELICE">TURBOELICE</option><option value="JATO">JATO</option></select>{validacao.tipo_aeronave && <p className="text-xs text-destructive">{validacao.tipo_aeronave}</p>}</div></div></section><section><h3 className="mb-3 border-b border-border pb-2 text-sm font-semibold">Informações operacionais</h3><div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label className="text-xs">Status</Label><select value={form.status || "ativa"} onChange={e => atualizarCampo("status",e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="ativa">Ativa</option><option value="inativa">Inativa</option><option value="cancelada">Cancelada</option></select></div>{campos.slice(8).map(([k,l,p,t]) => renderField(k,l,p,t))}</div></section><section><h3 className="mb-3 border-b border-border pb-2 text-sm font-semibold">Imagem da aeronave</h3><div className="grid gap-3 sm:grid-cols-[1fr_220px]"><div onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); escolherImagem(e.dataTransfer.files[0]); }} className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border p-4 text-center"><Upload size={18} className="text-muted-foreground"/><p className="text-xs text-muted-foreground">Arraste uma imagem até aqui ou selecione um arquivo<br/>JPG, JPEG, PNG ou WEBP · máximo 25 MB</p><input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={e => escolherImagem(e.target.files?.[0])}/><Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>{preview ? "Substituir imagem" : "Selecionar imagem"}</Button>{preview && <Button type="button" variant="ghost" size="sm" onClick={() => { setImagem(null); setPreview(""); atualizarCampo("url_imagem",""); }}><Trash2 size={13} className="mr-1"/> Remover imagem</Button>}</div><div className="flex min-h-28 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/30">{preview ? <img src={preview} alt="Pré-visualização da aeronave" className="h-full max-h-40 w-full object-cover"/> : <ImageOff size={24} className="text-muted-foreground"/>}</div></div></section><section><h3 className="mb-3 border-b border-border pb-2 text-sm font-semibold">Performance</h3><div className="grid gap-3 sm:grid-cols-2">{camposPerformance.map(([k,l,p]) => renderField(k,l,p,camposNumericos.has(k)?"number":"text"))}<div className="space-y-1"><Label className="text-xs">RVSM aprovado</Label><select value={form.aprovado_rvsm || "false"} onChange={e => atualizarCampo("aprovado_rvsm",e.target.value)} className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="false">Não</option><option value="true">Sim</option></select></div></div></section></div><DialogFooter className="sticky bottom-0 border-t border-border bg-background pt-3"><Button type="button" variant="outline" onClick={() => fecharFormulario(false)} disabled={salvando}><X size={14} className="mr-1"/> Cancelar</Button><Button type="button" onClick={() => void salvar()} disabled={salvando} className="gap-2">{salvando ? <Loader2 size={14} className="animate-spin"/> : <Check size={14}/>} {editando ? "Salvar alterações" : "Cadastrar aeronave"}</Button></DialogFooter></DialogContent></Dialog>
-  </div>;
+  useEffect(() => {
+    if (!imagem) { setPreviewImagem(""); return; }
+    const url = URL.createObjectURL(imagem);
+    setPreviewImagem(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imagem]);
+
+  function iniciarFormulario(aeronave?: AeronaveShare) {
+    const iniciais = dadosIniciais(aeronave);
+    originais.current = iniciais;
+    setEditando(aeronave);
+    setDados(iniciais);
+    setVencimentos(aeronave?.vencimentos ?? []);
+    setImagem(null);
+    setValidacao({});
+    setAba("cadastro");
+    setAberto(true);
+  }
+
+  async function abrirAeronave(id: string) {
+    setAbrindo(id);
+    try {
+      iniciarFormulario((await buscarAeronaveShare(id)).aeronave);
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível abrir o cadastro da aeronave."));
+    } finally {
+      setAbrindo(null);
+    }
+  }
+
+  const alterouVencimentos = JSON.stringify(vencimentos) !== JSON.stringify(editando?.vencimentos ?? []);
+  function fecharFormulario(open: boolean) {
+    if (open || salvando) return;
+    const mudou = JSON.stringify(dados) !== JSON.stringify(originais.current) || Boolean(imagem) || alterouVencimentos;
+    if (mudou && !window.confirm("Descartar as alterações não salvas?")) return;
+    setAberto(false);
+  }
+
+  function atualizar(chave: string, valor: string) {
+    setDados(atual => ({ ...atual, [chave]: valor }));
+    setValidacao(atual => ({ ...atual, [chave]: "" }));
+  }
+
+  function escolherImagem(file?: File) {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) && !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      toast.error("Selecione uma imagem JPG, JPEG, PNG ou WEBP.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      toast.error("A imagem deve ter no máximo 25 MB.");
+      return;
+    }
+    setImagem(file);
+  }
+
+  async function salvar(event: React.FormEvent) {
+    event.preventDefault();
+    if (salvando) return;
+    const erros: Record<string, string> = {};
+    for (const campo of campos) {
+      const valor = dados[campo.chave]?.trim();
+      if (campo.obrigatorio && !valor) erros[campo.chave] = "Campo obrigatório.";
+      if (campo.numero && valor && (!Number.isFinite(Number(valor)) || Number(valor) < 0 || (!campo.decimal && !Number.isInteger(Number(valor))))) {
+        erros[campo.chave] = "Informe um número válido.";
+      }
+    }
+    const min = Number(dados.performance_nivel_cruzeiro_min_ft || 0);
+    const max = Number(dados.performance_nivel_cruzeiro_max_ft || 0);
+    const teto = Number(dados.performance_teto_servico_ft || 0);
+    if ((max && min > max) || (teto && Math.max(min, max) > teto)) {
+      erros.performance_nivel_cruzeiro_max_ft = "Confira o mínimo, o máximo e o teto de serviço.";
+    }
+    if (dados.designador_icao && !/^[a-z0-9]{2,4}$/i.test(dados.designador_icao.trim())) erros.designador_icao = "Use 2 a 4 caracteres do designador ICAO.";
+    if (Number(dados.autonomia_padrao_minutos) > 5999) erros.autonomia_padrao_minutos = "Informe até 5.999 minutos.";
+    if (vencimentos.some(item => !item.descricao.trim() || !item.data_vencimento)) erros.vencimentos = "Preencha o item e a data de cada vencimento.";
+    if (Object.keys(erros).length) {
+      setValidacao(erros);
+      setAba(identificacao.some(campo => erros[campo.chave]) ? "cadastro" : Object.keys(erros).some(chave => chave !== "vencimentos") ? "performance" : "vencimentos");
+      return;
+    }
+
+    setSalvando(true);
+    try {
+      const payload: Record<string, unknown> = {};
+      for (const [chave, valor] of Object.entries(dados)) {
+        if (editando && valor === originais.current[chave]) continue;
+        const campo = campos.find(item => item.chave === chave);
+        payload[chave] = chave === "aprovado_rvsm" ? valor === "true" : campo?.numero ? (valor.trim() ? Number(valor) : null) : valor.trim();
+      }
+      if (imagem) payload.url_imagem = (await enviarImagemAeronave(imagem)).url;
+      if (alterouVencimentos) {
+        payload.vencimentos = vencimentos;
+        if (editando) payload.vencimentos_revisao = editando.vencimentos_revisao;
+      }
+      if (editando) await atualizarAeronaveShare(editando.id, payload as AeronavePayload);
+      else await criarAeronaveShare(payload as AeronavePayload);
+      setAberto(false);
+      setImagem(null);
+      toast.success(editando ? "Alterações salvas." : "Aeronave cadastrada.");
+      await carregar();
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível salvar a aeronave."));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  function campo({ chave, rotulo, exemplo, numero, decimal, obrigatorio }: Campo) {
+    return (
+      <div key={chave} className="min-w-0 space-y-1.5">
+        <Label htmlFor={chave}>{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Label>
+        <Input id={chave} type={numero ? "number" : "text"} min={numero ? 0 : undefined}
+          step={numero ? (decimal ? "any" : 1) : undefined} value={dados[chave] ?? ""} placeholder={exemplo}
+          onChange={event => atualizar(chave, event.target.value)} aria-required={obrigatorio}
+          aria-invalid={Boolean(validacao[chave])} aria-describedby={validacao[chave] ? `${chave}-erro` : undefined} />
+        {validacao[chave] && <p id={`${chave}-erro`} className="text-xs text-destructive">{validacao[chave]}</p>}
+      </div>
+    );
+  }
+
+  function lista(aeronaves: AeronaveShare[], mensagemVazia: string) {
+    if (!aeronaves.length) return <EstadoVazio label={mensagemVazia} />;
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {aeronaves.map(aeronave => (
+          <button key={aeronave.id} type="button" disabled={Boolean(abrindo)} onClick={() => void abrirAeronave(aeronave.id)}
+            className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
+            <div className="relative flex aspect-[2.25] items-center justify-center overflow-hidden bg-muted">
+              {aeronave.url_imagem ? <img src={aeronave.url_imagem} alt="" loading="lazy" className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-[1.03]" /> : <Plane className="size-8 text-muted-foreground" />}
+              {abrindo === aeronave.id && <Loader2 aria-label="Abrindo aeronave" className="absolute size-6 animate-spin text-primary" />}
+            </div>
+            <div className="p-4">
+              <p className="font-semibold">{aeronave.matricula_registro}</p>
+              <p className="truncate text-sm text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
+              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3 text-xs">
+                <div><dt className="text-muted-foreground">Base</dt><dd>{aeronave.base || "—"}</dd></div>
+                <div><dt className="text-muted-foreground">Ano</dt><dd>{aeronave.ano || "—"}</dd></div>
+                <div><dt className="text-muted-foreground">Cruzeiro</dt><dd>{aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"}</dd></div>
+              </dl>
+            </div>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  const preview = imagem ? previewImagem : dados.url_imagem;
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
+        <h1 className="flex items-center gap-2 text-xl font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
+        <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
+      </header>
+      {erro && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+        {erro}<Button variant="outline" size="sm" onClick={() => void carregar()}>Tentar novamente</Button>
+      </div>}
+      {carregando ? <Loader2 aria-label="Carregando aeronaves" className="mx-auto mt-10 size-6 animate-spin" /> : (
+        <SlidingTabs value={frota} onValueChange={setFrota} className="space-y-4">
+          <SlidingTabsList aria-label="Situação das aeronaves" className="w-fit max-w-full">
+            <SlidingTabsTab value="ativas" className="!text-foreground">Ativas ({ativas.length})</SlidingTabsTab>
+            <SlidingTabsTab value="inativas" className="!text-foreground">Inativas ({inativas.length})</SlidingTabsTab>
+          </SlidingTabsList>
+          <SlidingTabsPanels>
+            <SlidingTabsPanel value="ativas">{lista(ativas, "Nenhuma aeronave ativa cadastrada.")}</SlidingTabsPanel>
+            <SlidingTabsPanel value="inativas">{lista(inativas, "Nenhuma aeronave inativa cadastrada.")}</SlidingTabsPanel>
+          </SlidingTabsPanels>
+        </SlidingTabs>
+      )}
+
+      <Dialog open={aberto} onOpenChange={fecharFormulario}>
+        <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl p-0 sm:w-full">
+          <DialogHeader className="border-b border-border px-4 py-4 pr-11 text-left sm:px-6">
+            <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
+            <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={salvar} noValidate className="flex min-h-0 flex-col">
+            <fieldset disabled={salvando} className="flex min-h-0 min-w-0 flex-col">
+              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-col">
+                <div className="border-b border-border px-3 py-2 sm:px-6">
+                  <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full">
+                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
+                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
+                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
+                  </SlidingTabsList>
+                </div>
+                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+                  <SlidingTabsPanels>
+                    <SlidingTabsPanel value="cadastro">
+                      <div className="space-y-4">
+                        <Grupo titulo="Identificação e operação">
+                          {identificacao.map(campo)}
+                          <div className="space-y-1.5">
+                            <Label htmlFor="tipo_aeronave">Tipo de aeronave</Label>
+                            <select id="tipo_aeronave" value={dados.tipo_aeronave ?? ""} onChange={event => atualizar("tipo_aeronave", event.target.value)} className={selectClass}>
+                              <option value="">Não informado</option><option value="PISTAO">Pistão</option><option value="TURBOELICE">Turboélice</option><option value="JATO">Jato</option>
+                            </select>
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label htmlFor="status">Situação</Label>
+                            <select id="status" value={dados.status || "ativa"} onChange={event => atualizar("status", event.target.value)} className={selectClass}>
+                              <option value="ativa">Ativa</option><option value="inativa">Inativa</option><option value="cancelada">Cancelada</option>
+                            </select>
+                          </div>
+                        </Grupo>
+                        <Grupo titulo="Imagem da aeronave">
+                          <div onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); escolherImagem(event.dataTransfer.files[0]); }}
+                            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
+                            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={event => escolherImagem(event.target.files?.[0])} />
+                            <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="gap-1.5"><Upload className="size-4" /> {preview ? "Substituir imagem" : "Selecionar imagem"}</Button>
+                            <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WEBP · até 25 MB</p>
+                            {preview && <Button type="button" variant="ghost" size="sm" onClick={() => { setImagem(null); atualizar("url_imagem", ""); }} className="gap-1.5"><Trash2 className="size-4" /> Remover imagem</Button>}
+                          </div>
+                          <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+                            {preview ? <img src={preview} alt="Pré-visualização da aeronave" className="max-h-40 w-full object-cover" /> : <ImageOff className="size-5 text-muted-foreground" />}
+                          </div>
+                        </Grupo>
+                      </div>
+                    </SlidingTabsPanel>
+                    <SlidingTabsPanel value="performance">
+                      <div className="space-y-4">
+                        <Grupo titulo="Desempenho de voo">
+                          {desempenho.map(campo)}
+                          <div className="flex items-center gap-2 self-end pb-2">
+                            <input id="aprovado_rvsm" type="checkbox" className="size-4 accent-primary" checked={dados.aprovado_rvsm === "true"} onChange={event => atualizar("aprovado_rvsm", String(event.target.checked))} />
+                            <Label htmlFor="aprovado_rvsm">Aprovação RVSM</Label>
+                          </div>
+                        </Grupo>
+                        <Grupo titulo="Identificação e equipamentos ICAO">
+                          {equipamentos.map(campo)}
+                          <div className="space-y-1.5">
+                            <Label htmlFor="esteira_turbulencia">Categoria de esteira</Label>
+                            <select id="esteira_turbulencia" value={dados.esteira_turbulencia ?? ""} onChange={event => atualizar("esteira_turbulencia", event.target.value)} className={selectClass}>
+                              <option value="">Não informada</option><option value="L">L · Leve</option><option value="M">M · Média</option><option value="H">H · Pesada</option><option value="J">J · Super</option>
+                            </select>
+                          </div>
+                        </Grupo>
+                        <Grupo titulo="Informação suplementar · Item 19">{suplementares.map(campo)}</Grupo>
+                      </div>
+                    </SlidingTabsPanel>
+                    <SlidingTabsPanel value="vencimentos">
+                      <EditorVencimentosAeronave itens={vencimentos} aoAlterar={itens => { setVencimentos(itens); setValidacao(atual => ({ ...atual, vencimentos: "" })); }} erro={validacao.vencimentos} />
+                    </SlidingTabsPanel>
+                  </SlidingTabsPanels>
+                </div>
+              </SlidingTabs>
+            </fieldset>
+            <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:px-6">
+              <Button type="button" variant="outline" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
+              <Button type="submit" disabled={salvando} className="gap-2">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                {editando ? "Salvar alterações" : "Cadastrar aeronave"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
 }
-function DetailGroup({ title, items }: { title: string; items: Array<[string,string]> }) { return <section><h3 className="mb-2 border-b border-border pb-2 text-sm font-semibold">{title}</h3><div className="grid gap-2 sm:grid-cols-3">{items.map(([label,value]) => <div key={label} className="rounded-md border border-border bg-muted/20 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm font-medium">{value}</p></div>)}</div></section>; }
+
+function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
+      <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
+      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    </section>
+  );
+}

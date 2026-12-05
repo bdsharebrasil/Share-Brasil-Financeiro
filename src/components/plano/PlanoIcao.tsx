@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { montarRascunhoDct } from "@/lib/plano-voo";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { Campo } from "./Secao";
 import type { FormularioIcao } from "@/lib/tipos";
@@ -9,11 +12,12 @@ interface Props {
   formulario: FormularioIcao;
   avisoCruzeiro?: string;
   observacoesRota?: string;
+  oferecerRotaDireta?: boolean;
   consultandoRota?: boolean;
   atualizar: <C extends keyof FormularioIcao>(campo: C, valor: FormularioIcao[C]) => void;
 }
 
-export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRota, consultandoRota }: Props) {
+export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRota, consultandoRota, oferecerRotaDireta }: Props) {
   const texto = (campo: keyof FormularioIcao, placeholder = "", extra?: string) => (
     <input
       value={formulario[campo]}
@@ -66,6 +70,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             onChange={(e) => atualizar("esteira", e.target.value as FormularioIcao["esteira"])}
             className={classeEntrada}
           >
+            <option value="">Selecione</option>
             <option value="L">L — Leve</option>
             <option value="M">M — Média</option>
             <option value="H">H — Pesada</option>
@@ -115,6 +120,14 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             {consultandoRota ? "Consultando rota e nível de cruzeiro…" : avisoCruzeiro}
           </p>
         )}
+        {oferecerRotaDireta && (
+          <EditorRotaDireta
+            key={`${formulario.adep}-${formulario.ades}-${formulario.regraVoo}`}
+            origem={formulario.adep}
+            destino={formulario.ades}
+            aoAplicar={rota => atualizar("rota", rota)}
+          />
+        )}
         {observacoesRota && <p className="col-span-full text-xs text-muted-foreground">{observacoesRota}</p>}
       </Bloco>
 
@@ -160,6 +173,37 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
         </Campo>
       </Bloco>
     </div>
+  );
+}
+
+function EditorRotaDireta({ origem, destino, aoAplicar }: {
+  origem: string;
+  destino: string;
+  aoAplicar: (rota: string) => void;
+}) {
+  const [fixos, setFixos] = useState("");
+  const [aplicada, setAplicada] = useState(false);
+  const codigo = montarRascunhoDct(fixos, origem.trim().toUpperCase(), destino.trim().toUpperCase());
+  return (
+    <details className="col-span-full rounded-lg border border-border p-3">
+      <summary className="cursor-pointer text-sm font-semibold">Montar rascunho de rota direta</summary>
+      <div className="mt-3 space-y-2">
+        <p className="text-xs text-muted-foreground">
+          Confirme se o trecho permite DCT e revise cartas, corredores, mínimos e NOTAM. A rota gerada é um rascunho.
+        </p>
+        <Campo rotulo="Fixos publicados entre origem e destino (opcional)">
+          <input value={fixos} className={classeEntrada} maxLength={180} aria-invalid={codigo === null}
+            onChange={event => { setFixos(event.target.value.toUpperCase()); setAplicada(false); }} placeholder="Fixos separados por espaços" />
+        </Campo>
+        {codigo ? <p className="break-words font-mono text-xs">{origem} · {codigo} · {destino}</p> : (
+          <p className="text-xs text-destructive">Use fixos distintos, sem incluir origem ou destino.</p>
+        )}
+        <Button size="sm" variant="outline" type="button" disabled={!codigo} onClick={() => {
+          if (codigo) { aoAplicar(codigo); setAplicada(true); }
+        }}>Inserir no item 15</Button>
+        {aplicada && <p role="status" className="text-xs text-muted-foreground">Rascunho inserido. Confira o nível para os fixos escolhidos.</p>}
+      </div>
+    </details>
   );
 }
 

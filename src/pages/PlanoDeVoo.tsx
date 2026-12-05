@@ -178,6 +178,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
                           avisoCruzeiro={plano.rotaAisweb?.warning}
                           observacoesRota={plano.rotaAisweb?.routes[0]?.remarks}
                           consultandoRota={plano.consultandoRota}
+                          oferecerRotaDireta={plano.rotaAisweb?.rota_direta}
                         />
                       </Secao>
                       {mensagem && <Aviso erro={!salvo} sucesso={salvo}>{mensagem}</Aviso>}

@@ -59,7 +59,7 @@ import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuIte
 import { API_BASE } from "@/lib/api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
 import { IconeAnexo } from "./IconeAnexo";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import {
   buscarLancamentosComContasBancarias,
@@ -96,6 +96,7 @@ import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimento
 import { ModalContaAPagar } from "./ModalContaAPagar";
 import { ModalContaAReceber } from "./ModalContaAReceber";
 import { NovoLancamentoShareDialog, type LancamentoEdicao } from "./NovoLancamentoShareDialog";
+import { NovaSaidaEmpresaDialog } from "./NovaSaidaEmpresaDialog";
 import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
 import { RelatorioMensalCaixaShare } from "./RelatorioMensalCaixaShare";
@@ -729,6 +730,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return () => { ativo = false; };
   }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, todosOsMeses, revisaoSaidasShare]);
   const [novo, setNovo] = useState(false);
+  const [escolhaNovaSaidaAberta, setEscolhaNovaSaidaAberta] = useState(false);
+  const [novaSaidaEmpresaAberta, setNovaSaidaEmpresaAberta] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
@@ -1296,7 +1299,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && !relatorioMensalAberto && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
-            <BotaoNovoLancamento aoClicar={() => setNovo(true)} />
+            <BotaoNovoLancamento aoClicar={() => (fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
             <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
@@ -1715,6 +1718,31 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {movimentoBaixa && recebivelHolding && <ModalContaAReceber key={`receita-holding:${recebivelHolding.id}`} conta={recebivelHolding} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias} progresso={progressoBaixa}
         onConfirmar={async dados => { await darBaixaContaAReceber(recebivelHolding.id, dados); concluirBaixa(); await recarregar(); toast.success("Pagamento da holding e recebimento da Share conciliados."); }} />}
       {movimentoBaixa?.receita_share_lancamento_id && !recebivelHolding && <Dialog open onOpenChange={aberto => { if (!aberto) fecharBaixa(); }}><DialogContent><DialogTitle>Recebimento vinculado</DialogTitle><DialogDescription>Não foi possível carregar a conta a receber desta operação. Atualize a lista ou abra a nota em Recibos e NFs Saída para registrar o recebimento.</DialogDescription><button type="button" className="erp-btn" onClick={fecharBaixa}>Fechar</button></DialogContent></Dialog>}
+      <Dialog open={escolhaNovaSaidaAberta} onOpenChange={setEscolhaNovaSaidaAberta}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+          <DialogHeader>
+            <DialogTitle>Nova saída</DialogTitle>
+            <DialogDescription>Escolha o tipo de saída que deseja registrar.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <button type="button" className="erp-btn erp-btn-primario" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaEmpresaAberta(true); }}>
+              Saída despesa empresa
+            </button>
+            <button type="button" className="erp-btn" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovo(true); }}>
+              Saída despesa cliente
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+      {novaSaidaEmpresaAberta && (
+        <NovaSaidaEmpresaDialog
+          aoFechar={() => setNovaSaidaEmpresaAberta(false)}
+          aoCriar={() => void recarregar()}
+          categorias={categorias}
+          fornecedores={fornecedores}
+          contasBancarias={contasBancarias}
+        />
+      )}
       <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
         aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />

@@ -12,6 +12,7 @@ import {
   FileText,
   Gauge,
   History,
+  Upload,
   Layers3,
   LayoutGrid,
   Plane,
@@ -33,6 +34,7 @@ import {
 } from "@/components/dashboard/operacoes/ctm/Coordenacao";
 import CtmPesoBalanceamento from "@/components/dashboard/operacoes/ctm/ctm_pesoebalanceamento/CtmPesoBalanceamento";
 import CtmDocumentosAeronave from "@/components/dashboard/operacoes/ctm/CtmDocumentosAeronave";
+import { EventosComponentes, ImportacoesCtm } from "@/components/dashboard/operacoes/ctm/CtmFluxos";
 import { buscarCtmDashboard, colaboradorRequest } from "@/lib/colaborador-api";
 
 const secoes = [
@@ -51,6 +53,10 @@ const secoes = [
       { id: "ras", nome: "Relatórios de serviço", icon: History, novo: "Novo RAS" },
       { id: "programa", nome: "Manutenções", icon: Gauge, novo: "Nova manutenção" },
       { id: "componentes", nome: "Componentes", icon: Layers3, novo: "Novo componente" },
+      { id: "limites_micca", nome: "Limites MICCA", icon: ClipboardList, novo: "Novo limite MICCA" },
+      { id: "eventos-componentes", nome: "Eventos de componentes", icon: History },
+      { id: "inspecoes", nome: "Inspeções", icon: ClipboardList, novo: "Nova inspeção" },
+      { id: "discrepancias", nome: "Discrepâncias", icon: ShieldAlert, novo: "Nova discrepância" },
       { id: "pecas", nome: "Peças trocadas", icon: Boxes, novo: "Registrar troca de peça" },
       { id: "oleo", nome: "Análise de óleo", icon: Droplet, novo: "Nova análise de óleo" },
     ],
@@ -61,6 +67,7 @@ const secoes = [
       { id: "peso", nome: "Peso e balanceamento", icon: Scale },
       { id: "diretrizes", nome: "Diretrizes AD/SB", icon: ShieldAlert, novo: "Nova diretriz" },
       { id: "documentos", nome: "Documentos da aeronave", icon: FileCheck2 },
+      { id: "importacoes", nome: "Importações", icon: Upload },
       { id: "orcamentos", nome: "Orçamentos", icon: FileText, novo: "Novo orçamento" },
       { id: "rateio", nome: "Custos e rateio", icon: Wallet },
     ],
@@ -372,6 +379,8 @@ export default function CTM() {
             </>
           )}
           {aeronaveId && aba === "reportes" && <Reportes aeronave={aeronaveId} />}
+          {aeronaveId && aba === "eventos-componentes" && <EventosComponentes aeronave={aeronaveId} componentes={dados?.componentes ?? []} podeEditar={podeEditar} />}
+          {aeronaveId && aba === "importacoes" && <ImportacoesCtm aeronave={aeronaveId} podeEditar={podeEditar} />}
           {aeronaveId && aba === "previsoes" && <Previsoes aeronave={aeronaveId} />}
           {aeronaveId && aba === "rateio" && <Custos aeronave={aeronaveId} ordens={dados?.oas ?? []} />}
           {aeronaveId && aba === "peso" && (

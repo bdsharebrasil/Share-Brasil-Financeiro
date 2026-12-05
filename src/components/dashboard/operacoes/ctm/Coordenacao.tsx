@@ -35,7 +35,17 @@ const nome: Record<string, string> = {
   s_n_instalado: "S/N instalado",
   p_n_removido: "P/N removido",
   s_n_removido: "S/N removido",
-  numero_da_peça: "P/N",
+  numero_da_peca: "P/N",
+  numero_fonte: "Nº na MICCA",
+  componente_id: "Componente físico vinculado (opcional)",
+  intervalo_horas_tbo_tlv: "Intervalo TBO/TLV (h)",
+  intervalo_meses_tbo_tlv: "Intervalo TBO/TLV (meses)",
+  intervalo_pousos_tbo_tlv: "Intervalo TBO/TLV (pousos)",
+  intervalo_ciclos_tbo_tlv: "Intervalo TBO/TLV (ciclos)",
+  horas_ultimo_servico: "Horas do último serviço",
+  horas_vencimento: "Horas no vencimento",
+  horas_restantes: "Horas disponíveis (snapshot)",
+  dias_disponiveis: "Dias disponíveis (snapshot)",
   numero_de_serie: "S/N",
   observacoes: "Observações",
   descricao: "Descrição",
@@ -80,7 +90,8 @@ const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 
 const aviso = (e: unknown) => (userFacingMessage(e, "Falha ao acessar o CTM."));
 const base = (id: string) => raiz + "/aeronaves/" + encodeURIComponent(id);
 const select = "rounded-xl border border-input bg-background p-2 text-sm";
-type Campo = { nome: string; tipo: string; opcoes?: string[]; obrigatorio: boolean };
+type OpcaoCampo = string | { id: string; nome: string };
+type Campo = { nome: string; tipo: string; opcoes?: OpcaoCampo[]; obrigatorio: boolean };
 function useDados<T>(path: string, ativo = true, intervalo?: number) {
   return useQuery({
     queryKey: [path],
@@ -276,7 +287,7 @@ export function Cadastro({
                       {campo.tipo === "date"
                         ? dia(registro[campo.nome])
                         : campo.opcoes && registro[campo.nome]
-                          ? rotulo(registro[campo.nome])
+                          ? (campo.opcoes.find((o) => (typeof o === "string" ? o : o.id) === String(registro[campo.nome])) as { id: string; nome: string } | undefined)?.nome || rotulo(String(registro[campo.nome]))
                           : String(registro[campo.nome] ?? "—")}
                     </td>
                   ))}
@@ -358,7 +369,7 @@ export function Cadastro({
                   const opcoes =
                     chave === "ordem_servico_id"
                       ? ras.map((relatorio) => ({ id: relatorio.id, nome: relatorio.numero || relatorio.id }))
-                      : campo.opcoes?.map((opcao) => ({ id: opcao, nome: rotulo(opcao) }));
+                      : campo.opcoes?.map((opcao) => typeof opcao === "string" ? ({ id: opcao, nome: rotulo(opcao) }) : opcao);
                   const longo = ["observacoes", "descricao", "notas", "aplicabilidade", "metodo_de_conformidade"].includes(
                     chave,
                   );
@@ -401,7 +412,7 @@ export function Cadastro({
                           disabled={desabilitado}
                           required={campo.obrigatorio}
                           step="any"
-                          min={campo.tipo === "number" ? 0 : undefined}
+                          min={campo.tipo === "number" && !["horas_restantes", "horas_disponiveis", "dias_disponiveis"].includes(chave) ? 0 : undefined}
                           onChange={(e) => alterar(e.target.value)}
                         />
                       )}

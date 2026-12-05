@@ -8,6 +8,7 @@ import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimento
 import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
 import { contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
 import { exportarExtratoHolding } from "@/components/caixa-holding/relatorio";
+import { AbaSolicitacoesPagamento } from "@/components/financeiro-share/AbaSolicitacoesPagamento";
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -66,6 +67,7 @@ function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHoldin
 
 export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const client = useQueryClient();
+  const [mostrarSolicitacoes, setMostrarSolicitacoes] = useState(false);
   const movimentos = useQuery({
     queryKey: ["caixa-holding", "movimentos"],
     queryFn: () => buscarMovimentosHolding({ historico: true }),
@@ -292,11 +294,15 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+            <Button type="button" variant={mostrarSolicitacoes ? "default" : "outline"} aria-pressed={mostrarSolicitacoes} onClick={() => setMostrarSolicitacoes((aberto) => !aberto)}>SOLICITAÇÕES DE PAGAMENTO</Button>
+          </div>
           <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); filtrar(visao); }} />
         </div>
       </header>
 
+      {mostrarSolicitacoes && <AbaSolicitacoesPagamento modo="holding" />}
       <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
           <div>

@@ -25,9 +25,11 @@ import {
   buscarOpcoesFinanceiroShare,
   buscarSolicitacoesBaixaPortal,
   buscarResumoPagamentosHolding,
+  buscarSolicitacoesPagamento,
   type ContaBancaria,
   type SolicitacaoBaixaPortal,
 } from "@/lib/financeiro-share-api";
+import { contarSolicitacoesSaidaPendentes } from "@/components/financeiro-share/AbaSolicitacoesPagamento";
 import {
   buscarFeriasCorporativas,
   buscarPerfilColaborador,
@@ -71,7 +73,7 @@ const SITUACOES: SituacaoFiltro[] = ["PENDENTE", "ATRASADO", "PAGO", "CANCELADO"
 
 const TEXTO_PENDENTES: Partial<Record<Modulo, (quantidade: number) => string>> = {
   holding: (n) => `${n === 1 ? "pagamento pendente" : "pagamentos pendentes"} da holding`,
-  saida: (n) => (n === 1 ? "conta a pagar em aberto" : "contas a pagar em aberto"),
+  saida: (n) => (n === 1 ? "solicitação de pagamento pendente" : "solicitações de pagamento pendentes"),
 };
 
 /** Classes estáticas (o Tailwind precisa enxergar a string completa) — funcionam em light e dark. */
@@ -232,6 +234,11 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
   const contasPagar = useContasAPagar();
   const contasReceber = useContasAReceber();
+  const solicitacoesSaida = useQuery({
+    queryKey: ["financeiro-share", "solicitacoes-saida-pendentes"],
+    queryFn: async () => contarSolicitacoesSaidaPendentes(await buscarSolicitacoesPagamento()),
+    refetchOnWindowFocus: true,
+  });
   const pagamentosHolding = useQuery({
     queryKey: ["caixa-holding", "pagamentos-pendentes"],
     queryFn: buscarResumoPagamentosHolding,
@@ -312,7 +319,6 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       pagarSemana: daSemana("SAIDA"),
       receberVencidosMais7: vencidosMais7("ENTRADA"),
       pagarVencidosMais7: vencidosMais7("SAIDA"),
-      contasAPagarAbertas: pendentes.filter((l) => l.fluxo === "SAIDA").length,
       feriasPendentes: ferias.filter((f) => f.status === "solicitada"),
       feriasProximas: ferias.filter((f) => f.status === "aprovada" && f.data_inicio >= hoje && f.data_inicio <= dataMaisDias(10)),
     };
@@ -598,7 +604,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
                     rotulo={rotulo}
                     detalhe={detalhe}
                     Icon={Icon}
-                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : id === "saida" ? resumo.contasAPagarAbertas : 0}
+                    pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : id === "saida" ? solicitacoesSaida.data : 0}
                     textoPendentes={TEXTO_PENDENTES[id]}
                     onClick={() => abrir(id)}
                   />

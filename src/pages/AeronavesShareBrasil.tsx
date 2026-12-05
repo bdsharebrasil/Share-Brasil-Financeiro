@@ -276,7 +276,6 @@ export default function AeronavesShareBrasil() {
             <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
           <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
-            <fieldset disabled={salvando} className="m-0 flex min-h-0 min-w-0 flex-1 flex-col border-0 p-0">
               <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="border-b border-border px-3 py-2 sm:px-6">
                   <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full">
@@ -286,6 +285,7 @@ export default function AeronavesShareBrasil() {
                   </SlidingTabsList>
                 </div>
                 <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+                  <fieldset disabled={salvando} className="m-0 min-w-0 border-0 p-0">
                   <SlidingTabsPanels>
                     <SlidingTabsPanel value="cadastro">
                       <div className="space-y-3">
@@ -343,9 +343,9 @@ export default function AeronavesShareBrasil() {
                       <EditorVencimentosAeronave itens={vencimentos} aoAlterar={itens => { setVencimentos(itens); setValidacao(atual => ({ ...atual, vencimentos: "" })); }} erro={validacao.vencimentos} />
                     </SlidingTabsPanel>
                   </SlidingTabsPanels>
+                  </fieldset>
                 </div>
               </SlidingTabs>
-            </fieldset>
             <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:px-6">
               <Button type="button" variant="outline" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
               <Button type="submit" disabled={salvando} className="gap-2">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}

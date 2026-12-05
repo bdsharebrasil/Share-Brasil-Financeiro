@@ -691,6 +691,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [totalFiltro, setTotalFiltro] = useState<"A_RECEBER" | "A_PAGAR" | null>(null);
   const [mes, setMes] = useState(mesAtualIso);
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [mesAtualIso()]);
+  const [todosOsMeses, setTodosOsMeses] = useState(fluxo === "SAIDA");
   const [seletorMesAberto, setSeletorMesAberto] = useState(false);
   const [pagina, setPagina] = useState(1);
   const [porPagina, setPorPagina] = useState(0);
@@ -714,9 +715,10 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     let ativo = true;
     setCarregandoSaidasShareMes(true);
     setErroSaidasShareMes(null);
-    void Promise.all(mesesSelecionados.map((competencia) =>
-      buscarCaixaEmpresa({ caixa: "SHARE", fluxo: "SAIDA", competencia }),
-    )).then((grupos) => {
+    const consultas = todosOsMeses
+      ? [buscarCaixaEmpresa({ caixa: "SHARE", fluxo: "SAIDA" })]
+      : mesesSelecionados.map((competencia) => buscarCaixaEmpresa({ caixa: "SHARE", fluxo: "SAIDA", competencia }));
+    void Promise.all(consultas).then((grupos) => {
       if (ativo) setLancamentosSaidasShareMes(grupos.flat());
     }).catch((error) => {
       if (ativo) setErroSaidasShareMes(userFacingMessage(error, "Não foi possível carregar as saídas do Caixa Share."));
@@ -725,7 +727,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     });
 
     return () => { ativo = false; };
-  }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, revisaoSaidasShare]);
+  }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, todosOsMeses, revisaoSaidasShare]);
   const [novo, setNovo] = useState(false);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
@@ -789,7 +791,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   useEffect(() => { setSituacaoFiltro(situacaoFiltroInicial(filtroInicial?.situacao)); }, [filtroInicial?.situacao]);
   useEffect(() => {
     setPagina(1);
-  }, [busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados, modoData,
+  }, [busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados, todosOsMeses, modoData,
     porPagina, fluxo, filtroInicial?.inicio, filtroInicial?.fim]);
   useEffect(() => () => { pararResizeRef.current?.(); stopDragRef.current?.(); }, []);
 
@@ -959,7 +961,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           return Boolean(valor) && (!inicio || valor >= inicio) && (!fim || valor <= fim);
         });
         if (!dentro) return false;
-      } else {
+      } else if (!todosOsMeses) {
         const dentro = datasDoModo.some((data) => mesesSelecionados.includes((data || "").slice(0, 7)));
         if (!dentro) return false;
       }
@@ -979,7 +981,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           String(chave === "data" ? dataParaOrdenacao(b, modoData) : b[chave] ?? ""), "pt-BR", { numeric: true });
       return ordenacao.crescente ? comparacao : -comparacao;
     });
-  }, [lancamentos, busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados,
+  }, [lancamentos, busca, situacaoFiltro, caixaFiltro, fluxoFiltro, totalFiltro, mesesSelecionados, todosOsMeses,
     filtroInicial?.inicio, filtroInicial?.fim, temPeriodoInicial, ordenacao, modoData, contaFiltro, docFiltro]);
 
   const selecao = useMemo(() => new Set(selecionados), [selecionados]);
@@ -1012,8 +1014,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const mesesDoAno = Array.from({ length: 12 }, (_, indice) => `${anoSeletor}-${String(indice + 1).padStart(2, "0")}`);
   const periodo = temPeriodoInicial
     ? `${filtroInicial?.inicio ? dataOuTraco(filtroInicial.inicio) : "Início"} a ${filtroInicial?.fim ? dataOuTraco(filtroInicial.fim) : "hoje"}`
-    : mesesSelecionados.length === 1 ? rotuloMes(mesesSelecionados[0]) : `${mesesSelecionados.length} meses selecionados`;
-  const periodoImpressao = temPeriodoInicial ? periodo : [...mesesSelecionados].sort().map(rotuloMes).join(", ");
+    : todosOsMeses ? "Todas as datas" : mesesSelecionados.length === 1 ? rotuloMes(mesesSelecionados[0]) : `${mesesSelecionados.length} meses selecionados`;
+  const periodoImpressao = temPeriodoInicial || todosOsMeses ? periodo : [...mesesSelecionados].sort().map(rotuloMes).join(", ");
   const filtrosAtivos = Number(situacaoFiltro !== "TODAS")
     + Number(caixaFiltro !== "TODOS") + Number(fluxoFiltro !== "TODOS") + Number(totalFiltro !== null)
     + Number(contaFiltro !== null) + Number(docFiltro !== null) + Number(modoData !== "EMISSAO");
@@ -1115,17 +1117,22 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const data = new Date(`${mes}-01T12:00:00`);
     data.setMonth(data.getMonth() + delta);
     const proximo = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
-    setMes(proximo); setMesesSelecionados([proximo]); setPagina(1);
+    setMes(proximo); setMesesSelecionados([proximo]); setTodosOsMeses(false); setPagina(1);
   }
   function alternarMes(valor: string) {
     setMes(valor);
+    setTodosOsMeses(false);
     setMesesSelecionados((atuais) => atuais.includes(valor)
       ? atuais.length > 1 ? atuais.filter((item) => item !== valor) : atuais
       : [...atuais, valor]);
   }
   function irParaMesAtual() {
     const atual = mesAtualIso();
-    setMes(atual); setMesesSelecionados([atual]); setSeletorMesAberto(false); setPagina(1);
+    setMes(atual); setMesesSelecionados([atual]); setTodosOsMeses(false); setSeletorMesAberto(false); setPagina(1);
+    botaoPeriodoRef.current?.focus();
+  }
+  function irParaTodasDatas() {
+    setTodosOsMeses(true); setSeletorMesAberto(false); setPagina(1);
     botaoPeriodoRef.current?.focus();
   }
   function limparFiltros() {
@@ -1352,7 +1359,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <div className="erp-periodo" ref={periodoRef}>
               {!temPeriodoInicial && <button type="button" ref={botaoPeriodoRef} className="erp-btn erp-btn-periodo" aria-expanded={seletorMesAberto}
                 aria-haspopup="dialog" aria-controls={`${id}-meses`} onClick={() => setSeletorMesAberto((atual) => !atual)}>
-                Mês Atual<ChevronDown size={12} aria-hidden="true" />
+                {todosOsMeses ? "Todas as datas" : "Mês Atual"}<ChevronDown size={12} aria-hidden="true" />
               </button>}
               <div className="erp-navegacao-mes">
                 {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={15} /></button>}
@@ -1369,7 +1376,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                   <div className="erp-meses">{mesesDoAno.map((valor) => (
                     <button type="button" key={valor} aria-pressed={mesesSelecionados.includes(valor)} onClick={() => alternarMes(valor)}>{nomeMes(valor, "short").replace(".", "")}</button>
                   ))}</div>
-                  <div className="erp-seletor-rodape"><span>Selecione um ou mais meses.</span><button type="button" className="erp-btn" onClick={irParaMesAtual}>Mês atual</button></div>
+                  <div className="erp-seletor-rodape"><span>Selecione um ou mais meses.</span><div className="erp-seletor-acoes">{fluxo === "SAIDA" && <button type="button" className="erp-btn" onClick={irParaTodasDatas}>Todas as datas</button>}<button type="button" className="erp-btn" onClick={irParaMesAtual}>Mês atual</button></div></div>
                 </div>
               )}
             </div>
@@ -1764,4 +1771,3 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 }
 
 // CSS isolado por prefixo com estética dark slate compacta e padronizada.
-

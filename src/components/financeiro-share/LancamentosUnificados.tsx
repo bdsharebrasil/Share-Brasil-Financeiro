@@ -535,7 +535,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const ehEntrada = fluxo === "ENTRADA";
   const ehTodos = fluxo === "TODOS";
   const fluxosFiltro: FluxoLinha[] = fluxo === "TODOS" ? ["ENTRADA", "SAIDA"] : ehEntrada ? ["ENTRADA", "ENTRADA REEMBOLSO"] : ["SAIDA", "SAIDA REEMBOLSO"];
-  const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "Caixa Share · Entradas e Saídas" : `${ehEntrada ? "Registrar Entrada" : "Registrar Saída"}`);
+  const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "CAIXA SHARE · ENTRADAS e SAÍDAS" : `${ehEntrada ? "REGISTRAR ENTRADA" : "REGISTRAR SAÍDA"}`);
   const [vinculosReembolso, setVinculosReembolso] = useState<ReembolsoVinculado[]>([]);
   const [erroVinculos, setErroVinculos] = useState<string | null>(null);
   const [agruparReembolsos, setAgruparReembolsos] = useState(false);
@@ -1744,7 +1744,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               }}
               onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}
             >
-              Saída despesa empresa
+              REGISTRAR DESPESA EMPRESA
             </button>
             <button
               type="button"
@@ -1764,7 +1764,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               }}
               onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}
             >
-              Saída despesa cliente
+              REGISTRAR DESPESA CLIENTE
             </button>
           </div>
         </DialogContent>

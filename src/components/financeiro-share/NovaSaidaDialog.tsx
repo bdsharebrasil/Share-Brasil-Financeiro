@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, CheckCircle2, Layers, Loader2, Plane, Plus, Receipt, Trash2 } from "lucide-react";
+import { CheckCircle2, Layers, Loader2, Plane, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -429,6 +429,37 @@ export function NovaSaidaDialog({
               </Select>
             </div>
 
+            {pago && (
+              <div className="sm:w-1/2">
+                <DataLancamentoField
+                  id="nse-data-pagamento"
+                  label="Data do pagamento"
+                  required
+                  value={dataPagamento}
+                  onChange={setDataPagamento}
+                  inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                />
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <DataLancamentoField
+                id="nse-data-emissao"
+                label="Data de emissão"
+                value={dataEmissao}
+                onChange={setDataEmissao}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+
+              <DataLancamentoField
+                id="nse-data-vencimento"
+                label="Vencimento"
+                value={dataVencimento}
+                onChange={setDataVencimento}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <div className="space-y-1.5">
                 <Label htmlFor="nse-descricao" className={LABEL_CLASS}>Descrição *</Label>
@@ -456,7 +487,7 @@ export function NovaSaidaDialog({
 
             <div className="space-y-1.5">
               <Label className={LABEL_CLASS}>Favorecido (fornecedor)</Label>
-              <div className="!mt-[5px] font-extralight text-[10px] leading-[16.5px] uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
+              <div className="!mt-[5px] font-extralight text-[10px] leading-[16.5px] uppercase [&_span]:!text-xs [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
                 <SearchableCombobox
                   items={fornecedores.map((item) => ({
                     id: item.id,
@@ -744,46 +775,6 @@ export function NovaSaidaDialog({
               </div>
             </section>
           )}
-
-          <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <div className="flex items-center gap-2 border-b border-border/70 pb-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Calendar size={13} />
-              </span>
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">
-                Datas
-              </span>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <DataLancamentoField
-                id="nse-data-emissao"
-                label="Data de emissão"
-                value={dataEmissao}
-                onChange={setDataEmissao}
-                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-              />
-
-              <DataLancamentoField
-                id="nse-data-vencimento"
-                label="Vencimento"
-                value={dataVencimento}
-                onChange={setDataVencimento}
-                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-              />
-
-              {pago && (
-                <DataLancamentoField
-                  id="nse-data-pagamento"
-                  label="Data do pagamento"
-                  required
-                  value={dataPagamento}
-                  onChange={setDataPagamento}
-                  inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                />
-              )}
-            </div>
-          </section>
 
           {pago && (
             <section className="grid gap-4 rounded-2xl border border-primary/25 bg-primary/5 p-4 sm:grid-cols-3">

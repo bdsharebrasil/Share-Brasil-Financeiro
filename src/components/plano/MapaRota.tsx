@@ -143,7 +143,8 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
     instancia.on("sourcedata", evento => {
       if (evento.sourceId === "carta" && evento.sourceDataType === "content") setErroCarta(false);
     });
-    instancia.on("error", (evento: { sourceId?: string; error?: { message?: string; status?: number } }) => {
+    instancia.on("error", (evento: { sourceId?: string; error?: { name?: string; message?: string; status?: number } }) => {
+      if (evento.error?.name === "AbortError") return;
       if (evento.sourceId === "radar") { setErroRadar(true); return; }
       if (evento.sourceId === "carta") { setErroCarta(true); return; }
       if (evento.sourceId && evento.sourceId !== "base" && !/maptiler/i.test(evento.error?.message ?? "")) return;

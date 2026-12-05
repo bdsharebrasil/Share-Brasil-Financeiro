@@ -118,18 +118,18 @@
   /* Tipografia e geometria — cantos generosos como na referência */
   --app-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --app-font-size: .875rem;
-  --app-font-small: .8125rem;
-  --app-font-caption: .75rem;
+  --app-font-size: .8125rem;
+  --app-font-small: .75rem;
+  --app-font-caption: .6875rem;
   --radius: .75rem;
-  --app-card-radius: 1.125rem;
-  --app-control-radius: .75rem;
-  --app-chip-radius: .625rem;
-  --app-control-height: 38px;
+  --app-card-radius: .75rem;
+  --app-control-radius: .5rem;
+  --app-chip-radius: .5rem;
+  --app-control-height: 32px;
   --app-touch-size: 44px;
   --app-header-content-height: 74px;
   --app-page-padding: clamp(12px, 2vw, 24px);
-  --app-gap: .875rem;
+  --app-gap: .625rem;
   --app-transition: 150ms ease;
 
   --safe-area-top: env(safe-area-inset-top, 0px);
@@ -1567,13 +1567,14 @@ html:not(.dark) :is(.agenda-primary, .sb-toggle) {
   }
 }
 
-/* Indicadores: poço afundado; clicáveis ficam elevados */
+/* Indicadores: relevo sutil; clicáveis ficam mais elevados */
 .app-stat {
-  box-shadow: var(--app-inset);
+  box-shadow: inset 0 1px 0 var(--app-hl), 0 1px 2px hsl(222 35% 18% / .08);
 }
 
 button.app-stat {
   background-image: var(--app-sheen-soft);
+  border-color: hsl(215 60% 28% / .7);
   box-shadow: var(--app-raise-soft);
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -1785,6 +1786,49 @@ button.app-stat {
     --app-transition: 0ms;
   }
 }
+
+/* ===== Cards "gordinhos" com relevo (claro e escuro) =====
+   .aero-card  → cartão/linha clicável
+   .aero-grupo → seção de formulário
+   .aero-tom-* → tinge o cartão (info, success, warning, violet, danger) */
+.aero-card,
+.aero-grupo {
+  --tom-bg: var(--app-surface);
+  --tom-line: var(--app-card-line);
+  --tom-fg: var(--app-text);
+  background-color: var(--tom-bg);
+  background-image: var(--app-sheen-soft);
+  border: 1px solid var(--tom-line);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-raise-soft), var(--app-elevation);
+  color: var(--app-text);
+}
+.aero-grupo > h2 { color: var(--tom-fg); font-weight: 700; }
+
+.aero-tom-info    { --tom-bg: var(--app-info-soft);    --tom-line: var(--app-info-line);    --tom-fg: var(--app-info); }
+.aero-tom-success { --tom-bg: var(--app-success-soft); --tom-line: var(--app-success-line); --tom-fg: var(--app-success); }
+.aero-tom-warning { --tom-bg: var(--app-warning-soft); --tom-line: var(--app-warning-line); --tom-fg: var(--app-warning); }
+.aero-tom-violet  { --tom-bg: var(--app-violet-soft);  --tom-line: var(--app-violet-line);  --tom-fg: var(--app-violet); }
+.aero-tom-danger  { --tom-bg: var(--app-danger-soft);  --tom-line: var(--app-danger-line);  --tom-fg: var(--app-danger); }
+
+@media (hover: hover) and (pointer: fine) {
+  button.aero-card { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+  button.aero-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: hsl(var(--primary) / .55);
+    box-shadow: var(--app-elevation-lift);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button.aero-card:hover:not(:disabled) { transform: none; }
+}
+
+/* Scroll fininho (largura e cor próprias; o index.css já deixa todas finas) */
+.scroll-fino { scrollbar-width: thin; scrollbar-color: hsl(var(--input)) transparent; }
+.scroll-fino::-webkit-scrollbar { width: 6px; height: 6px; }
+.scroll-fino::-webkit-scrollbar-track { background: transparent; }
+.scroll-fino::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; border: 0; }
+.scroll-fino::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary) / .7); }
 
 /* 14. PALETA LEGADA — compatibilidade temporária.
    Cores fixas não alternam com o tema. Migrar consumidores para --app-* / --erp-*

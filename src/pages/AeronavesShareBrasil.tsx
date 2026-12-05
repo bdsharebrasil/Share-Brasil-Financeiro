@@ -52,7 +52,7 @@ const suplementares: Campo[] = [
   { chave: "botes_icao", rotulo: "Botes (D)", exemplo: "Quantidade, capacidade, cobertura e cor" },
 ];
 const campos = [...identificacao, ...desempenho, ...equipamentos, ...suplementares];
-const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+const selectClass = "campo";
 const cadastroVazio: Dados = { status: "ativa", tipo_aeronave: "", aprovado_rvsm: "false", esteira_turbulencia: "" };
 
 function dadosIniciais(aeronave?: AeronaveShare): Dados {
@@ -206,8 +206,8 @@ export default function AeronavesShareBrasil() {
 
   function campo({ chave, rotulo, exemplo, numero, decimal, obrigatorio }: Campo) {
     return (
-      <div key={chave} className="min-w-0 space-y-1.5">
-        <Label htmlFor={chave}>{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Label>
+      <div key={chave} className="min-w-0 space-y-1">
+        <Label htmlFor={chave} className="text-xs">{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Label>
         <Input id={chave} type={numero ? "number" : "text"} min={numero ? 0 : undefined}
           step={numero ? (decimal ? "any" : 1) : undefined} value={dados[chave] ?? ""} placeholder={exemplo}
           onChange={event => atualizar(chave, event.target.value)} aria-required={obrigatorio}
@@ -220,21 +220,24 @@ export default function AeronavesShareBrasil() {
   function lista(aeronaves: AeronaveShare[], mensagemVazia: string) {
     if (!aeronaves.length) return <EstadoVazio label={mensagemVazia} />;
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {aeronaves.map(aeronave => (
           <button key={aeronave.id} type="button" disabled={Boolean(abrindo)} onClick={() => void abrirAeronave(aeronave.id)}
-            className="group min-w-0 overflow-hidden rounded-xl border border-border bg-card text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
-            <div className="relative flex aspect-[2.25] items-center justify-center overflow-hidden bg-muted">
+            className="aero-card group min-w-0 overflow-hidden text-left [html:not(.dark)_&]:text-[rgba(41,41,42,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
+            <div className="relative flex aspect-[2.6] items-center justify-center overflow-hidden bg-muted">
               {aeronave.url_imagem ? <img src={aeronave.url_imagem} alt="" loading="lazy" className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-[1.03]" /> : <Plane className="size-8 text-muted-foreground" />}
               {abrindo === aeronave.id && <Loader2 aria-label="Abrindo aeronave" className="absolute size-6 animate-spin text-primary" />}
             </div>
-            <div className="p-4">
-              <p className="font-semibold">{aeronave.matricula_registro}</p>
-              <p className="truncate text-sm text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
-              <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-border pt-3 text-xs">
-                <div><dt className="text-muted-foreground">Base</dt><dd>{aeronave.base || "—"}</dd></div>
-                <div><dt className="text-muted-foreground">Ano</dt><dd>{aeronave.ano || "—"}</dd></div>
-                <div><dt className="text-muted-foreground">Cruzeiro</dt><dd>{aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"}</dd></div>
+            <div className="p-3 [html:not(.dark)_&]:bg-[rgba(146,175,243,0.37)] [html:not(.dark)_&]:text-[rgba(59,59,59,1)]">
+              <p className="text-sm font-semibold">{aeronave.matricula_registro}</p>
+              <p className="truncate text-xs text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
+              <dl className="mt-2 grid grid-cols-3 gap-1.5 text-[11px] [html:not(.dark)_&]:text-white">
+                {[["Base", aeronave.base || "—"], ["Ano", aeronave.ano || "—"],
+                  ["Cruzeiro", aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"]].map(([r, v]) => (
+                  <div key={r} className="rounded-md border border-border bg-muted px-1.5 py-1 shadow-[var(--app-inset)] [html:not(.dark)_&]:bg-[rgba(16,48,105,1)] [html:not(.dark)_&]:text-white">
+                    <dt className="text-muted-foreground [html:not(.dark)_&]:text-[rgba(168,166,166,1)]">{r}</dt><dd className="font-semibold">{v}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
           </button>
@@ -246,11 +249,11 @@ export default function AeronavesShareBrasil() {
   const preview = imagem ? previewImagem : dados.url_imagem;
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
-        <h1 className="flex items-center gap-2 text-xl font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
-        <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
+      <header className="aero-card flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <h1 className="text-base font-semibold">Aeronaves</h1>
+        <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} size="sm" className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
       </header>
-      {erro && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+      {erro && <div role="alert" className="app-alert app-alert--error flex-wrap items-center justify-between">
         {erro}<Button variant="outline" size="sm" onClick={() => void carregar()}>Tentar novamente</Button>
       </div>}
       {carregando ? <Loader2 aria-label="Carregando aeronaves" className="mx-auto mt-10 size-6 animate-spin" /> : (
@@ -267,85 +270,85 @@ export default function AeronavesShareBrasil() {
       )}
 
       <Dialog open={aberto} onOpenChange={fecharFormulario}>
-        <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-xl p-0 sm:w-full">
-          <DialogHeader className="border-b border-border px-4 py-4 pr-11 text-left sm:px-6">
-            <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
-            <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
+          <DialogHeader className="border-b border-border px-4 pb-3 pt-0 pr-11 text-left">
+            <DialogTitle className="text-[13px]">{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
+            <DialogDescription className="text-[12px]">Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={salvar} noValidate className="flex min-h-0 flex-col">
-            <fieldset disabled={salvando} className="flex min-h-0 min-w-0 flex-col">
-              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-col">
-                <div className="border-b border-border px-3 py-2 sm:px-6">
-                  <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full">
-                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
-                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
-                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
+          <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
+              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
+                <div className="border-b border-border px-3 py-0 text-[12px] font-light sm:px-6">
+                  <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full !py-0 text-[8px] [html:not(.dark)_&_[data-active]]:overflow-hidden [html:not(.dark)_&_[data-active]]:rounded-[8px] [html:not(.dark)_&_[data-active]]:border [html:not(.dark)_&_[data-active]]:border-[rgba(8,77,143,1)]">
+                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
+                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
+                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
-                <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+                <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+                  <fieldset disabled={salvando} className="m-0 min-w-0 border-0 p-0">
                   <SlidingTabsPanels>
                     <SlidingTabsPanel value="cadastro">
-                      <div className="space-y-4">
-                        <Grupo titulo="Identificação e operação">
+                      <div className="space-y-3">
+                        <Grupo titulo="Identificação e operação" tom="info">
                           {identificacao.map(campo)}
-                          <div className="space-y-1.5">
-                            <Label htmlFor="tipo_aeronave">Tipo de aeronave</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="tipo_aeronave" className="text-xs">Tipo de aeronave</Label>
                             <select id="tipo_aeronave" value={dados.tipo_aeronave ?? ""} onChange={event => atualizar("tipo_aeronave", event.target.value)} className={selectClass}>
                               <option value="">Não informado</option><option value="PISTAO">Pistão</option><option value="TURBOELICE">Turboélice</option><option value="JATO">Jato</option>
                             </select>
                           </div>
-                          <div className="space-y-1.5">
-                            <Label htmlFor="status">Situação</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="status" className="text-xs">Situação</Label>
                             <select id="status" value={dados.status || "ativa"} onChange={event => atualizar("status", event.target.value)} className={selectClass}>
                               <option value="ativa">Ativa</option><option value="inativa">Inativa</option><option value="cancelada">Cancelada</option>
                             </select>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Imagem da aeronave">
+                        <Grupo titulo="Imagem da aeronave" tom="violet">
                           <div onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); escolherImagem(event.dataTransfer.files[0]); }}
-                            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
+                            className="flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border p-3">
                             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={event => escolherImagem(event.target.files?.[0])} />
                             <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} className="gap-1.5"><Upload className="size-4" /> {preview ? "Substituir imagem" : "Selecionar imagem"}</Button>
                             <p className="text-center text-xs text-muted-foreground">JPG, PNG ou WEBP · até 25 MB</p>
                             {preview && <Button type="button" variant="ghost" size="sm" onClick={() => { setImagem(null); atualizar("url_imagem", ""); }} className="gap-1.5"><Trash2 className="size-4" /> Remover imagem</Button>}
                           </div>
-                          <div className="flex min-h-28 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
-                            {preview ? <img src={preview} alt="Pré-visualização da aeronave" className="max-h-40 w-full object-cover" /> : <ImageOff className="size-5 text-muted-foreground" />}
+                          <div className="flex min-h-20 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
+                            {preview ? <img src={preview} alt="Pré-visualização da aeronave" className="max-h-28 w-full object-cover" /> : <ImageOff className="size-5 text-muted-foreground" />}
                           </div>
                         </Grupo>
                       </div>
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="performance">
-                      <div className="space-y-4">
-                        <Grupo titulo="Desempenho de voo">
+                      <div className="space-y-3">
+                        <Grupo titulo="Desempenho de voo" tom="success">
                           {desempenho.map(campo)}
                           <div className="flex items-center gap-2 self-end pb-2">
                             <input id="aprovado_rvsm" type="checkbox" className="size-4 accent-primary" checked={dados.aprovado_rvsm === "true"} onChange={event => atualizar("aprovado_rvsm", String(event.target.checked))} />
                             <Label htmlFor="aprovado_rvsm">Aprovação RVSM</Label>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Identificação e equipamentos ICAO">
+                        <Grupo titulo="Identificação e equipamentos ICAO" tom="info">
                           {equipamentos.map(campo)}
-                          <div className="space-y-1.5">
-                            <Label htmlFor="esteira_turbulencia">Categoria de esteira</Label>
+                          <div className="space-y-1">
+                            <Label htmlFor="esteira_turbulencia" className="text-xs">Categoria de esteira</Label>
                             <select id="esteira_turbulencia" value={dados.esteira_turbulencia ?? ""} onChange={event => atualizar("esteira_turbulencia", event.target.value)} className={selectClass}>
                               <option value="">Não informada</option><option value="L">L · Leve</option><option value="M">M · Média</option><option value="H">H · Pesada</option><option value="J">J · Super</option>
                             </select>
                           </div>
                         </Grupo>
-                        <Grupo titulo="Informação suplementar · Item 19">{suplementares.map(campo)}</Grupo>
+                        <Grupo titulo="Informação suplementar · Item 19" tom="warning">{suplementares.map(campo)}</Grupo>
                       </div>
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="vencimentos">
                       <EditorVencimentosAeronave itens={vencimentos} aoAlterar={itens => { setVencimentos(itens); setValidacao(atual => ({ ...atual, vencimentos: "" })); }} erro={validacao.vencimentos} />
                     </SlidingTabsPanel>
                   </SlidingTabsPanels>
+                  </fieldset>
                 </div>
               </SlidingTabs>
-            </fieldset>
-            <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:px-6">
-              <Button type="button" variant="outline" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
-              <Button type="submit" disabled={salvando} className="gap-2">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 pb-0 pt-[7px] font-light sm:px-6">
+              <Button type="button" variant="outline" className="px-[9px] py-[2px]" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
+              <Button type="submit" disabled={salvando} className="gap-2 px-[9px] py-[2px]">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
                 {editando ? "Salvar alterações" : "Cadastrar aeronave"}
               </Button>
             </DialogFooter>
@@ -356,11 +359,11 @@ export default function AeronavesShareBrasil() {
   );
 }
 
-function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Grupo({ titulo, tom, children }: { titulo: string; tom?: "info" | "success" | "warning" | "violet"; children: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-border bg-card p-3 sm:p-4">
-      <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    <section className={`aero-grupo p-2.5 ${tom ? `aero-tom-${tom}` : ""}`}>
+      <h2 className="mb-2 text-xs uppercase tracking-wide">{titulo}</h2>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   );
 }

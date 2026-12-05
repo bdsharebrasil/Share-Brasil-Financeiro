@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { EstadoVazio, IndicadorPagina } from "@/components/dashboard/ComponentesDashboard";
+import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { anexarArquivoAbastecimento, atualizarAbastecimento, baixarArquivoAbastecimento, buscarAbastecimentoOpcoes, buscarAbastecimentos, buscarNumerosVooAeronave, criarAbastecimento, criarFornecedorAbastecimento, atualizarFornecedorAbastecimento, excluirAbastecimento, type Abastecimento, type AbastecimentoOpcoes, type FornecedorCombustivel, type NumeroVooOpcao } from "@/lib/colaborador-api";
 
@@ -343,9 +343,8 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       {/* HEADER PRINCIPAL */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <IndicadorPagina>Operações / Controle de Abastecimento</IndicadorPagina>
           <h1 className="mt-1 flex items-center gap-2 text-2xl font-extrabold tracking-[-.04em] md:text-[30px]">
-            <Fuel className="text-primary" size={26} /> Controle de Abastecimento
+            Controle de Abastecimento
           </h1>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -428,7 +427,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
               </div>
 
               {/* RESUMO DO COTISTA */}
-              <div className="mb-1"><h2 className="text-lg font-bold">{nomeClienteSelecionado}</h2><p className="text-xs text-muted-foreground">Histórico separado por mês</p></div>
+              <div className="mb-1"><h2 className="text-lg font-bold">{nomeClienteSelecionado}</h2></div>
               <div className="mt-2 flex flex-wrap gap-1 border-b border-border bg-muted/20 px-3 pt-2 rounded-t-xl" role="tablist" aria-label="Histórico do cotista">
                 <button type="button" role="tab" aria-selected={tabCliente === "vinculados"} onClick={() => { setTabCliente("vinculados"); setMesAberto(null); }} className={`whitespace-nowrap rounded-t-lg border-b-2 px-4 py-2.5 text-xs font-bold transition-colors ${tabCliente === "vinculados" ? "border-primary bg-card text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
                   <Fuel size={13} className="mr-1.5 inline" /> Aeronaves vinculadas

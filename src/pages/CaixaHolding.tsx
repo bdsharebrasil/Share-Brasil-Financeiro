@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, FileDown, Plus, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, FileDown, Plus, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaHolding } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
@@ -12,13 +12,11 @@ import { AbaSolicitacoesPagamento } from "@/components/financeiro-share/AbaSolic
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 import { buscarCaixaEmpresa, buscarContasAReceber, buscarMovimentosHolding, buscarOpcoesFinanceiroShare, darBaixaContaAReceber } from "@/lib/financeiro-share-api";
 
 const SELECT_CLASS = "h-10 min-w-0 rounded-md border border-input bg-background px-2.5 text-sm";
-const SELECT_COMPACT_CLASS = "h-9 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs";
 const CLASSE_ABA_HOLDING = "inline-flex min-h-[30px] items-center rounded-[5px] px-3 text-[11.5px] font-semibold text-[color:var(--app-muted)] hover:text-[color:var(--app-text)] data-[active=true]:text-[color:var(--app-text)]";
 type VisaoHolding = "extrato" | "solicitacoes";
 const FORMATADOR_MES = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -26,6 +24,11 @@ const FORMATADOR_NOME_MES = new Intl.DateTimeFormat("pt-BR", { month: "short", t
 const DATA_HOJE = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
 type AcaoMovimento = { modo: "editar" | "baixa"; linha: LinhaCaixaHolding };
 const rotuloMes = (mes: string) => FORMATADOR_MES.format(new Date(`${mes}-01T00:00:00Z`));
+const FORMATADOR_MES_COMPLETO = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+const rotuloMesCompleto = (mes: string) => {
+  const texto = FORMATADOR_MES_COMPLETO.format(new Date(`${mes}-01T00:00:00Z`)).replace(" de ", " ");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 
 function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHolding; aoFechar: () => void; aoSalvar: () => Promise<void> }) {
   const { movimento } = linha;
@@ -191,10 +194,6 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
 
   const visaoBanco = filtro === "banco" || filtro === "banco-entradas" || filtro === "despesas";
   const mesesDoAno = Array.from({ length: 12 }, (_, indice) => `${anoMeses}-${String(indice + 1).padStart(2, "0")}`);
-  const rotuloMeses = filtrarPorMes
-    ? mesesSelecionados.length === 1 ? rotuloMes(mesesSelecionados[0]) : `${mesesSelecionados.length} meses`
-    : "Todos os meses";
-
   function alternarMes(mesSelecionado: string) {
     setMesesSelecionados((atuais) => atuais.includes(mesSelecionado)
       ? atuais.filter((item) => item !== mesSelecionado)
@@ -214,71 +213,96 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
     setPagina(1);
   }
 
-  const barraFiltros = (
-    <div className="flex flex-wrap items-center gap-2">
-      <label className="relative w-40 shrink-0 sm:w-44">
-        <Search size={13} className="pointer-events-none absolute left-2.5 top-2.5 text-muted-foreground" aria-hidden="true" />
-        <Input type="search" aria-label="Buscar movimento" placeholder="Buscar" className="h-9 pl-8 text-xs" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
+  const mesAtual = DATA_HOJE.format().slice(0, 7);
+  const rotuloBotaoPeriodo = !filtrarPorMes ? "Todas as datas" : mesesSelecionados.length === 1 && mesesSelecionados[0] === mesAtual ? "Mês Atual" : "Período";
+  const rotuloNavegacao = !filtrarPorMes ? "Todos os meses" : mesesSelecionados.length === 1 ? rotuloMesCompleto(mesesSelecionados[0]) : `${mesesSelecionados.length} meses`;
+  const filtrosAtivos = (visaoBanco && filtro !== "banco" ? 1 : 0) + (filtroFluxo !== "todos" ? 1 : 0);
+
+  const toolbarInicio = (
+    <>
+      <label className="erp-busca-inline">
+        <span className="erp-sr-only">Buscar lançamento</span>
+        <Search size={14} aria-hidden="true" />
+        <input type="search" placeholder="Buscar lançamentos..." value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
+        {busca && (
+          <button type="button" className="erp-busca-limpar" aria-label="Limpar busca" onClick={() => { setBusca(""); setPagina(1); }}>
+            <X size={12} />
+          </button>
+        )}
       </label>
-      <div className="flex items-center gap-1">
-      <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
-        <ChevronLeft size={15} aria-hidden="true" />
-      </Button>
-      <Popover open={seletorMesAberto} onOpenChange={setSeletorMesAberto}>
-        <PopoverTrigger asChild>
-          <Button type="button" variant={filtrarPorMes ? "default" : "outline"} size="sm" className="h-9 max-w-48 justify-start gap-1.5" aria-label="Selecionar meses">
-            <CalendarDays size={14} aria-hidden="true" /><span className="truncate">{rotuloMeses}</span>
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-64 p-3">
-          <div className="mb-3 flex items-center justify-between">
-            <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label="Ano anterior" onClick={() => setAnoMeses((ano) => ano - 1)}>
-              <ChevronLeft size={15} aria-hidden="true" />
-            </Button>
-            <strong className="text-sm">{anoMeses}</strong>
-            <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label="Próximo ano" onClick={() => setAnoMeses((ano) => ano + 1)}>
-              <ChevronRight size={15} aria-hidden="true" />
-            </Button>
-          </div>
-          <div className="grid grid-cols-3 gap-1">
-            {mesesDoAno.map((mesItem) => (
-              <button key={mesItem} type="button" aria-pressed={mesesSelecionados.includes(mesItem)}
-                onClick={() => alternarMes(mesItem)}
-                className={`rounded-md px-2 py-2 text-xs capitalize hover:bg-accent ${mesesSelecionados.includes(mesItem) && filtrarPorMes ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""}`}>
-                {FORMATADOR_NOME_MES.format(new Date(`${mesItem}-01T00:00:00Z`)).replace(".", "")}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
-              onClick={() => { setFiltrarPorMes(false); setPagina(1); setSeletorMesAberto(false); }}>Todos os meses</Button>
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
-              onClick={() => { const atual = DATA_HOJE.format().slice(0, 7); setMesesSelecionados([atual]); setAnoMeses(Number(atual.slice(0, 4))); setFiltrarPorMes(true); setPagina(1); setSeletorMesAberto(false); }}>Mês atual</Button>
-          </div>
-          <p className="mt-2 text-[11px] text-muted-foreground">Selecione um ou mais meses.</p>
-        </PopoverContent>
-      </Popover>
-      <Button type="button" variant="outline" size="icon" className="h-9 w-9" aria-label="Próximo mês" onClick={() => mudarMes(1)}>
-        <ChevronRight size={15} aria-hidden="true" />
-      </Button>
+      <div className="erp-periodo">
+        <Popover open={seletorMesAberto} onOpenChange={setSeletorMesAberto}>
+          <PopoverTrigger asChild>
+            <button type="button" className="erp-btn erp-btn-periodo" aria-label="Selecionar meses">
+              {rotuloBotaoPeriodo}<ChevronDown size={12} aria-hidden="true" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-64 p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label="Ano anterior" onClick={() => setAnoMeses((ano) => ano - 1)}>
+                <ChevronLeft size={15} aria-hidden="true" />
+              </Button>
+              <strong className="text-sm">{anoMeses}</strong>
+              <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label="Próximo ano" onClick={() => setAnoMeses((ano) => ano + 1)}>
+                <ChevronRight size={15} aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-3 gap-1">
+              {mesesDoAno.map((mesItem) => (
+                <button key={mesItem} type="button" aria-pressed={mesesSelecionados.includes(mesItem)}
+                  onClick={() => alternarMes(mesItem)}
+                  className={`rounded-md px-2 py-2 text-xs capitalize hover:bg-accent ${mesesSelecionados.includes(mesItem) && filtrarPorMes ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""}`}>
+                  {FORMATADOR_NOME_MES.format(new Date(`${mesItem}-01T00:00:00Z`)).replace(".", "")}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+                onClick={() => { setFiltrarPorMes(false); setPagina(1); setSeletorMesAberto(false); }}>Todos os meses</Button>
+              <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs"
+                onClick={() => { setMesesSelecionados([mesAtual]); setAnoMeses(Number(mesAtual.slice(0, 4))); setFiltrarPorMes(true); setPagina(1); setSeletorMesAberto(false); }}>Mês atual</Button>
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground">Selecione um ou mais meses.</p>
+          </PopoverContent>
+        </Popover>
+        <div className="erp-navegacao-mes">
+          <button type="button" className="erp-btn erp-btn-icone" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={15} /></button>
+          <span className="erp-rotulo-periodo">{rotuloNavegacao}</span>
+          <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={15} /></button>
+        </div>
       </div>
+    </>
+  );
+
+  const painelFiltros = (
+    <>
       {visaoBanco && (
-        <select aria-label="Filtrar movimentações do Banco" className={`${SELECT_COMPACT_CLASS} w-44`}
-          value={filtro === "banco-entradas" ? "banco-entradas" : filtro === "despesas" ? "despesas" : "banco"}
-          onChange={(event) => filtrar(event.target.value as FiltroCaixaHolding)}>
-          <option value="banco">Todos (Aportes e Saídas)</option>
-          <option value="banco-entradas">Somente Aportes/Entradas</option>
-          <option value="despesas">Somente Saídas</option>
-        </select>
+        <label>
+          <select aria-label="Filtrar movimentações do Banco"
+            value={filtro === "banco-entradas" ? "banco-entradas" : filtro === "despesas" ? "despesas" : "banco"}
+            onChange={(event) => filtrar(event.target.value as FiltroCaixaHolding)}>
+            <option value="banco">Todos (Aportes e Saídas)</option>
+            <option value="banco-entradas">Somente Aportes/Entradas</option>
+            <option value="despesas">Somente Saídas</option>
+          </select>
+        </label>
       )}
-      <select aria-label="Ordenar extrato" className={`${SELECT_COMPACT_CLASS} w-36`} value={ordem.chave}
-        onChange={(e) => ordenar(e.target.value as ChaveColunaCaixaHolding)}>
-        <option value="data">Data</option><option value="socio">Sócio</option><option value="periodicidade">Periodicidade</option>
-        <option value="documento">Documento</option><option value="aeronave">Aeronave</option><option value="descricao">Descrição</option>
-        <option value="categoria">Categoria</option><option value="fluxo">Fluxo</option><option value="favorecido">Favorecido / fornecedor</option>
-        <option value="contaBancaria">Origem do pagamento</option><option value="situacao">Situação</option><option value="valor">Valor</option>
-      </select>
-    </div>
+      <label>
+        <select aria-label="Filtrar por fluxo" value={filtroFluxo} onChange={(e) => { setFiltroFluxo(e.target.value as FiltroFluxoHolding); setPagina(1); }}>
+          <option value="todos">Todos os fluxos</option>
+          <option value="entradas">Somente entradas</option>
+          <option value="saidas">Somente saídas</option>
+        </select>
+      </label>
+      <label>
+        <select aria-label="Ordenar extrato" value={ordem.chave} onChange={(e) => ordenar(e.target.value as ChaveColunaCaixaHolding)}>
+          <option value="data">Ordenar por: Data</option><option value="socio">Ordenar por: Sócio</option><option value="periodicidade">Ordenar por: Periodicidade</option>
+          <option value="documento">Ordenar por: Documento</option><option value="aeronave">Ordenar por: Aeronave</option><option value="descricao">Ordenar por: Descrição</option>
+          <option value="categoria">Ordenar por: Categoria</option><option value="fluxo">Ordenar por: Fluxo</option><option value="favorecido">Ordenar por: Favorecido / fornecedor</option>
+          <option value="contaBancaria">Ordenar por: Origem do pagamento</option><option value="situacao">Ordenar por: Situação</option><option value="valor">Ordenar por: Valor</option>
+        </select>
+      </label>
+    </>
   );
 
   return (
@@ -341,7 +365,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
         )}
         {carregando && !linhas.length ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Carregando extrato…</p>
           : !movimentos.isError && !legados.isError ? <CaixaHoldingExtrato linhas={selecionadas} modoData={modoData} marcados={marcados}
-              ordenacao={ordem} filtroFluxo={filtroFluxo} barraFiltros={barraFiltros} aoOrdenar={ordenar}
+              ordenacao={ordem} filtroFluxo={filtroFluxo} toolbarInicio={toolbarInicio} painelFiltros={painelFiltros} filtrosAtivos={filtrosAtivos} aoOrdenar={ordenar}
               aoMudarModoData={(modo) => { setModoData(modo); setPagina(1); }}
               aoMudarFiltroFluxo={(proximo) => { setFiltroFluxo(proximo); setPagina(1); }}
               quantidadeTotal={visiveis.length}

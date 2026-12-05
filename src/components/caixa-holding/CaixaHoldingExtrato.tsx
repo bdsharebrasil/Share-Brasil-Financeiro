@@ -1,9 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent, type ReactNode } from "react";
-import { Check, ChevronRight, ChevronsUpDown, Columns2, Eye, EyeOff, Filter, List, MoreVertical, Pencil, ZoomIn, ZoomOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Check, ChevronRight, ChevronsUpDown, Columns2, Eye, EyeOff, Filter, List, MoreVertical, Pencil, Printer } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { opcoesPeriodicidade } from "@/data/opcoes";
-import { useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
+import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/LancamentosUnificados";
 import { useOrdemColunas } from "@/components/financeiro-share/ordem-colunas";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
@@ -48,7 +47,9 @@ type Props = {
   quantidadeTotal: number;
   ordenacao: OrdenacaoCaixaHolding;
   filtroFluxo: FiltroFluxoHolding;
-  barraFiltros: ReactNode;
+  toolbarInicio: ReactNode;
+  painelFiltros: ReactNode;
+  filtrosAtivos: number;
   aoMudarModoData: (modo: ModoData) => void;
   aoMudarFiltroFluxo: (filtro: FiltroFluxoHolding) => void;
   aoOrdenar: (chave: ChaveColunaCaixaHolding) => void;
@@ -72,9 +73,10 @@ function classeStatus(linha: LinhaCaixaHolding) {
 }
 
 export function CaixaHoldingExtrato({
-  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, barraFiltros, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar,
+  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar,
 }: Props) {
-  const [expandido, setExpandido] = useState<string | null>(null);
+  const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
+  const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [larguras, setLarguras] = useState<Partial<Record<ChaveColunaCaixaHolding, number>>>({});
   const [ordemColunas, setOrdemColunas] = useOrdemColunas<ChaveColunaCaixaHolding>("caixa-holding-colunas-ordem", ORDEM_PADRAO_COLUNAS);
   const [colunasOcultas, setColunasOcultas] = useState<ChaveColunaCaixaHolding[]>([]);
@@ -85,6 +87,13 @@ export function CaixaHoldingExtrato({
   const suprimirCliqueRef = useRef(false);
   const pararResizeRef = useRef<(() => void) | null>(null);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("caixa-holding-lancamentos-zoom");
+  const todasExpandidas = linhas.length > 0 && linhas.every((linha) => expandidos.has(linha.movimento.id));
+  const alternarLinha = (id: string) => setExpandidos((atuais) => {
+    const proximo = new Set(atuais);
+    if (!proximo.delete(id)) proximo.add(id);
+    return proximo;
+  });
+  const alternarTodas = () => setExpandidos(todasExpandidas ? new Set() : new Set(linhas.map((linha) => linha.movimento.id)));
   const selecionaveis = linhas.filter((linha) => !linha.legado && !linha.cancelado && !linha.efetivado);
 
   useEffect(() => () => pararResizeRef.current?.(), []);
@@ -182,41 +191,49 @@ export function CaixaHoldingExtrato({
 
   return (
     <div className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 sm:px-4">
-        <div className="min-w-0 flex-1">{barraFiltros}</div>
-        <div className="flex shrink-0 items-center gap-2">
-        <div role="group" aria-label="Tamanho da tabela" className="flex items-center gap-1">
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Diminuir tabela" disabled={zoom <= 70} onClick={() => alterarZoom(-1)}><ZoomOut size={15} aria-hidden="true" /></Button>
-          <Button type="button" variant="ghost" className="h-8 min-w-12 px-2 text-xs" aria-label="Restaurar tamanho padrão" title="Restaurar tamanho padrão" onClick={() => definirZoom(100)}>{zoom}%</Button>
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="Aumentar tabela" disabled={zoom >= 150} onClick={() => alterarZoom(1)}><ZoomIn size={15} aria-hidden="true" /></Button>
-        </div>
-        <div className="relative">
-          <Button type="button" variant="outline" size="sm" className="h-8" aria-expanded={menuColunasAberto} aria-controls="caixa-holding-colunas"
-            onClick={() => setMenuColunasAberto((aberto) => !aberto)}><Columns2 size={14} aria-hidden="true" />Colunas</Button>
-          {menuColunasAberto && <div id="caixa-holding-colunas" role="listbox" aria-label="Exibir ou ocultar colunas" aria-multiselectable="true"
-            className="absolute right-0 top-[calc(100%+5px)] z-20 flex max-h-80 w-56 flex-col overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-            {COLUNAS.map((coluna) => {
-              const visivel = !colunasOcultas.includes(coluna.chave);
-              return <button key={coluna.chave} type="button" role="option" aria-selected={visivel}
-                disabled={visivel && colunasExibidas.length === 1}
-                className="flex min-h-8 items-center justify-between gap-2 rounded-sm px-2 text-left text-xs hover:bg-accent disabled:opacity-50"
-                onClick={() => alternarColuna(coluna.chave)}>
-                <span>{coluna.chave === "data" ? ROTULO_DATA[modoData] : coluna.rotulo}</span>
-                {visivel ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
-              </button>;
-            })}
-          </div>}
-        </div>
-        <Button type="button" variant="ghost" size="sm" className="h-8" title="Restaurar colunas"
-          onClick={() => { setLarguras({}); setOrdemColunas([]); setColunasOcultas([]); }}>
-          <List size={14} aria-hidden="true" />Restaurar
-        </Button>
-        </div>
-      </div>
-
       <div className="erp-financeiro caixa-holding-tabela">
         <style>{ESTILOS_FINANCEIRO}</style>
         <style>{ESTILOS_TABELA}</style>
+        <div className="erp-toolbar" role="group" aria-label="Ações dos lançamentos">
+          <div className="erp-toolbar-esquerda">
+            {toolbarInicio}
+            <button type="button" className={`erp-btn ${mostrarFiltros ? "erp-btn-ativo" : ""}`} aria-expanded={mostrarFiltros}
+              aria-controls="caixa-holding-filtros" onClick={() => setMostrarFiltros((atual) => !atual)}>
+              <Filter size={14} aria-hidden="true" />Filtrar{filtrosAtivos > 0 && <span className="erp-contador">{filtrosAtivos}</span>}
+            </button>
+            <button type="button" className="erp-btn erp-btn-sutis" disabled={!linhas.length} onClick={alternarTodas} title={todasExpandidas ? "Recolher todas" : "Expandir todas"}>
+              <List size={14} aria-hidden="true" />{todasExpandidas ? "Recolher" : "Expandir"}
+            </button>
+            <button type="button" className="erp-btn erp-btn-sutis" title="Restaurar colunas"
+              onClick={() => { setLarguras({}); setOrdemColunas([]); setColunasOcultas([]); }}>
+              <Columns2 size={14} aria-hidden="true" />Restaurar
+            </button>
+          </div>
+          <div className="erp-toolbar-direita">
+            <ControleZoomTabela zoom={zoom} alterar={alterarZoom} restaurar={() => definirZoom(100)} />
+            <div className="erp-colunas-ancora">
+              <button type="button" className={`erp-btn ${menuColunasAberto ? "erp-btn-ativo" : ""}`} aria-expanded={menuColunasAberto} aria-controls="caixa-holding-colunas"
+                onClick={() => setMenuColunasAberto((aberto) => !aberto)}>
+                <List size={14} aria-hidden="true" />Colunas
+              </button>
+              {menuColunasAberto && <div className="erp-colunas-lista" id="caixa-holding-colunas" role="listbox" aria-multiselectable="true" aria-label="Exibir ou ocultar colunas">
+                {COLUNAS.map((coluna) => {
+                  const visivel = !colunasOcultas.includes(coluna.chave);
+                  return <button key={coluna.chave} type="button" role="option" aria-selected={visivel}
+                    disabled={visivel && colunasExibidas.length === 1}
+                    onClick={() => alternarColuna(coluna.chave)}>
+                    <span className="erp-coluna-rotulo">{coluna.chave === "data" ? ROTULO_DATA[modoData] : coluna.rotulo}</span>
+                    <span className="erp-coluna-olho" aria-hidden="true">{visivel ? <Eye size={14} /> : <EyeOff size={14} />}</span>
+                  </button>;
+                })}
+              </div>}
+            </div>
+            <button type="button" className="erp-btn erp-btn-imprimir" disabled={!linhas.length} onClick={() => window.print()}>
+              <Printer size={14} aria-hidden="true" />Imprimir
+            </button>
+          </div>
+        </div>
+        {mostrarFiltros && <div className="erp-filtros" id="caixa-holding-filtros">{painelFiltros}</div>}
         <div role="region" aria-label="Tabela de lançamentos da holding; arraste para rolar horizontalmente" tabIndex={0}
           className={cn("erp-tabela-container max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", arrastandoTabela && "erp-arrastando")}
           onPointerDown={(evento) => {
@@ -325,14 +342,14 @@ export function CaixaHoldingExtrato({
             <tbody>
               {linhas.map((linha) => {
                 const { movimento } = linha;
-                const aberto = expandido === movimento.id;
+                const aberto = expandidos.has(movimento.id);
                 const podeBaixar = !linha.legado && !linha.cancelado && !linha.efetivado;
                 return <Fragment key={movimento.id}>
-                  <tr className={cn("erp-linha", aberto && "erp-linha-aberta")} onClick={() => setExpandido(aberto ? null : movimento.id)}>
+                  <tr className={cn("erp-linha", aberto && "erp-linha-aberta")} onClick={() => alternarLinha(movimento.id)}>
                     <td className="erp-td-acoes" onClick={(evento) => evento.stopPropagation()}>
                       <div className="erp-celula-selecao">
                         <button type="button" className="erp-expandir" aria-label={`${aberto ? "Recolher" : "Expandir"} ${movimento.descricao || "movimento"}`}
-                          aria-expanded={aberto} onClick={() => setExpandido(aberto ? null : movimento.id)}>
+                          aria-expanded={aberto} onClick={() => alternarLinha(movimento.id)}>
                           <ChevronRight size={14} aria-hidden="true" />
                         </button>
                         <input type="checkbox" className="h-3.5 w-3.5 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}

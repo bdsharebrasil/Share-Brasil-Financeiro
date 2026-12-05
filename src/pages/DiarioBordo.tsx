@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Droplets, FileText, BookOpenCheck, CalendarDays, Check, Edit3, List, Plus, RefreshCw, Search, Trash2, X, PlaneTakeoff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { CardExpand, type ExpandableCardItem } from "@/components/ui/card-expand/Component";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CircleAlert } from "lucide-react";
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
 import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
@@ -27,23 +28,29 @@ const nomeDestinoDiario = (entry: DiarioLancamento) => {
   if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
   return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
 };
-const iconeAjudaRegistros = "https://cdn.builder.io/api/v1/image/assets%2F7622448bdf564284aaa124297aafa7b4%2F56983e74aee044cfbb8d5b05fd1952bb?format=webp&width=800&height=1200";
-const itensAjudaRegistros: ExpandableCardItem[] = [
-  {
-    id: "editar-excluir",
-    title: "Editar ou excluir",
-    summary: <span className="mt-0.5 block text-[11px] text-muted-foreground">Clique no número do voo (#)</span>,
-    description: "Onde abrir as ações de cada lançamento.",
-    detail: <p className="m-0 text-sm">Clique no número do voo (#) na tabela para editar ou excluir o lançamento. No celular, toque no voo para expandir e use os botões Editar ou Excluir.</p>,
-  },
-  {
-    id: "colunas",
-    title: "Expandir ou reduzir colunas",
-    summary: <span className="mt-0.5 block text-[11px] text-muted-foreground">Arraste a borda do cabeçalho</span>,
-    description: "Como ajustar a largura das colunas.",
-    detail: <p className="m-0 text-sm">Arraste a borda direita do título de uma coluna para aumentar ou diminuir a largura dela. A largura fica salva neste navegador.</p>,
-  },
-];
+function AjudaRegistros() {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label="Ajuda sobre os registros de voo" className="no-print inline-flex size-8 shrink-0 items-center justify-center rounded-full text-primary hover:bg-muted focus-visible:outline-primary">
+          <CircleAlert size={20} aria-hidden="true" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent aria-label="Ajuda dos registros de voo" side="bottom" align="start" className="no-print w-80 max-w-[calc(100vw-2rem)] whitespace-normal text-sm">
+        <dl className="m-0 space-y-3">
+          <div>
+            <dt className="font-semibold">Editar ou excluir</dt>
+            <dd className="m-0 text-muted-foreground">Clique no número do voo (#). No celular, toque no voo para expandir e ver os botões de ação.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Expandir ou reduzir colunas</dt>
+            <dd className="m-0 text-muted-foreground">No computador, arraste a borda direita da coluna. A largura fica salva neste navegador.</dd>
+          </div>
+        </dl>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
   const now = useMemo(() => new Date(), []);
@@ -572,16 +579,14 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
   };
   const tab = (ativa: boolean, tom: "primary" | "warning" = "primary") =>
     `inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${ativa ? (tom === "primary" ? "border-primary/40 bg-card text-primary shadow-sm" : "border-[var(--app-warning-line)] bg-card text-[var(--app-warning)] shadow-sm") : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"}`;
-  const [ajudaAberta, setAjudaAberta] = useState(false);
   const totalEmprestimos = lancamentos.filter((entry) => Boolean(entry.voo_emprestado)).length;
   const totalDiscrepancias = lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()).length;
   return <section className="app-card overflow-hidden">
     <div className="app-section-header">
-      <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo</h2>
+      <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo<span className="app-mobile-only"><AjudaRegistros /></span></h2>
       <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="text-xs tabular-nums text-muted-foreground">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span>
       </div>
     </div>
-    {ajudaAberta && <div className="no-print border-b border-border bg-card p-3"><CardExpand label="Ajuda dos registros de voo" items={itensAjudaRegistros} /></div>}
     <div className="app-row no-print flex-nowrap overflow-x-auto border-b border-border bg-secondary px-3 py-2" role="group" aria-label="Visualização dos registros">
       <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={tab(aba === "todos")}><List size={12} className="mr-1 inline" /> Todos os voos</button>
       <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de voo</button>
@@ -613,7 +618,7 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
         <p className="m-0 bg-secondary px-3 py-2 text-[13px] tabular-nums"><strong>Totais</strong> · Voo {duration(totais.voo / 60)} · Total {duration(totais.total / 60)} · Pousos {totais.pousos} · Abastecido {decimal(totais.abast)} L · Combustível inicial {decimal(totais.fuel)} L</p>
       </div>
     )}
-    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th><button type="button" onClick={() => setAjudaAberta((aberta) => !aberta)} aria-expanded={ajudaAberta} aria-label="Ajuda sobre os registros de voo" title="Ajuda" className="no-print inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-primary"><img src={iconeAjudaRegistros} alt="" className="size-5 object-contain" /></button></th><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>{botaoCelula}</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{colunas.find((coluna) => coluna.key === "celula")?.render(entry)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestinoDiario(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "celula" ? <span className="pr-2">{botaoCelula}</span> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
+    {!exibidos.length ? <EstadoVazio label={aba === "emprestimos" ? "Nenhum voo empréstimo neste mês" : "Nenhum voo registrado neste mês"} /> : aba === "resumo" ? <div className="app-desktop-only"><div className="responsive-table rounded-none border-0 shadow-none"><table className="w-full min-w-[720px] table-fixed text-left lg:min-w-0"><thead><tr><th><AjudaRegistros /></th><th>DATA</th><th>TRECHO</th><th>DEP</th><th>POU</th><th className="text-primary">T VOO</th><th>T TOTAL</th><th>{botaoCelula}</th><th>VOO PARA</th></tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td><button type="button" disabled={closed} onClick={() => onEdit(entry)} className="font-mono font-bold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80">#{entry.numero_sequencial}</button></td><td className="whitespace-nowrap">{date(entry.data_registro)}</td><td className="font-mono font-bold">{entry.trecho || `${entry.aerodromo_partida} X ${entry.aerodromo_chegada}`}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_dep)}</td><td className="font-mono text-muted-foreground">{time(entry.tempo_pou)}</td><td className="font-mono font-bold text-primary">{duration(entry.tempo_voo)}</td><td className="font-mono">{duration(entry.tempo_total)}</td><td className="font-mono">{colunas.find((coluna) => coluna.key === "celula")?.render(entry)}</td><td className="max-w-[260px] truncate font-bold">{nomeDestinoDiario(entry)}</td></tr>)}</tbody></table></div></div> : <div className="app-desktop-only"><div ref={scrollRef} className="responsive-table cursor-grab select-none rounded-none border-0 shadow-none active:cursor-grabbing" onPointerDown={iniciarArraste} onPointerMove={moverArraste} onPointerUp={pararArraste} onPointerCancel={pararArraste} onClickCapture={bloquearCliqueAposArraste}><table className="w-full min-w-[1400px] text-left lg:min-w-0" style={{ tableLayout: "fixed" }}><colgroup>{colunas.map((coluna) => <col key={coluna.key} style={{ width: largurasColunas[coluna.key] ?? coluna.width }} />)}</colgroup><thead className="sticky top-0 z-10"><tr>{colunas.map((coluna) => <th key={coluna.key} className={`relative select-none whitespace-nowrap border-r border-border px-1.5 py-2 sm:px-2 sm:py-3 ${coluna.className || ""}`} style={{ width: largurasColunas[coluna.key] ?? coluna.width }}>{coluna.key === "ref" ? <AjudaRegistros /> : coluna.key === "celula" ? <span className="pr-2">{botaoCelula}</span> : <span className="block truncate pr-2">{coluna.label}</span>}<span role="separator" aria-label={`Redimensionar coluna ${coluna.label || "de referência"}`} onPointerDown={(event) => iniciarRedimensionamento(event, coluna.key, largurasColunas[coluna.key] ?? coluna.width)} className="absolute inset-y-0 right-0 z-10 w-1.5 cursor-col-resize rounded-sm bg-transparent transition-colors hover:bg-primary/70 active:bg-primary" /></th>)}</tr></thead><tbody>{exibidos.map((entry) => <tr key={entry.id}><td className="relative border-r border-border text-center font-mono font-bold text-primary"><DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button type="button" disabled={closed} aria-label={`Ações do lançamento ${entry.numero_sequencial}`} className="underline underline-offset-2">#{entry.numero_sequencial}</button>
               </DropdownMenuTrigger>

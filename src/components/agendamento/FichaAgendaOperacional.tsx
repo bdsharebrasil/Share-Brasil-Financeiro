@@ -42,7 +42,7 @@ import {
   type AeronaveAgendamento,
   type VooEmOperacao,
 } from "@/lib/colaborador-api";
-import { vooComSinalNoAr } from "@/lib/rastreio";
+import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
@@ -261,10 +261,12 @@ function useDadosFichaOperacional({
   // --- Coordenadas e rastreio ---
   const plano = planoAgenda(consultaPlanos.data || [], item);
   const coordenadasSalvas = plano?.payload?.coordenadas || {};
-  const vivo = voosAoVivo.find((v) => v.id === operacao.id);
-  const rastreio = item.solicitacao_origem_id
-    ? vivo?.trilha_id === item.id ? { ...vivo, trilha: vivo.trilha?.filter(p => p.trilha_id === item.id) } : consultaHistorico.data
-    : vivo || consultaHistorico.data;
+  const vivo = voosAoVivo.find((v) => v.id === item.id)
+    ?? voosAoVivo.find((v) => v.id === operacao.id && (!item.solicitacao_origem_id || v.trilha_id === item.id));
+  const trilhaViva = item.solicitacao_origem_id ? vivo?.trilha?.filter(p => p.trilha_id === item.id) : vivo?.trilha;
+  const rastreio = vivo
+    ? { ...vivo, trilha: combinarTrilhas(consultaHistorico.data?.trilha, trilhaViva) }
+    : consultaHistorico.data;
 
   const coordOrigemSalva =
     extrairCoord(coordenadasSalvas[item.origem]) ||
@@ -299,8 +301,7 @@ function useDadosFichaOperacional({
 
   const sinalAoVivo = Boolean(vivo && !erroAoVivo && vooComSinalNoAr(vivo));
   const mapaReal = Boolean(
-    !item.solicitacao_origem_id &&
-      rastreio &&
+    rastreio &&
       (sinalAoVivo || rastreio.trilha?.length)
   );
 
@@ -832,6 +833,7 @@ function ConteudoAbaMapa({
               compacto
               altura={340}
               modoMapa={modoMapa}
+              priorizarRastreio
             />
           </Suspense>
         ) : coordA && coordB ? (
@@ -1180,7 +1182,7 @@ function FichaOperacionalAtiva({
   const conteudoRef = useRef<HTMLDivElement>(null);
   const focarConteudo = useRef(false);
   const [progresso, setProgresso] = useState<number | undefined>();
-  const [modoMapa, setModoMapa] = useState<ModoMapaAgenda>("satelite");
+  const [modoMapa, setModoMapa] = useState<ModoMapaAgenda>("terrestre");
 
   const tabId = useId();
   const reduzirMovimento = useReducedMotion() ?? false;

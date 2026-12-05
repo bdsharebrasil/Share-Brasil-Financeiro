@@ -535,7 +535,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const ehEntrada = fluxo === "ENTRADA";
   const ehTodos = fluxo === "TODOS";
   const fluxosFiltro: FluxoLinha[] = fluxo === "TODOS" ? ["ENTRADA", "SAIDA"] : ehEntrada ? ["ENTRADA", "ENTRADA REEMBOLSO"] : ["SAIDA", "SAIDA REEMBOLSO"];
-  const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "Caixa Share · Entradas e Saídas" : `${ehEntrada ? "Registrar Entrada" : "Registrar Saída"}`);
+  const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "CAIXA SHARE · ENTRADAS e SAÍDAS" : `${ehEntrada ? "REGISTRAR ENTRADA" : "REGISTRAR SAÍDA"}`);
   const [vinculosReembolso, setVinculosReembolso] = useState<ReembolsoVinculado[]>([]);
   const [erroVinculos, setErroVinculos] = useState<string | null>(null);
   const [agruparReembolsos, setAgruparReembolsos] = useState(false);
@@ -1724,12 +1724,48 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <DialogTitle>Nova saída</DialogTitle>
             <DialogDescription>Escolha o tipo de saída que deseja registrar.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            <button type="button" className="erp-btn erp-btn-primario" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}>
-              Saída despesa empresa
+          <div className="my-[5px] grid gap-[21px] py-[9px]">
+            <button
+              type="button"
+              className="erp-btn"
+              style={{
+                backgroundColor: "rgba(249, 115, 22, 0)",
+                borderColor: "rgb(249, 115, 22)",
+                borderWidth: 1,
+                borderRadius: 16,
+                overflow: "hidden",
+                marginLeft: 80,
+                marginRight: 80,
+                padding: "5px 21px",
+                color: "rgba(143, 94, 9, 1)",
+                fontWeight: 600,
+                textShadow: "0 0 1px rgba(107, 69, 7, 1)",
+                boxShadow: "1px 1px 3px 0 rgba(0, 0, 0, 1)",
+              }}
+              onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}
+            >
+              REGISTRAR DESPESA EMPRESA
             </button>
-            <button type="button" className="erp-btn" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}>
-              Saída despesa cliente
+            <button
+              type="button"
+              className="erp-btn"
+              style={{
+                backgroundColor: "rgba(208, 2, 27, 0)",
+                borderColor: "rgb(208, 2, 27)",
+                borderWidth: 1,
+                borderRadius: 16,
+                overflow: "hidden",
+                marginLeft: 80,
+                marginRight: 80,
+                padding: "5px 21px",
+                color: "rgba(208, 2, 27, 1)",
+                fontWeight: 600,
+                textShadow: "0 0 1px rgba(48, 2, 2, 1)",
+                boxShadow: "1px 1px 0 0 rgba(77, 14, 14, 1)",
+              }}
+              onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}
+            >
+              REGISTRAR DESPESA CLIENTE
             </button>
           </div>
         </DialogContent>

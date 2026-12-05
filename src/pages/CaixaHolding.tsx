@@ -8,15 +8,19 @@ import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimento
 import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
 import { contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
 import { exportarExtratoHolding } from "@/components/caixa-holding/relatorio";
+import { AbaSolicitacoesPagamento } from "@/components/financeiro-share/AbaSolicitacoesPagamento";
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 import { buscarCaixaEmpresa, buscarContasAReceber, buscarMovimentosHolding, buscarOpcoesFinanceiroShare, darBaixaContaAReceber } from "@/lib/financeiro-share-api";
 
 const SELECT_CLASS = "h-10 min-w-0 rounded-md border border-input bg-background px-2.5 text-sm";
 const SELECT_COMPACT_CLASS = "h-9 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs";
+const CLASSE_ABA_HOLDING = "inline-flex min-h-[30px] items-center rounded-[5px] px-3 text-[11.5px] font-semibold text-[color:var(--app-muted)] hover:text-[color:var(--app-text)] data-[active=true]:text-[color:var(--app-text)]";
+type VisaoHolding = "extrato" | "solicitacoes";
 const FORMATADOR_MES = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" });
 const FORMATADOR_NOME_MES = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
 const DATA_HOJE = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
@@ -66,6 +70,7 @@ function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHoldin
 
 export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
   const client = useQueryClient();
+  const [visaoHolding, setVisaoHolding] = useState<VisaoHolding>("extrato");
   const movimentos = useQuery({
     queryKey: ["caixa-holding", "movimentos"],
     queryFn: () => buscarMovimentosHolding({ historico: true }),
@@ -292,12 +297,22 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+          </div>
           <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); filtrar(visao); }} />
         </div>
       </header>
 
-      <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <nav aria-label="Visões do Caixa Holding" className="flex flex-wrap gap-1 rounded-[7px] border border-[color:var(--app-line)] bg-[color:var(--app-soft)] p-1">
+        <TabsProvider defaultValue="extrato" value={visaoHolding} onValueChange={(valor) => setVisaoHolding(valor as VisaoHolding)}>
+          <TabsBtn value="extrato" className={CLASSE_ABA_HOLDING}>Extrato da holding</TabsBtn>
+          <TabsBtn value="solicitacoes" className={CLASSE_ABA_HOLDING}>SOLICITAÇÕES DE PAGAMENTO</TabsBtn>
+        </TabsProvider>
+      </nav>
+
+      {visaoHolding === "solicitacoes" && <AbaSolicitacoesPagamento modo="holding" />}
+      {visaoHolding === "extrato" && <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
           <div>
             <h2 className="text-sm font-semibold">Extrato da holding</h2>
@@ -350,7 +365,7 @@ export default function CaixaHolding({ aoVoltar }: { aoVoltar?: () => void }) {
             </label>
           </div>
         </nav>}
-      </section>
+      </section>}
 
       {novo && <NovoMovimentoHoldingDialog aberto aoFechar={() => setNovo(false)} aoSalvar={concluir} />}
       {acao && (acao.modo === "baixa" && acao.linha.movimento.receita_share_lancamento_id

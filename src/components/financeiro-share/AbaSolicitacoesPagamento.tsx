@@ -121,6 +121,10 @@ function pendentePagamento(item: SolicitacaoPagamento | ReembolsoColaborador): b
   return !["PAGO", "RECEBIDO", "REEMBOLSADO", "CANCELADO", "CONCLUIDO"].includes(contaStatus);
 }
 
+export function contarSolicitacoesSaidaPendentes(dados: { envios: SolicitacaoPagamento[]; reembolsos: ReembolsoColaborador[] }): number {
+  return [...dados.envios, ...dados.reembolsos].filter((item) => naoPago(item.status) && pendentePagamento(item)).length;
+}
+
 function primeiroTexto(...valores: Array<string | null | undefined>): string | null {
   return valores.find((valor) => valor && valor.trim() !== "") ?? null;
 }
@@ -252,14 +256,14 @@ function podeDarBaixaHolding(item: MovimentoHoldingPendente): boolean {
   return !["PAGO", "CANCELADO", "RECEBIDO"].includes(String(item.status).toUpperCase());
 }
 
-export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade }: { contasBancarias: ContaBancaria[]; aoAlterarQuantidade?: (quantidade: number) => void }) {
+export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = [], aoAlterarQuantidade }: { modo?: "saida" | "holding"; contasBancarias?: ContaBancaria[]; aoAlterarQuantidade?: (quantidade: number) => void }) {
   const [documentoAberto, setDocumentoAberto] = useState<DocumentoAberto | null>(null);
   const [envios, setEnvios] = useState<SolicitacaoPagamento[]>([]);
   const [reembolsos, setReembolsos] = useState<ReembolsoColaborador[]>([]);
   const [holdings, setHoldings] = useState<MovimentoHoldingPendente[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [aba, setAba] = useState<AbaSolicitacao>("cotista");
+  const [aba, setAba] = useState<AbaSolicitacao>(modo === "holding" ? "holding" : "cotista");
   const [alvo, setAlvo] = useState<ReembolsoColaborador | MovimentoHoldingPendente | null>(null);
   const [baixaHolding, setBaixaHolding] = useState<MovimentoHoldingPendente | null>(null);
   const [contaBaixa, setContaBaixa] = useState<ContaAPagar | null>(null);
@@ -301,11 +305,7 @@ export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade 
       setEnvios(enviosPendentes);
       setReembolsos(reembolsosPendentes);
       setHoldings(holdingsPendentes);
-      aoAlterarQuantidade?.([
-        ...enviosPendentes.filter(pendentePagamento),
-        ...reembolsosPendentes.filter(pendentePagamento),
-        ...holdingsPendentes,
-      ].length);
+      if (modo === "saida") aoAlterarQuantidade?.(contarSolicitacoesSaidaPendentes(dados));
       setMatriculasAeronaves(
         Object.fromEntries(
           [...aeronavesAtivas.aeronaves, ...aeronavesInativas.aeronaves].map((aeronave) => [
@@ -319,7 +319,7 @@ export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade 
     } finally {
       setCarregando(false);
     }
-  }, [aoAlterarQuantidade]);
+  }, [aoAlterarQuantidade, modo]);
 
   useEffect(() => { void carregar(); }, [carregar]);
   useEffect(() => { void buscarOpcoesFinanceiroShare().then((dados) => setOpcoes({ categorias: dados.categorias, fornecedores: dados.fornecedores ?? [] })).catch(() => undefined); }, []);
@@ -641,9 +641,9 @@ export function AbaSolicitacoesPagamento({ contasBancarias, aoAlterarQuantidade 
       </header>
       <section className="nf-panel" aria-label="Solicitações de pagamento">
         <div className="nf-panel-top">
-          <div className="nf-segment" aria-label="Tipo de solicitação">
-            {([["cotista", "Caixa cliente", envios.length], ["colaborador", "Reembolso colaborador", reembolsos.length], ["holding", "Holding", holdings.length]] as const).map(([valor, rotulo, quantidade]) => <button key={valor} aria-pressed={aba === valor} className={aba === valor ? "active" : ""} onClick={() => trocarAba(valor)}>{rotulo}<span>{quantidade}</span></button>)}
-          </div>
+          {modo === "saida" && <div className="nf-segment" aria-label="Tipo de solicitação">
+            {([["cotista", "Caixa cliente", envios.length], ["colaborador", "Reembolso colaborador", reembolsos.length]] as const).map(([valor, rotulo, quantidade]) => <button key={valor} aria-pressed={aba === valor} className={aba === valor ? "active" : ""} onClick={() => trocarAba(valor)}>{rotulo}<span>{quantidade}</span></button>)}
+          </div>}
           <div className="nf-toolbar">
             <label className="nf-search"><Search /><span className="nf-sr">{placeholderBusca}</span><input type="search" value={busca} onChange={(e) => alterarBusca(e.target.value)} placeholder={placeholderBusca} /></label>
             <select aria-label="Filtrar solicitações" value={filtroAtual} onChange={(e) => alterarFiltro(e.target.value)}>{filtrosAtuais.map((filtro) => <option key={filtro.id} value={filtro.id}>{filtro.label}{filtro.quantidade !== undefined ? ` (${filtro.quantidade})` : ""}</option>)}</select>

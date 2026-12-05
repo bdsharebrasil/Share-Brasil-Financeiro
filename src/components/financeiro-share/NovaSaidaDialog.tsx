@@ -70,7 +70,6 @@ const GRUPOS_DESPESA_EMPRESA = [
   "FOLHA DE PAGAMENTO",
 ];
 const GRUPO_REEMBOLSAVEL = "DESPESAS REEMBOLSÁVEIS";
-const GRUPO_CATEGORIA_CLIENTE = "CATEGORIAS DO CLIENTE";
 const OPCOES_PAGO_POR = ["FINANCEIRO MASTER", "GESTOR MASTER", "OUTRO"];
 const TIPOS_RATEIO = [
   { id: "FIXO", label: "FIXO" },
@@ -123,6 +122,8 @@ export function NovaSaidaDialog({
   const [fornecedorId, setFornecedorId] = useState("");
   const [fornecedorNome, setFornecedorNome] = useState("");
   const [categoriaValor, setCategoriaValor] = useState("");
+  const [categoriaShareClienteId, setCategoriaShareClienteId] = useState("");
+  const [categoriaClienteSelecionadaId, setCategoriaClienteSelecionadaId] = useState("");
   const [subcategoriaCampo, setSubcategoriaCampo] = useState("");
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>("ÚNICO");
   const [dataEmissao, setDataEmissao] = useState(() => new Date().toISOString().slice(0, 10));
@@ -183,6 +184,19 @@ export function NovaSaidaDialog({
     };
   }, [aeronaveId, cliente]);
 
+  const categoriasReembolsaveis = useMemo(
+    () => categorias.filter((categoria) => formatarTextoUi(categoria.grupo) === GRUPO_REEMBOLSAVEL && ehCategoriaDeSaida(categoria)),
+    [categorias],
+  );
+
+  useEffect(() => {
+    if (!cliente || categoriaShareClienteId || categoriasReembolsaveis.length === 0) return;
+    const padrao =
+      categoriasReembolsaveis.find((categoria) => formatarTextoUi(categoria.nome) === "TODOS") ??
+      (categoriasReembolsaveis.length === 1 ? categoriasReembolsaveis[0] : undefined);
+    if (padrao) setCategoriaShareClienteId(padrao.id);
+  }, [cliente, categoriaShareClienteId, categoriasReembolsaveis]);
+
   const gruposCategoria = useMemo<Array<[string, OpcaoCategoria[]]>>(() => {
     if (!cliente) {
       return GRUPOS_DESPESA_EMPRESA.map((grupo) => [
@@ -192,21 +206,15 @@ export function NovaSaidaDialog({
           .map((categoria) => ({ valor: `share:${categoria.id}`, nome: formatarTextoUi(categoria.nome) })),
       ] as [string, OpcaoCategoria[]]).filter(([, itens]) => itens.length > 0);
     }
-    const reembolsaveis = categorias
-      .filter((categoria) => formatarTextoUi(categoria.grupo) === GRUPO_REEMBOLSAVEL && ehCategoriaDeSaida(categoria))
-      .map((categoria) => ({ valor: `share:${categoria.id}`, nome: formatarTextoUi(categoria.nome) }));
-    const doCliente = categoriasCliente.map((categoria) => ({
-      valor: `cliente:${categoria.id}`,
-      nome: formatarTextoUi(categoria.nome),
-    }));
-    return [
-      [GRUPO_REEMBOLSAVEL, reembolsaveis],
-      [GRUPO_CATEGORIA_CLIENTE, doCliente],
-    ].filter(([, itens]) => itens.length > 0) as Array<[string, OpcaoCategoria[]]>;
-  }, [categorias, categoriasCliente, cliente]);
+    return [];
+  }, [categorias, cliente]);
 
-  const categoriaShare = categorias.find((item) => categoriaValor === `share:${item.id}`);
-  const categoriaCliente = categoriasCliente.find((item) => categoriaValor === `cliente:${item.id}`);
+  const categoriaShare = cliente
+    ? categoriasReembolsaveis.find((item) => item.id === categoriaShareClienteId)
+    : categorias.find((item) => categoriaValor === `share:${item.id}`);
+  const categoriaCliente = cliente
+    ? categoriasCliente.find((item) => item.id === categoriaClienteSelecionadaId)
+    : undefined;
   const opcoesSubcategoria = CAMPOS_SUBCATEGORIA.flatMap((campo) => {
     const nome = categoriaCliente?.[campo]?.trim();
     return nome ? [{ campo, nome }] : [];
@@ -258,19 +266,19 @@ export function NovaSaidaDialog({
           categoria_id: categoriaShare.id,
           categoria_nome: formatarTextoUi(categoriaShare.nome),
           grupo_categoria: formatarTextoUi(categoriaShare.grupo),
+          ...(cliente && categoriaCliente
+            ? {
+                categoria_cliente_id: categoriaCliente.id,
+                ...(opcaoSubcategoria ? { [opcaoSubcategoria.campo]: formatarTextoUi(opcaoSubcategoria.nome) } : {}),
+              }
+            : {}),
         }
-      : categoriaCliente
-        ? {
-            categoria_id: null,
-            categoria_cliente_id: categoriaCliente.id,
-            categoria_nome: formatarTextoUi(categoriaCliente.nome),
-            grupo_categoria: null,
-            ...(opcaoSubcategoria ? { [opcaoSubcategoria.campo]: formatarTextoUi(opcaoSubcategoria.nome) } : {}),
-          }
-        : null;
+      : null;
 
     if (!descricao.trim()) return toast.error("Informe a descrição do lançamento.");
     if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) return toast.error("Informe um valor válido.");
+    if (cliente && !categoriaShare) return toast.error("Selecione a categoria Share.");
+    if (cliente && !categoriaCliente) return toast.error("Selecione a categoria do cliente.");
     if (!categoriaPayload) return toast.error("Selecione a categoria.");
     if (opcoesSubcategoria.length > 0 && !opcaoSubcategoria) return toast.error("Selecione a subcategoria.");
     if (cliente) {
@@ -479,6 +487,56 @@ export function NovaSaidaDialog({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
+              {cliente ? (
+                <>
+                  <div className="space-y-1.5">
+                    <Label className={LABEL_CLASS}>Categoria Share *</Label>
+                    <Select value={categoriaShareClienteId} onValueChange={setCategoriaShareClienteId}>
+                      <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                        <SelectValue placeholder="Selecione a categoria Share" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[300px] uppercase">
+                        {categoriasReembolsaveis.length === 0 && (
+                          <div className="px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                            Nenhuma categoria reembolsável configurada.
+                          </div>
+                        )}
+                        {categoriasReembolsaveis.map((item) => (
+                          <SelectItem key={item.id} value={item.id} className={SELECT_ITEM_CLASS}>
+                            {formatarTextoUi(item.nome)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className={LABEL_CLASS}>Categoria Cliente *</Label>
+                    <Select
+                      value={categoriaClienteSelecionadaId}
+                      onValueChange={(proximoValor) => {
+                        setCategoriaClienteSelecionadaId(proximoValor);
+                        setSubcategoriaCampo("");
+                      }}
+                    >
+                      <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                        <SelectValue placeholder="Selecione a categoria do cliente" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[300px] uppercase">
+                        {categoriasCliente.length === 0 && (
+                          <div className="px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                            Nenhuma categoria de cliente configurada.
+                          </div>
+                        )}
+                        {categoriasCliente.map((item) => (
+                          <SelectItem key={item.id} value={item.id} className={SELECT_ITEM_CLASS}>
+                            {formatarTextoUi(item.nome)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              ) : (
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>Categoria *</Label>
                 <Select
@@ -512,6 +570,7 @@ export function NovaSaidaDialog({
                   </SelectContent>
                 </Select>
               </div>
+              )}
 
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>Periodicidade</Label>

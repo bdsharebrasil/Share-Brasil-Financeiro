@@ -1725,10 +1725,10 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <DialogDescription>Escolha o tipo de saída que deseja registrar.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
-            <button type="button" className="erp-btn erp-btn-primario" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}>
+            <button type="button" className="erp-btn" style={{ backgroundColor: "#f97316", borderColor: "#f97316", color: "#fff" }} onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("EMPRESA"); }}>
               Saída despesa empresa
             </button>
-            <button type="button" className="erp-btn" onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}>
+            <button type="button" className="erp-btn" style={{ backgroundColor: "#d0021b", borderColor: "#d0021b", color: "#fff" }} onClick={() => { setEscolhaNovaSaidaAberta(false); setNovaSaidaTipo("CLIENTE"); }}>
               Saída despesa cliente
             </button>
           </div>

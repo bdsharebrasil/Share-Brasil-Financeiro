@@ -94,6 +94,7 @@ export function AeronavePasta({ label, count, isOpen, onClick, unidade = unidade
           transform: translateY(-1px);
           box-shadow: 0 4px 18px hsl(var(--primary) / 0.12);
         }
+        .dark .documents-btn:hover { box-shadow: none; }
         .documents-btn:active { transform: scale(0.98); }
 
         .folderContainer {

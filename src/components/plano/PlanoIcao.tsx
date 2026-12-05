@@ -99,7 +99,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
           />
         </Campo>
         <Campo rotulo="EOBT (UTC)" ajuda="Sempre em UTC, formato HH:MM.">
-          {texto("eobt", "13:30")}
+          <SeletorHorario valor={formulario.eobt} formato="HH:MM" aoMudar={valor => atualizar("eobt", valor)} />
         </Campo>
       </Bloco>
 
@@ -133,7 +133,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
 
       <Bloco titulo="Item 16 — Destino, EET e alternados">
         <Campo rotulo="ADES">{texto("ades", "SBBR")}</Campo>
-        <Campo rotulo="EET (HHMM)">{texto("eet", "0135")}</Campo>
+        <Campo rotulo="EET (HHMM)"><SeletorHorario valor={formulario.eet} formato="HHMM" aoMudar={valor => atualizar("eet", valor)} /></Campo>
         <Campo rotulo="Alternado 1">{texto("alternado1", "SBGO")}</Campo>
         <Campo rotulo="Alternado 2">{texto("alternado2")}</Campo>
       </Bloco>
@@ -155,7 +155,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
       </Bloco>
 
       <Bloco titulo="Item 19 — Informação suplementar">
-        <Campo rotulo="Autonomia (HH:MM)" ajuda="Confirme a autonomia para o combustível a bordo neste voo.">{texto("autonomia", "05:20")}</Campo>
+        <Campo rotulo="Autonomia (HH:MM)" ajuda="Confirme a autonomia para o combustível a bordo neste voo."><SeletorHorario valor={formulario.autonomia} formato="HH:MM" aoMudar={valor => atualizar("autonomia", valor)} /></Campo>
         <Campo rotulo="Pessoas a bordo">{texto("pessoasABordo", "6")}</Campo>
         <Campo rotulo="Rádio de emergência">{texto("radioEmergencia", "UHF VHF ELT")}</Campo>
         <Campo rotulo="Equipamento de sobrevivência">{texto("sobrevivencia", "P D M J")}</Campo>
@@ -204,6 +204,33 @@ function EditorRotaDireta({ origem, destino, aoAplicar }: {
         {aplicada && <p role="status" className="text-xs text-muted-foreground">Rascunho inserido. Confira o nível para os fixos escolhidos.</p>}
       </div>
     </details>
+  );
+}
+
+function SeletorHorario({ valor, aoMudar, formato }: { valor: string; aoMudar: (valor: string) => void; formato: "HH:MM" | "HHMM" }) {
+  const digitos = valor.replace(/\D/g, "");
+  const hora = digitos.slice(0, 2);
+  const minuto = digitos.slice(2, 4);
+  const alterar = (parte: "hora" | "minuto", novo: string) => {
+    if (!novo) return aoMudar("");
+    const h = parte === "hora" ? novo : hora || "00";
+    const m = parte === "minuto" ? novo : minuto || "00";
+    aoMudar(formato === "HHMM" ? `${h}${m}` : `${h}:${m}`);
+  };
+  const opcoes = (total: number) => Array.from({ length: total }, (_, i) => String(i).padStart(2, "0"));
+  const classeParte = "h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-center font-mono text-base md:text-sm outline-none";
+  return (
+    <div className={`${classeEntrada} flex items-center gap-1 focus-within:border-primary`}>
+      <select aria-label="Hora" value={hora} onChange={e => alterar("hora", e.target.value)} className={`${classeParte} ${hora ? "text-foreground" : "text-muted-foreground"}`}>
+        <option value="">HH</option>
+        {opcoes(24).map(item => <option key={item} value={item}>{item}</option>)}
+      </select>
+      <span aria-hidden="true" className="text-muted-foreground">:</span>
+      <select aria-label="Minuto" value={minuto} onChange={e => alterar("minuto", e.target.value)} className={`${classeParte} ${minuto ? "text-foreground" : "text-muted-foreground"}`}>
+        <option value="">MM</option>
+        {opcoes(60).map(item => <option key={item} value={item}>{item}</option>)}
+      </select>
+    </div>
   );
 }
 

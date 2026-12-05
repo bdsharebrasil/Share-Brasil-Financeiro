@@ -47,7 +47,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
           <div key={item.id} className={`aero-card aero-tom-${tom} grid min-w-0 gap-3 p-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end`}>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-categoria`}>Categoria</Label>
-              <select id={`${id}-categoria`} value={item.categoria} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>
+              <select id={`${id}-categoria`} value={item.categoria} className="campo" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>
                 {Object.entries(categorias).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
               </select>
             </div>

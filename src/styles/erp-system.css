@@ -100,6 +100,15 @@ html:not(.dark) :is([data-erp-field], .campo):hover:not(:disabled) {
   outline-offset: 2px;
 }
 
+[data-erp-field],
+.campo {
+  box-shadow: var(--app-inset);
+}
+:is([data-erp-field], .campo):focus-visible {
+  box-shadow: var(--app-inset), 0 0 0 3px hsl(var(--primary) / .18);
+  outline: none;
+}
+
 :is([data-erp-field], .campo):disabled {
   cursor: not-allowed;
   opacity: 0.62;
@@ -151,12 +160,10 @@ html:not(.dark) :where(main, [role="dialog"]) label {
 
 /* Diálogos e sheets */
 [data-erp-dialog] {
-  border-radius: 16px;
-  border-color: var(--erp-stroke);
-}
-html:not(.dark) [data-erp-dialog] {
-  background-color: var(--erp-surface);
-  box-shadow: 0 20px 60px color-mix(in srgb, var(--paleta-black-11-2) 16%, transparent);
+  border-radius: 18px;
+  border-color: var(--app-card-line);
+  background-color: var(--app-canvas);
+  box-shadow: var(--app-elevation-popover);
 }
 [data-erp-dialog-title] {
   font-size: 1.0625rem;

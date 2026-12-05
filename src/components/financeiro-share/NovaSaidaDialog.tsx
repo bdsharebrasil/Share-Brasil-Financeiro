@@ -394,8 +394,8 @@ export function NovaSaidaDialog({
       }}
     >
       <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-[992px] overflow-y-auto rounded-[24px] border-border bg-background px-px py-0 text-foreground uppercase shadow-2xl sm:w-full [&>button]:right-5 [&>button]:top-5">
-        <DialogHeader className="border-b border-border/60 bg-transparent px-5 pb-5 pt-5 text-left sm:px-6">
-          <DialogTitle className="text-xl font-bold uppercase tracking-[-0.02em] text-[rgba(50,56,56,1)]">
+        <DialogHeader className="border-b border-border/60 bg-transparent px-5 pb-5 pt-0 text-left font-extralight text-[11px] sm:px-6">
+          <DialogTitle className="text-[13px] font-bold uppercase tracking-[-0.02em] text-[rgba(50,56,56,1)]">
             {cliente ? "Saída · Despesa cliente" : "Saída · Despesa empresa"}
           </DialogTitle>
           <DialogDescription className="text-[11px] font-medium uppercase tracking-wide text-black">
@@ -406,7 +406,7 @@ export function NovaSaidaDialog({
         </DialogHeader>
 
         <div className="-my-1 space-y-4 bg-muted/30 px-[7px] py-0 dark:bg-background">
-          <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <section className="space-y-4 rounded-2xl border border-border bg-card px-4 pb-[7px] pt-[7px] shadow-sm">
             <div className="flex items-center gap-2 border-b border-border/70 pb-2.5">
               <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Receipt size={13} />
@@ -456,7 +456,7 @@ export function NovaSaidaDialog({
 
             <div className="space-y-1.5">
               <Label className={LABEL_CLASS}>Favorecido (fornecedor)</Label>
-              <div className="uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
+              <div className="!mt-[5px] font-extralight text-[10px] leading-[16.5px] uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
                 <SearchableCombobox
                   items={fornecedores.map((item) => ({
                     id: item.id,
@@ -904,13 +904,13 @@ export function NovaSaidaDialog({
           </section>
         </div>
 
-        <DialogFooter className="sticky bottom-0 z-10 gap-2 border-t border-border bg-card/95 px-5 py-3.5 backdrop-blur sm:px-6">
+        <DialogFooter className="sticky bottom-0 z-10 gap-2 border-t border-border bg-card/95 px-5 pb-[2px] pt-[6px] backdrop-blur sm:px-6">
           <Button
             type="button"
             variant="outline"
             onClick={aoFechar}
             disabled={salvando}
-            className={cn("min-h-10 rounded-full border-border bg-background px-5 text-xs font-bold uppercase tracking-wider text-foreground hover:bg-muted", botaoCliente)}
+            className={cn("min-h-10 rounded-full border-border bg-background px-5 py-[2px] text-xs font-bold uppercase tracking-wider text-foreground hover:bg-muted", botaoCliente)}
           >
             Cancelar
           </Button>
@@ -918,7 +918,7 @@ export function NovaSaidaDialog({
             type="button"
             onClick={() => void salvar()}
             disabled={salvando}
-            className={cn("min-h-10 gap-2 rounded-full bg-primary px-6 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary/90", cliente && "border border-[#d0021b]")}
+            className={cn("min-h-10 gap-2 rounded-full bg-primary px-6 py-[1px] text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary/90", cliente && "border border-[#d0021b]")}
           >
             {salvando ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
             Salvar lançamento

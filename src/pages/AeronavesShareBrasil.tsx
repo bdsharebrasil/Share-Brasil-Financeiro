@@ -346,9 +346,9 @@ export default function AeronavesShareBrasil() {
                   </fieldset>
                 </div>
               </SlidingTabs>
-            <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:px-6">
-              <Button type="button" variant="outline" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
-              <Button type="submit" disabled={salvando} className="gap-2">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            <DialogFooter className="flex-row flex-wrap justify-end gap-2 border-t border-border bg-background px-4 pb-0 pt-[7px] font-light sm:px-6">
+              <Button type="button" variant="outline" className="px-[9px] py-[2px]" disabled={salvando} onClick={() => fecharFormulario(false)}>Cancelar</Button>
+              <Button type="submit" disabled={salvando} className="gap-2 px-[9px] py-[2px]">{salvando ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
                 {editando ? "Salvar alterações" : "Cadastrar aeronave"}
               </Button>
             </DialogFooter>

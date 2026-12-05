@@ -31,7 +31,7 @@ const FORMULARIO_INICIAL: FormularioIcao = {
   tipoVoo: "N",
   numeroAeronaves: "1",
   tipoAeronave: "",
-  esteira: "L",
+  esteira: "",
   equipamento: "",
   adep: "",
   dataVoo: new Date().toISOString().slice(0, 10),
@@ -53,12 +53,6 @@ const FORMULARIO_INICIAL: FormularioIcao = {
   corAeronave: "",
   observacoes: "",
   piloto: "",
-};
-
-const ESTEIRA_POR_TIPO: Record<string, FormularioIcao["esteira"]> = {
-  PISTAO: "L",
-  TURBOELICE: "L",
-  JATO: "M",
 };
 
 export function usePlanoVoo() {
@@ -279,13 +273,11 @@ export function usePlanoVoo() {
         ades: solicitacao.destino.toUpperCase(),
         dataVoo: horario.data,
         eobt: horario.hora,
-        tipoAeronave: aeronave?.modelo ?? atual.tipoAeronave,
-        esteira: ESTEIRA_POR_TIPO[aeronave?.tipo_aeronave?.toUpperCase() ?? ""] ?? atual.esteira,
         velocidade: velocidade ? `N${String(Math.round(velocidade)).padStart(4, "0")}` : atual.velocidade,
         pessoasABordo: pessoasNoPlano(solicitacao.numero_passageiros, Number(Boolean(piloto)) + Number(Boolean(copiloto))),
         piloto: piloto?.nome_completo ?? atual.piloto,
         outrasInformacoes: aeronave?.matricula_registro
-          ? `REG/${aeronave.matricula_registro.replace("-", "")} TYP/${aeronave.modelo ?? ""}`.trim()
+          ? `REG/${aeronave.matricula_registro.replace("-", "")}`.trim()
           : atual.outrasInformacoes,
       };
       setRevisaoPlano(r => r + 1);
@@ -368,7 +360,7 @@ export function usePlanoVoo() {
     const adep = origem.trim().toUpperCase();
     const ades = destino.trim().toUpperCase();
     setConsultandoRota(false);
-    if ((!idAeronave && !revisaoRota) || !codigoAerodromoValido(adep) || !codigoAerodromoValido(ades) || adep === ades) return;
+    if (!codigoAerodromoValido(adep) || !codigoAerodromoValido(ades) || adep === ades) return;
     let ativo = true;
     const timer = window.setTimeout(async () => {
       setConsultandoRota(true);
@@ -382,6 +374,7 @@ export function usePlanoVoo() {
           routes: sugestao?.rota ? [{ route: sugestao.rota, level: sugestao.nivel, remarks: sugestao.observacoes, source: "AISWEB/DECEA" }] : [],
           preferred_available: Boolean(sugestao?.rota),
           source: dados.flightplan.route_source,
+          rota_direta: sugestao?.rota_direta,
           warning: sugestao?.aviso ?? "Sugestão de rota e nível indisponível. Preencha o item 15 pelas cartas.",
         });
         setCoordenadas(atual => ({

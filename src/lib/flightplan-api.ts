@@ -84,7 +84,7 @@ export type FlightPlanResponse = {
     estimated_time: string;
     flight_minutes: number;
     cruise_speed: number;
-    sugestao_icao?: { rota: string; nivel: string; observacoes: string; aviso: string };
+    sugestao_icao?: { rota: string; nivel: string; observacoes: string; aviso: string; rota_direta?: boolean };
   };
   performance?: {
     source: "performance_aeronave" | "aeronave";

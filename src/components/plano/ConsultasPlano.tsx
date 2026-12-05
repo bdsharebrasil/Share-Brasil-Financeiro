@@ -44,6 +44,9 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
         </form>
         {(validacao || plano.erro) && <Aviso erro>{validacao || plano.erro}</Aviso>}
         {plano.rotaAisweb?.warning && <Aviso>{plano.rotaAisweb.warning}</Aviso>}
+        {plano.rotaAisweb?.rota_direta && (
+          <p className="mt-2 text-xs text-muted-foreground">O formulário ICAO permite montar o rascunho DCT deste trecho.</p>
+        )}
         {plano.rotaAisweb?.routes[0] && (
           <div className="mt-4 rounded-lg border border-primary/25 bg-primary/[.06] p-3 text-sm">
             <p className="text-[10px] font-bold uppercase tracking-wide text-primary">Rota sugerida · {plano.rotaAisweb.source}</p>

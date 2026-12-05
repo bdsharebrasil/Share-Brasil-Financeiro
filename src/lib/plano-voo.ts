@@ -50,13 +50,28 @@ export function preencherCadastroIcao(form: FormularioIcao, dados: DadosIcaoAero
   const pbn = (dados.pbn_icao ?? "").trim().toUpperCase().replace(/^PBN\/\s*/, "").replace(/\s/g, "");
   const outras = equipamento.split("/")[0].includes("R") && pbn && !/\bPBN\//i.test(form.outrasInformacoes)
     ? `${form.outrasInformacoes.trim()} PBN/${pbn}`.trim() : form.outrasInformacoes;
+  const esteira = dados.esteira_turbulencia?.trim().toUpperCase();
   return {
     ...form,
+    tipoAeronave: form.tipoAeronave || (dados.designador_icao ?? "").trim().toUpperCase(),
+    esteira: form.esteira || (esteira === "L" || esteira === "M" || esteira === "H" || esteira === "J" ? esteira : ""),
     equipamento,
     outrasInformacoes: outras,
     autonomia: form.autonomia || autonomia,
     corAeronave: form.corAeronave || (dados.cor_marcas ?? "").trim().toUpperCase(),
+    radioEmergencia: form.radioEmergencia || (dados.radio_emergencia_icao ?? "").trim().toUpperCase(),
+    sobrevivencia: form.sobrevivencia || (dados.equipamento_sobrevivencia_icao ?? "").trim().toUpperCase(),
+    coletes: form.coletes || (dados.coletes_salva_vidas_icao ?? "").trim().toUpperCase(),
+    botes: form.botes || (dados.botes_icao ?? "").trim().toUpperCase(),
   };
+}
+
+/** Monta a parte em rota do item 15 com os fixos informados pela tripulação. */
+export function montarRascunhoDct(texto: string, adep: string, ades: string): string | null {
+  const pontos = texto.toUpperCase().split(/[\s,]+/).filter(ponto => ponto && ponto !== "DCT");
+  if (pontos.length > 25 || new Set(pontos).size !== pontos.length ||
+    pontos.some(ponto => !/^[A-Z0-9]{2,5}$/.test(ponto) || ponto === adep || ponto === ades || ponto === "IFR" || ponto === "VFR")) return null;
+  return pontos.length ? `DCT ${pontos.join(" DCT ")} DCT` : "DCT";
 }
 
 export function vinculosDoAgendamento(voo: SolicitacaoVooInterna): Pick<ContextoVoo, "cliente" | "cotista"> {

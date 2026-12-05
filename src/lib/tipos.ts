@@ -98,6 +98,7 @@ export interface RespostaRotas {
   preferred_available: boolean;
   source: "AISWEB/DECEA" | "fallback" | string;
   warning?: string;
+  rota_direta?: boolean;
 }
 
 export interface PontoRota {
@@ -126,7 +127,7 @@ export interface FormularioIcao {
   tipoVoo: "S" | "N" | "G" | "M" | "X";
   numeroAeronaves: string;
   tipoAeronave: string;
-  esteira: "L" | "M" | "H" | "J";
+  esteira: "" | "L" | "M" | "H" | "J";
   equipamento: string;
   adep: string;
   dataVoo: string;
@@ -152,6 +153,12 @@ export interface FormularioIcao {
 
 /** Campos do cadastro da aeronave usados no preenchimento ICAO. */
 export interface DadosIcaoAeronave {
+  designador_icao?: string | null;
+  esteira_turbulencia?: string | null;
+  radio_emergencia_icao?: string | null;
+  equipamento_sobrevivencia_icao?: string | null;
+  coletes_salva_vidas_icao?: string | null;
+  botes_icao?: string | null;
   equipamentos_icao?: string | null;
   vigilancia_icao?: string | null;
   pbn_icao?: string | null;

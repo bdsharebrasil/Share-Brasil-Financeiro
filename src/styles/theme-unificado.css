@@ -1786,7 +1786,10 @@ button.app-stat {
   }
 }
 
-/* ===== Aeronaves: cards "gordinhos" com relevo (claro e escuro) ===== */
+/* ===== Cards "gordinhos" com relevo (claro e escuro) =====
+   .aero-card  → cartão/linha clicável
+   .aero-grupo → seção de formulário
+   .aero-tom-* → tinge o cartão (info, success, warning, violet, danger) */
 .aero-card,
 .aero-grupo {
   --tom-bg: var(--app-surface);
@@ -1815,26 +1818,15 @@ button.app-stat {
     box-shadow: var(--app-elevation-lift);
   }
 }
-
-/* Campos afundados dentro do formulário */
-.aero-form :is(input:not([type="checkbox"]):not([type="file"]), select) {
-  background-color: var(--erp-control);
-  border: 1px solid hsl(var(--input));
-  border-radius: var(--app-control-radius);
-  box-shadow: var(--app-inset);
+@media (prefers-reduced-motion: reduce) {
+  button.aero-card:hover:not(:disabled) { transform: none; }
 }
-.aero-form :is(input, select):focus-visible {
-  border-color: hsl(var(--primary));
-  box-shadow: var(--app-inset), 0 0 0 3px hsl(var(--primary) / .18);
-  outline: none;
-}
-.aero-form [role="dialog"], .aero-form { background-color: var(--app-canvas); }
 
-/* Scroll fininho */
+/* Scroll fininho (largura e cor próprias; o index.css já deixa todas finas) */
 .scroll-fino { scrollbar-width: thin; scrollbar-color: hsl(var(--input)) transparent; }
 .scroll-fino::-webkit-scrollbar { width: 6px; height: 6px; }
 .scroll-fino::-webkit-scrollbar-track { background: transparent; }
-.scroll-fino::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; }
+.scroll-fino::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; border: 0; }
 .scroll-fino::-webkit-scrollbar-thumb:hover { background: hsl(var(--primary) / .7); }
 
 /* 14. PALETA LEGADA — compatibilidade temporária.

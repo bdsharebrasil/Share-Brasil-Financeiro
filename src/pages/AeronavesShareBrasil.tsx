@@ -270,7 +270,7 @@ export default function AeronavesShareBrasil() {
       )}
 
       <Dialog open={aberto} onOpenChange={fecharFormulario}>
-        <DialogContent className="aero-form flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
+        <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
           <DialogHeader className="border-b border-border px-4 py-4 pr-11 text-left sm:px-6">
             <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
             <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>

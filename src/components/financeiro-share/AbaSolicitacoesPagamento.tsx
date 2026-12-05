@@ -256,7 +256,9 @@ function podeDarBaixaHolding(item: MovimentoHoldingPendente): boolean {
   return !["PAGO", "CANCELADO", "RECEBIDO"].includes(String(item.status).toUpperCase());
 }
 
-export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = [], aoAlterarQuantidade }: { modo?: "saida" | "holding"; contasBancarias?: ContaBancaria[]; aoAlterarQuantidade?: (quantidade: number) => void }) {
+const SEM_CONTAS_BANCARIAS: ContaBancaria[] = [];
+
+export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM_CONTAS_BANCARIAS, aoAlterarQuantidade }: { modo?: "saida" | "holding"; contasBancarias?: ContaBancaria[]; aoAlterarQuantidade?: (quantidade: number) => void }) {
   const [documentoAberto, setDocumentoAberto] = useState<DocumentoAberto | null>(null);
   const [envios, setEnvios] = useState<SolicitacaoPagamento[]>([]);
   const [reembolsos, setReembolsos] = useState<ReembolsoColaborador[]>([]);

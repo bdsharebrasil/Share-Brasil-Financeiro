@@ -75,12 +75,12 @@ export function TabsBtn({
           <motion.div
             transition={{ layout: { duration: 0.4, ease: "easeInOut", delay: 0.04 } }}
             layoutId={defaultValue}
-            className="absolute inset-0 z-[1] rounded-md bg-card shadow-sm"
+            className="absolute inset-0 z-[1] rounded-md border border-[rgba(47,92,148,1)] bg-card shadow-sm"
           />
           <motion.div
             transition={{ layout: { duration: 0.4, ease: "easeOut", delay: 0.2 } }}
             layoutId={`${defaultValue}b`}
-            className="absolute inset-0 z-[1] rounded-md bg-card shadow-sm"
+            className="absolute inset-0 z-[1] rounded-md border border-[rgba(47,92,148,1)] bg-card shadow-sm"
           />
         </>
       )}

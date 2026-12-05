@@ -123,24 +123,26 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
 
   return (
     <div className="plano-pagina">
-      <header className="plano-cabecalho">
-        <h1>Plano de voo</h1>
-        <button type="button" onClick={iniciarNovo} className="plano-novo">
-          <FilePlus2 size={17} aria-hidden /> Novo plano
-        </button>
-      </header>
       <SlidingTabs value={aba} onValueChange={(valor) => {
         const item = MENU_PLANO.find(({ id }) => id === valor);
         if (item) setAba(item.id);
       }}>
-        <SlidingTabsList aria-label="Menu do plano de voo" className="plano-menu">
-          {MENU_PLANO.map(({ id, label, icon: Icon }) => (
-            <SlidingTabsTab key={id} value={id}>
-              <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden />{label}</span>
-            </SlidingTabsTab>
-          ))}
-        </SlidingTabsList>
-        <SlidingTabsPanels>
+        <header className="plano-cabecalho">
+          <div className="plano-aba-titulo">
+            <h1>Plano de voo</h1>
+          </div>
+          <SlidingTabsList aria-label="Menu do plano de voo" className="plano-menu">
+            {MENU_PLANO.map(({ id, label, icon: Icon }) => (
+              <SlidingTabsTab key={id} value={id}>
+                <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden />{label}</span>
+              </SlidingTabsTab>
+            ))}
+          </SlidingTabsList>
+          <button type="button" onClick={iniciarNovo} className="plano-novo">
+            <FilePlus2 size={17} aria-hidden /> Novo plano
+          </button>
+        </header>
+        <SlidingTabsPanels className="plano-moldura">
           <SlidingTabsPanel value="completo">
             <SlidingTabs value={abaCompleto} onValueChange={(valor) => {
               if (valor === "formulario" || valor === "rotas") setAbaCompleto(valor);
@@ -151,21 +153,23 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               </SlidingTabsList>
               <SlidingTabsPanels>
                 <SlidingTabsPanel value="formulario">
+                  <div className="mb-3">
+                    <BuscaVoo
+                      carregando={plano.carregando || plano.carregandoSugestoes}
+                      selecionado={plano.contexto?.solicitacao.id}
+                      aoRecarregar={plano.recarregarVoos}
+                      erro={plano.erro}
+                      resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
+                      sugestoes={plano.sugestoes}
+                      aoBuscar={(numero) => {
+                        setSalvo(false);
+                        setMensagem(null);
+                        void plano.buscarVoo(numero);
+                      }}
+                    />
+                  </div>
                   <div className="plano-colunas">
                     <div className="plano-contexto">
-                      <BuscaVoo
-                        carregando={plano.carregando || plano.carregandoSugestoes}
-                        selecionado={plano.contexto?.solicitacao.id}
-                        aoRecarregar={plano.recarregarVoos}
-                        erro={plano.erro}
-                        resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
-                        sugestoes={plano.sugestoes}
-                        aoBuscar={(numero) => {
-                          setSalvo(false);
-                          setMensagem(null);
-                          void plano.buscarVoo(numero);
-                        }}
-                      />
                       <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={(id) => { plano.selecionarPerna(id); setSalvo(false); setMensagem(null); }} />
                       {plano.contexto && <Secao titulo="Resumo do voo consultado" descricao="Dados do agendamento usados para auxiliar o preenchimento"><ResumoVoo contexto={plano.contexto} perna={plano.pernaSelecionada} formulario={plano.formulario} /></Secao>}
                     </div>

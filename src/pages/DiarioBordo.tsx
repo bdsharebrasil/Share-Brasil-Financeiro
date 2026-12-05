@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowUp, ArrowDown, ChevronDown, Droplets, FileText, BookOpenCheck, CalendarDays, Check, Edit3, List, Plus, RefreshCw, Search, Trash2, X, PlaneTakeoff } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { CardExpand, type ExpandableCardItem } from "@/components/ui/card-expand/Component";
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
 import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
@@ -26,6 +27,23 @@ const nomeDestinoDiario = (entry: DiarioLancamento) => {
   if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
   return entry.voo_emprestado ? (entry.socio_tomador_nome || entry.cliente_tomador_nome || entry.socio_nome || entry.cliente_nome || "Não informado") : (entry.socio_nome || entry.cliente_nome || "Não informado");
 };
+const iconeAjudaRegistros = "https://cdn.builder.io/api/v1/image/assets%2F7622448bdf564284aaa124297aafa7b4%2F56983e74aee044cfbb8d5b05fd1952bb?format=webp&width=800&height=1200";
+const itensAjudaRegistros: ExpandableCardItem[] = [
+  {
+    id: "editar-excluir",
+    title: "Editar ou excluir",
+    summary: <span className="mt-0.5 block text-[11px] text-muted-foreground">Clique no número do voo (#)</span>,
+    description: "Onde abrir as ações de cada lançamento.",
+    detail: <p className="m-0 text-sm">Clique no número do voo (#) na tabela para editar ou excluir o lançamento. No celular, toque no voo para expandir e use os botões Editar ou Excluir.</p>,
+  },
+  {
+    id: "colunas",
+    title: "Expandir ou reduzir colunas",
+    summary: <span className="mt-0.5 block text-[11px] text-muted-foreground">Arraste a borda do cabeçalho</span>,
+    description: "Como ajustar a largura das colunas.",
+    detail: <p className="m-0 text-sm">Arraste a borda direita do título de uma coluna para aumentar ou diminuir a largura dela. A largura fica salva neste navegador.</p>,
+  },
+];
 
 export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
   const now = useMemo(() => new Date(), []);
@@ -554,13 +572,17 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
   };
   const tab = (ativa: boolean, tom: "primary" | "warning" = "primary") =>
     `inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${ativa ? (tom === "primary" ? "border-primary/40 bg-card text-primary shadow-sm" : "border-[var(--app-warning-line)] bg-card text-[var(--app-warning)] shadow-sm") : "border-transparent text-muted-foreground hover:bg-card/60 hover:text-foreground"}`;
+  const [ajudaAberta, setAjudaAberta] = useState(false);
   const totalEmprestimos = lancamentos.filter((entry) => Boolean(entry.voo_emprestado)).length;
   const totalDiscrepancias = lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()).length;
   return <section className="app-card overflow-hidden">
     <div className="app-section-header">
       <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo</h2>
-      <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="text-xs tabular-nums text-muted-foreground">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span></div>
+      <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}<span className="text-xs tabular-nums text-muted-foreground">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span>
+        <button type="button" onClick={() => setAjudaAberta((aberta) => !aberta)} aria-expanded={ajudaAberta} aria-label="Ajuda sobre os registros de voo" title="Ajuda" className="no-print inline-flex size-7 cursor-pointer items-center justify-center rounded-full transition-transform hover:scale-110 focus-visible:outline-primary"><img src={iconeAjudaRegistros} alt="" className="size-5 object-contain" /></button>
+      </div>
     </div>
+    {ajudaAberta && <div className="no-print border-b border-border bg-card p-3"><CardExpand label="Ajuda dos registros de voo" items={itensAjudaRegistros} /></div>}
     <div className="app-row no-print flex-nowrap overflow-x-auto border-b border-border bg-secondary px-3 py-2" role="group" aria-label="Visualização dos registros">
       <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={tab(aba === "todos")}><List size={12} className="mr-1 inline" /> Todos os voos</button>
       <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de voo</button>

@@ -249,11 +249,11 @@ export default function AeronavesShareBrasil() {
   const preview = imagem ? previewImagem : dados.url_imagem;
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3 aero-card p-4">
+      <header className="aero-card flex flex-wrap items-center justify-between gap-3 p-4">
         <h1 className="flex items-center gap-2 text-xl font-semibold"><Plane className="size-5 text-primary" /> Aeronaves</h1>
         <Button onClick={() => iniciarFormulario()} disabled={Boolean(abrindo)} className="gap-2"><Plus className="size-4" /> Nova aeronave</Button>
       </header>
-      {erro && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm text-destructive">
+      {erro && <div role="alert" className="app-alert app-alert--error flex-wrap items-center justify-between">
         {erro}<Button variant="outline" size="sm" onClick={() => void carregar()}>Tentar novamente</Button>
       </div>}
       {carregando ? <Loader2 aria-label="Carregando aeronaves" className="mx-auto mt-10 size-6 animate-spin" /> : (

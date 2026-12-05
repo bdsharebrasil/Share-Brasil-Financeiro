@@ -258,7 +258,7 @@ export default function AeronavesShareBrasil() {
       </div>}
       {carregando ? <Loader2 aria-label="Carregando aeronaves" className="mx-auto mt-10 size-6 animate-spin" /> : (
         <SlidingTabs value={frota} onValueChange={setFrota} className="space-y-4">
-          <SlidingTabsList aria-label="Situação das aeronaves" className="w-fit max-w-full [html:not(.dark)_&_[data-tabs-indicator]]:bg-[#BBCDEC]">
+          <SlidingTabsList aria-label="Situação das aeronaves" className="w-fit max-w-full">
             <SlidingTabsTab value="ativas" className="!text-foreground">Ativas ({ativas.length})</SlidingTabsTab>
             <SlidingTabsTab value="inativas" className="!text-foreground">Inativas ({inativas.length})</SlidingTabsTab>
           </SlidingTabsList>

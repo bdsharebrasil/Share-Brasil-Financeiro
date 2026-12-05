@@ -133,7 +133,7 @@ export function SlidingTabsTab({
           aria-hidden="true"
           data-tabs-indicator
           layoutId={pillId}
-          className="absolute inset-0 bg-accent"
+          className="absolute inset-0 bg-[rgba(206,223,245,1)]"
           style={{ borderRadius: PILL_RADIUS }}
           transition={{ layout: { duration: reduced ? 0 : DURATION.enter / 1000, ease: bezier(EASING_POINTS.out) } }}
         />

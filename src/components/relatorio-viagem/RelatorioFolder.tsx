@@ -16,8 +16,10 @@ function statusLabel(status?: string) {
 function statusClass(status?: string) {
   if (status === "finalizado") return "border-blue-400/35 bg-blue-400/10 text-blue-700 dark:text-blue-300";
   if (status === "rascunho") return "border-orange-400/35 bg-orange-400/10 text-orange-800 dark:text-orange-300";
-  if (status === "aprovado") return "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300";
-  if (["ajuste_necessario", "reprovado", "rejeitado"].includes(status || "")) return "border-rose-400/30 bg-rose-400/10 text-rose-700 dark:text-rose-300";
+  if (status === "enviado_cliente") return "!border-blue-500/70 bg-blue-500/10 text-blue-700 dark:!border-blue-400/70 dark:text-blue-300";
+  if (status === "aprovado") return "!border-green-500/70 bg-green-500/10 text-green-700 dark:!border-green-400/70 dark:text-green-300";
+  if (["reprovado", "rejeitado"].includes(status || "")) return "!border-red-500/70 bg-red-500/10 text-red-700 dark:!border-red-400/70 dark:text-red-300";
+  if (status === "ajuste_necessario") return "border-rose-400/30 bg-rose-400/10 text-rose-700 dark:text-rose-300";
   if (status === "aguardando_aprovacao") return "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-200";
   if (status === "ajuste_concluido") return "border-cyan-400/30 bg-cyan-400/10 text-cyan-800 dark:text-cyan-200";
   return "border-border bg-secondary/50 text-muted-foreground";

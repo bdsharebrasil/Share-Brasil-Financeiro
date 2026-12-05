@@ -206,8 +206,8 @@ export default function AeronavesShareBrasil() {
 
   function campo({ chave, rotulo, exemplo, numero, decimal, obrigatorio }: Campo) {
     return (
-      <div key={chave} className="min-w-0 space-y-1.5">
-        <Label htmlFor={chave}>{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Label>
+      <div key={chave} className="min-w-0 space-y-1">
+        <Label htmlFor={chave} className="text-xs">{rotulo}{obrigatorio && <span aria-hidden="true"> *</span>}</Label>
         <Input id={chave} type={numero ? "number" : "text"} min={numero ? 0 : undefined}
           step={numero ? (decimal ? "any" : 1) : undefined} value={dados[chave] ?? ""} placeholder={exemplo}
           onChange={event => atualizar(chave, event.target.value)} aria-required={obrigatorio}
@@ -270,8 +270,8 @@ export default function AeronavesShareBrasil() {
       )}
 
       <Dialog open={aberto} onOpenChange={fecharFormulario}>
-        <DialogContent className="flex max-h-[94dvh] w-[calc(100%-1rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
-          <DialogHeader className="border-b border-border px-4 py-4 pr-11 text-left sm:px-6">
+        <DialogContent className="flex max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:w-full">
+          <DialogHeader className="border-b border-border px-4 py-3 pr-11 text-left">
             <DialogTitle>{editando ? `${editando.matricula_registro} · ${editando.fabricante} ${editando.modelo}` : "Nova aeronave"}</DialogTitle>
             <DialogDescription>Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
@@ -285,10 +285,10 @@ export default function AeronavesShareBrasil() {
                     <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
-                <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+                <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
                   <SlidingTabsPanels>
                     <SlidingTabsPanel value="cadastro">
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <Grupo titulo="Identificação e operação" tom="info">
                           {identificacao.map(campo)}
                           <div className="space-y-1.5">
@@ -319,7 +319,7 @@ export default function AeronavesShareBrasil() {
                       </div>
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="performance">
-                      <div className="space-y-4">
+                      <div className="space-y-3">
                         <Grupo titulo="Desempenho de voo" tom="success">
                           {desempenho.map(campo)}
                           <div className="flex items-center gap-2 self-end pb-2">
@@ -361,9 +361,9 @@ export default function AeronavesShareBrasil() {
 
 function Grupo({ titulo, tom, children }: { titulo: string; tom?: "info" | "success" | "warning" | "violet"; children: React.ReactNode }) {
   return (
-    <section className={`aero-grupo p-3 sm:p-4 ${tom ? `aero-tom-${tom}` : ""}`}>
-      <h2 className="mb-3 text-sm">{titulo}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">{children}</div>
+    <section className={`aero-grupo p-2.5 ${tom ? `aero-tom-${tom}` : ""}`}>
+      <h2 className="mb-2 text-xs uppercase tracking-wide">{titulo}</h2>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   );
 }

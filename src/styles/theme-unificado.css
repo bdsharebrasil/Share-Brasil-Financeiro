@@ -118,18 +118,18 @@
   /* Tipografia e geometria — cantos generosos como na referência */
   --app-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --app-font-size: .875rem;
-  --app-font-small: .8125rem;
-  --app-font-caption: .75rem;
+  --app-font-size: .8125rem;
+  --app-font-small: .75rem;
+  --app-font-caption: .6875rem;
   --radius: .75rem;
-  --app-card-radius: 1.125rem;
-  --app-control-radius: .75rem;
-  --app-chip-radius: .625rem;
-  --app-control-height: 38px;
+  --app-card-radius: .75rem;
+  --app-control-radius: .5rem;
+  --app-chip-radius: .5rem;
+  --app-control-height: 32px;
   --app-touch-size: 44px;
   --app-header-content-height: 74px;
   --app-page-padding: clamp(12px, 2vw, 24px);
-  --app-gap: .875rem;
+  --app-gap: .625rem;
   --app-transition: 150ms ease;
 
   --safe-area-top: env(safe-area-inset-top, 0px);

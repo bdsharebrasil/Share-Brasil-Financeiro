@@ -284,7 +284,7 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
 
             <div className="flex rounded-lg border border-border bg-secondary/60 p-0.5">
               {(["UTC", "BRT"] as Fuso[]).map((f) => (
-                <button key={f} type="button" onClick={() => setFuso(f)} className={btnSeg(fuso === f)}>
+                <button key={f} type="button" onClick={() => setFuso(f)} className={`${btnSeg(fuso === f)}${f === "UTC" ? " border border-[rgba(128,172,228,1)]" : ""}`}>
                   {f === "BRT" ? "Brasília" : "UTC"}
                 </button>
               ))}

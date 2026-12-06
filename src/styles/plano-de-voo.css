@@ -22,7 +22,7 @@
 }
 .plano-cabecalho, .plano-novo { display: flex; align-items: center; gap: .5rem; }
 .plano-cabecalho {
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
   gap: .75rem;
   padding: 0 1rem;
@@ -48,8 +48,8 @@
 }
 .plano-novo {
   min-height: 2.25rem;
-  margin-bottom: .875rem;
-  padding-inline: 1rem;
+  margin: 27px 0 21px 54px;
+  padding: 12px 1rem;
   border-radius: 999px;
   background: var(--plano-acao);
   color: #fff;
@@ -58,7 +58,12 @@
   transition: background-color .15s;
 }
 .plano-novo:hover { background: #26507f; }
-.plano-tabs-main { margin-top: .75rem; }
+.dark .plano-pagina .plano-novo {
+  background: #14243b;
+  border: 1px solid rgba(54, 55, 56, 1);
+}
+.dark .plano-pagina .plano-novo:hover { background: #1b3152; }
+.plano-tabs-main { margin-top: -20px; }
 .plano-pagina :is(.plano-tabs-main, .plano-tabs-inline) {
   overflow: visible;
   background: transparent;

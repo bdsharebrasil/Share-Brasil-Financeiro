@@ -93,15 +93,10 @@
   border-radius: 1.5rem 1.5rem 0 0;
 }
 .plano-pagina .plano-tabs-botao-secundaria[aria-selected="true"] {
-  border: 1px solid #4a90e2;
-  border-radius: 1.5rem;
-}
-.dark .plano-pagina .plano-tabs-botao-secundaria[aria-selected="true"] {
-  border-color: #e9ecf1;
+  border-color: transparent;
 }
 .plano-pagina div:has(> .plano-tabs-botao-secundaria[aria-selected="true"]) {
   border-color: transparent;
-  border-radius: 0;
 }
 .plano-pagina .plano-tabs-main [role="tab"][id$="-tab-completo"]:not([aria-selected="true"]) {
   color: #858d9a;

@@ -220,7 +220,7 @@ export default function BriefingVooEncerrado({ item, operacao, itens }: {
       <p className="flex items-center gap-2 text-base font-semibold">{aeroportoInicial || "—"} <ArrowRight size={16} aria-hidden /> {aeroportoFinal || "—"}</p>
       <Campos campos={[
         ["Data", dataBr(item.data_agendada)],
-        ["Aeronave", [item.matricula_registro, item.modelo].filter(Boolean).join(" · ")],
+        ["Aeronave", item.matricula_registro],
         ["Cotista", item.socio_nome || item.cliente_razao_social],
         ["Tripulação", tripulantes.join(" · ")],
       ]} />

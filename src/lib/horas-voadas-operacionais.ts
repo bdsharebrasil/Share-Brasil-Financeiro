@@ -41,7 +41,6 @@ export function consolidarHorasVoadas(
     return {
       ...aeronave,
       ...total,
-      modeloExibicao: [aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ") || "Modelo não informado",
     };
   }).sort((a, b) => a.matricula_registro.localeCompare(b.matricula_registro, "pt-BR"));
 

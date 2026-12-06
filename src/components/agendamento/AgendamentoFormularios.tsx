@@ -108,7 +108,7 @@ export function FormularioAgendamento({ emDialogo = false, novo, opcoes, titular
     atualizar("passageiros", nomes);
   };
   const aerodromoItems = aerodromos.map((item) => ({ id: item.id, label: item.label }));
-  const aeronaveItems = aeronavesAtivas.map((item) => ({ id: item.id, label: `${item.matricula_registro} · ${[item.fabricante, item.modelo].filter(Boolean).join(" ")}` }));
+  const aeronaveItems = aeronavesAtivas.map((item) => ({ id: item.id, label: item.matricula_registro }));
 
   return (
     <section className={emDialogo ? "agendamento-form overflow-visible" : "agendamento-form overflow-visible rounded-2xl border border-border bg-card"}>
@@ -120,7 +120,7 @@ export function FormularioAgendamento({ emDialogo = false, novo, opcoes, titular
         </div>
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="agendamento-aeronave" className="text-[11px]">Aeronave</Label>
-          <SearchableCombobox id="agendamento-aeronave" items={aeronaveItems} value={novo.aeronave_id} onChange={selecionarAeronave} placeholder={titularSelecionado ? "Selecione a aeronave" : "Escolha primeiro o cliente ou sócio"} searchPlaceholder="Digite matrícula, fabricante ou modelo" emptyMessage="Nenhuma aeronave ativa encontrada." icon={<Plane size={14} />} disabled={!titularSelecionado} />
+          <SearchableCombobox id="agendamento-aeronave" items={aeronaveItems} value={novo.aeronave_id} onChange={selecionarAeronave} placeholder={titularSelecionado ? "Selecione a aeronave" : "Escolha primeiro o cliente ou sócio"} searchPlaceholder="Digite a matrícula" emptyMessage="Nenhuma aeronave ativa encontrada." icon={<Plane size={14} />} disabled={!titularSelecionado} />
         </div>
         {aeronaveEmprestada && <div className="space-y-3 rounded-lg border border-amber-400/30 bg-amber-400/5 p-3 sm:col-span-2 xl:col-span-4">
           <div><p className="text-[11px] font-bold">Essa aeronave não está vinculada ao titular selecionado. Esse voo é emprestado?</p><p className="mt-1 text-[11px] text-muted-foreground">Confirme para registrar quem está cedendo a aeronave neste agendamento.</p></div>

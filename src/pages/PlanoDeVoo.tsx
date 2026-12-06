@@ -227,9 +227,9 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
             labels={{ label: "Planejamento" }}
             classNames={{
               root: "bg-transparent text-[var(--app-text)] rounded-none",
-              activeTab: "plano-tabs-superficie",
+              activeTab: "plano-tabs-superficie-secundaria",
               tab: "plano-tabs-botao plano-tabs-botao-secundaria",
-              content: "plano-tabs-conteudo",
+              content: "plano-tabs-conteudo plano-tabs-conteudo-secundaria",
             }}
           />
         </div>

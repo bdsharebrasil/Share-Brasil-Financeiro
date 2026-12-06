@@ -31,7 +31,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
   return (
     <div className="grid min-w-0 gap-3">
       <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={plano.selecionarPerna} />
-      <Secao titulo="Pontos A e B" descricao="Consulte a rota publicada e veja o trecho no mapa">
+      <Secao titulo="Pontos A e B">
         <form onSubmit={consultar} className="plano-rota-form">
           <label className="text-xs font-semibold text-muted-foreground">Ponto A · ADEP
             <input value={origem} onChange={(e) => plano.atualizar("adep", e.target.value.toUpperCase())} maxLength={4} placeholder="SBGR" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
@@ -63,12 +63,11 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
           <Metric label="Velocidade" value={plano.velocidadeKt ? `${plano.velocidadeKt} kt` : "—"} />
         </div>
       )}
-      <Secao titulo="Mapa, régua e coordenadas" descricao="Altere o estilo do mapa, meça um trecho e consulte as coordenadas dos pontos">
-        <p className="mb-3 text-xs text-muted-foreground">Traçado direto entre os aeródromos. Aerovias e procedimentos devem ser consultados nas cartas publicadas.</p>
-        {plano.pontos.length ? <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} /> : <p className="text-sm text-muted-foreground">Consulte uma rota com ADEP e ADES válidos para carregar as coordenadas e o mapa.</p>}
+      <Secao titulo="Mapa, régua e coordenadas">
+        {plano.pontos.length > 0 && <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} />}
       </Secao>
       {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
-      <Secao titulo="Informações AISWEB/DECEA da rota" descricao="Ficha dos aeródromos, METAR/TAF, NOTAM e cartas publicadas">
+      <Secao titulo="Informações AISWEB/DECEA da rota">
         <PainelAerodromos icaos={icaos} selecionado={plano.aerodromoAtivo} aoSelecionar={plano.setAerodromoAtivo} />
       </Secao>
     </div>

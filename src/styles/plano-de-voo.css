@@ -92,11 +92,17 @@
   border: 1px solid var(--plano-superficie);
   border-radius: 1.5rem 1.5rem 0 0;
 }
+.plano-pagina .plano-tabs-superficie-secundaria { display: none; }
 .plano-pagina .plano-tabs-botao-secundaria[aria-selected="true"] {
-  border-color: var(--plano-superficie-interna);
+  border: 1px solid #4a90e2;
+  border-radius: 1.5rem;
+}
+.dark .plano-pagina .plano-tabs-botao-secundaria[aria-selected="true"] {
+  border-color: #e9ecf1;
 }
 .plano-pagina div:has(> .plano-tabs-botao-secundaria[aria-selected="true"]) {
-  border-color: var(--plano-superficie-interna);
+  border-color: transparent;
+  border-radius: 0;
 }
 .plano-pagina .plano-tabs-main [role="tab"][id$="-tab-completo"]:not([aria-selected="true"]) {
   color: #858d9a;

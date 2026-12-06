@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   FileText,
   Landmark,
-  Loader2,
   Mail,
   Paperclip,
   RefreshCw,
@@ -65,6 +64,7 @@ import {
   type AssinaturaEmail,
   type EmailEnviado,
 } from "@/lib/colaborador-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const dataBr = (valor: string | null) =>
   valor

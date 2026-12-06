@@ -19,7 +19,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Loader2,
   Calendar,
   Gauge,
   Fuel,
@@ -31,6 +30,7 @@ import {
 } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { buscarOpcoesDiario } from "@/lib/colaborador-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 interface CreateMonthDialogProps {
   open: boolean;

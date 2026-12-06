@@ -42,8 +42,8 @@ export function isWeekend(day: string): boolean {
   return weekday === 0 || weekday === 6;
 }
 
-const SHORT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const LONG = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" });
+const SHORT = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short" });
+const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 
 /** "Nov 4" */
 export function formatDay(day: string): string {

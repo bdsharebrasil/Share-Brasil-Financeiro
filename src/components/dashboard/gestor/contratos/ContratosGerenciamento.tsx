@@ -11,7 +11,6 @@ import {
   Check,
   Download,
   FileText,
-  Loader2,
   Plus,
   Save,
   Search,
@@ -50,6 +49,7 @@ import {
   type Proposta,
 } from './modelo';
 import './contratos.css';
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 const PreviaProposta = lazy(() => import('./PreviaProposta'));
 
 type Opcoes = {

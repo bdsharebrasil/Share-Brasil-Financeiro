@@ -77,7 +77,7 @@ export default function App() {
       <Suspense
         fallback={
           <div className="flex min-h-screen items-center justify-center bg-background">
-            <AirplaneLoader className="h-[180px] w-[307px] max-w-[90vw]" />
+            <AirplaneLoader size={180} className="max-w-[90vw]" label="Carregando página" />
           </div>
         }
       >

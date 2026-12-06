@@ -1,7 +1,8 @@
 import { useRef, useState, type DragEvent, type ChangeEvent } from "react";
-import { CheckCircle2, FileText, Image as ImageIcon, Loader2, Paperclip, UploadCloud, X } from "lucide-react";
+import { CheckCircle2, FileText, Image as ImageIcon, Paperclip, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export interface AnexosDinamicosProps {
   file?: File | null;

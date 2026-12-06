@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Clock3, FileText, Folder, FolderOpen, History, Loader2, Mail, RefreshCw, Search, SearchX, Send, Trash2, X, XCircle } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Clock3, FileText, Folder, FolderOpen, History, Mail, RefreshCw, Search, SearchX, Send, Trash2, X, XCircle } from "lucide-react";
 import type { EnvioPagamento, RascunhoEnvioPagamento } from "@/lib/colaborador-api";
 import { agruparHistorico, agruparHistoricoPorAeronave, agruparHistoricoPorMes, dataHistorico, moeda, normalizarBusca, prepararHistorico, registro } from "./history-model";
 import type { FiltroHistorico, GrupoHistorico, ItemHistorico } from "./history-model";
 import { useNomesCotistas } from "./useNomesCotistas";
 import "./historico-envios.css";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export interface HistoricoEnviosProps {
   envios: EnvioPagamento[];

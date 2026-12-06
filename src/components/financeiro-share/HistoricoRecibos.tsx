@@ -7,7 +7,6 @@ import {
   ChevronRight,
   FileText,
   FolderOpen,
-  Loader2,
   Mail,
   RotateCcw,
   Send,
@@ -22,6 +21,7 @@ import {
   EtiquetaStatus,
 } from "@/components/dashboard/ComponentesDashboard";
 import type { Recibo as ReciboFinanceiro } from "@/lib/colaborador-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type FiltrosHistoricoRecibos = {
   q?: string;

@@ -40,7 +40,7 @@
  */
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
-import { Check, CircleAlert, HandCoins, Loader2, Landmark, Plus, Users, Wallet, X } from "lucide-react";
+import { Check, CircleAlert, HandCoins, Landmark, Plus, Users, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,6 +57,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { criarLancamentoEconomico } from "@/lib/financeiro-share-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 // ---------------------------------------------------------------------------
 // Tipos

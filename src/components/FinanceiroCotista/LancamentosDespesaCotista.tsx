@@ -31,7 +31,6 @@ import {
   Eye,
   EyeOff,
   Filter,
-  Loader2,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -98,6 +97,7 @@ import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
 import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
 import { anexarDocumentoLancamento } from "@/lib/financeiro-share-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const LIMITE_DOCUMENTO_FINANCEIRO = 20 * 1024 * 1024;
 const ACEITOS_DOCUMENTOS_FINANCEIROS = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";

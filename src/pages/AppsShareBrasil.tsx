@@ -5,13 +5,13 @@ import {
   Check,
   Copy,
   Grid2X2,
-  Loader2,
   Monitor,
   Plane,
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/utils";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const aplicativos = [
   {

@@ -3,7 +3,7 @@ import { GraficoEnvelope, envelopeGeometriaValida, pontosEnvelope } from "@/comp
 import { ACAO_CONCLUIDA, ACAO_A_REALIZAR } from "./agendamentoVisual";
 import { cn } from "@/lib/utils";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, PenLine, Plus, Scale, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, PenLine, Plus, Scale, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -15,6 +15,7 @@ import {
   type PesoBalanceamentoContexto,
   type SolicitacaoVooInterna,
 } from "@/lib/colaborador-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const input = "h-11 w-full rounded-xl border border-border/80 bg-background px-3 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
 const cell = "min-h-11 w-full rounded-xl border border-border/80 bg-background px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";

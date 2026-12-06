@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock3, Loader2, LogIn, MapPin } from "lucide-react";
+import { CheckCircle2, Clock3, LogIn, MapPin } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -21,6 +21,7 @@ import {
 import { colaboradorRequest } from "@/lib/colaborador-api";
 import { useLocalidadePonto } from "@/lib/localidade-ponto";
 import "./registro-ponto.css";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 export default function AvisoEntradaPonto({
   usuarioId,
 }: {

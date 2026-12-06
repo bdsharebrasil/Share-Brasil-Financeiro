@@ -1,10 +1,11 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, MapPin, Save, Smartphone, XCircle } from "lucide-react";
+import { CheckCircle2, MapPin, Save, Smartphone, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { buscarMinhaAssinatura, salvarMinhaAssinatura, type AssinaturaEmail } from "@/lib/colaborador-api";
 import logoShare from "@/assets/share-signature-logo.png";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const padrao: AssinaturaEmail = { nome: "", cargo: "", telefone: "", endereco: "", email: "" };
 

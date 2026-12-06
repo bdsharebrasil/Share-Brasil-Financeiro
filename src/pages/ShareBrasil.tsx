@@ -65,6 +65,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import FolderCard from "@/components/ui/folder-card";
+import { KanbanBoard } from "@/components/ui/kanban-board/src/kits/kanban/kanban-board/KanbanBoard";
+import type { Column, Person, Status, Task } from "@/components/ui/kanban-board/src/kits/kanban/shared/types";
+import "@/components/ui/kanban-board/styles/sharebrasil-kanban.css";
 import {
   CabecalhoSecao,
   EstadoVazio,
@@ -106,6 +109,7 @@ import {
   type DocumentoInterno,
   type SenhaEmpresa,
   type ContatoAgenda,
+  type TarefaShare,
 } from "@/lib/colaborador-api";
 import { PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE } from "@/types/navegacao";
 import { copyText } from "@/lib/utils";
@@ -2000,6 +2004,66 @@ function tarefaLabel(status: string) {
       ? "Em andamento"
       : "Aberta";
 }
+
+const TAREFA_COLUMNS: Column[] = [
+  { id: "todo", name: "Aberto" },
+  { id: "in_progress", name: "Em andamento" },
+  { id: "done", name: "Concluída" },
+];
+
+const BOARD_TONES: Person["tone"][] = [
+  "indigo",
+  "teal",
+  "amber",
+  "green",
+  "violet",
+  "orange",
+  "red",
+  "slate",
+];
+
+function statusTarefaKanban(status: string): Status {
+  if (status === "CONCLUIDA") return "done";
+  if (status === "EM_ANDAMENTO") return "in_progress";
+  return "todo";
+}
+
+function statusKanbanTarefa(status: Status) {
+  if (status === "done") return "CONCLUIDA";
+  if (status === "in_progress") return "EM_ANDAMENTO";
+  return "ABERTO";
+}
+
+function progressoKanban(status: Status) {
+  if (status === "done") return 100;
+  if (status === "in_progress") return 50;
+  return 0;
+}
+
+function prioridadeTarefaKanban(prioridade: string): Task["priority"] {
+  if (prioridade === "ALTA") return "high";
+  if (prioridade === "BAIXA") return "low";
+  return "medium";
+}
+
+function tarefaParaKanban(task: TarefaShare): Task {
+  const due = task.prazo?.slice(0, 10) ?? "";
+  return {
+    id: task.id,
+    key: `T-${task.id.slice(0, 8).toUpperCase()}`,
+    title: task.titulo,
+    description: task.descricao ?? "",
+    status: statusTarefaKanban(task.status),
+    priority: prioridadeTarefaKanban(task.prioridade),
+    assigneeIds: task.atribuido_para ?? [],
+    labelIds: [],
+    start: due || tarefaDateKey(new Date()),
+    due,
+    checklist: [],
+    comments: [],
+  };
+}
+
 function tarefaDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -2020,9 +2084,7 @@ function diasDoMes(month: string) {
 export function TarefasShareBrasil() {
   const [view, setView] = useState<"kanban" | "lista" | "calendario">("kanban");
   const [showTaskForm, setShowTaskForm] = useState(false);
-  const [tasks, setTasks] = useState<
-    import("@/lib/colaborador-api").TarefaShare[]
-  >([]);
+  const [tasks, setTasks] = useState<TarefaShare[]>([]);
   const [notifications, setNotifications] = useState<
     import("@/lib/colaborador-api").NotificacaoTarefa[]
   >([]);
@@ -2060,6 +2122,17 @@ export function TarefasShareBrasil() {
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const manager = users.length > 0;
+  const boardTasks = useMemo(() => tasks.map(tarefaParaKanban), [tasks]);
+  const boardPeople = useMemo(
+    () =>
+      users.map((user, index) => ({
+        id: user.id,
+        name: user.nome_exibicao || user.nome_completo,
+        role: user.departamento || user.tipo_user || "Equipe",
+        tone: BOARD_TONES[index % BOARD_TONES.length],
+      })),
+    [users],
+  );
   const days = useMemo(() => diasDoMes(month), [month]);
   const monthLabel = new Date(`${month}-01T12:00:00`).toLocaleDateString(
     "pt-BR",
@@ -2150,6 +2223,61 @@ export function TarefasShareBrasil() {
       );
     }
   };
+  const syncBoardTasks = (next: Task[]) => {
+    setTasks((current) => {
+      const byId = new Map(current.map((task) => [task.id, task]));
+      return next.flatMap((boardTask) => {
+        const task = byId.get(boardTask.id);
+        if (!task) return [];
+        return [{
+          ...task,
+          status: statusKanbanTarefa(boardTask.status),
+          progresso: progressoKanban(boardTask.status),
+        }];
+      });
+    });
+  };
+  const persistBoardMove = async (task: Task, status: Status) => {
+    try {
+      await atualizarTarefaShare(task.id, {
+        status: statusKanbanTarefa(status),
+        progresso: progressoKanban(status),
+      });
+      setOk(
+        status === "done"
+          ? "Tarefa concluída; o solicitante foi notificado."
+          : "Status atualizado.",
+      );
+      await refreshTasks();
+    } catch (e) {
+      setError(
+        userFacingMessage(e, "Não foi possível atualizar a tarefa."),
+      );
+      await refreshTasks();
+    }
+  };
+  const createBoardTask = async (title: string, status: Status) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await criarTarefaShare({
+        titulo: title,
+        descricao: "",
+        prazo: "",
+        prioridade: "MEDIA",
+        publico: false,
+        atribuido_para: [],
+        status: statusKanbanTarefa(status),
+        progresso: progressoKanban(status),
+      });
+      setOk("Tarefa criada.");
+      await refreshTasks();
+    } catch (e) {
+      setError(userFacingMessage(e, "Não foi possível criar a tarefa."));
+    } finally {
+      setBusy(false);
+    }
+  };
   const addComment = async () => {
     if (!selectedTask || !comment.trim()) return;
     try {
@@ -2212,11 +2340,6 @@ export function TarefasShareBrasil() {
       );
     }
   };
-  const columns = [
-    { status: "ABERTO", title: "Aberto" },
-    { status: "EM_ANDAMENTO", title: "Em andamento" },
-    { status: "CONCLUIDA", title: "Concluída" },
-  ];
   return (
     <Shell
       title="Painel de tarefas"
@@ -2391,39 +2514,17 @@ export function TarefasShareBrasil() {
             </span>
           </div>
           {view === "kanban" ? (
-            <div className="grid gap-3 lg:grid-cols-3">
-              {columns.map((column) => (
-                <div
-                  key={column.status}
-                  className="min-h-[230px] rounded-lg border border-border/70 bg-background/30 p-3"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <p className="text-[11px] font-bold uppercase tracking-[.12em]">
-                      {column.title}
-                    </p>
-                    <span className="rounded-full bg-secondary px-2 py-1 text-[11px]">
-                      {
-                        tasks.filter((task) => task.status === column.status)
-                          .length
-                      }
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {tasks
-                      .filter((task) => task.status === column.status)
-                      .map((task) => (
-                        <TaskCard
-                          key={task.id}
-                          task={task}
-                          selected={selectedTask === task.id}
-                          onSelect={() => setSelectedTask(task.id)}
-                          onMove={(status) => void moveTask(task, status)}
-                        />
-                      ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <KanbanBoard
+              className="share-brasil-kanban h-[420px] max-h-[60vh]"
+              columns={TAREFA_COLUMNS}
+              tasks={boardTasks}
+              onTasksChange={syncBoardTasks}
+              onTaskMove={(task, status) => void persistBoardMove(task, status)}
+              onCreateTask={(title, status) => void createBoardTask(title, status)}
+              onOpenTask={setSelectedTask}
+              people={boardPeople}
+              labels={[]}
+            />
           ) : tasks.length ? (
             <div className="w-full min-w-0 max-w-full overflow-x-auto">
               <table className="w-full min-w-[650px] text-left text-[11px]">
@@ -2594,63 +2695,6 @@ export function TarefasShareBrasil() {
 
 function LockIcon() {
   return <span className="text-primary">●</span>;
-}
-function TaskCard({
-  task,
-  selected,
-  onSelect,
-  onMove,
-}: {
-  task: import("@/lib/colaborador-api").TarefaShare;
-  selected: boolean;
-  onSelect: () => void;
-  onMove: (status: string) => void;
-}) {
-  const priorityTone =
-    task.prioridade === "ALTA"
-      ? "bg-rose-400/10 text-rose-300"
-      : task.prioridade === "BAIXA"
-        ? "bg-slate-400/10 text-muted-foreground dark:text-slate-400"
-        : "bg-amber-400/10 text-amber-300";
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`w-full rounded-xl border p-3 text-left transition-all ${selected ? "border-primary/60 bg-primary/[.08] shadow-[0_0_0_1px_rgba(47,185,167,.12)]" : "border-border dark:border-white/[.07] bg-white/[.025] hover:border-border dark:hover:border-white/[.16] hover:bg-white/[.045]"}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="line-clamp-2 text-xs font-bold leading-relaxed text-foreground dark:text-slate-100">
-          {task.titulo}
-        </p>
-        <span
-          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold ${priorityTone}`}
-        >
-          {task.prioridade}
-        </span>
-      </div>
-      {task.descricao && (
-        <p className="mt-2 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
-          {task.descricao}
-        </p>
-      )}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-border dark:border-white/[.06] pt-2.5 text-[11px]">
-        <span className="text-slate-500">{task.prazo || "Sem prazo"}</span>
-        {task.status !== "CONCLUIDA" ? (
-          <span
-            onClick={(event) => {
-              event.stopPropagation();
-              onMove(task.status === "ABERTO" ? "EM_ANDAMENTO" : "CONCLUIDA");
-            }}
-            className="font-bold text-primary"
-          >
-            {task.status === "ABERTO" ? "Iniciar" : "Concluir"}
-          </span>
-        ) : (
-          <span className="font-bold text-emerald-300">Concluída</span>
-        )}
-      </div>
-    </button>
-  );
 }
 
 function CalendarPanel({

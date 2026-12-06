@@ -16,7 +16,10 @@ export function moveTask(tasks: Task[], id: string, status: Status, beforeId: st
   const rest = tasks.filter((t) => t.id !== id);
   let index = beforeId ? rest.findIndex((t) => t.id === beforeId) : -1;
   if (index < 0) {
-    const last = rest.findLastIndex((t) => t.status === status);
+    let last = -1;
+    for (let i = 0; i < rest.length; i += 1) {
+      if (rest[i]?.status === status) last = i;
+    }
     index = last < 0 ? rest.length : last + 1;
   }
   rest.splice(index, 0, task.status === status ? task : { ...task, status });

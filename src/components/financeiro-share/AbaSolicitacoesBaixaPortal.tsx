@@ -1,7 +1,7 @@
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
 import { userFacingMessage } from "@/lib/errors";
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, FileText, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText } from "lucide-react";
 import { toast } from "sonner";
 import {
   aprovarSolicitacaoBaixaPortal,
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Props = {
   solicitacoes: SolicitacaoBaixaPortal[];

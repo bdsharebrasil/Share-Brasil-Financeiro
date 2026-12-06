@@ -1,11 +1,12 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import {  X } from "lucide-react";
 import { toast } from "sonner";
 import { buscarOpcoesRateioMovimentacao, criarRateioMovimentacao, type MovimentacaoFinanceira, type OpcoesRateioMovimentacao } from "@/lib/colaborador-api";
 import { EnviarEmailClienteDialog, type AnexoEmail } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Props = { item: MovimentacaoFinanceira | null; open: boolean; onOpenChange: (open: boolean) => void; onCompleted: () => void };
 const hoje = () => new Date().toISOString().slice(0, 10);

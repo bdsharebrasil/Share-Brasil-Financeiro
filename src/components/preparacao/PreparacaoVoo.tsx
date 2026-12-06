@@ -11,7 +11,6 @@ import {
   Download,
   FileText,
   Fuel,
-  Loader2,
   Paperclip,
   Phone,
   Plane,
@@ -33,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { errorCode, userFacingMessage } from '@/lib/errors';
 import { mesclar } from './mesclar';
 import './preparacao.css';
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type TransportePreparacao = {
   json: (path: string, body?: unknown) => Promise<any>;

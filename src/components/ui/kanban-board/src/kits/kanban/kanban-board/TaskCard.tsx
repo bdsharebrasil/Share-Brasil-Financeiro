@@ -1,6 +1,6 @@
 /** What a task looks like on the board. Shared by the card in its column and the copy that follows the pointer. */
 import { ListChecks, MessageSquare } from "lucide-react";
-import { cn } from "@/ui/cn";
+import { cn } from "../../../ui/cn";
 import { AvatarStack, DueDate, LabelChip, PRIORITY_NAME, PriorityIcon } from "../shared/marks";
 import type { Label, Person, Task } from "../shared/types";
 
@@ -15,7 +15,7 @@ export function TaskCardBody({ task, people, labels }: { task: Task; people: Per
         <span className="text-xs font-medium text-faint tabular">{task.key}</span>
         <span className="ml-auto flex items-center" title={PRIORITY_NAME[task.priority]}>
           <PriorityIcon priority={task.priority} />
-          <span className="sr-only-ui">Priority: {PRIORITY_NAME[task.priority]}.</span>
+          <span className="sr-only-ui">Prioridade: {PRIORITY_NAME[task.priority]}.</span>
         </span>
       </div>
       <p className={cn("mt-1.5 mb-0 line-clamp-2 text-sm leading-5 font-medium", done ? "text-muted" : "text-ink")}>{task.title}</p>
@@ -33,7 +33,7 @@ export function TaskCardBody({ task, people, labels }: { task: Task; people: Per
         </div>
       )}
       <div className="mt-3 flex min-h-6 items-center gap-3">
-        <DueDate due={task.due} done={done} />
+        {task.due ? <DueDate due={task.due} done={done} /> : <span className="text-xs font-medium text-muted">Sem prazo</span>}
         {task.checklist.length > 0 && (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-muted tabular">
             <ListChecks aria-hidden className="size-3.5" />

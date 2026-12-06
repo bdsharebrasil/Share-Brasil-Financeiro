@@ -21,7 +21,6 @@ import {
 import {
   Check,
   CircleAlert,
-  Loader2,
   Plus,
   X,
   Building2,
@@ -136,6 +135,7 @@ import {
   rotuloMesCotista,
   type PeriodoCotista,
 } from "@/lib/financeiro-cotista-periodo";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 /* Estilos locais: não alteram o tema das demais abas do financeiro.
  * Mantém os componentes e APIs; tabela com seleção, data, descrição, valor, status e ações.

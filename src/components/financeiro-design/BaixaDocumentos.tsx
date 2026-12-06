@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, FileText, Loader2 } from 'lucide-react';
+import { ExternalLink, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { carregarDocumentoFinanceiro } from '@/lib/financeiro-share-api';
 import { userFacingMessage } from '@/lib/errors';
 import { rotuloFinanceiro } from '@/lib/rotulos-financeiros';
 import './baixa-dialog.css';
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Documento = { url: string; nome: string; numero?: string | null; responsaveis?: string[] };
 const titulo = (doc: Documento) => [rotuloFinanceiro(doc.nome), doc.numero].filter(Boolean).join(' · ');

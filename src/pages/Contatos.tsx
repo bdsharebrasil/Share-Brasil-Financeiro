@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import {
   Dialog, DialogContent, DialogDescription,
   DialogFooter, DialogHeader, DialogTitle
@@ -179,7 +180,7 @@ export default function Contatos() {
 
       {loading ? (
         <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary mb-4"></div>
+          <AirplaneLoader size={32} label="Carregando seus contatos" className="mb-4" />
           <p className="text-sm font-medium">Carregando seus contatos...</p>
         </div>
       ) : filtered.length === 0 ? (

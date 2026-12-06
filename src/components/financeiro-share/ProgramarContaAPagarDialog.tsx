@@ -1,7 +1,7 @@
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Fuel, Loader2, Plus, Send, X } from "lucide-react";
+import { Building2, CalendarDays, Fuel, Plus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
@@ -22,6 +22,7 @@ import { allocateCentavos } from "@/lib/money";
 import { useFornecedores } from "@/hooks/useFornecedores";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const tipos = ["FIXO", "VARIAVEL_POR_VOO", "VARIAVEL_POR_HORA", "EXTRA"] as const;
 const rotulosTipoRateio: Record<(typeof tipos)[number], string> = {

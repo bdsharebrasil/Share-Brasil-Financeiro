@@ -1,8 +1,8 @@
 /** "Add task" at the foot of a column; turns into a title field. Enter adds and stays open, Esc closes. */
 import { Plus, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/ui/Button";
-import { Input } from "@/ui/Input";
+import { Button } from "../../../ui/Button";
+import { Input } from "../../../ui/Input";
 
 export function AddTask({ columnName, onAdd }: { columnName: string; onAdd: (title: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -37,14 +37,14 @@ export function AddTask({ columnName, onAdd }: { columnName: string; onAdd: (tit
         variant="ghost"
         size="sm"
         className="h-9 w-full justify-start px-2.5"
-        aria-label={`Add task to ${columnName}`}
+        aria-label={`Adicionar tarefa em ${columnName}`}
         onClick={() => {
           refocus.current = "field";
           setOpen(true);
         }}
       >
         <Plus aria-hidden className="size-4" />
-        Add task
+        Adicionar tarefa
       </Button>
     );
   }
@@ -74,18 +74,18 @@ export function AddTask({ columnName, onAdd }: { columnName: string; onAdd: (tit
             close();
           }
         }}
-        placeholder="Task title"
-        aria-label={`New task title in ${columnName}`}
+        placeholder="Título da tarefa"
+        aria-label={`Nova tarefa em ${columnName}`}
         className="h-9"
       />
       <div className="mt-2 flex items-center gap-1.5">
         <Button type="submit" variant="primary" size="sm" disabled={!title.trim()}>
-          Add task
+          Adicionar tarefa
         </Button>
         <Button variant="ghost" size="icon-sm" className="size-8" aria-label="Close" onClick={close}>
           <X aria-hidden />
         </Button>
-        <span className="ml-auto hidden text-xs text-faint sm:inline">Enter to add</span>
+        <span className="ml-auto hidden text-xs text-faint sm:inline">Enter para adicionar</span>
       </div>
     </form>
   );

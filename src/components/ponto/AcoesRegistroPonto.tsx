@@ -1,5 +1,6 @@
-import { ArrowUpRight, Check, Coffee, Loader2, LogIn, LogOut, Undo2 } from "lucide-react";
+import { ArrowUpRight, Check, Coffee, LogIn, LogOut, Undo2 } from "lucide-react";
 import "./registro-ponto.css";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type AcaoPonto = "entrada" | "inicio_almoco" | "fim_almoco" | "saida";
 type LinhaPonto = Record<string, string> | null;

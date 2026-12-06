@@ -4,7 +4,6 @@ import {
   Calendar,
   CheckCircle2,
   Layers,
-  Loader2,
   Plus,
   Receipt,
 } from "lucide-react";
@@ -53,6 +52,7 @@ import type { Lancamento } from "@/components/financeiro-share/tipos";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type LancamentoEdicao = {
   id: string;

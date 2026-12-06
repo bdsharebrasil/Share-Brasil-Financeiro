@@ -6,7 +6,7 @@ import "@/components/envio-pagamento/envio-pagamento.css";
 import { SeletorCotistaEmail } from "@/components/envio-pagamento/SeletorCotistaEmail";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, HandCoins, History, Info, Loader2, Mail, Plus, Send, Users, WalletCards } from "lucide-react";
+import { ArrowLeft, ArrowRight, HandCoins, History, Info, Mail, Plus, Send, Users, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import { registrarEmailEnvioPagamento, converterEnvioPagamento, buscarCentralEma
 import { allocateCentavos, parseReaisToCentavos } from "@/lib/money";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoEnvio = EnvioPagamento["tipo"];
 type Categoria = "FOLHA DE PAGAMENTO" | "DESPESAS EMPRESA" | "DESPESAS EMPRESA-BANCO" | "DESPESAS PARTICULARES" | "IMPOSTOS" | "RECEITAS OPERACIONAIS" | "CAIXA CLIENTE" | "DESPESAS REEMBOLSÁVEIS" | "REEMBOLSOS ENTRADAS";

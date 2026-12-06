@@ -1,0 +1,74 @@
+.share-brasil-kanban {
+  --ui-page: hsl(var(--background));
+  --ui-surface: hsl(var(--card));
+  --ui-subtle: hsl(var(--secondary));
+  --ui-hover: hsl(var(--accent));
+  --ui-active: hsl(var(--secondary));
+  --ui-border: hsl(var(--border));
+  --ui-border-input: hsl(var(--input));
+  --ui-text: hsl(var(--foreground));
+  --ui-text-muted: hsl(var(--muted-foreground));
+  --ui-text-subtle: color-mix(in srgb, hsl(var(--muted-foreground)) 78%, hsl(var(--background)));
+  --ui-accent: hsl(var(--primary));
+  --ui-accent-fg: hsl(var(--primary-foreground));
+  --ui-accent-hover: color-mix(in srgb, hsl(var(--primary)) 84%, hsl(var(--foreground)));
+  --ui-accent-text: hsl(var(--primary));
+  --ui-danger: hsl(var(--destructive));
+  --ui-danger-fg: hsl(var(--destructive-foreground));
+  --ui-warning: hsl(var(--chart-3));
+  --ui-success: hsl(var(--chart-2));
+  --ui-radius-control: var(--radius);
+  --ui-radius-card: calc(var(--radius) + 4px);
+  --ui-shadow-float: var(--shadow-xl, 0 12px 32px hsl(var(--foreground) / 0.14));
+}
+
+.share-brasil-kanban .bg-page { background-color: var(--ui-page); }
+.share-brasil-kanban .bg-surface { background-color: var(--ui-surface); }
+.share-brasil-kanban .bg-subtle { background-color: var(--ui-subtle); }
+.share-brasil-kanban .bg-hover { background-color: var(--ui-hover); }
+.share-brasil-kanban .bg-active { background-color: var(--ui-active); }
+.share-brasil-kanban .bg-accent { background-color: var(--ui-accent); }
+.share-brasil-kanban .bg-accent-hover { background-color: var(--ui-accent-hover); }
+.share-brasil-kanban .bg-danger { background-color: var(--ui-danger); }
+.share-brasil-kanban .text-page,
+.share-brasil-kanban .text-ink { color: var(--ui-text); }
+.share-brasil-kanban .text-muted { color: var(--ui-text-muted); }
+.share-brasil-kanban .text-faint { color: var(--ui-text-subtle); }
+.share-brasil-kanban .text-accent,
+.share-brasil-kanban .text-accent-text { color: var(--ui-accent-text); }
+.share-brasil-kanban .text-accent-fg { color: var(--ui-accent-fg); }
+.share-brasil-kanban .text-danger-fg { color: var(--ui-danger-fg); }
+.share-brasil-kanban .text-danger { color: var(--ui-danger); }
+.share-brasil-kanban .text-warning { color: var(--ui-warning); }
+.share-brasil-kanban .text-success { color: var(--ui-success); }
+.share-brasil-kanban .border-line { border-color: var(--ui-border); }
+.share-brasil-kanban .border-input { border-color: var(--ui-border-input); }
+.share-brasil-kanban .border-accent { border-color: var(--ui-accent); }
+.share-brasil-kanban .rounded-control { border-radius: var(--ui-radius-control); }
+.share-brasil-kanban .rounded-card { border-radius: var(--ui-radius-card); }
+.share-brasil-kanban .shadow-float { box-shadow: var(--ui-shadow-float); }
+.share-brasil-kanban .ease-ui-out { transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+.share-brasil-kanban .duration-120 { transition-duration: 120ms; }
+.share-brasil-kanban .sr-only-ui {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.share-brasil-kanban input::placeholder {
+  color: var(--ui-text-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-brasil-kanban *,
+  .share-brasil-kanban *::before,
+  .share-brasil-kanban *::after {
+    scroll-behavior: auto !important;
+  }
+}

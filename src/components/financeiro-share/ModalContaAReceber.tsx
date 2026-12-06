@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowDownToLine,
   Check,
-  Loader2,
   Plus,
   Trash2,
   X,
@@ -22,6 +21,7 @@ import { avisarAtualizacaoFinanceiro } from '@/lib/baixa-conciliada-api';
 
 import { enviarComprovanteRecebimento, type ContaBancaria } from '../../lib/financeiro-share-api';
 import type { ContaAReceber } from './tipos';
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoPagador = 'COTISTA' | 'SHARE' | 'HOLDING';
 export type SaidaPagamento = 'DGA_BRADESCO' | 'CONTA_COTISTA';

@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Gift,
-  Loader2,
   Plus,
   RefreshCw,
   Search,
@@ -48,6 +47,7 @@ import {
   type CadastroColaborador,
 } from "@/components/colaboradores/FormularioColaborador";
 import "@/components/colaboradores/colaboradores.css";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 async function enviarArquivoCadastro(
   colaboradorId: string,

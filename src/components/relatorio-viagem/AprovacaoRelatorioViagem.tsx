@@ -10,7 +10,6 @@ import {
   FileText,
   Info,
   ImagePlus,
-  Loader2,
   Plane,
   ReceiptText,
   ShieldCheck,
@@ -29,6 +28,7 @@ import type {
   Despesa,
   FiltroDespesas,
 } from "@/hooks/useCalculadoraRelatorio";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoAcao = "aprovar" | "rejeitar" | null;
 

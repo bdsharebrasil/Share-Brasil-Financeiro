@@ -1,7 +1,7 @@
 /** Small visual marks shared by the kanban pieces: status rings, priority bars, label chips, avatars, due dates. */
 import { CalendarDays } from "lucide-react";
-import { initials } from "@/ui/Avatar";
-import { cn } from "@/ui/cn";
+import { initials } from "../../../ui/Avatar";
+import { cn } from "../../../ui/cn";
 import { diffDays, formatDay, formatDayLong, today } from "./dates";
 import { toneStyle } from "./tone";
 import type { Label, Person, Priority, Status } from "./types";
@@ -41,7 +41,7 @@ export function StatusIcon({ status, className }: { status: Status; className?: 
   );
 }
 
-export const PRIORITY_NAME: Record<Priority, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" };
+export const PRIORITY_NAME: Record<Priority, string> = { urgent: "Urgente", high: "Alta", medium: "Média", low: "Baixa", none: "Sem prioridade" };
 export const PRIORITIES: Priority[] = ["urgent", "high", "medium", "low", "none"];
 
 /** Signal bars for priority; urgent is a filled badge. Decorative: pair it with PRIORITY_NAME for text. */
@@ -80,7 +80,7 @@ export function LabelChip({ label, className }: { label: Label; className?: stri
       style={toneStyle(label.tone)}
       className={cn("inline-flex h-6 items-center gap-1.5 rounded-full border border-line bg-surface px-2 text-xs leading-none font-medium whitespace-nowrap text-muted", className)}
     >
-      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tone)" />
+      <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--tone)]" />
       {label.name}
     </span>
   );
@@ -139,11 +139,11 @@ export function DueDate({ due, done, className }: { due: string; done?: boolean;
   const left = diffDays(today(), due);
   const late = !done && left < 0;
   const soon = !done && left >= 0 && left <= 1;
-  const text = left === 0 ? "Today" : left === 1 ? "Tomorrow" : left === -1 ? "Yesterday" : formatDay(due);
+  const text = left === 0 ? "Hoje" : left === 1 ? "Amanhã" : left === -1 ? "Ontem" : formatDay(due);
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap tabular", late ? "text-danger" : soon ? "text-warning" : "text-muted", className)}>
       <CalendarDays aria-hidden className="size-3.5" />
-      <span className="sr-only-ui">{late ? "Overdue, was due" : "Due"} {formatDayLong(due)}.</span>
+      <span className="sr-only-ui">{late ? "Atrasada, venceu em" : "Prazo"} {formatDayLong(due)}.</span>
       <span aria-hidden>{text}</span>
     </span>
   );

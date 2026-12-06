@@ -34,7 +34,6 @@ import {
   Filter,
   Layers,
   List,
-  Loader2,
   MoreVertical,
   Pencil,
   Plus,
@@ -104,6 +103,7 @@ import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 import { DockFinanceiroMac, type ItemDockFinanceiro } from "@/components/ui/DockFinanceiroMac";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 /** Campos opcionais: conecte aos nomes reais do seu backend via obterDetalhes. */
 export type DetalhesLancamento = {

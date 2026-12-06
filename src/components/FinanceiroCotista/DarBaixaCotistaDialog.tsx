@@ -8,7 +8,6 @@ import {
   Calendar,
   CheckCircle2,
   Hash,
-  Loader2,
   Receipt,
   X,
 } from "lucide-react";
@@ -49,6 +48,7 @@ import {
 } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 interface Props {
   lancamento: LancamentoEconomico | null;

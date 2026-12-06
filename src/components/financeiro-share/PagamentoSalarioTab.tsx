@@ -1,7 +1,7 @@
 import { userFacingMessage } from "@/lib/errors";
 import { lerCompetenciaFolha, guardarCompetenciaFolha, escolherCompetenciaFolha, type CompetenciaFolha } from '@/lib/folha-competencia'
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, ChevronDown, Eye, FileText, Loader2, Receipt, Save, Trash2, Upload } from 'lucide-react'
+import { Calendar, ChevronDown, Eye, FileText, Receipt, Save, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -26,6 +26,7 @@ import {
   type PagamentoFolha,
   type RotuloPagamento,
 } from '@/lib/pagamentoSalarioApi'
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Campo = CampoFolha
 type Linha = {

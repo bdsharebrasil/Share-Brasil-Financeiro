@@ -16,7 +16,6 @@ import {
   Check,
   Clock,
   Fuel,
-  Loader2,
   Upload,
   PlaneTakeoff,
   Save,
@@ -39,6 +38,7 @@ import {
   interpretarCoordenadas,
   type Coordenada,
 } from "@/lib/navegacao";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type FormValues = Record<string, string | boolean>;
 

@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { Bell, Check, ChevronDown, CloudRain, CloudSun, Clock3, Globe2, LoaderCircle, LogOut, Menu, Trash2, UserRound, Wind } from "lucide-react";
+import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Globe2, LogOut, Menu, Trash2, UserRound, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, type Tema } from "@/types/navegacao";
 import { baixarAnexoRejeicaoRelatorio, buscarNotificacoesInternas, buscarPerfilColaborador, carregarArquivoColaborador, excluirNotificacaoInterna, limparNotificacoesInternas, marcarNotificacaoLida, type NotificacaoInterna } from "@/lib/colaborador-api";
 import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { supabase } from "@/lib/supabase";
+import { AirplaneLoader as LoaderCircle } from "@/components/ui/airplane-loader";
+import { NotificationBell } from "@/components/motion/notification-bell";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 
@@ -365,23 +367,18 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
         </div>
         <WeatherTophead tema={tema} />
         <div className="relative shrink-0">
-          <button
-            type="button"
+          <NotificationBell
+            count={notificacoes.filter((item) => !item.lido).length}
+            max={99}
+            labels={{
+              notifications: "Notificações",
+              unread: "Notificações, {count} não lidas",
+            }}
             onClick={() => setNotificacoesAbertas((aberta) => !aberta)}
-            aria-label="Abrir notificações"
             aria-expanded={notificacoesAbertas}
             title="Notificações"
-            className="relative rounded-lg border border-transparent p-2 text-muted-foreground transition-colors hover:border-border hover:bg-secondary hover:text-foreground"
-          >
-            <Bell size={17} />
-            {notificacoes.some((item) => !item.lido) && (
-              <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[9px] font-bold leading-4 text-primary-foreground">
-                {notificacoes.filter((item) => !item.lido).length > 99
-                  ? "99+"
-                  : notificacoes.filter((item) => !item.lido).length}
-              </span>
-            )}
-          </button>
+            className="size-8 rounded-lg border-transparent p-2 text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
+          />
           {notificacoesAbertas && (
             <section className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] md:absolute md:inset-x-auto md:right-0 md:top-[calc(100%+10px)] md:w-[390px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
               <header className="flex items-center justify-between border-b border-border px-4 py-3">

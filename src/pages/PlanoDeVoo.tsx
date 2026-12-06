@@ -1,7 +1,7 @@
 import { Aviso } from "@/components/plano/AvisoPlano";
 import { CriarRotas, ConsultaAerodromo } from "@/components/plano/ConsultasPlano";
 import "@/styles/plano-de-voo.css";
-import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component";
+import { MorphingTabs, type MorphingTabsItem } from "@/components/motion/morphing-tabs";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
 import { CloudSun, FilePlus2, FolderOpen, MapPin, Save } from "lucide-react";
@@ -119,98 +119,182 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
     }
   };
 
-  if (!plano.pronto) return <p role="status" className="p-4 text-sm text-muted-foreground">Carregando plano de voo…</p>;
-
-  return (
-    <div className="plano-pagina">
-      <SlidingTabs value={aba} onValueChange={(valor) => {
-        const item = MENU_PLANO.find(({ id }) => id === valor);
-        if (item) setAba(item.id);
-      }}>
-        <header className="plano-cabecalho">
-          <div className="plano-aba-titulo">
-            <h1>Plano de voo</h1>
+  const abasPlanejamento: MorphingTabsItem[] = [
+    {
+      id: "formulario",
+      label: "Formulário ICAO",
+      content: (
+        <>
+          <div className="mb-3">
+            <BuscaVoo
+              carregando={plano.carregando || plano.carregandoSugestoes}
+              selecionado={plano.contexto?.solicitacao.id}
+              aoRecarregar={plano.recarregarVoos}
+              erro={plano.erro}
+              resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
+              sugestoes={plano.sugestoes}
+              aoBuscar={(numero) => {
+                setSalvo(false);
+                setMensagem(null);
+                void plano.buscarVoo(numero);
+              }}
+            />
           </div>
-          <SlidingTabsList aria-label="Menu do plano de voo" className="plano-menu">
-            {MENU_PLANO.map(({ id, label, icon: Icon }) => (
-              <SlidingTabsTab key={id} value={id}>
-                <span className="inline-flex items-center gap-2"><Icon size={16} aria-hidden />{label}</span>
-              </SlidingTabsTab>
-            ))}
-          </SlidingTabsList>
-          <button type="button" onClick={iniciarNovo} className="plano-novo">
-            <FilePlus2 size={17} aria-hidden /> Novo plano
-          </button>
-        </header>
-        <SlidingTabsPanels className="plano-moldura">
-          <SlidingTabsPanel value="completo">
-            <SlidingTabs value={abaCompleto} onValueChange={(valor) => {
+          <div className="plano-colunas">
+            <div className="plano-contexto">
+              <TrechosDoVoo
+                pernas={plano.pernas}
+                selecionada={plano.pernaSelecionadaId}
+                aoSelecionar={(id) => {
+                  plano.selecionarPerna(id);
+                  setSalvo(false);
+                  setMensagem(null);
+                }}
+              />
+              {plano.contexto && (
+                <Secao
+                  titulo="Resumo do voo consultado"
+                  descricao="Dados do agendamento usados para auxiliar o preenchimento"
+                >
+                  <ResumoVoo
+                    contexto={plano.contexto}
+                    perna={plano.pernaSelecionada}
+                    formulario={plano.formulario}
+                  />
+                </Secao>
+              )}
+            </div>
+            <div className="plano-editor">
+              <Secao
+                titulo="Formulário de plano de voo ICAO"
+                descricao="Itens 7 a 19 · revise e confirme os dados antes de encaminhar ao órgão AIS"
+              >
+                {plano.erroCadastroIcao && (
+                  <Aviso erro>
+                    Não foi possível consultar os dados ICAO da aeronave. Recarregue o voo ou preencha o formulário.
+                  </Aviso>
+                )}
+                <PlanoIcao
+                  formulario={plano.formulario}
+                  atualizar={plano.atualizar}
+                  avisoCruzeiro={plano.rotaAisweb?.warning}
+                  observacoesRota={plano.rotaAisweb?.routes[0]?.remarks}
+                  consultandoRota={plano.consultandoRota}
+                  oferecerRotaDireta={plano.rotaAisweb?.rota_direta}
+                />
+              </Secao>
+              {mensagem && (
+                <Aviso erro={!salvo} sucesso={salvo}>
+                  {mensagem}
+                </Aviso>
+              )}
+              <div className="flex justify-end border-t border-border pt-4">
+                <button
+                  type="button"
+                  onClick={() => void salvar()}
+                  disabled={salvando}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+                >
+                  <Save size={15} />{" "}
+                  {salvando ? "Salvando..." : salvo ? "Plano salvo" : "Salvar plano de voo"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      ),
+    },
+    {
+      id: "rotas",
+      label: "Rotas e mapa",
+      content: <CriarRotas plano={plano} icaos={icaos} />,
+    },
+  ];
+
+  const abasPlano: MorphingTabsItem[] = MENU_PLANO.map(({ id, label, icon: Icon }) => {
+    let content: MorphingTabsItem["content"];
+    if (id === "completo") {
+      content = (
+        <div className="plano-moldura">
+          <MorphingTabs
+            className="plano-tabs-inline"
+            ariaLabel="Planejamento"
+            value={abaCompleto}
+            onValueChange={(valor) => {
               if (valor === "formulario" || valor === "rotas") setAbaCompleto(valor);
-            }}>
-              <SlidingTabsList aria-label="Planejamento" className="plano-submenu">
-                <SlidingTabsTab value="formulario">Formulário ICAO</SlidingTabsTab>
-                <SlidingTabsTab value="rotas">Rotas e mapa</SlidingTabsTab>
-              </SlidingTabsList>
-              <SlidingTabsPanels>
-                <SlidingTabsPanel value="formulario">
-                  <div className="mb-3">
-                    <BuscaVoo
-                      carregando={plano.carregando || plano.carregandoSugestoes}
-                      selecionado={plano.contexto?.solicitacao.id}
-                      aoRecarregar={plano.recarregarVoos}
-                      erro={plano.erro}
-                      resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
-                      sugestoes={plano.sugestoes}
-                      aoBuscar={(numero) => {
-                        setSalvo(false);
-                        setMensagem(null);
-                        void plano.buscarVoo(numero);
-                      }}
-                    />
-                  </div>
-                  <div className="plano-colunas">
-                    <div className="plano-contexto">
-                      <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={(id) => { plano.selecionarPerna(id); setSalvo(false); setMensagem(null); }} />
-                      {plano.contexto && <Secao titulo="Resumo do voo consultado" descricao="Dados do agendamento usados para auxiliar o preenchimento"><ResumoVoo contexto={plano.contexto} perna={plano.pernaSelecionada} formulario={plano.formulario} /></Secao>}
-                    </div>
-                    <div className="plano-editor">
-                      <Secao titulo="Formulário de plano de voo ICAO" descricao="Itens 7 a 19 · revise e confirme os dados antes de encaminhar ao órgão AIS">
-                        {plano.erroCadastroIcao && <Aviso erro>Não foi possível consultar os dados ICAO da aeronave. Recarregue o voo ou preencha o formulário.</Aviso>}
-                        <PlanoIcao
-                          formulario={plano.formulario}
-                          atualizar={plano.atualizar}
-                          avisoCruzeiro={plano.rotaAisweb?.warning}
-                          observacoesRota={plano.rotaAisweb?.routes[0]?.remarks}
-                          consultandoRota={plano.consultandoRota}
-                          oferecerRotaDireta={plano.rotaAisweb?.rota_direta}
-                        />
-                      </Secao>
-                      {mensagem && <Aviso erro={!salvo} sucesso={salvo}>{mensagem}</Aviso>}
-                      <div className="flex justify-end border-t border-border pt-4">
-                        <button type="button" onClick={() => void salvar()} disabled={salvando} className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-5 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50">
-                          <Save size={15} /> {salvando ? "Salvando..." : salvo ? "Plano salvo" : "Salvar plano de voo"}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </SlidingTabsPanel>
-                <SlidingTabsPanel value="rotas"><CriarRotas plano={plano} icaos={icaos} /></SlidingTabsPanel>
-              </SlidingTabsPanels>
-            </SlidingTabs>
-          </SlidingTabsPanel>
-          <SlidingTabsPanel value="aerodromo"><ConsultaAerodromo plano={plano} icaos={icaos} /></SlidingTabsPanel>
-          <SlidingTabsPanel value="meteorologia"><ConsultaMeteorologia /></SlidingTabsPanel>
-          <SlidingTabsPanel value="salvos">
-            <PlanosVooSalvos planos={planosSalvos} carregando={carregandoPlanos} erro={erroPlanos} aoAbrir={(salvo) => {
+            }}
+            items={abasPlanejamento}
+            labels={{ label: "Planejamento" }}
+            classNames={{
+              root: "bg-transparent text-[var(--app-text)] rounded-none",
+              activeTab: "plano-tabs-superficie",
+              tab: "plano-tabs-botao plano-tabs-botao-secundaria",
+              content: "plano-tabs-conteudo",
+            }}
+          />
+        </div>
+      );
+    } else if (id === "aerodromo") {
+      content = <div className="plano-moldura"><ConsultaAerodromo plano={plano} icaos={icaos} /></div>;
+    } else if (id === "meteorologia") {
+      content = <div className="plano-moldura"><ConsultaMeteorologia /></div>;
+    } else {
+      content = (
+        <div className="plano-moldura">
+          <PlanosVooSalvos
+            planos={planosSalvos}
+            carregando={carregandoPlanos}
+            erro={erroPlanos}
+            aoAbrir={(salvo) => {
               plano.abrirSalvo(salvo.payload);
               setAba("completo");
               setAbaCompleto("formulario");
               setSalvo(false);
               setMensagem(null);
-            }} onRecarregar={() => void carregarPlanosSalvos()} />
-          </SlidingTabsPanel>
-        </SlidingTabsPanels>
-      </SlidingTabs>
+            }}
+            onRecarregar={() => void carregarPlanosSalvos()}
+          />
+        </div>
+      );
+    }
+
+    return {
+      id,
+      label,
+      icon: <Icon size={16} />,
+      content,
+    };
+  });
+
+  if (!plano.pronto) return <p role="status" className="p-4 text-sm text-muted-foreground">Carregando plano de voo…</p>;
+
+  return (
+    <div className="plano-pagina">
+      <header className="plano-cabecalho">
+        <div className="plano-aba-titulo">
+          <h1>Plano de voo</h1>
+        </div>
+        <button type="button" onClick={iniciarNovo} className="plano-novo">
+          <FilePlus2 size={17} aria-hidden /> Novo plano
+        </button>
+      </header>
+      <MorphingTabs
+        className="plano-tabs-main"
+        ariaLabel="Menu do plano de voo"
+        value={aba}
+        onValueChange={(valor) => {
+          const item = MENU_PLANO.find(({ id }) => id === valor);
+          if (item) setAba(item.id);
+        }}
+        items={abasPlano}
+        labels={{ label: "Menu do plano de voo" }}
+        classNames={{
+          root: "bg-transparent text-[var(--app-text)] rounded-none",
+          activeTab: "plano-tabs-superficie",
+          tab: "plano-tabs-botao",
+          content: "plano-tabs-conteudo",
+        }}
+      />
     </div>
   );
 }

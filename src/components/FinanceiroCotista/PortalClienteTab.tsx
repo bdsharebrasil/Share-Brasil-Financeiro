@@ -1,6 +1,6 @@
 import { errorCode, userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Building2, CircleAlert, Copy, KeyRound, Loader2, Mail, Pencil, RefreshCw, UserRound } from "lucide-react";
+import { Building2, CircleAlert, Copy, KeyRound, Mail, Pencil, RefreshCw, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import {
   enviarAcessoPortalCliente,
   type AcessoPortalCliente,
 } from "@/lib/financeiro-share-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Props = { aeronaveId: string };
 type CredenciaisCriadas = { nome: string; login: string; senha: string };

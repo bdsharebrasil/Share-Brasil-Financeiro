@@ -1,5 +1,6 @@
-import { CheckCircle2, Loader2, Mail, Paperclip } from "lucide-react";
+import { CheckCircle2, Mail, Paperclip } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type DestinatarioEnvio = {
   id: string;

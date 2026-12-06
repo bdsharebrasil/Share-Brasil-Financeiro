@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowDownToLine, CalendarDays, CheckCircle2, Clock3, Eye, FileCheck2, FileText, Image as ImageIcon, Loader2, Pencil, Plus, RefreshCw, Trash2, UploadCloud, X } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, CalendarDays, CheckCircle2, Clock3, Eye, FileCheck2, FileText, Image as ImageIcon, Pencil, Plus, RefreshCw, Trash2, UploadCloud, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import {
   type CtmDocumentoAeronavePayload,
   type CtmRegistro,
 } from "@/lib/colaborador-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TomDocumento = "green" | "amber" | "red" | "neutral";
 type FiltroDocumento = "todos" | "em_dia" | "atencao" | "criticos" | "arquivados";

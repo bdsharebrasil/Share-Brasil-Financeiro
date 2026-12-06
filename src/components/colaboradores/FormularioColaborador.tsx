@@ -11,7 +11,6 @@ import {
   Camera,
   Eye,
   EyeOff,
-  Loader2,
   Plus,
   Save,
   ShieldCheck,
@@ -56,6 +55,7 @@ import {
   AvisoGestao,
   DadoFicha,
 } from "./ComponentesColaboradores";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type CadastroColaborador = {
   values: Record<string, unknown>;

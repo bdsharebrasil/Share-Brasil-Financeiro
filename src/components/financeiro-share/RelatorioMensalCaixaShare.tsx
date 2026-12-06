@@ -6,7 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   FileDown,
-  Loader2,
   RotateCcw,
   X,
 } from "lucide-react";
@@ -34,6 +33,7 @@ import {
   linhasDeMovimentosHoldingNoCaixaShare,
   type LinhaConta,
 } from "./linhas-contas";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type FiltroSegmento =
   | "TODOS"

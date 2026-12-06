@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardList, Loader2, Pencil, Plus, Scale } from "lucide-react";
+import { ClipboardList, Pencil, Plus, Scale } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +15,7 @@ import { useFichaPesoBalanceamento } from "./hooks/useFichaPesoBalanceamento";
 import FormularioPesoBalanceamento from "./aeronave/FormularioPesoBalanceamento";
 import ListaFichasPesoBalanceamento from "./fichas/ListaFichasPesoBalanceamento";
 import { GraficoEnvelope, pontosEnvelope } from "./componentes/GraficoEnvelope";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const formatar = (valor: unknown, unidade: string) =>
   valor != null && Number.isFinite(Number(valor))

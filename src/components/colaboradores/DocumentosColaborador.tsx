@@ -5,7 +5,6 @@ import {
   Download,
   FileText,
   FolderOpen,
-  Loader2,
   Maximize2,
   Pencil,
   Plus,
@@ -47,6 +46,7 @@ import {
 import { criarMiniaturaPdf } from "@/lib/miniatura-documento";
 import { AvisoGestao, VazioColaboradores } from "./ComponentesColaboradores";
 import "./documentos-colaborador.css";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Documento = FichaColaborador["documentos"][number];
 type Cache = ReturnType<typeof criarCacheDocumentos>;

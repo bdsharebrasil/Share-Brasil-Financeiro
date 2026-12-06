@@ -6,7 +6,7 @@
  */
 import { animate, useMotionValue } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { DRAG_SPRING } from "@/ui/motion";
+import { DRAG_SPRING } from "../../../ui/motion";
 import type { Status } from "../shared/types";
 
 export interface DragSession {

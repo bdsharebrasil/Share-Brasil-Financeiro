@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Layers, Loader2, Plane, Plus, Receipt, Trash2 } from "lucide-react";
+import { CheckCircle2, Layers, Plane, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -62,6 +62,7 @@ import {
   formatarTextoUi,
   sanitizarDigitacao,
 } from "@/components/financeiro-share/NovoLancamentoShareDialog";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const GRUPOS_DESPESA_EMPRESA = [
   "DESPESAS EMPRESA",

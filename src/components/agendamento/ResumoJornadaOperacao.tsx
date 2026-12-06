@@ -1,6 +1,7 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, RefreshCw, Timer, Users } from "lucide-react";
+import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import { buscarResumoJornadaOperacao, type PeriodoResumo, type ResumoJornadaOperacao } from "@/lib/colaborador-api";
 
 function horas(minutos: number | null) {
@@ -71,10 +72,10 @@ export default function ResumoJornadaOperacaoCard({ solicitacaoId }: { solicitac
   return <section className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card">
     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border p-4 sm:p-5">
       <div><p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">Operação concluída · histórico</p><h3 className="mt-1 text-lg font-bold tracking-tight">Jornada realizada</h3><p className="mt-1 text-xs text-muted-foreground">{resumo?.numero_voo || "Resumo da operação"} · duração por tripulante e comparação dos registros</p></div>
-      <button type="button" disabled={carregando} onClick={() => setRevisao((atual) => atual + 1)} aria-label="Atualizar resumo da operação" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-secondary disabled:opacity-50"><RefreshCw size={14} className={carregando ? "animate-spin" : ""} /></button>
+      <button type="button" disabled={carregando} onClick={() => setRevisao((atual) => atual + 1)} aria-label="Atualizar resumo da operação" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-secondary disabled:opacity-50">{carregando ? <AirplaneLoader size={14} /> : <RefreshCw size={14} />}</button>
     </div>
     <div className="space-y-5 p-4 sm:p-5">
-      {carregando ? <p role="status" className="flex items-center gap-2 py-4 text-xs text-muted-foreground"><RefreshCw size={14} className="animate-spin" /> Carregando jornadas da operação...</p>
+      {carregando ? <p role="status" className="flex items-center gap-2 py-4 text-xs text-muted-foreground"><AirplaneLoader size={14} /> Carregando jornadas da operação...</p>
         : erro ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-xs text-red-700 dark:text-red-300">{erro}</p>
           : !resumo?.tripulantes.length ? <p className="text-xs text-muted-foreground">Não há jornadas vinculadas a tripulantes nesta operação.</p>
             : <>

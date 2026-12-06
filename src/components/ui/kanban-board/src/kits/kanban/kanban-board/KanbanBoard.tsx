@@ -7,8 +7,8 @@ import { AlertTriangle } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { cn } from "@/ui/cn";
-import { DRAG_SPRING, useMotionTransitions } from "@/ui/motion";
+import { cn } from "../../../ui/cn";
+import { DRAG_SPRING, useMotionTransitions } from "../../../ui/motion";
 import { moveTask, moveToIndex, positionOf, tasksIn } from "../shared/board";
 import { addDays, today } from "../shared/dates";
 import { StatusIcon } from "../shared/marks";
@@ -28,6 +28,10 @@ export interface KanbanBoardProps {
   visible?: (task: Task) => boolean;
   /** Click or Enter on a card. */
   onOpenTask?: (id: string) => void;
+  /** Called after a pointer or keyboard move is dropped, not while it is in flight. */
+  onTaskMove?: (task: Task, status: Status) => void;
+  /** Persist an inline-created task instead of adding it only to the local array. */
+  onCreateTask?: (title: string, status: Status) => void;
   /** Builds a task for "Add task"; the default makes an unassigned one due in a week. */
   createTask?: (title: string, status: Status, tasks: Task[]) => Task;
   className?: string;
@@ -54,7 +58,7 @@ function defaultTask(title: string, status: Status, tasks: Task[]): Task {
   };
 }
 
-export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, visible = ALL, onOpenTask, createTask = defaultTask, className }: KanbanBoardProps) {
+export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, visible = ALL, onOpenTask, onTaskMove, onCreateTask, createTask = defaultTask, className }: KanbanBoardProps) {
   const uid = useId();
   const instructionsId = `${uid}-how`;
   const { reduced, enter } = useMotionTransitions();
@@ -80,7 +84,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
       if ((e.target as Element | null)?.closest?.(`[data-task-card="${picked.id}"]`)) return;
       setPicked(null);
       const task = tasksRef.current.find((t) => t.id === picked.id);
-      announce(`Dropped ${task?.key} in ${whereRef.current(tasksRef.current, picked.id)}`);
+      announce(`Tarefa ${task?.key} movida para ${whereRef.current(tasksRef.current, picked.id)}`);
     };
     window.addEventListener("pointerdown", drop, true);
     return () => window.removeEventListener("pointerdown", drop, true);
@@ -111,8 +115,8 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
     const { index, size } = positionOf(list, id, visible);
     const column = columns.find((c) => c.id === task.status);
     const total = list.filter((t) => t.status === task.status).length;
-    const over = column?.wip && total > column.wip ? ` ${column.name} is over its limit of ${column.wip}.` : "";
-    return `${column?.name ?? task.status}, position ${index + 1} of ${size}.${over}`;
+    const over = column?.wip && total > column.wip ? ` ${column.name} excedeu o limite de ${column.wip} tarefas.` : "";
+    return `${column?.name ?? task.status}, posição ${index + 1} de ${size}.${over}`;
   };
 
   const whereRef = useRef(where);
@@ -128,7 +132,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
       pointerSnapshot.current = tasksRef.current;
       const task = tasksRef.current.find((t) => t.id === id);
       setActiveId(id);
-      announce(`Picked up ${task?.key}. ${where(tasksRef.current, id)}`);
+      announce(`Tarefa ${task?.key} selecionada. ${where(tasksRef.current, id)}`);
     },
     onOver: (id, status, beforeId) => {
       const current = tasksRef.current;
@@ -145,9 +149,14 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
         const snapshot = pointerSnapshot.current;
         tasksRef.current = snapshot;
         onTasksChange(snapshot);
-        announce(`Move cancelled. ${key} is back in ${where(snapshot, id)}`);
+        announce(`Movimento cancelado. A tarefa ${key} voltou para ${where(snapshot, id)}`);
       } else {
-        announce(`Dropped ${key} in ${where(tasksRef.current, id)}`);
+        const previous = pointerSnapshot.current?.find((task) => task.id === id);
+        const current = tasksRef.current.find((task) => task.id === id);
+        if (current && previous && current.status !== previous.status) {
+          onTaskMove?.(current, current.status);
+        }
+        announce(`Tarefa ${key} movida para ${where(tasksRef.current, id)}`);
       }
       pointerSnapshot.current = null;
     },
@@ -164,13 +173,13 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
     else if (key === "End") target = Infinity;
     else {
       const next = columns[columnIndex + (key === "ArrowLeft" ? -1 : 1)];
-      if (!next) return announce(`${task.key} is already in the ${key === "ArrowLeft" ? "first" : "last"} column, ${columnName(task.status)}.`);
+      if (!next) return announce(`A tarefa ${task.key} já está na ${key === "ArrowLeft" ? "primeira" : "última"} coluna: ${columnName(task.status)}.`);
       status = next.id;
     }
     const others = tasksIn(tasks, status, visible).filter((t) => t.id !== task.id).length;
     if (target === Infinity) target = others;
-    if (key === "ArrowUp" && target < 0) return announce(`${task.key} is already at the top of ${columnName(status)}.`);
-    if (key === "ArrowDown" && target > others) return announce(`${task.key} is already at the bottom of ${columnName(status)}.`);
+    if (key === "ArrowUp" && target < 0) return announce(`A tarefa ${task.key} já está no início de ${columnName(status)}.`);
+    if (key === "ArrowDown" && target > others) return announce(`A tarefa ${task.key} já está no fim de ${columnName(status)}.`);
     target = Math.max(0, Math.min(target, others));
     const next = moveToIndex(tasks, task.id, status, target, visible);
     onTasksChange(next);
@@ -209,17 +218,21 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
       } else if (key === " " || key === "Enter") {
         event.preventDefault();
         setPicked(null);
-        announce(`Dropped ${task.key} in ${where(tasks, task.id)}`);
+        const original = picked.snapshot.find((item) => item.id === task.id);
+        if (original && task.status !== original.status) onTaskMove?.(task, task.status);
+        announce(`Tarefa ${task.key} movida para ${where(tasks, task.id)}`);
       } else if (key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
         onTasksChange(picked.snapshot);
         setPicked(null);
         focusCard(task.id);
-        announce(`Move cancelled. ${task.key} is back in ${where(picked.snapshot, task.id)}`);
+        announce(`Movimento cancelado. A tarefa ${task.key} voltou para ${where(picked.snapshot, task.id)}`);
       } else if (key === "Tab") {
         setPicked(null);
-        announce(`Dropped ${task.key} in ${where(tasks, task.id)}`);
+        const original = picked.snapshot.find((item) => item.id === task.id);
+        if (original && task.status !== original.status) onTaskMove?.(task, task.status);
+        announce(`Tarefa ${task.key} movida para ${where(tasks, task.id)}`);
       }
       return;
     }
@@ -227,7 +240,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
       event.preventDefault();
       if (drag.session) return;
       setPicked({ id: task.id, snapshot: tasks });
-      announce(`Picked up ${task.key}, ${task.title}. ${where(tasks, task.id)} Use the arrow keys to move it, Space to drop, Escape to cancel.`);
+      announce(`Tarefa ${task.key}, ${task.title}, selecionada. Use as setas para movê-la, Espaço para soltar e Escape para cancelar.`);
     } else if (key === "Enter") {
       event.preventDefault();
       onOpenTask?.(task.id);
@@ -238,9 +251,14 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
   };
 
   const add = (status: Status, title: string) => {
+    if (onCreateTask) {
+      onCreateTask(title, status);
+      announce(`Tarefa "${title}" adicionada em ${columnName(status)}.`);
+      return;
+    }
     const task = createTask(title, status, tasks);
     onTasksChange([...tasks, task]);
-    announce(`Added ${task.key} to ${columnName(status)}.`);
+    announce(`Tarefa ${task.key} adicionada em ${columnName(status)}.`);
   };
 
 
@@ -251,7 +269,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
   return (
     <div ref={rootRef} data-testid="kanban-board" className={cn("flex min-h-0 flex-col", className)}>
       <p id={instructionsId} hidden>
-        Press Space to pick up a task, the arrow keys to move it, Space to drop it and Escape to cancel. Press Enter to open it.
+        Pressione Espaço para selecionar uma tarefa, use as setas para movê-la, Espaço para soltar e Escape para cancelar. Pressione Enter para abrir.
       </p>
       <motion.div
         ref={scrollerRef}
@@ -293,7 +311,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
                     {over && <AlertTriangle aria-hidden className="size-3" />}
                     {column.wip ? `${total} / ${column.wip}` : cards.length}
                     <span className="sr-only-ui">
-                      {column.wip ? ` tasks, limit ${column.wip}${over ? ", over the limit" : ""}` : cards.length === 1 ? " task" : " tasks"}
+                      {column.wip ? ` tarefas, limite ${column.wip}${over ? ", acima do limite" : ""}` : cards.length === 1 ? " tarefa" : " tarefas"}
                     </span>
                   </span>
                 </header>
@@ -315,7 +333,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
                           tabIndex={task.id === rovingId ? 0 : -1}
                           data-task-card={task.id}
                           data-picked={isPicked || undefined}
-                          aria-roledescription="draggable task"
+                          aria-roledescription="tarefa que pode ser movida"
                           aria-describedby={instructionsId}
                           aria-pressed={isPicked}
                           onFocus={() => setActiveId(task.id)}
@@ -342,7 +360,7 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
                   })}
                   {cards.length === 0 && (
                     <li className="grid min-h-24 place-items-center rounded-[12px] border border-dashed border-line px-3 text-center text-[13px] text-muted">
-                      {total > 0 ? "No tasks match the filters" : "Drop tasks here"}
+                      {total > 0 ? "Nenhuma tarefa corresponde aos filtros" : "Solte tarefas aqui"}
                     </li>
                   )}
                   <li className="pt-0.5">

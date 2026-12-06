@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronRight, CircleAlert, Landmark, Loader2, Plus, RefreshCw, Scale, WalletCards, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronRight, CircleAlert, Landmark, Plus, RefreshCw, Scale, WalletCards, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { CabecalhoSecao, CartaoKpi, EstadoVazio, EtiquetaStatus, HeroDashboard } from "@/components/dashboard/ComponentesDashboard";
 import { buscarBalancoEconomico, buscarOpcoesLancamento, criarLancamentoEconomico, formatarCentavos, formatarData, formatarMoeda, type BalancoEconomico, type LancamentoEconomico, type OpcoesLancamento } from "@/lib/financeiro-share-api";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 function hoje() {
   return new Date().toISOString().slice(0, 10);

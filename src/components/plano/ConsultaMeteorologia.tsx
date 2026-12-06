@@ -1,9 +1,10 @@
 import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { useState } from "react";
-import { CloudSun, LoaderCircle } from "lucide-react";
+import { CloudSun } from "lucide-react";
 
 import { buscarClima, buscarRotaer, type AirportDetail, type WeatherResponse } from "@/lib/flightplan-api";
+import { AirplaneLoader as LoaderCircle } from "@/components/ui/airplane-loader";
 
 type Camada = "temp" | "clouds" | "wind" | "rain" | "pressure" | "visibility";
 const CAMADAS: { id: Camada; nome: string }[] = [

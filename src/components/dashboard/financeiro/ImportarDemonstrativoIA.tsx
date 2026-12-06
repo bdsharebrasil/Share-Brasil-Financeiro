@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useMemo, useRef, useState } from "react";
-import { AlertCircle, CheckCircle2, FileText, Loader2, Receipt, Upload, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, FileText, Receipt, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import {
@@ -19,6 +19,7 @@ import {
 } from "@/lib/colaborador-api";
 import { gerarReciboPdf } from "@/lib/reciboPdf";
 import { demonstrativoPdfFile } from "@/lib/demonstrativoPdf";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoDemonstrativo = "INFRAERO" | "DECEA";
 

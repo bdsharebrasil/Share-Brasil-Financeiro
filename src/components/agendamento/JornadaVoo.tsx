@@ -1,7 +1,7 @@
 import { Input as InputCalendario } from "@/components/ui/input";
 import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, CheckCircle2, ChevronDown, Clock3, FileText, Flag, Folder, FolderOpen, Gauge, Loader2, MapPin, Pencil, Plane, Route, Save, Timer, Trash2, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronDown, Clock3, FileText, Flag, Folder, FolderOpen, Gauge, MapPin, Pencil, Plane, Route, Save, Timer, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +12,7 @@ import type { SolicitacaoVooInterna, VooEmOperacao, PernaPlanejada } from "@/lib
 import ResumoJornadaOperacaoCard from "@/components/agendamento/ResumoJornadaOperacao";
 import { dataSeguinte, prepararProximaJornada } from "./proximaJornada";
 import AcompanhamentoVooAgendado from "@/components/agendamento/AcompanhamentoVooAgendado";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const input = "h-10 w-full rounded-lg border border-border bg-background px-3 text-xs outline-none transition-colors focus:border-primary disabled:cursor-not-allowed disabled:bg-secondary/30 disabled:opacity-50";
 const box = "operacoes-jornada rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm";

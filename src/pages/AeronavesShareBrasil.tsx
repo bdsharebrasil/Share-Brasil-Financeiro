@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarClock, Gauge, ImageOff, Loader2, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
+import { CalendarClock, Gauge, ImageOff, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,6 +10,7 @@ import { atualizarAeronaveShare, buscarAeronavesShare, buscarAeronaveShare, cria
 import { userFacingMessage } from "@/lib/errors";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import { EditorVencimentosAeronave } from "@/components/aeronaves/EditorVencimentosAeronave";
+import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Campo = { chave: string; rotulo: string; exemplo?: string; numero?: boolean; decimal?: boolean; obrigatorio?: boolean };
 type Dados = Record<string, string>;

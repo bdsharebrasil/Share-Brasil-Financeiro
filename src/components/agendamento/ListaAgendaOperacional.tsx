@@ -56,9 +56,10 @@ function LinhaVoo({ item, ativo = false, aoAbrir, children }: {
     <button type="button" className="agenda-linha-detalhes" onClick={aoAbrir}>
       <span className="min-w-0">
         <strong className="block truncate text-sm">{item.numero_voo || nome || "Solicitação de voo"}</strong>
-        <span className="block break-words text-xs text-muted-foreground">{[item.matricula_registro, dataAgenda(item.data_agendada)].filter(Boolean).join(" · ")}</span>
+        {item.matricula_registro && <span className="block break-words text-xs text-muted-foreground">{item.matricula_registro}</span>}
       </span>
       <span className="flex items-center gap-1.5 text-sm font-semibold">
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">{dataAgenda(item.data_agendada)}</span>
         <span>{(ativo && item.perna_atual_origem) || item.origem || "—"}</span>
         <ArrowRight size={14} aria-hidden />
         <span>{(ativo && item.perna_atual_destino) || item.destino || "—"}</span>
@@ -156,7 +157,7 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
             key={f.id} onClick={() => setPeriodo(f.id)}>{f.label}</button>)}
         </div>
       </div>
-      {Array.from(grupos, ([id, grupo]) => <div key={id} className="agenda-operacao-grupo">
+      {Array.from(grupos, ([id, grupo]) => <div key={id} className="agenda-operacao-grupo -mt-px -mb-px pt-[13px] pb-[13px]">
         {grupo.map((item, indice) => <div key={item.id} className={indice ? "agenda-trecho-vinculado" : undefined}>
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}

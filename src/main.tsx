@@ -1,4 +1,5 @@
 import { instalarRecuperacaoRecursos } from "@/lib/recuperar-recursos";
+import { instalarMonitorUpload } from "@/lib/upload-progress";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ console.error = (...args: unknown[]) => {
 };
 
 instalarRecuperacaoRecursos();
+instalarMonitorUpload();
 const queryClient = new QueryClient();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {

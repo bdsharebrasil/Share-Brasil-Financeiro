@@ -34,7 +34,6 @@ function HorasTripulantes() {
       {tripulacao.isPending ? <p role="status" className="agenda-vazio">Carregando tripulantes…</p> : tripulacao.isError
         ? <p role="alert" className="agenda-vazio">Horas por tripulante indisponíveis. <button className="underline" type="button" onClick={() => void tripulacao.refetch()}>Tentar novamente</button></p>
         : <>
-          <p className="p-3 text-xs text-muted-foreground">Horas do Diário de Bordo. As referências de 100h e 1.000h são operacionais.</p>
           {tripulacao.data.tripulantes.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-xs" aria-label="Horas de voo por tripulante">
               <thead className="border-y border-border text-muted-foreground"><tr>{["Tripulante", "7 dias", "28 dias", "Ano"].map(t => <th className="whitespace-nowrap p-2.5" scope="col" key={t}>{t}</th>)}</tr></thead>
@@ -84,7 +83,7 @@ function HorasAeronaves() {
         const revisao = revisoes.get(a.id);
         const restante = revisao?.minutos_restantes;
         return <li key={a.id} className="grid grid-cols-2 gap-2 border-t border-border p-3 text-xs sm:grid-cols-4">
-          <div><strong className="text-sm">{a.matricula_registro}</strong><span className="block text-muted-foreground">{a.modeloExibicao}</span></div>
+          <div><strong className="text-sm">{a.matricula_registro}</strong></div>
           <div><span className="block text-muted-foreground">No mês</span><strong>{formatarHorasVoadas(a.minutos)}</strong></div>
           <div><span className="block text-muted-foreground">No ano</span><strong>{formatarHorasVoadas((frota.data?.dias || []).filter(d => d.aeronave_id === a.id && d.data.startsWith(String(ano))).reduce((n,d) => n + d.minutos, 0))}</strong></div>
           <div><span className="block text-muted-foreground">Inspeção de 100h</span>

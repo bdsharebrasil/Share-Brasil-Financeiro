@@ -564,9 +564,6 @@ function CabecalhoFichaVoo({
                     aeronave?.matricula_registro ||
                     "Sem aeronave"}
                 </strong>
-                <span className="block text-xs text-muted-foreground">
-                  {item.modelo || aeronave?.modelo || "—"}
-                </span>
               </div>
             </div>
 

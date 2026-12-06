@@ -85,7 +85,6 @@ export function DetalhamentoHorasVoadas({ dados, carregando, erro, ano, mes }: P
                       </div>
                       <div className="min-w-0">
                         <strong className="block truncate text-sm font-bold text-foreground">{item.matricula_registro}</strong>
-                        <span className="block truncate text-[11px] text-muted-foreground">{item.modeloExibicao}</span>
                       </div>
                     </div>
                     <div className="shrink-0 text-right">

@@ -35,7 +35,7 @@ export default function HistoricoAgenda({ itens, aoAbrir, opcoes, navegacao, aoN
 }) {
   return <Tabs value={navegacao.aba} onValueChange={aba => aoNavegar({ ...navegacao, aba: aba === "cotistas" ? "cotistas" : "mes" })} className="space-y-3">
     <TabsList aria-label="Histórico de voos" className="w-full sm:w-auto">
-      <TabsTrigger value="mes" className="flex-1">Voos do mês</TabsTrigger>
+      <TabsTrigger value="mes" className="flex-1 data-[state=active]:text-white">Voos do mês</TabsTrigger>
       <TabsTrigger value="cotistas" className="flex-1">Por cotista</TabsTrigger>
     </TabsList>
     <TabsContent value="mes"><VoosDoMes itens={itens} aoAbrir={aoAbrir} /></TabsContent>

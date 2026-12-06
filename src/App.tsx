@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
 import { AirplaneLoader } from "@/components/ui/airplane-loader";
+import { UploadLoadingOverlay } from "@/components/ui/upload-loading-overlay";
 import { toast } from "sonner";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import LayoutInterno from "@/components/layout/LayoutInterno";
@@ -74,6 +75,7 @@ export default function App() {
           <Route path="*" element={<ProtecaoColaborador />} />
         </Routes>
       </Suspense>
+      <UploadLoadingOverlay />
       <Toaster />
     </>
   );

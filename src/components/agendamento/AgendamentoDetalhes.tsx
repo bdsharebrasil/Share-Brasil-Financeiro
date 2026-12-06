@@ -229,7 +229,7 @@ export function DetalhesSolicitacao({
 
   const aeronaves = opcoes.aeronaves.map((aeronave) => ({
     id: aeronave.id,
-    label: `${aeronave.matricula_registro} · ${[aeronave.fabricante, aeronave.modelo].filter(Boolean).join(" ")}`,
+    label: aeronave.matricula_registro,
   }));
 
   const editarAeronave = (aeronaveId: string) => {
@@ -334,7 +334,7 @@ export function DetalhesSolicitacao({
 
   const aeronaveLabel =
     aeronaves.find((a) => a.id === selecionada.aeronave_id)?.label ||
-    [selecionada.matricula_registro, selecionada.modelo].filter(Boolean).join(" · ") ||
+    selecionada.matricula_registro ||
     "Aeronave não informada";
 
   return (

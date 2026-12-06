@@ -29,15 +29,14 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
     operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
     status === "aprovada" ? [item.piloto_id ? "Escalado" : "Aprovado", "success"] :
-    status === "concluida" ? ["Concluído", "neutral"] :
-    status === "encerrada" ? ["Encerrado", "neutral"] :
+    status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :
     status === "cancelada" ? ["Cancelado", "danger"] : [status, "neutral"];
   return <span className="agenda-status" data-tone={cor}>{rotulo}</span>;
 }
 
 export function IndicadoresAgenda({ valores }: { valores: { rotulo: string; valor: string | number }[] }) {
-  return <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+  return <dl className="grid grid-cols-2 gap-[27px] sm:grid-cols-4">
     {valores.map(({ rotulo, valor }) => <div key={rotulo} className={cardAgenda + " px-3 py-2.5 sm:px-4"}>
       <dt className="text-xs font-medium text-muted-foreground">{rotulo}</dt>
       <dd className="text-xl font-bold tracking-tight tabular-nums">{valor}</dd>
@@ -56,9 +55,10 @@ function LinhaVoo({ item, ativo = false, aoAbrir, children }: {
     <button type="button" className="agenda-linha-detalhes" onClick={aoAbrir}>
       <span className="min-w-0">
         <strong className="block truncate text-sm">{item.numero_voo || nome || "Solicitação de voo"}</strong>
-        <span className="block break-words text-xs text-muted-foreground">{[item.matricula_registro, dataAgenda(item.data_agendada)].filter(Boolean).join(" · ")}</span>
+        {item.matricula_registro && <span className="block break-words text-xs text-muted-foreground">{item.matricula_registro}</span>}
       </span>
       <span className="flex items-center gap-1.5 text-sm font-semibold">
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">{dataAgenda(item.data_agendada)}</span>
         <span>{(ativo && item.perna_atual_origem) || item.origem || "—"}</span>
         <ArrowRight size={14} aria-hidden />
         <span>{(ativo && item.perna_atual_destino) || item.destino || "—"}</span>
@@ -116,7 +116,6 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
   if (carregando && !itens.length) return <p role="status" className="py-8 text-sm text-muted-foreground">Carregando agenda…</p>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-muted-foreground">{dataAgenda(hoje)} · Horários UTC</p>
       <button type="button" className={botaoAgenda} onClick={aoNovo}><CalendarPlus size={16} aria-hidden /> Novo agendamento</button>
     </div>
     <IndicadoresAgenda valores={[
@@ -156,7 +155,7 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
             key={f.id} onClick={() => setPeriodo(f.id)}>{f.label}</button>)}
         </div>
       </div>
-      {Array.from(grupos, ([id, grupo]) => <div key={id} className="agenda-operacao-grupo">
+      {Array.from(grupos, ([id, grupo]) => <div key={id} className="agenda-operacao-grupo -mt-px -mb-px pt-[13px] pb-[13px]">
         {grupo.map((item, indice) => <div key={item.id} className={indice ? "agenda-trecho-vinculado" : undefined}>
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}

@@ -39,7 +39,7 @@ export default function AcompanhamentoVooAgendado({ item, voosEmOperacao = [] }:
 
   const detalhes = <div className="min-w-0 space-y-3">
     <div className="grid grid-cols-2 gap-3 text-[11px]">
-      <div><p className="text-muted-foreground">Aeronave</p><p className="mt-1 font-semibold">{item.matricula_registro || 'A definir'} · {item.modelo || '—'}</p></div>
+      <div><p className="text-muted-foreground">Aeronave</p><p className="mt-1 font-semibold">{item.matricula_registro || 'A definir'}</p></div>
       <div><p className="text-muted-foreground">Data</p><p className="mt-1 font-semibold">{item.data_agendada.slice(0, 10).split('-').reverse().join('/')}</p></div>
     </div>
     <div className="rounded-lg border border-border/70 bg-secondary/20 p-3 text-[11px]" aria-label="Última perna registrada">

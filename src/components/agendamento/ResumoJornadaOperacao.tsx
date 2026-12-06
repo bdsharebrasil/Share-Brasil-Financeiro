@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, Clock3, RefreshCw, Timer, Users } from "lucide-react";
@@ -76,7 +77,7 @@ export default function ResumoJornadaOperacaoCard({ solicitacaoId }: { solicitac
     </div>
     <div className="space-y-5 p-4 sm:p-5">
       {carregando ? <p role="status" className="flex items-center gap-2 py-4 text-xs text-muted-foreground"><AirplaneLoader size={14} /> Carregando jornadas da operação...</p>
-        : erro ? <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-xs text-red-700 dark:text-red-300">{erro}</p>
+        : erro ? <TransientNotice status="error"><p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/5 p-4 text-xs text-red-700 dark:text-red-300">{erro}</p></TransientNotice>
           : !resumo?.tripulantes.length ? <p className="text-xs text-muted-foreground">Não há jornadas vinculadas a tripulantes nesta operação.</p>
             : <>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Tripulante do resumo">{resumo.tripulantes.map((item) => <button key={item.id} type="button" onClick={() => setTripulanteId(item.id)} aria-pressed={tripulanteId === item.id} className={`inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold ${tripulanteId === item.id ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-secondary"}`}><Users size={13} className="shrink-0" /><span className="[overflow-wrap:anywhere]">{item.nome} · {item.funcoes.join(" / ")}</span></button>)}</div>

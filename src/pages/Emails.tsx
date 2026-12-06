@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -1163,10 +1164,10 @@ export default function Emails({
           </DialogHeader>
           <div className="email-compositor-scroll">
             {erro && (
-              <div role="alert" className="email-aviso email-aviso--erro mb-4">
+              <TransientNotice status="error"><div role="alert" className="email-aviso email-aviso--erro mb-4">
                 <XCircle size={16} />
                 <span>{erro}</span>
-              </div>
+              </div></TransientNotice>
             )}
             <div
               role="group"

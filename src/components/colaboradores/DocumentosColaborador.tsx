@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -299,11 +300,11 @@ export function DocumentosColaborador({
         )}
       </section>
       {erro && (
-        <AvisoGestao erro onClose={() => setErro("")}>
+        <TransientNotice status="error"><AvisoGestao erro onClose={() => setErro("")}>
           {erro}
-        </AvisoGestao>
+        </AvisoGestao></TransientNotice>
       )}
-      {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
+      {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
       <div className="rh-documentos-browser">
         <aside
           className="rh-panel rh-documentos-pastas"
@@ -742,9 +743,9 @@ function VisualizadorDocumento({
             </button>
           </div>
         </div>
-        {erro && <AvisoGestao erro>{erro}</AvisoGestao>}
+        {erro && <TransientNotice status="error"><AvisoGestao erro>{erro}</AvisoGestao></TransientNotice>}
         {confirmar && (
-          <div className="rh-doc-confirm" role="alert">
+          <TransientNotice status="error"><div className="rh-doc-confirm" role="alert">
             <div>
               <strong>Excluir este documento?</strong>
               <p>O arquivo será removido permanentemente da ficha.</p>
@@ -767,7 +768,7 @@ function VisualizadorDocumento({
                 Manter arquivo
               </button>
             </div>
-          </div>
+          </div></TransientNotice>
         )}
         <div
           className={`rh-doc-fullview ${zoom > 1 ? "rh-doc-zoomed" : ""}`}

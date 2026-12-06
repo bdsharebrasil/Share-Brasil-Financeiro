@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import React, { useEffect, useMemo } from 'react';
 import { usePDF } from '@react-pdf/renderer';
 import { PropostaGerenciamentoPdf } from './PropostaGerenciamentoPdf';
@@ -14,13 +15,13 @@ export default function PreviaProposta({ edicao }: { edicao: EdicaoContrato }) {
   }, [documento, atualizar]);
   if (instancia.error)
     return (
-      <div className="ct-erro" role="alert">
+      <TransientNotice status="error"><div className="ct-erro" role="alert">
         Não foi possível montar a prévia do PDF. Verifique a conexão e tente
         novamente.
         <button type="button" onClick={() => atualizar(documento)}>
           Tentar novamente
         </button>
-      </div>
+      </div></TransientNotice>
     );
   if (instancia.loading || !instancia.url)
     return (

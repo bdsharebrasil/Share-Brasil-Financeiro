@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import {
   useEffect,
   useRef,
@@ -522,7 +523,7 @@ export function FormularioColaborador({
             )}
             <div className="rh-form-content">
               {descartar ? (
-                <div className="rh-review-block" role="alert">
+                <TransientNotice status="error"><div className="rh-review-block" role="alert">
                   <h3>Descartar este preenchimento?</h3>
                   <p className="rh-section-desc">
                     As alterações ainda não foram salvas.
@@ -543,9 +544,9 @@ export function FormularioColaborador({
                       Descartar
                     </button>
                   </div>
-                </div>
+                </div></TransientNotice>
               ) : null}
-              {erro && <AvisoGestao erro>{erro}</AvisoGestao>}
+              {erro && <TransientNotice status="error"><AvisoGestao erro>{erro}</AvisoGestao></TransientNotice>}
               <div className="rh-panel-stack">
                 <AnimatedStepPanel
                   etapa={etapa}

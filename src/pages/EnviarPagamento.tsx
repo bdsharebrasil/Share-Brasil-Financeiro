@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento/AnimatedStepper";
@@ -1420,7 +1421,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
 
           </AnimatedStepPanel>
 
-          {erro && <div role="alert" className="mt-4 rounded-sm border border-red-400/30 bg-red-400/10 p-3 text-[11px] text-red-600 dark:text-red-200">{erro}</div>}
+          {erro && <TransientNotice status="error"><div role="alert" className="mt-4 rounded-sm border border-red-400/30 bg-red-400/10 p-3 text-[11px] text-red-600 dark:text-red-200">{erro}</div></TransientNotice>}
           {mensagem && !erro && <div role="status" className="mt-4 rounded-sm border border-emerald-400/30 bg-emerald-400/10 p-3 text-[11px] text-emerald-700 dark:text-emerald-200">{mensagem}</div>}
         </div>
 

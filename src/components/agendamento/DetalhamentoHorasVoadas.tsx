@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useMemo, useState } from "react";
 import { Plane, Calendar, BarChart3 } from "lucide-react";
 import type { HorasVoadasOperacionaisResponse } from "@/lib/colaborador-api";
@@ -66,9 +67,9 @@ export function DetalhamentoHorasVoadas({ dados, carregando, erro, ano, mes }: P
         {carregando ? (
           <p className="py-10 text-center text-xs text-muted-foreground">Carregando horas reais do diário de bordo...</p>
         ) : erro || !dados ? (
-          <p role="alert" className="py-10 text-center text-xs text-destructive">
+          <TransientNotice status="error"><p role="alert" className="py-10 text-center text-xs text-destructive">
             {erro || "Não foi possível consultar os dados do diário de bordo."}
-          </p>
+          </p></TransientNotice>
         ) : (
           <>
             {aba === "aeronave" && (

@@ -1,3 +1,5 @@
+import { AnimatedBadge } from "@/components/motion/animated-badge";
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Clock3, FileText, Folder, FolderOpen, History, Mail, RefreshCw, Search, SearchX, Send, Trash2, X, XCircle } from "lucide-react";
@@ -33,7 +35,7 @@ const FILTROS: Array<{ id: FiltroHistorico; nome: string }> = [
 ];
 
 function Badge({ item }: { item: ItemHistorico }) {
-  return <span className={`hp-badge hp-badge--${item.situacao}`}><span aria-hidden="true" />{item.status}</span>;
+  return <AnimatedBadge size="sm" status={item.situacao === "pago" ? "success" : item.situacao === "cancelado" ? "neutral" : "warning"}>{item.status}</AnimatedBadge>;
 }
 
 function Metrica({ titulo, valor }: { titulo: string; valor: number }) {
@@ -212,7 +214,7 @@ export function HistoricoEnvios(props: HistoricoEnviosProps) {
         <p className="hp-results" role="status" aria-live="polite">{visiveis.length} de {origem.length} {aba === "historico" ? "programações" : "rascunhos"}{aba === "rascunhos" ? " · Valores dos rascunhos não compõem o valor programado." : filtrosAtivos ? " · Filtros aplicados" : ""}</p>
       </section>
 
-      {props.erro && <div className="hp-alert" role="alert"><p>{props.erro}</p><button type="button" className="hp-button" disabled={props.carregando} onClick={() => void props.onAtualizar()}>Tentar novamente</button></div>}
+      {props.erro && <TransientNotice status="error"><div className="hp-alert" role="alert"><p>{props.erro}</p><button type="button" className="hp-button" disabled={props.carregando} onClick={() => void props.onAtualizar()}>Tentar novamente</button></div></TransientNotice>}
       {props.carregando && origem.length === 0 ? <div className="hp-empty" role="status"><Loader2 size={25} className="hp-spin" /><p>Carregando histórico…</p></div> : grupos.length === 0 ? <div className="hp-empty"><SearchX size={26} aria-hidden="true" /><h2>{filtrosAtivos ? "Nenhum resultado encontrado" : aeronaveSelecionada ? "Nenhuma programação para esta aeronave" : aba === "rascunhos" ? "Nenhum rascunho em andamento" : "Nenhuma programação registrada"}</h2><p>{filtrosAtivos ? "Ajuste a busca ou os filtros para encontrar uma programação." : aeronaveSelecionada ? "Os envios desta aeronave aparecerão aqui." : aba === "rascunhos" ? "Seus preenchimentos salvos aparecerão nesta seção." : "Nenhuma programação registrada."}</p>{filtrosAtivos && <button type="button" className="hp-button" onClick={limpar}>Limpar filtros</button>}</div> : <div className={`hp-workspace ${selecao ? "hp-workspace--selected" : ""}`}>
         <div className="hp-folders">{grupos.map(grupo => <Pasta key={grupo.id} grupo={grupo} aberto={filtrosAtivos ? !fechadosNaBusca.has(grupo.id) : abertos.has(grupo.id)} onAlternar={() => alternar(grupo.id)} onAbrirAeronave={aba === "historico" && !aeronaveSelecionada ? () => abrirAeronave(grupo.id) : undefined} selecao={selecao?.id ?? null} onSelecionar={selecionar} uid={uid} detalhe={detalhe} />)}</div>
         {selecao && <aside className="hp-aside" aria-label="Detalhes da programação">{detalhe}</aside>}

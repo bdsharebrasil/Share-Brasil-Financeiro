@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { ContratosGerenciamento } from './contratos/ContratosGerenciamento';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -372,7 +373,7 @@ function PrevisaoFinanceira() {
       }
     />
 
-    {erro && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{erro}</div>}
+    {erro && <TransientNotice status="error"><div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">{erro}</div></TransientNotice>}
 
     <div className="grid gap-3 sm:grid-cols-3" aria-busy={carregando}>
       <CartaoPrevisao titulo="Entradas previstas" valor={carregando ? null : formatCentavos(previsao.entradas)} detalhe="Em aberto, vencimento até 90 dias" icone={<ArrowDownRight size={16} />} tomIcone={TONS.receber} />

@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { lerCompetenciaFolha, guardarCompetenciaFolha, escolherCompetenciaFolha, type CompetenciaFolha } from '@/lib/folha-competencia'
 import { useEffect, useMemo, useState } from 'react'
@@ -355,7 +356,7 @@ export function PagamentoSalarioTab() {
       </Button>}
     </CardHeader>
     <CardContent className="space-y-4">
-      {erroBase && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Falha ao carregar colaboradores ou contas: {erroBase}</p>}
+      {erroBase && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Falha ao carregar colaboradores ou contas: {erroBase}</p></TransientNotice>}
       <div className="flex flex-col items-end gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:flex-row">
         <div className="w-full space-y-1.5 sm:flex-1">
           <Label htmlFor="pagamentos-folha-mes">Mês de competência</Label>
@@ -487,7 +488,3 @@ export function PagamentoSalarioTab() {
     </Dialog>
   </Card>
 }
-
-
-
-

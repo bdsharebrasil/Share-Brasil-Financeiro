@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
@@ -1039,23 +1040,23 @@ export function DarBaixaCotistaDialog({
               ))}
 
             {mensagem && (
-              <div
+              <TransientNotice status="info"><div
                 role="status"
                 className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-success-border)] bg-[var(--fin-success-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-success)]"
               >
                 <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
                 <span>{mensagem}</span>
-              </div>
+              </div></TransientNotice>
             )}
 
             {erro && (
-              <div
+              <TransientNotice status="error"><div
                 role="alert"
                 className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-danger-border)] bg-[var(--fin-danger-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-danger)]"
               >
                 <AlertCircle size={17} className="mt-0.5 shrink-0" />
                 <span>{erro}</span>
-              </div>
+              </div></TransientNotice>
             )}
           </form>
 

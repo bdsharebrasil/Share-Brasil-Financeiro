@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { CheckCircle2, Mail, Paperclip } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
@@ -31,8 +32,8 @@ export function SeletorCotistaEmail({ open, onOpenChange, destinatarios, prepara
         <DialogTitle>Para qual cotista deseja enviar?</DialogTitle>
         <DialogDescription>Escolha o cotista para revisar a mensagem, os documentos e a prévia do e-mail.</DialogDescription>
       </DialogHeader>
-      {erro && <p role="alert" className="envio-aviso envio-aviso-erro">{erro}</p>}
-      {sucesso && <p role="status" className="envio-aviso envio-aviso-sucesso">{sucesso}</p>}
+      {erro && <TransientNotice status="error"><p role="alert" className="envio-aviso envio-aviso-erro">{erro}</p></TransientNotice>}
+      {sucesso && <TransientNotice status="success"><p role="status" className="envio-aviso envio-aviso-sucesso">{sucesso}</p></TransientNotice>}
       <div className="envio-destinatarios" aria-busy={carregando || Boolean(preparandoId)}>
         {carregando ? <p className="envio-seletor-vazio"><Loader2 size={18} className="animate-spin" /> Carregando destinatários…</p> : destinatarios.map((item) => <button
           type="button" key={item.id} className="envio-destinatario" disabled={concluindo || Boolean(preparandoId) || item.enviado || item.indisponivel}

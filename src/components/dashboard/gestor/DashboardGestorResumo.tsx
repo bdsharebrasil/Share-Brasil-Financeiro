@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -596,7 +597,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
               <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Acesso rápido</h2>
               </div>
-              {pagamentosHolding.isError && <p role="alert" className="px-4 pt-3 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p>}
+              {pagamentosHolding.isError && <TransientNotice status="error"><p role="alert" className="px-4 pt-3 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p></TransientNotice>}
               <div className="grid gap-2 p-3 sm:p-4">
                 {modulos.map(({ id, rotulo, detalhe, Icon }) => (
                   <AtalhoModulo

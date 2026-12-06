@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { pdf } from "@react-pdf/renderer";
 import { BarChart3, Gauge, Layers3, Wallet, Scale, Download, TrendingUp } from "lucide-react";
@@ -37,7 +38,7 @@ export function FechamentoBalancoDashboardCotista({ dashboard, carregando, erro,
   const b = useMemo(() => d ? montarBalanco(d, cotistas, mesesSelecionados) : null, [d, cotistas, mesesSelecionados]);
   const estilos = <style>{CSS}</style>;
   if (carregando) return <div className="bcp">{estilos}<div className="bcp-empty" role="status">Carregando fechamento…</div></div>;
-  if (erro) return <div className="bcp">{estilos}<div className="bcp-note" role="alert">Não foi possível carregar o balanço: {erro}</div></div>;
+  if (erro) return <div className="bcp">{estilos}<TransientNotice status="error"><div className="bcp-note" role="alert">Não foi possível carregar o balanço: {erro}</div></TransientNotice></div>;
   if (!d || !b || !b.meses.length) return <div className="bcp">{estilos}<Vazio>Selecione a aeronave e os meses do fechamento.</Vazio></div>;
   if (d.balanco_escopo && d.balanco_escopo !== "aeronave") return <div className="bcp">{estilos}<Vazio>O balanço consolidado precisa da consulta completa da aeronave. Envie aeronave_id, início e fim, sem cotista_id.</Vazio></div>;
   const periodo = b.meses.map(rotuloMesCotista).join(" · ");

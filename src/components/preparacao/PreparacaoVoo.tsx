@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AlertCircle,
@@ -1103,19 +1104,19 @@ export default function PreparacaoVoo({
       </div>
 
       {erro && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
+        <TransientNotice status="error"><div className="flex items-center gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
           <AlertCircle size={16} className="shrink-0" />
           <span>{erro}</span>
-        </div>
+        </div></TransientNotice>
       )}
       {aviso && (
-        <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-medium text-amber-800 dark:text-amber-300" role="status">
+        <TransientNotice status="info"><div className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-medium text-amber-800 dark:text-amber-300" role="status">
           <AlertCircle size={16} className="shrink-0" />
           <span>{aviso}</span>
-        </div>
+        </div></TransientNotice>
       )}
       {conflito && (
-        <div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs" role="alert">
+        <TransientNotice status="error"><div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs" role="alert">
           <p className="font-semibold text-amber-900 dark:text-amber-200">
             {conflito.total} campo(s) foram alterados também por outro coordenador. Campos diferentes já foram combinados.
           </p>
@@ -1127,7 +1128,7 @@ export default function PreparacaoVoo({
               Usar alterações da equipe
             </Button>
           </div>
-        </div>
+        </div></TransientNotice>
       )}
 
       {/* Navegação unificada entre os 4 blocos lógicos */}

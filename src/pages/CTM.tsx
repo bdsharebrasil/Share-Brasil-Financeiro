@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
@@ -222,12 +223,12 @@ export default function CTM() {
             </div>
           )}
           {painel.isError && (
-            <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
+            <TransientNotice status="error"><div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
               Não foi possível carregar a ficha da aeronave.{" "}
               <Button variant="link" onClick={() => void painel.refetch()}>
                 Tentar novamente
               </Button>
-            </div>
+            </div></TransientNotice>
           )}
           {!aeronaveId && !painel.isError && (
             <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
@@ -264,12 +265,12 @@ export default function CTM() {
                   </p>
                 )}
                 {acesso.isError && (
-                  <p role="alert" className="mt-3 text-sm text-destructive">
+                  <TransientNotice status="error"><p role="alert" className="mt-3 text-sm text-destructive">
                     A permissão de edição está indisponível.{" "}
                     <Button variant="link" onClick={() => void acesso.refetch()}>
                       Tentar novamente
                     </Button>
-                  </p>
+                  </p></TransientNotice>
                 )}
               </section>
               <div className={`grid grid-cols-2 gap-3 transition-opacity xl:grid-cols-4 ${trocando ? "opacity-60" : ""}`}>

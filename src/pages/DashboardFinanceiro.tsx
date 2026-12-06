@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   CircleDollarSign,
@@ -285,7 +286,7 @@ export default function DashboardFinanceiro({
       ></HeroDashboard>
 
       {erro && (
-        <div className="mb-5 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-[#ed8c90]">
+        <TransientNotice status="error"><div className="mb-5 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-[#ed8c90]">
           {erro}
           <button
             type="button"
@@ -294,7 +295,7 @@ export default function DashboardFinanceiro({
           >
             Tentar novamente
           </button>
-        </div>
+        </div></TransientNotice>
       )}
 
       <section className="mx-auto mb-4 grid w-full max-w-[1180px] min-w-0 grid-cols-1 gap-2 text-center min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -421,7 +422,7 @@ export default function DashboardFinanceiro({
           {carregandoAbastecimentos ? (
             <div className="space-y-3"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-16 rounded-xl" /></div>
           ) : erroAbastecimentos ? (
-            <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-xs text-red-600">{erroAbastecimentos}</div>
+            <TransientNotice status="error"><div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-xs text-red-600">{erroAbastecimentos}</div></TransientNotice>
           ) : (
             <section className="space-y-4">
               <div>

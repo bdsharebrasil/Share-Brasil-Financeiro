@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Eye, Mail, MapPin, Pencil, Phone, Plus, Save, Search, Trash2, Users, X } from "lucide-react";
@@ -200,7 +201,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
     <form className="ac-dialog-form" onSubmit={(e) => void submit(e)} aria-busy={salvando}>
       <div className="ac-form-body bg-card dark:bg-background">
         <p className="ac-muted">Os campos com * são obrigatórios.</p>
-        {mensagem && <div ref={resumoRef} tabIndex={-1} role="alert" className="ac-notice ac-notice--error">{mensagem}</div>}
+        {mensagem && <TransientNotice status="info"><div ref={resumoRef} tabIndex={-1} role="alert" className="ac-notice ac-notice--error">{mensagem}</div></TransientNotice>}
         <section className="ac-section" aria-labelledby="ac-identificacao">
           <h3 id="ac-identificacao" className="ac-section-heading">Identificação do contato</h3>
           <div className="ac-form-grid">
@@ -402,8 +403,8 @@ export function AgendaContatos() {
           <button type="button" className="ac-btn ac-btn--primary" onClick={() => abrirCadastro()}><Plus size={16} aria-hidden="true" />Novo contato</button>
         </div>
       </header>
-      {aviso && <div role="status" className="ac-notice">{aviso}</div>}
-      {erro && <div role="alert" className="ac-notice ac-notice--error">{erro} <button type="button" className="ac-btn" onClick={() => void carregar()}>Tentar novamente</button></div>}
+      {aviso && <TransientNotice status="info"><div role="status" className="ac-notice">{aviso}</div></TransientNotice>}
+      {erro && <TransientNotice status="error"><div role="alert" className="ac-notice ac-notice--error">{erro} <button type="button" className="ac-btn" onClick={() => void carregar()}>Tentar novamente</button></div></TransientNotice>}
       <p className="ac-muted" role="status">{carregando ? "Carregando contatos…" : `${visiveis.length} ${visiveis.length === 1 ? "contato encontrado" : "contatos encontrados"}`}</p>
       {visiveis.length > 0 ? <ul className="ac-cards" aria-busy={carregando}>
         {visiveis.map((item) => <li key={item.id}><article className="ac-card">
@@ -441,7 +442,7 @@ export function AgendaContatos() {
       <Dialog open={Boolean(excluindo)} onOpenChange={(open) => { if (!removendo && !open) setExcluindo(undefined); }}>
         <DialogContent className="ac-dialog" onInteractOutside={(e) => { if (removendo) e.preventDefault(); }}>
           <DialogHeader className="ac-dialog-header"><DialogTitle>Excluir contato</DialogTitle><DialogDescription className="ac-wrap">Deseja excluir {excluindo?.nome}? Essa ação remove o contato da agenda.</DialogDescription></DialogHeader>
-          {erroExclusao && <div role="alert" className="ac-notice ac-notice--error">{erroExclusao}</div>}
+          {erroExclusao && <TransientNotice status="error"><div role="alert" className="ac-notice ac-notice--error">{erroExclusao}</div></TransientNotice>}
           <div className="ac-footer"><button type="button" className="ac-btn" disabled={removendo} onClick={() => setExcluindo(undefined)}>Cancelar</button><button type="button" className="ac-btn ac-btn--danger" disabled={removendo} onClick={() => void excluir()}><Trash2 size={16} aria-hidden="true" />{removendo ? "Excluindo…" : "Excluir contato"}</button></div>
         </DialogContent>
       </Dialog>

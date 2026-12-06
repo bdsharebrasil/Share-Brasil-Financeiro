@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { FileText, Upload, X } from "lucide-react";
 import "./agenda-contatos.css";
@@ -74,7 +75,7 @@ export function LinhaAnexo({
             onClick={() => aoSelecionar(undefined)}><X size={15} aria-hidden="true" />Limpar</button>}
         </div>
         {dica && <div id={`${id}-dica`} className="ac-upload-hint">{dica}</div>}
-        {erro && <div id={`${id}-erro`} className="ac-upload-hint ac-notice ac-notice--error" role="alert">{erro}</div>}
+        {erro && <TransientNotice status="error"><div id={`${id}-erro`} className="ac-upload-hint ac-notice ac-notice--error" role="alert">{erro}</div></TransientNotice>}
       </div>
     </div>
   );

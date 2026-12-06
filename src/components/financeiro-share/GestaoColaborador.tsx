@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -450,11 +451,11 @@ export default function GestaoColaborador() {
     return (
       <div className="rh rh-enter">
         {erro && (
-          <AvisoGestao erro onClose={() => setErro("")}>
+          <TransientNotice status="error"><AvisoGestao erro onClose={() => setErro("")}>
             {erro}
-          </AvisoGestao>
+          </AvisoGestao></TransientNotice>
         )}
-        {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
+        {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
         <FichaColaboradorAbas
           key={ficha.perfil.id}
           ficha={ficha}
@@ -520,11 +521,11 @@ export default function GestaoColaborador() {
         ))}
       </section>
       {erro && (
-        <AvisoGestao erro onClose={() => setErro("")}>
+        <TransientNotice status="error"><AvisoGestao erro onClose={() => setErro("")}>
           {erro}
-        </AvisoGestao>
+        </AvisoGestao></TransientNotice>
       )}
-      {aviso && <AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao>}
+      {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
       <div className="rh-workspace rh-master-detail">
         <section className="rh-panel rh-master-list" aria-label="Diretório de colaboradores">
           <div className="rh-tabs" aria-label="Situação dos colaboradores">

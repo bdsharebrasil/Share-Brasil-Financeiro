@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { situacaoVisivelNoCaixa } from "@/lib/visibilidade-caixa";
 import { ReembolsosVinculados } from "./ReembolsosVinculados";
 import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
@@ -1471,7 +1472,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             </button>
           </div>
         )}
-        {erro && <div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div>}
+        {erro && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div></TransientNotice>}
 
         <div
           className={`erp-tabela-container ${arrastandoTabela ? "erp-arrastando" : ""}`}
@@ -1615,7 +1616,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           <button type="button" className="erp-btn" aria-expanded={agruparReembolsos} onClick={() => setAgruparReembolsos(v => !v)}>
             <Layers size={14} /> {agruparReembolsos ? "Recolher" : "Agrupar"} reembolsos vinculados
           </button>
-          {erroVinculos && <p role="alert" className="text-xs text-destructive">{erroVinculos}</p>}
+          {erroVinculos && <TransientNotice status="error"><p role="alert" className="text-xs text-destructive">{erroVinculos}</p></TransientNotice>}
           {agruparReembolsos && <ReembolsosVinculados reembolsos={vinculosReembolso.filter(r => filtrados.some(l =>
             [...(r.saida_ids ?? []), r.lancamento_origem_id, r.lancamento_cliente_id, r.entrada_id].includes(l.raw.lancamentoId || "") || l.id === r.conta_receber_id))} />}
         </div>}

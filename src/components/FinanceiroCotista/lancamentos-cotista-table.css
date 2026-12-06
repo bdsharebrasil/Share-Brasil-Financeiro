@@ -642,7 +642,7 @@ html:not(.dark) .cotista-ledger-shell .cotista-summary-chip strong {
 }
 
 /* Padrão ERP também para lançamentos mensais fora do fechamento. */
-.cotista-table-viewport { border-radius: 7px; }
+.cotista-table-viewport { border-radius: var(--app-card-radius); }
 .cotista-grid-table thead th { color: var(--erp-section-text); font-weight: 600; font-size: 11.5px; }
 .cotista-grid-table tbody td { color: var(--app-text); }
 .cotista-columns-popover { max-width: calc(100vw - 24px); border-radius: 10px; }

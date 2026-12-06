@@ -404,7 +404,7 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
   min-width: 0;
   background: var(--fb-card);
   border: 1px solid var(--fb-border);
-  border-radius: 10px;
+  border-radius: var(--app-card-radius);
 }
 
 .fb-kpi {
@@ -466,7 +466,7 @@ html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
 
 /* Tabelas gerais */
 html:not(.dark) .fb .fb-scroll {
-  border-radius: 10px;
+  border-radius: var(--app-card-radius);
 }
 
 .fb-scroll {
@@ -928,7 +928,8 @@ html:not(.dark) .fb .fb-scroll {
 .fb .fb-scroll th { padding: 10px 12px; }
 .fb .fb-scroll tbody tr:nth-child(even) { background: var(--erp-row-even); }
 .fb .fb-scroll tbody tr:hover { background: var(--erp-row-hover); }
-.fb .cotista-grid-table thead th.is-cotista-col { background: var(--app-info-soft); color: var(--erp-section-text); }
+.fb .cotista-grid-table thead th.is-cotista-col { background: var(--app-info-soft); }
+html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--app-info); }
 .fb .cotista-grid-table .cotista-row { background: var(--fb-card); }
 .fb .cotista-grid-table .cotista-row:nth-of-type(even) { background: var(--erp-row-even); }
 .fb .cotista-grid-table .cotista-row:hover { background: var(--erp-row-hover); }

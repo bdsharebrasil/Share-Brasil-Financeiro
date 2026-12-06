@@ -1826,6 +1826,7 @@ button.app-stat {
 @media (prefers-reduced-motion: reduce) {
   button.aero-card:hover:not(:disabled) { transform: none; }
 }
+html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
 
 /* Scroll fininho (largura e cor próprias; o index.css já deixa todas finas) */
 .scroll-fino { scrollbar-width: thin; scrollbar-color: hsl(var(--input)) transparent; }

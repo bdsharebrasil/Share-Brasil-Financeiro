@@ -48,6 +48,17 @@ html:not(.dark) [role="group"][aria-label="Visualização da agenda de voos"] {
   border-color: rgba(169, 192, 241, 1);
 }
 
+html:not(.dark) .agenda-shell :is(.agenda-panel, .agenda-inset, .rounded-2xl.border-border.bg-card),
+html:not(.dark) .agenda-shell .agenda-flight:not(:hover) {
+  border-color: #A9C0F1;
+}
+
+html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [data-state="active"]) {
+  border-width: 1px;
+  border-style: solid;
+  border-color: #A9C0F1;
+}
+
 .agenda-content {
   min-width: 0;
   min-height: min(420px, 55dvh);

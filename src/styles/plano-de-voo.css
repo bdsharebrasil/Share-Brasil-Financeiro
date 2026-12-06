@@ -26,10 +26,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  margin: -16px 2px;
-  padding: 33px 20px;
+  margin: -14px 2px;
+  padding: 14px 20px;
   border: none;
-  border-radius: 27px;
+  border-radius: 20px;
   overflow: hidden;
   background: #e9ecf1;
 }

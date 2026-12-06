@@ -23,6 +23,13 @@ html:not(.dark) :is(.app-card, .financeiro-panel, .financeiro-kpi,
   background-image: none;
 }
 
+html:not(.dark) :is(.app-card, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi,
+    .fb-card, .fb-kpi, .cash-ledger-panel, .ac-card, .despesa-ledger, .app-card-interactive),
+html:not(.dark) .rounded-2xl.border-border.bg-card,
+html:not(.dark) button:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [data-state="active"]) {
+  border-color: #A9C0F1;
+}
+
 :is(.financeiro-kpi, .financeiro-kpi--primary):hover {
   transform: none;
   border-color: hsl(var(--primary) / 0.35);

@@ -29,15 +29,14 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
     operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
     status === "aprovada" ? [item.piloto_id ? "Escalado" : "Aprovado", "success"] :
-    status === "concluida" ? ["Concluído", "neutral"] :
-    status === "encerrada" ? ["Encerrado", "neutral"] :
+    status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :
     status === "cancelada" ? ["Cancelado", "danger"] : [status, "neutral"];
   return <span className="agenda-status" data-tone={cor}>{rotulo}</span>;
 }
 
 export function IndicadoresAgenda({ valores }: { valores: { rotulo: string; valor: string | number }[] }) {
-  return <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+  return <dl className="grid grid-cols-2 gap-[27px] sm:grid-cols-4">
     {valores.map(({ rotulo, valor }) => <div key={rotulo} className={cardAgenda + " px-3 py-2.5 sm:px-4"}>
       <dt className="text-xs font-medium text-muted-foreground">{rotulo}</dt>
       <dd className="text-xl font-bold tracking-tight tabular-nums">{valor}</dd>
@@ -117,7 +116,6 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
   if (carregando && !itens.length) return <p role="status" className="py-8 text-sm text-muted-foreground">Carregando agenda…</p>;
   return <section className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p className="text-xs text-muted-foreground">{dataAgenda(hoje)} · Horários UTC</p>
       <button type="button" className={botaoAgenda} onClick={aoNovo}><CalendarPlus size={16} aria-hidden /> Novo agendamento</button>
     </div>
     <IndicadoresAgenda valores={[

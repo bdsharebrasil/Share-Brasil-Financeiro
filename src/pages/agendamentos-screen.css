@@ -230,6 +230,8 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
   font-weight: 700;
 }
 
+html:not(.dark) .agenda-secao-titulo { background: rgba(190, 194, 201, 1); }
+
 .agenda-linha-voo {
   display: flex;
   flex-wrap: wrap;
@@ -237,6 +239,14 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
   gap: 8px 12px;
   padding: 10px 13px;
   border-top: 1px solid var(--erp-stroke);
+}
+
+html:not(.dark) .agenda-linha-voo {
+  overflow: hidden;
+  margin-inline: 6px;
+  padding-inline: 17px;
+  border: 1px outset rgba(13, 70, 143, 1);
+  border-radius: 12px;
 }
 
 .agenda-linha-detalhes {
@@ -266,15 +276,17 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
 .briefing-voo { max-width: 1050px; margin-inline: auto; }
 .briefing-cabecalho, .briefing-secao { display: grid; gap: 12px; padding: clamp(12px, 2vw, 22px); }
 .briefing-cabecalho {
-  border-radius: inherit;
+  overflow: hidden;
+  border-radius: 5px;
   background: color-mix(in srgb, var(--app-info-soft) 55%, var(--app-surface));
 }
+html:not(.dark) .briefing-cabecalho { background: rgba(205, 211, 212, 1); }
 .briefing-secao { border-top: 1px solid var(--erp-stroke); }
 .briefing-secao > h3, .briefing-linha h3 { font-size: 15px; font-weight: 650; }
 .briefing-secao > p { font-size: 13px; color: var(--app-muted); }
 .briefing-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.briefing-campos { display: flex; flex-wrap: wrap; gap: 7px 18px; min-width: 0; }
-.briefing-campos div { min-width: 0; }
+.briefing-campos { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px 18px; min-width: 0; }
+.briefing-campos div { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; }
 .briefing-campos dt { font-size: 11px; color: var(--app-muted); }
 .briefing-campos dd { font-size: 13px; font-weight: 550; white-space: pre-line; overflow-wrap: anywhere; }
 .briefing-servicos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 8px; }
@@ -283,6 +295,8 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
 .briefing-observacao { font-size: 13px; color: var(--app-muted); white-space: pre-line; overflow-wrap: anywhere; }
 .briefing-secao table :is(td, th) { padding: 7px 9px; border-bottom: 1px solid var(--erp-stroke); white-space: nowrap; }
 .briefing-secao table thead { color: var(--app-muted); }
+html:not(.dark) .briefing-horarios :is(td[data-rotulo], td:nth-child(2)) { color: rgba(12, 33, 241, 1); }
+html:not(.dark) .briefing-horarios td:nth-child(2) { font-weight: 600; }
 .briefing-secao table tbody td { font-variant-numeric: tabular-nums; }
 
 @media (max-width: 639px) {

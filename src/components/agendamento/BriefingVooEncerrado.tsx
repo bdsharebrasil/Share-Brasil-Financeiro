@@ -227,7 +227,6 @@ export default function BriefingVooEncerrado({ item, operacao, itens }: {
       {item.motivo_rejeicao && <p className="briefing-observacao">{item.motivo_rejeicao}</p>}
     </header>
     <section className="briefing-secao">
-      <div className="briefing-linha"><h3>Trechos e horários</h3><span className="text-xs text-muted-foreground">UTC</span></div>
       {pernas.isPending ? <p role="status">Carregando trechos…</p> : pernas.isError
         ? <p role="alert">Não foi possível consultar os horários. <button className="underline" type="button" onClick={() => void pernas.refetch()}>Tentar novamente</button></p>
         : horarios.length ? <div className="overflow-x-auto">

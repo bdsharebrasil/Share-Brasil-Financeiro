@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -25,7 +26,7 @@ export function AbaSalarios() {
   ] : []
 
   return <div className="space-y-5">
-    {erro && <p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-500/10 p-3 text-xs text-amber-700">Não foi possível ler a folha no D1: {erro}</p>}
+    {erro && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-amber-300/30 bg-amber-500/10 p-3 text-xs text-amber-700">Não foi possível ler a folha no D1: {erro}</p></TransientNotice>}
     {data?.folha && <section className="space-y-4">
       <div className="flex items-center justify-between">
         <div>

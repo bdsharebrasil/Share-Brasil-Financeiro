@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import {
   useCallback,
   useEffect,
@@ -281,20 +282,20 @@ export default function PontoProfissional({
         </div>
 
         {erro && (
-          <div
+          <TransientNotice status="error"><div
             role="alert"
             className="rounded-lg border border-red-500/20 bg-red-500/5 p-3 text-xs text-red-700 dark:text-red-300"
           >
             {erro}
-          </div>
+          </div></TransientNotice>
         )}
         {mensagem && (
-          <p
+          <TransientNotice status="info"><p
             role="status"
             className="text-xs text-emerald-700 dark:text-emerald-300"
           >
             {mensagem}
-          </p>
+          </p></TransientNotice>
         )}
         {!contexto && !erro && (
           <p role="status" className="text-sm text-muted-foreground">

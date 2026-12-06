@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
@@ -399,10 +400,10 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
             </div>
 
             {bloqueio && (
-              <p role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-[hsl(var(--chart-3)/.55)] bg-[hsl(var(--chart-3)/.12)] p-3 text-sm text-foreground">
+              <TransientNotice status="error"><p role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-[hsl(var(--chart-3)/.55)] bg-[hsl(var(--chart-3)/.12)] p-3 text-sm text-foreground">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-words">{bloqueio}</span>
-              </p>
+              </p></TransientNotice>
             )}
 
             <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="min-w-0 space-y-3">
@@ -449,10 +450,10 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
 
       <footer className="baixa-footer">
         {erro && (
-          <p role="alert" className="mb-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-foreground">
+          <TransientNotice status="error"><p role="alert" className="mb-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-foreground">
             <AlertCircle size={16} className="mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
             <span className="max-h-[18dvh] min-w-0 overflow-y-auto break-words">{erro}</span>
-          </p>
+          </p></TransientNotice>
         )}
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 sm:block">

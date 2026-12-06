@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { useState } from "react";
@@ -77,7 +78,7 @@ export default function ConsultaMeteorologia() {
           {carregando ? <LoaderCircle size={15} className="animate-spin" /> : <CloudSun size={15} />} Consultar
         </button>
       </form>
-      {erro && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{erro}</p>}
+      {erro && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{erro}</p></TransientNotice>}
 
       {dados && (
         <div className="space-y-4">

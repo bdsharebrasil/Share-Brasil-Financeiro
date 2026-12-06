@@ -1,3 +1,5 @@
+import { AnimatedBadge } from "@/components/motion/animated-badge";
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { errorCode, userFacingMessage } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import {
@@ -242,29 +244,13 @@ export function CrewCard({
 }
 
 function HabSituacaoBadge({ situacao }: { situacao: HabSituacao }) {
-  if (situacao === "vencida")
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-red-400">
-        <AlertTriangle size={13} /> Habilitação vencida
-      </span>
-    );
-  if (situacao === "atencao")
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
-        <AlertTriangle size={13} /> Vence em breve
-      </span>
-    );
-  if (situacao === "vazia")
-    return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-        <FileText size={13} /> Sem habilitações
-      </span>
-    );
-  return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-400">
-      <ShieldCheck size={13} /> Documentação regular
-    </span>
-  );
+  const config = {
+    vencida: { status: "danger" as const, label: "Habilitação vencida" },
+    atencao: { status: "warning" as const, label: "Vence em breve" },
+    vazia: { status: "neutral" as const, label: "Sem habilitações" },
+    regular: { status: "success" as const, label: "Documentação regular" },
+  }[situacao];
+  return <AnimatedBadge size="sm" status={config.status}>{config.label}</AnimatedBadge>;
 }
 
 type ProfileTab = "perfil" | "horas" | "habilitacoes" | "escala";
@@ -343,8 +329,8 @@ export function CrewProfile({
       >
         <ArrowLeft size={15} /> Voltar para tripulação
       </button>
-      {error && <Notice error>{error}</Notice>}
-      {ok && <Notice>{ok}</Notice>}
+      {error && <TransientNotice status="error"><Notice error>{error}</Notice></TransientNotice>}
+      {ok && <TransientNotice status="success"><Notice>{ok}</Notice></TransientNotice>}
 
       <section className="rounded-2xl border border-border/70 bg-card/80 shadow-sm">
         <div className="flex flex-wrap items-center gap-4 border-b border-border/60 p-5">
@@ -774,7 +760,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
         <AccumulatedMetric label="Horas totais SIC" value={acumulado?.horasSic ?? 0} loading={acumuladoLoading} />
       </div>
 
-      {error && <Notice error>{error}</Notice>}
+      {error && <TransientNotice status="error"><Notice error>{error}</Notice></TransientNotice>}
 
       {loading ? (
         <div className="rounded-2xl border border-border bg-card/75 p-8 text-xs text-muted-foreground shadow-sm">
@@ -1074,9 +1060,9 @@ function EscalaTripulanteTab({ crew }: { crew: TripulanteGestao }) {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-200">
+        <TransientNotice status="error"><div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-200">
           {error}
-        </div>
+        </div></TransientNotice>
       )}
 
       {loading ? (

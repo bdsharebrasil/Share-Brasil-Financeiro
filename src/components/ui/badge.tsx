@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { AnimatedBadge, type AnimatedBadgeProps, type AnimatedBadgeStatus } from '@/components/motion/animated-badge';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 
@@ -29,14 +30,16 @@ const badgeVariants = cva(
   },
 );
 
-export interface BadgeProps
-  extends React.HTMLAttributes<HTMLDivElement>,
-    VariantProps<typeof badgeVariants> {}
+export interface BadgeProps extends AnimatedBadgeProps, VariantProps<typeof badgeVariants> {}
 
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
-  );
+function Badge({ className, variant, status, size = "sm", children, ...props }: BadgeProps) {
+  const label = typeof children === "string" ? children.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim() : "";
+  let resolved: AnimatedBadgeStatus = variant === "destructive" ? "danger" : variant === "default" ? "info" : "neutral";
+  if (/^(pago|paga|recebido|recebida|aprovado|aprovada|concluido|concluida|ativo|ativa|confirmado|confirmada|encerrado|encerrada)$/.test(label)) resolved = "success";
+  if (/^(pendente|aberto|aberta|atencao|aguardando|solicitada)$/.test(label)) resolved = "warning";
+  if (/^(erro|falha|vencido|vencida|reprovado|reprovada|cancelado|cancelada|bloqueado|bloqueada)$/.test(label)) resolved = "danger";
+  if (/^(carregando|salvando|processando|sincronizando)$/.test(label)) resolved = "loading";
+  return <AnimatedBadge {...props} className={className} size={size} status={status ?? resolved}>{children}</AnimatedBadge>;
 }
 
 export { Badge, badgeVariants };

@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -125,7 +126,7 @@ function AplicativoCard({ app }: { app: (typeof aplicativos)[number] }) {
           {estado === "copiando" ? "Copiando…" : estado === "copiado" ? "Link copiado" : "Copiar link"}
         </Button>
         <span role="status" className="sr-only">{estado === "copiado" ? `Link de ${app.nome} copiado.` : ""}</span>
-        {estado === "erro" && <p id={`${id}-erro`} role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">Não foi possível copiar automaticamente. Copie o link selecionado.</p>}
+        {estado === "erro" && <TransientNotice status="error"><p id={`${id}-erro`} role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">Não foi possível copiar automaticamente. Copie o link selecionado.</p></TransientNotice>}
       </div>
     </article>
   );

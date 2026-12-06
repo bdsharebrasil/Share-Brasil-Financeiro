@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 /**
  * NovoLancamentoClienteHoldingDialog.tsx
  * ----------------------------------------------------------------------------
@@ -391,10 +392,10 @@ function FormularioCliente({
   return (
     <div className="space-y-4">
       {erro && (
-        <div className="flex items-start gap-2 rounded-lg border border-[#e77b80]/30 bg-[#e77b80]/10 p-3 text-[11px] text-[#ed8c90]">
+        <TransientNotice status="error"><div className="flex items-start gap-2 rounded-lg border border-[#e77b80]/30 bg-[#e77b80]/10 p-3 text-[11px] text-[#ed8c90]">
           <CircleAlert size={14} className="mt-0.5 shrink-0" />
           <span>{erro}</span>
-        </div>
+        </div></TransientNotice>
       )}
 
       {/* Tipo de lançamento do cliente */}
@@ -614,10 +615,10 @@ function FormularioHolding({
   return (
     <div className="space-y-4">
       {erro && (
-        <div className="flex items-start gap-2 rounded-lg border border-[#e77b80]/30 bg-[#e77b80]/10 p-3 text-[11px] text-[#ed8c90]">
+        <TransientNotice status="error"><div className="flex items-start gap-2 rounded-lg border border-[#e77b80]/30 bg-[#e77b80]/10 p-3 text-[11px] text-[#ed8c90]">
           <CircleAlert size={14} className="mt-0.5 shrink-0" />
           <span>{erro}</span>
-        </div>
+        </div></TransientNotice>
       )}
 
       {/* Tipo de lançamento do holding */}

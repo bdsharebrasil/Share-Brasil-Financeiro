@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, useId, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Download, Eye, EyeOff, FileText, List, MoreVertical, Pencil, Printer, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
@@ -676,7 +677,7 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
           </div>
         </div>
         {carregando ? <div className="nf-empty" role="status"><RefreshCw className="nf-spin" /><h3>Carregando solicitações</h3><p>Organizando as informações de pagamento.</p></div>
-          : erro ? <div className="nf-empty" role="alert"><TriangleAlert /><h3>Não foi possível carregar</h3><p>{erro}</p><button className="nf-btn" onClick={() => void carregar()}>Tentar novamente</button></div>
+          : erro ? <TransientNotice status="error"><div className="nf-empty" role="alert"><TriangleAlert /><h3>Não foi possível carregar</h3><p>{erro}</p><button className="nf-btn" onClick={() => void carregar()}>Tentar novamente</button></div></TransientNotice>
           : totalItens === 0 ? <div className="nf-empty"><Search /><h3>{temFiltro ? "Nenhum resultado encontrado" : "Nada por aqui"}</h3><p>{temFiltro ? "Ajuste a busca ou o filtro para encontrar o registro." : aba === "cotista" ? "Não há despesas reembolsáveis no caixa cliente." : aba === "holding" ? "Não há pagamentos pendentes da Holding." : "Não há reembolsos pendentes de colaboradores."}</p>{temFiltro && <button className="nf-btn" onClick={limparFiltros}>Limpar filtros</button>}</div>
           : <>
             <div ref={tabelaRef} onPointerDown={iniciarArraste} className="erp-tabela-container nf-table-wrap" role="region" aria-label={aba === "cotista" ? "Lançamentos reembolsáveis de caixa cliente" : "Reembolsos de colaboradores"} tabIndex={0}>
@@ -812,7 +813,7 @@ function VisualizadorDocumento({ documento, onClose }: { documento: DocumentoAbe
     <div className="nf-preview-toolbar"><span><FileText size={16} />Visualização do documento</span>
       {arquivo && <a className="nf-btn" href={arquivo.url} download={`${documento.titulo}.${arquivo.tipo === "application/pdf" ? "pdf" : arquivo.tipo.split("/")[1]}`}><Download size={16} />Baixar</a>}
     </div>
-    {erroDocumento ? <div className="nf-empty" role="alert"><TriangleAlert /><h3>Não foi possível exibir o documento</h3><p>{erroDocumento}</p></div>
+    {erroDocumento ? <TransientNotice status="error"><div className="nf-empty" role="alert"><TriangleAlert /><h3>Não foi possível exibir o documento</h3><p>{erroDocumento}</p></div></TransientNotice>
       : !arquivo ? <div className="nf-empty" role="status"><RefreshCw className="nf-spin" /><p>Carregando documento…</p></div>
       : <div className="nf-preview">
           {imagem ? <img src={arquivo.url} alt={documento.titulo} onError={() => setErroDocumento("Não foi possível exibir a imagem.")} />

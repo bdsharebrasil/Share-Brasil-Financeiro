@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useState, type FormEvent } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -182,12 +183,12 @@ export default function ConfiguracaoPonto({
       </TabsList>
 
       {ok && (
-        <p
+        <TransientNotice status="success"><p
           role="status"
           className="text-xs text-emerald-700 dark:text-emerald-300"
         >
           {ok}
-        </p>
+        </p></TransientNotice>
       )}
       <TabsContent value="regras" className="space-y-4">
         <div className={box}>
@@ -833,9 +834,9 @@ export default function ConfiguracaoPonto({
                     {coordenadores.length} responsável(is) selecionado(s)
                   </p>
                   {erroCoordenacao && (
-                    <p role="alert" className="text-xs text-destructive">
+                    <TransientNotice status="error"><p role="alert" className="text-xs text-destructive">
                       {erroCoordenacao}
-                    </p>
+                    </p></TransientNotice>
                   )}
                 </fieldset>
                 <Field className="gap-1.5">

@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
@@ -348,9 +349,9 @@ export function FechamentoBalancoReferencia({
     );
   if (erro)
     return (
-      <div className="fb" role="alert">
+      <TransientNotice status="error"><div className="fb" role="alert">
         <div className="fb-empty">Não foi possível carregar o balanço: {erro}</div>
-      </div>
+      </div></TransientNotice>
     );
   if (!d || !b || !total || !b.meses.length)
     return (
@@ -1087,7 +1088,7 @@ export function FechamentoBalancoReferencia({
                             <label>Mínimo (R$)<input type="number" min="0" step="0.01" value={valorMinimo} onChange={(event) => setValorMinimo(event.target.value)} /></label>
                             <label>Máximo (R$)<input type="number" min="0" step="0.01" value={valorMaximo} onChange={(event) => setValorMaximo(event.target.value)} /></label>
                           </div>
-                          {maximoCentavos < minimoCentavos && <p role="alert">O máximo deve ser igual ou maior que o mínimo.</p>}
+                          {maximoCentavos < minimoCentavos && <TransientNotice status="error"><p role="alert">O máximo deve ser igual ou maior que o mínimo.</p></TransientNotice>}
                           <Button type="button" size="sm" variant="ghost" onClick={() => { setValorMinimo(""); setValorMaximo(""); }}>Limpar valores</Button>
                         </FiltroColuna>,
                       )}
@@ -1919,4 +1920,3 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
-

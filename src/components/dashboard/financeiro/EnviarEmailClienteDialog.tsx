@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -639,9 +640,9 @@ export function EnviarEmailClienteDialog({
               <h3>Arquivos adicionais salvos</h3><div className="ec-attach-list">{envioExtra.arquivos_persistidos!.map((arquivo) => <div className="ec-attach-item" key={arquivo.key}><Paperclip size={17} /><p className="ec-attach-nome">{arquivo.filename}</p></div>)}</div>
             </section>}
 
-            {erro && <div role="alert" className="ec-notice" data-tipo="erro" style={{ marginTop: 24 }}>
+            {erro && <TransientNotice status="error"><div role="alert" className="ec-notice" data-tipo="erro" style={{ marginTop: 24 }}>
               <AlertCircle size={17} aria-hidden="true" /><span>{erro}</span>
-            </div>}
+            </div></TransientNotice>}
           </div>
 
           <footer className="ec-footer">

@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -844,7 +845,7 @@ export default function MovimentacoesFinanceiras({
       ================================================= */}
 
       {erro && (
-        <div
+        <TransientNotice status="error"><div
           className="
             rounded-xl
             border border-red-500/25
@@ -855,7 +856,7 @@ export default function MovimentacoesFinanceiras({
           "
         >
           {erro}
-        </div>
+        </div></TransientNotice>
       )}
 
       {/* =================================================

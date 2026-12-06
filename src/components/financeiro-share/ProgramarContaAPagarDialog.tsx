@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -747,7 +748,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
             </div>
           )}
 
-          {erroCadastroFornecedor && <p role="alert" className="text-sm text-destructive">{erroCadastroFornecedor}</p>}
+          {erroCadastroFornecedor && <TransientNotice status="error"><p role="alert" className="text-sm text-destructive">{erroCadastroFornecedor}</p></TransientNotice>}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setCadastroFornecedorAberto(false)} disabled={salvandoFornecedor}>Cancelar</Button>
             {tipoCadastroFornecedor && (

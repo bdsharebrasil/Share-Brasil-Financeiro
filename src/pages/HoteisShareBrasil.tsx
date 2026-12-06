@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { interpretarCafe } from "@/lib/cafe-manha";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -96,7 +97,7 @@ function HotelEditor({ initial, saving, error, onCancel, onSubmit }: { initial: 
         <DialogDescription>Preencha os dados do hotel e as condições de hospedagem. Campos com * são obrigatórios.</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="space-y-5" aria-busy={saving}>
-        {error && <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">{error}</div>}
+        {error && <TransientNotice status="error"><div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">{error}</div></TransientNotice>}
         <section className="space-y-3" aria-labelledby="hotel-identificacao">
           <h3 id="hotel-identificacao" className="border-b border-border pb-1.5 text-xs font-bold uppercase tracking-wider text-primary">Dados do hotel</h3>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -236,7 +237,7 @@ function ReservationModal({ hotel, onClose, onSuccess }: { hotel: HotelShare; on
           <DialogDescription>Nova solicitação · será enviada para {hotel.email || hotel.email_comercial}.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4" aria-busy={saving}>
-          {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">{error}</p>}
+          {error && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-xs font-medium text-destructive">{error}</p></TransientNotice>}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field className="gap-1.5">
               <FieldLabel htmlFor="res-checkin" className="text-xs">Check-in *</FieldLabel>
@@ -290,4 +291,3 @@ function ReservationModal({ hotel, onClose, onSuccess }: { hotel: HotelShare; on
     </Dialog>
   );
 }
-

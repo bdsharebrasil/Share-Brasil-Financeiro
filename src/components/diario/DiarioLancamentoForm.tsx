@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import "@/styles/diario-lancamento.css";
@@ -1323,7 +1324,7 @@ export default function DiarioLancamentoForm({
       </nav>
 
       {error && (
-        <div
+        <TransientNotice status="error"><div
           className="db-alert db-alert-error"
           role="alert"
           tabIndex={-1}
@@ -1331,7 +1332,7 @@ export default function DiarioLancamentoForm({
         >
           <AlertCircle size={18} />
           <span>{error}</span>
-        </div>
+        </div></TransientNotice>
       )}
 
       {voosError && (

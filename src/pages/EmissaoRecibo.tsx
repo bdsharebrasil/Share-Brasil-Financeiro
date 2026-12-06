@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import "@/styles/documentos-despesas.css";
 import "@/styles/emissao-recibo.css";
 import { userFacingMessage } from "@/lib/errors";
@@ -1158,12 +1159,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   return (
     <div className="route-enter documentos-despesas emissao-recibo">
       {feedback && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
+        <TransientNotice status="info"><div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className={`flex w-full max-w-md items-center gap-4 rounded-2xl border px-6 py-5 text-center shadow-2xl animate-in zoom-in-95 duration-200 ${feedback.tipo === "sucesso" ? "border-emerald-400/40 bg-emerald-950/95 text-emerald-50" : "border-red-400/40 bg-red-950/95 text-red-50"}`}>
             {feedback.tipo === "sucesso" ? <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-300" /> : <XCircle className="h-8 w-8 shrink-0 text-red-300" />}
             <p className="flex-1 text-sm font-extrabold tracking-[.08em]">{feedback.texto}</p>
           </div>
-        </div>
+        </div></TransientNotice>
       )}
       {abaAtiva !== "rateio" && (
       <>
@@ -1996,12 +1997,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
               </div>
 
               {erro && (
-                <div
+                <TransientNotice status="error"><div
                   role="alert"
                   className="mt-5 rounded-sm border border-red-400/30 bg-red-400/10 p-3 text-[11px] text-red-600 dark:text-red-200"
                 >
                   {erro}
-                </div>
+                </div></TransientNotice>
               )}
               {mensagem && !erro && (
                 <div
@@ -2433,4 +2434,3 @@ function Campo({
     </Field>
   );
 }
-

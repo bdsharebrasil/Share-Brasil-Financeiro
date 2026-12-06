@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import React, {
   lazy,
   Suspense,
@@ -534,7 +535,7 @@ export function ContratosGerenciamento() {
         )}
       </header>
       {erro && (
-        <div role="alert" className="ct-erro">
+        <TransientNotice status="error"><div role="alert" className="ct-erro">
           {erro}
           {edicao && erro.includes('outra sessão') && (
             <button
@@ -547,7 +548,7 @@ export function ContratosGerenciamento() {
           {!edicao && (
             <button onClick={() => void carregar()}>Tentar novamente</button>
           )}
-        </div>
+        </div></TransientNotice>
       )}
       {carregando ? (
         <div className="ct-vazio">

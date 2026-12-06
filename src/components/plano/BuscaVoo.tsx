@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { Plane } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { chaveNumeroVoo, formatarData } from "@/lib/format";
@@ -37,7 +38,7 @@ export function BuscaVoo({ carregando, erro, resumo, sugestoes, selecionado, aoB
         wrapSelectedLabel
         className="h-auto min-h-11 py-2 text-left"
       />
-      {erro && <p role="alert" className="mt-3 text-sm text-destructive">{erro}</p>}
+      {erro && <TransientNotice status="error"><p role="alert" className="mt-3 text-sm text-destructive">{erro}</p></TransientNotice>}
       {erro && !sugestoes.length && aoRecarregar && <button type="button" disabled={carregando} onClick={aoRecarregar} className="mt-2 text-sm font-semibold text-primary">Tentar carregar voos</button>}
       {resumo && !erro && <p className="mt-3 text-sm text-primary">Voo selecionado · {resumo}</p>}
     </div>

@@ -1,3 +1,4 @@
+import { toast as animatedToast } from "sonner";
 import { CenterMorphModal, CenterMorphModalTrigger, CenterMorphModalContent } from "@/components/motion/center-morph-modal";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DeleteButton } from "@/components/motion/delete-button";
@@ -176,20 +177,13 @@ function Shell({
 }
 
 function Feedback({ error, ok }: { error: string | null; ok: string | null }) {
-  return (
-    <>
-      {error && (
-        <p className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-300">
-          {error}
-        </p>
-      )}
-      {ok && (
-        <p className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-300">
-          {ok}
-        </p>
-      )}
-    </>
-  );
+  useEffect(() => {
+    if (error) animatedToast.error(error);
+  }, [error]);
+  useEffect(() => {
+    if (ok) animatedToast.success(ok);
+  }, [ok]);
+  return null;
 }
 
 const statusPontoLabels: Record<string, string> = {
@@ -2385,15 +2379,7 @@ export function TarefasShareBrasil() {
       title="Painel de tarefas"
       detail="Organize suas prioridades, acompanhe o andamento e mantenha os compromissos em um único lugar."
     >
-      <Feedback error={error} ok={null} />
-      <div role="status" className={busy || ok ? "flex items-center gap-2 text-sm text-foreground" : "sr-only"}>
-        {(busy || ok) && (
-          <>
-            <StatusIcon status={busy ? "syncing" : "success"} decorative />
-            {busy ? "Criando tarefa…" : ok}
-          </>
-        )}
-      </div>
+      <Feedback error={error} ok={ok} />
       <section className={`${card} overflow-hidden p-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">

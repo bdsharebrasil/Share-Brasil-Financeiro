@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Clock3, LogIn, MapPin } from "lucide-react";
 import {
@@ -150,9 +151,9 @@ export default function AvisoEntradaPonto({
           </div>
         </div>}
         {erro && (
-          <p role="alert" className="text-xs text-red-600 dark:text-red-300">
+          <TransientNotice status="error"><p role="alert" className="text-xs text-red-600 dark:text-red-300">
             {erro}
-          </p>
+          </p></TransientNotice>
         )}
         {comprovante ? (
           <>
@@ -179,4 +180,3 @@ export default function AvisoEntradaPonto({
     </Dialog>
   );
 }
-

@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { errorCode, userFacingMessage } from "@/lib/errors";
 import "./financeiro-cotista.css";
 import "./fechamento-compacto.css";
@@ -820,13 +821,13 @@ export function NovoLancamentoCotistaDialog({
         >
           <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-7">
             {erroLocal && (
-              <div
+              <TransientNotice status="error"><div
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
               >
                 <CircleAlert size={18} className="mt-0.5 shrink-0" />
                 <span>{erroLocal}</span>
-              </div>
+              </div></TransientNotice>
             )}
             <fieldset
               disabled={salvando}
@@ -2029,7 +2030,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <Loader2 size={20} className="animate-spin" />
             </div>
           ) : erroDashboard ? (
-            <div
+            <TransientNotice status="error"><div
               role="alert"
               className="financeiro-panel flex flex-col gap-3 border border-red-500/30 bg-red-500/5 px-4 py-4 sm:flex-row sm:items-center"
             >
@@ -2050,7 +2051,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               >
                 Tentar novamente
               </Button>
-            </div>
+            </div></TransientNotice>
           ) : (
             <>
               {abaAtiva === "lancamentos" && (

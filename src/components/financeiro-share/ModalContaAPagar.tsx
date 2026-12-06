@@ -1,3 +1,4 @@
+import { TransientNotice } from "@/components/ui/transient-notice";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
@@ -228,7 +229,7 @@ export function ModalContaAPagar({
               <Label htmlFor={`observacoes-${acao}-${conta.id}`} className="baixa-rotulo">Observações do {acao}</Label>
               <Textarea id={`observacoes-${acao}-${conta.id}`} value={observacoes} onChange={(evento) => setObservacoes(evento.target.value)} rows={2} className="min-h-14 border-border bg-card text-foreground" placeholder="Detalhes adicionais para conferência" />
             </section>
-            {erro && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{erro}</p>}
+            {erro && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{erro}</p></TransientNotice>}
           </fieldset>
         </div>
 

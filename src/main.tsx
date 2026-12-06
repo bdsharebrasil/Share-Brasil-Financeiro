@@ -8,6 +8,7 @@ import "./index.css";
 import "./styles/erp-system.css";
 import "./styles/theme-unificado.css";
 import "./styles/operacoes-mobile.css";
+import "./styles/padroes-mobile-tabelas.css";
 
 // Proteção global de cota do Google Maps Platform (Tier 1)
 (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => {

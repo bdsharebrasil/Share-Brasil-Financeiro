@@ -1,0 +1,41 @@
+/* Os cabeçalhos usam os mesmos tokens do Financeiro Share. */
+html body table:not(:where([role="grid"], [role="grid"] *, [data-theme-table="off"], [data-theme-table="off"] *, .rdp *)) > thead > tr > :is(th, td) {
+  background-color: var(--erp-section-head) !important;
+  color: var(--erp-section-text) !important;
+  border-color: var(--erp-stroke);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+html body table:not(:where([role="grid"], [role="grid"] *, [data-theme-table="off"], [data-theme-table="off"] *, .rdp *)) > thead > tr > :is(th, td) > :is(button, span, svg) {
+  color: inherit;
+}
+.event-modal {
+  overscroll-behavior: contain;
+  scroll-padding-block: 1rem;
+}
+.event-form :is(input, textarea, [role="combobox"]) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.event-form input:is([type="date"], [type="time"]) {
+  display: block;
+  width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  text-align: left;
+}
+.event-form input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+@media (max-width: 767px) {
+  .event-form :is(input, textarea, [role="combobox"]) {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .event-modal {
+    max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)));
+  }
+}

@@ -4,8 +4,8 @@ import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import { anexosComDespesa } from "@/lib/relatorio-viagem-anexos";
 
 /* ============================================================================
- * TIPOS
- * ========================================================================== */
+- TIPOS
+- ========================================================================== */
 
 export type DespesaPdf = {
   data?: string | null;
@@ -39,9 +39,9 @@ export type RelatorioPdf = {
 };
 
 /**
- * Despesa já ordenada, com:
- * - indiceOriginal: posição no array recebido (é a que `indice_despesa` do anexo referencia)
- * - numero: posição exibida na tabela (1, 2, 3...), usada também nos comprovantes
+- Despesa já ordenada, com:
+- - indiceOriginal: posição no array recebido (é a que `indice_despesa` do anexo referencia)
+- - numero: posição exibida na tabela (1, 2, 3...), usada também nos comprovantes
  */
 type ItemDespesa = {
   despesa: DespesaPdf;
@@ -57,15 +57,15 @@ type CaixaDestino = {
 };
 
 /* ============================================================================
- * CONSTANTES
- * ========================================================================== */
+- CONSTANTES
+- ========================================================================== */
 
 const LARGURA_CANVAS_COMPROVANTE = 794;
 const ALTURA_CANVAS_COMPROVANTE = 1123;
 
 /**
- * Densidade de pixels dos comprovantes.
- * 2 => ~192 DPI no A4, suficiente para leitura e impressão e reduz o tamanho final.
+- Densidade de pixels dos comprovantes.
+- 2 => ~192 DPI no A4, suficiente para leitura e impressão e reduz o tamanho final.
  */
 const ESCALA_COMPROVANTE = 2;
 
@@ -86,8 +86,8 @@ const PAGE_WIDTH_MM = 210;
 const PAGE_HEIGHT_MM = 297;
 
 /* ============================================================================
- * HELPERS
- * ========================================================================== */
+- HELPERS
+- ========================================================================== */
 
 function numero(value: unknown): number {
   const resultado = Number(value);
@@ -128,9 +128,9 @@ function dataBr(value?: string | null): string {
 }
 
 /**
- * Mantém as despesas na ordem preenchida no formulário e devolve cada uma com
- * o índice original e o número de exibição. O índice original é o vínculo
- * persistido em `indice_despesa` para localizar o comprovante correspondente.
+- Mantém as despesas na ordem preenchida no formulário e devolve cada uma com
+- o índice original e o número de exibição. O índice original é o vínculo
+- persistido em `indice_despesa` para localizar o comprovante correspondente.
  */
 function prepararItens(despesas: DespesaPdf[]): ItemDespesa[] {
   return despesas.map((despesa, indiceOriginal) => ({
@@ -197,8 +197,8 @@ function categoriaNormalizada(value?: string | null): string {
 }
 
 /* ----------------------------------------------------------------------------
- * Helpers de texto para canvas
- * -------------------------------------------------------------------------- */
+- Helpers de texto e desenho para canvas
+- -------------------------------------------------------------------------- */
 
 function truncarTexto(
   context: CanvasRenderingContext2D,
@@ -255,9 +255,27 @@ function quebrarTexto(
   return linhas.map((linha) => truncarTexto(context, linha, larguraMax));
 }
 
+function desenharRetanguloArredondado(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  largura: number,
+  altura: number,
+  raio: number,
+): void {
+  const r = Math.min(raio, largura / 2, altura / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + largura, y, x + largura, y + altura, r);
+  context.arcTo(x + largura, y + altura, x, y + altura, r);
+  context.arcTo(x, y + altura, x, y, r);
+  context.arcTo(x, y, x + largura, y, r);
+  context.closePath();
+}
+
 /* ----------------------------------------------------------------------------
- * Helpers de qualidade de imagem
- * -------------------------------------------------------------------------- */
+- Helpers de qualidade de imagem
+- -------------------------------------------------------------------------- */
 
 function liberarCanvas(canvas: HTMLCanvasElement): void {
   // Libera a memória do bitmap imediatamente (importante em celular/iPad).
@@ -266,9 +284,9 @@ function liberarCanvas(canvas: HTMLCanvasElement): void {
 }
 
 /**
- * Calcula a posição e o tamanho (em pixels reais do canvas) de um conteúdo
- * centralizado na área do comprovante. Valores inteiros evitam serrilhado
- * por posicionamento em subpixel.
+- Calcula a posição e o tamanho (em pixels reais do canvas) de um conteúdo
+- centralizado na área do comprovante. Valores inteiros evitam serrilhado
+- por posicionamento em subpixel.
  */
 function caixaCentralizada(
   larguraCss: number,
@@ -291,8 +309,8 @@ function caixaCentralizada(
 }
 
 /**
- * Reduz uma imagem em etapas de 50% (muito mais nítido do que reduzir
- * de uma vez só) até o tamanho final.
+- Reduz uma imagem em etapas de 50% (muito mais nítido do que reduzir
+- de uma vez só) até o tamanho final.
  */
 function redimensionarComQualidade(
   origem: HTMLImageElement,
@@ -345,8 +363,8 @@ function redimensionarComQualidade(
 }
 
 /* ============================================================================
- * TOTAIS
- * ========================================================================== */
+- TOTAIS
+- ========================================================================== */
 
 function calcularTotaisCategoria(
   despesas: DespesaPdf[],
@@ -402,8 +420,8 @@ function calcularTotaisPagador(
 }
 
 /* ============================================================================
- * PÁGINA PRINCIPAL
- * ========================================================================== */
+- PÁGINA PRINCIPAL
+- ========================================================================== */
 
 function montarHtmlRelatorio(
   report: RelatorioPdf,
@@ -426,12 +444,16 @@ function montarHtmlRelatorio(
     .map(
       ({ despesa, numero: numeroItem }) => `
         <tr>
-          <td class="num">${numeroItem}</td>
-          <td>${escapeHtml(despesa.categoria || "Outros")}</td>
-          <td>${escapeHtml(dataBr(despesa.data))}</td>
-          <td>${escapeHtml(despesa.descricao || "Sem descrição")}</td>
+          <td class="num">
+            <span class="row-index">#${numeroItem}</span>
+          </td>
+          <td>
+            <span class="cat-tag">${escapeHtml(despesa.categoria || "Outros")}</span>
+          </td>
+          <td class="data-cell">${escapeHtml(dataBr(despesa.data))}</td>
+          <td class="desc-cell">${escapeHtml(despesa.descricao || "Sem descrição")}</td>
           <td class="valor">${escapeHtml(dinheiro(despesa.valor))}</td>
-          <td>${escapeHtml(normalizarPagador(despesa.pago_por))}</td>
+          <td class="pagador-cell">${escapeHtml(normalizarPagador(despesa.pago_por))}</td>
         </tr>
       `,
     )
@@ -453,6 +475,7 @@ function montarHtmlRelatorio(
   const pagadorCards = linhasResumo(totaisPagador);
 
   const observacoes = report.observacoes?.trim();
+  const temTripulante2 = Boolean(report.nome_tripulante_2?.trim());
 
   node.style.cssText = [
     "position:fixed",
@@ -460,7 +483,7 @@ function montarHtmlRelatorio(
     "top:0",
     "width:794px",
     "background:#ffffff",
-    "color:#1f2937",
+    "color:#0f172a",
     "z-index:-1",
   ].join(";");
 
@@ -471,69 +494,200 @@ function montarHtmlRelatorio(
       .pdf-page {
         width: 794px;
         background: #ffffff;
-        color: #1f2937;
-        padding: 34px 38px;
-        font-family: Arial, Helvetica, sans-serif;
+        color: #0f172a;
+        padding: 32px 36px 30px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-variant-numeric: tabular-nums;
       }
 
+      /* CABEÇALHO ELEVADO */
       .header {
-        position: relative;
-        text-align: center;
-        border-bottom: 3px solid #22c55e;
-        padding: 8px 0 18px;
-        margin-bottom: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 20px;
+        margin-bottom: 18px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #f8fafc 0%, #eef2f8 100%);
+        border: 1px solid #cbd5e1;
+        border-bottom: 3px solid #047857;
+        box-shadow:
+          0 3px 10px rgba(15, 23, 42, 0.06),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
       }
 
       .logo {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 105px;
-        height: 70px;
+        width: 96px;
+        height: 58px;
         object-fit: contain;
         object-position: left center;
+        flex-shrink: 0;
+      }
+
+      .header-divider {
+        width: 1px;
+        height: 40px;
+        background: #cbd5e1;
+        flex-shrink: 0;
+      }
+
+      .title-group {
+        min-width: 0;
+      }
+
+      .kicker {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #047857;
+        margin-bottom: 3px;
       }
 
       .title {
-        margin: 12px 0 5px;
-        color: #1e3a8a;
-        font-size: 23px;
-        line-height: 1.2;
-        font-weight: 700;
+        margin: 0;
+        color: #0f172a;
+        font-size: 20px;
+        line-height: 1.15;
+        font-weight: 800;
+        letter-spacing: -0.01em;
       }
 
-      .number {
-        color: #374151;
-        font-size: 14px;
-        font-weight: 700;
+      .number-badge {
+        flex-shrink: 0;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #ffffff 0%, #e6ecf5 100%);
+        border: 1px solid #bfcbdc;
+        box-shadow:
+          0 2px 5px rgba(15, 23, 42, 0.07),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        text-align: right;
       }
 
-      .info { margin-bottom: 20px; }
+      .number-badge-label {
+        display: block;
+        font-size: 8.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #475569;
+        margin-bottom: 2px;
+      }
+
+      .number-badge-value {
+        display: block;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      /* CARDS DE INFORMAÇÕES DA VIAGEM (ESTILO RELEVO DA REFERÊNCIA) */
+      .info {
+        margin-bottom: 20px;
+      }
 
       .info-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 9px 24px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px 11px;
       }
 
-      .info-item {
+      .info-card {
         min-width: 0;
-        overflow-wrap: anywhere;
-        font-size: 11px;
-        line-height: 1.45;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #f6f8fc 0%, #ebeef5 100%);
+        border: 1px solid #cbd5e1;
+        box-shadow:
+          0 2px 5px rgba(15, 23, 42, 0.05),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
+
+      .info-card.span-2 {
+        grid-column: span 2;
+      }
+
+      .info-card.span-3 {
+        grid-column: span 3;
       }
 
       .info-label {
-        color: #1e3a8a;
+        display: block;
+        color: #475569;
+        font-size: 9px;
         font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 3px;
+      }
+
+      .info-value {
+        display: block;
+        color: #0f172a;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+
+      /* TÍTULO DE SEÇÃO */
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 18px 0 9px;
       }
 
       .section-title {
-        margin: 18px 0 9px;
-        color: #1e3a8a;
-        font-size: 15px;
+        margin: 0;
+        color: #0f172a;
+        font-size: 13.5px;
         line-height: 1.2;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .section-title::before {
+        content: "";
+        display: inline-block;
+        width: 4px;
+        height: 14px;
+        border-radius: 3px;
+        background: #047857;
+      }
+
+      .section-pill {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 9.5px;
         font-weight: 700;
+        color: #1e293b;
+        background: #e2e8f0;
+        border: 1px solid #cbd5e1;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      }
+
+      /* TABELA ARREDONDADA COM SOMBRA E RELEVO */
+      .table-wrapper {
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #bfcbdc;
+        background: #ffffff;
+        box-shadow:
+          0 3px 10px rgba(15, 23, 42, 0.06),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
       }
 
       table {
@@ -547,51 +701,125 @@ function montarHtmlRelatorio(
       th, td {
         overflow-wrap: anywhere;
         word-break: break-word;
-        border: 1px solid #b9b9b9;
-        padding: 6px;
-        vertical-align: top;
+        padding: 7.5px 8px;
+        vertical-align: middle;
+        border-bottom: 1px solid #dbe3ee;
+        border-right: 1px solid #e2e8f0;
+      }
+
+      th:last-child,
+      td:last-child {
+        border-right: none;
+      }
+
+      thead tr {
+        background: linear-gradient(180deg, #e7edf6 0%, #dce4f0 100%);
       }
 
       th {
-        background: #eef0f2;
-        color: #1e3a8a;
-        font-weight: 700;
+        color: #1e293b;
+        font-size: 9px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
         text-align: left;
+        border-bottom: 1px solid #bfcbdc;
+      }
+
+      tbody tr:nth-child(even) {
+        background: #f8fafd;
+      }
+
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+
+      tfoot tr {
+        background: linear-gradient(180deg, #e7edf6 0%, #dce4f0 100%);
+      }
+
+      tfoot td {
+        border-top: 1px solid #bfcbdc;
+        border-bottom: none;
+        padding: 8.5px 8px;
+        font-size: 10.5px;
+        font-weight: 800;
+        color: #0f172a;
       }
 
       .num {
         text-align: center;
+      }
+
+      .row-index {
+        display: inline-block;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: #eef2f8;
+        border: 1px solid #cbd5e1;
+        color: #1e293b;
+        font-size: 9.5px;
+        font-weight: 800;
+      }
+
+      .cat-tag {
         font-weight: 700;
-        color: #1e3a8a;
+        color: #1e293b;
+      }
+
+      .data-cell {
+        color: #334155;
+        font-weight: 600;
+      }
+
+      .desc-cell {
+        color: #0f172a;
+      }
+
+      .pagador-cell {
+        color: #334155;
+        font-weight: 600;
       }
 
       .valor {
         text-align: right;
         white-space: nowrap;
+        font-weight: 700;
+        color: #0f172a;
       }
 
+      /* CARDS DE RESUMO */
       .summary {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
-        margin-top: 20px;
+        gap: 14px;
+        margin-top: 18px;
         page-break-inside: avoid;
       }
 
       .summary-card {
-        border: 1px solid #c5c5c5;
-        border-radius: 8px;
-        padding: 12px;
-        background: #ffffff;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #bfcbdc;
+        background: linear-gradient(180deg, #f8fafd 0%, #eff3f9 100%);
+        box-shadow:
+          0 3px 8px rgba(15, 23, 42, 0.05),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
       }
 
       .summary-card-title {
-        padding-bottom: 8px;
-        margin-bottom: 9px;
-        border-bottom: 2px solid #22c55e;
-        color: #1e3a8a;
-        font-size: 12px;
-        font-weight: 700;
+        padding: 8px 13px;
+        background: linear-gradient(180deg, #e7edf6 0%, #dce4f0 100%);
+        border-bottom: 1px solid #bfcbdc;
+        color: #0f172a;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      .summary-card-body {
+        padding: 10px 13px;
       }
 
       .summary-row {
@@ -599,9 +827,16 @@ function montarHtmlRelatorio(
         justify-content: space-between;
         align-items: center;
         gap: 12px;
-        margin-bottom: 7px;
-        color: #374151;
-        font-size: 10px;
+        padding: 4.5px 0;
+        border-bottom: 1px dashed #cbd5e1;
+        color: #334155;
+        font-size: 10.5px;
+        font-weight: 600;
+      }
+
+      .summary-row:last-child {
+        border-bottom: none;
+        padding-bottom: 1px;
       }
 
       .summary-row span {
@@ -610,160 +845,208 @@ function montarHtmlRelatorio(
       }
 
       .summary-row strong {
-        color: #111827;
+        color: #0f172a;
+        font-weight: 800;
         white-space: nowrap;
       }
 
+      /* CARD TOTAL GERAL (DESTAQUE ESMERALDA ESCURO COM RELEVO) */
       .grand-total {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 17px;
-        padding-top: 10px;
-        border-top: 2px solid #22c55e;
-        color: #1e3a8a;
-        font-size: 14px;
-        font-weight: 700;
+        margin-top: 14px;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ecfdf5 0%, #d9f5e6 100%);
+        border: 1px solid #6ee7b7;
+        box-shadow:
+          0 3px 10px rgba(4, 120, 87, 0.08),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
         page-break-inside: avoid;
       }
 
-      .grand-total-value { color: #16a34a; }
+      .grand-total-label {
+        color: #064e3b;
+        font-size: 12px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
 
+      .grand-total-value {
+        color: #065f46;
+        font-size: 16px;
+        font-weight: 800;
+      }
+
+      /* OBSERVAÇÕES */
       .observacoes {
-        margin-top: 19px;
+        margin-top: 16px;
         page-break-inside: avoid;
       }
 
       .observacoes-box {
         overflow-wrap: anywhere;
-        border: 1px solid #c5c5c5;
-        border-left: 4px solid #22c55e;
-        border-radius: 5px;
-        padding: 10px 12px;
-        color: #374151;
-        font-size: 10px;
+        border-radius: 10px;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #047857;
+        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        box-shadow:
+          0 2px 6px rgba(15, 23, 42, 0.04),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        padding: 10px 14px;
+        color: #1e293b;
+        font-size: 10.5px;
         line-height: 1.55;
         white-space: pre-wrap;
       }
 
+      /* RODAPÉ */
       .footer {
-        margin-top: 25px;
-        padding-top: 9px;
-        border-top: 1px solid #cfcfcf;
-        color: #6b7280;
-        text-align: right;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 20px;
+        padding-top: 10px;
+        border-top: 1px solid #cbd5e1;
+        color: #475569;
         font-size: 9px;
+        font-weight: 600;
       }
     </style>
 
     <div class="pdf-page">
 
       <div class="header">
-        <img class="logo" src="/logo.share.png" alt="Share Brasil" />
+        <div class="header-left">
+          <img class="logo" src="/logo.share.png" alt="Share Brasil" />
+          <div class="header-divider"></div>
+          <div class="title-group">
+            <div class="kicker">Prestação de Contas Operacional</div>
+            <div class="title">Relatório de Despesa de Viagem</div>
+          </div>
+        </div>
 
-        <div class="title">Relatório de Despesa de Viagem</div>
-
-        <div class="number">
-          ${escapeHtml(report.numero_relatorio || "N/A")}
+        <div class="number-badge">
+          <span class="number-badge-label">Relatório Nº</span>
+          <span class="number-badge-value">${escapeHtml(report.numero_relatorio || "N/A")}</span>
         </div>
       </div>
 
       <div class="info">
         <div class="info-grid">
 
-          <div class="info-item">
-            <span class="info-label">Cliente:</span>
-            ${escapeHtml(report.cliente_nome || "N/A")}
+          <div class="info-card">
+            <span class="info-label">Cliente</span>
+            <span class="info-value">${escapeHtml(report.cliente_nome || "N/A")}</span>
           </div>
 
-          <div class="info-item">
-            <span class="info-label">Aeronave:</span>
-            ${escapeHtml(report.aeronave_matricula || "N/A")}
+          <div class="info-card">
+            <span class="info-label">Aeronave</span>
+            <span class="info-value">${escapeHtml(report.aeronave_matricula || "N/A")}</span>
           </div>
 
-          <div class="info-item">
-            <span class="info-label">Voo:</span>
-            ${escapeHtml(report.numero_voo || "Não informado")}
+          <div class="info-card">
+            <span class="info-label">Voo</span>
+            <span class="info-value">${escapeHtml(report.numero_voo || "Não informado")}</span>
           </div>
 
-          <div class="info-item">
-            <span class="info-label">Período:</span>
-            ${escapeHtml(
+          <div class="info-card">
+            <span class="info-label">Período</span>
+            <span class="info-value">${escapeHtml(
               `${dataBr(report.data_inicio)} a ${dataBr(report.data_fim)} (${dias} ${
                 dias === 1 ? "dia" : "dias"
               })`,
-            )}
+            )}</span>
           </div>
 
-          <div class="info-item">
-            <span class="info-label">Tripulante 1:</span>
-            ${escapeHtml(report.nome_tripulante || "N/A")}
+          <div class="info-card">
+            <span class="info-label">Tripulante 1</span>
+            <span class="info-value">${escapeHtml(report.nome_tripulante || "N/A")}</span>
           </div>
 
           ${
-            report.nome_tripulante_2?.trim()
+            temTripulante2
               ? `
-            <div class="info-item">
-              <span class="info-label">Tripulante 2:</span>
-              ${escapeHtml(report.nome_tripulante_2.trim())}
+            <div class="info-card">
+              <span class="info-label">Tripulante 2</span>
+              <span class="info-value">${escapeHtml(report.nome_tripulante_2!.trim())}</span>
             </div>
           `
               : ""
           }
 
-          <div class="info-item">
-            <span class="info-label">Trecho:</span>
-            ${escapeHtml(report.rota || "N/A")}
+          <div class="info-card ${temTripulante2 ? "span-3" : ""}">
+            <span class="info-label">Trecho</span>
+            <span class="info-value">${escapeHtml(report.rota || "N/A")}</span>
           </div>
 
         </div>
       </div>
 
-      <div class="section-title">Relação das Despesas</div>
+      <div class="section-header">
+        <div class="section-title">Relação das Despesas</div>
+        <div class="section-pill">${itens.length} ${itens.length === 1 ? "lançamento" : "lançamentos"}</div>
+      </div>
 
-      <table>
-        <colgroup>
-          <col style="width:6%" />
-          <col style="width:16%" />
-          <col style="width:11%" />
-          <col style="width:35%" />
-          <col style="width:16%" />
-          <col style="width:16%" />
-        </colgroup>
+      <div class="table-wrapper">
+        <table>
+          <colgroup>
+            <col style="width:7%" />
+            <col style="width:16%" />
+            <col style="width:11%" />
+            <col style="width:34%" />
+            <col style="width:16%" />
+            <col style="width:16%" />
+          </colgroup>
 
-        <thead>
-          <tr>
-            <th style="text-align:center">Nº</th>
-            <th>Categoria</th>
-            <th>Data</th>
-            <th>Descrição</th>
-            <th>Valor</th>
-            <th>Pago por</th>
-          </tr>
-        </thead>
+          <thead>
+            <tr>
+              <th style="text-align:center">Nº</th>
+              <th>Categoria</th>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th style="text-align:right">Valor</th>
+              <th>Pago por</th>
+            </tr>
+          </thead>
 
-        <tbody>
-          ${
-            rows ||
-            `<tr><td colspan="6">Nenhuma despesa lançada.</td></tr>`
-          }
-        </tbody>
-      </table>
+          <tbody>
+            ${
+              rows ||
+              `<tr><td colspan="6" style="text-align:center;color:#475569;padding:14px">Nenhuma despesa lançada.</td></tr>`
+            }
+          </tbody>
+
+          <tfoot>
+            <tr>
+              <td colspan="4">Total do período</td>
+              <td class="valor">${escapeHtml(dinheiro(totalCalculado))}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
 
       <div class="summary">
         <div class="summary-card">
           <div class="summary-card-title">Total por categoria</div>
-          ${categoriaCards}
+          <div class="summary-card-body">
+            ${categoriaCards}
+          </div>
         </div>
 
         <div class="summary-card">
           <div class="summary-card-title">Total por pagador</div>
-          ${pagadorCards}
+          <div class="summary-card-body">
+            ${pagadorCards}
+          </div>
         </div>
       </div>
 
       <div class="grand-total">
-        <span>Total das despesas</span>
+        <span class="grand-total-label">Total das despesas</span>
         <span class="grand-total-value">${escapeHtml(dinheiro(total))}</span>
       </div>
 
@@ -771,7 +1054,9 @@ function montarHtmlRelatorio(
         observacoes
           ? `
             <div class="observacoes">
-              <div class="section-title">Observações</div>
+              <div class="section-header" style="margin-top:0">
+                <div class="section-title">Observações</div>
+              </div>
               <div class="observacoes-box">${escapeHtml(observacoes)}</div>
             </div>
           `
@@ -779,8 +1064,8 @@ function montarHtmlRelatorio(
       }
 
       <div class="footer">
-        Share Brasil · Relatório gerado em
-        ${new Date().toLocaleDateString("pt-BR")}
+        <span>Share Brasil · Documento de Conferência Financeira</span>
+        <span>Gerado em ${new Date().toLocaleDateString("pt-BR")}</span>
       </div>
 
     </div>
@@ -790,8 +1075,8 @@ function montarHtmlRelatorio(
 }
 
 /* ============================================================================
- * COMPROVANTE - BASE
- * ========================================================================== */
+- COMPROVANTE - BASE
+- ========================================================================== */
 
 function criarCanvasComprovante(
   item: ItemDespesa,
@@ -825,51 +1110,107 @@ function criarCanvasComprovante(
   const despesa = item.despesa;
 
   /* --------------------------------------------------------------------------
-   * CABEÇALHO
-   * ------------------------------------------------------------------------ */
+- CABEÇALHO DO COMPROVANTE (ESTILO CARD ELEVADO)
+- ------------------------------------------------------------------------ */
+
+  context.save();
+  context.shadowColor = "rgba(15, 23, 42, 0.06)";
+  context.shadowBlur = 8;
+  context.shadowOffsetY = 2;
+
+  const gradHeader = context.createLinearGradient(0, 24, 0, 108);
+  gradHeader.addColorStop(0, "#f8fafc");
+  gradHeader.addColorStop(1, "#eaeff6");
+  context.fillStyle = gradHeader;
+  desenharRetanguloArredondado(context, 38, 24, 718, 84, 12);
+  context.fill();
+  context.restore();
+
+  context.strokeStyle = "#cbd5e1";
+  context.lineWidth = 1;
+  desenharRetanguloArredondado(context, 38, 24, 718, 84, 12);
+  context.stroke();
+
+  // Filete superior em verde-esmeralda escuro
+  context.fillStyle = "#047857";
+  desenharRetanguloArredondado(context, 54, 41, 4, 18, 2);
+  context.fill();
 
   context.textBaseline = "alphabetic";
 
-  context.fillStyle = "#1e3a8a";
-  context.font = "bold 22px Arial";
-  context.fillText("Comprovante Anexado", 38, 45);
+  context.fillStyle = "#0f172a";
+  context.font = "bold 19px Arial";
+  context.fillText("Comprovante Anexado", 66, 56);
 
-  context.fillStyle = "#555555";
-  context.font = "12px Arial";
+  // Badge "Item #X"
+  const badgeTexto = `ITEM #${item.numero}`;
+  context.font = "bold 10px Arial";
+  const badgeLargura = context.measureText(badgeTexto).width + 18;
 
-  context.fillText(`Item Nº ${item.numero}`, 38, 69);
-
-  context.fillText(
-    truncarTexto(context, `Arquivo: ${anexo.nome_arquivo}`, 718),
-    38,
-    88,
-  );
-
-  if (paginaAtual !== undefined && totalPaginas !== undefined) {
-    const textoPagina = `Página ${paginaAtual} de ${totalPaginas}`;
-    const larguraTexto = context.measureText(textoPagina).width;
-    context.fillText(textoPagina, 756 - larguraTexto, 69);
-  }
-
-  context.strokeStyle = "#22c55e";
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(38, 105);
-  context.lineTo(756, 105);
+  context.fillStyle = "#dfe7f2";
+  desenharRetanguloArredondado(context, 286, 40, badgeLargura, 20, 6);
+  context.fill();
+  context.strokeStyle = "#bfcbdc";
+  context.lineWidth = 1;
   context.stroke();
 
-  /* --------------------------------------------------------------------------
-   * INFORMAÇÕES DA DESPESA
-   * ------------------------------------------------------------------------ */
+  context.fillStyle = "#0f172a";
+  context.fillText(badgeTexto, 295, 53);
 
-  const inicioY = 135;
-  const corRotulo = "#1e3a8a";
-  const corTexto = "#333333";
+  // Arquivo
+  context.fillStyle = "#475569";
+  context.font = "11px Arial";
+  context.fillText(
+    truncarTexto(context, `Arquivo: ${anexo.nome_arquivo}`, 520),
+    66,
+    84,
+  );
+
+  // Paginação à direita (quando PDF multipágina)
+  if (paginaAtual !== undefined && totalPaginas !== undefined) {
+    const textoPagina = `Página ${paginaAtual} de ${totalPaginas}`;
+    context.font = "bold 10.5px Arial";
+    const larguraTexto = context.measureText(textoPagina).width;
+    context.fillStyle = "#1e293b";
+    context.fillText(textoPagina, 738 - larguraTexto, 55);
+  }
+
+  /* --------------------------------------------------------------------------
+- CARD DE METADADOS DA DESPESA
+- ------------------------------------------------------------------------ */
+
+  context.save();
+  context.shadowColor = "rgba(15, 23, 42, 0.05)";
+  context.shadowBlur = 6;
+  context.shadowOffsetY = 2;
+
+  const gradMeta = context.createLinearGradient(0, 120, 0, 230);
+  gradMeta.addColorStop(0, "#f6f8fc");
+  gradMeta.addColorStop(1, "#ebeef5");
+  context.fillStyle = gradMeta;
+  desenharRetanguloArredondado(context, 38, 120, 718, 110, 12);
+  context.fill();
+  context.restore();
+
+  context.strokeStyle = "#cbd5e1";
+  context.lineWidth = 1;
+  desenharRetanguloArredondado(context, 38, 120, 718, 110, 12);
+  context.stroke();
+
+  // Divisória horizontal interna sutil
+  context.strokeStyle = "#d8e0ec";
+  context.beginPath();
+  context.moveTo(54, 178);
+  context.lineTo(740, 178);
+  context.stroke();
+
+  const corRotulo = "#475569";
+  const corTexto = "#0f172a";
 
   const rotulo = (texto: string, x: number, y: number) => {
     context.fillStyle = corRotulo;
-    context.font = "bold 12px Arial";
-    context.fillText(texto, x, y);
+    context.font = "bold 9.5px Arial";
+    context.fillText(texto.toUpperCase(), x, y);
   };
 
   const valorTexto = (
@@ -877,70 +1218,67 @@ function criarCanvasComprovante(
     x: number,
     y: number,
     larguraMax: number,
+    cor = corTexto,
   ) => {
-    context.fillStyle = corTexto;
-    context.font = "12px Arial";
+    context.fillStyle = cor;
+    context.font = "bold 11.5px Arial";
     context.fillText(truncarTexto(context, texto, larguraMax), x, y);
   };
 
   // Linha 1: Descrição (até 2 linhas) | Categoria | Data
-  rotulo("Descrição", 38, inicioY);
-  rotulo("Categoria", 300, inicioY);
-  rotulo("Data", 530, inicioY);
+  rotulo("Descrição", 54, 138);
+  rotulo("Categoria", 330, 138);
+  rotulo("Data", 555, 138);
 
   context.fillStyle = corTexto;
-  context.font = "12px Arial";
+  context.font = "bold 11.5px Arial";
 
   const linhasDescricao = quebrarTexto(
     context,
     despesa.descricao || "Sem descrição",
-    240,
+    255,
     2,
   );
 
   linhasDescricao.forEach((linha, i) => {
-    context.fillText(linha, 38, inicioY + 20 + i * 15);
+    context.fillText(linha, 54, 155 + i * 14);
   });
 
-  valorTexto(
-    despesa.categoria || "Outros",
-    300,
-    inicioY + 20,
-    215,
-  );
-  valorTexto(dataBr(despesa.data), 530, inicioY + 20, 220);
+  valorTexto(despesa.categoria || "Outros", 330, 155, 210);
+  valorTexto(dataBr(despesa.data), 555, 155, 180);
 
   // Linha 2: Valor | Pago por
-  rotulo("Valor", 38, inicioY + 60);
-  rotulo("Pago por", 300, inicioY + 60);
+  rotulo("Valor", 54, 196);
+  rotulo("Pago por", 330, 196);
 
-  valorTexto(dinheiro(despesa.valor), 38, inicioY + 80, 240);
-  valorTexto(
-    normalizarPagador(despesa.pago_por),
-    300,
-    inicioY + 80,
-    215,
-  );
+  valorTexto(dinheiro(despesa.valor), 54, 214, 255, "#065f46");
+  valorTexto(normalizarPagador(despesa.pago_por), 330, 214, 210);
 
   /* --------------------------------------------------------------------------
-   * ÁREA DO COMPROVANTE
-   * ------------------------------------------------------------------------ */
+- ÁREA DO COMPROVANTE
+- ------------------------------------------------------------------------ */
 
-  context.strokeStyle = "#d1d5db";
-  context.lineWidth = 1;
-  context.strokeRect(
+  context.fillStyle = "#fafbfd";
+  desenharRetanguloArredondado(
+    context,
     AREA_COMPROVANTE.x,
     AREA_COMPROVANTE.y,
     AREA_COMPROVANTE.largura,
     AREA_COMPROVANTE.altura,
+    12,
   );
+  context.fill();
+
+  context.strokeStyle = "#bfcbdc";
+  context.lineWidth = 1;
+  context.stroke();
 
   return { canvas, context };
 }
 
 /* ============================================================================
- * COMPROVANTE - IMAGEM
- * ========================================================================== */
+- COMPROVANTE - IMAGEM
+- ========================================================================== */
 
 async function gerarPaginaImagem(
   anexo: AnexoPdf,
@@ -1002,12 +1340,12 @@ async function gerarPaginaImagem(
 }
 
 /* ============================================================================
- * COMPROVANTE - PDF
- * ========================================================================== */
+- COMPROVANTE - PDF
+- ========================================================================== */
 
 /**
- * Renderiza cada página do PDF anexado já no tamanho final (em pixels reais)
- * e entrega uma a uma ao callback, para não manter todas na memória.
+- Renderiza cada página do PDF anexado já no tamanho final (em pixels reais)
+- e entrega uma a uma ao callback, para não manter todas na memória.
  */
 async function gerarPaginasPdf(
   anexo: AnexoPdf,
@@ -1079,7 +1417,7 @@ async function gerarPaginasPdf(
       // Recentraliza com a altura real do canvas renderizado (evita desvio de 1px).
       const x = caixa.x;
       const y = Math.round(
-        (AREA_COMPROVANTE.y * ESCALA_COMPROVANTE) +
+        AREA_COMPROVANTE.y * ESCALA_COMPROVANTE +
           (AREA_COMPROVANTE.altura * ESCALA_COMPROVANTE - origem.height) / 2,
       );
 
@@ -1098,8 +1436,8 @@ async function gerarPaginasPdf(
 }
 
 /* ============================================================================
- * ADICIONAR CANVAS AO PDF
- * ========================================================================== */
+- ADICIONAR CANVAS AO PDF
+- ========================================================================== */
 
 function adicionarCanvasAoPdf(
   pdf: jsPDF,
@@ -1119,8 +1457,8 @@ function adicionarCanvasAoPdf(
   const altura = canvas.height * proporcao;
 
   /*
-   * Pequenos excessos (arredondamento de fontes/bordas do html2canvas)
-   * não devem gerar uma segunda página quase vazia.
+- Pequenos excessos (arredondamento de fontes/bordas do html2canvas)
+- não devem gerar uma segunda página quase vazia.
    */
   if (altura <= PAGE_HEIGHT_MM + tolerancia) {
     pdf.addImage(
@@ -1137,7 +1475,7 @@ function adicionarCanvasAoPdf(
   }
 
   /*
-   * Conteúdo maior que uma página A4: divide verticalmente.
+- Conteúdo maior que uma página A4: divide verticalmente.
    */
   let offset = 0;
 
@@ -1162,8 +1500,8 @@ function adicionarCanvasAoPdf(
 }
 
 /* ============================================================================
- * PDF PRINCIPAL
- * ========================================================================== */
+- PDF PRINCIPAL
+- ========================================================================== */
 
 export async function gerarPdfRelatorioViagem(
   report: RelatorioPdf,
@@ -1172,8 +1510,8 @@ export async function gerarPdfRelatorioViagem(
   const anexos = Array.isArray(report.anexos) ? report.anexos : [];
 
   /*
-   * Fonte única de verdade: a mesma lista, na ordem preenchida e numerada,
-   * alimenta a tabela do relatório E os comprovantes.
+- Fonte única de verdade: a mesma lista, na ordem preenchida e numerada,
+- alimenta a tabela do relatório E os comprovantes.
    */
   const itens = prepararItens(despesas);
 

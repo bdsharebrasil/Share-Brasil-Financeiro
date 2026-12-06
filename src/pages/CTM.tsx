@@ -1,9 +1,7 @@
-import { TransientNotice } from "@/components/ui/transient-notice";
 import { useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowRight,
   BellRing,
   Boxes,
   CalendarClock,
@@ -16,9 +14,7 @@ import {
   Upload,
   Layers3,
   LayoutGrid,
-  Plane,
   PlaneTakeoff,
-  Plus,
   RefreshCw,
   Scale,
   ShieldAlert,
@@ -36,7 +32,9 @@ import {
 import CtmPesoBalanceamento from "@/components/dashboard/operacoes/ctm/ctm_pesoebalanceamento/CtmPesoBalanceamento";
 import CtmDocumentosAeronave from "@/components/dashboard/operacoes/ctm/CtmDocumentosAeronave";
 import { EventosComponentes, ImportacoesCtm } from "@/components/dashboard/operacoes/ctm/CtmFluxos";
+import CtmAeronaveVisaoGeral from "@/components/dashboard/operacoes/ctm/CtmAeronaveVisaoGeral";
 import { buscarCtmDashboard, colaboradorRequest } from "@/lib/colaborador-api";
+import { TransientNotice } from "@/components/ui/transient-notice";
 
 const secoes = [
   {
@@ -75,14 +73,6 @@ const secoes = [
   },
 ];
 const modulos = secoes.flatMap(({ itens }) => itens);
-const tonsAeronave = [
-  { card: "border-sky-300/70 bg-sky-50 dark:border-sky-400/30 dark:bg-sky-500/10", icone: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
-  { card: "border-emerald-300/70 bg-emerald-50 dark:border-emerald-400/30 dark:bg-emerald-500/10", icone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-  { card: "border-amber-300/70 bg-amber-50 dark:border-amber-400/30 dark:bg-amber-500/10", icone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-  { card: "border-violet-300/70 bg-violet-50 dark:border-violet-400/30 dark:bg-violet-500/10", icone: "bg-violet-500/15 text-violet-700 dark:text-violet-300" },
-  { card: "border-rose-300/70 bg-rose-50 dark:border-rose-400/30 dark:bg-rose-500/10", icone: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
-  { card: "border-teal-300/70 bg-teal-50 dark:border-teal-400/30 dark:bg-teal-500/10", icone: "bg-teal-500/15 text-teal-700 dark:text-teal-300" },
-];
 
 export default function CTM() {
   const cliente = useQueryClient();
@@ -105,7 +95,6 @@ export default function CTM() {
   const aeronaveId = selecao || String(dadosVisiveis?.aeronave?.id ?? "");
   const indiceAeronave = dadosVisiveis?.aeronaves.findIndex((item) => String(item.id) === aeronaveId) ?? -1;
   const aviao = (indiceAeronave >= 0 ? dadosVisiveis?.aeronaves[indiceAeronave] : undefined) ?? dados?.aeronave;
-  const tom = tonsAeronave[Math.max(indiceAeronave, 0) % tonsAeronave.length];
   const reportes = useReportesCtm(aeronaveId);
   const emAberto = reportes.data?.registros.filter(
     (item) => String(item.aeronave_id) === aeronaveId && item.status !== "resolved",
@@ -238,80 +227,55 @@ export default function CTM() {
 
           {aeronaveId && aba === "overview" && (
             <>
-              <section
-                aria-busy={trocando}
-                className={`rounded-2xl border p-5 shadow-sm transition-colors duration-300 ${tom.card}`}
-              >
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className={`grid h-11 w-11 place-items-center rounded-xl transition-colors duration-300 ${tom.icone}`}>
-                    <Plane size={21} />
-                  </span>
-                  <div className="mr-auto">
-                    <h2 className="text-lg font-bold">{aviao?.matricula_registro ?? "Visão geral"}</h2>
-                    <p className="text-sm text-muted-foreground">
-                      {[aviao?.fabricante, aviao?.modelo, aviao?.base].filter(Boolean).join(" · ")}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">Acompanhamento técnico para apoiar a continuidade operacional da aeronave.</p>
-                  </div>
-                  {podeEditar && (
-                    <Button className="gap-2 rounded-xl" onClick={() => abrir("oas", true)}>
-                      <Plus size={16} /> Nova ordem de serviço
-                    </Button>
-                  )}
-                </div>
-                {conhecePermissao && !podeEditar && (
-                  <p className="mt-3 rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-                    Perfil de consulta. A criação e a edição estão disponíveis para CTM, Operações e gestão autorizada.
-                  </p>
-                )}
-                {acesso.isError && (
-                  <TransientNotice status="error"><p role="alert" className="mt-3 text-sm text-destructive">
-                    A permissão de edição está indisponível.{" "}
-                    <Button variant="link" onClick={() => void acesso.refetch()}>
-                      Tentar novamente
-                    </Button>
-                  </p></TransientNotice>
-                )}
-              </section>
-              <div className={`grid grid-cols-2 gap-3 transition-opacity xl:grid-cols-4 ${trocando ? "opacity-60" : ""}`}>
-                {[
+              <CtmAeronaveVisaoGeral
+                aeronave={aviao}
+                carregando={trocando}
+                podeEditar={podeEditar}
+                aoCriarOas={() => abrir("oas", true)}
+                indicadores={[
                   {
                     nome: "OAS em aberto",
                     id: "oas",
                     valor: dadosVisiveis?.falhas?.includes("oas") ? undefined : dadosVisiveis?.resumo.ordens_abertas,
                     icon: ClipboardList,
+                    onClick: () => abrir("oas"),
                   },
                   {
                     nome: "Manutenções monitoradas",
                     id: "programa",
                     valor: dadosVisiveis?.falhas?.includes("programa") ? undefined : dadosVisiveis?.resumo.itens_manutencao,
                     icon: Gauge,
+                    onClick: () => abrir("programa"),
                   },
                   {
                     nome: "Diretrizes pendentes",
                     id: "diretrizes",
                     valor: dadosVisiveis?.falhas?.includes("diretrizes") ? undefined : dadosVisiveis?.resumo.diretrizes_pendentes,
                     icon: ShieldAlert,
+                    onClick: () => abrir("diretrizes"),
                   },
-                  { nome: "Reportes em aberto", id: "reportes", valor: emAberto, icon: BellRing },
-                ].map(({ nome, id, valor, icon: Icon }) => (
-                  <button
-                    key={id}
-                    onClick={() => abrir(id)}
-                    className="group rounded-2xl border border-slate-200/90 bg-card p-3 text-left shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.28)] transition hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_5px_10px_rgba(15,23,42,0.08),0_18px_30px_-18px_rgba(15,23,42,0.34)] dark:border-border/70 dark:shadow-sm sm:p-4"
-                  >
-                    <span className="flex items-center justify-between gap-2 text-primary">
-                      <Icon size={17} />
-                      <ArrowRight
-                        size={14}
-                        className="text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                      />
-                    </span>
-                    <strong className="mt-2 block text-2xl tabular-nums">{valor ?? "—"}</strong>
-                    <span className="text-xs text-muted-foreground">{nome}</span>
-                  </button>
-                ))}
-              </div>
+                  {
+                    nome: "Reportes em aberto",
+                    id: "reportes",
+                    valor: emAberto,
+                    icon: BellRing,
+                    onClick: () => abrir("reportes"),
+                  },
+                ]}
+              />
+              {conhecePermissao && !podeEditar && (
+                <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                  Perfil de consulta. A criação e a edição estão disponíveis para CTM, Operações e gestão autorizada.
+                </p>
+              )}
+              {acesso.isError && (
+                <TransientNotice status="error"><p role="alert" className="text-sm text-destructive">
+                  A permissão de edição está indisponível.{" "}
+                  <Button variant="link" onClick={() => void acesso.refetch()}>
+                    Tentar novamente
+                  </Button>
+                </p></TransientNotice>
+              )}
               <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
                 <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
               </div>

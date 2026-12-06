@@ -68,12 +68,12 @@
   --app-hl: hsl(0 0% 100% / .9);
   --app-elevation:
     inset 0 1px 0 var(--app-hl),
-    0 1px 2px hsl(222 35% 18% / .08),
-    0 4px 10px -2px hsl(222 35% 18% / .10),
+    0 1px 2px hsla(223, 35%, 18%, 0.253),
+    0 4px 10px -2px hsla(223, 35%, 18%, 0.233),
     0 14px 30px -10px hsl(222 35% 18% / .16);
   --app-elevation-lift:
     inset 0 1px 0 var(--app-hl),
-    0 2px 4px hsl(222 35% 18% / .10),
+    0 2px 4px hsla(223, 35%, 18%, 0.185),
     0 10px 20px -4px hsl(222 35% 18% / .16),
     0 24px 44px -14px hsl(222 35% 18% / .22);
   --app-elevation-card:
@@ -85,7 +85,7 @@
     inset 0 1px 0 hsl(0 0% 100% / .8),
     0 4px 8px hsl(222 35% 15% / .12),
     0 18px 40px -8px hsl(222 35% 15% / .30);
-  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .12), inset 0 0 0 1px hsl(222 25% 40% / .06);
+  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .12), inset 0 0 0 1px hsla(222, 25%, 40%, 0.171);
   --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 2px hsl(222 35% 18% / .12), 0 3px 6px -2px hsl(222 35% 18% / .12);
   --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .28), inset 0 -2px 0 hsl(0 0% 0% / .16), 0 1px 2px hsl(222 45% 12% / .35), 0 6px 12px -4px hsl(222 60% 25% / .38);
   --app-sheen: linear-gradient(180deg, hsl(0 0% 100% / .22), hsl(0 0% 100% / 0) 60%);

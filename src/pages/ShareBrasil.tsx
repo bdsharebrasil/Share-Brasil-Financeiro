@@ -1,5 +1,8 @@
+import { DeleteButton } from "@/components/motion/delete-button";
+import { NotificationStack } from "@/components/motion/notification-stack";
+import { StatusIcon } from "@/components/motion/status-icon";
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
   Briefcase,
@@ -110,6 +113,8 @@ import {
   type SenhaEmpresa,
   type ContatoAgenda,
   type TarefaShare,
+  type TipoTarefa,
+  excluirTarefaShare,
 } from "@/lib/colaborador-api";
 import { PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE } from "@/types/navegacao";
 import { copyText } from "@/lib/utils";
@@ -1997,13 +2002,13 @@ export function ContatosClientesShareBrasil() {
   );
 }
 
-function tarefaLabel(status: string) {
-  return status === "CONCLUIDA"
-    ? "Concluída"
-    : status === "EM_ANDAMENTO"
-      ? "Em andamento"
-      : "Aberta";
-}
+const deleteTaskLabels = {
+  delete: "Excluir tarefa",
+  confirm: "Confirmar exclusão",
+  cancel: "Cancelar",
+  deleting: "Excluindo",
+  deleted: "Excluída",
+};
 
 const TAREFA_COLUMNS: Column[] = [
   { id: "todo", name: "Aberto" },
@@ -2083,7 +2088,10 @@ function diasDoMes(month: string) {
 
 export function TarefasShareBrasil() {
   const [view, setView] = useState<"kanban" | "lista" | "calendario">("kanban");
-  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [formType, setFormType] = useState<TipoTarefa | null>(null);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [updatingTasks, setUpdatingTasks] = useState<string[]>([]);
+  const refreshId = useRef(0);
   const [tasks, setTasks] = useState<TarefaShare[]>([]);
   const [notifications, setNotifications] = useState<
     import("@/lib/colaborador-api").NotificacaoTarefa[]
@@ -2122,7 +2130,12 @@ export function TarefasShareBrasil() {
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const manager = users.length > 0;
-  const boardTasks = useMemo(() => tasks.map(tarefaParaKanban), [tasks]);
+  const boardTasks = useMemo(
+    () => tasks.filter((task) => task.tipo === "kanban").map(tarefaParaKanban),
+    [tasks],
+  );
+  const listTasks = tasks.filter((task) => task.tipo === "lista");
+  const activeTask = tasks.find((task) => task.id === selectedTask && task.tipo === view);
   const boardPeople = useMemo(
     () =>
       users.map((user, index) => ({
@@ -2139,11 +2152,14 @@ export function TarefasShareBrasil() {
     { month: "long", year: "numeric" },
   );
   const refreshTasks = async () => {
+    const requestId = ++refreshId.current;
     try {
-      const data = await buscarTarefas();
+      const data = await buscarTarefas("todos");
+      if (requestId !== refreshId.current) return;
       setTasks(data.tarefas);
       setNotifications(data.notificacoes);
     } catch (e) {
+      if (requestId !== refreshId.current) return;
       setError(
         userFacingMessage(e, "Não foi possível carregar as tarefas."),
       );
@@ -2173,11 +2189,13 @@ export function TarefasShareBrasil() {
     void refreshCalendar();
   }, [month]);
   const createTask = async () => {
+    if (!formType) return;
     if (!taskForm.titulo.trim()) return setError("Informe o título da tarefa.");
     setBusy(true);
     try {
       await criarTarefaShare({
         ...taskForm,
+        tipo: formType,
         atribuido_para: taskForm.atribuido_para
           ? [taskForm.atribuido_para]
           : [],
@@ -2190,8 +2208,8 @@ export function TarefasShareBrasil() {
         publico: false,
         atribuido_para: "",
       });
-      setShowTaskForm(false);
-      setOk("Tarefa criada e as notificações foram enviadas.");
+      setFormType(null);
+      setOk("Tarefa criada.");
       await refreshTasks();
     } catch (e) {
       setError(
@@ -2201,32 +2219,40 @@ export function TarefasShareBrasil() {
       setBusy(false);
     }
   };
-  const moveTask = async (
-    task: import("@/lib/colaborador-api").TarefaShare,
-    status: string,
-  ) => {
+  const toggleListTask = async (task: TarefaShare, checked: boolean) => {
+    const status = checked ? "CONCLUIDA" : "ABERTO";
+    setError(null);
+    setUpdatingTasks((ids) => [...ids, task.id]);
     try {
-      await atualizarTarefaShare(task.id, {
-        status,
-        progresso:
-          status === "CONCLUIDA" ? 100 : status === "EM_ANDAMENTO" ? 50 : 0,
-      });
-      setOk(
-        status === "CONCLUIDA"
-          ? "Tarefa concluída; o solicitante foi notificado."
-          : "Status atualizado.",
-      );
+      await atualizarTarefaShare(task.id, { status });
+      setTasks((current) => current.map((item) => item.id === task.id
+        ? { ...item, status, progresso: checked ? 100 : 0 }
+        : item));
+      setOk(checked ? "Tarefa concluída." : "Tarefa reaberta.");
       await refreshTasks();
     } catch (e) {
-      setError(
-        userFacingMessage(e, "Não foi possível atualizar a tarefa."),
-      );
+      setError(userFacingMessage(e, "Não foi possível atualizar a tarefa."));
+    } finally {
+      setUpdatingTasks((ids) => ids.filter((id) => id !== task.id));
+    }
+  };
+  const deleteTask = async (task: TarefaShare) => {
+    setError(null);
+    try {
+      await excluirTarefaShare(task.id);
+      setTasks((current) => current.filter((item) => item.id !== task.id));
+      setSelectedTask((selected) => selected === task.id ? null : selected);
+      setOk("Tarefa excluída.");
+      await refreshTasks();
+    } catch (e) {
+      setError(userFacingMessage(e, "Não foi possível excluir a tarefa."));
+      throw e;
     }
   };
   const syncBoardTasks = (next: Task[]) => {
     setTasks((current) => {
-      const byId = new Map(current.map((task) => [task.id, task]));
-      return next.flatMap((boardTask) => {
+      const byId = new Map(current.filter((task) => task.tipo === "kanban").map((task) => [task.id, task]));
+      const nextBoard = next.flatMap((boardTask) => {
         const task = byId.get(boardTask.id);
         if (!task) return [];
         return [{
@@ -2235,6 +2261,7 @@ export function TarefasShareBrasil() {
           progresso: progressoKanban(boardTask.status),
         }];
       });
+      return [...current.filter((task) => task.tipo === "lista"), ...nextBoard];
     });
   };
   const persistBoardMove = async (task: Task, status: Status) => {
@@ -2245,7 +2272,7 @@ export function TarefasShareBrasil() {
       });
       setOk(
         status === "done"
-          ? "Tarefa concluída; o solicitante foi notificado."
+          ? "Tarefa concluída."
           : "Status atualizado.",
       );
       await refreshTasks();
@@ -2262,6 +2289,7 @@ export function TarefasShareBrasil() {
     try {
       await criarTarefaShare({
         titulo: title,
+        tipo: "kanban",
         descricao: "",
         prazo: "",
         prioridade: "MEDIA",
@@ -2279,9 +2307,9 @@ export function TarefasShareBrasil() {
     }
   };
   const addComment = async () => {
-    if (!selectedTask || !comment.trim()) return;
+    if (!activeTask || !comment.trim()) return;
     try {
-      await comentarTarefaShare(selectedTask, comment);
+      await comentarTarefaShare(activeTask.id, comment);
       setComment("");
       setOk("Comentário adicionado e os envolvidos foram notificados.");
       await refreshTasks();
@@ -2345,17 +2373,25 @@ export function TarefasShareBrasil() {
       title="Painel de tarefas"
       detail="Organize suas prioridades, acompanhe o andamento e mantenha os compromissos em um único lugar."
     >
-      <Feedback error={error} ok={ok} />
+      <Feedback error={error} ok={null} />
+      <div role="status" className={busy || ok ? "flex items-center gap-2 text-sm text-foreground" : "sr-only"}>
+        {(busy || ok) && (
+          <>
+            <StatusIcon status={busy ? "syncing" : "success"} decorative />
+            {busy ? "Criando tarefa…" : ok}
+          </>
+        )}
+      </div>
       <section className={`${card} overflow-hidden p-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Button
+            {view !== "calendario" && <Button
               type="button"
-              onClick={() => setShowTaskForm(true)}
+              onClick={() => setFormType(view)}
               className="h-10 gap-2 px-4 text-xs font-bold shadow-md shadow-primary/20"
             >
               <Plus size={16} /> Nova tarefa
-            </Button>
+            </Button>}
             <p className="hidden text-[11px] text-muted-foreground sm:block">
               {manager
                 ? "Crie e atribua tarefas para a equipe."
@@ -2387,10 +2423,10 @@ export function TarefasShareBrasil() {
           </div>
         </div>
 
-        <Dialog open={showTaskForm} onOpenChange={setShowTaskForm}>
+        <Dialog open={formType !== null} onOpenChange={(open) => { if (!open) setFormType(null); }}>
           <DialogContent className="max-w-xl rounded-lg">
             <DialogHeader>
-              <DialogTitle>Nova tarefa</DialogTitle>
+              <DialogTitle>{formType === "lista" ? "Nova tarefa na lista" : "Nova tarefa no Kanban"}</DialogTitle>
               <DialogDescription>
                 {manager
                   ? "Informe os dados e atribua a tarefa a uma pessoa da equipe."
@@ -2487,7 +2523,7 @@ export function TarefasShareBrasil() {
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowTaskForm(false)}>
+              <Button type="button" variant="outline" onClick={() => setFormType(null)}>
                 Cancelar
               </Button>
               <Button type="button" disabled={busy} onClick={() => void createTask()} className="gap-2">
@@ -2505,7 +2541,7 @@ export function TarefasShareBrasil() {
                 {view === "kanban" ? "Quadro Kanban" : "Lista de tarefas"}
               </p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {tasks.length} tarefa(s) visível(is) para você.
+                {view === "kanban" ? boardTasks.length : listTasks.length} tarefa(s) visível(is) para você.
               </p>
             </div>
             <span className="text-[11px] text-muted-foreground">
@@ -2521,66 +2557,50 @@ export function TarefasShareBrasil() {
               onTasksChange={syncBoardTasks}
               onTaskMove={(task, status) => void persistBoardMove(task, status)}
               onCreateTask={(title, status) => void createBoardTask(title, status)}
-              onOpenTask={setSelectedTask}
+              onOpenTask={(id) => { setComment(""); setSelectedTask(id); }}
               people={boardPeople}
               labels={[]}
             />
-          ) : tasks.length ? (
-            <div className="w-full min-w-0 max-w-full overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left text-[11px]">
-                <thead>
-                  <tr className="border-b border-border text-[11px] uppercase tracking-[.1em] text-muted-foreground">
-                    <th className="px-3 py-2">Tarefa</th>
-                    <th className="px-3 py-2">Prazo</th>
-                    <th className="px-3 py-2">Prioridade</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2">Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tasks.map((task) => (
-                    <tr key={task.id} className="border-b border-border/50">
-                      <td className="px-3 py-3">
-                        <p className="font-bold">{task.titulo}</p>
-                        <p className="mt-1 text-muted-foreground">
-                          {task.descricao || "Sem descrição"}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3">{task.prazo || "—"}</td>
-                      <td className="px-3 py-3">{task.prioridade}</td>
-                      <td className="px-3 py-3 text-primary">
-                        {tarefaLabel(task.status)}
-                      </td>
-                      <td className="px-3 py-3">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() =>
-                            void moveTask(
-                              task,
-                              task.status === "ABERTO"
-                                ? "EM_ANDAMENTO"
-                                : "CONCLUIDA",
-                            )
-                          }
-                          className="h-7 text-[11px]"
-                        >
-                          {task.status === "CONCLUIDA"
-                            ? "Concluída"
-                            : "Avançar"}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          ) : listTasks.length ? (
+            <ul className="divide-y divide-border">
+              {listTasks.map((task) => {
+                const done = task.status === "CONCLUIDA";
+                const updating = updatingTasks.includes(task.id);
+                return (
+                  <li key={task.id} className="flex items-start gap-3 py-3">
+                    <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={done}
+                        disabled={updating}
+                        onChange={(event) => void toggleListTask(task, event.target.checked)}
+                        className="mt-1 size-4 shrink-0 accent-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className={`block break-words text-sm font-semibold ${done ? "line-through text-muted-foreground" : ""}`}>
+                          {task.titulo}
+                        </span>
+                        {task.descricao && <span className="mt-1 block text-xs text-muted-foreground">{task.descricao}</span>}
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {({ BAIXA: "Baixa", MEDIA: "Média", ALTA: "Alta", URGENTE: "Urgente" } as Record<string, string>)[task.prioridade] ?? task.prioridade}
+                          {task.prazo && ` · Prazo: ${task.prazo.split("-").reverse().join("/")}`}
+                        </span>
+                      </span>
+                    </label>
+                    {(done || updating) && <StatusIcon status={updating ? "syncing" : "success"} decorative />}
+                    {task.pode_excluir && (
+                      <DeleteButton disabled={updating} labels={deleteTaskLabels} onDelete={() => deleteTask(task)} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
             <EstadoVazio label="Nenhuma tarefa visível" />
           )}
         </section>
       )}
-      {selectedTask && (
+      {activeTask && (
         <section className={`${card} p-4`}>
           <div className="flex items-center justify-between">
             <CabecalhoSecao
@@ -2588,18 +2608,22 @@ export function TarefasShareBrasil() {
               title="Comentários da tarefa"
               detail="Os envolvidos recebem uma notificação a cada comentário."
             />
-            <button
-              type="button"
-              onClick={() => setSelectedTask(null)}
-              className="text-muted-foreground"
-            >
-              <X size={15} />
-            </button>
+            <div className="flex items-center gap-2">
+              {activeTask.pode_excluir && (
+                <DeleteButton labels={deleteTaskLabels} onDelete={() => deleteTask(activeTask)} />
+              )}
+              <button
+                type="button"
+                aria-label="Fechar comentários"
+                onClick={() => setSelectedTask(null)}
+                className="text-muted-foreground"
+              >
+                <X size={15} />
+              </button>
+            </div>
           </div>
           <div className="mt-3 space-y-2">
-            {tasks
-              .find((task) => task.id === selectedTask)
-              ?.comentarios?.map((item) => (
+            {activeTask.comentarios.map((item) => (
                 <div
                   key={item.id}
                   className="rounded-lg bg-background/50 p-3 text-[11px]"
@@ -2665,29 +2689,44 @@ export function TarefasShareBrasil() {
           title="Notificações"
           detail="Atribuições, conclusões, comentários e eventos públicos."
         />
-        {notifications.length ? (
-          <div className="divide-y divide-border/60">
-            {notifications.slice(0, 8).map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                onClick={() => void markRead(item.id)}
-                className={`flex w-full items-start gap-3 px-3 py-3 text-left ${item.lido ? "opacity-60" : "bg-primary/[.04]"}`}
-              >
-                <Bell size={14} className="mt-0.5 shrink-0 text-primary" />
-                <span>
-                  <span className="block text-xs">{item.mensagem}</span>
-                  <span className="mt-1 block text-[11px] text-muted-foreground">
-                    {item.criado_em}
-                    {item.lido ? " · lida" : " · clique para marcar como lida"}
-                  </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <EstadoVazio label="Nenhuma notificação" />
-        )}
+        <div className="mt-3 flex justify-center">
+          <NotificationStack
+            items={notifications.map((item) => ({
+              id: item.id,
+              title: item.mensagem,
+              description: item.criado_em,
+              trailing: item.lido ? null : <span className="text-primary">Nova</span>,
+            }))}
+            emptyLabel="Nenhuma notificação"
+            collapsedLabel="Notificações"
+            expandedLabel="Ver todas"
+            labels={{
+              collapsedAria: "{count} notificações. Expandir.",
+              expandedAria: "{count} notificações. {label}.",
+            }}
+            onViewAll={() => setShowNotifications(true)}
+          />
+        </div>
+        <Dialog open={showNotifications} onOpenChange={setShowNotifications}>
+          <DialogContent className="max-h-[85dvh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Notificações</DialogTitle>
+            </DialogHeader>
+            <ul className="divide-y divide-border">
+              {notifications.map((item) => (
+                <li key={item.id} className="space-y-1 py-3 text-sm">
+                  <p>{item.mensagem}</p>
+                  <p className="text-xs text-muted-foreground">{item.criado_em}{item.lido ? " · Lida" : ""}</p>
+                  {!item.lido && (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => void markRead(item.id)}>
+                      Marcar como lida
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </DialogContent>
+        </Dialog>
       </section>
     </Shell>
   );

@@ -1,3 +1,5 @@
+import { CenterMorphModal, CenterMorphModalTrigger, CenterMorphModalContent } from "@/components/motion/center-morph-modal";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DeleteButton } from "@/components/motion/delete-button";
 import { NotificationStack } from "@/components/motion/notification-stack";
 import { StatusIcon } from "@/components/motion/status-icon";
@@ -2088,6 +2090,7 @@ function diasDoMes(month: string) {
 
 export function TarefasShareBrasil() {
   const [view, setView] = useState<"kanban" | "lista" | "calendario">("kanban");
+  const [editingTask, setEditingTask] = useState<TarefaShare | null>(null);
   const [formType, setFormType] = useState<TipoTarefa | null>(null);
   const [showNotifications, setShowNotifications] = useState(false);
   const [updatingTasks, setUpdatingTasks] = useState<string[]>([]);
@@ -2193,13 +2196,18 @@ export function TarefasShareBrasil() {
     if (!taskForm.titulo.trim()) return setError("Informe o título da tarefa.");
     setBusy(true);
     try {
-      await criarTarefaShare({
+      const payload = {
         ...taskForm,
         tipo: formType,
-        atribuido_para: taskForm.atribuido_para
-          ? [taskForm.atribuido_para]
-          : [],
-      });
+        atribuido_para: editingTask && taskForm.atribuido_para === (editingTask.atribuido_para[0] || "")
+          ? editingTask.atribuido_para
+          : taskForm.atribuido_para ? [taskForm.atribuido_para] : [],
+      };
+      if (editingTask) {
+        const { publico, atribuido_para, ...dados } = payload;
+        await atualizarTarefaShare(editingTask.id, manager ? payload : dados);
+      }
+      else await criarTarefaShare(payload);
       setTaskForm({
         titulo: "",
         descricao: "",
@@ -2209,7 +2217,8 @@ export function TarefasShareBrasil() {
         atribuido_para: "",
       });
       setFormType(null);
-      setOk("Tarefa criada.");
+      setOk(editingTask ? "Tarefa atualizada." : "Tarefa criada.");
+      setEditingTask(null);
       await refreshTasks();
     } catch (e) {
       setError(
@@ -2350,7 +2359,7 @@ export function TarefasShareBrasil() {
   };
   const createEvent = async () => {
     if (!eventForm.titulo.trim() || !eventForm.data)
-      return setError("Informe título e data do lembrete.");
+      { setError("Informe título e data do lembrete."); return false; }
     try {
       await criarLembreteCalendario({
         ...eventForm,
@@ -2362,10 +2371,13 @@ export function TarefasShareBrasil() {
           : "Evento privado criado.",
       );
       await refreshCalendar();
+      setEventForm((current) => ({ ...current, titulo: "", descricao: "", hora: "" }));
+      return true;
     } catch (e) {
       setError(
         userFacingMessage(e, "Não foi possível criar o evento."),
       );
+      return false;
     }
   };
   return (
@@ -2387,7 +2399,11 @@ export function TarefasShareBrasil() {
           <div className="flex items-center gap-3">
             {view !== "calendario" && <Button
               type="button"
-              onClick={() => setFormType(view)}
+              onClick={() => {
+                setEditingTask(null);
+                setTaskForm({ titulo: "", descricao: "", prazo: "", prioridade: "MEDIA", publico: false, atribuido_para: "" });
+                setFormType(view);
+              }}
               className="h-10 gap-2 px-4 text-xs font-bold shadow-md shadow-primary/20"
             >
               <Plus size={16} /> Nova tarefa
@@ -2426,7 +2442,7 @@ export function TarefasShareBrasil() {
         <Dialog open={formType !== null} onOpenChange={(open) => { if (!open) setFormType(null); }}>
           <DialogContent className="max-w-xl rounded-lg">
             <DialogHeader>
-              <DialogTitle>{formType === "lista" ? "Nova tarefa na lista" : "Nova tarefa no Kanban"}</DialogTitle>
+              <DialogTitle>{editingTask ? "Editar tarefa" : formType === "lista" ? "Nova tarefa na lista" : "Nova tarefa no Kanban"}</DialogTitle>
               <DialogDescription>
                 {manager
                   ? "Informe os dados e atribua a tarefa a uma pessoa da equipe."
@@ -2527,7 +2543,7 @@ export function TarefasShareBrasil() {
                 Cancelar
               </Button>
               <Button type="button" disabled={busy} onClick={() => void createTask()} className="gap-2">
-                <Plus size={14} /> {busy ? "Criando..." : "Criar tarefa"}
+                <Plus size={14} /> {busy ? "Salvando..." : editingTask ? "Salvar alterações" : "Criar tarefa"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -2558,6 +2574,31 @@ export function TarefasShareBrasil() {
               onTaskMove={(task, status) => void persistBoardMove(task, status)}
               onCreateTask={(title, status) => void createBoardTask(title, status)}
               onOpenTask={(id) => { setComment(""); setSelectedTask(id); }}
+              renderTaskActions={(boardTask) => {
+                const task = tasks.find((item) => item.id === boardTask.id);
+                if (!task) return null;
+                const next = boardTask.status === "todo" ? "in_progress" : "done";
+                return (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button type="button" aria-label={`Ações de ${task.titulo}`} className="rounded-md p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <MoreHorizontal size={18} />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => {
+                        setEditingTask(task);
+                        setTaskForm({ titulo: task.titulo, descricao: task.descricao || "", prazo: task.prazo || "", prioridade: task.prioridade, publico: Boolean(task.publico), atribuido_para: task.atribuido_para[0] || "" });
+                        setFormType("kanban");
+                      }}>Editar</DropdownMenuItem>
+                      {boardTask.status !== "done" && <DropdownMenuItem onSelect={() => void persistBoardMove(boardTask, next)}>
+                        {next === "done" ? "Concluir tarefa" : "Mover para Em andamento"}
+                      </DropdownMenuItem>}
+                      {task.pode_excluir && <div className="p-2"><DeleteButton labels={deleteTaskLabels} onDelete={() => deleteTask(task)} /></div>}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                );
+              }}
               people={boardPeople}
               labels={[]}
             />
@@ -2769,13 +2810,16 @@ function CalendarPanel({
   setForm: (form: any) => void;
   onPrevious: () => void;
   onNext: () => void;
-  onCreate: () => void;
+  onCreate: () => Promise<boolean>;
   categoryName: string;
   categoryColor: string;
   setCategoryName: (value: string) => void;
   setCategoryColor: (value: string) => void;
   onCreateCategory: () => void;
 }) {
+  const [selectedEvent, setSelectedEvent] = useState<import("@/lib/colaborador-api").LembreteCalendario | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
   return (
     <section className={`${card} p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2808,7 +2852,7 @@ function CalendarPanel({
           </Button>
         </div>
       </div>
-      <div className="mt-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+      <div className="mt-4 grid min-w-0 gap-4 ">
         <div>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-muted-foreground">
             {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (
@@ -2830,9 +2874,11 @@ function CalendarPanel({
                   <p className="text-[11px] font-bold">{day.date.getDate()}</p>
                   <div className="mt-2 space-y-1">
                     {dayEvents.map((event) => (
-                      <div
+                      <button
+                        type="button"
+                        onClick={() => setSelectedEvent(event)}
                         key={event.id}
-                        className={`truncate rounded px-1.5 py-1 text-[11px] font-semibold ${event.origem === "ANIVERSARIO" ? "ring-1 ring-amber-400/30" : ""}`}
+                        className={`block w-full truncate rounded px-1.5 py-1 text-[11px] font-semibold ${event.origem === "ANIVERSARIO" ? "ring-1 ring-amber-400/30" : ""}`}
                         style={{
                           backgroundColor: `${event.categoria_cor || "#2fb9a7"}22`,
                           color: event.categoria_cor || "#2fb9a7",
@@ -2841,7 +2887,7 @@ function CalendarPanel({
                       >
                         {event.origem === "ANIVERSARIO" ? "Aniv. " : event.hora ? `${event.hora} ` : ""}
                         {event.titulo}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -2849,28 +2895,35 @@ function CalendarPanel({
             })}
           </div>
         </div>
-        <div className="rounded-lg border border-border/70 bg-background/30 p-3">
-          <p className="text-xs font-bold">Novo agendamento</p>
+        <CenterMorphModal open={creating} onOpenChange={setCreating} labels={{ close: "Fechar", dismiss: "Fechar formulário" }}>
+          <CenterMorphModalTrigger><Button type="button" className="w-fit">Novo evento</Button></CenterMorphModalTrigger>
+          <CenterMorphModalContent ariaLabel="Criar evento" closeButtonLabel="Fechar" className="max-h-[85dvh] overflow-y-auto">
+          <div className="p-6">
+          <h2 className="pr-8 text-lg font-semibold">Novo evento</h2>
           <div className="mt-3 space-y-2">
             <Input
+              aria-label="Título do evento"
               placeholder="Título"
               value={form.titulo}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
               className={field}
             />
             <Textarea
+              aria-label="Descrição do evento"
               placeholder="Descrição"
               value={form.descricao}
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
               className="min-h-[58px] bg-background/70 text-xs"
             />
             <Input
+              aria-label="Data do evento"
               type="date"
               value={form.data}
               onChange={(e) => setForm({ ...form, data: e.target.value })}
               className={field}
             />
             <Input
+              aria-label="Horário do evento"
               type="time"
               value={form.hora}
               onChange={(e) => setForm({ ...form, hora: e.target.value })}
@@ -2885,7 +2938,7 @@ function CalendarPanel({
               <SelectTrigger aria-label="Visibilidade do lembrete" className={field}>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[110]">
                 <SelectItem value="PRIVADO">Privado · só eu</SelectItem>
                 <SelectItem value="TODOS">Público · todos os usuários</SelectItem>
               </SelectContent>
@@ -2902,7 +2955,7 @@ function CalendarPanel({
               <SelectTrigger aria-label="Categoria do lembrete" className={field}>
                 <SelectValue placeholder="Sem categoria" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[110]">
                 <SelectItem value="__NONE__">Sem categoria</SelectItem>
                 {categories
                   .filter((category) => Boolean(category.id))
@@ -2915,7 +2968,13 @@ function CalendarPanel({
             </Select>
             <Button
               type="button"
-              onClick={onCreate}
+              disabled={saving}
+              onClick={async () => {
+                setSaving(true);
+                try {
+                  if (await onCreate()) setCreating(false);
+                } finally { setSaving(false); }
+              }}
               className="h-9 w-full text-xs"
             >
               <CalendarDays size={14} className="mr-1.5" /> Salvar lembrete
@@ -2946,8 +3005,22 @@ function CalendarPanel({
               </Button>
             </div>
           </div>
-        </div>
+          </div>
+          </CenterMorphModalContent>
+        </CenterMorphModal>
       </div>
+      <Dialog open={Boolean(selectedEvent)} onOpenChange={(open) => { if (!open) setSelectedEvent(null); }}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{selectedEvent?.titulo}</DialogTitle></DialogHeader>
+          {selectedEvent && <div className="space-y-3 text-sm">
+            <p>{selectedEvent.data.split("-").reverse().join("/")}{selectedEvent.hora ? ` · ${selectedEvent.hora}` : " · Dia inteiro"}</p>
+            <p className="whitespace-pre-wrap break-words">{selectedEvent.descricao || "Sem descrição"}</p>
+            <p>{selectedEvent.categoria_nome || "Sem categoria"}</p>
+            <p>{selectedEvent.visibilidade === "TODOS" ? "Público" : "Privado"}</p>
+            {selectedEvent.origem === "ANIVERSARIO" && <p>Aniversário · Recorrente anualmente</p>}
+          </div>}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

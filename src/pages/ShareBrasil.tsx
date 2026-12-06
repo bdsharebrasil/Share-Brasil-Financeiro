@@ -2763,6 +2763,12 @@ function LockIcon() {
   return <span className="text-primary">●</span>;
 }
 
+function tituloEvento(event: import("@/lib/colaborador-api").LembreteCalendario) {
+  return event.origem === "ANIVERSARIO"
+    ? event.titulo.replace(/^(?:anivers[aá]rios?\s*[:·–-]?\s*)+/i, "").trim()
+    : event.titulo;
+}
+
 function CalendarPanel({
   month,
   monthLabel,
@@ -2847,7 +2853,7 @@ function CalendarPanel({
               </span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid min-w-0 grid-cols-7 gap-1">
             {days.map((day) => {
               const dayEvents = events.filter(
                 (event) => event.data === day.key,
@@ -2855,7 +2861,7 @@ function CalendarPanel({
               return (
                 <div
                   key={day.key}
-                  className={`min-h-[84px] rounded-lg border p-2 ${day.current ? "border-border/70 bg-background/30" : "border-border/30 bg-background/10 opacity-50"}`}
+                  className={`min-h-[84px] min-w-0 rounded-lg border p-1 sm:p-2 ${day.current ? "border-border/70 bg-background/30" : "border-border/30 bg-background/10 opacity-50"}`}
                 >
                   <p className="text-[11px] font-bold">{day.date.getDate()}</p>
                   <div className="mt-2 space-y-1">
@@ -2871,8 +2877,8 @@ function CalendarPanel({
                         }}
                         title={event.descricao || event.titulo}
                       >
-                        {event.origem === "ANIVERSARIO" ? "Aniv. " : event.hora ? `${event.hora} ` : ""}
-                        {event.titulo}
+                        {event.origem === "ANIVERSARIO" ? <Cake size={12} className="mr-1 inline" aria-hidden="true" /> : event.hora ? `${event.hora} ` : ""}
+                        {tituloEvento(event)}
                       </button>
                     ))}
                   </div>
@@ -2883,10 +2889,10 @@ function CalendarPanel({
         </div>
         <CenterMorphModal open={creating} onOpenChange={setCreating} labels={{ close: "Fechar", dismiss: "Fechar formulário" }}>
           <CenterMorphModalTrigger><Button type="button" className="w-fit">Novo evento</Button></CenterMorphModalTrigger>
-          <CenterMorphModalContent ariaLabel="Criar evento" closeButtonLabel="Fechar" className="max-h-[85dvh] overflow-y-auto">
-          <div className="p-6">
-          <h2 className="pr-8 text-lg font-semibold">Novo evento</h2>
-          <div className="mt-3 space-y-2">
+          <CenterMorphModalContent ariaLabel="Criar evento" closeButtonLabel="Fechar" className="event-modal max-h-[calc(100dvh-3rem)] w-full min-w-0 max-w-xl overflow-x-hidden overflow-y-auto">
+          <div className="min-w-0 p-4 sm:p-6">
+          <h2 className="pr-10 text-lg font-semibold">Novo evento</h2>
+          <div className="event-form mt-4 grid min-w-0 gap-3">
             <Input
               aria-label="Título do evento"
               placeholder="Título"
@@ -2901,6 +2907,8 @@ function CalendarPanel({
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
               className="min-h-[58px] bg-background/70 text-xs"
             />
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <label className="grid min-w-0 gap-1 text-sm">Data
             <Input
               aria-label="Data do evento"
               type="date"
@@ -2908,6 +2916,8 @@ function CalendarPanel({
               onChange={(e) => setForm({ ...form, data: e.target.value })}
               className={field}
             />
+            </label>
+            <label className="grid min-w-0 gap-1 text-sm">Horário
             <Input
               aria-label="Horário do evento"
               type="time"
@@ -2915,6 +2925,8 @@ function CalendarPanel({
               onChange={(e) => setForm({ ...form, hora: e.target.value })}
               className={field}
             />
+            </label>
+            </div>
             <Select
               value={form.visibilidade}
               onValueChange={(nextValue) =>
@@ -2968,18 +2980,18 @@ function CalendarPanel({
           </div>
           <div className="mt-4 border-t border-border pt-3">
             <p className="text-[11px] font-bold">Nova categoria</p>
-            <div className="mt-2 flex gap-2">
+            <div className="event-form mt-2 flex min-w-0 gap-2">
               <Input
                 value={categoryName}
                 onChange={(e) => setCategoryName(e.target.value)}
                 placeholder="Pessoal, reunião..."
-                className="h-9 text-xs"
+                className="h-11 min-w-0 flex-1 text-base sm:text-sm"
               />
               <Input
                 type="color"
                 value={categoryColor}
                 onChange={(e) => setCategoryColor(e.target.value)}
-                className="h-9 w-12 p-1"
+                className="h-11 w-11 shrink-0 p-1"
               />
               <Button
                 type="button"
@@ -2997,13 +3009,13 @@ function CalendarPanel({
       </div>
       <Dialog open={Boolean(selectedEvent)} onOpenChange={(open) => { if (!open) setSelectedEvent(null); }}>
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{selectedEvent?.titulo}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{selectedEvent && (selectedEvent.origem === "ANIVERSARIO" ? `Aniversário de ${tituloEvento(selectedEvent)}` : selectedEvent.titulo)}</DialogTitle></DialogHeader>
           {selectedEvent && <div className="space-y-3 text-sm">
             <p>{selectedEvent.data.split("-").reverse().join("/")}{selectedEvent.hora ? ` · ${selectedEvent.hora}` : " · Dia inteiro"}</p>
             <p className="whitespace-pre-wrap break-words">{selectedEvent.descricao || "Sem descrição"}</p>
-            <p>{selectedEvent.categoria_nome || "Sem categoria"}</p>
+            {selectedEvent.origem !== "ANIVERSARIO" && <p>{selectedEvent.categoria_nome || "Sem categoria"}</p>}
             <p>{selectedEvent.visibilidade === "TODOS" ? "Público" : "Privado"}</p>
-            {selectedEvent.origem === "ANIVERSARIO" && <p>Aniversário · Recorrente anualmente</p>}
+            {selectedEvent.origem === "ANIVERSARIO" && <p>Recorrência anual</p>}
           </div>}
         </DialogContent>
       </Dialog>

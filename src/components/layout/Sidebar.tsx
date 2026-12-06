@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  AnimatedSidebarProvider, AnimatedSidebar, AnimatedSidebarHeader,
+  AnimatedSidebarContent, AnimatedSidebarFooter, AnimatedSidebarClose,
+  AnimatedSidebarGroup, AnimatedSidebarGroupLabel, AnimatedSidebarMenu,
+  AnimatedSidebarMenuItem, AnimatedSidebarMenuButton,
+} from "@/components/motion/animated-sidebar";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buscarPerfilColaborador, carregarArquivoColaborador, type PerfilColaboradorResponse } from "@/lib/colaborador-api";
 import { supabase } from "@/lib/supabase";
 import { menusPorAmbiente, nomesAmbiente, type Ambiente, type ItemMenu } from "@/types/navegacao";
 import { LogoShare } from "@/components/layout/TopBar";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import "./sidebar-aba.css";
 
 const gruposFixos = ["Navegação principal", "Rotinas do departamento"];
@@ -25,10 +29,6 @@ type PropriedadesSidebar = {
   aoSelecionar: (menu: string) => void;
 };
 
-function iniciaisDoNome(nome?: string | null) {
-  return nome?.split(" ").filter(Boolean).slice(0, 2).map((parte) => parte[0]).join("").toUpperCase() || "CO";
-}
-
 function agruparMenus(itens: ItemMenu[]) {
   return [
     { title: gruposFixos[0], items: itens.slice(0, 1) },
@@ -37,7 +37,6 @@ function agruparMenus(itens: ItemMenu[]) {
 }
 
 export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
-  const [gruposAbertos, setGruposAbertos] = useState(gruposFixos);
   const [dados, setDados] = useState<PerfilColaboradorResponse | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("/icon.pilot.png");
   const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeGerirPonto)).map((item) => ({ ...item, badge: undefined })), [ambiente, podeGerirPonto, podeVerMenuGestor]);
@@ -94,7 +93,6 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     };
   }, []);
 
-  useEffect(() => { setGruposAbertos(gruposFixos); }, [ambiente]);
 
   const selecionar = (id: string) => {
     aoSelecionar(id);
@@ -108,32 +106,6 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
   const funcao = primeiraFuncao || dados?.perfil?.tipo_user || (podeAcessarMenuGestor ? "Administrador" : dados?.perfil?.departamento || "Colaborador");
   const avatar = avatarUrl;
   const sidebarMaiuscula = ambiente === "share-brasil" || ambiente === "gestor";
-
-  const renderItem = (item: ItemMenu, compacto = false) => {
-    const Icon = item.icon;
-    const selecionado = menuAtivo === item.id;
-    return (
-      <button
-        type="button"
-        key={item.id}
-        onClick={() => selecionar(item.id)}
-        title={compacto ? item.label : undefined}
-        className={cn(
-          compacto
-            ? "group relative flex h-10 w-10 items-center justify-center rounded-full border"
-            : "flex w-full items-center gap-3 rounded-md border px-3 py-2.5 text-left",
-          "text-[11px] font-semibold transition-all",
-          selecionado
-            ? "border-sidebar-primary/35 bg-sidebar-accent text-sidebar-accent-foreground"
-            : "border-transparent text-sidebar-foreground/70 hover:-translate-y-0.5 hover:border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        )}
-      >
-        <Icon size={item.id === "financeiro-cotista" ? (compacto ? 16 : 14) : (compacto ? 18 : 16)} strokeWidth={selecionado ? 2.3 : 1.8} />
-        {!compacto && <span className={cn("min-w-0 flex-1 truncate", sidebarMaiuscula && "uppercase")}>{item.label}</span>}
-        {compacto && <span className={cn("pointer-events-none absolute left-full z-[60] ml-3 whitespace-nowrap rounded-md border border-sidebar-border bg-sidebar px-2.5 py-1 text-xs text-sidebar-foreground opacity-0 shadow-lg transition-opacity group-hover:opacity-100", sidebarMaiuscula && "uppercase")}>{item.label}</span>}
-      </button>
-    );
-  };
 
   const renderItemDesktop = (item: ItemMenu) => {
     const Icon = item.icon;
@@ -154,30 +126,6 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
     );
   };
 
-  const renderMenuCompleto = (mostrarPerfil = true) => (
-    <nav className="space-y-4">
-      {mostrarPerfil && <div className="flex items-center gap-3 rounded-xl border border-sidebar-border bg-sidebar-accent/35 p-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/15 text-xs font-extrabold text-primary"><img src={avatar} alt={`Foto de ${nome}`} className="h-full w-full object-cover" onError={(event) => { event.currentTarget.src = "/icon.pilot.png"; }} /></div>
-        <div className="min-w-0"><p className="truncate text-xs font-bold text-sidebar-foreground">{nome}</p><p className="mt-0.5 truncate text-[10px] text-sidebar-foreground/55">{funcao}</p></div>
-      </div>}
-      {grupos.map((grupo) => (
-        <Collapsible
-          key={grupo.title}
-          open={gruposAbertos.includes(grupo.title)}
-          onOpenChange={() => setGruposAbertos((atual) => atual.includes(grupo.title) ? atual.filter((item) => item !== grupo.title) : [...atual, grupo.title])}
-          className="rounded-xl border border-sidebar-border bg-sidebar-accent/25"
-        >
-          <CollapsibleTrigger className="flex w-full items-center justify-between px-3.5 py-3 text-left text-[10px] font-bold uppercase tracking-[.12em] text-sidebar-foreground/60">
-            <span>{grupo.title}</span>
-            {gruposAbertos.includes(grupo.title) ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-          </CollapsibleTrigger>
-          <CollapsibleContent className="space-y-1 px-2 pb-2">
-            {grupo.items.map((item) => renderItem(item))}
-          </CollapsibleContent>
-        </Collapsible>
-      ))}
-    </nav>
-  );
 
   return (
     <>
@@ -190,15 +138,48 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
         </div>
       </div>
 
-      <Sheet open={aberta} onOpenChange={(open) => !open && aoFechar()}>
-        <SheetContent side="left" className={cn("app-sidebar-drawer w-[min(20rem,calc(100vw-1rem))] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground", sidebarMaiuscula && "uppercase")}>
-          <div className="safe-area-header flex items-center border-b border-sidebar-border px-6">
-            <LogoShare inversa />
-            <span className="ml-auto rounded-md border border-sidebar-border px-2 py-1 font-mono text-[9px] text-sidebar-foreground/40">{nomesAmbiente[ambiente]}</span>
-          </div>
-          <ScrollArea className="h-[calc(100dvh-var(--app-header-height))]"><div className="p-4 pb-[calc(1rem+var(--safe-area-bottom))]">{renderMenuCompleto(false)}</div></ScrollArea>
-        </SheetContent>
-      </Sheet>
+      <AnimatedSidebarProvider
+        className="contents"
+        openMobile={aberta}
+        onOpenMobileChange={(open) => { if (!open) aoFechar(); }}
+        labels={{ label: "Menu principal", toggle: "Abrir menu", close: "Fechar menu" }}
+      >
+        <AnimatedSidebar collapsible="none" ariaLabel="Menu principal" className="bg-sidebar text-sidebar-foreground md:hidden">
+          <AnimatedSidebarHeader className="border-b border-sidebar-border px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <div className="flex min-w-0 items-center justify-between gap-3">
+              <LogoShare inversa />
+              <AnimatedSidebarClose><X size={20} /></AnimatedSidebarClose>
+            </div>
+            <p className="text-xs text-sidebar-foreground/60">{nomesAmbiente[ambiente]}</p>
+          </AnimatedSidebarHeader>
+          <AnimatedSidebarContent>
+            {grupos.map((grupo) => (
+              <AnimatedSidebarGroup key={grupo.title}>
+                <AnimatedSidebarGroupLabel className="h-auto text-sidebar-foreground/55">{grupo.title}</AnimatedSidebarGroupLabel>
+                <AnimatedSidebarMenu>
+                  {grupo.items.map((item) => {
+                    const Icon = item.icon;
+                    return <AnimatedSidebarMenuItem key={item.id}>
+                      <AnimatedSidebarMenuButton
+                        icon={<Icon size={18} />}
+                        isActive={menuAtivo === item.id}
+                        onSelect={() => selecionar(item.id)}
+                        className="min-h-11 text-sidebar-foreground hover:text-sidebar-accent-foreground"
+                      >{item.label}</AnimatedSidebarMenuButton>
+                    </AnimatedSidebarMenuItem>;
+                  })}
+                </AnimatedSidebarMenu>
+              </AnimatedSidebarGroup>
+            ))}
+          </AnimatedSidebarContent>
+          <AnimatedSidebarFooter className="border-sidebar-border">
+            <div className="flex min-w-0 items-center gap-3">
+              <img src={avatar} alt="" className="size-9 shrink-0 rounded-full object-cover" />
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{nome}</p><p className="truncate text-xs text-sidebar-foreground/60">{funcao}</p></div>
+            </div>
+          </AnimatedSidebarFooter>
+        </AnimatedSidebar>
+      </AnimatedSidebarProvider>
     </>
   );
 }

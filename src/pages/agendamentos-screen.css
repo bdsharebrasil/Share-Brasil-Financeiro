@@ -59,6 +59,10 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
   border-color: #A9C0F1;
 }
 
+.agenda-shell .share-dock-button[aria-pressed="true"]:is([data-area="escala"], [data-area="historico"], [data-area="horas"]) {
+  color: rgba(255, 255, 255, 1);
+}
+
 .agenda-content {
   min-width: 0;
   min-height: min(420px, 55dvh);

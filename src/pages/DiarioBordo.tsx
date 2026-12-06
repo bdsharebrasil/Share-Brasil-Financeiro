@@ -349,10 +349,10 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
           <div>
             <div className="mb-2"><span className="badge-info">Aeronave</span></div>
             <div className="app-stats [--col:7rem]">
-              <StatTile label="Matrícula" value={selected.matricula_registro} />
-              <StatTile label="Modelo" value={selected.modelo || "—"} />
-              <StatTile label="Ano" value={typeof aircraftYear === "number" || typeof aircraftYear === "string" ? String(aircraftYear) : "—"} />
-              <StatTile label="Base" value={month?.aerodromo_base || "—"} />
+              <StatTile label="MATRÍCULA" value={selected.matricula_registro} />
+              <StatTile label="MODELO" value={selected.modelo || "—"} />
+              <StatTile label="ANO" value={typeof aircraftYear === "number" || typeof aircraftYear === "string" ? String(aircraftYear) : "—"} />
+              <StatTile label="BASE" value={month?.aerodromo_base || "—"} />
             </div>
           </div>
           {celulas.map((celula) => (
@@ -369,7 +369,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
               </div>
               {celula.horas != null && <p className="mt-2 text-xs text-muted-foreground">Somado no mês <strong className="ml-1 tabular-nums text-foreground">{duration(celula.horas)}</strong></p>}
               {celula.tipo === "tvoo" && month?.celula_tvoo_com_referencia === false && (
-                <p className="mt-1 text-xs text-muted-foreground">Sem leitura anterior registrada. O acumulado considera as horas de voo do diário.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Sem leitura anterior registrada.</p>
               )}
               {cellEditor?.tipo === celula.tipo && (
                 <form className="app-row mt-2 items-end" onSubmit={(event) => { event.preventDefault(); void saveCell(); }}>
@@ -384,7 +384,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
             </section>
           ))}
           <div>
-            <div className="mb-2"><span className="badge-warning">Horímetro</span></div>
+            <div className="mb-2"><span className="badge-warning">HORÍMETRO</span></div>
             {editingHorimeter && month ? <form onSubmit={(event) => { event.preventDefault(); void saveHorimeter(); }}>
               <div className="app-stats [--col:5.5rem]">
                 {(["inicio", "final", "ativo"] as const).map((field) => <label key={field} className="app-stat"><span className="app-stat-label">{field === "inicio" ? "Inicial" : field === "final" ? "Final" : "Ativo"}</span><input className="campo" aria-label={`Horímetro ${field}`} type="number" min="0" step="0.01" required value={horimeterDraft[field]} onChange={(event) => setHorimeterDraft((current) => { const value = event.target.value; if (field === "ativo") return { ...current, ativo: value }; const next = { ...current, [field]: value }; next.ativo = String(Math.max(0, Number(next.final) - Number(next.inicio)).toFixed(2)); return next; })} /></label>)}
@@ -401,7 +401,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
         {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert no-print ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
         {optionsLoading && <div className="app-alert no-print">Carregando opções do formulário de voo…</div>}
         {optionsError && <div className="app-alert app-alert--error no-print flex-wrap justify-between"><span>Os dados do diário foram carregados, mas as opções para incluir/editar voo não estão disponíveis: {optionsError}</span><Button type="button" variant="outline" onClick={() => void loadOptions()} disabled={optionsLoading} className="h-8">Tentar novamente</Button></div>}
-        {detailsLoading && !details ? <div className="skeleton h-56 rounded-xl" /> : details && !month && <section className={`${card} flex flex-col items-center justify-center p-10 text-center`}><BookOpenCheck className="mb-3 text-primary" size={28} /><h2 className="text-sm font-bold">Este mês ainda não foi aberto</h2><p className="mt-1 max-w-md text-[11px] text-muted-foreground">Abra o diário de {monthName(period.mes)} para registrar voos, tempos, célula e combustível da aeronave.</p><Button type="button" onClick={() => setMonthEditor(true)} className="mt-4 h-9 gap-2 text-[11px]"><Plus size={13} /> Abrir diário do mês</Button></section>}
+        {detailsLoading && !details ? <div className="skeleton h-56 rounded-xl" /> : details && !month && <section className={`${card} flex flex-col items-center justify-center p-10 text-center`}><BookOpenCheck className="mb-3 text-primary" size={28} /><h2 className="text-sm font-bold">Este mês ainda não foi aberto</h2><p className="mt-1 max-w-md text-[11px] text-muted-foreground">Abra o diário de {monthName(period.mes)} para registrar voos.</p><Button type="button" onClick={() => setMonthEditor(true)} className="mt-4 h-9 gap-2 text-[11px]"><Plus size={13} /> Abrir diário do mês</Button></section>}
         {month && <details className="app-details group">
           <summary><span className="app-section-icon app-section-icon--warning"><Droplets size={16} /></span><span><strong className="block">Consumo de combustível</strong><small className="block text-xs font-normal text-muted-foreground">Referência: <b>{selected.consumo_combustivel == null ? "—" : decimal(selected.consumo_combustivel)} L/H</b><span className="ml-2">Detalhes do mês</span></small></span><ChevronDown size={14} className="app-chevron" /></summary>
           <div>
@@ -432,7 +432,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   return (
     <div className="app-page route-enter">
       <div className="app-page-header">
-        <div className="min-w-0"><h1 className="app-row !flex-nowrap"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie os diários digitais, horas de voo, célula e registros operacionais das aeronaves.</p></div>
+        <div className="min-w-0"><h1 className="app-row !flex-nowrap"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie Diários de Bordo.</p></div>
         <div className="app-row">{aoVoltar && <Button type="button" variant="outline" onClick={aoVoltar} className="h-9 gap-1.5 text-sm"><ArrowLeft size={13} /> Voltar</Button>}{aoAbrirAerodromos && <Button type="button" variant="outline" onClick={aoAbrirAerodromos} className="h-9 px-3 text-sm">Aeródromos</Button>}</div>
       </div>
       {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
@@ -507,7 +507,7 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     drag.current.moved = false;
   };
   const exibidos = aba === "emprestimos" ? lancamentos.filter((entry) => Boolean(entry.voo_emprestado)) : aba === "discrepancias" ? lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()) : lancamentos;
-  const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula e Célula TVOO" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
+  const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula Tempo Total e Célula Tempo Voo" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
   const colunas = useMemo(() => [
     { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
     { key: "data", label: "DATA", width: 106, render: (entry: DiarioLancamento) => date(entry.data_registro) },
@@ -517,11 +517,11 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     { key: "dep", label: "DEP", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_dep) },
     { key: "pou", label: "POU", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_pou) },
     { key: "cor", label: "COR", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_cor) },
-    { key: "tvoo", label: "T VOO", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.tempo_voo) },
-    { key: "tdia", label: "T DIA", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.horas_diurnas) },
-    { key: "tnoit", label: "T NOIT", width: 92, className: "text-[var(--app-violet)]", render: (entry: DiarioLancamento) => duration(entry.horas_noturnas) },
+    { key: "tvoo", label: "Tempo VOO", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.tempo_voo) },
+    { key: "tdia", label: "Tempo DIA", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.horas_diurnas) },
+    { key: "tnoit", label: "Tempo NOITE", width: 92, className: "text-[var(--app-violet)]", render: (entry: DiarioLancamento) => duration(entry.horas_noturnas) },
     { key: "ifr", label: "IFR", width: 92, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => duration(entry.tempo_ifr) },
-    { key: "ttotal", label: "T TOTAL", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.tempo_total) },
+    { key: "ttotal", label: "Tempo TOTAL", width: 92, className: "text-primary", render: (entry: DiarioLancamento) => duration(entry.tempo_total) },
     { key: "pousos", label: "POUSOS", width: 84, className: "text-center text-[var(--app-success)]", render: (entry: DiarioLancamento) => entry.pousos_total },
     { key: "abast", label: "ABAST+", width: 84, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_abastecido, 1) },
     { key: "fuel", label: "FUEL", width: 54, className: "text-[var(--app-warning)]", render: (entry: DiarioLancamento) => decimal(entry.litros_combustivel_inicio_voo, 1) },
@@ -589,7 +589,7 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     </div>
     <div className="app-row no-print flex-nowrap overflow-x-auto border-b border-border bg-secondary px-3 py-2" role="group" aria-label="Visualização dos registros">
       <button type="button" aria-pressed={aba === "todos"} onClick={() => setAba("todos")} className={tab(aba === "todos")}><List size={12} className="mr-1 inline" /> Todos os voos</button>
-      <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de voo</button>
+      <button type="button" aria-pressed={aba === "resumo"} onClick={() => setAba("resumo")} className={tab(aba === "resumo")}><List size={12} className="mr-1 inline" /> Resumo de Voo</button>
       <button type="button" aria-pressed={aba === "emprestimos"} onClick={() => setAba("emprestimos")} className={tab(aba === "emprestimos", "warning")}><PlaneTakeoff size={12} className="mr-1 inline" /> Voos empréstimo <span className="badge-warning ml-1">{totalEmprestimos}</span></button>
       <button type="button" aria-pressed={aba === "discrepancias"} onClick={() => setAba("discrepancias")} className={tab(aba === "discrepancias", "warning")}>Discrepâncias <span className="badge-warning ml-1">{totalDiscrepancias}</span></button>
     </div>

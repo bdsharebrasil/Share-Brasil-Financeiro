@@ -24,6 +24,30 @@
   font-size: 11px;
 }
 
+html:not(.dark) .agenda-shell {
+  border-radius: 19px;
+  overflow: hidden;
+  border-color: rgba(118, 123, 139, 1);
+}
+
+html:not(.dark) .agenda-header {
+  background: #101c2e;
+  color: rgba(241, 243, 250, 1);
+}
+
+html:not(.dark) .agenda-control.agenda-back {
+  border-color: rgba(105, 112, 128, 1);
+}
+
+html:not(.dark) .agenda-cronometro {
+  color: rgba(216, 221, 231, 1);
+}
+
+html:not(.dark) [role="group"][aria-label="Visualização da agenda de voos"] {
+  background-color: rgba(182, 185, 192, 0.6);
+  border-color: rgba(169, 192, 241, 1);
+}
+
 .agenda-content {
   min-width: 0;
   min-height: min(420px, 55dvh);

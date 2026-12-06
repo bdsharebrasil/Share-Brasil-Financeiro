@@ -43,7 +43,7 @@ function ProtecaoColaborador() {
     };
   }, []);
 
-  if (verificando) return <div className="min-h-screen bg-[#030814]" aria-label="Verificando autenticação" />;
+  if (verificando) return <div className="flex min-h-screen items-center justify-center bg-background"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando acesso" /></div>;
   return autenticado ? <LayoutInterno /> : <Navigate to="/login" replace />;
 }
 

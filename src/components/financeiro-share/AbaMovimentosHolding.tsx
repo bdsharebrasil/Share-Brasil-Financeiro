@@ -1,3 +1,4 @@
+import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -774,7 +775,10 @@ export function AbaMovimentosHolding() {
               {carregando ? (
                 <tr>
                   <td colSpan={7} className="p-10 text-center text-muted-foreground">
-                    Carregando movimentos…
+                    <span className="flex flex-col items-center justify-center gap-2">
+                      <AirplaneLoader size={80} label="Carregando movimentos" />
+                      <span aria-hidden="true">Carregando movimentos…</span>
+                    </span>
                   </td>
                 </tr>
               ) : movimentosFiltrados.length === 0 ? (
@@ -877,7 +881,10 @@ export function AbaMovimentosHolding() {
         <div className="divide-y divide-border md:hidden">
           {carregando ? (
             <p className="p-8 text-center text-sm text-muted-foreground">
-              Carregando movimentos…
+              <span className="flex flex-col items-center justify-center gap-2">
+                      <AirplaneLoader size={80} label="Carregando movimentos" />
+                      <span aria-hidden="true">Carregando movimentos…</span>
+                    </span>
             </p>
           ) : movimentosFiltrados.length === 0 ? (
             <p className="p-8 text-center text-sm text-muted-foreground">

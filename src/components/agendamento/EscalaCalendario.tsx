@@ -284,7 +284,7 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
 
             <div className="flex rounded-lg border border-border bg-secondary/60 p-0.5">
               {(["UTC", "BRT"] as Fuso[]).map((f) => (
-                <button key={f} type="button" onClick={() => setFuso(f)} className={`${btnSeg(fuso === f)}${f === "UTC" ? " border border-[rgba(128,172,228,1)]" : ""}`}>
+                <button key={f} type="button" onClick={() => setFuso(f)} className={`${btnSeg(fuso === f)} border ${fuso === f ? "border-[rgba(128,172,228,1)]" : "border-transparent"}`}>
                   {f === "BRT" ? "Brasília" : "UTC"}
                 </button>
               ))}
@@ -310,7 +310,7 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
         <GradeHoraria key={visao} colunas={colunas} agora={agora} fuso={fuso} mostrarNome={mostrarNome} aoClicar={clicarBloco} />
       )}
       {visao === "equipe" && (
-        <><p className="px-3 py-2 text-xs text-muted-foreground">Horas voadas na semana (segunda a domingo), conforme o Diário de Bordo. Os compromissos da grade são a programação da tripulação.</p>
+        <>
           {horasSemana.isError && <p role="alert" className="px-3 py-2 text-xs text-[var(--app-danger)]">Não foi possível consultar as horas. <button type="button" className="underline" onClick={() => void horasSemana.refetch()}>Tentar novamente</button></p>}
           <GradeEquipe tripulantes={tripulacaoFiltrada.filter((t) => todos || t.id === tripulanteId)} blocos={blocos} inicio={inicioPeriodo} hojeMs={hojeMs} aoClicar={clicarBloco} minutosPorTripulante={minutosPorTripulante} horasDisponiveis={horasSemana.isSuccess} horasCarregando={horasSemana.isPending} /></>
       )}
@@ -476,8 +476,8 @@ function GradeEquipe({
 
   return (
     <div className="agenda-escala-equipe overflow-x-auto">
-      <div className="min-w-[960px]">
-        <div className="grid border-b border-border bg-secondary/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground" style={colunas}>
+      <div className="min-w-[960px] border-0 border-[rgba(68,115,223,1)]">
+        <div className="grid overflow-hidden rounded-[3px] border border-[rgba(80,123,224,1)] bg-[rgba(171,194,240,0.4)] text-[11px] font-bold uppercase tracking-wider text-muted-foreground" style={colunas}>
           <div className="px-3 py-2">Tripulante</div>
           {dias.map((dia) => (
             <div key={dia} className={`border-l border-border/60 px-2 py-2 text-center ${dia === hojeMs ? "bg-primary/10 text-primary" : ""}`}>

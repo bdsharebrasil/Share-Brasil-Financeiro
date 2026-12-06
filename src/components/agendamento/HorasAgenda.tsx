@@ -34,7 +34,6 @@ function HorasTripulantes() {
       {tripulacao.isPending ? <p role="status" className="agenda-vazio">Carregando tripulantes…</p> : tripulacao.isError
         ? <p role="alert" className="agenda-vazio">Horas por tripulante indisponíveis. <button className="underline" type="button" onClick={() => void tripulacao.refetch()}>Tentar novamente</button></p>
         : <>
-          <p className="p-3 text-xs text-muted-foreground">Horas do Diário de Bordo. As referências de 100h e 1.000h são operacionais.</p>
           {tripulacao.data.tripulantes.length ? <div className="overflow-x-auto">
             <table className="w-full text-left text-xs" aria-label="Horas de voo por tripulante">
               <thead className="border-y border-border text-muted-foreground"><tr>{["Tripulante", "7 dias", "28 dias", "Ano"].map(t => <th className="whitespace-nowrap p-2.5" scope="col" key={t}>{t}</th>)}</tr></thead>

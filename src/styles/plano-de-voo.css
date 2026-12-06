@@ -16,6 +16,7 @@
   --plano-superficie-interna: #f7f8fa;
 }
 .dark .plano-pagina {
+  background: #0c1018;
   --plano-superficie: #14243b;
   --plano-superficie-interna: #0f1d31;
 }

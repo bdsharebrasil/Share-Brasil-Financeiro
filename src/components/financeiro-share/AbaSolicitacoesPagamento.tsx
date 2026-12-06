@@ -828,6 +828,10 @@ html .nf-workspace.nf-payment-requests .nf-panel{flex:none;min-height:0;margin:0
 html .nf-workspace.nf-payment-requests .nf-table-wrap{flex:none;max-height:none;overflow:auto}
 html .nf-workspace.nf-payment-requests .erp-tabela td.erp-td-acoes{overflow:visible}
 html .nf-workspace.nf-payment-requests .erp-tabela th{position:sticky;top:0;z-index:1;background:var(--erp-head)}
+html:not(.dark) .nf-workspace.nf-payment-requests .erp-tabela thead,
+html:not(.dark) .nf-workspace.nf-payment-requests .erp-tabela thead th{background:var(--app-info);background-image:none;color:var(--app-action-text)}
+.dark .nf-workspace.nf-payment-requests .erp-tabela thead,
+.dark .nf-workspace.nf-payment-requests .erp-tabela thead th{background:var(--app-action);background-image:none;color:var(--app-action-text)}
 html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;height:30px;padding:5px}
 
 .nf-payment-requests,.nf-payment-dialog{--nf-ink: var(--app-text);--nf-muted: var(--app-muted);--nf-border: var(--app-line);--nf-blue: var(--app-info);color:var(--nf-ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.5;color-scheme:var(--app-color-scheme)}

@@ -339,7 +339,7 @@ export default function DashboardFinanceiro({
         <CabecalhoSecao
           icon={<CreditCard size={15} />}
           title="Movimentações financeiras"
-          className="border-b-0 bg-[rgba(94,132,245,0.31)] dark:bg-[rgba(5,12,21,0.62)]"
+          className="border-b-0 bg-[rgba(15,24,46,0.3)] dark:bg-[rgba(5,12,21,0.62)]"
           detail={abaMovimentacoes === "abastecimentos_pendentes" ? "Registros do checklist pré-voo que aguardam dados fiscais." : mostrarPendencias ? "Despesas sem e-mail enviado." : "Últimos registros lançados."}
           action={
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">

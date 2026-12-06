@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
+import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import LayoutInterno from "@/components/layout/LayoutInterno";
@@ -75,11 +76,8 @@ export default function App() {
       )}
       <Suspense
         fallback={
-          <div
-            className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground"
-            role="status"
-          >
-            Carregando…
+          <div className="flex min-h-screen items-center justify-center bg-background">
+            <AirplaneLoader className="h-[180px] w-[307px] max-w-[90vw]" />
           </div>
         }
       >

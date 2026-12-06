@@ -39,6 +39,10 @@
   /* Tabelas: cabeçalho tintado e claro, linhas bem marcadas */
   --table-head: 218 48% 91%;
   --table-head-fg: 222 47% 14%;
+
+  /* Cabeçalhos de tabela e de painel: faixa escura igual ao sidebar */
+  --erp-section-head: hsl(var(--sidebar));
+  --erp-section-text: hsl(var(--sidebar-foreground));
   --table-row-alt: 220 32% 97%;
   --table-row-hover: 218 88% 52% / 0.08;
   --table-line: 220 18% 84%;
@@ -122,7 +126,7 @@
   --app-font-small: .75rem;
   --app-font-caption: .6875rem;
   --radius: .75rem;
-  --app-card-radius: .75rem;
+  --app-card-radius: 1rem;
   --app-control-radius: .5rem;
   --app-chip-radius: .5rem;
   --app-control-height: 32px;
@@ -193,6 +197,8 @@
 
   --table-head: 220 30% 15%;
   --table-head-fg: 214 25% 94%;
+  --erp-section-head: hsl(var(--table-head));
+  --erp-section-text: hsl(var(--table-head-fg));
   --table-row-alt: 220 28% 12% / 0.55;
   --table-row-hover: 220 25% 15%;
   --table-line: 218 22% 19%;
@@ -291,14 +297,12 @@
   --erp-surface: var(--app-surface);
   --erp-surface-soft: hsl(var(--table-head));
   --erp-toolbar: var(--app-soft);
-  --erp-section-head: hsl(var(--table-head));
-  --erp-section-text: hsl(var(--table-head-fg));
   --erp-stroke: var(--app-line);
   --erp-stroke-strong: hsl(var(--input));
   --erp-row-even: hsl(var(--table-row-alt));
   --erp-row-hover: hsl(var(--table-row-hover));
   --erp-control: var(--app-surface);
-  --erp-panel-shadow: var(--app-elevation);
+  --erp-panel-shadow: var(--app-elevation-card);
   --erp-radius: var(--app-card-radius);
   --erp-control-radius: var(--app-control-radius);
   --erp-control-border: hsl(var(--input));

@@ -58,6 +58,11 @@
   transition: background-color .15s;
 }
 .plano-novo:hover { background: #26507f; }
+.plano-pagina .plano-novo {
+  border-style: solid;
+  border-width: 1px;
+  border-color: rgba(116, 124, 124, 1);
+}
 .dark .plano-pagina .plano-novo {
   background: #14243b;
   border: 1px solid rgba(54, 55, 56, 1);

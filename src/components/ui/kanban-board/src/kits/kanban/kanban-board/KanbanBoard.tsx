@@ -5,7 +5,7 @@
  */
 import { AlertTriangle } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../../../ui/cn";
 import { DRAG_SPRING, useMotionTransitions } from "../../../ui/motion";
@@ -27,6 +27,7 @@ export interface KanbanBoardProps {
   /** Hide tasks without removing them (filters). Hidden tasks keep their place. */
   visible?: (task: Task) => boolean;
   /** Click or Enter on a card. */
+  renderTaskActions?: (task: Task) => ReactNode;
   onOpenTask?: (id: string) => void;
   /** Called after a pointer or keyboard move is dropped, not while it is in flight. */
   onTaskMove?: (task: Task, status: Status) => void;
@@ -58,7 +59,7 @@ function defaultTask(title: string, status: Status, tasks: Task[]): Task {
   };
 }
 
-export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, visible = ALL, onOpenTask, onTaskMove, onCreateTask, createTask = defaultTask, className }: KanbanBoardProps) {
+export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, visible = ALL, renderTaskActions, onOpenTask, onTaskMove, onCreateTask, createTask = defaultTask, className }: KanbanBoardProps) {
   const uid = useId();
   const instructionsId = `${uid}-how`;
   const { reduced, enter } = useMotionTransitions();
@@ -353,8 +354,13 @@ export function KanbanBoard({ columns, tasks, onTasksChange, people, labels, vis
                             isGhost && "border-dashed border-input bg-transparent shadow-none [&>*]:invisible",
                           )}
                         >
-                          <TaskCardBody task={task} people={people} labels={labels} />
+                          <TaskCardBody task={task} people={people} labels={labels} hideMeta={Boolean(renderTaskActions)} />
                         </div>
+                        {renderTaskActions && (
+                          <div className="absolute right-3 top-3 z-20">
+                            {renderTaskActions(task)}
+                          </div>
+                        )}
                       </motion.li>
                     );
                   })}

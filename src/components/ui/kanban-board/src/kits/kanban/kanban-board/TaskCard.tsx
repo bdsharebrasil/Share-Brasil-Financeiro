@@ -4,21 +4,21 @@ import { cn } from "../../../ui/cn";
 import { AvatarStack, DueDate, LabelChip, PRIORITY_NAME, PriorityIcon } from "../shared/marks";
 import type { Label, Person, Task } from "../shared/types";
 
-export function TaskCardBody({ task, people, labels }: { task: Task; people: Person[]; labels: Label[] }) {
+export function TaskCardBody({ task, people, labels, hideMeta = false }: { task: Task; people: Person[]; labels: Label[]; hideMeta?: boolean }) {
   const assignees = task.assigneeIds.map((id) => people.find((p) => p.id === id)).filter((p): p is Person => !!p);
   const taskLabels = task.labelIds.map((id) => labels.find((l) => l.id === id)).filter((l): l is Label => !!l);
   const doneSteps = task.checklist.filter((c) => c.done).length;
   const done = task.status === "done";
   return (
     <>
-      <div className="flex items-center gap-2">
+      {!hideMeta && <div className="flex items-center gap-2">
         <span className="text-xs font-medium text-faint tabular">{task.key}</span>
         <span className="ml-auto flex items-center" title={PRIORITY_NAME[task.priority]}>
           <PriorityIcon priority={task.priority} />
           <span className="sr-only-ui">Prioridade: {PRIORITY_NAME[task.priority]}.</span>
         </span>
-      </div>
-      <p className={cn("mt-1.5 mb-0 line-clamp-2 text-sm leading-5 font-medium", done ? "text-muted" : "text-ink")}>{task.title}</p>
+      </div>}
+      <p className={cn("mt-1.5 mb-0 pr-9 line-clamp-2 text-sm leading-5 font-medium", done ? "text-muted" : "text-ink")}>{task.title}</p>
       {taskLabels.length > 0 && (
         <div className="mt-2.5 flex flex-wrap gap-1">
           {taskLabels.slice(0, 2).map((l) => (
@@ -54,4 +54,4 @@ export function TaskCardBody({ task, people, labels }: { task: Task; people: Per
   );
 }
 
-export const CARD_SURFACE = "rounded-[12px] border border-line bg-surface p-3 text-left";
+export const CARD_SURFACE = "rounded-[12px] border border-line bg-surface p-3 text-left shadow-[0_2px_5px_color-mix(in_srgb,var(--ui-ink)_12%,transparent),inset_0_1px_0_color-mix(in_srgb,var(--ui-surface)_80%,transparent)]";

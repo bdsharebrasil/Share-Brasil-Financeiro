@@ -80,6 +80,10 @@
 .plano-pagina div:has(> .plano-tabs-botao[aria-selected="true"]) {
   border: 1px solid var(--plano-superficie);
 }
+.plano-pagina .plano-tabs-main [role="tab"][id$="-tab-completo"]:not([aria-selected="true"]) {
+  color: #858d9a;
+  border: 1px solid rgba(233, 236, 241, 0);
+}
 .plano-pagina .plano-tabs-botao-secundaria { font-size: .75rem; color: var(--app-muted); }
 .plano-pagina .plano-tabs-botao-secundaria:hover { color: var(--app-text); }
 .plano-pagina .plano-tabs-conteudo {

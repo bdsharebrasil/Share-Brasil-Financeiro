@@ -232,7 +232,7 @@ export default function EscalaCalendario({ tripulacao, escala, disponibilidades,
             >
               <ChevronRight size={14} />
             </button>
-            <Button type="button" variant="outline" onClick={() => setRef(hojeMs)} className="h-8 rounded-lg px-2.5 text-xs font-semibold">
+            <Button type="button" variant="outline" onClick={() => setRef(hojeMs)} className="h-8 rounded-lg [border-color:rgba(169,192,241,1)] px-2.5 text-xs font-semibold">
               Hoje
             </Button>
           </div>

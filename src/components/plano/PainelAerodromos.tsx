@@ -220,13 +220,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
     return () => { vivo = false; };
   }, [ativo, revisao]);
 
-  if (!lista.length) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        Informe ADEP, ADES ou alternados para consultar meteorologia, NOTAM, ficha e cartas.
-      </p>
-    );
-  }
+  if (!lista.length) return null;
 
   const dados = resultado?.icao === ativo ? resultado.dados : VAZIO;
   const ficha = dados?.ficha;

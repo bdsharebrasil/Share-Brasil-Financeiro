@@ -65,7 +65,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
       )}
       <Secao titulo="Mapa, régua e coordenadas">
         <p className="mb-3 text-xs text-muted-foreground">Traçado direto entre os aeródromos. Aerovias e procedimentos devem ser consultados nas cartas publicadas.</p>
-        {plano.pontos.length ? <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} /> : <p className="text-sm text-muted-foreground">Consulte uma rota com ADEP e ADES válidos para carregar as coordenadas e o mapa.</p>}
+        {plano.pontos.length > 0 && <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} />}
       </Secao>
       {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
       <Secao titulo="Informações AISWEB/DECEA da rota">

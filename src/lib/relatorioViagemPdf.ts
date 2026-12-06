@@ -1,24 +1,408 @@
-/* ============================================================================
- * NOVO LAYOUT DO PDF - RELATÓRIO DE DESPESA DE VIAGEM
- *
- * Substitua no seu arquivo APENAS estas duas funções:
- *   1) montarHtmlRelatorio(...)       -> página principal
- *   2) criarCanvasComprovante(...)    -> cabeçalho das páginas de comprovante
- *
- * Nada mais muda: tipos, constantes, helpers e gerarPdfRelatorioViagem
- * continuam exatamente como estão. As coordenadas do comprovante
- * (AREA_COMPROVANTE) foram mantidas, então imagens e PDFs anexados
- * continuam centralizados no mesmo lugar.
- *
- * Direção visual: documento de papel, não tela de sistema.
- *  - sem cards, sem gradientes, sem sombras, sem pílulas/badges
- *  - hierarquia por tipografia (título em serifa, dados em sans) e linhas finas
- *  - uma única cor de marca (verde profundo) e um único bloco de destaque:
- *    o total das despesas
- * ========================================================================== */
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
+import { anexosComDespesa } from "@/lib/relatorio-viagem-anexos";
 
 /* ============================================================================
- * 1) PÁGINA PRINCIPAL
+ * TIPOS
+ * ========================================================================== */
+
+export type DespesaPdf = {
+  data?: string | null;
+  categoria?: string | null;
+  descricao?: string | null;
+  valor?: number | string | null;
+  pago_por?: string | null;
+};
+
+export type AnexoPdf = {
+  nome_arquivo: string;
+  tipo_arquivo?: string | null;
+  indice_despesa?: number | string | null;
+  arquivo: Blob;
+};
+
+export type RelatorioPdf = {
+  numero_relatorio?: string | null;
+  numero_voo?: string | null;
+  cliente_nome?: string | null;
+  aeronave_matricula?: string | null;
+  rota?: string | null;
+  data_inicio?: string | null;
+  data_fim?: string | null;
+  nome_tripulante?: string | null;
+  nome_tripulante_2?: string | null;
+  observacoes?: string | null;
+  despesas?: DespesaPdf[] | null;
+  total_valor?: number | string | null;
+  anexos?: AnexoPdf[] | null;
+};
+
+/**
+ * Despesa já ordenada, com:
+ * - indiceOriginal: posição no array recebido (é a que `indice_despesa` do anexo referencia)
+ * - numero: posição exibida na tabela (1, 2, 3...), usada também nos comprovantes
+ */
+type ItemDespesa = {
+  despesa: DespesaPdf;
+  indiceOriginal: number;
+  numero: number;
+};
+
+type CaixaDestino = {
+  x: number;
+  y: number;
+  largura: number;
+  altura: number;
+};
+
+/* ============================================================================
+ * CONSTANTES
+ * ========================================================================== */
+
+const LARGURA_CANVAS_COMPROVANTE = 794;
+const ALTURA_CANVAS_COMPROVANTE = 1123;
+
+/**
+ * Densidade de pixels dos comprovantes.
+ * 2 => ~192 DPI no A4, suficiente para leitura e impressão e reduz o tamanho final.
+ */
+const ESCALA_COMPROVANTE = 2;
+
+/** Escala do html2canvas para a página principal do relatório. */
+const ESCALA_RELATORIO = 2;
+
+const AREA_COMPROVANTE = {
+  x: 38,
+  y: 245,
+  largura: 718,
+  altura: 760,
+};
+
+const LARGURA_MAXIMA_CONTEUDO = 680;
+const ALTURA_MAXIMA_CONTEUDO = 720;
+
+const PAGE_WIDTH_MM = 210;
+const PAGE_HEIGHT_MM = 297;
+
+/* ============================================================================
+ * HELPERS
+ * ========================================================================== */
+
+function numero(value: unknown): number {
+  const resultado = Number(value);
+  return Number.isFinite(resultado) ? resultado : 0;
+}
+
+function dinheiro(value: unknown): string {
+  return new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  }).format(numero(value));
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char] ?? char,
+  );
+}
+
+function dataBr(value?: string | null): string {
+  if (!value) return "—";
+
+  const partes = value.slice(0, 10).split("-");
+  if (partes.length !== 3) return value;
+
+  const [ano, mes, dia] = partes;
+  if (!ano || !mes || !dia) return value;
+
+  return `${dia}/${mes}/${ano}`;
+}
+
+/**
+ * Mantém as despesas na ordem preenchida no formulário e devolve cada uma com
+ * o índice original e o número de exibição. O índice original é o vínculo
+ * persistido em `indice_despesa` para localizar o comprovante correspondente.
+ */
+function prepararItens(despesas: DespesaPdf[]): ItemDespesa[] {
+  return despesas.map((despesa, indiceOriginal) => ({
+    despesa,
+    indiceOriginal,
+    numero: indiceOriginal + 1,
+  }));
+}
+
+function calcularDias(inicio?: string | null, fim?: string | null): number {
+  if (!inicio || !fim) return 1;
+
+  const inicioMs = Date.parse(`${inicio}T00:00:00Z`);
+  const fimMs = Date.parse(`${fim}T00:00:00Z`);
+
+  if (
+    !Number.isFinite(inicioMs) ||
+    !Number.isFinite(fimMs) ||
+    fimMs < inicioMs
+  ) {
+    return 1;
+  }
+
+  return Math.floor((fimMs - inicioMs) / 86_400_000) + 1;
+}
+
+function normalizarPagador(value?: string | null): string {
+  const normalizado = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s-]+/g, "_");
+
+  switch (normalizado) {
+    case "tripulante_1":
+    case "tripulante1":
+      return "Tripulante 1";
+
+    case "tripulante_2":
+    case "tripulante2":
+      return "Tripulante 2";
+
+    case "cliente":
+    case "client":
+      return "Cliente";
+
+    case "share":
+    case "sharebrasil":
+    case "share_brasil":
+      return "Share Brasil";
+
+    default:
+      return value ? String(value).replace(/_/g, " ") : "—";
+  }
+}
+
+function categoriaNormalizada(value?: string | null): string {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+/* ----------------------------------------------------------------------------
+ * Helpers de texto para canvas
+ * -------------------------------------------------------------------------- */
+
+function truncarTexto(
+  context: CanvasRenderingContext2D,
+  texto: string,
+  larguraMax: number,
+): string {
+  if (context.measureText(texto).width <= larguraMax) {
+    return texto;
+  }
+
+  let cortado = texto;
+
+  while (
+    cortado.length > 1 &&
+    context.measureText(`${cortado}…`).width > larguraMax
+  ) {
+    cortado = cortado.slice(0, -1);
+  }
+
+  return `${cortado}…`;
+}
+
+function quebrarTexto(
+  context: CanvasRenderingContext2D,
+  texto: string,
+  larguraMax: number,
+  maxLinhas: number,
+): string[] {
+  const palavras = texto.split(/\s+/).filter(Boolean);
+  const linhas: string[] = [];
+  let atual = "";
+
+  for (const palavra of palavras) {
+    const tentativa = atual ? `${atual} ${palavra}` : palavra;
+
+    if (context.measureText(tentativa).width <= larguraMax) {
+      atual = tentativa;
+    } else {
+      if (atual) linhas.push(atual);
+      atual = palavra;
+    }
+  }
+
+  if (atual) linhas.push(atual);
+  if (linhas.length === 0) linhas.push("");
+
+  if (linhas.length > maxLinhas) {
+    const visiveis = linhas.slice(0, maxLinhas - 1);
+    const resto = linhas.slice(maxLinhas - 1).join(" ");
+    visiveis.push(truncarTexto(context, resto, larguraMax));
+    return visiveis;
+  }
+
+  return linhas.map((linha) => truncarTexto(context, linha, larguraMax));
+}
+
+/* ----------------------------------------------------------------------------
+ * Helpers de qualidade de imagem
+ * -------------------------------------------------------------------------- */
+
+function liberarCanvas(canvas: HTMLCanvasElement): void {
+  // Libera a memória do bitmap imediatamente (importante em celular/iPad).
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/**
+ * Calcula a posição e o tamanho (em pixels reais do canvas) de um conteúdo
+ * centralizado na área do comprovante. Valores inteiros evitam serrilhado
+ * por posicionamento em subpixel.
+ */
+function caixaCentralizada(
+  larguraCss: number,
+  alturaCss: number,
+): CaixaDestino {
+  const largura = Math.max(1, Math.round(larguraCss * ESCALA_COMPROVANTE));
+  const altura = Math.max(1, Math.round(alturaCss * ESCALA_COMPROVANTE));
+
+  const x = Math.round(
+    (AREA_COMPROVANTE.x + (AREA_COMPROVANTE.largura - larguraCss) / 2) *
+      ESCALA_COMPROVANTE,
+  );
+
+  const y = Math.round(
+    (AREA_COMPROVANTE.y + (AREA_COMPROVANTE.altura - alturaCss) / 2) *
+      ESCALA_COMPROVANTE,
+  );
+
+  return { x, y, largura, altura };
+}
+
+/**
+ * Reduz uma imagem em etapas de 50% (muito mais nítido do que reduzir
+ * de uma vez só) até o tamanho final.
+ */
+function redimensionarComQualidade(
+  origem: HTMLImageElement,
+  larguraDestino: number,
+  alturaDestino: number,
+): HTMLCanvasElement {
+  let fonte: CanvasImageSource = origem;
+  let larguraAtual = origem.naturalWidth || origem.width;
+  let alturaAtual = origem.naturalHeight || origem.height;
+
+  const intermediarios: HTMLCanvasElement[] = [];
+
+  while (larguraAtual / 2 >= larguraDestino) {
+    const proximo = document.createElement("canvas");
+    proximo.width = Math.max(1, Math.floor(larguraAtual / 2));
+    proximo.height = Math.max(1, Math.floor(alturaAtual / 2));
+
+    const ctx = proximo.getContext("2d");
+    if (!ctx) break;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(fonte, 0, 0, proximo.width, proximo.height);
+
+    fonte = proximo;
+    larguraAtual = proximo.width;
+    alturaAtual = proximo.height;
+    intermediarios.push(proximo);
+  }
+
+  const final = document.createElement("canvas");
+  final.width = larguraDestino;
+  final.height = alturaDestino;
+
+  const ctxFinal = final.getContext("2d");
+
+  if (!ctxFinal) {
+    throw new Error("Não foi possível preparar a imagem do comprovante.");
+  }
+
+  ctxFinal.imageSmoothingEnabled = true;
+  ctxFinal.imageSmoothingQuality = "high";
+  ctxFinal.drawImage(fonte, 0, 0, larguraDestino, alturaDestino);
+
+  for (const intermediario of intermediarios) {
+    liberarCanvas(intermediario);
+  }
+
+  return final;
+}
+
+/* ============================================================================
+ * TOTAIS
+ * ========================================================================== */
+
+function calcularTotaisCategoria(
+  despesas: DespesaPdf[],
+): Record<string, number> {
+  const totais: Record<string, number> = {
+    "Combustível": 0,
+    Hospedagem: 0,
+    Alimentação: 0,
+    Transporte: 0,
+    Outros: 0,
+  };
+
+  for (const despesa of despesas) {
+    const categoria = categoriaNormalizada(despesa.categoria);
+    const valor = numero(despesa.valor);
+
+    if (categoria.includes("combust")) {
+      totais["Combustível"] += valor;
+    } else if (categoria.includes("hosped")) {
+      totais["Hospedagem"] += valor;
+    } else if (categoria.includes("aliment")) {
+      totais["Alimentação"] += valor;
+    } else if (categoria.includes("transport")) {
+      totais["Transporte"] += valor;
+    } else {
+      totais["Outros"] += valor;
+    }
+  }
+
+  return totais;
+}
+
+function calcularTotaisPagador(
+  despesas: DespesaPdf[],
+): Record<string, number> {
+  const totais: Record<string, number> = {
+    "Tripulante 1": 0,
+    "Tripulante 2": 0,
+    Cliente: 0,
+    "Share Brasil": 0,
+  };
+
+  for (const despesa of despesas) {
+    const pagador = normalizarPagador(despesa.pago_por);
+    const valor = numero(despesa.valor);
+
+    if (totais[pagador] !== undefined) {
+      totais[pagador] += valor;
+    }
+  }
+
+  return totais;
+}
+
+/* ============================================================================
+ * PÁGINA PRINCIPAL
  * ========================================================================== */
 
 function montarHtmlRelatorio(
@@ -42,24 +426,22 @@ function montarHtmlRelatorio(
     .map(
       ({ despesa, numero: numeroItem }) => `
         <tr>
-          <td class="c-num">${numeroItem}</td>
-          <td class="c-data">${escapeHtml(dataBr(despesa.data))}</td>
-          <td class="c-cat">${escapeHtml(despesa.categoria || "Outros")}</td>
-          <td class="c-desc">${escapeHtml(despesa.descricao || "Sem descrição")}</td>
-          <td class="c-pago">${escapeHtml(normalizarPagador(despesa.pago_por))}</td>
-          <td class="c-valor">${escapeHtml(dinheiro(despesa.valor))}</td>
+          <td class="num">${numeroItem}</td>
+          <td>${escapeHtml(despesa.categoria || "Outros")}</td>
+          <td>${escapeHtml(dataBr(despesa.data))}</td>
+          <td>${escapeHtml(despesa.descricao || "Sem descrição")}</td>
+          <td class="valor">${escapeHtml(dinheiro(despesa.valor))}</td>
+          <td>${escapeHtml(normalizarPagador(despesa.pago_por))}</td>
         </tr>
       `,
     )
     .join("");
 
-  // Mostra só o que teve valor; evita linhas "R$ 0,00" poluindo o resumo.
-  const linhasResumo = (totais: Record<string, number>) => {
-    const linhas = Object.entries(totais)
-      .filter(([, valor]) => valor > 0)
+  const linhasResumo = (totais: Record<string, number>) =>
+    Object.entries(totais)
       .map(
         ([nome, valor]) => `
-          <div class="resumo-linha">
+          <div class="summary-row">
             <span>${escapeHtml(nome)}</span>
             <strong>${escapeHtml(dinheiro(valor))}</strong>
           </div>
@@ -67,18 +449,10 @@ function montarHtmlRelatorio(
       )
       .join("");
 
-    return linhas || `<div class="resumo-linha"><span>Sem lançamentos</span><strong>—</strong></div>`;
-  };
+  const categoriaCards = linhasResumo(totaisCategoria);
+  const pagadorCards = linhasResumo(totaisPagador);
 
   const observacoes = report.observacoes?.trim();
-
-  const tripulacao = [report.nome_tripulante, report.nome_tripulante_2]
-    .map((nome) => nome?.trim())
-    .filter(Boolean)
-    .join(", ");
-
-  const periodo = `${dataBr(report.data_inicio)} a ${dataBr(report.data_fim)}`;
-  const periodoDias = `${dias} ${dias === 1 ? "dia" : "dias"}`;
 
   node.style.cssText = [
     "position:fixed",
@@ -86,7 +460,7 @@ function montarHtmlRelatorio(
     "top:0",
     "width:794px",
     "background:#ffffff",
-    "color:#14201b",
+    "color:#1f2937",
     "z-index:-1",
   ].join(";");
 
@@ -97,386 +471,316 @@ function montarHtmlRelatorio(
       .pdf-page {
         width: 794px;
         background: #ffffff;
-        color: #14201b;
-        padding: 44px 52px 36px;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        font-variant-numeric: tabular-nums;
-        line-height: 1.4;
+        color: #1f2937;
+        padding: 34px 38px;
+        font-family: Arial, Helvetica, sans-serif;
       }
 
-      /* ---------- Cabeçalho ---------- */
-      .topo {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        padding-bottom: 18px;
-        border-bottom: 2px solid #0f5a43;
+      .header {
+        position: relative;
+        text-align: center;
+        border-bottom: 3px solid #22c55e;
+        padding: 8px 0 18px;
+        margin-bottom: 22px;
       }
 
       .logo {
-        height: 44px;
-        width: auto;
-        max-width: 170px;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 105px;
+        height: 70px;
         object-fit: contain;
         object-position: left center;
-        display: block;
       }
 
-      .topo-numero {
-        text-align: right;
-      }
-
-      .topo-numero-rotulo {
-        display: block;
-        font-size: 10px;
-        color: #6b7570;
-        margin-bottom: 2px;
-      }
-
-      .topo-numero-valor {
-        display: block;
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 19px;
+      .title {
+        margin: 12px 0 5px;
+        color: #1e3a8a;
+        font-size: 23px;
+        line-height: 1.2;
         font-weight: 700;
-        color: #14201b;
       }
 
-      .titulo-bloco {
-        margin: 30px 0 26px;
-      }
-
-      .titulo {
-        margin: 0;
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 30px;
-        line-height: 1.12;
+      .number {
+        color: #374151;
+        font-size: 14px;
         font-weight: 700;
-        letter-spacing: -0.015em;
-        color: #14201b;
       }
 
-      .subtitulo {
-        margin-top: 8px;
-        font-size: 12px;
-        color: #5b6661;
-      }
+      .info { margin-bottom: 20px; }
 
-      /* ---------- Dados da viagem ---------- */
-      .dados {
+      .info-grid {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        column-gap: 28px;
-        row-gap: 16px;
-        margin-bottom: 30px;
+        grid-template-columns: 1fr 1fr;
+        gap: 9px 24px;
       }
 
-      .dado {
+      .info-item {
         min-width: 0;
-        padding-top: 8px;
-        border-top: 1px solid #dfe4e1;
-      }
-
-      .dado.span-2 { grid-column: span 2; }
-      .dado.span-3 { grid-column: span 3; }
-
-      .dado-rotulo {
-        display: block;
-        font-size: 10px;
-        color: #6b7570;
-        margin-bottom: 3px;
-      }
-
-      .dado-valor {
-        display: block;
-        font-size: 12.5px;
-        font-weight: 600;
-        color: #14201b;
         overflow-wrap: anywhere;
+        font-size: 11px;
+        line-height: 1.45;
       }
 
-      .dado-apoio {
-        font-weight: 400;
-        color: #6b7570;
-      }
-
-      /* ---------- Título de seção ---------- */
-      .secao {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        margin: 0 0 8px;
-      }
-
-      .secao-titulo {
-        margin: 0;
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 16px;
+      .info-label {
+        color: #1e3a8a;
         font-weight: 700;
-        color: #14201b;
       }
 
-      .secao-apoio {
-        font-size: 10.5px;
-        color: #6b7570;
+      .section-title {
+        margin: 18px 0 9px;
+        color: #1e3a8a;
+        font-size: 15px;
+        line-height: 1.2;
+        font-weight: 700;
       }
 
-      /* ---------- Tabela ---------- */
       table {
         width: 100%;
+        max-width: 100%;
         table-layout: fixed;
         border-collapse: collapse;
-        font-size: 10.5px;
+        font-size: 10px;
+      }
+
+      th, td {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        border: 1px solid #b9b9b9;
+        padding: 6px;
+        vertical-align: top;
       }
 
       th {
-        padding: 8px 6px;
+        background: #eef0f2;
+        color: #1e3a8a;
+        font-weight: 700;
         text-align: left;
-        font-size: 10px;
-        font-weight: 600;
-        color: #5b6661;
-        border-top: 1px solid #14201b;
-        border-bottom: 1px solid #14201b;
       }
 
-      td {
-        padding: 9px 6px;
-        vertical-align: top;
-        border-bottom: 1px solid #e6eae8;
-        overflow-wrap: anywhere;
-        color: #14201b;
-      }
-
-      th:first-child, td:first-child { padding-left: 0; }
-      th:last-child, td:last-child { padding-right: 0; }
-
-      .c-num { color: #8a948f; text-align: left; }
-      .c-data { color: #3d4944; white-space: nowrap; }
-      .c-cat { font-weight: 600; }
-      .c-desc { color: #14201b; }
-      .c-pago { color: #3d4944; }
-      .c-valor { text-align: right; white-space: nowrap; font-weight: 600; }
-
-      tfoot td {
-        padding-top: 11px;
-        padding-bottom: 4px;
-        border-bottom: none;
-        font-size: 11.5px;
+      .num {
+        text-align: center;
         font-weight: 700;
+        color: #1e3a8a;
       }
 
-      /* ---------- Resumos ---------- */
-      .resumos {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        column-gap: 36px;
-        margin-top: 30px;
-        page-break-inside: avoid;
-      }
-
-      .resumo-titulo {
-        padding-bottom: 7px;
-        margin-bottom: 2px;
-        border-bottom: 1px solid #14201b;
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 13px;
-        font-weight: 700;
-        color: #14201b;
-      }
-
-      .resumo-linha {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        gap: 12px;
-        padding: 7px 0;
-        border-bottom: 1px solid #e6eae8;
-        font-size: 11px;
-        color: #3d4944;
-      }
-
-      .resumo-linha strong {
-        color: #14201b;
-        font-weight: 600;
+      .valor {
+        text-align: right;
         white-space: nowrap;
       }
 
-      /* ---------- Total (único bloco de destaque) ---------- */
-      .total {
+      .summary {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-top: 20px;
+        page-break-inside: avoid;
+      }
+
+      .summary-card {
+        border: 1px solid #c5c5c5;
+        border-radius: 8px;
+        padding: 12px;
+        background: #ffffff;
+      }
+
+      .summary-card-title {
+        padding-bottom: 8px;
+        margin-bottom: 9px;
+        border-bottom: 2px solid #22c55e;
+        color: #1e3a8a;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .summary-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 26px;
-        padding: 18px 24px;
-        border-radius: 4px;
-        background: #0f3d2e;
-        color: #ffffff;
-        page-break-inside: avoid;
+        gap: 12px;
+        margin-bottom: 7px;
+        color: #374151;
+        font-size: 10px;
       }
 
-      .total-rotulo {
-        font-size: 12.5px;
-        font-weight: 500;
-        color: #cfe6dc;
-      }
-
-      .total-valor {
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 26px;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        color: #ffffff;
-      }
-
-      /* ---------- Observações ---------- */
-      .observacoes {
-        margin-top: 26px;
-        page-break-inside: avoid;
-      }
-
-      .observacoes-texto {
-        padding-left: 14px;
-        border-left: 2px solid #0f5a43;
-        font-size: 11px;
-        line-height: 1.6;
-        color: #2c3733;
-        white-space: pre-wrap;
+      .summary-row span {
+        min-width: 0;
         overflow-wrap: anywhere;
       }
 
-      /* ---------- Rodapé ---------- */
-      .rodape {
+      .summary-row strong {
+        color: #111827;
+        white-space: nowrap;
+      }
+
+      .grand-total {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        margin-top: 30px;
+        margin-top: 17px;
         padding-top: 10px;
-        border-top: 1px solid #dfe4e1;
-        font-size: 9.5px;
-        color: #6b7570;
+        border-top: 2px solid #22c55e;
+        color: #1e3a8a;
+        font-size: 14px;
+        font-weight: 700;
+        page-break-inside: avoid;
+      }
+
+      .grand-total-value { color: #16a34a; }
+
+      .observacoes {
+        margin-top: 19px;
+        page-break-inside: avoid;
+      }
+
+      .observacoes-box {
+        overflow-wrap: anywhere;
+        border: 1px solid #c5c5c5;
+        border-left: 4px solid #22c55e;
+        border-radius: 5px;
+        padding: 10px 12px;
+        color: #374151;
+        font-size: 10px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      .footer {
+        margin-top: 25px;
+        padding-top: 9px;
+        border-top: 1px solid #cfcfcf;
+        color: #6b7280;
+        text-align: right;
+        font-size: 9px;
       }
     </style>
 
     <div class="pdf-page">
 
-      <div class="topo">
+      <div class="header">
         <img class="logo" src="/logo.share.png" alt="Share Brasil" />
-        <div class="topo-numero">
-          <span class="topo-numero-rotulo">Relatório nº</span>
-          <span class="topo-numero-valor">${escapeHtml(report.numero_relatorio || "N/A")}</span>
+
+        <div class="title">Relatório de Despesa de Viagem</div>
+
+        <div class="number">
+          ${escapeHtml(report.numero_relatorio || "N/A")}
         </div>
       </div>
 
-      <div class="titulo-bloco">
-        <h1 class="titulo">Relatório de despesas de viagem</h1>
-        <div class="subtitulo">Prestação de contas operacional</div>
+      <div class="info">
+        <div class="info-grid">
+
+          <div class="info-item">
+            <span class="info-label">Cliente:</span>
+            ${escapeHtml(report.cliente_nome || "N/A")}
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Aeronave:</span>
+            ${escapeHtml(report.aeronave_matricula || "N/A")}
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Voo:</span>
+            ${escapeHtml(report.numero_voo || "Não informado")}
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Período:</span>
+            ${escapeHtml(
+              `${dataBr(report.data_inicio)} a ${dataBr(report.data_fim)} (${dias} ${
+                dias === 1 ? "dia" : "dias"
+              })`,
+            )}
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Tripulante 1:</span>
+            ${escapeHtml(report.nome_tripulante || "N/A")}
+          </div>
+
+          ${
+            report.nome_tripulante_2?.trim()
+              ? `
+            <div class="info-item">
+              <span class="info-label">Tripulante 2:</span>
+              ${escapeHtml(report.nome_tripulante_2.trim())}
+            </div>
+          `
+              : ""
+          }
+
+          <div class="info-item">
+            <span class="info-label">Trecho:</span>
+            ${escapeHtml(report.rota || "N/A")}
+          </div>
+
+        </div>
       </div>
 
-      <div class="dados">
-        <div class="dado">
-          <span class="dado-rotulo">Cliente</span>
-          <span class="dado-valor">${escapeHtml(report.cliente_nome || "N/A")}</span>
-        </div>
-
-        <div class="dado">
-          <span class="dado-rotulo">Aeronave</span>
-          <span class="dado-valor">${escapeHtml(report.aeronave_matricula || "N/A")}</span>
-        </div>
-
-        <div class="dado">
-          <span class="dado-rotulo">Voo</span>
-          <span class="dado-valor">${escapeHtml(report.numero_voo || "Não informado")}</span>
-        </div>
-
-        <div class="dado span-2">
-          <span class="dado-rotulo">Trecho</span>
-          <span class="dado-valor">${escapeHtml(report.rota || "N/A")}</span>
-        </div>
-
-        <div class="dado">
-          <span class="dado-rotulo">Período</span>
-          <span class="dado-valor">${escapeHtml(periodo)} <span class="dado-apoio">(${escapeHtml(periodoDias)})</span></span>
-        </div>
-
-        <div class="dado span-3">
-          <span class="dado-rotulo">Tripulação</span>
-          <span class="dado-valor">${escapeHtml(tripulacao || "N/A")}</span>
-        </div>
-      </div>
-
-      <div class="secao">
-        <h2 class="secao-titulo">Relação das despesas</h2>
-        <span class="secao-apoio">${itens.length} ${itens.length === 1 ? "lançamento" : "lançamentos"}</span>
-      </div>
+      <div class="section-title">Relação das Despesas</div>
 
       <table>
         <colgroup>
           <col style="width:6%" />
-          <col style="width:12%" />
-          <col style="width:15%" />
-          <col style="width:33%" />
-          <col style="width:14%" />
-          <col style="width:20%" />
+          <col style="width:16%" />
+          <col style="width:11%" />
+          <col style="width:35%" />
+          <col style="width:16%" />
+          <col style="width:16%" />
         </colgroup>
 
         <thead>
           <tr>
-            <th>Nº</th>
-            <th>Data</th>
+            <th style="text-align:center">Nº</th>
             <th>Categoria</th>
+            <th>Data</th>
             <th>Descrição</th>
+            <th>Valor</th>
             <th>Pago por</th>
-            <th style="text-align:right">Valor</th>
           </tr>
         </thead>
 
         <tbody>
           ${
             rows ||
-            `<tr><td colspan="6" style="text-align:center;color:#6b7570;padding:16px">Nenhuma despesa lançada.</td></tr>`
+            `<tr><td colspan="6">Nenhuma despesa lançada.</td></tr>`
           }
         </tbody>
-
-        <tfoot>
-          <tr>
-            <td colspan="5">Total do período</td>
-            <td class="c-valor">${escapeHtml(dinheiro(totalCalculado))}</td>
-          </tr>
-        </tfoot>
       </table>
 
-      <div class="resumos">
-        <div>
-          <div class="resumo-titulo">Por categoria</div>
-          ${linhasResumo(totaisCategoria)}
+      <div class="summary">
+        <div class="summary-card">
+          <div class="summary-card-title">Total por categoria</div>
+          ${categoriaCards}
         </div>
 
-        <div>
-          <div class="resumo-titulo">Por pagador</div>
-          ${linhasResumo(totaisPagador)}
+        <div class="summary-card">
+          <div class="summary-card-title">Total por pagador</div>
+          ${pagadorCards}
         </div>
       </div>
 
-      <div class="total">
-        <span class="total-rotulo">Total das despesas</span>
-        <span class="total-valor">${escapeHtml(dinheiro(total))}</span>
+      <div class="grand-total">
+        <span>Total das despesas</span>
+        <span class="grand-total-value">${escapeHtml(dinheiro(total))}</span>
       </div>
 
       ${
         observacoes
           ? `
             <div class="observacoes">
-              <div class="secao">
-                <h2 class="secao-titulo">Observações</h2>
-              </div>
-              <div class="observacoes-texto">${escapeHtml(observacoes)}</div>
+              <div class="section-title">Observações</div>
+              <div class="observacoes-box">${escapeHtml(observacoes)}</div>
             </div>
           `
           : ""
       }
 
-      <div class="rodape">
-        <span>Share Brasil &nbsp;|&nbsp; Documento de conferência financeira</span>
-        <span>Emitido em ${new Date().toLocaleDateString("pt-BR")}</span>
+      <div class="footer">
+        Share Brasil · Relatório gerado em
+        ${new Date().toLocaleDateString("pt-BR")}
       </div>
 
     </div>
@@ -486,7 +790,7 @@ function montarHtmlRelatorio(
 }
 
 /* ============================================================================
- * 2) COMPROVANTE - BASE (cabeçalho da página do anexo)
+ * COMPROVANTE - BASE
  * ========================================================================== */
 
 function criarCanvasComprovante(
@@ -520,47 +824,51 @@ function criarCanvasComprovante(
 
   const despesa = item.despesa;
 
-  const TINTA = "#14201b";
-  const APOIO = "#6b7570";
-  const LINHA = "#dfe4e1";
-  const MARCA = "#0f5a43";
+  /* --------------------------------------------------------------------------
+   * CABEÇALHO
+   * ------------------------------------------------------------------------ */
 
   context.textBaseline = "alphabetic";
 
-  /* --------------------------------------------------------------------------
-   * Cabeçalho: título em serifa, linha de marca embaixo
-   * ------------------------------------------------------------------------ */
+  context.fillStyle = "#1e3a8a";
+  context.font = "bold 22px Arial";
+  context.fillText("Comprovante Anexado", 38, 45);
 
-  context.fillStyle = TINTA;
-  context.font = "bold 24px Georgia, 'Times New Roman', serif";
-  context.fillText(`Comprovante da despesa nº ${item.numero}`, 38, 62);
+  context.fillStyle = "#555555";
+  context.font = "12px Arial";
 
-  context.fillStyle = APOIO;
-  context.font = "11px Arial";
+  context.fillText(`Item Nº ${item.numero}`, 38, 69);
+
   context.fillText(
-    truncarTexto(context, `Arquivo: ${anexo.nome_arquivo}`, 560),
+    truncarTexto(context, `Arquivo: ${anexo.nome_arquivo}`, 718),
     38,
-    84,
+    88,
   );
 
   if (paginaAtual !== undefined && totalPaginas !== undefined) {
     const textoPagina = `Página ${paginaAtual} de ${totalPaginas}`;
-    context.font = "11px Arial";
-    context.fillStyle = APOIO;
     const larguraTexto = context.measureText(textoPagina).width;
-    context.fillText(textoPagina, 756 - larguraTexto, 84);
+    context.fillText(textoPagina, 756 - larguraTexto, 69);
   }
 
-  context.fillStyle = MARCA;
-  context.fillRect(38, 98, 718, 2);
+  context.strokeStyle = "#22c55e";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(38, 105);
+  context.lineTo(756, 105);
+  context.stroke();
 
   /* --------------------------------------------------------------------------
-   * Dados da despesa: duas linhas, separadas por linhas finas (sem card)
+   * INFORMAÇÕES DA DESPESA
    * ------------------------------------------------------------------------ */
 
+  const inicioY = 135;
+  const corRotulo = "#1e3a8a";
+  const corTexto = "#333333";
+
   const rotulo = (texto: string, x: number, y: number) => {
-    context.fillStyle = APOIO;
-    context.font = "10px Arial";
+    context.fillStyle = corRotulo;
+    context.font = "bold 12px Arial";
     context.fillText(texto, x, y);
   };
 
@@ -569,69 +877,386 @@ function criarCanvasComprovante(
     x: number,
     y: number,
     larguraMax: number,
-    cor = TINTA,
   ) => {
-    context.fillStyle = cor;
-    context.font = "bold 12.5px Arial";
+    context.fillStyle = corTexto;
+    context.font = "12px Arial";
     context.fillText(truncarTexto(context, texto, larguraMax), x, y);
   };
 
-  // Linha 1: Descrição | Categoria | Data
-  context.fillStyle = LINHA;
-  context.fillRect(38, 118, 718, 1);
+  // Linha 1: Descrição (até 2 linhas) | Categoria | Data
+  rotulo("Descrição", 38, inicioY);
+  rotulo("Categoria", 300, inicioY);
+  rotulo("Data", 530, inicioY);
 
-  rotulo("Descrição", 38, 136);
-  rotulo("Categoria", 330, 136);
-  rotulo("Data", 555, 136);
-
-  context.fillStyle = TINTA;
-  context.font = "bold 12.5px Arial";
+  context.fillStyle = corTexto;
+  context.font = "12px Arial";
 
   const linhasDescricao = quebrarTexto(
     context,
     despesa.descricao || "Sem descrição",
-    260,
+    240,
     2,
   );
 
   linhasDescricao.forEach((linha, i) => {
-    context.fillText(linha, 38, 154 + i * 15);
+    context.fillText(linha, 38, inicioY + 20 + i * 15);
   });
 
-  valorTexto(despesa.categoria || "Outros", 330, 154, 210);
-  valorTexto(dataBr(despesa.data), 555, 154, 200);
+  valorTexto(
+    despesa.categoria || "Outros",
+    300,
+    inicioY + 20,
+    215,
+  );
+  valorTexto(dataBr(despesa.data), 530, inicioY + 20, 220);
 
   // Linha 2: Valor | Pago por
-  context.fillStyle = LINHA;
-  context.fillRect(38, 184, 718, 1);
+  rotulo("Valor", 38, inicioY + 60);
+  rotulo("Pago por", 300, inicioY + 60);
 
-  rotulo("Valor", 38, 202);
-  rotulo("Pago por", 330, 202);
-
-  context.fillStyle = MARCA;
-  context.font = "bold 16px Georgia, 'Times New Roman', serif";
-  context.fillText(dinheiro(despesa.valor), 38, 224);
-
-  valorTexto(normalizarPagador(despesa.pago_por), 330, 222, 210);
+  valorTexto(dinheiro(despesa.valor), 38, inicioY + 80, 240);
+  valorTexto(
+    normalizarPagador(despesa.pago_por),
+    300,
+    inicioY + 80,
+    215,
+  );
 
   /* --------------------------------------------------------------------------
-   * Área do comprovante: moldura fina, fundo neutro para destacar o anexo
+   * ÁREA DO COMPROVANTE
    * ------------------------------------------------------------------------ */
 
-  context.fillStyle = "#f6f8f7";
-  desenharRetanguloArredondado(
-    context,
+  context.strokeStyle = "#d1d5db";
+  context.lineWidth = 1;
+  context.strokeRect(
     AREA_COMPROVANTE.x,
     AREA_COMPROVANTE.y,
     AREA_COMPROVANTE.largura,
     AREA_COMPROVANTE.altura,
-    4,
   );
-  context.fill();
-
-  context.strokeStyle = LINHA;
-  context.lineWidth = 1;
-  context.stroke();
 
   return { canvas, context };
+}
+
+/* ============================================================================
+ * COMPROVANTE - IMAGEM
+ * ========================================================================== */
+
+async function gerarPaginaImagem(
+  anexo: AnexoPdf,
+  item: ItemDespesa,
+): Promise<HTMLCanvasElement> {
+  const { canvas, context } = criarCanvasComprovante(item, anexo);
+
+  const url = URL.createObjectURL(anexo.arquivo);
+
+  try {
+    const imagem = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const elemento = new Image();
+
+      elemento.onload = () => resolve(elemento);
+      elemento.onerror = () =>
+        reject(new Error("Não foi possível carregar a imagem do comprovante."));
+
+      elemento.src = url;
+    });
+
+    const larguraOriginal = imagem.naturalWidth || imagem.width;
+    const alturaOriginal = imagem.naturalHeight || imagem.height;
+
+    if (larguraOriginal <= 0 || alturaOriginal <= 0) {
+      throw new Error("O comprovante possui dimensões inválidas.");
+    }
+
+    // Em px de layout; imagens pequenas não são ampliadas além do tamanho natural.
+    const escala = Math.min(
+      LARGURA_MAXIMA_CONTEUDO / larguraOriginal,
+      ALTURA_MAXIMA_CONTEUDO / alturaOriginal,
+      1,
+    );
+
+    const caixa = caixaCentralizada(
+      larguraOriginal * escala,
+      alturaOriginal * escala,
+    );
+
+    // Redução em etapas, direto para o tamanho final em pixels reais.
+    const pronta = redimensionarComQualidade(
+      imagem,
+      caixa.largura,
+      caixa.altura,
+    );
+
+    // Desenha em pixels reais (sem escala do contexto) => cópia 1:1.
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(pronta, caixa.x, caixa.y);
+
+    liberarCanvas(pronta);
+
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/* ============================================================================
+ * COMPROVANTE - PDF
+ * ========================================================================== */
+
+/**
+ * Renderiza cada página do PDF anexado já no tamanho final (em pixels reais)
+ * e entrega uma a uma ao callback, para não manter todas na memória.
+ */
+async function gerarPaginasPdf(
+  anexo: AnexoPdf,
+  item: ItemDespesa,
+  aoGerarPagina: (canvas: HTMLCanvasElement) => void,
+): Promise<void> {
+  GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
+
+  const buffer = await anexo.arquivo.arrayBuffer();
+
+  const documento = await getDocument({
+    data: new Uint8Array(buffer),
+  }).promise;
+
+  try {
+    for (
+      let paginaNumero = 1;
+      paginaNumero <= documento.numPages;
+      paginaNumero += 1
+    ) {
+      const pagina = await documento.getPage(paginaNumero);
+
+      // Tamanho natural da página (em pontos), já considerando rotação.
+      const viewportBase = pagina.getViewport({ scale: 1 });
+
+      // Como é vetorial, a página pode ser ajustada (inclusive ampliada)
+      // para ocupar a área do comprovante.
+      const escalaLayout = Math.min(
+        LARGURA_MAXIMA_CONTEUDO / viewportBase.width,
+        ALTURA_MAXIMA_CONTEUDO / viewportBase.height,
+      );
+
+      const caixa = caixaCentralizada(
+        viewportBase.width * escalaLayout,
+        viewportBase.height * escalaLayout,
+      );
+
+      // Renderiza exatamente no tamanho final, em pixels reais do canvas.
+      const viewport = pagina.getViewport({
+        scale: caixa.largura / viewportBase.width,
+      });
+
+      const origem = document.createElement("canvas");
+      origem.width = Math.max(1, Math.round(viewport.width));
+      origem.height = Math.max(1, Math.round(viewport.height));
+
+      const origemContext = origem.getContext("2d");
+
+      if (!origemContext) {
+        throw new Error("Não foi possível preparar a página do PDF.");
+      }
+
+      origemContext.fillStyle = "#ffffff";
+      origemContext.fillRect(0, 0, origem.width, origem.height);
+
+      await pagina.render({
+        canvas: origem,
+        canvasContext: origemContext,
+        viewport,
+      }).promise;
+
+      const { canvas, context } = criarCanvasComprovante(
+        item,
+        anexo,
+        paginaNumero,
+        documento.numPages,
+      );
+
+      // Recentraliza com a altura real do canvas renderizado (evita desvio de 1px).
+      const x = caixa.x;
+      const y = Math.round(
+        (AREA_COMPROVANTE.y * ESCALA_COMPROVANTE) +
+          (AREA_COMPROVANTE.altura * ESCALA_COMPROVANTE - origem.height) / 2,
+      );
+
+      // Cópia 1:1, sem reamostragem.
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.drawImage(origem, x, y);
+
+      liberarCanvas(origem);
+      pagina.cleanup();
+
+      aoGerarPagina(canvas);
+    }
+  } finally {
+    await documento.destroy();
+  }
+}
+
+/* ============================================================================
+ * ADICIONAR CANVAS AO PDF
+ * ========================================================================== */
+
+function adicionarCanvasAoPdf(
+  pdf: jsPDF,
+  canvas: HTMLCanvasElement,
+  formato: "PNG" | "JPEG",
+  qualidadeJpeg: number,
+  tolerancia: number,
+): void {
+  const imagem =
+    formato === "PNG"
+      ? canvas.toDataURL("image/png")
+      : canvas.toDataURL("image/jpeg", qualidadeJpeg);
+
+  const compressao = formato === "PNG" ? "FAST" : undefined;
+
+  const proporcao = PAGE_WIDTH_MM / canvas.width;
+  const altura = canvas.height * proporcao;
+
+  /*
+   * Pequenos excessos (arredondamento de fontes/bordas do html2canvas)
+   * não devem gerar uma segunda página quase vazia.
+   */
+  if (altura <= PAGE_HEIGHT_MM + tolerancia) {
+    pdf.addImage(
+      imagem,
+      formato,
+      0,
+      0,
+      PAGE_WIDTH_MM,
+      Math.min(altura, PAGE_HEIGHT_MM),
+      undefined,
+      compressao,
+    );
+    return;
+  }
+
+  /*
+   * Conteúdo maior que uma página A4: divide verticalmente.
+   */
+  let offset = 0;
+
+  while (offset < altura - 1) {
+    if (offset > 0) {
+      pdf.addPage();
+    }
+
+    pdf.addImage(
+      imagem,
+      formato,
+      0,
+      -offset,
+      PAGE_WIDTH_MM,
+      altura,
+      undefined,
+      compressao,
+    );
+
+    offset += PAGE_HEIGHT_MM;
+  }
+}
+
+/* ============================================================================
+ * PDF PRINCIPAL
+ * ========================================================================== */
+
+export async function gerarPdfRelatorioViagem(
+  report: RelatorioPdf,
+): Promise<Blob> {
+  const despesas = Array.isArray(report.despesas) ? report.despesas : [];
+  const anexos = Array.isArray(report.anexos) ? report.anexos : [];
+
+  /*
+   * Fonte única de verdade: a mesma lista, na ordem preenchida e numerada,
+   * alimenta a tabela do relatório E os comprovantes.
+   */
+  const itens = prepararItens(despesas);
+
+  const itemPorIndiceOriginal = new Map<number, ItemDespesa>(
+    itens.map((item) => [item.indiceOriginal, item]),
+  );
+
+  // Só inclui comprovantes com índice original válido; anexos legados sem vínculo são descartados.
+  const anexosOrdenados = anexosComDespesa(anexos, despesas.length).map(
+    ({ anexo, indiceOriginal }) => ({
+      anexo,
+      item: itemPorIndiceOriginal.get(indiceOriginal)!,
+    }),
+  );
+
+  const node = montarHtmlRelatorio(report, itens);
+
+  document.body.appendChild(node);
+
+  try {
+    // Aguarda o navegador montar o conteúdo.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => resolve());
+    });
+
+    // Aguarda a logo carregar.
+    const imagens = Array.from(node.querySelectorAll("img"));
+
+    await Promise.all(
+      imagens.map(async (imagem) => {
+        if (imagem.complete) return;
+
+        await new Promise<void>((resolve) => {
+          imagem.addEventListener("load", () => resolve(), { once: true });
+          imagem.addEventListener("error", () => resolve(), { once: true });
+        });
+      }),
+    );
+
+    const canvas = await html2canvas(node, {
+      scale: ESCALA_RELATORIO,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      imageTimeout: 15000,
+    });
+
+    const pdf = new jsPDF({
+      unit: "mm",
+      format: "a4",
+      orientation: "portrait",
+      compress: true,
+    });
+
+    // JPEG de alta qualidade reduz PDFs com múltiplas páginas e anexos.
+    adicionarCanvasAoPdf(pdf, canvas, "JPEG", 0.92, 4);
+    liberarCanvas(canvas);
+
+    // Cada comprovante começa obrigatoriamente em uma nova página.
+    for (const { anexo, item } of anexosOrdenados) {
+      const ehPdf =
+        Boolean(anexo.tipo_arquivo?.toLowerCase().includes("pdf")) ||
+        anexo.nome_arquivo.toLowerCase().endsWith(".pdf");
+
+      if (ehPdf) {
+        // Rasteriza páginas anexadas em JPEG de alta qualidade para limitar o PDF final.
+        await gerarPaginasPdf(anexo, item, (pagina) => {
+          pdf.addPage();
+          adicionarCanvasAoPdf(pdf, pagina, "JPEG", 0.92, 0.5);
+          liberarCanvas(pagina);
+        });
+      } else {
+        // Fotos: JPEG de alta qualidade (PNG ficaria pesado demais).
+        const pagina = await gerarPaginaImagem(anexo, item);
+
+        pdf.addPage();
+        adicionarCanvasAoPdf(pdf, pagina, "JPEG", 0.92, 0.5);
+        liberarCanvas(pagina);
+      }
+    }
+
+    return pdf.output("blob");
+  } finally {
+    node.remove();
+  }
 }

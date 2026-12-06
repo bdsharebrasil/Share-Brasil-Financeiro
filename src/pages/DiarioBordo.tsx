@@ -273,7 +273,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     const closed = Boolean(month?.fechado);
     const celulas = ([
       {
-        tipo: "ttotal", titulo: "Célula", intervalo: "Acionamento ao corte",
+        tipo: "ttotal", titulo: "Célula Tempo TOTAL", intervalo: "Acionamento ao corte",
         anterior: month?.celula_anterior_ttotal,
         atual: month?.celula_atual_ttotal,
         revisao: month?.celula_prox_revisao_ttotal,
@@ -281,7 +281,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
         horas: month?.horas_periodo_ttotal,
       },
       {
-        tipo: "tvoo", titulo: "Célula TVOO", intervalo: "Decolagem ao pouso",
+        tipo: "tvoo", titulo: "Célula Tempo VOO", intervalo: "Decolagem ao pouso",
         anterior: month?.celula_anterior_tvoo,
         atual: month?.celula_atual_tvoo,
         revisao: month?.celula_prox_revisao_tvoo,

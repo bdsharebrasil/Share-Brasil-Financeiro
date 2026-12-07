@@ -26,7 +26,7 @@ export function FechamentoKpiCartao({ titulo, principal, secundarios }: Fechamen
         detailsVisible={detalhesVisiveis}
         onDetailsVisibleChange={setDetalhesVisiveis}
         card={
-          <span className="flex h-full w-full flex-col justify-between bg-[linear-gradient(135deg,var(--app-action)_0%,var(--app-action-hover)_100%)] p-[7%] text-[color:var(--app-action-text)]">
+          <span className="my-[-24px] flex h-full w-full flex-col justify-between bg-[linear-gradient(135deg,var(--app-action)_0%,var(--app-action-hover)_100%)] px-[15.6px] py-[39.6px] text-[color:var(--app-action-text)]">
             <span className="text-[11px] font-medium uppercase tracking-[0.2em] opacity-70">
               {titulo}
             </span>

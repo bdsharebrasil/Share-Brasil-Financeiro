@@ -1890,6 +1890,62 @@ export type CentralEmailResponse = {
 export function buscarCentralEmail() {
   return colaboradorRequest<CentralEmailResponse>("/api/interno/emails");
 }
+
+export type CentralEmailCaixa = {
+  id: string;
+  endereco: string;
+  nome: string;
+  tipo: "INDIVIDUAL" | "COMPARTILHADA" | string;
+  ativo: number;
+  permite_externo: number;
+  inbound_ativo: number;
+  visualizar: number;
+  enviar: number;
+  responder: number;
+  encaminhar: number;
+  arquivar: number;
+  excluir: number;
+  gerenciar_configuracoes: number;
+  gerenciar_membros: number;
+};
+
+export type MensagemCentralEmail = {
+  id: string;
+  thread_id: string;
+  caixa_id: string;
+  autor_usuario_id: string | null;
+  remetente: string;
+  assunto: string | null;
+  texto: string | null;
+  origem: "INTERNA" | "EXTERNA_ENVIADA" | "INBOUND" | string;
+  status: string;
+  criado_em: string;
+  enviado_em: string | null;
+  lida: number;
+  favorita: number;
+  arquivada: number;
+  excluida: number;
+  ciente_em: string | null;
+};
+
+export function buscarCaixasEmail() {
+  return colaboradorRequest<{ caixas: CentralEmailCaixa[] }>("/api/central-email/caixas");
+}
+export function buscarMensagensCentralEmail(pasta: string, caixaId?: string, busca?: string) {
+  const params = new URLSearchParams({ pasta });
+  if (caixaId) params.set("caixa_id", caixaId);
+  if (busca?.trim()) params.set("q", busca.trim());
+  return colaboradorRequest<{ mensagens: MensagemCentralEmail[] }>(`/api/central-email/mensagens?${params.toString()}`);
+}
+export function alterarEstadoCentralEmail(id: string, estado: Partial<Pick<MensagemCentralEmail, "lida" | "favorita" | "arquivada" | "excluida">>) {
+  return colaboradorRequest<{ ok: boolean }>(`/api/central-email/mensagens/${encodeURIComponent(id)}/estado`, { method: "PATCH", body: JSON.stringify(estado) });
+}
+export function registrarCienciaCentralEmail(id: string) {
+  return colaboradorRequest<{ ok: boolean; ciente_em: string }>(`/api/central-email/mensagens/${encodeURIComponent(id)}/ciencia`, { method: "POST" });
+}
+export function enviarMensagemCentralEmail(payload: { caixa_id: string; para: string[]; cc?: string[]; bcc?: string[]; assunto: string; texto: string; html?: string; thread_id?: string; in_reply_to?: string; references?: string[] }) {
+  return colaboradorRequest<{ success: boolean; id: string; thread_id: string }>("/api/central-email/mensagens", { method: "POST", body: JSON.stringify(payload) });
+}
 export async function baixarAnexoEmailEnviado(emailId: string, indice: number) {
   return carregarArquivoColaborador(`/api/interno/emails/${encodeURIComponent(emailId)}/anexos/${indice}`);
 }

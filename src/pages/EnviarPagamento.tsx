@@ -203,15 +203,17 @@ function converterValor(valor: string) {
   return parseReaisToCentavos(valor) / 100;
 }
 
-function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[]) {
+function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[], tipoRateio?: string) {
   // Usa o percentual_sociedade real da tabela cotista_aeronave, sem arredondar:
   // os centavos do rateio dependem da precisão integral do percentual.
   const percentuais = cotistaIds.map((id) => Number(cotistas.find((cotista) => cotista.id === id)?.percentual_sociedade || 0));
   const somaSociedade = percentuais.reduce((total, percentual) => total + percentual, 0);
   return cotistaIds.map((cotistaId, index) => ({
     cotista_id: cotistaId,
-    percentual: somaSociedade > 0
-      ? String(percentuais[index] / somaSociedade * 100)
+    percentual: tipoRateio === "FIXO"
+      ? String(cotistaIds.length === 1 ? 100 : percentuais[index])
+      : somaSociedade > 0
+        ? String(percentuais[index] / somaSociedade * 100)
       : String(100 / (cotistaIds.length || 1)),
   }));
 }
@@ -538,7 +540,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       : atual.cotista_ids.includes(id)
         ? atual.cotista_ids.filter((cotistaId) => cotistaId !== id)
         : [...atual.cotista_ids, id];
-    const linhas = rateioProporcional(ids, cotistas);
+    const linhas = rateioProporcional(ids, cotistas, atual.tipo_rateio);
     const anexos = atual.anexos.map((anexo) => {
       if (anexo.cotista_id && ids.includes(anexo.cotista_id)) return anexo;
       return { ...anexo, cotista_id: ids.length === 1 ? ids[0] : undefined };
@@ -563,10 +565,17 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     const linhas = montarRateioLinhas();
     const percentuaisInformados = form.rateio_linhas.map((linha) => Number(linha.percentual));
     const percentual = percentuaisInformados.reduce((total, item) => total + (Number.isFinite(item) ? item : 0), 0);
+    const rateioFixoValido = form.tipo_rateio !== "FIXO" || (
+      form.cotista_ids.length === 1
+        ? Math.abs(percentual - 100) < 0.01
+        : form.cotista_ids.length === cotistas.length && linhas.every((linha) =>
+            Math.abs(linha.percentual - Number(cotistas.find((cotista) => cotista.id === linha.cotista_id)?.percentual_sociedade || 0)) < 0.001,
+          )
+    );
     const valor = linhas.reduce((total, linha) => total + linha.valor_centavos, 0);
     const anexosValidos = tipo !== "cliente" || form.anexos.every((anexo) => !anexo.cotista_id || idsValidos.has(anexo.cotista_id));
     const percentuaisValidos = percentuaisInformados.every((item) => Number.isFinite(item) && item >= 0 && item <= 100);
-    return linhas.length > 0 && linhas.every((linha) => idsValidos.has(linha.cotista_id)) && percentuaisValidos && anexosValidos && Math.abs(percentual - 100) < 0.01 && valor === valorCentavos;
+    return linhas.length > 0 && linhas.every((linha) => idsValidos.has(linha.cotista_id)) && percentuaisValidos && anexosValidos && rateioFixoValido && Math.abs(percentual - 100) < 0.01 && valor === valorCentavos;
   };
 
   const montarCorpoEmail = (envio: EnvioPagamento) => {
@@ -1046,7 +1055,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           idempotency_key: `${idempotency_key}:${cotistaId}`,
           valor_centavos: linha.valor_centavos,
           cotista_aeronave_id: cotistaId,
-          rateio_linhas: [{ ...linha, percentual: 100 }],
+          // O percentual interno da solicitação é 100% do valor desta linha;
+          // percentual_uso preserva a fração real do rateio original.
+          rateio_linhas: [{ ...linha, percentual: 100, percentual_uso: Number(linha.percentual) }],
           anexos: anexosDoCotista,
         };
       };
@@ -1374,8 +1385,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       {vincularDespesaExistente && origemDespesa && <Campo label="Despesa encontrada" className="sm:col-span-2"><SearchableCombobox items={despesasOrigem.map((item) => ({ id: item.id, label: [item.descricao || item.numero_recibo || item.numero_relatorio || origemDespesa, item.numero_voo ? `Voo ${item.numero_voo}` : "", item.data_despesa ? dataBr(item.data_despesa) : "", item.valor != null ? formatarValor(Number(item.valor)) : "", item.fornecedor].filter(Boolean).join(" · ") }))} value="" onChange={selecionarDespesaOrigem} placeholder={carregandoOrigem ? "Buscando despesas…" : "Selecione uma despesa para preencher o formulário"} searchPlaceholder="Buscar por descrição, data ou valor" emptyMessage="Nenhuma despesa encontrada para esta aeronave." disabled={carregandoOrigem || !despesasOrigem.length} /></Campo>}
                     </>}
                     {(tipo === "cliente" || tipo === "reembolso") && <Campo label="Valor da despesa" obrigatorio><input type="text" inputMode="decimal" value={form.valor} onChange={(e) => alterar("valor", e.target.value)} placeholder="0,00" className="campo font-mono" /></Campo>}
-                    {tipo !== "share" && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => alterar("tipo_rateio", id)} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
-                    {tipo !== "share" && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
+                    {tipo !== "share" && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => setForm((atual) => ({ ...atual, tipo_rateio: id, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas, id) }))} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
+                    {tipo !== "share" && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{form.tipo_rateio === "FIXO" && form.cotista_ids.length > 1 && form.cotista_ids.length !== cotistas.length && <p className="mt-1 text-right text-[10px] text-amber-600">Rateio fixo exige todos os cotistas e seus percentuais de sociedade.</p>}{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
                   </>}
                 </div>
               )}

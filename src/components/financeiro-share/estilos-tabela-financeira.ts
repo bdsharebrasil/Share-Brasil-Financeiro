@@ -376,8 +376,30 @@ export const ESTILOS_FINANCEIRO = `
   vertical-align: middle;
 }
 .erp-financeiro .erp-tabela th.erp-th-acoes { padding: 0 8px; text-align: center; }
-.erp-financeiro.erp-todos .erp-tabela-container { max-height: 85dvh; min-height: 60dvh; }
-.erp-financeiro.erp-todos .erp-tabela th { position: sticky; top: 0; z-index: 2; background: var(--erp-section-head); }
+.erp-financeiro .erp-tabela-container { max-height: 85dvh; min-height: 60dvh; }
+/* Mesmo cabeçalho do Caixa Share em entradas, saídas e holding. */
+.erp-financeiro .erp-tabela thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+}
+html:not(.dark) .erp-financeiro .erp-tabela thead > tr > th {
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+  border-color: var(--erp-stroke);
+}
+.erp-financeiro .erp-tabela thead .erp-ordenar,
+.erp-financeiro .erp-tabela thead .erp-ordenar > svg,
+.erp-financeiro .erp-tabela thead .erp-status-filtro-trigger {
+  color: var(--erp-section-text);
+}
+.erp-financeiro .erp-tabela thead .erp-status-filtro-trigger:hover,
+.erp-financeiro .erp-tabela thead .erp-status-filtro-trigger.erp-status-filtro-ativo {
+  background: var(--erp-accent-bg);
+  color: var(--erp-blue);
+}
 .erp-financeiro .erp-tabela th:last-child,
 .erp-financeiro .erp-tabela td:last-child { border-right: 0; }
 

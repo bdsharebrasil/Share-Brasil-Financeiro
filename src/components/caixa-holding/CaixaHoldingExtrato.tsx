@@ -3,7 +3,7 @@ import { Check, ChevronRight, ChevronsUpDown, Columns2, Eye, EyeOff, Filter, Lis
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
-import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/LancamentosUnificados";
+import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { useOrdemColunas } from "@/components/financeiro-share/ordem-colunas";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";

@@ -327,6 +327,9 @@ export function ImportacoesCtm({ aeronave, podeEditar }: { aeronave: string; pod
         <p className="mt-1 text-sm text-muted-foreground">
           Selecione um JSON produzido pelo parser local. O hash e o nome do PDF original são preservados; os dados só são aplicados após revisão explícita.
         </p>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Ferramenta de migração de planilhas e documentos históricos, com prévia e trilha de auditoria. Não é necessária para os lançamentos rotineiros do CTM.
+        </p>
         <p className="mt-2 rounded-lg bg-sky-500/10 px-3 py-2 text-xs text-sky-900 dark:text-sky-200">
           Cada linha MICCA é mantida como limite operacional independente. P/N e S/N repetidos não fundem tarefas nem alteram componentes físicos automaticamente.
         </p>

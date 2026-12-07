@@ -21,7 +21,6 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Cadastro,
   ContadorReferencia,
@@ -41,40 +40,73 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 
 const secoes = [
   {
+    id: "painel",
     nome: "Painel",
+    icon: LayoutGrid,
     itens: [
       { id: "overview", nome: "Visão geral", icon: LayoutGrid },
-      { id: "reportes", nome: "Reportes da tripulação", icon: BellRing },
       { id: "previsoes", nome: "Previsões e vencimentos", icon: CalendarClock },
     ],
   },
   {
-    nome: "Acompanhamento técnico",
+    id: "manutencao",
+    nome: "Manutenção",
+    icon: Gauge,
     itens: [
+      { id: "programa", nome: "Plano", icon: Gauge, novo: "Nova manutenção" },
       { id: "oas", nome: "Ordens de serviço", icon: ClipboardList, novo: "Nova ordem de serviço" },
       { id: "ras", nome: "Relatórios de serviço", icon: History, novo: "Novo RAS" },
-      { id: "programa", nome: "Manutenções", icon: Gauge, novo: "Nova manutenção" },
-      { id: "componentes", nome: "Componentes", icon: Layers3, novo: "Novo componente" },
-      { id: "limites_micca", nome: "Limites MICCA", icon: ClipboardList, novo: "Novo limite MICCA" },
-      { id: "eventos-componentes", nome: "Eventos de componentes", icon: History },
-      { id: "inspecoes", nome: "Inspeções", icon: ClipboardList, novo: "Nova inspeção" },
+      { id: "discrepancias", nome: "Discrepâncias", icon: ShieldAlert, novo: "Nova discrepância" },
       { id: "pecas", nome: "Peças trocadas", icon: Boxes, novo: "Registrar troca de peça" },
+      { id: "diretrizes", nome: "Diretrizes AD/SB", icon: FileCheck2, novo: "Nova diretriz" },
       { id: "oleo", nome: "Análise de óleo", icon: Droplet, novo: "Nova análise de óleo" },
     ],
   },
   {
-    nome: "Aeronave e custos",
+    id: "componentes",
+    nome: "Componentes",
+    icon: Layers3,
     itens: [
+      { id: "componentes", nome: "Cadastro", icon: Layers3, novo: "Novo componente" },
+      { id: "limites_micca", nome: "Limites MICCA", icon: ClipboardList, novo: "Novo limite MICCA" },
+      { id: "eventos-componentes", nome: "Histórico de eventos", icon: History },
+    ],
+  },
+  {
+    id: "inspecoes",
+    nome: "Inspeções",
+    icon: ClipboardList,
+    itens: [{ id: "inspecoes", nome: "Inspeções", icon: ClipboardList, novo: "Nova inspeção" }],
+  },
+  {
+    id: "reportes",
+    nome: "Reportes",
+    icon: BellRing,
+    itens: [{ id: "reportes", nome: "Reportes da tripulação", icon: BellRing }],
+  },
+  {
+    id: "aeronave",
+    nome: "Aeronave",
+    icon: PlaneTakeoff,
+    itens: [
+      { id: "documentos", nome: "Documentos", icon: FileCheck2 },
       { id: "peso", nome: "Peso e balanceamento", icon: Scale },
-      { id: "diretrizes", nome: "Diretrizes AD/SB", icon: ShieldAlert, novo: "Nova diretriz" },
-      { id: "documentos", nome: "Documentos da aeronave", icon: FileCheck2 },
-      { id: "importacoes", nome: "Importações", icon: Upload },
+    ],
+  },
+  {
+    id: "custos",
+    nome: "Custos",
+    icon: Wallet,
+    itens: [
       { id: "orcamentos", nome: "Orçamentos", icon: FileText, novo: "Novo orçamento" },
       { id: "rateio", nome: "Custos e rateio", icon: Wallet },
+      { id: "custos-manutencao", nome: "Custos de manutenção", icon: Gauge, novo: undefined },
     ],
   },
 ];
-const modulos = secoes.flatMap(({ itens }) => itens);
+const moduloImportacoes = { id: "importacoes", nome: "Importações de dados", icon: Upload, novo: undefined };
+const modulos = [...secoes.flatMap(({ itens }) => itens), moduloImportacoes];
+const secaoFerramentas = { id: "ferramentas", nome: "Ferramentas", icon: Upload, itens: [moduloImportacoes] };
 
 export default function CTM() {
   const cliente = useQueryClient();
@@ -102,6 +134,7 @@ export default function CTM() {
     (item) => String(item.aeronave_id) === aeronaveId && item.status !== "resolved",
   ).length;
   const modulo = modulos.find((item) => item.id === aba) ?? modulos[0];
+  const secaoAtiva = secoes.find((secao) => secao.itens.some((item) => item.id === aba)) ?? secaoFerramentas;
   const IconeModulo = modulo.icon;
   const conhecePermissao = acesso.isSuccess;
   const podeEditar = acesso.data?.podeEditar === true;
@@ -149,6 +182,27 @@ export default function CTM() {
                 ))}
               </select>
             </label>
+            {conhecePermissao && podeEditar && (
+              <details className="group relative shrink-0">
+                <summary className="flex h-11 cursor-pointer list-none items-center gap-2 rounded-xl border border-border bg-background px-3 text-sm font-medium text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+                  <Upload size={15} />
+                  <span className="hidden sm:inline">Ferramentas</span>
+                </summary>
+                <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-64 rounded-xl border border-border bg-popover p-1.5 shadow-xl">
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      abrir("importacoes");
+                      event.currentTarget.closest("details")?.removeAttribute("open");
+                    }}
+                    className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <span className="block">Importar e revisar dados</span>
+                    <span className="mt-0.5 block text-xs font-normal text-muted-foreground">Migração auditável de planilhas e extrações</span>
+                  </button>
+                </div>
+              </details>
+            )}
             <Button
               variant="outline"
               size="icon"
@@ -164,40 +218,47 @@ export default function CTM() {
       </header>
 
       <div className="space-y-4">
-        <nav aria-label="Seções do CTM" className="rounded-2xl border border-slate-200/90 bg-white/85 p-1.5 shadow-[0_2px_4px_rgba(15,23,42,.04),0_10px_20px_-16px_rgba(15,23,42,.2)] dark:border-border/70 dark:bg-card dark:shadow-sm">
-          <div role="tablist" className="flex items-center gap-1 overflow-x-auto [scrollbar-width:thin]">
-            {secoes.map((secao, indice) => (
-              <div key={secao.nome} className="flex shrink-0 items-center gap-1">
-                {indice > 0 && <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />}
-                {secao.itens.map(({ id, nome, icon: Icon }) => (
+        <nav aria-label="Navegação do CTM" className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 shadow-[0_2px_4px_rgba(15,23,42,.04),0_10px_20px_-16px_rgba(15,23,42,.2)] dark:border-border/70 dark:bg-card dark:shadow-sm">
+          <div role="tablist" aria-label="Áreas de trabalho" className="flex items-center gap-1 overflow-x-auto p-1.5 [scrollbar-width:thin]">
+            {secoes.map(({ id, nome, icon: Icon, itens }) => {
+              const selecionada = secaoAtiva.id === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selecionada}
+                  onClick={() => abrir(itens[0].id)}
+                  className={`relative flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-xs font-semibold transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selecionada ? "text-primary" : "text-muted-foreground"}`}
+                >
+                  {selecionada && <motion.span layoutId="ctm-area" transition={{ duration: reduzirMovimento ? 0 : 0.2 }} className="absolute inset-0 rounded-xl border border-primary/20 bg-primary/10" />}
+                  <Icon size={15} className="relative shrink-0" />
+                  <span className="relative">{nome}</span>
+                  {id === "reportes" && !!emAberto && <span className="relative rounded-md bg-amber-500/15 px-1.5 font-bold text-amber-700 dark:text-amber-300">{emAberto}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {secaoAtiva.itens.length > 1 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 bg-muted/20 px-3 py-2 sm:px-4">
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{secaoAtiva.nome}</span>
+              <div role="tablist" aria-label={`Tópicos de ${secaoAtiva.nome}`} className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:thin]">
+                {secaoAtiva.itens.map(({ id, nome, icon: Icon }) => (
                   <button
                     key={id}
                     type="button"
                     role="tab"
                     aria-selected={aba === id}
-                    aria-current={aba === id ? "page" : undefined}
                     onClick={() => abrir(id)}
-                    className="relative flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                    className={`flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition-colors hover:bg-background hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${aba === id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}
                   >
-                    {aba === id && (
-                      <motion.span
-                        layoutId="ctm-secao"
-                        transition={{ duration: reduzirMovimento ? 0 : 0.2 }}
-                        className="absolute inset-0 rounded-xl border border-primary/20 bg-primary/10"
-                      />
-                    )}
-                    <Icon size={15} className="relative shrink-0" />
-                    <span className="relative">{nome}</span>
-                    {id === "reportes" && !!emAberto && (
-                      <span className="relative rounded-md bg-amber-500/15 px-1.5 font-bold text-amber-700 dark:text-amber-300">
-                        {emAberto}
-                      </span>
-                    )}
+                    <Icon size={13} />
+                    {nome}
                   </button>
                 ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
         </nav>
 
         <motion.div
@@ -212,6 +273,16 @@ export default function CTM() {
               <IconeModulo size={20} className="text-primary" />
               <h2 className="text-xl font-bold tracking-tight">{modulo.nome}</h2>
             </div>
+          )}
+          {aba === "diretrizes" && (
+            <p className="-mt-2 rounded-xl border border-sky-200/70 bg-sky-50/70 px-3 py-2 text-xs leading-relaxed text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-100">
+              ADs (Diretrizes de Aeronavegabilidade) e SBs (Boletins de Serviço): registre aplicabilidade, prazo e evidência de cumprimento. Um SB não é automaticamente obrigatório; a aplicabilidade e a exigência devem ser validadas na fonte aprovada.
+            </p>
+          )}
+          {aba === "limites_micca" && (
+            <p className="-mt-2 rounded-xl border border-sky-200/70 bg-sky-50/70 px-3 py-2 text-xs leading-relaxed text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-100">
+              Controle os limites e itens da MICCA aqui. O cadastro físico do componente e seu histórico de instalação/remoção ficam nas outras abas desta mesma área; são registros relacionados, mas não intercambiáveis.
+            </p>
           )}
           {painel.isError && (
             <TransientNotice status="error"><div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm">
@@ -324,83 +395,31 @@ export default function CTM() {
 
           {aeronaveId && modulo.novo && (
             <>
-            {aba === "programa" ? (
-              <Tabs defaultValue="manutencoes" className="space-y-4">
-                <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1">
-                  <TabsTrigger value="manutencoes" className="rounded-lg px-3 py-2">Manutenções</TabsTrigger>
-                  <TabsTrigger value="custos" className="rounded-lg px-3 py-2">Custos de manutenção</TabsTrigger>
-                </TabsList>
-                <TabsContent value="manutencoes" className="space-y-4">
-                  <section className="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-white via-sky-50/70 to-slate-50 p-4 shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
-                    <h3 className="text-sm font-semibold">Manutenções acompanhadas nesta aeronave</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Registre e acompanhe o plano técnico; a execução é realizada por oficinas e prestadores autorizados.</p>
-                    <div className="mt-3 flex flex-wrap gap-2" aria-label="Tipos de manutenção">
-                      {["Preventiva", "Corretiva", "Programada", "C.V.A."].map((tipo) => (
-                        <span key={tipo} className="rounded-full border border-sky-200 bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 shadow-sm dark:border-border dark:bg-background dark:text-foreground">{tipo}</span>
-                      ))}
-                    </div>
-                  </section>
-                  <Cadastro
-                    aeronave={aeronaveId}
-                    modulo={aba}
-                    titulo={modulo.nome}
-                    novo={modulo.novo}
-                    matricula={aviao?.matricula_registro}
-                    criarAoAbrir={criar}
-                    aoAbrirCriacao={() => setCriar(false)}
-                    ras={dados?.ras ?? []}
-                    atualizar={atualizar}
-                  />
-                  <Previsoes aeronave={aeronaveId} resumido abrirCompleto={() => abrir("previsoes")} />
-                </TabsContent>
-                <TabsContent value="custos">
-                  <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
-                    <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
-                  </div>
-                </TabsContent>
-              </Tabs>
-            ) : (
-              <>
-                {aba === "componentes" && <CtmVisualAeronaveComponentes aeronave={aviao} />}
-                <Cadastro
-                  aeronave={aeronaveId}
-                  modulo={aba}
-                  titulo={modulo.nome}
-                  novo={modulo.novo}
-                  matricula={aviao?.matricula_registro}
-                  criarAoAbrir={criar}
-                  aoAbrirCriacao={() => setCriar(false)}
-                  ras={dados?.ras ?? []}
-                  atualizar={atualizar}
-                />
-              </>
-            )}
+              {aba === "programa" && (
+                <p className="rounded-xl border border-sky-200/70 bg-sky-50/70 px-3 py-2 text-xs leading-relaxed text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/20 dark:text-sky-100">
+                  Acompanhe prazos e requisitos planejados. A execução é realizada por oficinas ou prestadores autorizados e documentada nos registros de serviço.
+                </p>
+              )}
+              {aba === "componentes" && <CtmVisualAeronaveComponentes aeronave={aviao} />}
+              <Cadastro
+                aeronave={aeronaveId}
+                modulo={aba}
+                titulo={modulo.nome}
+                novo={modulo.novo}
+                matricula={aviao?.matricula_registro}
+                criarAoAbrir={criar}
+                aoAbrirCriacao={() => setCriar(false)}
+                ras={dados?.ras ?? []}
+                atualizar={atualizar}
+              />
             </>
           )}
-          {aeronaveId && aba === "reportes" && (
-            <Tabs defaultValue="reportes" className="space-y-4">
-              <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1">
-                <TabsTrigger value="reportes" className="rounded-lg px-3 py-2">Reportes da tripulação</TabsTrigger>
-                <TabsTrigger value="discrepancias" className="rounded-lg px-3 py-2">Discrepâncias</TabsTrigger>
-              </TabsList>
-              <TabsContent value="reportes">
-                <Reportes aeronave={aeronaveId} />
-              </TabsContent>
-              <TabsContent value="discrepancias">
-                <Cadastro
-                  aeronave={aeronaveId}
-                  modulo="discrepancias"
-                  titulo="Discrepâncias"
-                  novo="Nova discrepância"
-                  matricula={aviao?.matricula_registro}
-                  criarAoAbrir={criar}
-                  aoAbrirCriacao={() => setCriar(false)}
-                  ras={dados?.ras ?? []}
-                  atualizar={atualizar}
-                />
-              </TabsContent>
-            </Tabs>
+          {aeronaveId && aba === "custos-manutencao" && (
+            <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
+              <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
+            </div>
           )}
+          {aeronaveId && aba === "reportes" && <Reportes aeronave={aeronaveId} />}
           {aeronaveId && aba === "eventos-componentes" && <EventosComponentes aeronave={aeronaveId} componentes={dados?.componentes ?? []} podeEditar={podeEditar} />}
           {aeronaveId && aba === "importacoes" && <ImportacoesCtm aeronave={aeronaveId} podeEditar={podeEditar} />}
           {aeronaveId && aba === "previsoes" && <Previsoes aeronave={aeronaveId} />}

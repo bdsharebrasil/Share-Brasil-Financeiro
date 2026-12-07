@@ -14,7 +14,7 @@ const ROTULOS: Record<string, string> = {
   DESPESAS_EMPRESA: 'Despesas da empresa', DESPESAS_PARTICULARES: 'Despesas particulares',
   DESPESAS_REEMBOLSAVEIS: 'Despesas reembolsáveis', RECEITAS_OPERACIONAIS: 'Receitas operacionais',
   REEMBOLSOS_ENTRADAS: 'Reembolsos recebidos', FOLHA_DE_PAGAMENTO: 'Folha de pagamento',
-  VARIAVEL_POR_VOO: 'Variável por voo', VARIAVEL_POR_HORA: 'Variável por hora',
+  VARIAVEL_POR_VOO: 'Variável por voo', VARIAVEL_POR_HORA: 'Variável por hora', VARIAVEL_POR_USO: 'Variável por uso',
   FIXO: 'Fixo', EXTRA: 'Extra', CONTA_COTISTA: 'Conta do cotista', CONTA_HOLDING: 'Conta da holding',
 };
 

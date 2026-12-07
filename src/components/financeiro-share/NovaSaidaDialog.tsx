@@ -76,6 +76,7 @@ const TIPOS_RATEIO = [
   { id: "FIXO", label: "FIXO" },
   { id: "VARIAVEL_POR_VOO", label: "VARIÁVEL POR VOO" },
   { id: "VARIAVEL_POR_HORA", label: "VARIÁVEL POR HORA" },
+  { id: "VARIAVEL_POR_USO", label: "VARIÁVEL POR USO" },
   { id: "EXTRA", label: "EXTRA" },
 ];
 const CAMPOS_SUBCATEGORIA = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;

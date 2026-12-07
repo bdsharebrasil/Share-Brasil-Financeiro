@@ -1744,16 +1744,16 @@ export default function RelatorioDespesaViagem({
                     setRateioExclusivo(false);
                     setBasesRateio({});
                     setReembolsoForm((atual) => ({ ...atual, tipoRateio: e.target.value }));
-                  }}>{["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "EXTRA"].map((item) => <option key={item}>{item}</option>)}</select>
+                  }}>{["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => <option key={item}>{item}</option>)}</select>
                 </div>
                 {reembolsoForm.tipoRateio !== "FIXO" && <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={rateioExclusivo} onChange={(e) => setRateioExclusivo(e.target.checked)} />
                   Despesa exclusiva do cotista do relatório
                 </label>}
                 {!rateioExclusivo && reembolsoForm.tipoRateio !== "FIXO" && <fieldset className="space-y-2">
-                  <legend className="text-sm font-medium">{reembolsoForm.tipoRateio === "EXTRA" ? "Percentual acordado (%)" : reembolsoForm.tipoRateio === "VARIAVEL POR HORA" ? "Horas registradas por cotista" : "Voos registrados por cotista"}</legend>
+                  <legend className="text-sm font-medium">{reembolsoForm.tipoRateio === "EXTRA" ? "Percentual acordado (%)" : reembolsoForm.tipoRateio === "VARIAVEL POR USO" ? "Percentual de uso (%)" : reembolsoForm.tipoRateio === "VARIAVEL POR HORA" ? "Horas registradas por cotista" : "Voos registrados por cotista"}</legend>
                   {(reembolsoForm.prefill.cotistas_rateio as Array<{ id: string; nome: string }> | undefined)?.map(cotista => <label key={cotista.id} className="flex items-center justify-between gap-3 text-sm">
-                    {cotista.nome}<Input className="w-24" type="number" min={0} step={reembolsoForm.tipoRateio === "VARIAVEL POR VOO" ? 1 : "any"} value={basesRateio[cotista.id] ?? ""} onChange={(event) => setBasesRateio(atual => ({ ...atual, [cotista.id]: Number(event.target.value) }))} />
+                    {cotista.nome}<Input className="w-24" type="number" min={0} step={reembolsoForm.tipoRateio === "VARIAVEL POR VOO" ? 1 : "any"} max={reembolsoForm.tipoRateio === "VARIAVEL POR USO" || reembolsoForm.tipoRateio === "EXTRA" ? 100 : undefined} value={basesRateio[cotista.id] ?? ""} onChange={(event) => setBasesRateio(atual => ({ ...atual, [cotista.id]: Number(event.target.value) }))} />
                   </label>)}
                 </fieldset>}
               </>}

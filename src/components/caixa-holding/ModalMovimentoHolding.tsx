@@ -35,7 +35,7 @@ type Props = {
 };
 
 const FLUXOS = { SAIDA: "Saída", ENTRADA: "Entrada", APORTE: "Aporte", ESTORNO: "Estorno", REEMBOLSO: "Reembolso" };
-const TIPOS_RATEIO = { FIXO: "Fixo", VARIAVEL_POR_VOO: "Variável por voo", VARIAVEL_POR_HORA: "Variável por hora", EXTRA: "Extra" };
+const TIPOS_RATEIO = { FIXO: "Fixo", VARIAVEL_POR_VOO: "Variável por voo", VARIAVEL_POR_HORA: "Variável por hora", VARIAVEL_POR_USO: "Variável por uso", EXTRA: "Extra" };
 const PERIODICIDADES = ["ÚNICO", "EVENTUAL", "MENSAL", "BIMESTRAL", "TRIMESTRAL", "SEMESTRAL", "ANUAL", "A CADA 50 H", "A CADA 100 H"];
 type LinhaRateioEdicao = RateioCaixaHolding & { percentualTexto: string; valorTexto: string };
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";

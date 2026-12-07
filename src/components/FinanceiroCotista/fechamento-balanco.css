@@ -1136,7 +1136,7 @@ html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--a
 .fb .fb-commandbar[data-secao="balanco"] { justify-content: center; margin-inline: auto; }
 .fb .fb-commandbar[data-secao="balanco"] .fb-tabs-raiz { justify-content: center; margin-inline: auto; }
 .fb .fb-commandbar[data-secao="balanco"] .fb-tabs { justify-content: center; margin-inline: auto; padding-inline: 12px; }
-.fb .fb-controles[data-secao="balanco"] .fb-tab-filtros { justify-content: center; align-items: flex-start; }
+.fb .fb-page-header .fb-page-filtros { flex: 1 1 auto; justify-content: center; flex-wrap: wrap; min-width: 0; margin: 0; padding: 0; }
 .fb #fb-panel-balanco { gap: 10px; }
 .fb .fb-exec-summary { display: grid; grid-template-columns: minmax(0,1.25fr) repeat(4,minmax(0,1fr)); background: var(--app-surface); color: var(--app-text); border: 1px solid var(--app-line); border-radius: var(--app-card-radius); padding: 6px 0; font-weight: 200; font-size: 12px; justify-content: center; align-items: center; margin-inline: 146px; }
 .fb .fb-exec-summary:has(> :nth-child(4):last-child) { grid-template-columns: minmax(0,1.25fr) repeat(3,minmax(0,1fr)); }

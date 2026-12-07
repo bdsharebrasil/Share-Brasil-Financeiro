@@ -1959,21 +1959,6 @@ export function LancamentosDespesaCotista({
               {acao.tipo === "editar" && edicaoLancamento ? (
                 <div className="space-y-5">
                   <div className="flex flex-wrap justify-end gap-2">
-                    {podeDarBaixa(acao.item) && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            const alvo = acao.item;
-                            setAcao(null);
-                            setEdicaoLancamento(null);
-                            setBaixaSelecionada(alvo);
-                          }}
-                        >
-                          <Coins size={14} className="mr-1.5" /> Dar baixa
-                        </Button>
-                      )}
                     <Button
                       type="button"
                       variant="destructive"
@@ -2328,4 +2313,3 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
-

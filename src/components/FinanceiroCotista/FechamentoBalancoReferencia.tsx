@@ -645,6 +645,7 @@ export function FechamentoBalancoReferencia({
           <h1>Fechamento de balanço</h1>
           <p title={competencias.map(rotuloMesCotista).join(" · ")}><strong>{aeronave}</strong><span aria-hidden="true"> · </span>{periodo}</p>
         </div>
+        {filtrosAbas && <div className="fb-tab-filtros fb-page-filtros">{filtrosAbas}</div>}
         <div className="fb-page-actions">
           {aba === "lancamentos" && <span className="fb-page-context"><WalletCards size={13} /> {participante ? participante.nome : "Visão consolidada"}</span>}
           <button type="button" className="fb-button fb-export" onClick={abrirDialogPdf} disabled={!b.participantes.length}>
@@ -652,9 +653,8 @@ export function FechamentoBalancoReferencia({
           </button>
         </div>
       </header>
-      <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
-        {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
-        {aba === "lancamentos" && (
+      {aba === "lancamentos" && (
+        <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
           <div className="cotista-ledger-kpis fb-lancamentos-kpis">
             <div className="cotista-kpi-item">
               <span>Lançamentos</span>
@@ -665,8 +665,8 @@ export function FechamentoBalancoReferencia({
               <strong>{formatarCentavos(totalListado)}</strong>
             </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {b.voosSemVinculo.length > 0 && (
         <p className="fb-warning-banner" role="status">

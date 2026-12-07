@@ -1446,7 +1446,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   );
   const dashboardRequestId = useRef(0);
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (propagarErro = false) => {
     const requestId = ++dashboardRequestId.current;
     if (!aeronaveSelecionada) {
       setDashboard(null);
@@ -1473,6 +1473,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           userFacingMessage(error, "Falha inesperada ao carregar o financeiro."),
         );
       }
+      if (propagarErro) throw error;
     } finally {
       if (requestId === dashboardRequestId.current) setCarregando(false);
     }
@@ -1992,7 +1993,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 dashboard={dashboard}
                 permiteBaixaShare={permiteBaixaShare}
                 permiteEditarLancamentos={modoFechamento && permiteEditarLancamentos}
-                aoAtualizar={carregar}
+                aoAtualizar={() => carregar(true)}
                 carregando={carregando}
                 erro={erroDashboard}
                 cotistas={cotistasAeronave}
@@ -2060,7 +2061,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                   permiteBaixaShare={permiteBaixaShare}
                   cotistasAeronave={cotistasAeronave}
                   aoNovo={() => setAberto(true)}
-                  aoAtualizar={carregar}
+                  aoAtualizar={() => carregar(true)}
                   aoAtualizarFornecedores={() => void recarregarFornecedores()}
                   mesesSelecionados={mesesAplicados}
                   aoSelecionarMes={selecionarMesUnico}

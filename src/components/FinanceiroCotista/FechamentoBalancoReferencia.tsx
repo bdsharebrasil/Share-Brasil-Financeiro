@@ -4,7 +4,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Plane, WalletCards } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Plane, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -377,10 +377,6 @@ export function FechamentoBalancoReferencia({
 
   const quota = participante?.quota;
   const proporcaoDoCusto = b.total.total > 0 ? (total.total / b.total.total) * 100 : null;
-  const saldo =
-    participante && acerto.balanco
-      ? (acerto.balanco.saldos.find((item) => item.id === participante.id)?.saldoCentavos ?? null)
-      : null;
   const quantidadeVoos = diarioDisponivel ? voos.length : b.totalVoos;
   const pousos = voos.reduce((soma, voo) => soma + (voo.pousos ?? 0), 0);
   const custoMensalMedio = b.meses.length ? total.total / b.meses.length : 0;
@@ -711,11 +707,6 @@ export function FechamentoBalancoReferencia({
           className="fb-section-stack"
         >
           <section className="fb-exec-summary" aria-label="Indicadores do balanço">
-            <div className="fb-exec-main">
-              <span>{participante ? "Seu custo no período" : "Custo total da aeronave"}</span>
-              <strong>{money(total.total)}</strong>
-              <small>{participante ? `Aeronave: ${money(b.total.total)}` : `${lancamentos.length} lançamentos`}</small>
-            </div>
             <div className="fb-exec-metric">
               <span>Média mensal</span>
               <strong>{money(custoMensalMedio)}</strong>
@@ -731,11 +722,6 @@ export function FechamentoBalancoReferencia({
               <strong>{proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%"}</strong>
               <small>Cota contratual: {quota == null ? "—" : fmt(quota, 1) + "%"}</small>
             </div>}
-            <div className="fb-exec-metric fb-exec-balance">
-              <span>{participante ? "Saldo de pagamentos pessoais" : "Acerto entre cotistas"}</span>
-              <strong>{participante ? (saldo == null ? "—" : money(saldo)) : acerto.balanco ? money(acerto.balanco.compensacoes.reduce((soma, item) => soma + item.valorCentavos, 0)) : "—"}</strong>
-              <button type="button" className="fb-exec-link" onClick={() => setAba("acerto")}>Ver acerto <ArrowRight size={14} /></button>
-            </div>
           </section>
 
           <div className="fb-grid fb-g2 fb-analysis">

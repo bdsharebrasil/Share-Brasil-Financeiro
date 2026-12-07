@@ -582,6 +582,7 @@ export function LancamentosDespesaCotista({
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [anexosNovos, setAnexosNovos] = useState<AnexoLinha[]>([]);
   const processandoRef = useRef(false);
+  const edicaoOriginalRef = useRef<EdicaoLancamento | null>(null);
 
   const idDestinoAnexo = (item: LancamentoEconomico): string | null => {
     const origem = String(item.tipo ?? "").trim().toLowerCase();
@@ -1072,7 +1073,7 @@ export function LancamentosDespesaCotista({
           ...(participante.cotista_ids ?? []),
         ].includes(pagador || ""),
       );
-      return cotista?.id || pagador || "";
+      return cotista?.id || cotistasAeronave.find(c => normalizarBusca(c.nome) === normalizarBusca(pagador || ""))?.id || pagador || "";
     };
 
     const camposDocumento: Array<[CampoDocumentoLancamento, string | null | undefined]> = [
@@ -1108,7 +1109,7 @@ export function LancamentosDespesaCotista({
             ? "VARIAVEL POR VOO"
             : "";
 
-    setEdicaoLancamento(
+    const edicaoInicial: EdicaoLancamento | null =
       tipo === "editar"
         ? {
             dataEmissao: (item.dataEmissao || item.data || "").slice(0, 10),
@@ -1160,8 +1161,9 @@ export function LancamentosDespesaCotista({
               }),
             ),
           }
-        : null,
-    );
+        : null;
+    edicaoOriginalRef.current = edicaoInicial;
+    setEdicaoLancamento(edicaoInicial);
     setErroAcao(null);
     setAcao({ tipo, item });
     if (tipo === "editar") aoAtualizarFornecedores();
@@ -1267,24 +1269,23 @@ export function LancamentosDespesaCotista({
           }
         }
 
-        await editarLancamento(acao.item.id, {
-          data: edicaoLancamento.dataEmissao || null,
-          data_emissao: edicaoLancamento.dataEmissao || null,
-          data_vencimento: edicaoLancamento.dataVencimento || null,
-          ...camposDocumento,
-          descricao: edicaoLancamento.descricao.trim(),
-          fornecedor: edicaoLancamento.fornecedor || null,
-          fornecedor_id: fornecedorIdPersistido || null,
-          categoria: edicaoLancamento.categoria || null,
-          categoria_id: edicaoLancamento.categoriaId || null,
-          status: edicaoLancamento.status,
-          tipo_rateio: edicaoLancamento.tipoRateio || null,
-          valor_centavos: parseValorReais(edicaoLancamento.valorTotal),
-          valor_pago_centavos: parseValorReais(edicaoLancamento.valorPago),
-          pago_por: edicaoLancamento.pagoPor || null,
-          observacoes: edicaoLancamento.observacoes || null,
-          rateios: [...rateiosEditados, ...rateiosSemCotistaCorrespondente],
-        });
+        const original = edicaoOriginalRef.current;
+        const mudou = <K extends keyof EdicaoLancamento,>(campo: K) => !original || JSON.stringify(original[campo]) !== JSON.stringify(edicaoLancamento[campo]);
+        const payload: Record<string, unknown> = {};
+        if (mudou("dataEmissao")) payload.data_emissao = edicaoLancamento.dataEmissao || null;
+        if (mudou("dataVencimento")) payload.data_vencimento = edicaoLancamento.dataVencimento || null;
+        if (mudou("descricao")) payload.descricao = edicaoLancamento.descricao.trim();
+        if (mudou("observacoes")) payload.observacoes = edicaoLancamento.observacoes || null;
+        if (mudou("campoDocumento") || mudou("documentoNumero")) Object.assign(payload, camposDocumento);
+        if (mudou("fornecedorId") || mudou("fornecedor")) Object.assign(payload, { fornecedor: edicaoLancamento.fornecedor || null, fornecedor_id: fornecedorIdPersistido || null });
+        if (mudou("categoriaId") || mudou("categoria")) Object.assign(payload, { categoria: edicaoLancamento.categoria || null, categoria_id: edicaoLancamento.categoriaId || null });
+        if (mudou("tipoRateio")) payload.tipo_rateio = edicaoLancamento.tipoRateio.replace(/\s+/g, "_") || null;
+        if (mudou("status")) payload.status = edicaoLancamento.status;
+        if (mudou("valorTotal")) payload.valor_centavos = parseValorReais(edicaoLancamento.valorTotal);
+        if (mudou("valorPago")) payload.valor_pago_centavos = parseValorReais(edicaoLancamento.valorPago);
+        if (mudou("pagoPor")) payload.pago_por = edicaoLancamento.pagoPor || null;
+        if (mudou("rateios")) payload.rateios = [...rateiosEditados, ...rateiosSemCotistaCorrespondente];
+        if (Object.keys(payload).length) await editarLancamento(acao.item.id, payload);
         if (pendentes.length && idDocumento) {
           for (const anexo of pendentes) {
             const arquivo = anexo.file!;
@@ -1307,16 +1308,16 @@ export function LancamentosDespesaCotista({
             }
           }
         }
-        avisarAtualizacaoFinanceiro();
       }
       if (acao.tipo === "excluir") {
         await excluirLancamento(acao.item.id);
       }
+      await aoAtualizar();
+      avisarAtualizacaoFinanceiro();
       toast.success(acao.tipo === "editar" ? "Lançamento atualizado." : "Despesa excluída.");
       setAcao(null);
       setEdicaoLancamento(null);
       setAnexosNovos([]);
-      await aoAtualizar();
     } catch (error) {
       const mensagem =
         userFacingMessage(error, "Não foi possível concluir a operação.");

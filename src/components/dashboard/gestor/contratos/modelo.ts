@@ -264,6 +264,18 @@ Todos os pontos citados anteriormente fazem parte do programa de gerenciamento S
           'Registro do diário de bordo digital para elaboração de relatórios operacionais',
         ],
       },
+      {
+        id: 'tripulacao',
+        titulo: 'Gestão de tripulação',
+        incluido: true,
+        valor_centavos: 0,
+        itens: [
+          'Elaboração de Files de Tripulação',
+          'Controle de vencimentos de habilitações, exames médicos e trabalhistas',
+          'Elaboração e Aplicação de Treinamentos de solo (exceto aeronave Tipo)',
+          'Aplicação de seleção de contratação Tripulantes',
+        ],
+      },
     ],
   };
 }

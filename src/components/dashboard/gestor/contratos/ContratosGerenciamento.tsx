@@ -10,6 +10,7 @@ import React, {
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Download,
   FileText,
   Plus,
@@ -197,6 +198,67 @@ function DadosParte({
     </section>
   );
 }
+function GrupoServico({
+  grupo: s,
+  onChange,
+}: {
+  grupo: Proposta['servicos'][number];
+  onChange: (patch: Partial<Proposta['servicos'][number]>) => void;
+}) {
+  const [aberto, setAberto] = useState(true);
+  return (
+    <section className="ct-painel">
+      <div className="ct-grupo-cabecalho">
+        <label className="ct-selecao">
+          <input
+            type="checkbox"
+            checked={s.incluido}
+            onChange={(e) => onChange({ incluido: e.target.checked })}
+          />
+          <strong>{s.titulo}</strong>
+          <span>{s.incluido ? 'Incluído' : 'Fora do escopo'}</span>
+        </label>
+        <button
+          type="button"
+          className="ct-recolher"
+          aria-expanded={aberto}
+          aria-label={aberto ? 'Recolher grupo' : 'Expandir grupo'}
+          onClick={() => setAberto((v) => !v)}
+        >
+          <ChevronDown
+            size={18}
+            className={aberto ? '' : '-rotate-90 transition-transform'}
+          />
+        </button>
+      </div>
+      {aberto && (
+        <div className="ct-grade mt-5">
+          <Campo nome="Nome do grupo">
+            <Input
+              className="h-10"
+              value={s.titulo}
+              onChange={(e) => onChange({ titulo: e.target.value })}
+            />
+          </Campo>
+          <Campo nome="Valor mensal do grupo (R$)">
+            <Dinheiro
+              valor={s.valor_centavos}
+              onChange={(valor_centavos) => onChange({ valor_centavos })}
+            />
+          </Campo>
+          <Campo nome="Serviços incluídos" largo>
+            <Textarea
+              rows={Math.min(11, s.itens.length + 1)}
+              value={s.itens.join('\n')}
+              onChange={(e) => onChange({ itens: e.target.value.split('\n') })}
+            />
+          </Campo>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ContratosGerenciamento() {
   const [lista, setLista] = useState<Contrato[]>([]),
     [opcoes, setOpcoes] = useState<Opcoes>(vazio),
@@ -882,69 +944,17 @@ export function ContratosGerenciamento() {
                   </p>
                 </section>
                 {p!.servicos.map((s, i) => (
-                  <section key={s.id} className="ct-painel">
-                    <label className="ct-selecao">
-                      <input
-                        type="checkbox"
-                        checked={s.incluido}
-                        onChange={(e) =>
-                          proposta({
-                            servicos: p!.servicos.map((g, j) =>
-                              i === j
-                                ? { ...g, incluido: e.target.checked }
-                                : g,
-                            ),
-                          })
-                        }
-                      />
-                      <strong>{s.titulo}</strong>
-                      <span>{s.incluido ? 'Incluído' : 'Fora do escopo'}</span>
-                    </label>
-                    <div className="ct-grade">
-                      <Campo nome="Nome do grupo">
-                        <Input
-                          className="h-10"
-                          value={s.titulo}
-                          onChange={(e) =>
-                            proposta({
-                              servicos: p!.servicos.map((g, j) =>
-                                i === j ? { ...g, titulo: e.target.value } : g,
-                              ),
-                            })
-                          }
-                        />
-                      </Campo>
-                      {p!.modo_cobranca === 'SERVICOS' && (
-                        <Campo nome="Valor mensal do grupo (R$)">
-                          <Dinheiro
-                            valor={s.valor_centavos}
-                            onChange={(valor_centavos) =>
-                              proposta({
-                                servicos: p!.servicos.map((g, j) =>
-                                  i === j ? { ...g, valor_centavos } : g,
-                                ),
-                              })
-                            }
-                          />
-                        </Campo>
-                      )}
-                      <Campo nome="Serviços incluídos" largo>
-                        <Textarea
-                          rows={Math.min(11, s.itens.length + 1)}
-                          value={s.itens.join('\n')}
-                          onChange={(e) =>
-                            proposta({
-                              servicos: p!.servicos.map((g, j) =>
-                                i === j
-                                  ? { ...g, itens: e.target.value.split('\n') }
-                                  : g,
-                              ),
-                            })
-                          }
-                        />
-                      </Campo>
-                    </div>
-                  </section>
+                  <GrupoServico
+                    key={s.id}
+                    grupo={s}
+                    onChange={(patch) =>
+                      proposta({
+                        servicos: p!.servicos.map((g, j) =>
+                          i === j ? { ...g, ...patch } : g,
+                        ),
+                      })
+                    }
+                  />
                 ))}
                 <section className="ct-painel">
                   <div className="ct-grade">

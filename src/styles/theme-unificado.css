@@ -2467,6 +2467,20 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
 .ct-selecao input { width: 17px; height: 17px; accent-color: var(--ct-acento); }
 .ct-selecao strong { flex: 1; font-size: .875rem; }
 .ct-selecao span { color: var(--ct-secundario); font-size: .6875rem; }
+.ct-grupo-cabecalho { display: flex; align-items: center; gap: 8px; }
+.ct-grupo-cabecalho .ct-selecao { flex: 1; min-width: 0; margin-bottom: 0; }
+.ct-recolher {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  color: var(--ct-secundario);
+  cursor: pointer;
+}
+.ct-recolher:hover { background: var(--ct-suave); }
 .ct-total {
   display: flex;
   align-items: center;

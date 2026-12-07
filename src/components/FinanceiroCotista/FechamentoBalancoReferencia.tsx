@@ -4,7 +4,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, CalendarRange, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, CircleCheck, FileDown, Filter, MoreHorizontal, Paperclip, Plane, Sparkles, WalletCards } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Plane, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -643,20 +643,20 @@ export function FechamentoBalancoReferencia({
 
   return (
     <div className="fb">
-      <header className="fb-page-header">
+      <header className="fb-page-header" data-secao={aba}>
         <div className="fb-page-heading">
           <div className="fb-page-eyebrow"><span className="fb-eyebrow-mark"><Plane size={12} /></span> FECHAMENTO FINANCEIRO <span className="fb-live-status"><i /> Dados do período</span></div>
           <h1>Fechamento de balanço</h1>
           <p title={competencias.map(rotuloMesCotista).join(" · ")}><strong>{aeronave}</strong><span aria-hidden="true"> · </span>{periodo}</p>
         </div>
         <div className="fb-page-actions">
-          <span className="fb-page-context"><WalletCards size={13} /> {participante ? participante.nome : "Visão consolidada"}</span>
+          {aba === "lancamentos" && <span className="fb-page-context"><WalletCards size={13} /> {participante ? participante.nome : "Visão consolidada"}</span>}
           <button type="button" className="fb-button fb-export" onClick={abrirDialogPdf} disabled={!b.participantes.length}>
             <FileDown size={15} /> Gerar PDF
           </button>
         </div>
       </header>
-      <div className="fb-controles" aria-label="Filtros e exportação do fechamento">
+      <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
         {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
         {aba === "lancamentos" && (
           <div className="cotista-ledger-kpis fb-lancamentos-kpis">
@@ -679,7 +679,7 @@ export function FechamentoBalancoReferencia({
         </p>
       )}
 
-      <div className="fb-commandbar">
+      <div className="fb-commandbar" data-secao={aba}>
         <SlidingTabs
           className="fb-tabs-raiz"
           value={aba}
@@ -710,93 +710,32 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          <div className="fb-hero">
-            <div className="fb-hero-context">
-              <small>
-                {participante ? `Cotista: ${participante.nome}` : "Consolidado da aeronave"} ·{" "}
-                {periodo}
-              </small>
-              {participante && (
-                <div className="fb-hero-aircraft">
-                  Custo total da aeronave: <strong>{money(b.total.total)}</strong>
-                </div>
-              )}
+          <section className="fb-exec-summary" aria-label="Indicadores do balanço">
+            <div className="fb-exec-main">
+              <span>{participante ? "Seu custo no período" : "Custo total da aeronave"}</span>
+              <strong>{money(total.total)}</strong>
+              <small>{participante ? `Aeronave: ${money(b.total.total)}` : `${lancamentos.length} lançamentos`}</small>
             </div>
-
-            <div className="fb-hero-stats">
-              <div className="fb-hero-stat">
-                <span>Cota contratual</span>
-                <strong>{quota == null ? "—" : fmt(quota, 1) + "%"}</strong>
-              </div>
-              <div className="fb-hero-stat">
-                <span>Participação no custo</span>
-                <strong>{proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%"}</strong>
-              </div>
-              <div className="fb-hero-stat fb-hero-stat-saldo">
-                <span>Saldo líquido acumulado</span>
-                <strong>{saldo == null ? "—" : money(saldo)}</strong>
-                <button type="button" className="fb-hero-link" onClick={() => setAba("acerto")}>
-                  Ver acerto detalhado <ArrowRight size={12} />
-                </button>
-              </div>
+            <div className="fb-exec-metric">
+              <span>Média mensal</span>
+              <strong>{money(custoMensalMedio)}</strong>
+              <small>{b.meses.length} {b.meses.length === 1 ? "mês" : "meses"}</small>
             </div>
-          </div>
-
-          <div className="fb-grid fb-g4">
-            <Kpi
-              titulo="Média mensal"
-              valor={money(custoMensalMedio)}
-              detalhe={`${b.meses.length} ${b.meses.length === 1 ? "mês" : "meses"} · ${fmt(
-                lancamentos.length,
-                0,
-              )} lançamentos`}
-            />
-            <Kpi
-              titulo="Horas voadas"
-              valor={horas(totalHoras)}
-              detalhe={`${quantidadeVoos} voos · ${fmt(
-                participante ? pousos : (b.totalPousos ?? pousos),
-                0,
-              )} pousos`}
-            />
-            <Kpi
-              titulo={`Despesas de viagem (${indicadoresDespesas.viagens.quantidade})`}
-              valor={money(indicadoresDespesas.viagens.totalCentavos)}
-              detalhe={`Ticket médio: ${money(indicadoresDespesas.viagens.ticketMedioCentavos)}`}
-            />
-            <Kpi
-              titulo={`Combustível (${indicadoresDespesas.combustivel.quantidade})`}
-              valor={money(indicadoresDespesas.combustivel.totalCentavos)}
-              detalhe={`Ticket médio: ${money(indicadoresDespesas.combustivel.ticketMedioCentavos)}`}
-            />
-          </div>
-
-          <section className="fb-insight-rail" aria-label="Leitura executiva do fechamento">
-            <article className="fb-insight-card fb-insight-card-primary">
-              <div className="fb-insight-icon"><Sparkles size={16} /></div>
-              <div>
-                <span className="fb-insight-kicker">Leitura rápida</span>
-                <strong>{saldo == null ? "Saldo ainda não apurado" : saldo > 0 ? "Você tem crédito no período" : saldo < 0 ? "Há valor a regularizar" : "Fechamento equilibrado"}</strong>
-                <p>{saldo == null ? "Confira a aba de acerto para a conciliação entre cotistas." : saldo === 0 ? "Nenhuma transferência pendente identificada." : `Saldo líquido: ${money(Math.abs(saldo))}.`}</p>
-              </div>
-              <button type="button" className="fb-insight-link" onClick={() => setAba("acerto")}>Abrir acerto <ArrowUpRight size={14} /></button>
-            </article>
-            <article className="fb-insight-card">
-              <div className="fb-insight-icon fb-insight-icon-muted"><CalendarRange size={16} /></div>
-              <div>
-                <span className="fb-insight-kicker">Escopo analisado</span>
-                <strong>{b.meses.length} {b.meses.length === 1 ? "competência" : "competências"}</strong>
-                <p>{periodo} · {fmt(lancamentos.length, 0)} lançamentos considerados.</p>
-              </div>
-            </article>
-            <article className="fb-insight-card">
-              <div className="fb-insight-icon fb-insight-icon-muted"><CircleCheck size={16} /></div>
-              <div>
-                <span className="fb-insight-kicker">Proporção no custo</span>
-                <strong>{proporcaoDoCusto == null ? "—" : `${fmt(proporcaoDoCusto, 1)}%`}</strong>
-                <p>{quota == null ? "Cota contratual não informada." : `Cota contratual: ${fmt(quota, 1)}%.`}</p>
-              </div>
-            </article>
+            <div className="fb-exec-metric">
+              <span>Horas voadas</span>
+              <strong>{horas(totalHoras)}</strong>
+              <small>{quantidadeVoos} voos · {fmt(participante ? pousos : (b.totalPousos ?? pousos), 0)} pousos</small>
+            </div>
+            {participante && <div className="fb-exec-metric">
+              <span>Participação no custo</span>
+              <strong>{proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%"}</strong>
+              <small>Cota contratual: {quota == null ? "—" : fmt(quota, 1) + "%"}</small>
+            </div>}
+            <div className="fb-exec-metric fb-exec-balance">
+              <span>{participante ? "Saldo de pagamentos pessoais" : "Acerto entre cotistas"}</span>
+              <strong>{participante ? (saldo == null ? "—" : money(saldo)) : acerto.balanco ? money(acerto.balanco.compensacoes.reduce((soma, item) => soma + item.valorCentavos, 0)) : "—"}</strong>
+              <button type="button" className="fb-exec-link" onClick={() => setAba("acerto")}>Ver acerto <ArrowRight size={14} /></button>
+            </div>
           </section>
 
           <div className="fb-grid fb-g2 fb-analysis">
@@ -917,7 +856,9 @@ export function FechamentoBalancoReferencia({
             </section>
           </div>
 
-          <section className="fb-card">
+          <details className="fb-exec-detail">
+            <summary>Detalhamento mensal e utilização</summary>
+            <div className="fb-card">
             <div className="fb-card-head">
               <h2>
                 {subMes === "custos"
@@ -1011,7 +952,16 @@ export function FechamentoBalancoReferencia({
                 </table>
               </div>
             )}
-          </section>
+            </div>
+          </details>
+
+          <details className="fb-exec-detail">
+            <summary>Indicadores de viagem e combustível</summary>
+            <div className="fb-exec-secondary">
+              <div><span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span><strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong><small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small></div>
+              <div><span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span><strong>{money(indicadoresDespesas.combustivel.totalCentavos)}</strong><small>Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small></div>
+            </div>
+          </details>
 
           <details className="fb-methodology">
             <summary>Notas metodológicas e critérios de apuração</summary>
@@ -1039,14 +989,12 @@ export function FechamentoBalancoReferencia({
 
       {aba === "acerto" && (
         <section id="fb-panel-acerto" role="tabpanel" aria-labelledby="fb-tab-acerto">
-          <div className="fb-card">
-            <AcertoContasCotistasResumo
+          <AcertoContasCotistasResumo
               fontes={d.balanco_fontes}
               erroFonte={d.balanco_detalhado_erro}
               mesesSelecionados={b.meses}
               resultado={acerto}
             />
-          </div>
         </section>
       )}
 
@@ -1310,7 +1258,7 @@ export function FechamentoBalancoReferencia({
         value={subAbaPeriodoVoo}
         onValueChange={setSubAbaPeriodoVoo}
       >
-        <TabsList aria-label="Seu período em voo">
+        <TabsList className="fb-period-tabs" aria-label="Seu período em voo">
           <TabsTrigger value="resumo-voo">Resumo do período</TabsTrigger>
           <TabsTrigger value="custo-hora">Custo por hora</TabsTrigger>
         </TabsList>

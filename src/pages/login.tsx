@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordStrengthFields } from "@/components/ui/password-strength-fields";
 import { useToast } from "@/hooks/use-toast";
 import { limparNavegacao } from "@/lib/navigation-state";
+import { getPasswordStrength } from "@/lib/password-strength";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { API_BASE } from "@/lib/api";
 
@@ -195,8 +197,8 @@ export default function Login() {
       setRecoveryError("Informe um CPF válido e sua data de nascimento.");
       return;
     }
-    if (newPassword.length < 6 || newPassword.length > 128) {
-      setRecoveryError("A nova senha deve ter entre 6 e 128 caracteres.");
+    if (getPasswordStrength(newPassword).score < 5) {
+      setRecoveryError("A nova senha não atende a todos os requisitos.");
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -386,43 +388,19 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="lg-group">
-              <Label htmlFor="new-password" className="ml-1 text-sm font-medium text-[#cbd5e1]">Nova senha</Label>
-              <Input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={6}
-                maxLength={128}
-                value={newPassword}
-                onChange={event => setNewPassword(event.target.value)}
-                placeholder="Mínimo de 6 caracteres"
-                disabled={isRecoverySubmitting}
-                className="lg-field rounded-2xl border-white/10 bg-white/5 px-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
-              />
-            </div>
-
-            <div className="lg-group">
-              <Label htmlFor="confirm-new-password" className="ml-1 text-sm font-medium text-[#cbd5e1]">Confirmar nova senha</Label>
-              <Input
-                id="confirm-new-password"
-                type="password"
-                autoComplete="new-password"
-                minLength={6}
-                maxLength={128}
-                value={confirmNewPassword}
-                onChange={event => setConfirmNewPassword(event.target.value)}
-                placeholder="Digite a senha novamente"
-                disabled={isRecoverySubmitting}
-                className="lg-field rounded-2xl border-white/10 bg-white/5 px-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
-              />
-            </div>
+            <PasswordStrengthFields
+              password={newPassword}
+              confirmPassword={confirmNewPassword}
+              onPasswordChange={setNewPassword}
+              onConfirmPasswordChange={setConfirmNewPassword}
+              disabled={isRecoverySubmitting}
+            />
 
             {recoveryError && <p className="text-sm leading-relaxed text-red-300" role="alert">{recoveryError}</p>}
 
             <Button
               type="submit"
-              disabled={isRecoverySubmitting || recoveryCpf.length !== 11 || !recoveryBirthDate || newPassword.length < 6 || !confirmNewPassword}
+              disabled={isRecoverySubmitting || recoveryCpf.length !== 11 || !recoveryBirthDate || getPasswordStrength(newPassword).score < 5 || newPassword !== confirmNewPassword}
               className="lg-btn w-full border-[rgb(8,108,144)] bg-[rgba(7,119,146,0.92)] font-medium text-black shadow-[0_8px_16px_-10px_rgba(56,215,255,.4)] transition-all hover:bg-[#6be4ff] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
             >
               {isRecoverySubmitting ? "Verificando dados..." : "Redefinir senha"}

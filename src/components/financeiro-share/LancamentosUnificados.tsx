@@ -1809,17 +1809,17 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <DialogTitle>Registrar entrada</DialogTitle>
             <DialogDescription>Selecione uma conta a receber em aberto para registrar a baixa. Nenhum novo lançamento será criado.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
-            <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+          <div className="-my-[12px] grid gap-[53px] py-0 sm:grid-cols-[1fr_180px]">
+            <label className="-mx-[4px] my-[11px] space-y-1 p-[1px] text-xs font-semibold text-muted-foreground">
               Buscar lançamento
-              <div className="relative">
+              <div className="relative mx-[20px] my-[15px] px-0">
                 <Search size={15} className="absolute left-3 top-3 text-muted-foreground" />
                 <input autoFocus value={buscaEntrada} onChange={e => setBuscaEntrada(e.target.value)} placeholder="Descrição, documento, pagador, aeronave..." className="h-10 w-full rounded-xl border border-input bg-background pl-9 pr-3 text-sm text-foreground" />
               </div>
             </label>
-            <label className="space-y-1 text-xs font-semibold text-muted-foreground">
+            <label className="my-[13px] py-0 space-y-1 text-xs font-semibold text-muted-foreground">
               Fluxo
-              <select value={tipoEntradaBusca} onChange={e => setTipoEntradaBusca(e.target.value)} className="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground">
+              <select value={tipoEntradaBusca} onChange={e => setTipoEntradaBusca(e.target.value)} className="mx-[2px] my-[14px] h-10 w-full rounded-xl border border-input bg-background px-[20px] text-sm text-foreground">
                 <option value="TODOS">Todos</option>
                 <option value="RECEITA">Receita</option>
                 <option value="REEMBOLSO">Entrada reembolso</option>

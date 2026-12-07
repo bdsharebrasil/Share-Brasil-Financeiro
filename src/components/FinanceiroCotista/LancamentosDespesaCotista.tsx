@@ -1,3 +1,4 @@
+import { consultarConciliacaoBaixaDireta, confirmarConciliacaoBaixaDireta, type PreviaConciliacaoBaixaDireta } from "@/lib/financeiro-share-api";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
@@ -583,6 +584,29 @@ export function LancamentosDespesaCotista({
   const [anexosNovos, setAnexosNovos] = useState<AnexoLinha[]>([]);
   const processandoRef = useRef(false);
   const edicaoOriginalRef = useRef<EdicaoLancamento | null>(null);
+  const [previaConciliacao, setPreviaConciliacao] = useState<PreviaConciliacaoBaixaDireta | null>(null);
+  const [motivoConciliacao, setMotivoConciliacao] = useState("");
+  const [conferiuComprovante, setConferiuComprovante] = useState(false);
+  const nomeConciliacao = (id: string) => cotistasAeronave.find(c => c.id === id || c.cotista_ids?.includes(id))?.nome ?? id;
+  const valoresIguais = (a: EdicaoLancamento | null, b: EdicaoLancamento | null) => JSON.stringify(a) === JSON.stringify(b);
+  const consultarOuConfirmarConciliacao = async (confirmar: boolean) => {
+    if (!acao || acao.tipo !== "editar" || processandoRef.current) return;
+    if (!valoresIguais(edicaoOriginalRef.current, edicaoLancamento) || anexosNovos.some(a=>a.file)) {
+      setErroAcao("Salve ou descarte as alterações do formulário antes de conferir o histórico."); return;
+    }
+    if (confirmar && (!previaConciliacao || !conferiuComprovante || motivoConciliacao.trim().length < 5)) return;
+    processandoRef.current = true; setProcessando(true); setErroAcao(null);
+    try {
+      if (!confirmar) { setPreviaConciliacao(await consultarConciliacaoBaixaDireta(acao.item.id)); return; }
+      await confirmarConciliacaoBaixaDireta(acao.item.id, previaConciliacao!, motivoConciliacao.trim());
+      setPreviaConciliacao(null); setConferiuComprovante(false);
+      await aoAtualizar(); avisarAtualizacaoFinanceiro();
+      toast.success("Histórico de baixas conciliado.");
+      setAcao(null); setEdicaoLancamento(null);
+    } catch (error) {
+      setErroAcao(userFacingMessage(error, "Não foi possível conciliar automaticamente. Confira os pagamentos na origem."));
+    } finally { processandoRef.current = false; setProcessando(false); }
+  };
 
   const idDestinoAnexo = (item: LancamentoEconomico): string | null => {
     const origem = String(item.tipo ?? "").trim().toLowerCase();
@@ -1058,6 +1082,7 @@ export function LancamentosDespesaCotista({
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
     setAnexosNovos([]);
+    setPreviaConciliacao(null); setMotivoConciliacao(""); setConferiuComprovante(false);
     const dinheiroInput = (centavos: number | null | undefined) =>
       (Number(centavos || 0) / 100).toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
@@ -1285,6 +1310,11 @@ export function LancamentosDespesaCotista({
         if (mudou("valorPago")) payload.valor_pago_centavos = parseValorReais(edicaoLancamento.valorPago);
         if (mudou("pagoPor")) payload.pago_por = edicaoLancamento.pagoPor || null;
         if (mudou("rateios")) payload.rateios = [...rateiosEditados, ...rateiosSemCotistaCorrespondente];
+        if (!Object.keys(payload).length && !pendentes.length) {
+          await aoAtualizar();
+          toast.info("Nenhuma alteração nos dados. Para corrigir pagamentos, use Conferir histórico de baixas.");
+          return;
+        }
         if (Object.keys(payload).length) await editarLancamento(acao.item.id, payload);
         if (pendentes.length && idDocumento) {
           for (const anexo of pendentes) {
@@ -1973,6 +2003,23 @@ export function LancamentosDespesaCotista({
                     </Button>
                   </div>
 
+                  {acao.item.rateios.length > 1 && ["PAGO", "PAGO_DIRETAMENTE"].includes(normalizarStatus(acao.item.status)) && !acao.item.reembolsavel && (
+                    <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div><strong className="text-sm">Histórico de baixas</strong><p className="text-xs text-muted-foreground">Confira se o pagamento integral foi registrado mais de uma vez.</p></div>
+                        <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => void consultarOuConfirmarConciliacao(false)}>Conferir histórico de baixas</Button>
+                      </div>
+                      {previaConciliacao && <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2 text-sm"><span>Histórico atual: <strong>{formatarCentavos(previaConciliacao.historicoCentavos)}</strong></span><span>Pagamento real a confirmar: <strong>{formatarCentavos(previaConciliacao.totalCentavos)}</strong></span></div>
+                        <p className="text-xs text-muted-foreground">Pagador: {nomeConciliacao(previaConciliacao.pagadorId)} · {previaConciliacao.dataPagamento}</p>
+                        <div className="divide-y divide-border">{previaConciliacao.parcelas.map(p=><div key={p.id} className="flex justify-between gap-2 py-2 text-sm"><span>{nomeConciliacao(p.cotistaId)}</span><span>{formatarCentavos(p.historicoCentavos)} → <strong>{formatarCentavos(p.valorCentavos)}</strong></span></div>)}</div>
+                        <Label htmlFor="motivo-conciliacao-direta">Motivo da correção</Label>
+                        <Input id="motivo-conciliacao-direta" value={motivoConciliacao} onChange={e=>setMotivoConciliacao(e.target.value)} placeholder="Ex.: baixa integral duplicada conforme comprovante" disabled={processando}/>
+                        <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={conferiuComprovante} onChange={e=>setConferiuComprovante(e.target.checked)} disabled={processando}/> Confirmei no comprovante que houve apenas um pagamento integral e que o pagador está correto.</label>
+                        <Button type="button" disabled={processando || !conferiuComprovante || motivoConciliacao.trim().length < 5} onClick={()=>void consultarOuConfirmarConciliacao(true)}>Conciliar histórico de baixas</Button>
+                      </div>}
+                    </section>
+                  )}
                   <section className="space-y-3">
                     <h3 className="border-b border-slate-800 pb-2 text-sm font-semibold">
                       Dados do lançamento

@@ -77,7 +77,9 @@ test('modelo premium tem capa sem preço e mantém cliente, aeronave, conteúdo,
   assert.match(paginas[3], /27\/11\/2026/);
   assert.ok(
     paginas.every((p, i) =>
-      p.includes(`${String(i + 1).padStart(2, '0')} / 04`),
+      p
+        .replace(/\s/g, '')
+        .includes(`${String(i + 1).padStart(2, '0')}/04`),
     ),
   );
   assert.equal(
@@ -129,9 +131,11 @@ test('textos e listas longas continuam em novas páginas sem perder o encerramen
   assert.match(paginas.at(-1), /Encerramento final conferido/);
   assert.ok(
     paginas.every((p, i) =>
-      p.includes(
-        `${String(i + 1).padStart(2, '0')} / ${String(paginas.length).padStart(2, '0')}`,
-      ),
+      p
+        .replace(/\s/g, '')
+        .includes(
+          `${String(i + 1).padStart(2, '0')}/${String(paginas.length).padStart(2, '0')}`,
+        ),
     ),
   );
   assert.ok(

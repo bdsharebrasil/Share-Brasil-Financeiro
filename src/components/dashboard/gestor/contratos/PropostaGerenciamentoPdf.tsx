@@ -375,8 +375,8 @@ const s = StyleSheet.create({
   serviceHeader: {
     borderBottomWidth: 0.6,
     borderBottomColor: cor.linha,
-    paddingBottom: 9,
-    marginBottom: 11,
+    paddingBottom: 6,
+    marginBottom: 7,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
@@ -400,6 +400,8 @@ const s = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: 9, marginBottom: 3 },
   bulletDot: { fontSize: 9, color: cor.dourado, width: 6 },
   bulletText: { fontSize: 9.2, lineHeight: 1.5, flex: 1 },
+  bulletCompacto: { flexDirection: 'row', gap: 9, marginBottom: 1.5 },
+  bulletTextCompacto: { fontSize: 9, lineHeight: 1.4, flex: 1 },
   sectionLabel: {
     fontWeight: 600,
     fontSize: 8,
@@ -510,7 +512,13 @@ function Paragrafos({ texto }: { texto: string }) {
   );
 }
 
-function Lista({ itens }: { itens: string[] }) {
+function Lista({
+  itens,
+  compacta = false,
+}: {
+  itens: string[];
+  compacta?: boolean;
+}) {
   const validos = itens.filter((t) => t.trim());
   const quantidadeFinal = Math.min(3, validos.length);
   const agruparFinal = validos.slice(-quantidadeFinal).join(' ').length < 600;
@@ -518,9 +526,13 @@ function Lista({ itens }: { itens: string[] }) {
     ? validos.length - quantidadeFinal
     : validos.length;
   const item = (t: string, i: number) => (
-    <View key={i} style={s.bullet}>
+    <View key={i} style={compacta ? s.bulletCompacto : s.bullet}>
       <Text style={s.bulletDot}>•</Text>
-      <Text style={s.bulletText} orphans={2} widows={2}>
+      <Text
+        style={compacta ? s.bulletTextCompacto : s.bulletText}
+        orphans={2}
+        widows={2}
+      >
         {t}
       </Text>
     </View>
@@ -885,8 +897,8 @@ export function PropostaGerenciamentoPdf({
                 <Text style={s.serviceIncluded}>Incluído no pacote</Text>
               )}
             </View>
-            <Lista itens={g.itens} />
-            <View style={{ height: 14 }} />
+            <Lista itens={g.itens} compacta />
+            {i < grupos.length - 1 && <View style={{ height: 8 }} />}
           </React.Fragment>
         ))}
       </Page>

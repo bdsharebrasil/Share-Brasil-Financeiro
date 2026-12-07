@@ -1,3 +1,4 @@
+import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { userFacingMessage } from "@/lib/errors";
@@ -316,6 +317,8 @@ export function FechamentoBalancoReferencia({
   const voosParaCuriosidades = voos;
   const diarioDisponivel = Boolean(b?.fonteVoos || voosOperacionais.length);
 
+  const custosEmprestimo = (dashboard?.custos_voos_emprestimo ?? []).filter(c=>b?.meses.includes(c.competencia.slice(0,7)));
+  const totalEmprestimo = custosEmprestimo.reduce((s,c)=>s+c.valor_centavos,0);
   const emprestimosAeronave = (dashboard?.emprestimos_aeronave ?? [])
     .filter((voo) => b?.meses.includes(String(voo.data ?? "").slice(0, 7)))
     .filter((voo) => {
@@ -700,6 +703,7 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
+          {!cotistaId && totalEmprestimo > 0 && <div className="fb-card px-4 py-3 text-sm">Custos de empréstimo incluídos no total da aeronave: <strong>{money(totalEmprestimo)}</strong> · Não rateados aos proprietários.</div>}
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
               <div className="fb-card-head">
@@ -1070,8 +1074,8 @@ export function FechamentoBalancoReferencia({
                   {lancamentosExibidos.map((origem) => {
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
-                    const podeDarBaixa = origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold");
-                    const podeEditar = permiteEditarLancamentos && lancamentoEmAberto(origem);
+                    const podeDarBaixa = origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold" || origem.id.startsWith('emprestimo:'));
+                    const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && lancamentoEmAberto(origem);
                     return (
                       <Fragment key={origem.id}>
                         <tr className="cotista-row">
@@ -1526,10 +1530,11 @@ export function FechamentoBalancoReferencia({
               <header className="fb-card-head">
                 <div>
                   <span className="fb-kicker">Diário de bordo</span>
-                  <h2>Voos empréstimo ({emprestimosAeronave.length})</h2>
+                  <h2>Voos empréstimo</h2>
                 </div>
               </header>
 
+              {custosEmprestimo.length > 0 && <div className="fb-scroll"><table className="fb-flight-table"><thead><tr><th>Competência</th><th>Data do voo</th><th>Recibo / Despesa</th><th>Tomador</th><th className="fb-num">Custo</th><th>Status</th></tr></thead><tbody>{custosEmprestimo.map(c=><tr key={c.id}><td>{formatarData(c.competencia)}</td><td>{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td>{c.numero_recibo}<small className="block">{c.descricao}</small></td><td>{c.tomador_nome}</td><td className="fb-num">{money(c.valor_centavos)}</td><td>{c.status}</td></tr>)}</tbody></table></div>}
               {emprestimosAeronave.length ? (
                 <div className="fb-scroll">
                   <table className="fb-flight-table">
@@ -1573,7 +1578,7 @@ export function FechamentoBalancoReferencia({
                   </table>
                 </div>
               ) : (
-                <Vazio>Nenhum voo empréstimo identificado para este cotista e período.</Vazio>
+                !custosEmprestimo.length && <Vazio>Nenhum voo empréstimo identificado para este cotista e período.</Vazio>
               )}
             </section>
           )}
@@ -1608,6 +1613,7 @@ export function FechamentoBalancoReferencia({
         </DialogContent>
       </Dialog>
 
+      {alvoBaixa?.id.startsWith('emprestimo:') && <BaixaCustoEmprestimoDialog key={alvoBaixa.id} item={alvoBaixa} onFechar={()=>setAlvoBaixa(null)} onConcluido={async()=>{await aoAtualizar?.();toast.success('Pagamento registrado.');}}/>}
       {alvoBaixa && (alvoBaixa.tipo === "rateio_despesas" || alvoBaixa.tipo === "rateio_hold") && (
         <DarBaixaCotistaDialog
           lancamento={alvoBaixa}

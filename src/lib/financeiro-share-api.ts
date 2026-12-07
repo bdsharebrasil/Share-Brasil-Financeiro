@@ -987,6 +987,7 @@ export type ReembolsoShareCotista = ReembolsoVinculado & {
 };
 
 export type LancamentoEconomico = {
+  vooEmprestimo?: boolean;
   valorTotalCentavos?: number;
 
   id: string;
@@ -1261,6 +1262,7 @@ export type DashboardCotista = BalancoEconomico & {
   balanco_operacional?: BalancoOperacionalCotista | null;
   balanco_escopo?: "aeronave" | "cotista" | "geral";
   emprestimos_aeronave?: EmprestimoAeronave[];
+  custos_voos_emprestimo?: CustoVooEmprestimo[];
 
 
   medias: MediasCotista;
@@ -1851,6 +1853,7 @@ export type VooEmprestimo = {
 
 };
 
+export type CustoVooEmprestimo = { id:string; competencia:string; data_vencimento:string|null; data_pagamento:string|null; valor_centavos:number; status:string; descricao:string; numero_recibo:string|null; numero_doc:string|null; url_recibo:string|null; tomador_nome:string|null; data_voo_inicio:string|null; data_voo_fim:string|null; trecho:string|null };
 export type EmprestimoAeronave = {
   id: string;
   numero_voo: string | null;
@@ -1913,6 +1916,7 @@ export async function buscarDashboardCotista(inicio?: string, fim?: string, aero
     balanco_operacional: payload.balanco_operacional ?? null,
     balanco_escopo: payload.balanco_escopo,
     emprestimos_aeronave: Array.isArray(payload.emprestimos_aeronave) ? payload.emprestimos_aeronave : [],
+    custos_voos_emprestimo: Array.isArray(payload.custos_voos_emprestimo) ? payload.custos_voos_emprestimo : [],
 
     medias: normalizarMediasCotista(payload.medias),
 

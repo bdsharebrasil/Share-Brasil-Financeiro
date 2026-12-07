@@ -1,3 +1,4 @@
+import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { consultarConciliacaoBaixaDireta, confirmarConciliacaoBaixaDireta, type PreviaConciliacaoBaixaDireta } from "@/lib/financeiro-share-api";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
@@ -1074,7 +1075,7 @@ export function LancamentosDespesaCotista({
     );
 
   const podeDarBaixa = (item: LancamentoEconomico) =>
-    (permiteBaixaShare && item.baixaShare) ||
+    item.id.startsWith('emprestimo:') ? Boolean(item.baixaDireta) : (permiteBaixaShare && item.baixaShare) ||
     (!item.reembolsavel &&
       !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
         normalizarStatus(item.status),
@@ -1862,7 +1863,7 @@ export function LancamentosDespesaCotista({
                                     </button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start" className="min-w-40">
-                                    <DropdownMenuItem onSelect={() => abrirAcao("editar", item)}>
+                                    <DropdownMenuItem disabled={item.id.startsWith('emprestimo:')} onSelect={() => abrirAcao("editar", item)}>
                                       <Pencil size={14} className="mr-2" /> Editar
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
@@ -1872,7 +1873,7 @@ export function LancamentosDespesaCotista({
                                       <Coins size={14} className="mr-2" /> Dar baixa
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                      className="text-destructive"
+                                      className="text-destructive" disabled={item.id.startsWith('emprestimo:')}
                                       onSelect={() => abrirAcao("excluir", item)}
                                     >
                                       <Trash2 size={14} className="mr-2" /> Excluir
@@ -1955,7 +1956,7 @@ export function LancamentosDespesaCotista({
       </footer>
 
       {/* Modal de Baixa */}
-      <DarBaixaCotistaDialog
+      {baixaSelecionada?.id.startsWith('emprestimo:') ? <BaixaCustoEmprestimoDialog key={baixaSelecionada.id} item={baixaSelecionada} onFechar={()=>setBaixaSelecionada(null)} onConcluido={async()=>{await aoAtualizar();toast.success('Pagamento registrado.');}}/> : <DarBaixaCotistaDialog
         lancamento={baixaSelecionada}
         permiteBaixaShare={permiteBaixaShare}
         onFechar={() => setBaixaSelecionada(null)}
@@ -1963,7 +1964,7 @@ export function LancamentosDespesaCotista({
           await aoAtualizar();
           toast.success("Pagamento registrado.");
         }}
-      />
+      />}
 
       {/* Modal de Edição / Exclusão */}
       <Dialog

@@ -160,3 +160,20 @@ test("alterar apenas a forma de rateio não muda natureza, valores atribuídos o
   assert.deepEqual(apurar("FIXO"), apurar("VARIAVEL_POR_HORA"));
   assert.deepEqual(apurar("FIXO"), apurar("VARIAVEL_POR_VOO"));
 });
+
+
+test("PR-MDL: taxa de empréstimo cobrada em outubro integra custo da aeronave sem rateio aos proprietários", () => {
+  const dados = dashboard([cotista("carvalima",50),cotista("watt",50)], [
+    voo({data:"2026-08-27",emprestado:true,socioTomadorId:"armando"}),
+  ], [
+    despesa(1942134,"FIXO",{data:"2026-10-01",dataEmissao:"2026-10-01",rateios:[{cotistaId:"carvalima",cotista:"carvalima",valorCentavos:1942134}]}),
+    despesa(1118551,"FIXO",{data:"2026-10-01",dataEmissao:"2026-10-01",rateios:[{cotistaId:"watt",cotista:"watt",valorCentavos:1118551}]}),
+    despesa(29412,"VARIAVEL_POR_VOO",{id:"emprestimo:recibo-ARM103",vooEmprestimo:true,data:"2026-10-08",dataEmissao:"2026-10-08",status:"EM_ABERTO",participanteId:"armando",participanteNome:"ARMANDO",rateios:[]}),
+  ]);
+  const b = montar(dados,["2026-10"]);
+  assert.equal(b.total.total,3090097);
+  assert.equal(b.participantes.find(p=>p.id==="carvalima").custo.total,1942134);
+  assert.equal(b.participantes.find(p=>p.id==="watt").custo.total,1118551);
+  assert.equal(b.diferencasRateio,0);
+  assert.equal(montar(dados,["2026-08"]).total.total,0);
+});

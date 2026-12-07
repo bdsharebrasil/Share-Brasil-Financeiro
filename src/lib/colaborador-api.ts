@@ -1676,6 +1676,8 @@ export type Recibo = {
   pdf_url?: string | null;
   conta_pagar_id?: string | null;
   despesa_programada?: boolean;
+  custo_emprestimo_registrado?: boolean;
+  elegivel_custo_emprestimo?: boolean;
   envio_email_registrado?: boolean;
   rateio_linhas?: Array<{ id: string; rateio_id: string | null; percentual: number; valor: number; cotista_id: string | null; cotista_nome?: string | null }>;
   /** Movimento da conta holding; nulo quando o recibo usa somente o caixa Share. */

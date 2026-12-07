@@ -168,14 +168,14 @@
   gap: 5px;
   margin: 4px 8px;
   padding: 15px 16px;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: 12px;
   background: transparent;
   color: var(--email-text);
   text-align: left;
   transition: background-color .15s, border-color .15s;
 }
-.email-mensagem:hover { background: var(--email-hover); }
+.email-mensagem:hover { background: var(--email-hover); border-color: rgba(74, 144, 226, 0.52); }
 .email-mensagem.is-selected { background: var(--email-selected); border: 1px solid #4a90e2; border-radius: 5px; overflow: hidden; }
 .email-mensagem-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .email-mensagem-nome { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 600; }

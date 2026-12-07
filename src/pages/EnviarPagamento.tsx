@@ -2,7 +2,7 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
 import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento/AnimatedStepper";
-import { anexosSelecionadosDoCotista, cotistasDoEnvio } from "@/components/envio-pagamento/email-cotista";
+import { anexosSelecionadosDoCotista, compartilharAnexos, cotistasDoEnvio, selecionouTodosCotistas } from "@/components/envio-pagamento/email-cotista";
 import "@/components/envio-pagamento/envio-pagamento.css";
 import { SeletorCotistaEmail } from "@/components/envio-pagamento/SeletorCotistaEmail";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -75,11 +75,6 @@ type RateioDuplicado = { id: string; tabela: string; data_vencimento?: string | 
 
 function anexoAplicaAoCotista(anexo: AnexoLinha, cotistaId: string) {
   return !anexo.cotista_id || anexo.cotista_id === cotistaId;
-}
-
-function cotistasComAnexos<T extends { id: string }>(cotistas: T[], anexos: AnexoLinha[], fallback: T[]) {
-  const comAnexo = cotistas.filter((cotista) => anexos.some((anexo) => anexo.cotista_id === cotista.id));
-  return comAnexo.length ? comAnexo : fallback;
 }
 
 function notificarEnvioCliente(tipo: "success" | "error" | "warning", mensagem: string) {
@@ -284,6 +279,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const [anexosSelecionados, setAnexosSelecionados] = useState<string[]>([]);
   const [anexosPorCotista, setAnexosPorCotista] = useState<Record<string, string[]>>({});
   const [arquivosPersistidos, setArquivosPersistidos] = useState<ArquivoPersistidoEmail[]>([]);
+  const [anexosCompartilhados, setAnexosCompartilhados] = useState(false);
   const [anexosEnvioEmail, setAnexosEnvioEmail] = useState<AnexoLinha[]>([]);
   const [cotistasEmail, setCotistasEmail] = useState<CotistaAeronave[]>([]);
   const [emailsPorCotista, setEmailsPorCotista] = useState<Record<string, string>>({});
@@ -376,6 +372,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     anexosPorCotista,
     anexosEnvioEmail: anexosEnvioEmail.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo),
     arquivosPersistidos,
+    anexosCompartilhados,
     cotistasEmail,
     emailsPorCotista,
     rascunhosEmailPorCotista,
@@ -657,6 +654,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         envioSalvo = envioId ? porId.get(envioId) || null : null;
         if (envioId && !envioSalvo) throw new Error("A solicitação vinculada ao rascunho não foi encontrada.");
       }
+      const idsSelecionados = new Set<string>(formSalvo.cotista_ids || []);
+      const cotistasSalvos = (dados.cotistasEmail || []).filter((cotista: CotistaAeronave) => !idsSelecionados.size || idsSelecionados.has(cotista.id));
+      const cotistasDaAeronave = formSalvo.aeronave_id
+        ? (await buscarCotistasAeronave(formSalvo.aeronave_id).catch(() => null))?.cotistas
+        : undefined;
+      const compartilhar = dados.anexosCompartilhados ?? Boolean(cotistasDaAeronave && selecionouTodosCotistas(cotistasDaAeronave, [...idsSelecionados]));
+      const anexosSalvos: AnexoLinha[] = (dados.anexosEnvioEmail || []).map((anexo: AnexoLinha) => ({ ...anexo, file: null, uploading: false }));
       setTipo(rascunho.tipo_envio);
       setEtapa(rascunho.etapa_atual);
       setForm({ ...formSalvo, anexos: (formSalvo.anexos || []).map((anexo) => ({ ...anexo, file: null, uploading: false })) });
@@ -672,14 +676,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setCorpoEmail(dados.corpoEmail || "");
       setDestinatario(dados.destinatario || "");
       setNomeDestinatario(dados.nomeDestinatario || "");
-      setAnexosSelecionados(dados.anexosSelecionados || []);
-      setAnexosPorCotista(dados.anexosPorCotista || {});
-      setAnexosEnvioEmail((dados.anexosEnvioEmail || []).map((anexo: AnexoLinha) => ({ ...anexo, file: null, uploading: false })));
-      setArquivosPersistidos(dados.arquivosPersistidos || []);
-      const idsSelecionados = new Set<string>(formSalvo.cotista_ids || []);
-      const cotistasSalvos = (dados.cotistasEmail || []).filter((cotista: CotistaAeronave) => !idsSelecionados.size || idsSelecionados.has(cotista.id));
-      setCotistasEmail(cotistasSalvos);
-      setCotistas(cotistasSalvos);
+      setAnexosCompartilhados(compartilhar);
+      setAnexosSelecionados(compartilhar ? anexosSalvos.map(({ id }) => id) : dados.anexosSelecionados || []);
+      setAnexosPorCotista(compartilhar ? {} : dados.anexosPorCotista || {});
+      setAnexosEnvioEmail(compartilhar ? compartilharAnexos(anexosSalvos) : anexosSalvos);
+      setArquivosPersistidos(compartilhar ? compartilharAnexos<ArquivoPersistidoEmail>(dados.arquivosPersistidos || []) : dados.arquivosPersistidos || []);
+      setCotistasEmail(compartilhar && cotistasDaAeronave ? cotistasDoEnvio(cotistasDaAeronave, [...idsSelecionados]) : cotistasSalvos);
+      setCotistas(cotistasDaAeronave ?? cotistasSalvos);
       setEmailsPorCotista(dados.emailsPorCotista || {});
       setRascunhosEmailPorCotista(dados.rascunhosEmailPorCotista || {});
       const statusRestaurados: Record<string, string> = { ...dados.statusEmailCotista, ...Object.fromEntries(destinatarios.map((destinatario: DestinatarioRascunhoEnvio) => [destinatario.cotista_id, destinatario.status])) };
@@ -814,6 +817,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setModalEmail(false);
       setAssunto(`Solicitação de pagamento — ${envio.descricao}`);
       setCorpoEmail(montarCorpoEmail(envio));
+      setAnexosCompartilhados(false);
+      setArquivosPersistidos([]);
       setAnexosEnvioEmail(anexosRestaurados);
       setAnexosPorCotista({});
       setAnexosSelecionados(anexosRestaurados.map((anexo) => anexo.id));
@@ -829,7 +834,10 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         const respostaCotistas = await buscarCotistasAeronave(formRestaurado.aeronave_id);
         setCotistas(respostaCotistas.cotistas);
         const idsSelecionados = new Set(cotistaIds);
-        const cotistasSelecionadosSalvos = cotistasComAnexos(respostaCotistas.cotistas, anexosRestaurados, respostaCotistas.cotistas.filter((cotista) => idsSelecionados.has(cotista.id)));
+        const compartilhar = selecionouTodosCotistas(respostaCotistas.cotistas, cotistaIds);
+        const cotistasSelecionadosSalvos = cotistasDoEnvio(respostaCotistas.cotistas, [...idsSelecionados]);
+        setAnexosCompartilhados(compartilhar);
+        if (compartilhar) setAnexosEnvioEmail(compartilharAnexos(anexosRestaurados));
         setCotistasEmail(cotistasSelecionadosSalvos);
         setEmailsPorCotista(Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, cotista.email || ""])));
         setRascunhosEmailPorCotista(Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, { assunto: `Solicitação de pagamento — ${envio.descricao} — ${cotista.nome}`, mensagem: `Olá, ${cotista.nome}.\n\nEncaminho os documentos referentes à despesa “${envio.descricao}”.\n\nAtenciosamente, Share Brasil` }])));
@@ -1021,11 +1029,11 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         rateio_linhas: montarRateioLinhas(),
         ...(confirmarDuplicidadeRef.current ? { confirmar_duplicidade: true } : {}),
       };
-      const todosCotistasSelecionados = cotistas.length > 0 && form.cotista_ids.length === cotistas.length && cotistas.every((cotista) => form.cotista_ids.includes(cotista.id));
+      const todosCotistasSelecionados = selecionouTodosCotistas(cotistas, form.cotista_ids);
       const payloadDoCotista = (cotistaId: string) => {
         const linha = linhasAlocadas.find((item) => item.cotista_id === cotistaId)!;
         const anexosDoCotista = todosCotistasSelecionados
-          ? payload.anexos.map(({ cotista_id: _cotistaId, ...anexo }) => anexo)
+          ? compartilharAnexos(payload.anexos)
           : payload.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId);
         return {
           ...payload,
@@ -1063,7 +1071,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setMensagem(exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
 
       if (exigeCliente && modoConclusao === "programar_email") {
-        const cotistasParaEmail = cotistasParaCriar.filter(cotista => tipo !== "cliente" || form.anexos.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
+        const documentosEmail = todosCotistasSelecionados ? compartilharAnexos(form.anexos) : form.anexos;
+        const cotistasParaEmail = cotistasParaCriar.filter(cotista => tipo !== "cliente" || documentosEmail.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
+        setAnexosCompartilhados(todosCotistasSelecionados);
         const emails = Object.fromEntries(cotistasParaEmail.map((cotista) => [
           cotista.id,
           cotista.email || contatos.find((contato) => contato.cliente_id === cotista.cliente_id)?.email || "",
@@ -1077,7 +1087,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         setAssunto(`Solicitação de pagamento — ${registro.descricao}`);
         setCorpoEmail(montarCorpoEmail({ ...registro, valor: valorInformado }));
         setAnexosSelecionados(form.anexos.map((anexo) => anexo.id).filter(Boolean));
-        setAnexosEnvioEmail(form.anexos);
+        setAnexosEnvioEmail(documentosEmail);
         setAnexosPorCotista({});
         setCotistasEmail(cotistasParaEmail);
         setEmailsPorCotista(emails);
@@ -1105,7 +1115,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
             corpoEmail: montarCorpoEmail({ ...registro, valor: valorInformado }),
             anexosPorCotista: {},
             anexosSelecionados: form.anexos.map((anexo) => anexo.id).filter(Boolean),
-            anexosEnvioEmail: form.anexos.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo),
+            anexosCompartilhados: todosCotistasSelecionados,
+            anexosEnvioEmail: documentosEmail.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo),
             cotistasEmail: cotistasParaEmail,
             emailsPorCotista: emails,
             rascunhosEmailPorCotista: rascunhosEmail,
@@ -1416,7 +1427,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                     </label>
                   </fieldset>}
                   <Campo label="Observações"><textarea value={form.observacoes} onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações para o financeiro, rateio ou reembolso..." className="campo min-h-24 resize-y" /></Campo>
-                  <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4"><div><p className="text-[11px] font-semibold">Deseja vincular documentos à despesa?</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Os arquivos serão vinculados ao lançamento. Deixe “Todos os cotistas da aeronave” para compartilhar o anexo com os cotistas selecionados neste envio.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setDialogoAnexos(true)}>Selecionar arquivos</Button><Button type="button" size="sm" variant="ghost" disabled={uploadsPendentes} onClick={() => setForm((atual) => ({ ...atual, anexos: [] }))}>Remover todos</Button></div>{anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}</div><AnexosDinamicosField filaAnimada anexos={anexos} onChange={(next) => setForm((atual) => ({ ...atual, anexos: next }))} cotistas={tipo === "cliente" || tipo === "reembolso" ? cotistasSelecionados.map((cotista) => ({ id: cotista.id, label: `${cotista.nome} · ${cotista.id.slice(0, 8)}` })) : []} uploadFile={async (arquivo, anexoId) => enviarAnexoEnvioPagamento(arquivo, anexoId)} /></div>
+                  <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4"><div><p className="text-[11px] font-semibold">Deseja vincular documentos à despesa?</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Ao selecionar todos os cotistas da aeronave, todos recebem o mesmo conjunto de anexos. Para uma seleção parcial, cada anexo pode ser compartilhado ou vinculado a um cotista.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setDialogoAnexos(true)}>Selecionar arquivos</Button><Button type="button" size="sm" variant="ghost" disabled={uploadsPendentes} onClick={() => setForm((atual) => ({ ...atual, anexos: [] }))}>Remover todos</Button></div>{anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}</div><AnexosDinamicosField filaAnimada anexos={anexos} onChange={(next) => setForm((atual) => ({ ...atual, anexos: next }))} cotistas={tipo === "cliente" || tipo === "reembolso" ? cotistasSelecionados.map((cotista) => ({ id: cotista.id, label: `${cotista.nome} · ${cotista.id.slice(0, 8)}` })) : []} uploadFile={async (arquivo, anexoId) => enviarAnexoEnvioPagamento(arquivo, anexoId)} /></div>
                 </div>
               )}
             </div>
@@ -1552,7 +1563,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         anexos={anexosCotistaEmailDialogo}
         anexosDisponiveis={cotistaEmailDialogo ? anexosEnvioEmail.filter((anexo) => anexoAplicaAoCotista(anexo, cotistaEmailDialogo.id)).map((anexo) => ({ id: anexo.id, label: anexo.file?.name || anexo.numero || anexo.tipo })) : []}
         exigirAnexo={envioRecemCriado?.tipo === "cliente"}
-        onAnexosChange={(ids) => {
+        onAnexosChange={anexosCompartilhados ? undefined : (ids) => {
           if (!cotistaEmailDialogo) return;
           setAnexosPorCotista((atuais) => ({ ...atuais, [cotistaEmailDialogo.id]: ids }));
         }}
@@ -1571,7 +1582,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           cotista_id: cotistaEmailDialogo.id,
           idempotency_key: rascunhoId && (chaveRascunhoRef.current || chaveRascunho) ? `email:${rascunhoId}:${cotistaEmailDialogo.id}` : undefined,
           nome_destinatario: cotistaEmailDialogo.nome,
-          arquivos_persistidos: arquivosPersistidos.filter((arquivo) => !arquivo.cotista_id || arquivo.cotista_id === cotistaEmailDialogo.id).map(({ key, filename, content_type }) => ({ key, filename, content_type })),
+          arquivos_persistidos: arquivosPersistidos.filter((arquivo) => anexosCompartilhados || !arquivo.cotista_id || arquivo.cotista_id === cotistaEmailDialogo.id).map(({ key, filename, content_type }) => ({ key, filename, content_type })),
         } : {}}
       />
     </div>

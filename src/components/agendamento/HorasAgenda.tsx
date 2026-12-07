@@ -19,8 +19,8 @@ function ReferenciaHoras({ minutos, limite }: { minutos: number; limite: number 
 export default function HorasAgenda() {
   return <Tabs defaultValue="tripulantes" className="space-y-3">
     <TabsList aria-label="Horas voadas" className="w-full sm:w-auto">
-      <TabsTrigger value="tripulantes" className="flex-1">Tripulantes</TabsTrigger>
-      <TabsTrigger value="aeronaves" className="flex-1">Aeronaves</TabsTrigger>
+      <TabsTrigger value="tripulantes" className="flex-1 [html:not(.dark)_&[data-state=active]]:!text-white">Tripulantes</TabsTrigger>
+      <TabsTrigger value="aeronaves" className="flex-1 [html:not(.dark)_&[data-state=active]]:!text-white">Aeronaves</TabsTrigger>
     </TabsList>
     <TabsContent value="tripulantes"><HorasTripulantes /></TabsContent>
     <TabsContent value="aeronaves"><HorasAeronaves /></TabsContent>

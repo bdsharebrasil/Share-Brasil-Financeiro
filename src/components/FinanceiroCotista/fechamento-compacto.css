@@ -19,7 +19,8 @@
   html .financeiro-profissional.financeiro-fechamento-compacto .cotista-contexto {
     margin: 29px 0 8px;
     padding: 0 0 8px;
-    gap: 8px;
+    gap: 36px;
+    justify-content: flex-start;
   }
   .financeiro-fechamento-compacto .cotista-contexto p:first-child {
     font-size: 10px;
@@ -30,7 +31,22 @@
     line-height: 1.2;
   }
   .financeiro-fechamento-compacto .cotista-contexto-acoes {
-    gap: 6px;
+    gap: 18px;
+    justify-content: flex-start;
+    align-items: stretch;
+    align-self: stretch;
+    flex-grow: 1;
+    width: auto;
+  }
+  .financeiro-fechamento-compacto .cotista-contexto-acoes .cotista-todas-aeronaves {
+    gap: 2px;
+    padding-inline: 13px;
+    flex-wrap: wrap;
+    margin-left: auto;
+    border-color: rgba(74, 144, 226, 1);
+  }
+  .financeiro-fechamento-compacto #cotista-aeronave-selecao {
+    border-radius: 6px;
   }
   .financeiro-fechamento-compacto .cotista-contexto-acoes button {
     height: 30px;

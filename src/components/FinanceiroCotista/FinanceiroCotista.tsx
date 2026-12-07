@@ -1610,12 +1610,12 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const possuiHolding = cotistasAeronave.some((cotista) =>
     Boolean(cotista.eh_holding),
   );
-  const [cotistaVisaoId, setCotistaVisaoId] = useState("");
+  const [cotistaVisaoId, setCotistaVisaoId] = useState("__todos__");
   useEffect(() => {
     setCotistaVisaoId((atual) =>
       atual === "__todos__" || cotistasAeronave.some((cotista) => cotista.id === atual)
         ? atual
-        : (cotistasAeronave[0]?.id ?? ""),
+        : "__todos__",
     );
   }, [aeronaveSelecionada, cotistasAeronave]);
   const [abaAtiva, setAbaAtiva] = useState<
@@ -1808,7 +1808,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 type="button"
                 variant="outline"
                 size="sm"
-                className={modoFechamento ? "h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto"}
+                className={modoFechamento ? "cotista-todas-aeronaves h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto"}
                 onClick={() => {
                   setAeronaveSelecionada("");
                   setPaginaAberta(false);

@@ -150,7 +150,7 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, aberta, recolhid
         onOpenMobileChange={(open) => { if (!open) aoFechar(); }}
         labels={{ label: "Menu principal", toggle: "Abrir menu", close: "Fechar menu" }}
       >
-        <AnimatedSidebar collapsible="none" ariaLabel="Menu principal" className="bg-sidebar text-sidebar-foreground md:hidden">
+        <AnimatedSidebar collapsible="none" ariaLabel="Menu principal" className="bg-sidebar text-sidebar-foreground dark:!bg-[#050c15] md:hidden">
           <AnimatedSidebarHeader className="border-b border-sidebar-border px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <div className="flex min-w-0 items-center justify-between gap-3">
               <LogoShare inversa />

@@ -115,7 +115,7 @@
 }
 .email-item-menu svg { flex-shrink: 0; }
 .email-item-menu:hover { background: var(--email-hover); color: var(--email-text); }
-.email-item-menu.is-active { background: var(--email-surface); color: var(--email-text); font-weight: 650; border-color: hsl(var(--primary)); box-shadow: 0 2px 8px hsl(var(--primary) / .16); }
+.email-item-menu.is-active { background: var(--email-surface); color: var(--email-text); font-weight: 650; border-color: hsl(var(--primary)); box-shadow: 0 2px 1px 0 rgba(71, 146, 245, 0.16); }
 .email-item-menu.is-active svg { color: var(--email-primary); }
 .email-menu-secao { padding-top: 6px; border: 1px solid rgba(74, 144, 226, 0.13); }
 .email-menu-config { margin-top: auto; border-top: 1px solid var(--email-line); padding-top: 20px; }

@@ -1,5 +1,6 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
+import { FechamentoKpiCartao } from "./FechamentoKpiCartao";
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
@@ -375,10 +376,7 @@ export function FechamentoBalancoReferencia({
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
 
-  const quota = participante?.quota;
   const proporcaoDoCusto = b.total.total > 0 ? (total.total / b.total.total) * 100 : null;
-  const quantidadeVoos = diarioDisponivel ? voos.length : b.totalVoos;
-  const pousos = voos.reduce((soma, voo) => soma + (voo.pousos ?? 0), 0);
   const custoMensalMedio = b.meses.length ? total.total / b.meses.length : 0;
   const custoFixos = total.fixos;
   const custoVariavel = total.variaveis;
@@ -705,23 +703,16 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          <section className="fb-exec-summary" aria-label="Indicadores do balanço">
-            <div className="fb-exec-metric">
-              <span>Média mensal</span>
-              <strong>{money(custoMensalMedio)}</strong>
-              <small>{b.meses.length} {b.meses.length === 1 ? "mês" : "meses"}</small>
-            </div>
-            <div className="fb-exec-metric">
-              <span>Horas voadas</span>
-              <strong>{horas(totalHoras)}</strong>
-              <small>{quantidadeVoos} voos · {fmt(participante ? pousos : (b.totalPousos ?? pousos), 0)} pousos</small>
-            </div>
-            {participante && <div className="fb-exec-metric">
-              <span>Participação no custo</span>
-              <strong>{proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%"}</strong>
-              <small>Cota contratual: {quota == null ? "—" : fmt(quota, 1) + "%"}</small>
-            </div>}
-          </section>
+          <FechamentoKpiCartao
+            titulo={participante ? participante.nome : "Visão consolidada"}
+            principal={{ rotulo: "Média mensal", valor: money(custoMensalMedio) }}
+            secundarios={[
+              { rotulo: "Horas voadas", valor: horas(totalHoras) },
+              ...(participante
+                ? [{ rotulo: "Participação no custo", valor: proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%" }]
+                : []),
+            ]}
+          />
 
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">

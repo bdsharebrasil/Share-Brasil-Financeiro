@@ -70,8 +70,6 @@
     button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #38d7ff; outline-offset: 2px; }
     .message { min-height: 20px; margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #38d7ff; }
     .message:empty { display: none; }
-    .alt { display: inline-block; margin-top: 14px; font-size: 13px; color: #94a3b8; text-decoration: none; }
-    .alt:hover { color: #fff; text-decoration: underline; }
     details { margin-top: 12px; text-align: left; }
     details[hidden] { display: none; }
     summary { cursor: pointer; font-size: 13px; color: #94a3b8; text-align: center; list-style: none; }
@@ -105,13 +103,21 @@
   <article class="card">
     <img class="logo" src="/logoshare.branco.png" alt="Share Brasil">
     <p class="tagline">Gestão Share Brasil</p>
-    <h1>Instalar aplicativo</h1>
-    <p class="intro">Abra o Gestão Share Brasil em janela própria, direto pelo ícone da área de trabalho.</p>
+    <h1>Instalar sistema</h1>
+    <p class="intro">Abra o Gestão Share Brasil direto pelo ícone da área de trabalho.</p>
 
-    <button id="install-button" type="button" aria-label="Instalar aplicativo Gestão Share Brasil" hidden>Instalar aplicativo</button>
+    <button id="install-button" type="button" aria-label="Instalar aplicativo Gestão Share Brasil" hidden>Instalar</button>
     <p id="status" class="message" role="status" aria-live="polite"></p>
 
-    </article>
+    <details id="manual" hidden>
+      <summary>Como instalar manualmente</summary>
+      <section class="guide" id="safari-guide" hidden aria-labelledby="safari-title"><h2 id="safari-title">Instalar no macOS</h2><p>No Safari 17 ou posterior, selecione <strong>Arquivo → Adicionar ao Dock</strong>.</p></section>
+      <section class="guide warn" id="firefox-guide" hidden aria-labelledby="firefox-title"><h2 id="firefox-title">Abra em um navegador compatível</h2><p>Para instalar, abra este link no Google Chrome ou Microsoft Edge.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
+      <section class="guide" id="ios-guide" hidden aria-labelledby="ios-title"><h2 id="ios-title">Adicionar à Tela de Início</h2><ol><li>Toque em <strong>Compartilhar</strong> no Safari.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Toque em <strong>Adicionar</strong> para concluir.</li></ol></section>
+      <section class="guide warn" id="embedded-guide" hidden aria-labelledby="embedded-title"><h2 id="embedded-title">Abra no navegador para instalar</h2><p>Este link foi aberto em um navegador integrado. Abra no Chrome ou Safari para instalar o aplicativo.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
+      <section class="guide" id="android-guide" hidden aria-labelledby="android-title"><h2 id="android-title">Instalar no Android</h2><p>Toque em <strong>Instalar aplicativo</strong>. Se essa opção não aparecer, abra o menu ⋮ do Chrome e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</p></section>
+    </details>
+  </article>
 
   <script>
     (() => {
@@ -128,7 +134,7 @@
       const safari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua);
       const edge = /Edg\//i.test(ua);
       const chrome = /Chrome|Chromium|CriOS/i.test(ua) && !edge;
-      const guideIds = ['desktop-guide', 'safari-guide', 'firefox-guide', 'ios-guide', 'embedded-guide', 'android-guide'];
+      const guideIds = ['safari-guide', 'firefox-guide', 'ios-guide', 'embedded-guide', 'android-guide'];
       const show = (id, open) => {
         const element = document.getElementById(id);
         if (element) element.hidden = false;
@@ -153,36 +159,22 @@
       else if (firefox) show('firefox-guide', true);
       else if (safari && /Macintosh/i.test(ua)) show('safari-guide', true);
       else if (android && chrome) show('android-guide', false);
-      else if (edge || chrome) {
-        document.getElementById('desktop-copy').textContent = edge
-          ? 'No Edge, use o menu ··· → Aplicativos → “Instalar este site como um aplicativo”.'
-          : 'Use o ícone de instalação na barra de endereços ou o menu ⋮ → “Transmitir, salvar e compartilhar” → “Instalar página como app”.';
-        show('desktop-guide', false);
-      } else show('desktop-guide', false);
 
       // Botão fica visível, porém desativado, até o navegador liberar o prompt.
-      let waitTimer = null;
       if (canPrompt) {
         installButton.hidden = false;
         installButton.disabled = true;
-        installButton.textContent = 'Preparando instalação…';
-        waitTimer = setTimeout(() => {
-          if (installPrompt) return;
-          installButton.hidden = true;
-          manual.hidden = false;
-          manual.open = true;
-        }, 3000);
+        installButton.textContent = 'Instalar';
       }
 
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
-        clearTimeout(waitTimer);
         installButton.hidden = false;
         installButton.disabled = false;
-        installButton.textContent = 'Instalar aplicativo';
+        installButton.textContent = 'Instalar';
         manual.open = false;
-        hideGuides(['desktop-guide', 'android-guide']);
+        hideGuides(['android-guide']);
       });
       installButton.addEventListener('click', async () => {
         if (!installPrompt) return;

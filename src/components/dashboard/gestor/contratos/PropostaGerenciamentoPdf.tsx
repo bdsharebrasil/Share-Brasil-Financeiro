@@ -154,20 +154,13 @@ const s = StyleSheet.create({
     position: 'absolute',
     right: 54,
     top: 50,
-    maxWidth: 230,
+    maxWidth: 300,
     textAlign: 'right',
-  },
-  coverHeaderTag: {
-    fontSize: 6.6,
-    fontWeight: 600,
-    color: cor.champanhe,
-    letterSpacing: 1.9,
   },
   coverNumber: {
     fontSize: 8,
     color: '#D2DEE5',
     letterSpacing: 1.2,
-    marginTop: 5,
   },
   coverContent: {
     position: 'absolute',
@@ -199,13 +192,6 @@ const s = StyleSheet.create({
     fontFamily: 'PropostaSerif',
     color: cor.marfim,
     lineHeight: 1.22,
-  },
-  coverSubtitle: {
-    fontSize: 9.6,
-    color: '#9EB3C0',
-    lineHeight: 1.55,
-    marginTop: 12,
-    maxWidth: 390,
   },
   coverAircraftPlate: {
     backgroundColor: cor.azulPlaca,
@@ -288,11 +274,6 @@ const s = StyleSheet.create({
     color: '#88A0AE',
     letterSpacing: 1.6,
     marginBottom: 2,
-  },
-  coverMetaValue: {
-    fontSize: 8.5,
-    fontWeight: 600,
-    color: cor.marfim,
   },
   coverMetaValidity: {
     fontSize: 8.2,
@@ -582,7 +563,6 @@ export function PropostaGerenciamentoPdf({
         {/* Masthead */}
         <Image src={recursos.logoCapa} style={s.coverLogo} />
         <View style={s.coverHeaderRight}>
-          <Text style={s.coverHeaderTag}>EXECUTIVE AVIATION</Text>
           <Text style={s.coverNumber}>
             {e.numero ? e.numero.toUpperCase() : 'PROPOSTA EXECUTIVA'}
           </Text>
@@ -598,10 +578,6 @@ export function PropostaGerenciamentoPdf({
           <View style={s.coverTitleSpine}>
             <Text style={[s.coverTitle, { fontSize: tamanhoTitulo }]}>
               {titulo}
-            </Text>
-            <Text style={s.coverSubtitle}>
-              Gestão patrimonial, operação técnica e governança financeira de
-              alta precisão para proprietários e cotistas.
             </Text>
           </View>
 
@@ -650,14 +626,6 @@ export function PropostaGerenciamentoPdf({
 
           <View style={s.coverDossierMetaCol}>
             <View>
-              <Text style={s.coverMetaLabel}>PRAÇA & EMISSÃO</Text>
-              <Text style={s.coverMetaValue}>
-                {p.cidade ? `${p.cidade} • ` : ''}
-                {dataBR(p.emissao)}
-              </Text>
-            </View>
-
-            <View style={{ marginTop: 10 }}>
               <Text style={s.coverMetaLabel}>VALIDADE</Text>
               <Text style={s.coverMetaValidity}>
                 {validadeFormatada

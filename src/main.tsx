@@ -1,5 +1,6 @@
 import { instalarRecuperacaoRecursos } from "@/lib/recuperar-recursos";
 import { instalarMonitorUpload } from "@/lib/upload-progress";
+import "@/hooks/useInstallPrompt";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -30,7 +31,12 @@ const queryClient = new QueryClient();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
-    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then(r=>r.update()).catch(error=>console.warn("Não foi possível atualizar o aplicativo.",error));
+    void navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((registration) => {
+      const verificarAtualizacao = () => { void registration.update().catch((error: unknown) => console.warn("Não foi possível verificar atualização do aplicativo.", error)); };
+      verificarAtualizacao();
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verificarAtualizacao(); });
+      window.setInterval(verificarAtualizacao, 60 * 60 * 1000);
+    }).catch(error=>console.warn("Não foi possível registrar o aplicativo.",error));
   });
 }
 

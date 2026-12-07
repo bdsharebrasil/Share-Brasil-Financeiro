@@ -2,6 +2,9 @@
   Cache-Control: no-cache
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
 
+/sw.js
+  Cache-Control: no-cache
+
 /manifest.json
   Content-Type: application/manifest+json
   Access-Control-Allow-Origin: *
@@ -9,9 +12,14 @@
   Access-Control-Allow-Headers: Content-Type
   Cache-Control: no-cache
 
+/instalar
+  Cache-Control: no-cache
 
-/sw.js
-  Cache-Control: no-store
+/instalar/*
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/404.html
   Cache-Control: no-store

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101c2e">
+  <meta name="description" content="Instale o Gestão Share Brasil para acessar o sistema da sua área de trabalho.">
+  <title>Instalar Gestão Share Brasil</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Gestão Share Brasil — Instale o sistema gestão">
+  <meta property="og:description" content="Acesse o sistema da Share Brasil direto da sua área de trabalho.">
+  <meta property="og:url" content="https://gestao.sharebrasil.app/instalar/">
+  <meta property="og:image" content="https://gestao.sharebrasil.app/og-instalar.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f3f6fa; color: #18283d; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(ellipse at 50% -10%, #d9e6f2 0, #f3f6fa 60%); }
+    .card { width: min(100%, 620px); overflow: hidden; border: 1px solid #dce4ed; border-radius: 24px; background: #fff; box-shadow: 0 24px 70px rgba(16,28,46,.12); }
+    header { padding: 30px 36px; background: #101c2e; color: #fff; }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img { width: 48px; height: 48px; border-radius: 12px; }
+    .brand strong { display: block; font-size: 17px; letter-spacing: -.02em; }
+    .brand span { display: block; margin-top: 4px; color: #c2cedc; font-size: 12px; }
+    main { padding: 38px 36px 34px; }
+    .eyebrow { margin: 0 0 10px; color: #1e668e; font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; color: #101c2e; font-size: clamp(28px, 5vw, 38px); letter-spacing: -.045em; line-height: 1.12; }
+    .intro { max-width: 48ch; margin: 14px 0 25px; color: #52647a; font-size: 16px; line-height: 1.65; }
+    button, .button-link { min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 12px; padding: 0 22px; background: #176a91; color: #fff; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s ease, transform .15s ease; }
+    button:hover, .button-link:hover { background: #105475; transform: translateY(-1px); }
+    button:focus-visible, a:focus-visible { outline: 3px solid #d59b27; outline-offset: 3px; }
+    #install-button { width: 100%; }
+    #install-button:disabled { opacity: .58; cursor: wait; transform: none; }
+    .message { min-height: 25px; margin: 13px 0 0; color: #176044; font-size: 14px; line-height: 1.5; }
+    .guide { margin-top: 22px; padding: 18px 20px; border: 1px solid #dce6ef; border-radius: 14px; background: #f7f9fc; }
+    .guide[hidden] { display: none; }
+    .guide h2 { margin: 0 0 8px; color: #172a40; font-size: 16px; }
+    .guide p, .guide ol { margin: 0; color: #52647a; font-size: 14px; line-height: 1.65; }
+    .guide ol { padding-left: 22px; }
+    .copy-button { min-height: 42px; margin-top: 14px; padding: 0 15px; font-size: 14px; }
+    .steps { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+    .steps li { display: flex; align-items: center; gap: 11px; color: #354b63; font-size: 14px; }
+    .steps li::before { counter-increment: step; content: counter(step); display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 50%; background: #e2edf4; color: #14587b; font-weight: 750; }
+    footer { border-top: 1px solid #e8edf2; padding: 18px 36px; color: #708095; font-size: 12px; line-height: 1.5; }
+    @media (max-width: 520px) { body { padding: 14px; } .card { border-radius: 18px; } header { padding: 23px; } main { padding: 29px 23px 24px; } footer { padding: 16px 23px; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <article class="card">
+    <header><div class="brand"><img src="/icons/icon-192.png" alt=""><div><strong>Gestão Share Brasil</strong><span>Administradora de cotas de aeronaves</span></div></div></header>
+    <main>
+      <p class="eyebrow">Acesso ao sistema</p>
+      <h1>Tenha o sistema na sua área de trabalho.</h1>
+      <p class="intro">Instale o Gestão Share Brasil para abrir em uma janela própria e acessar pelo ícone no desktop ou menu Iniciar.</p>
+      <button id="install-button" type="button" aria-label="Instalar aplicativo Gestão Share Brasil" hidden>↓ <span>Instalar aplicativo</span></button>
+      <p id="status" class="message" role="status" aria-live="polite"></p>
+      <section class="guide" id="desktop-guide" hidden aria-labelledby="desktop-title"><h2 id="desktop-title">Instalação pelo navegador</h2><p id="desktop-copy"></p></section>
+      <section class="guide" id="safari-guide" hidden aria-labelledby="safari-title"><h2 id="safari-title">Instalar no macOS</h2><p>No Safari 17 ou posterior, selecione <strong>Arquivo → Adicionar ao Dock</strong>.</p></section>
+      <section class="guide" id="firefox-guide" hidden aria-labelledby="firefox-title"><h2 id="firefox-title">Abra em um navegador compatível</h2><p>Para instalar, abra este link no Google Chrome ou Microsoft Edge.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
+      <section class="guide" id="ios-guide" hidden aria-labelledby="ios-title"><h2 id="ios-title">Adicionar à Tela de Início</h2><ol class="steps"><li>Toque em <strong>Compartilhar</strong> no Safari.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Toque em <strong>Adicionar</strong> para concluir.</li></ol></section>
+      <section class="guide" id="embedded-guide" hidden aria-labelledby="embedded-title"><h2 id="embedded-title">Abra no navegador para instalar</h2><p>Este link foi aberto em um navegador integrado. Abra no Chrome ou Safari para instalar o aplicativo.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
+      <section class="guide" id="android-guide" hidden aria-labelledby="android-title"><h2 id="android-title">Instalar no Android</h2><p>Toque em <strong>Instalar aplicativo</strong>. Se essa opção não aparecer, abra o menu ⋮ do Chrome e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</p></section>
+    </main>
+    <footer>O aplicativo é instalado a partir do seu navegador. Nenhum arquivo precisa ser baixado manualmente.</footer>
+  </article>
+  <script>
+    (() => {
+      const installButton = document.getElementById('install-button');
+      const status = document.getElementById('status');
+      let installPrompt = null;
+      const ua = navigator.userAgent || '';
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      const embedded = /WhatsApp|Instagram|FBAN|FBAV|Facebook|LinkedInApp|Gmail|; wv\)|\bwv\b/i.test(ua);
+      const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const android = /Android/i.test(ua);
+      const firefox = /Firefox|FxiOS/i.test(ua);
+      const safari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua);
+      const edge = /Edg\//i.test(ua);
+      const chrome = /Chrome|Chromium|CriOS/i.test(ua) && !edge;
+      const show = (id) => { const element = document.getElementById(id); if (element) element.hidden = false; };
+      const copyLink = async () => {
+        try { await navigator.clipboard.writeText(window.location.href); status.textContent = 'Link copiado. Cole no navegador para continuar.'; }
+        catch { status.textContent = 'Não foi possível copiar automaticamente. Copie o endereço da barra do navegador.'; }
+      };
+      document.querySelectorAll('[data-copy-link]').forEach((button) => button.addEventListener('click', copyLink));
+      if (isStandalone) { window.location.replace('/login'); return; }
+      if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
+      if (embedded) show('embedded-guide');
+      else if (ios && safari) show('ios-guide');
+      else if (firefox) show('firefox-guide');
+      else if (safari && /Macintosh/i.test(ua)) show('safari-guide');
+      else if (android && chrome) show('android-guide');
+      else if (edge || chrome) {
+        const text = edge
+          ? 'No Edge, use o menu ··· → Aplicativos → “Instalar este site como um aplicativo”.'
+          : 'Use o ícone de instalação na barra de endereços ou o menu ⋮ → “Transmitir, salvar e compartilhar” → “Instalar página como app”.';
+        document.getElementById('desktop-copy').textContent = text;
+        show('desktop-guide');
+      } else show('desktop-guide');
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        installButton.hidden = false;
+        document.getElementById('desktop-guide').hidden = true;
+        document.getElementById('android-guide').hidden = true;
+      });
+      installButton.addEventListener('click', async () => {
+        if (!installPrompt) return;
+        installButton.disabled = true;
+        await installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        if (choice.outcome === 'accepted') status.textContent = 'Instalação iniciada. O aplicativo ficará disponível na sua área de trabalho.';
+        else installButton.disabled = false;
+        installPrompt = null;
+        if (choice.outcome === 'accepted') installButton.hidden = true;
+      });
+      window.addEventListener('appinstalled', () => {
+        installButton.hidden = true;
+        status.textContent = 'Instalado! Abra o Gestão Share Brasil pelo ícone na sua área de trabalho ou menu Iniciar.';
+      });
+    })();
+  </script>
+</body>
+</html>

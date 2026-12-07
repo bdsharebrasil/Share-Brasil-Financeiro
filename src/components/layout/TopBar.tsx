@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Globe2, LogOut, Menu, Trash2, UserRound, Wind } from "lucide-react";
+import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Download, Globe2, LogOut, Menu, Trash2, UserRound, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, type Tema } from "@/types/navegacao";
 import { baixarAnexoRejeicaoRelatorio, buscarNotificacoesInternas, buscarPerfilColaborador, carregarArquivoColaborador, excluirNotificacaoInterna, limparNotificacoesInternas, marcarNotificacaoLida, type NotificacaoInterna } from "@/lib/colaborador-api";
@@ -7,6 +7,7 @@ import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { supabase } from "@/lib/supabase";
 import { NotificationBell } from "@/components/motion/notification-bell";
+import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 
@@ -121,6 +122,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
 }
 
 export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
+  const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const [horario, setHorario] = useState(new Date());
   const [avatar, setAvatar] = useState(AVATAR_PADRAO);
   const [perfilInfo, setPerfilInfo] = useState<{ nome: string; papel: string } | null>(null);
@@ -505,6 +507,14 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, te
                   </p>
                 </div>
               )}
+              {podeInstalar && !jaInstalado && <button
+                type="button"
+                aria-label="Instalar aplicativo Gestão Share Brasil"
+                onClick={() => { setPerfilAberto(false); void instalar(); }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Download size={15} className="text-primary" /> Instalar aplicativo
+              </button>}
               <button
                 type="button"
                 onClick={() => {

@@ -102,6 +102,16 @@ type Props = {
 export const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO"];
 export const LIMITE_ANEXO_LANCAMENTO = 20 * 1024 * 1024;
 export const ACCEPT_ANEXO_LANCAMENTO = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
+type ClassificacaoEntrada = "RECEITA" | "ESTORNO" | "ENTRADA REEMBOLSO";
+const CLASSIFICACOES_ENTRADA: ClassificacaoEntrada[] = ["RECEITA", "ESTORNO", "ENTRADA REEMBOLSO"];
+function classificacaoEntrada(categoria: CategoriaCaixaShare): ClassificacaoEntrada {
+  const texto = [categoria.grupo, categoria.nome, categoria.classificacao, categoria.tipo]
+    .filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  if (texto.includes("ESTORNO")) return "ESTORNO";
+  if (texto.includes("REEMBOLS")) return "ENTRADA REEMBOLSO";
+  return "RECEITA";
+}
+
 const TIPOS_DOCUMENTAIS: AnexoTipoId[] = ["recibo", "nf", "boleto", "demonstrativo", "comanda", "outro"];
 const CAMPOS_DOCUMENTAIS: Record<AnexoTipoId, { numero: string; url: string }> = {
   comprovante: { numero: "numero_doc", url: "url_doc" },
@@ -181,6 +191,8 @@ export function NovoLancamentoShareDialog({
 
   const [salvando, setSalvando] = useState(false);
   const [fluxo, setFluxo] = useState("saida");
+  const [tipoEntrada, setTipoEntrada] = useState<ClassificacaoEntrada>("RECEITA");
+  const novaEntrada = somenteEntrada && !editando;
   const [descricao, setDescricao] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [valor, setValor] = useState("");
@@ -205,6 +217,7 @@ export function NovoLancamentoShareDialog({
 
   const limpar = useCallback(() => {
     setFluxo(somenteEntrada ? "entrada" : fluxoInicial ?? "saida");
+    setTipoEntrada("RECEITA");
     setDescricao("");
     setCategoriaId("");
     setValor("");
@@ -294,12 +307,11 @@ export function NovoLancamentoShareDialog({
 
   const gruposCategoria = useMemo(() => {
     const mapa = new Map<string, CategoriaCaixaShare[]>();
-    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA"];
+    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
     const categoriasVisiveis = categorias.filter((categoria) => {
-      const tipo = String(categoria.tipo ?? "").trim().toUpperCase();
+      const tipo = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
       return (
-        !tipo ||
-        tiposDoFluxo.includes(tipo) ||
+        (!tipo || tiposDoFluxo.includes(tipo)) && (!novaEntrada || classificacaoEntrada(categoria) === tipoEntrada) ||
         (editando && categoria.id === lancamentoInicial?.categoriaId)
       );
     });
@@ -309,10 +321,11 @@ export function NovoLancamentoShareDialog({
       mapa.set(grupo, [...(mapa.get(grupo) ?? []), categoria]);
     });
     return [...mapa.entries()];
-  }, [categorias, editando, fluxo, lancamentoInicial?.categoriaId]);
+  }, [categorias, editando, fluxo, lancamentoInicial?.categoriaId, novaEntrada, tipoEntrada]);
 
   const salvar = async () => {
     const categoria = categorias.find((item) => item.id === categoriaId);
+    if (novaEntrada && categoria && classificacaoEntrada(categoria) !== tipoEntrada) return toast.error("Selecione uma categoria compatível com o fluxo de entrada.");
     if (anexosDocumentos.some((anexo) => anexo.uploading || (anexo.file && !anexo.url))) {
       return toast.error("AGUARDE O TÉRMINO DO UPLOAD DOS DOCUMENTOS ANTES DE SALVAR.");
     }
@@ -321,8 +334,8 @@ export function NovoLancamentoShareDialog({
 
     if (!descricao.trim()) return toast.error("INFORME A DESCRIÇÃO DO LANÇAMENTO.");
     if (!categoria) return toast.error("SELECIONE A CATEGORIA DO CAIXA SHARE.");
-    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA"];
-    const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase();
+    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
+    const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
     if (tipoCategoria && !tiposDoFluxo.includes(tipoCategoria)) {
       return toast.error("SELECIONE UMA CATEGORIA COMPATÍVEL COM O TIPO DE LANÇAMENTO.");
     }
@@ -441,7 +454,7 @@ export function NovoLancamentoShareDialog({
             contaBancariaId,
             formaPagamento: formaPagamento === "nenhuma" ? undefined : formaPagamento,
             comprovantePagamentoUrl: comprovanteFinal,
-            pagoPor: pagoPor.trim() || undefined,
+            pagoPor: pagoPor.trim() || (novaEntrada ? fornecedorFinal || undefined : undefined),
           };
           if (fluxo === "entrada") {
             await darBaixaRecebimentoShare(lancamento.id, dadosBaixa);
@@ -492,21 +505,149 @@ export function NovoLancamentoShareDialog({
         if (!estado) aoFechar();
       }}
     >
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-[992px] mx-[26px] my-0 overflow-y-auto rounded-[24px] border-border bg-background px-px py-0 sm:px-px sm:py-0 sm:pb-0 text-foreground uppercase shadow-2xl sm:w-full [&>button]:right-5 [&>button]:top-5 [&>button]:rounded-full [&>button]:bg-primary-foreground/10 [&>button]:p-1.5 dark:[&>button]:text-primary-foreground/85 [&>button]:hover:bg-primary-foreground/20 dark:[&>button]:hover:text-primary-foreground">
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-[992px] my-0 overflow-y-auto rounded-[24px] border-border bg-background px-px py-0 sm:px-px sm:py-0 sm:pb-0 text-foreground uppercase shadow-2xl sm:w-full [&>button]:right-5 [&>button]:top-5 [&>button]:rounded-full [&>button]:bg-primary-foreground/10 [&>button]:p-1.5 dark:[&>button]:text-primary-foreground/85 [&>button]:hover:bg-primary-foreground/20 dark:[&>button]:hover:text-primary-foreground">
         <DialogHeader className="border-b border-border/60 bg-transparent px-5 pb-5 pt-5 text-left text-primary-foreground sm:px-6">
-          <DialogTitle className="text-xl font-bold uppercase tracking-[-0.02em] text-[rgba(50,56,56,1)]">
+          <DialogTitle className="text-xl font-bold uppercase tracking-[-0.02em] text-foreground">
             {editando
               ? "EDITAR LANÇAMENTO"
               : somenteDespesa
                 ? "NOVA CONTA A PAGAR"
-                : "NOVO LANÇAMENTO"}
+                : novaEntrada ? "REGISTRAR ENTRADA" : "NOVO LANÇAMENTO"}
           </DialogTitle>
-          <DialogDescription className="text-[11px] font-medium uppercase tracking-wide text-black">
-            DESPESAS E ENTRADAS INTERNAS DA SHARE BRASIL. LANÇAMENTOS RATEADOS DE COTISTAS NÃO ENTRAM AQUI.
+          <DialogDescription className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {novaEntrada ? "Receitas, estornos e reembolsos recebidos no Caixa Share." : "DESPESAS E ENTRADAS INTERNAS DA SHARE BRASIL. LANÇAMENTOS RATEADOS DE COTISTAS NÃO ENTRAM AQUI."}
           </DialogDescription>
         </DialogHeader>
 
         <div className="-my-1 space-y-4 bg-muted/30 px-[7px] py-0 dark:bg-background sm:px-[7px] sm:py-0">
+          {novaEntrada ? (<>
+<section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-2 border-b border-border/70 pb-2.5"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary"><Receipt size={13} /></span><span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Identificação</span></div>            {!editando && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="nl-status-inicial" className={LABEL_CLASS}>Status *</Label>
+                  <Select
+                    value={registrarBaixaInicial ? "baixado" : "aberto"}
+                    onValueChange={(value) => {
+                      const baixar = value === "baixado";
+                      setRegistrarBaixaInicial(baixar);
+                      if (baixar && !dataPagamento) setDataPagamento(new Date().toISOString().slice(0, 10));
+                    }}
+                  >
+                    <SelectTrigger id="nl-status-inicial" className={SELECT_TRIGGER_CLASS}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="aberto" className={SELECT_ITEM_CLASS}>Em aberto</SelectItem>
+                      <SelectItem value="baixado" className={SELECT_ITEM_CLASS}>Recebido</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            )}
+<div className="grid gap-4 sm:grid-cols-2">              <DataLancamentoField
+                id="nl-data-emissao"
+                label="DATA DE EMISSÃO"
+                value={dataEmissao}
+                onChange={setDataEmissao}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+
+              <DataLancamentoField
+                id="nl-data-vencimento"
+                label="VENCIMENTO"
+                value={dataVencimento}
+                onChange={setDataVencimento}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+
+</div><div className="grid gap-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">            <div className="space-y-1.5">
+              <Label htmlFor="nl-descricao" className={LABEL_CLASS}>
+                DESCRIÇÃO *
+              </Label>
+              <Input
+                id="nl-descricao"
+                className={INPUT_CLASS}
+                value={descricao}
+                onChange={(evento) => setDescricao(sanitizarDigitacao(evento.target.value))}
+                placeholder="EX.: RECEBIMENTO DE SERVIÇOS"
+              />
+            </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-valor" className={LABEL_CLASS}>
+                  VALOR (R$) *
+                </Label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3 text-xs font-bold text-muted-foreground">
+                    R$
+                  </span>
+                  <Input
+                    id="nl-valor"
+                    className={`${INPUT_CLASS} pl-9 font-mono text-base font-bold tabular-nums`}
+                    inputMode="decimal"
+                    value={valor}
+                    onChange={(evento) => setValor(evento.target.value)}
+                    placeholder="0,00"
+                  />
+                </div>
+              </div>
+</div><div className="space-y-1.5"><Label htmlFor="nl-pagador" className={LABEL_CLASS}>Pagador / origem do recebimento</Label><Input id="nl-pagador" className={INPUT_CLASS} value={fornecedor} onChange={(e) => { setFornecedorId(""); setFornecedor(sanitizarDigitacao(e.target.value)); }} placeholder="Nome do pagador" /></div></section><section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-2 border-b border-border/70 pb-2.5"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary"><Layers size={13} /></span><span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Classificação</span></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label className={LABEL_CLASS}>Fluxo *</Label><Select value={tipoEntrada} onValueChange={(v) => { setTipoEntrada(v as ClassificacaoEntrada); setCategoriaId(""); }}><SelectTrigger className={SELECT_TRIGGER_CLASS}><SelectValue /></SelectTrigger><SelectContent>{CLASSIFICACOES_ENTRADA.map((tipo) => <SelectItem key={tipo} value={tipo} className={SELECT_ITEM_CLASS}>{tipo}</SelectItem>)}</SelectContent></Select></div>            <div className="space-y-1.5">
+              <Label className={LABEL_CLASS}>Categoria do Caixa Share *</Label>
+              <Select value={categoriaId} onValueChange={setCategoriaId}>
+                <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                  <SelectValue placeholder="SELECIONE A CATEGORIA" />
+                </SelectTrigger>
+                <SelectContent className="max-h-[300px] uppercase">
+                  {gruposCategoria.length === 0 && (
+                    <div className="px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                      NENHUMA CATEGORIA CONFIGURADA PARA ESTE TIPO DE LANÇAMENTO.
+                    </div>
+                  )}
+                  {gruposCategoria.map(([grupo, itens]) => (
+                    <div key={grupo}>
+                      <p className="bg-muted/70 px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                        {formatarTextoUi(grupo)}
+                      </p>
+                      {itens.map((categoria) => (
+                        <SelectItem
+                          key={categoria.id}
+                          value={categoria.id}
+                          className={SELECT_ITEM_CLASS}
+                        >
+                          {formatarTextoUi(categoria.nome)}
+                        </SelectItem>
+                      ))}
+                    </div>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+              <div className="space-y-1.5">
+                <Label className={LABEL_CLASS}>PERIODICIDADE</Label>
+                <Select
+                  value={periodicidade}
+                  onValueChange={(valorSelecionado) =>
+                    setPeriodicidade(valorSelecionado as Periodicidade)
+                  }
+                >
+                  <SelectTrigger className={SELECT_TRIGGER_CLASS}>
+                    <SelectValue placeholder="SELECIONE A PERIODICIDADE" />
+                  </SelectTrigger>
+                  <SelectContent className="uppercase">
+                    {opcoesPeriodicidade.map((opcao) => (
+                      <SelectItem
+                        key={opcao.id}
+                        value={opcao.id}
+                        className={SELECT_ITEM_CLASS}
+                      >
+                        {formatarTextoUi(opcao.label)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+</div></section>
+          </>) : (<>
           {/* BLOCO 1: IDENTIFICAÇÃO, VALOR E CLASSIFICAÇÃO */}
           <section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm">
             <div className="flex items-center gap-2 border-b border-border/70 pb-2.5">
@@ -689,6 +830,8 @@ export function NovoLancamentoShareDialog({
             )}
           </section>
 
+
+          </>)}
           {/* BLOCO 3: DADOS DA BAIXA (QUANDO JÁ PAGO/RECEBIDO OU BAIXA INICIAL) */}
           {(temBaixaEditavel || (!editando && registrarBaixaInicial)) && (
             <section
@@ -701,7 +844,7 @@ export function NovoLancamentoShareDialog({
                 </span>
                 <div>
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">
-                    DADOS DA BAIXA
+                    {novaEntrada ? "Dados do recebimento" : "DADOS DA BAIXA"}
                   </h3>
                   <p className="text-[10px] font-medium uppercase text-muted-foreground">
                     {editando ? "EDITE OS DADOS DA BAIXA JÁ REGISTRADA NESTE LANÇAMENTO." : `INFORME OS DADOS DO ${fluxo === "entrada" ? "RECEBIMENTO" : "PAGAMENTO"} PARA REGISTRAR A BAIXA AGORA.`}
@@ -819,11 +962,11 @@ export function NovoLancamentoShareDialog({
                 <Layers size={13} />
               </span>
               <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">
-                VÍNCULOS E DOCUMENTAÇÃO
+                {novaEntrada ? "Documentos e observações" : "VÍNCULOS E DOCUMENTAÇÃO"}
               </span>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            {!novaEntrada && <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>FORNECEDOR</Label>
                 <div className="uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
@@ -869,7 +1012,7 @@ export function NovoLancamentoShareDialog({
                 </Select>
               </div>
 
-            </div>
+            </div>}
 
             <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3">
               <AnexosDinamicosField
@@ -926,7 +1069,7 @@ export function NovoLancamentoShareDialog({
             className="min-h-10 gap-2 rounded-full bg-primary px-6 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm hover:bg-primary/90"
           >
             {salvando ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
-            {editando ? "SALVAR ALTERAÇÕES" : "SALVAR LANÇAMENTO"}
+            {editando ? "SALVAR ALTERAÇÕES" : novaEntrada ? "REGISTRAR ENTRADA" : "SALVAR LANÇAMENTO"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { calcularBalancoMensal as calcular, distribuirCentavos, simularProximaDespesa } from '../src/lib/balanco-cotistas.ts'
+import { calcularBalancoMensal as calcular, simularProximaDespesa } from '../src/lib/balanco-cotistas.ts'
 const ps = [{id:'a',nome:'A',dominio:'CLIENTES'},{id:'b',nome:'B',dominio:'CLIENTES'}]
 const linha = (id,pessoa,devido,pago=0,pagador=null,extra={})=>({id,participanteId:pessoa,dominio:'CLIENTES',origemChave:'d1',competencia:'2026-10-01',categoria:'Seguro',descricao:'Seguro',tipo:'FIXO',devido,pagoReal:pago,pagadorId:pagador,direto:true,dataPagamento:'2026-10-03',status:'EM_ABERTO',...extra})
 const run=(rs,ev=[],aj=[],participantes=ps)=>calcular(participantes,rs,ev,aj,'2026-10-01','2026-10-31')

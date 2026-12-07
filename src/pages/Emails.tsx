@@ -50,6 +50,9 @@ import MinhaAssinaturaEmail from "@/components/email/MinhaAssinaturaEmail";
 import logoShare from "@/assets/share-signature-logo.png";
 import {
   buscarCentralEmail,
+  buscarCaixasEmail,
+  buscarMensagensCentralEmail,
+  enviarMensagemCentralEmail,
   buscarContasBancariasEmail,
   buscarPerfilColaborador,
   buscarMinhaAssinatura,
@@ -69,6 +72,7 @@ import {
   type UsuarioMensagem,
   type AssinaturaEmail,
   type EmailEnviado,
+  type CentralEmailCaixa,
 } from "@/lib/colaborador-api";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
@@ -122,6 +126,8 @@ export default function Emails(_props: {
 }) {
   const [contatos, setContatos] = useState<ContatoEmail[]>([]);
   const [usuarios, setUsuarios] = useState<UsuarioMensagem[]>([]);
+  const [caixasEmail, setCaixasEmail] = useState<CentralEmailCaixa[]>([]);
+  const [caixaEmailAtiva, setCaixaEmailAtiva] = useState("");
   const [mensagensPasta, setMensagensPasta] = useState<MensagemInterna[]>([]);
   const [contagemNaoLidas, setContagemNaoLidas] = useState(0);
   const [anexos, setAnexos] = useState<AnexoEmail[]>([]);
@@ -179,13 +185,30 @@ export default function Emails(_props: {
 
   const carregarPasta = async (pasta: PastaMensagem = pastaAtiva) => {
     try {
-      const mensagens = await buscarMensagensPasta(pasta);
-      setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
-      setMensagemInternaSelecionada((atual) => atual && Array.isArray(mensagens) ? mensagens.find((item) => item.id === atual.id) || null : null);
+      const pastaCentral = pasta === "arquivo" ? "arquivadas" : pasta === "favoritas" ? "inbox" : pasta;
+      const central = await buscarMensagensCentralEmail(pastaCentral, caixaEmailAtiva || undefined, buscaGeral);
+      const mensagens = (central.mensagens || []).map((item) => ({
+        id: item.id,
+        remetente_id: item.autor_usuario_id || "",
+        destinatario_id: "",
+        remetente_nome: item.remetente,
+        destinatario_nome: "",
+        assunto: item.assunto,
+        conteudo: item.texto || "",
+        lida: item.lida,
+        favorita: item.favorita,
+        arquivada: item.arquivada,
+        excluida: item.excluida,
+        papel: "destinatario" as const,
+        criado_em: item.criado_em,
+        anexos: [],
+      }));
+      setMensagensPasta(mensagens);
+      setMensagemInternaSelecionada((atual) => atual ? mensagens.find((item) => item.id === atual.id) || null : null);
     } catch (cause) {
-      setErro(
-        userFacingMessage(cause, "Não foi possível carregar as mensagens."),
-      );
+      const mensagens = await buscarMensagensPasta(pasta).catch(() => []);
+      setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
+      setErro(userFacingMessage(cause, "Não foi possível carregar as mensagens."));
     }
   };
 
@@ -195,6 +218,7 @@ export default function Emails(_props: {
     try {
       const [
         dados,
+        caixasResponse,
         perfil,
         assinaturaAtual,
         mensagens,
@@ -202,6 +226,7 @@ export default function Emails(_props: {
         naoLidas,
       ] = await Promise.all([
         buscarCentralEmail(),
+        buscarCaixasEmail(),
         buscarPerfilColaborador(),
         buscarMinhaAssinatura(),
         buscarMensagensPasta(pastaAtiva),
@@ -212,6 +237,9 @@ export default function Emails(_props: {
         nome: perfil.perfil.nome_exibicao || perfil.perfil.nome_completo,
         email: perfil.perfil.email,
       });
+      const caixas = caixasResponse?.caixas || [];
+      setCaixasEmail(caixas);
+      if (!caixaEmailAtiva && caixas.length) setCaixaEmailAtiva(caixas[0].id);
       setAssinatura(assinaturaAtual);
       setContatos(Array.isArray(dados?.contatos) ? dados.contatos : []);
       setAnexos(Array.isArray(dados?.anexos) ? dados.anexos : []);
@@ -239,6 +267,11 @@ export default function Emails(_props: {
   useEffect(() => {
     void carregar();
   }, [pastaAtiva]);
+
+  useEffect(() => {
+    if (!caixaEmailAtiva) return;
+    void carregarPasta(pastaAtiva);
+  }, [caixaEmailAtiva]);
 
   useEffect(() => {
     if (configAberta !== "bancarios" && !modoCriacao) return;
@@ -343,12 +376,13 @@ export default function Emails(_props: {
           setErro("Selecione um usuário destinatário.");
           return;
         }
-        await enviarMensagemInterna({
-          destinatario_id: destinatarioUsuarioId,
-          assunto: assunto.trim(),
-          conteudo: mensagem.trim(),
-          arquivos: arquivosNovos,
-        });
+        const usuarioDestino = usuarios.find((item) => item.id === destinatarioUsuarioId);
+        const caixa = caixasEmail.find((item) => item.id === caixaEmailAtiva) || caixasEmail[0];
+        if (caixa && usuarioDestino?.email && !arquivosNovos.length) {
+          await enviarMensagemCentralEmail({ caixa_id: caixa.id, para: [usuarioDestino.email], assunto: assunto.trim(), texto: mensagem.trim() });
+        } else {
+          await enviarMensagemInterna({ destinatario_id: destinatarioUsuarioId, assunto: assunto.trim(), conteudo: mensagem.trim(), arquivos: arquivosNovos });
+        }
       } else
         await enviarEmailCliente({
           destinatarios,
@@ -621,6 +655,24 @@ export default function Emails(_props: {
               </button>
             ))}
           </nav>
+          {caixasEmail.length > 0 && (
+            <div className="email-menu-secao">
+              <p className="email-legenda">Caixas</p>
+              {caixasEmail.map((caixa) => (
+                <button
+                  key={caixa.id}
+                  type="button"
+                  onClick={() => { setCaixaEmailAtiva(caixa.id); setConfigAberta(null); }}
+                  aria-pressed={caixaEmailAtiva === caixa.id}
+                  className={`email-item-menu ${caixaEmailAtiva === caixa.id ? "is-active" : ""}`}
+                  title={caixa.endereco}
+                >
+                  {caixa.tipo === "COMPARTILHADA" ? <Building2 size={17} /> : <UserRound size={17} />}
+                  <span className="email-rotulo flex-1 text-left">{caixa.tipo === "COMPARTILHADA" ? caixa.nome : "Minha caixa"}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div className="email-menu-secao">
             <p className="email-legenda">Categorias</p>
             {[

@@ -1,3 +1,4 @@
+import { DownloadStatus } from "@/components/ui/download-status";
 import { Fragment, lazy, Suspense, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { ArrowRight, FileText, Paperclip } from "lucide-react";
@@ -82,7 +83,7 @@ function ArquivoBriefing({ solicitacaoId, anexo }: { solicitacaoId: string; anex
   };
   return <div>
     <button type="button" className="agenda-control" disabled={baixando} onClick={() => void baixar()}>
-      <Paperclip size={14} aria-hidden />{baixando ? "Baixando…" : anexo.nome}
+      <DownloadStatus ativo={baixando} rotulo={anexo.nome} />
     </button>
     {erro && <p role="alert" className="mt-1 text-xs text-muted-foreground">Não foi possível baixar o anexo.</p>}
   </div>;

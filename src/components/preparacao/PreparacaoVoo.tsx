@@ -1,3 +1,5 @@
+import { DownloadStatus } from "@/components/ui/download-status";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
@@ -143,6 +145,8 @@ export default function PreparacaoVoo({
   const [registro, setRegistro] = useState<any>(null);
   const [dados, setDados] = useState<any>(null);
   const [opcoes, setOpcoes] = useState<any>({ hoteis: [], fornecedores: [] });
+  const downloadAtivo = useRef<string | null>(null);
+  const [downloadAtual, setDownloadAtual] = useState<string | null>(null);
   const [aba, setAba] = useState<AbaPreparacao>(() => normalizarAbaInicial(abaInicial));
   const [etapaId, setEtapaId] = useState<string>('');
   const [escala, setEscala] = useState('e1');
@@ -671,6 +675,9 @@ export default function PreparacaoVoo({
   }
 
   async function baixar(path: string, nome: string) {
+    if (downloadAtivo.current) return;
+    downloadAtivo.current = path;
+    setDownloadAtual(path);
     try {
       const blob = await api.arquivo(path);
       const url = URL.createObjectURL(blob);
@@ -681,6 +688,9 @@ export default function PreparacaoVoo({
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
       setErro(mensagemErro(e));
+    } finally {
+      downloadAtivo.current = null;
+      setDownloadAtual(null);
     }
   }
 
@@ -1131,69 +1141,40 @@ export default function PreparacaoVoo({
         </div></TransientNotice>
       )}
 
-      {/* Navegação unificada entre os 4 blocos lógicos */}
-      <nav
-        className="flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-secondary/45 p-1"
-        aria-label="Etapas da preparação"
-      >
-        {tabs.map(({ id, label, icon: Icon }) => {
-          const ativa = aba === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={ativa}
-              onClick={() => {
-                setAba(id);
-                if (id === 'resumo' && pendencias > 0) setMostrarPendencias(true);
-              }}
-              className={cn(
-                'flex min-h-[42px] shrink-0 items-center gap-2 rounded-lg px-3.5 text-xs font-semibold transition-colors sm:flex-1 sm:justify-center',
-                ativa
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:bg-card hover:text-foreground',
-              )}
-            >
-              <Icon size={15} />
-              <span>{label}</span>
-              {id === 'resumo' && pendencias > 0 && (
-                <span
-                  className={cn(
-                    'rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold',
-                    ativa ? 'bg-white/20 text-white' : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-                  )}
-                >
-                  {pendencias}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+      <Tabs value={aba} onValueChange={(value) => {
+        const proxima = normalizarAbaInicial(value);
+        setAba(proxima);
+        if (proxima === "resumo" && pendencias > 0) setMostrarPendencias(true);
+      }} className="min-w-0">
+        <TabsList aria-label="Etapas da preparação" className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 lg:grid-cols-4">
+          {tabs.map(({ id, label, icon: Icon }, indice) => (
+            <TabsTrigger key={id} value={id} className="min-h-16 min-w-0 justify-start gap-2 whitespace-normal rounded-xl border border-border bg-card p-2.5 text-left data-[state=active]:border-primary data-[state=active]:bg-primary/10">
+              <Icon size={17} className="shrink-0 text-primary" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-xs text-muted-foreground">Etapa {indice + 1}</span>
+                <span className="block text-sm font-semibold text-foreground">{label}</span>
+              </span>
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      {/* BLOCO 1: CHECKLIST AERONAVE INLINE (sem modais ou sheets empilhados) */}
-      {aba === 'aeronave' && (
+        <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <div className="grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Etapas do checklist da aeronave">
+          <Tabs value={etapaSelecionada?.id ?? ""} onValueChange={(id) => {
+            setEtapaId(id);
+            setReordenandoEtapa(false);
+          }}>
+          <TabsList className="grid h-auto w-full gap-2 bg-transparent p-0 sm:grid-cols-3" aria-label="Etapas do checklist da aeronave">
             {secoesAeronave.map((s: any) => {
               const ativos = s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length;
               const completa = ativos === s.itens.length && s.itens.length > 0;
-              const selecionada = etapaSelecionada?.id === s.id;
               return (
-                <button
+                <TabsTrigger
                   key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selecionada}
-                  onClick={() => {
-                    setEtapaId(s.id);
-                    setReordenandoEtapa(false);
-                  }}
+                  value={s.id}
                   className={cn(
                     'flex min-h-[54px] items-center justify-between gap-2 rounded-xl border p-3 text-left transition-colors',
-                    selecionada
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-border bg-secondary/30 text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
+                    'border-border bg-card whitespace-normal hover:bg-secondary/60 data-[state=active]:border-primary data-[state=active]:bg-primary/10',
                   )}
                 >
                   <div className="min-w-0">
@@ -1212,16 +1193,16 @@ export default function PreparacaoVoo({
                   >
                     {completa ? 'OK' : `${s.itens.length - ativos} pend.`}
                   </span>
-                </button>
+                </TabsTrigger>
               );
             })}
-          </div>
+          </TabsList>
 
           {etapaSelecionada && (() => {
             const idsEtapa = etapaSelecionada.itens.map((x: any) => x.id);
             const todosAbertosEtapa = idsEtapa.length > 0 && idsEtapa.every((id: string) => Boolean(itensAbertos[id]));
             return (
-              <div className="space-y-3 rounded-xl border border-border bg-secondary/20 p-3.5 sm:p-4">
+              <TabsContent value={etapaSelecionada.id} className="mt-3 space-y-3 rounded-xl border border-border bg-card p-3.5 sm:p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-foreground">{etapaSelecionada.titulo}</h4>
@@ -1280,16 +1261,17 @@ export default function PreparacaoVoo({
                     {itensOrdenados(etapaSelecionada).map((i: any) => renderItemChecklist(i))}
                   </div>
                 )}
-              </div>
+              </TabsContent>
             );
           })()}
 
+          </Tabs>
           {registro.finalizado_em && painelAeronave}
         </div>
-      )}
+        </TabsContent>
 
       {/* BLOCO 2: COORDENAÇÃO, HOTEL & SERVIÇOS DE SOLO (tudo inline, sem context menu oculto ou modal aninhado) */}
-      {aba === 'coordenacao' && (
+        <TabsContent value="coordenacao" className="mt-4 min-w-0">
         <div className="space-y-5">
           {seletorAerodromo('Aeródromo para apoio de solo')}
 
@@ -1616,12 +1598,11 @@ export default function PreparacaoVoo({
                                 type="button"
                                 variant="outline"
                                 key={a.id}
-                                disabled={offline}
+                                disabled={offline || Boolean(downloadAtual)}
                                 onClick={() => void baixar(`${root}/anexos/${a.id}`, a.nome)}
                                 className="h-9 gap-1.5 text-xs"
                               >
-                                <Paperclip size={13} />
-                                {a.nome}
+                                <DownloadStatus ativo={downloadAtual === `${root}/anexos/${a.id}`} rotulo={a.nome} />
                               </Button>
                             ))}
                         </div>
@@ -1809,10 +1790,10 @@ export default function PreparacaoVoo({
             </div>
           )}
         </div>
-      )}
+        </TabsContent>
 
       {/* BLOCO 3: ABASTECIMENTO (previsão com fornecedor + realizado em um único fluxo) */}
-      {aba === 'combustivel' && (
+        <TabsContent value="combustivel" className="mt-4 min-w-0">
         <div className="space-y-5">
           {seletorAerodromo('Aeródromo de abastecimento')}
 
@@ -2111,10 +2092,10 @@ export default function PreparacaoVoo({
             )}
           </div>
         </div>
-      )}
+        </TabsContent>
 
       {/* BLOCO 4: BRIEFING & RESUMO COMPLETO */}
-      {aba === 'resumo' && (
+        <TabsContent value="resumo" className="mt-4 min-w-0">
         <div className="space-y-4">
           <div className="grid gap-2.5 sm:grid-cols-2">
             {dados.trechos.map((t: any, i: number) => (
@@ -2201,12 +2182,11 @@ export default function PreparacaoVoo({
                           <button
                             key={a.id}
                             type="button"
-                            disabled={offline}
+                            disabled={offline || Boolean(downloadAtual)}
                             onClick={() => void baixar(`${root}/anexos/${a.id}`, a.nome)}
                             className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary"
                           >
-                            <Paperclip size={13} />
-                            {a.nome}
+                            <DownloadStatus ativo={downloadAtual === `${root}/anexos/${a.id}`} rotulo={a.nome} />
                           </button>
                         ))}
                     </div>
@@ -2247,7 +2227,7 @@ export default function PreparacaoVoo({
             </div>
           </details>
         </div>
-      )}
+        </TabsContent>
 
       {/* Observações gerais da preparação */}
       <Field className="gap-1.5">
@@ -2363,6 +2343,8 @@ export default function PreparacaoVoo({
         </section>
       )}
 
+      </Tabs>
+
       {/* Rodapé fixo/acessível com botão primário claro */}
       <footer className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:pb-0">
         <div className="flex flex-wrap items-center gap-3">
@@ -2426,10 +2408,11 @@ export default function PreparacaoVoo({
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={Boolean(downloadAtual)}
                 onClick={() => void baixar(`${root}/pdf?versao=${v.versao}`, `briefing-v${v.versao}.pdf`)}
                 className="h-8 text-xs"
               >
-                Baixar PDF
+                <DownloadStatus ativo={downloadAtual === `${root}/pdf?versao=${v.versao}`} rotulo="Baixar PDF" />
               </Button>
             </li>
           ))}

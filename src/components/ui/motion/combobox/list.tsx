@@ -176,7 +176,7 @@ export function ComboboxItem({
         <motion.span
           aria-hidden
           layoutId={context.activeLayoutId}
-          className="absolute inset-0 -z-10 rounded-lg bg-muted"
+          className="absolute inset-0 -z-10 rounded-lg bg-[var(--app-option-hover)]"
           transition={context.reduce ? { duration: 0 } : SPRING_LAYOUT}
         />
       ) : null}

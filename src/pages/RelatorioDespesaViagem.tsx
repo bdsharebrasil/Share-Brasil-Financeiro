@@ -1,7 +1,7 @@
 import "@/styles/documentos-despesas.css";
 import { userFacingMessage } from "@/lib/errors";
 import { podeRetornarRelatorioRascunho } from "@/lib/relatorio-viagem-rascunho";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -34,7 +34,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
+import { FileUpload, rotulosUploadPtBr, type FileUploadItem } from "@/components/motion/file-upload";
+import { DownloadStatus } from "@/components/ui/download-status";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { EnviarEmailClienteDialog } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
@@ -296,6 +297,9 @@ export default function RelatorioDespesaViagem({
     texto: string;
   } | null>(null);
   const [anexando, setAnexando] = useState(false);
+  const [filaAnexos, setFilaAnexos] = useState<Record<string, FileUploadItem>>({});
+  const uploadAtivo = useRef(false);
+  const [baixandoPdf, setBaixandoPdf] = useState(false);
   const [anexoVisualizado, setAnexoVisualizado] = useState<{
     anexo: RelatorioDespesaViagemAnexo;
     url: string;
@@ -720,6 +724,8 @@ export default function RelatorioDespesaViagem({
     return resposta;
   };
   const baixarPdf = async (item: Relatorio) => {
+    if (baixandoPdf) return;
+    setBaixandoPdf(true);
     try {
       const url = URL.createObjectURL(await baixarPdfRelatorio(item.id));
       const link = document.createElement("a");
@@ -732,6 +738,8 @@ export default function RelatorioDespesaViagem({
       window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (error) {
       setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível baixar o PDF.") });
+    } finally {
+      setBaixandoPdf(false);
     }
   };
   const abrirPdf = async (id: string) => {
@@ -940,39 +948,39 @@ export default function RelatorioDespesaViagem({
       setReembolsoForm((atual) => ({ ...atual, aberto: true }));
     } finally { setSalvando(false); }
   };
-  const uploadAnexo = async (arquivo: File, indiceDespesa = 0) => {
-    if (!arquivo) return;
+  const uploadAnexo = async (item: FileUploadItem, despesaId: string, indiceDespesa: number) => {
+    if (!item.file || uploadAtivo.current) return;
+    uploadAtivo.current = true;
     setAnexando(true);
+    setFilaAnexos((atual) => ({
+      ...atual, [despesaId]: { ...item, error: undefined, progress: undefined, status: "uploading" },
+    }));
     try {
+      if (!item.file.size || item.file.size > 10 * 1024 * 1024) throw new Error("Selecione um arquivo de até 10 MB.");
       const relatorioAtual = await salvar(true);
-      if (!relatorioAtual) return;
-      const resposta = await enviarAnexoRelatorio(
-        relatorioAtual.id,
-        arquivo,
-        indiceDespesa,
-      );
-      setRelatorio((atual) =>
-        atual
-          ? { ...atual, anexos: [...(atual.anexos || []), resposta.anexo] }
-          : atual,
-      );
-      setRelatorios((atuais) =>
-        atuais.map((item) =>
-          item.id === relatorioAtual.id
-            ? { ...item, anexos: [...(item.anexos || []), resposta.anexo] }
-            : item,
-        ),
-      );
-      setMensagem({ tipo: "ok", texto: "Comprovante anexado." });
+      if (!relatorioAtual) throw new Error("Confira os dados do relatório antes de tentar novamente.");
+      const { anexo } = await enviarAnexoRelatorio(relatorioAtual.id, item.file, indiceDespesa, despesaId);
+      const adicionarAnexo = (atual: Relatorio) => atual.id === relatorioAtual.id
+        ? { ...atual, anexos: [...(atual.anexos ?? []), anexo] }
+        : atual;
+      setRelatorio((atual) => atual && adicionarAnexo(atual));
+      setRelatorios((atuais) => atuais.map(adicionarAnexo));
+      removerDaFila(despesaId);
     } catch (error) {
-      setMensagem({
-        tipo: "erro",
-        texto:
-          userFacingMessage(error, "Não foi possível anexar o comprovante."),
-      });
+      setFilaAnexos((atual) => ({
+        ...atual, [despesaId]: { ...item, status: "error", error: userFacingMessage(error, "Não foi possível anexar o comprovante.") },
+      }));
     } finally {
+      uploadAtivo.current = false;
       setAnexando(false);
     }
+  };
+  const removerDaFila = (despesaId: string) => {
+    setFilaAnexos((atual) => {
+      const proxima = { ...atual };
+      delete proxima[despesaId];
+      return proxima;
+    });
   };
   const visualizarAnexo = async (anexo: RelatorioDespesaViagemAnexo) => {
     if (!relatorio) return;
@@ -1054,6 +1062,7 @@ export default function RelatorioDespesaViagem({
               setAba("lista");
               void carregar();
             }}
+            disabled={anexando}
             aria-label="Voltar para relatórios"
           >
             <ArrowLeft size={18} />
@@ -1066,7 +1075,7 @@ export default function RelatorioDespesaViagem({
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {podeVoltarParaRascunho && (
-            <Button type="button" variant="outline" onClick={() => void voltarParaRascunho()} disabled={salvando} className="gap-2">
+            <Button type="button" variant="outline" onClick={() => void voltarParaRascunho()} disabled={salvando || anexando} className="gap-2">
               <ArrowLeft size={15} /> Retornar a rascunho
             </Button>
           )}
@@ -1076,7 +1085,7 @@ export default function RelatorioDespesaViagem({
                 type="button"
                 variant="ghost"
                 onClick={() => void excluirRascunho()}
-                disabled={salvando}
+                disabled={salvando || anexando}
                 className="gap-2 text-rose-700 dark:text-rose-300 hover:text-rose-800 dark:hover:text-rose-200"
               >
                 <Trash2 size={15} /> Excluir rascunho
@@ -1085,7 +1094,7 @@ export default function RelatorioDespesaViagem({
                 type="button"
                 variant="outline"
                 onClick={() => void visualizarPreviaRascunho()}
-                disabled={salvando}
+                disabled={salvando || anexando}
                 className="gap-2"
               >
                 <FileText size={15} /> VER PRÉVIA
@@ -1108,9 +1117,10 @@ export default function RelatorioDespesaViagem({
               <button
                 type="button"
                 onClick={() => void baixarPdf(relatorio)}
+                disabled={baixandoPdf}
                 className="inline-flex w-full shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:underline sm:ml-auto sm:w-auto"
               >
-                <FileDown size={14} /> Baixar PDF
+                <DownloadStatus ativo={baixandoPdf} rotulo="Baixar PDF" />
               </button>
               <button
                 type="button"
@@ -1124,7 +1134,7 @@ export default function RelatorioDespesaViagem({
             <button
               type="button"
               onClick={() => void gerarPdfDoRelatorio()}
-              disabled={salvando}
+              disabled={salvando || anexando}
               className="inline-flex w-full shrink-0 items-center gap-1.5 text-xs font-semibold text-primary hover:underline sm:ml-auto sm:w-auto disabled:opacity-50"
             >
               <FileDown size={14} /> Gerar PDF
@@ -1396,13 +1406,19 @@ export default function RelatorioDespesaViagem({
                       </Button>
                     </div>
                   ))}
-                  <AnexosDinamicos
-                    onFileChange={(file) => { if (file) void uploadAnexo(file, index); }}
-                    uploading={anexando}
-                    disabled={bloqueado}
-                    label={anexosDaDespesa(index).length ? "Adicionar outro comprovante" : "Comprovante"}
-                    description="Imagem ou PDF"
-                  />
+                  {!bloqueado && <FileUpload
+                    value={filaAnexos[despesa.id] ? [filaAnexos[despesa.id]] : []}
+                    multiple={false}
+                    accept=".pdf,.jpg,.jpeg,.png,.webp"
+                    disabled={anexando || salvando}
+                    title={anexosDaDespesa(index).length ? "Adicionar comprovante" : "Anexar comprovante"}
+                    description="Imagem ou PDF de até 10 MB"
+                    browseLabel="Escolher"
+                    labels={rotulosUploadPtBr}
+                    onFilesAdded={([item]) => { if (item) void uploadAnexo(item, despesa.id, index); }}
+                    onRetry={(item) => void uploadAnexo(item, despesa.id, index)}
+                    onRemove={() => removerDaFila(despesa.id)}
+                  />}
                 </div>
               </Campo>
               <div className="flex items-end justify-end">
@@ -1418,7 +1434,7 @@ export default function RelatorioDespesaViagem({
                         : atuais,
                     )
                   }
-                  disabled={bloqueado}
+                  disabled={bloqueado || anexando || salvando}
                 >
                   <Trash2 size={16} className="text-rose-700 dark:text-rose-300" />
                 </Button>

@@ -1575,7 +1575,16 @@ export function finalizarRelatorioDespesaViagem(id: string) { return colaborador
 export function voltarRelatorioDespesaViagemParaRascunho(id: string) { return colaboradorRequest<{ relatorio: RelatorioDespesaViagem }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/voltar-rascunho`, { method: "POST" }); }
 export function enviarRelatorioParaAprovacao(id: string, tripulantePos: 1 | 2, reembolsoCaixaShare?: boolean) { return colaboradorRequest<{ relatorio: RelatorioDespesaViagem; token: string; link: string; mensagem: string }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/enviar-aprovacao`, { method: "POST", body: JSON.stringify({ tripulante_pos: tripulantePos, reembolso_caixa_share: reembolsoCaixaShare }) }); }
 export function decidirAprovacaoRelatorio(id: string, tripulantePos: 1 | 2, aprovado: boolean, observacoes: string) { return colaboradorRequest<{ relatorio: RelatorioDespesaViagem }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/aprovacao`, { method: "POST", body: JSON.stringify({ tripulante_pos: tripulantePos, aprovado, observacoes }) }); }
-export function enviarAnexoRelatorio(id: string, arquivo: File, indiceDespesa = 0) { const body = new FormData(); body.append("arquivo", arquivo); body.append("indice_despesa", String(indiceDespesa)); return colaboradorRequest<{ anexo: RelatorioDespesaViagemAnexo }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/anexos`, { method: "POST", body }); }
+export function enviarAnexoRelatorio(id: string, arquivo: File, indiceDespesa = 0, despesaId?: string) {
+  const body = new FormData();
+  body.append("arquivo", arquivo);
+  body.append("indice_despesa", String(indiceDespesa));
+  if (despesaId) body.append("despesa_id", despesaId);
+  return colaboradorRequest<{ anexo: RelatorioDespesaViagemAnexo }>(
+    `/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/anexos`,
+    { method: "POST", body },
+  );
+}
 export function excluirAnexoRelatorio(id: string, anexoId: string) { return colaboradorRequest<{ success: boolean }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/anexos/${encodeURIComponent(anexoId)}`, { method: "DELETE" }); }
 export async function baixarAnexoRelatorio(id: string, anexoId: string) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -1943,6 +1952,9 @@ export type VencimentoAeronave = {
 };
 export type AeronaveShare = DadosIcaoAeronave & { vencimentos?: VencimentoAeronave[]; vencimentos_revisao?: number; id: string; matricula_registro: string; fabricante: string; modelo: string; numero_serie?: string | null; nome_proprietario?: string | null; status?: string | null; consumo_combustivel?: number | null; ano?: number | null; base?: string | null; preco_hora?: number | null; url_imagem?: string | null; velocidade_cruzeiro?: number | null; tipo_aeronave?: string | null; numero_motores?: number | null; performance_aeronave_id?: string | null; performance_id?: string | null; performance_categoria?: string | null; performance_modelo?: string | null; performance_teto_servico_ft?: number | null; performance_nivel_cruzeiro_min_ft?: number | null; performance_nivel_cruzeiro_max_ft?: number | null; performance_aprovado_rvsm?: number | null; performance_velocidade_cruzeiro_kt?: number | null; performance_taxa_subida_fpm?: number | null; performance_taxa_descida_fpm?: number | null };
 export type AeronavePayload = Partial<Omit<AeronaveShare, "id" | "performance_id">> & { matricula_registro: string; fabricante: string; modelo: string };
+export function buscarCategoriasPerformanceAeronave() {
+  return colaboradorRequest<{ categorias: string[] }>("/api/sharebrasil/aeronaves/categorias-performance");
+}
 export function buscarAeronavesShare(status: "ativa" | "inativa" = "ativa") { return colaboradorRequest<{ aeronaves: AeronaveShare[] }>(`/api/sharebrasil/aeronaves?status=${status}`); }
 export function buscarAeronaveShare(id: string) { return colaboradorRequest<{ aeronave: AeronaveShare }>(`/api/sharebrasil/aeronaves/${encodeURIComponent(id)}`); }
 export function criarAeronaveShare(payload: AeronavePayload) { return colaboradorRequest<{ aeronave: AeronaveShare; performance_id: string | null }>("/api/sharebrasil/aeronaves", { method: "POST", body: JSON.stringify(payload) }); }

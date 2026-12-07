@@ -1,3 +1,4 @@
+import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarClock, Gauge, ImageOff, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component";
-import { atualizarAeronaveShare, buscarAeronavesShare, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
+import { atualizarAeronaveShare, buscarAeronavesShare, buscarCategoriasPerformanceAeronave, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import { EditorVencimentosAeronave } from "@/components/aeronaves/EditorVencimentosAeronave";
@@ -54,6 +55,18 @@ const suplementares: Campo[] = [
 ];
 const campos = [...identificacao, ...desempenho, ...equipamentos, ...suplementares];
 const selectClass = "campo";
+function rotuloCategoriaPerformance(valor: string) {
+  const termos: Record<string, string> = {
+    JET: "Jato", TURBOJET: "Turbojato", TURBOFAN: "Turbofan", TURBOPROP: "Turboélice",
+    PISTON: "A pistão", SINGLE: "Monomotor", MULTI: "Multimotor", TWIN: "Bimotor",
+    LIGHT: "Leve", VERY: "Muito", MEDIUM: "Médio", MID: "Médio", MIDSIZE: "Médio",
+    HEAVY: "Pesado", LARGE: "Grande", SMALL: "Pequeno", HELICOPTER: "Helicóptero",
+    SUPER: "Super", LONG: "Longo", RANGE: "Alcance", AIRLINER: "Avião comercial",
+    REGIONAL: "Regional", BUSINESS: "Executivo", OTHER: "Outra",
+    SE: "Monomotor", ME: "Multimotor", SEP: "Monomotor a pistão", MEP: "Multimotor a pistão",
+  };
+  return valor.replace(/[_-]+/g, " ").split(/\s+/).map((termo) => termos[termo.toUpperCase()] ?? termo).join(" ");
+}
 const cadastroVazio: Dados = { status: "ativa", tipo_aeronave: "", aprovado_rvsm: "false", esteira_turbulencia: "" };
 
 function dadosIniciais(aeronave?: AeronaveShare): Dados {
@@ -67,6 +80,17 @@ function dadosIniciais(aeronave?: AeronaveShare): Dados {
 export default function AeronavesShareBrasil() {
   const [ativas, setAtivas] = useState<AeronaveShare[]>([]);
   const [inativas, setInativas] = useState<AeronaveShare[]>([]);
+  const [categoriasPerformance, setCategoriasPerformance] = useState<string[]>([]);
+  const [erroCategorias, setErroCategorias] = useState(false);
+  const carregarCategorias = useCallback(async () => {
+    setErroCategorias(false);
+    try {
+      const { categorias } = await buscarCategoriasPerformanceAeronave();
+      setCategoriasPerformance(categorias);
+    } catch {
+      setErroCategorias(true);
+    }
+  }, []);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [frota, setFrota] = useState("ativas");
@@ -96,7 +120,7 @@ export default function AeronavesShareBrasil() {
     }
   }, []);
 
-  useEffect(() => { void carregar(); }, [carregar]);
+  useEffect(() => { void carregar(); void carregarCategorias(); }, [carregar, carregarCategorias]);
   useEffect(() => {
     if (!imagem) { setPreviewImagem(""); return; }
     const url = URL.createObjectURL(imagem);
@@ -322,7 +346,20 @@ export default function AeronavesShareBrasil() {
                     <SlidingTabsPanel value="performance">
                       <div className="space-y-3">
                         <Grupo titulo="Desempenho de voo" tom="success">
-                          {desempenho.map(campo)}
+                          <div className="space-y-1">
+                            <Label htmlFor="performance_categoria" className="text-xs">Categoria de performance</Label>
+                            <SearchableCombobox
+                              id="performance_categoria"
+                              items={[...new Set([...categoriasPerformance, dados.performance_categoria].filter(Boolean))].map((valor) => ({ id: valor, label: rotuloCategoriaPerformance(valor) }))}
+                              value={dados.performance_categoria || ""}
+                              onChange={(valor) => atualizar("performance_categoria", valor)}
+                              placeholder="Selecione a categoria"
+                              searchPlaceholder="Buscar categoria"
+                              clearable
+                            />
+                            {erroCategorias && <button type="button" className="text-xs text-primary underline" onClick={() => void carregarCategorias()}>Recarregar categorias</button>}
+                          </div>
+                          {desempenho.filter(({ chave }) => chave !== "performance_categoria").map(campo)}
                           <div className="flex items-center gap-2 self-end pb-2">
                             <input id="aprovado_rvsm" type="checkbox" className="size-4 accent-primary" checked={dados.aprovado_rvsm === "true"} onChange={event => atualizar("aprovado_rvsm", String(event.target.checked))} />
                             <Label htmlFor="aprovado_rvsm">Aprovação RVSM</Label>

@@ -95,6 +95,7 @@ function criarDadosEdicao(selecionada: SolicitacaoVooInterna): AtualizacaoAgenda
     data_fim: fimBruto && fimBruto >= inicio ? fimBruto : inicio,
     horario_previsto_agendamento: horaParaCampo(selecionada.horario_previsto_agendamento),
     numero_passageiros: Number(selecionada.numero_passageiros) || 1,
+    passageiros: selecionada.passageiros ?? [],
     piloto_id: selecionada.piloto_id || "",
     copiloto_id: selecionada.copiloto_id || "",
     observacoes: selecionada.observacoes || "",
@@ -424,6 +425,8 @@ export function DetalhesSolicitacao({
                   payload.horario_previsto_agendamento = horario;
                 }
                 if (passageiros !== Number(selecionada.numero_passageiros || 1)) payload.numero_passageiros = passageiros;
+                const nomes = (dadosAgendamento.passageiros ?? []).slice(0, passageiros).map((nome) => nome.trim()).filter(Boolean);
+                if (JSON.stringify(nomes) !== JSON.stringify(selecionada.passageiros ?? [])) payload.passageiros = nomes;
                 if (pilotoId !== (selecionada.piloto_id || "")) payload.piloto_id = pilotoId;
                 if (copilotoId !== (selecionada.copiloto_id || "")) payload.copiloto_id = copilotoId;
                 if (observacoes !== (selecionada.observacoes || "")) payload.observacoes = observacoes;
@@ -485,6 +488,28 @@ export function DetalhesSolicitacao({
                   />
                 </label>
               ))}
+              <details className="rounded-lg border border-border p-3 sm:col-span-2">
+                <summary className="cursor-pointer text-sm font-medium">Nomes dos passageiros (opcional)</summary>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {Array.from({ length: Math.min(50, Number(dadosAgendamento.numero_passageiros) || 0) }, (_, indice) => (
+                    <label key={indice} className="space-y-1 text-xs">
+                      Passageiro {indice + 1}
+                      <Input
+                        value={dadosAgendamento.passageiros?.[indice] ?? ""}
+                        maxLength={120}
+                        onChange={(event) => {
+                          const valor = event.currentTarget.value;
+                          setDadosAgendamento((atual) => ({
+                            ...atual,
+                            passageiros: Array.from({ length: Math.min(50, Number(atual.numero_passageiros) || 0) }, (_, posicao) =>
+                              posicao === indice ? valor : atual.passageiros?.[posicao] ?? ""),
+                          }));
+                        }}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </details>
               {(
                 [
                   ["piloto_id", "Comandante"],

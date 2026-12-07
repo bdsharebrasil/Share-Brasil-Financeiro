@@ -123,6 +123,15 @@ export const fileUploadMessages = {
   progress: "{name} upload progress",
 };
 
+export const rotulosUploadPtBr: Partial<typeof fileUploadMessages> = {
+  input: "Selecionar arquivos",
+  limitTitle: "Limite de arquivos atingido",
+  limitDescription: "{count} de {max} arquivos adicionados",
+  queued: "Na fila", uploading: "Enviando", success: "Enviado", error: "Falhou",
+  retry: "Tentar novamente: {name}", remove: "Remover {name}",
+  progress: "Progresso do envio de {name}",
+};
+
 export type FileUploadMessages = typeof fileUploadMessages;
 
 type Translate = (
@@ -320,12 +329,14 @@ function StatusIcon({
 
 function FileUploadRow({
   item,
+  disabled,
   onRemove,
   onRetry,
   classNames,
   t,
 }: {
   item: FileUploadItem;
+  disabled: boolean;
   onRemove: (item: FileUploadItem) => void;
   onRetry: (item: FileUploadItem) => void;
   classNames?: FileUploadClassNames;
@@ -393,6 +404,7 @@ function FileUploadRow({
                 <Tooltip content={t("retry", { name: item.name })} side="top">
                   <button
                     type="button"
+                    disabled={disabled}
                     onClick={() => onRetry(item)}
                     aria-label={t("retry", { name: item.name })}
                     className={cn(
@@ -407,6 +419,7 @@ function FileUploadRow({
               <Tooltip content={t("remove", { name: item.name })} side="top">
                 <button
                   type="button"
+                  disabled={disabled || status === "uploading"}
                   onClick={() => onRemove(item)}
                   aria-label={t("remove", { name: item.name })}
                   className={cn(
@@ -425,14 +438,16 @@ function FileUploadRow({
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={Math.round(progress)}
+              aria-valuenow={status === "uploading" && item.progress == null ? undefined : Math.round(progress)}
               aria-label={t("progress", { name: item.name })}
               className={cn(
                 "mt-3 h-1.5 overflow-hidden rounded-full bg-muted",
                 classNames?.progress,
               )}
             >
-              <motion.div
+              {status === "uploading" && item.progress == null ? (
+                <div className="h-full w-full rounded-full bg-primary/60 motion-safe:animate-pulse" />
+              ) : <motion.div
                 className={cn(
                   "h-full rounded-full",
                   status === "success"
@@ -448,7 +463,7 @@ function FileUploadRow({
                   reduce ? undefined : { transform: `scaleX(${progressRatio})` }
                 }
                 transition={{ duration: 0.28, ease: EASE_OUT }}
-              />
+              />}
             </div>
           ) : null}
         </div>
@@ -668,6 +683,7 @@ export function FileUpload({
             <FileUploadRow
               key={item.id}
               item={item}
+              disabled={disabled}
               onRemove={removeItem}
               onRetry={retryItem}
               classNames={classNames}

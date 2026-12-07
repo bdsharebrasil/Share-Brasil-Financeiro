@@ -682,9 +682,11 @@ export function PropostaGerenciamentoPdf({
               </Text>
               <Text style={s.serviceTitle}>{g.titulo}</Text>
               {p.modo_cobranca === 'SERVICOS' ? (
-                <Text style={s.serviceAmount}>
-                  {moeda(g.valor_centavos)} / mês
-                </Text>
+                g.valor_centavos > 0 && (
+                  <Text style={s.serviceAmount}>
+                    {moeda(g.valor_centavos)} / mês
+                  </Text>
+                )
               ) : (
                 <Text style={s.serviceIncluded}>Incluído no pacote</Text>
               )}
@@ -715,19 +717,21 @@ export function PropostaGerenciamentoPdf({
         )}
         <View style={s.conditions}>
           <Text style={s.sectionLabel}>CONDIÇÕES DA PROPOSTA</Text>
-          <View wrap={false}>
-            <Text style={s.price}>{moeda(total.unitario)}</Text>
-            <Text style={s.priceUnit}>
-              Por mês •{' '}
-              {p.unidade === 'POR_COTISTA' ? 'Por cotista' : 'Por aeronave'}
-              {p.unidade === 'POR_COTISTA'
-                ? ` • ${total.quantidade} cotista(s)`
-                : ''}
-            </Text>
-            {total.quantidade > 1 && (
-              <Text style={s.total}>Total mensal: {moeda(total.total)}</Text>
-            )}
-          </View>
+          {total.unitario > 0 && (
+            <View wrap={false}>
+              <Text style={s.price}>{moeda(total.unitario)}</Text>
+              <Text style={s.priceUnit}>
+                Por mês •{' '}
+                {p.unidade === 'POR_COTISTA' ? 'Por cotista' : 'Por aeronave'}
+                {p.unidade === 'POR_COTISTA'
+                  ? ` • ${total.quantidade} cotista(s)`
+                  : ''}
+              </Text>
+              {total.quantidade > 1 && total.total > 0 && (
+                <Text style={s.total}>Total mensal: {moeda(total.total)}</Text>
+              )}
+            </View>
+          )}
           {e.forma_pagamento && (
             <Text style={s.paragraph}>
               Forma de pagamento: {e.forma_pagamento}

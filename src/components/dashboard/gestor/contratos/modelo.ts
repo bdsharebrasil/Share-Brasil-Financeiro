@@ -205,7 +205,7 @@ Todos os pontos citados anteriormente fazem parte do programa de gerenciamento S
     descricao_servicos:
       'Fornecemos ao cliente, além do apoio incondicional em todas as fases de voo (coordenação de voo, serviço de rampa e logística de solo), uma gestão completa de custos mensais e prospecção de gastos semestrais e anuais. Uma boa gestão de aeronave consegue reduzir custos, cortando gastos desnecessários ou evitando retrabalhos, disponibilizando a aeronave por mais dias no mês.',
     areas: [
-      'Gestão de compartilhamento',
+      'Gestão de administração',
       'Financeiro para apoio de custos da aeronave',
       'Relacionamento pessoal / marketing',
       'Estatística (centro de custos da aeronave)',

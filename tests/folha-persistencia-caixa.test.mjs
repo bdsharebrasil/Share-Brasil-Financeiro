@@ -77,3 +77,12 @@ test('documento de outro mês salva na competência do holerite sem usar o mês 
   assert.equal(t.payload().mes,11);assert.equal(t.payload().status_pagamento,'PENDENTE')
   assert.deepEqual(t.competencia,{ano:'2026',mes:'11'})
 })
+
+test('comprovante separado é adicionado à coleção com o rótulo da rubrica selecionada',async()=>{
+  const t=montarTeste()
+  t.linhas[0].valores.horasVoo='125.50'
+  t.linhas[0].rotuloComprovante='HORAS_VOO'
+  await t.funcoes.enviarAnexo(t.linhas[0],new File(['%PDF-1.7'],'horas-voo.pdf',{type:'application/pdf'}),'comprovante')
+  assert.equal(t.payload().itens[0].rotulo,'HORAS_VOO')
+  assert.deepEqual(t.payload().comprovantes,[{rotulo:'HORAS_VOO',url:'/arquivo-persistido.pdf'}])
+})

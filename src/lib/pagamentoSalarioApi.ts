@@ -19,6 +19,7 @@ export type PagamentoFolha = {
   data_pagamento: string | null
   status: StatusPagamentoFolha
   comprovante_url: string | null
+  comprovantes_json?: string | null
   holerite_url: string | null
   conta_pagamento_id: string | null
   observacoes: string | null
@@ -33,6 +34,8 @@ export type ItemPagamentoPayload = {
   valor_centavos: number
 }
 
+export type ComprovantePagamentoPayload = { rotulo: RotuloPagamento; url: string }
+
 export type RegistrarPagamentoPayload = {
   user_id: string
   ano: number
@@ -43,6 +46,7 @@ export type RegistrarPagamentoPayload = {
   conta_pagamento_id: string | null
   observacoes: string | null
   comprovante_url: string | null
+  comprovantes: ComprovantePagamentoPayload[]
   holerite_url: string | null
   itens: ItemPagamentoPayload[]
   idempotency_key: string
@@ -93,7 +97,6 @@ export function lerHoleriteArquivo(arquivo: File, userId: string) {
   body.append('user_id', userId)
   return colaboradorRequest<{ leitura: HoleriteLido }>('/api/financeiro/pagamentos-folha/ler-holerite', { method: 'POST', body })
 }
-
 
 
 

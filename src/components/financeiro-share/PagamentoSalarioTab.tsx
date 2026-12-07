@@ -2,7 +2,7 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { lerCompetenciaFolha, guardarCompetenciaFolha, escolherCompetenciaFolha, type CompetenciaFolha } from '@/lib/folha-competencia'
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, ChevronDown, Eye, FileText, Receipt, Save, Trash2, Upload } from 'lucide-react'
+import { Calendar, ChevronDown, Eye, FileText, Receipt, Save, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -39,7 +39,8 @@ type Linha = {
   dataPrevista: string
   observacoes: string
   holeriteUrl: string | null
-  comprovanteUrl: string | null
+  comprovantes: Array<{ id?: string; rotulo: RotuloPagamento; url: string }>
+  rotuloComprovante: RotuloPagamento
   status: PagamentoFolha['status'] | null
   registrado: boolean
   dirty: boolean
@@ -74,6 +75,29 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
   }
   const referencia = itens[0]
   const dados = dadosHoleriteSalvos(itens.find(item=>item.holerite_dados_json)?.holerite_dados_json)
+  const comprovantes: Linha['comprovantes'] = []
+  const urlsVistas = new Set<string>()
+  for (const item of itens) {
+    let anexos: Array<{ id?: string; url?: string }> = []
+    try {
+      const parsed = item.comprovantes_json ? JSON.parse(item.comprovantes_json) : []
+      if (Array.isArray(parsed)) anexos = parsed
+    } catch { /* coleção ausente ou inválida */ }
+    for (const anexo of anexos) {
+      if (typeof anexo.url !== 'string' || urlsVistas.has(anexo.url)) continue
+      urlsVistas.add(anexo.url)
+      const rotulo = item.rotulo && CAMPOS.some(campo => MAPA_CAMPOS[campo].rotulo === item.rotulo)
+        ? item.rotulo as RotuloPagamento : 'EXTRA'
+      comprovantes.push({ ...(typeof anexo.id === 'string' ? { id: anexo.id } : {}), rotulo, url: anexo.url })
+    }
+  }
+  for (const item of itens) {
+    if (!item.comprovante_url || urlsVistas.has(item.comprovante_url)) continue
+    urlsVistas.add(item.comprovante_url)
+    const rotulo = item.rotulo && CAMPOS.some(campo => MAPA_CAMPOS[campo].rotulo === item.rotulo)
+      ? item.rotulo as RotuloPagamento : 'EXTRA'
+    comprovantes.push({ rotulo, url: item.comprovante_url })
+  }
   return {
     userId: colaborador.id,
     nome: colaborador.nome_exibicao || colaborador.nome_completo,
@@ -83,7 +107,8 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
     dataPrevista: referencia?.data_prevista || '',
     observacoes: referencia?.observacoes || '',
     holeriteUrl: itens.find((item) => item.holerite_url)?.holerite_url ?? null,
-    comprovanteUrl: itens.find((item) => item.comprovante_url)?.comprovante_url ?? null,
+    comprovantes,
+    rotuloComprovante: 'SALARIO',
     status: itens.some((item) => item.status === 'PAGO') ? 'PAGO' : referencia?.status ?? null,
     registrado: itens.length > 0,
     dirty: false,
@@ -226,10 +251,14 @@ export function PagamentoSalarioTab() {
       toast.error(`Informe ao menos um valor para ${linha.nome}. Para remover a competência inteira, use Excluir.`)
       return false
     }
+    if (linha.comprovantes.some(comprovante => !itensPayload.some(item => item.rotulo === comprovante.rotulo))) {
+      toast.error('Cada comprovante precisa estar associado a um pagamento com valor informado. Confira a categoria do comprovante.')
+      return false
+    }
 
     patch(userId, { loading: true })
     try {
-      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovante: linha.comprovanteUrl, observacoes: linha.observacoes })
+      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovantes: linha.comprovantes, observacoes: linha.observacoes })
       const resposta = await registrarPagamentoFolha({
         user_id: userId,
         ano: anoRegistro,
@@ -238,7 +267,8 @@ export function PagamentoSalarioTab() {
         data_prevista: linha.dataPrevista || (!linha.jaPago ? linha.dataPagamento : null),
         conta_pagamento_id: linha.contaId || null,
         observacoes: linha.observacoes.trim() || null,
-        comprovante_url: linha.comprovanteUrl,
+        comprovante_url: linha.comprovantes[0]?.url ?? null,
+        comprovantes: linha.comprovantes.map(({ rotulo, url }) => ({ rotulo, url })),
         holerite_url: linha.holeriteUrl,
         itens: itensPayload,
         idempotency_key: chave,
@@ -311,7 +341,9 @@ export function PagamentoSalarioTab() {
       const campo = leitura ? campoDoHolerite(leitura) : null
       const atualizada: Linha = {
         ...linhaDestino,
-        [tipo === 'holerite' ? 'holeriteUrl' : 'comprovanteUrl']: url,
+        ...(tipo === 'holerite'
+          ? { holeriteUrl: url }
+          : { comprovantes: [...linhaDestino.comprovantes, { rotulo: linhaDestino.rotuloComprovante, url }] }),
         ...(leitura ? { holeriteDados: {...leitura,rotuloPagamento:campo ? MAPA_CAMPOS[campo].rotulo : null}, campoHolerite: campo,
           valores: preencherLiquidoHolerite(linhaDestino.valores, leitura, campo),
         } : tipo === 'holerite' ? {holeriteDados:null,campoHolerite:null} : {}), dirty: true, loading: false,
@@ -389,7 +421,6 @@ export function PagamentoSalarioTab() {
             const bloqueado = linha.status === 'PAGO'
             const anexos = [
               { tipo: 'holerite' as const, url: linha.holeriteUrl, Icon: FileText, label: 'Holerite' },
-              { tipo: 'comprovante' as const, url: linha.comprovanteUrl, Icon: Receipt, label: 'Comprovante' },
             ]
             return <section key={linha.userId} className={`overflow-hidden rounded-xl border ${linha.dirty ? 'border-amber-500/50' : linha.registrado ? 'border-emerald-500/30' : 'border-border'}`}>
               <button type="button" onClick={() => setExpandido(aberto ? null : linha.userId)} aria-expanded={aberto} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/30">
@@ -458,6 +489,36 @@ export function PagamentoSalarioTab() {
                     </label>}
                     {url && <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1 text-xs" onClick={() => void abrirPreview(url, tipo)}><Eye size={13} className="mr-1" /> Visualizar (autenticado)</Button>}
                   </div>)}
+                  <div className="rounded-lg border border-dashed border-border p-3">
+                    <div className="flex items-center gap-2 text-xs font-medium"><Receipt size={15} /> Comprovantes dos pagamentos ({linha.comprovantes.length})</div>
+                    <p className="mt-1 text-[11px] text-muted-foreground">Anexe comprovantes separados do holerite, vinculados a cada pagamento.</p>
+                    <div className="mt-3 flex flex-wrap items-end gap-2">
+                      <div className="min-w-[170px] flex-1 space-y-1">
+                        <Label className="text-[11px]">Pagamento relacionado</Label>
+                        <Select value={linha.rotuloComprovante} disabled={bloqueado || linhas.some(l=>l.loading)} onValueChange={value=>patch(linha.userId,{rotuloComprovante:value as RotuloPagamento})}>
+                          <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>{CAMPOS.map(campo=><SelectItem key={campo} value={MAPA_CAMPOS[campo].rotulo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                      <label className="cursor-pointer">
+                        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={bloqueado || linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0];if(arquivo)void enviarAnexo(linha,arquivo,'comprovante');event.currentTarget.value=''}} />
+                        <span className="inline-flex items-center gap-1 rounded-md border px-2.5 py-2 text-xs hover:bg-muted"><Upload size={13} /> Adicionar comprovante</span>
+                      </label>
+                    </div>
+                    {linha.comprovantes.length > 0 && <ul className="mt-3 space-y-2">
+                      {linha.comprovantes.map((comprovante,index)=>{
+                        const campo = CAMPOS.find(item=>MAPA_CAMPOS[item].rotulo===comprovante.rotulo)
+                        const rotulo = campo ? MAPA_CAMPOS[campo].label : 'Comprovante'
+                        return <li key={comprovante.id || `${comprovante.url}-${index}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/30 px-2.5 py-2 text-xs">
+                          <span className="min-w-0 flex-1 truncate">{rotulo} · Comprovante {index+1}</span>
+                          <span className="flex items-center gap-1">
+                            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={()=>void abrirPreview(comprovante.url,'comprovante')}><Eye size={13} className="mr-1"/> Visualizar</Button>
+                            <Button type="button" variant="ghost" size="sm" disabled={bloqueado || linhas.some(l=>l.loading)} className="h-7 w-7 p-0" aria-label={`Remover comprovante ${rotulo}`} onClick={()=>patch(linha.userId,{comprovantes:linha.comprovantes.filter((_,i)=>i!==index),dirty:true})}><X size={14}/></Button>
+                          </span>
+                        </li>
+                      })}
+                    </ul>}
+                  </div>
                 </div>
                 {bloqueado && <p className="rounded-lg bg-blue-500/5 p-3 text-xs text-blue-700">Este pagamento está pago e não pode ser alterado nem excluído.</p>}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">

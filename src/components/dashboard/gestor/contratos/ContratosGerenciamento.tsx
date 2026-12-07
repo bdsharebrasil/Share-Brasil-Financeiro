@@ -53,7 +53,6 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 const PreviaProposta = lazy(() => import('./PreviaProposta'));
 
 type Opcoes = {
-  empresa: { razao_social?: string; cnpj?: string; endereco?: string } | null;
   aeronaves: { id: string; matricula_registro: string; modelo?: string }[];
   cotistas_contratos: {
     id: string;
@@ -69,7 +68,7 @@ type Salvo = {
   atualizado_em: string;
   dados_adicionais: Record<string, unknown>;
 };
-const vazio: Opcoes = { empresa: null, aeronaves: [], cotistas_contratos: [] };
+const vazio: Opcoes = { aeronaves: [], cotistas_contratos: [] };
 const abas = [
   'Identificação',
   'Partes',
@@ -390,13 +389,6 @@ export function ContratosGerenciamento() {
     setOcupado(true);
     setErro('');
     const e = novaEdicao();
-    if (opcoes.empresa)
-      e.contratada = {
-        ...e.contratada,
-        nome: opcoes.empresa.razao_social || 'SHARE BRASIL',
-        documento: opcoes.empresa.cnpj || '',
-        endereco: opcoes.empresa.endereco || '',
-      };
     registroRef.current = null;
     setRegistro(null);
     edicaoRef.current = e;

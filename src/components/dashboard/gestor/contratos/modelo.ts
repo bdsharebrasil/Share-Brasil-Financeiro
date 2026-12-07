@@ -128,6 +128,17 @@ export const parteVazia = (papel: string): Parte => ({
   telefone: '',
   endereco: '',
 });
+export const CONTRATADA_PADRAO: Parte = {
+  papel: 'CONTRATADA',
+  tipo_pessoa: 'JURIDICA',
+  nome: 'SHARE BRASIL SERVICOS AEROPORTUARIOS',
+  documento: '30.898.549/0001-06',
+  email: '',
+  telefone: '',
+  endereco:
+    'Av. Presidente Artur Bernardes, 1457 - Vila Ipase, Várzea Grande - MT, 78125-100',
+  representante_nome: 'Rolffe de Lima Erbe',
+};
 export const moeda = (valor: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
     valor / 100,
@@ -281,7 +292,7 @@ export function novaEdicao(): EdicaoContrato {
     observacoes: '',
     cotista_id: '',
     contratante: parteVazia('CONTRATANTE'),
-    contratada: { ...parteVazia('CONTRATADA'), nome: 'SHARE BRASIL' },
+    contratada: { ...CONTRATADA_PADRAO },
     proposta: novaProposta(),
   };
 }

@@ -54,7 +54,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  logo: { width: 95, height: 38, objectFit: 'contain' },
+  logo: { width: 95, height: 38, objectFit: 'contain', padding: 2 },
   headerRight: { maxWidth: 300, textAlign: 'right', paddingTop: 5 },
   headerBrand: { fontSize: 7, color: cor.secundario },
   headerSection: {

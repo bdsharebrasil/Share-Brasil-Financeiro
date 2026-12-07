@@ -2218,74 +2218,6 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
 .ct-central :is(input, textarea, select):disabled { opacity: .6; cursor: not-allowed; }
 .ct-central textarea { resize: vertical; }
 
-/* Indicadores */
-.ct-indicadores {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  align-items: stretch;
-  justify-content: flex-end;
-  margin-top: -12px;
-  margin-bottom: 1px;
-  padding: 0 161px;
-  font-size: 11px;
-  font-weight: 100;
-  counter-reset: ct-kpi;
-}
-.ct-indicadores > div {
-  counter-increment: ct-kpi;
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 39px;
-  line-height: 13.5px;
-  background: var(--ct-painel) var(--app-card-sheen);
-  border: 1px solid var(--ct-borda);
-  border-radius: var(--ct-raio);
-  box-shadow: var(--app-elevation);
-  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-}
-.ct-indicadores > div:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--app-elevation-lift);
-  border-color: hsl(var(--primary) / .45);
-}
-.ct-indicadores > div::before {
-  content: "0" counter(ct-kpi);
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--ct-acento-suave);
-  border: 1px solid hsl(var(--primary) / .28);
-  color: var(--app-info);
-  font-family: var(--app-font-mono);
-  font-size: .8125rem;
-  font-weight: 700;
-}
-.ct-indicadores > div:nth-child(2)::before { background: var(--app-warning-soft); border-color: var(--app-warning-line); color: var(--app-warning); }
-.ct-indicadores > div:nth-child(3)::before { background: var(--app-success-soft); border-color: var(--app-success-line); color: var(--app-success); }
-.ct-indicadores > div::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--ct-acento), transparent 80%);
-  opacity: .8;
-}
-.ct-indicadores span { flex: 1; color: var(--ct-secundario); font-weight: 650; }
-.ct-indicadores strong {
-  font-size: 1.75rem;
-  line-height: 1;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -.02em;
-}
-
 /* Filtros */
 .ct-filtros { display: flex; gap: 12px; margin-bottom: 16px; }
 .ct-filtros > select,
@@ -2618,15 +2550,14 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
 @keyframes ct-girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .ct-giro { animation: none; }
-  .ct-central :is(.ct-botao, .ct-indicadores > div) { transition: none; }
-  .ct-botao:hover:not(:disabled), .ct-indicadores > div:hover { transform: none; }
+  .ct-central .ct-botao { transition: none; }
+  .ct-botao:hover:not(:disabled) { transform: none; }
 }
 
 /* Responsivo */
 @media (max-width: 800px) {
   .ct-central { padding: 14px; }
   .ct-cabecalho { align-items: flex-start; flex-direction: column; }
-  .ct-indicadores { flex-direction: column; gap: 12px; margin: 0 0 16px; padding: 0; }
   .ct-filtros { flex-direction: column; }
   .ct-filtros > .ct-select { max-width: none; }
   .ct-contexto { flex-wrap: wrap; gap: 15px; padding: 16px; }

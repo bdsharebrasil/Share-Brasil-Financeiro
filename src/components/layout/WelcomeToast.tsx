@@ -4,7 +4,8 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import airplaneMode from "@/assets/animations/airplane-welcome.json";
 
-const DISPLAY_MS = 4200;
+const FALLBACK_MS = 6000;
+const REDUCED_MOTION_MS = 2500;
 
 interface WelcomeToastProps {
   name: string;
@@ -22,29 +23,27 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
   }, [onClose]);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => setVisible(false), DISPLAY_MS);
+    const timeout = window.setTimeout(() => setVisible(false), reduceMotion ? REDUCED_MOTION_MS : FALLBACK_MS);
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <AnimatePresence onExitComplete={() => closeRef.current?.()}>
       {visible && (
-        <motion.aside
+        <motion.div
           key="welcome"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
+          className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center p-4"
           initial={{ opacity: 0, y: reduceMotion ? 0 : 16, scale: reduceMotion ? 1 : 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: reduceMotion ? 0 : 10, scale: reduceMotion ? 1 : 0.98 }}
           transition={{ duration: reduceMotion ? 0.15 : 0.25 }}
-          className="fixed z-[9999] w-[360px] overflow-hidden rounded-2xl border border-border bg-card p-5 text-foreground shadow-xl sm:w-[400px] sm:p-6"
-          style={{
-            right: "calc(env(safe-area-inset-right, 0px) + 16px)",
-            bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)",
-            maxWidth: "calc(100vw - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))",
-          }}
         >
+          <aside
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="pointer-events-auto relative w-[360px] max-w-full overflow-hidden rounded-2xl border border-white/30 bg-white/10 p-5 text-foreground shadow-[0_8px_32px_rgba(0,0,0,0.25)] backdrop-blur-2xl backdrop-saturate-150 sm:w-[400px] sm:p-6 dark:border-white/15 dark:bg-white/5"
+          >
           <button
             type="button"
             aria-label="Fechar boas-vindas"
@@ -57,7 +56,8 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
             key={reduceMotion ? "still" : "playing"}
             src={airplaneMode}
             autoplay={!reduceMotion}
-            loop={!reduceMotion}
+            loop={false}
+            subscriptions={{ complete: () => setVisible(false) }}
             aria-hidden="true"
             rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
             className="aspect-[900/332] w-full"
@@ -68,7 +68,8 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
               {displayName}!
             </p>
           </div>
-        </motion.aside>
+          </aside>
+        </motion.div>
       )}
     </AnimatePresence>
   );

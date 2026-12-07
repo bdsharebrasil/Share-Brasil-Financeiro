@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { calcularAcertoContasCotistas } from "../src/lib/acerto-contas-cotistas.ts";
 
 const fontes = {
@@ -11,36 +12,14 @@ const fontes = {
   ],
   rateios: [
     {
-      id: "CLIENTE:rateio-a",
-      participanteId: "a",
-      dominio: "CLIENTES",
-      origemChave: "CLIENTE:lancamento-1",
-      competencia: "2026-08-01",
-      categoria: "Hangaragem",
-      descricao: "Hangaragem",
-      tipo: "FIXO",
-      devido: 500_000,
-      pagoReal: 500_000,
-      pagadorId: "a",
-      direto: true,
-      dataPagamento: "2026-08-10",
-      status: "PAGO_DIRETAMENTE",
+      id: "CLIENTE:rateio-a", participanteId: "a", dominio: "CLIENTES", origemChave: "CLIENTE:lancamento-1",
+      competencia: "2026-08-01", categoria: "Hangaragem", descricao: "Hangaragem", tipo: "FIXO",
+      devido: 500_000, pagoReal: 500_000, pagadorId: "a", direto: true, dataPagamento: "2026-08-10", status: "PAGO_DIRETAMENTE",
     },
     {
-      id: "CLIENTE:rateio-b",
-      participanteId: "b",
-      dominio: "CLIENTES",
-      origemChave: "CLIENTE:lancamento-1",
-      competencia: "2026-08-01",
-      categoria: "Hangaragem",
-      descricao: "Hangaragem",
-      tipo: "FIXO",
-      devido: 500_000,
-      pagoReal: 500_000,
-      pagadorId: "a",
-      direto: true,
-      dataPagamento: "2026-08-10",
-      status: "PAGO_DIRETAMENTE",
+      id: "CLIENTE:rateio-b", participanteId: "b", dominio: "CLIENTES", origemChave: "CLIENTE:lancamento-1",
+      competencia: "2026-08-01", categoria: "Hangaragem", descricao: "Hangaragem", tipo: "FIXO",
+      devido: 500_000, pagoReal: 500_000, pagadorId: "a", direto: true, dataPagamento: "2026-08-10", status: "PAGO_DIRETAMENTE",
     },
   ],
   pagamentos: [
@@ -51,20 +30,36 @@ const fontes = {
   ajustes: [],
 };
 
-test("acerto acumulado identifica quem pagou a parcela do outro cotista", () => {
-  const resultado = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-10"]);
+test("acerto acumulado identifica quem pagou a parcela do outro cotista no período selecionado", () => {
+  const resultado = calcularAcertoContasCotistas(fontes, ["2026-08", "2026-09", "2026-10"]);
   assert.equal(resultado.erro, null);
   assert.equal(resultado.fim, "2026-10-31");
   assert.ok(resultado.balanco);
   assert.equal(resultado.balanco.saldos.find((item) => item.id === "a")?.saldoCentavos, 500_000);
   assert.equal(resultado.balanco.saldos.find((item) => item.id === "b")?.saldoCentavos, -500_000);
-  assert.deepEqual(resultado.balanco.compensacoes, [
-    { deId: "b", paraId: "a", valorCentavos: 500_000 },
-  ]);
+  assert.deepEqual(resultado.balanco.compensacoes, [{ deId: "b", paraId: "a", valorCentavos: 500_000 }]);
+});
+
+test("acerto respeita mais de um mês selecionado e não inclui competência fora do período", () => {
+  const resultado = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-10"]);
+  assert.equal(resultado.erro, null);
+  assert.equal(resultado.balanco?.linhas.length, 0);
+  assert.equal(resultado.balanco?.custoTotalCentavos, 0);
 });
 
 test("sem fontes detalhadas não apresenta a matriz legada como resultado confiável", () => {
   const resultado = calcularAcertoContasCotistas(null, ["2026-10"]);
   assert.equal(resultado.balanco, null);
   assert.match(resultado.erro, /fonte detalhada/i);
+});
+
+test("resumo visual destaca o maior devedor e o simulador sem gravação", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  assert.match(componente, /PARA A PRÓXIMA DESPESA/);
+  assert.match(componente, /maiorDevedor/);
+  assert.match(componente, /Deve pagar/);
+  assert.match(componente, /Tem a receber/);
+  assert.match(componente, /SIMULADOR · NÃO GRAVA NADA/);
+  assert.match(componente, /Se \{item\.nome\} pagar/);
+  assert.match(componente, /não cria lançamento, rateio ou pagamento/);
 });

@@ -32,8 +32,11 @@ export function calcularAcertoContasCotistas(
     return { balanco: null, erro: "Selecione ao menos um mês válido para calcular o acerto.", fim: null };
   }
 
+  const primeiroMes = meses[0];
   const ultimoMes = meses[meses.length - 1];
+  const [anoInicial] = primeiroMes.split("-").map(Number);
   const [ano, mes] = ultimoMes.split("-").map(Number);
+  const inicio = `${anoInicial}-${primeiroMes.slice(5)}-01`;
   const fim = new Date(Date.UTC(ano, mes, 0)).toISOString().slice(0, 10);
 
   try {
@@ -42,8 +45,9 @@ export function calcularAcertoContasCotistas(
       fontes.rateios,
       fontes.pagamentos,
       fontes.ajustes,
-      "2000-01-01",
+      inicio,
       fim,
+      meses,
     );
     return { balanco, erro: null, fim };
   } catch (error) {

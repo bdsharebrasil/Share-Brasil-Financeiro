@@ -2236,3 +2236,16 @@ export async function buscarVinculosReembolso(): Promise<ReembolsoVinculado[]> {
   const resposta = await financeiroRequest<{ reembolsos: ReembolsoVinculado[] }>("/api/financeiro/reembolsos/vinculos");
   return resposta.reembolsos ?? [];
 }
+
+export type PreviaConciliacaoBaixaDireta = {
+  token: string; totalCentavos: number; historicoCentavos: number; pagadorId: string; dataPagamento: string;
+  parcelas: Array<{id:string;cotistaId:string;valorCentavos:number;pagoRegistradoCentavos:number;historicoCentavos:number;pagadorId:string;dataPagamento:string}>;
+};
+export function consultarConciliacaoBaixaDireta(id: string) {
+  return financeiroRequest<PreviaConciliacaoBaixaDireta>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/conciliar-baixa-direta`);
+}
+export function confirmarConciliacaoBaixaDireta(id: string, previa: PreviaConciliacaoBaixaDireta, motivo: string) {
+  return financeiroRequest<{ok:boolean}>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/conciliar-baixa-direta`, {
+    method: "POST", body: JSON.stringify({token:previa.token, confirmado:true, motivo, valor_pago_centavos:previa.totalCentavos, pagador_id:previa.pagadorId}),
+  });
+}

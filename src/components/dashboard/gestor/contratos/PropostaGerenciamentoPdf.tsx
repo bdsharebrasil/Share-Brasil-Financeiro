@@ -150,18 +150,6 @@ const s = StyleSheet.create({
     height: 67,
     objectFit: 'contain',
   },
-  coverHeaderRight: {
-    position: 'absolute',
-    right: 54,
-    top: 50,
-    maxWidth: 300,
-    textAlign: 'right',
-  },
-  coverNumber: {
-    fontSize: 8,
-    color: '#D2DEE5',
-    letterSpacing: 1.2,
-  },
   coverContent: {
     position: 'absolute',
     top: 166,
@@ -562,11 +550,6 @@ export function PropostaGerenciamentoPdf({
 
         {/* Masthead */}
         <Image src={recursos.logoCapa} style={s.coverLogo} />
-        <View style={s.coverHeaderRight}>
-          <Text style={s.coverNumber}>
-            {e.numero ? e.numero.toUpperCase() : 'PROPOSTA EXECUTIVA'}
-          </Text>
-        </View>
 
         {/* Bloco Principal */}
         <View style={s.coverContent}>

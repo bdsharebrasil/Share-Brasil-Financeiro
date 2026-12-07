@@ -1,6 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
-import { FechamentoKpiCartao } from "./FechamentoKpiCartao";
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
@@ -376,8 +375,6 @@ export function FechamentoBalancoReferencia({
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
 
-  const proporcaoDoCusto = b.total.total > 0 ? (total.total / b.total.total) * 100 : null;
-  const custoMensalMedio = b.meses.length ? total.total / b.meses.length : 0;
   const custoFixos = total.fixos;
   const custoVariavel = total.variaveis;
   const custoExtra = total.extras;
@@ -703,17 +700,6 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          <FechamentoKpiCartao
-            titulo={participante ? participante.nome : "Visão consolidada"}
-            principal={{ rotulo: "Média mensal", valor: money(custoMensalMedio) }}
-            secundarios={[
-              { rotulo: "Horas voadas", valor: horas(totalHoras) },
-              ...(participante
-                ? [{ rotulo: "Participação no custo", valor: proporcaoDoCusto == null ? "—" : fmt(proporcaoDoCusto, 1) + "%" }]
-                : []),
-            ]}
-          />
-
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
               <div className="fb-card-head">
@@ -832,112 +818,121 @@ export function FechamentoBalancoReferencia({
             </section>
           </div>
 
-          <details className="fb-exec-detail">
-            <summary>Detalhamento mensal e utilização</summary>
-            <div className="fb-card">
-            <div className="fb-card-head">
-              <h2>
-                {subMes === "custos"
-                  ? "Detalhamento mensal de custos"
-                  : "Utilização e médias operacionais por mês"}
-              </h2>
-              <div className="fb-subtabs" role="group" aria-label="Alternar visão mensal">
-                <button
-                  type="button"
-                  aria-pressed={subMes === "custos"}
-                  onClick={() => setSubMes("custos")}
-                >
-                  Custos
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={subMes === "uso"}
-                  onClick={() => setSubMes("uso")}
-                >
-                  Utilização
-                </button>
+          <div className="fb-grid fb-g2 fb-exec-cards">
+            <section className="fb-card fb-exec-card">
+              <div className="fb-card-head">
+                <h2>
+                  {subMes === "custos"
+                    ? "Detalhamento mensal de custos"
+                    : "Utilização e médias operacionais por mês"}
+                </h2>
+                <div className="fb-subtabs" role="group" aria-label="Alternar visão mensal">
+                  <button
+                    type="button"
+                    aria-pressed={subMes === "custos"}
+                    onClick={() => setSubMes("custos")}
+                  >
+                    Custos
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={subMes === "uso"}
+                    onClick={() => setSubMes("uso")}
+                  >
+                    Utilização
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {subMes === "custos" ? (
-              <div className="fb-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mês</th>
-                      <th className="fb-num">Fixos</th>
-                      <th className="fb-num">Variáveis</th>
-                      <th className="fb-num">Extras</th>
-                      <th className="fb-num">Sem natureza</th>
-                      <th className="fb-num">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {meses.map((mes) => (
-                      <tr key={mes.mes}>
-                        <td className="font-medium capitalize">{mes.nome}</td>
-                        <td className="fb-num">{money(mes.fixos)}</td>
-                        <td className="fb-num">{money(mes.variaveis)}</td>
-                        <td className="fb-num">{money(mes.extras)}</td>
-                        <td className="fb-num">{money(mes.naoClassificados)}</td>
-                        <td className="fb-num">
-                          <b>{money(mes.total)}</b>
-                        </td>
+              {subMes === "custos" ? (
+                <div className="fb-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Mês</th>
+                        <th className="fb-num">Fixos</th>
+                        <th className="fb-num">Variáveis</th>
+                        <th className="fb-num">Extras</th>
+                        <th className="fb-num">Sem natureza</th>
+                        <th className="fb-num">Total</th>
                       </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td>Total do período</td>
-                      <td className="fb-num">{money(total.fixos)}</td>
-                      <td className="fb-num">{money(total.variaveis)}</td>
-                      <td className="fb-num">{money(total.extras)}</td>
-                      <td className="fb-num">{money(total.naoClassificados)}</td>
-                      <td className="fb-num">{money(total.total)}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ) : (
-              <div className="fb-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Mês</th>
-                      <th className="fb-num">Etapas</th>
-                      <th className="fb-num">H. voo</th>
-                      <th className="fb-num">H. totais atribuídas</th>
-                      <th className="fb-num">Distância (NM)</th>
-                      <th className="fb-num">Dias com voo</th>
-                      <th className="fb-num">Custo/h</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {meses.map((mes) => (
-                      <tr key={mes.mes}>
-                        <td className="font-medium capitalize">{mes.nome}</td>
-                        <td className="fb-num">{fmt(mes.voos, 0)}</td>
-                        <td className="fb-num">{horas(mes.horasVoo)}</td>
-                        <td className="fb-num">{horas(mes.horas)}</td>
-                        <td className="fb-num">{fmt(mes.distanciaNm)}</td>
-                        <td className="fb-num">{fmt(mes.diasVoo, 0)}</td>
-                        <td className="fb-num">{money(mes.custoHora)}</td>
+                    </thead>
+                    <tbody>
+                      {meses.map((mes) => (
+                        <tr key={mes.mes}>
+                          <td className="font-medium capitalize">{mes.nome}</td>
+                          <td className="fb-num">{money(mes.fixos)}</td>
+                          <td className="fb-num">{money(mes.variaveis)}</td>
+                          <td className="fb-num">{money(mes.extras)}</td>
+                          <td className="fb-num">{money(mes.naoClassificados)}</td>
+                          <td className="fb-num">
+                            <b>{money(mes.total)}</b>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <td>Total do período</td>
+                        <td className="fb-num">{money(total.fixos)}</td>
+                        <td className="fb-num">{money(total.variaveis)}</td>
+                        <td className="fb-num">{money(total.extras)}</td>
+                        <td className="fb-num">{money(total.naoClassificados)}</td>
+                        <td className="fb-num">{money(total.total)}</td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            </div>
-          </details>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <div className="fb-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Mês</th>
+                        <th className="fb-num">Etapas</th>
+                        <th className="fb-num">H. voo</th>
+                        <th className="fb-num">H. totais atribuídas</th>
+                        <th className="fb-num">Distância (NM)</th>
+                        <th className="fb-num">Dias com voo</th>
+                        <th className="fb-num">Custo/h</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {meses.map((mes) => (
+                        <tr key={mes.mes}>
+                          <td className="font-medium capitalize">{mes.nome}</td>
+                          <td className="fb-num">{fmt(mes.voos, 0)}</td>
+                          <td className="fb-num">{horas(mes.horasVoo)}</td>
+                          <td className="fb-num">{horas(mes.horas)}</td>
+                          <td className="fb-num">{fmt(mes.distanciaNm)}</td>
+                          <td className="fb-num">{fmt(mes.diasVoo, 0)}</td>
+                          <td className="fb-num">{money(mes.custoHora)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
 
-          <details className="fb-exec-detail">
-            <summary>Indicadores de viagem e combustível</summary>
-            <div className="fb-exec-secondary">
-              <div><span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span><strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong><small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small></div>
-              <div><span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span><strong>{money(indicadoresDespesas.combustivel.totalCentavos)}</strong><small>Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small></div>
-            </div>
-          </details>
+            <section className="fb-card fb-exec-card">
+              <div className="fb-card-head">
+                <h2>Indicadores de viagem e combustível</h2>
+              </div>
+              <div className="fb-exec-indicadores">
+                <div className="fb-exec-indicador">
+                  <span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span>
+                  <strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong>
+                  <small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small>
+                </div>
+                <div className="fb-exec-indicador">
+                  <span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span>
+                  <strong>{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
+                  <small>Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small>
+                </div>
+              </div>
+            </section>
+          </div>
 
           <details className="fb-methodology">
             <summary>Notas metodológicas e critérios de apuração</summary>

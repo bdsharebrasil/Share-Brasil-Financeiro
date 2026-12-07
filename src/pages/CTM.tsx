@@ -115,8 +115,8 @@ export default function CTM() {
 
   return (
     <main className="space-y-5">
-      <header className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-5 sm:px-6">
+      <header className="overflow-hidden rounded-[28px] border border-slate-200/90 bg-card shadow-[0_2px_4px_rgba(15,23,42,.05),0_14px_28px_-18px_rgba(15,23,42,.3)] dark:border-border/70 dark:shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-br from-slate-50 via-white to-sky-50/80 p-5 dark:from-card dark:via-card dark:to-card sm:px-6">
           <div className="flex items-center gap-3">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
               <PlaneTakeoff size={22} />
@@ -162,7 +162,7 @@ export default function CTM() {
       </header>
 
       <div className="space-y-4">
-        <nav aria-label="Seções do CTM" className="rounded-2xl border border-border/70 bg-card p-1.5 shadow-sm">
+        <nav aria-label="Seções do CTM" className="rounded-2xl border border-slate-200/90 bg-white/85 p-1.5 shadow-[0_2px_4px_rgba(15,23,42,.04),0_10px_20px_-16px_rgba(15,23,42,.2)] dark:border-border/70 dark:bg-card dark:shadow-sm">
           <div role="tablist" className="flex items-center gap-1 overflow-x-auto [scrollbar-width:thin]">
             {secoes.map((secao, indice) => (
               <div key={secao.nome} className="flex shrink-0 items-center gap-1">
@@ -280,12 +280,17 @@ export default function CTM() {
                 <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
               </div>
               {!!dadosVisiveis?.horas_voadas_mensais?.length && (
-                <section className={`overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-opacity ${trocando ? "opacity-60" : ""}`}>
-                  <div className="border-b border-border/70 px-4 py-3 sm:px-5">
-                    <h3 className="font-semibold">Utilização mensal por cotista</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Horas registradas por período e OAS, conforme histórico importado da planilha da aeronave.
-                    </p>
+                <section className={`overflow-hidden rounded-2xl border border-slate-200/90 bg-card shadow-[0_2px_4px_rgba(15,23,42,.05),0_14px_28px_-18px_rgba(15,23,42,.3)] transition-opacity dark:border-border/70 dark:shadow-sm ${trocando ? "opacity-60" : ""}`}>
+                  <div className="flex items-center gap-3 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 via-white to-sky-50/50 p-4 dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                      <PlaneTakeoff size={18} />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-semibold">Utilização mensal por cotista</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Horas registradas por período e OAS, conforme histórico importado da planilha da aeronave.
+                      </p>
+                    </div>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] text-left text-sm">

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CtmRegistro } from "@/lib/colaborador-api";
+import CtmModelo3D from "./CtmModelo3D";
 
 export type IndicadorVisaoGeralCtm = {
   id: string;
@@ -78,14 +79,18 @@ export default function CtmAeronaveVisaoGeral({
   aoCriarOas,
 }: Props) {
   const [vista, setVista] = useState<VistaAeronave>("lateral");
+  const [modoVisual, setModoVisual] = useState<"3d" | "2d">("2d");
   const [fallbackAtivo, setFallbackAtivo] = useState(false);
   const [imagemIndisponivel, setImagemIndisponivel] = useState(false);
+  const glbUrl = String(aeronave?.modelo_visual_glb_url ?? "").trim();
+  const temModelo3d = Boolean(glbUrl);
 
   useEffect(() => {
     setVista("lateral");
+    setModoVisual(temModelo3d ? "3d" : "2d");
     setFallbackAtivo(false);
     setImagemIndisponivel(false);
-  }, [aeronave?.id]);
+  }, [aeronave?.id, temModelo3d]);
 
   const imagensDoModelo = {
     lateral: aeronave?.modelo_imagem_lateral_url,
@@ -159,32 +164,70 @@ export default function CtmAeronaveVisaoGeral({
         <div className="order-1 min-w-0 md:order-1 xl:order-2">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/55 dark:text-slate-300">
-              {imagemModeloAtual && !fallbackAtivo ? "Visual compartilhado do modelo" : "Foto cadastrada da aeronave"}
+              {modoVisual === "3d" && temModelo3d
+                ? "Modelo 3D compartilhado"
+                : imagemModeloAtual && !fallbackAtivo
+                  ? "Visual compartilhado do modelo"
+                  : "Foto cadastrada da aeronave"}
             </span>
-            {opcoesVista.length > 1 && (
-              <div role="tablist" aria-label="Vistas da aeronave" className="flex rounded-xl border border-white/80 bg-white/65 p-1 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/50">
-                {opcoesVista.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={vista === item.id}
-                    onClick={() => { setVista(item.id); setFallbackAtivo(false); setImagemIndisponivel(false); }}
-                    className="rounded-lg px-2.5 py-1 text-[10px] font-semibold text-slate-500 transition hover:text-slate-900 aria-selected:bg-white aria-selected:text-sky-800 aria-selected:shadow-sm dark:text-slate-400 dark:hover:text-white dark:aria-selected:bg-slate-800 dark:aria-selected:text-sky-300"
-                  >
-                    {item.nome}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {temModelo3d && (
+                <button
+                  type="button"
+                  aria-pressed={modoVisual === "3d"}
+                  onClick={() => setModoVisual("3d")}
+                  className="rounded-lg border border-sky-200 bg-white/85 px-2.5 py-1 text-[10px] font-semibold text-sky-800 shadow-sm transition hover:bg-sky-50 aria-pressed:border-sky-300 aria-pressed:bg-sky-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-sky-300 dark:hover:bg-slate-800 dark:aria-pressed:border-sky-700 dark:aria-pressed:bg-sky-950/60"
+                >
+                  Modelo 3D
+                </button>
+              )}
+              {temModelo3d && opcoesVista.length > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={modoVisual === "2d"}
+                  onClick={() => setModoVisual("2d")}
+                  className="rounded-lg border border-slate-200 bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm transition hover:bg-white aria-pressed:border-sky-300 aria-pressed:bg-sky-50 aria-pressed:text-sky-800 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300 dark:hover:bg-slate-800 dark:aria-pressed:border-sky-700 dark:aria-pressed:bg-sky-950/60 dark:aria-pressed:text-sky-300"
+                >
+                  Fotos
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="relative flex min-h-[220px] items-center justify-center overflow-hidden rounded-[24px] border border-white/80 bg-white/35 px-3 py-4 dark:border-slate-700/70 dark:bg-slate-950/15 sm:min-h-[280px]">
-            <div aria-hidden className="absolute bottom-[15%] left-1/2 h-[35%] w-[82%] -translate-x-1/2 rotate-[-7deg] rounded-[50%] border-[3px] border-sky-500/55 shadow-[0_10px_22px_-15px_rgba(14,165,233,.75)]" />
-            <div aria-hidden className="absolute bottom-[19%] left-1/2 h-[28%] w-[70%] -translate-x-1/2 rotate-[-7deg] rounded-[50%] border border-sky-300/50 dark:border-sky-400/20" />
-            <div aria-hidden className="absolute bottom-[12%] left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-full bg-sky-500/10 blur-xl" />
+          {modoVisual === "2d" && opcoesVista.length > 1 && (
+            <div role="tablist" aria-label="Vistas da aeronave" className="mb-2 flex w-fit rounded-xl border border-white/80 bg-white/65 p-1 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/50">
+              {opcoesVista.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={vista === item.id}
+                  onClick={() => { setVista(item.id); setFallbackAtivo(false); setImagemIndisponivel(false); }}
+                  className="rounded-lg px-2.5 py-1 text-[10px] font-semibold text-slate-500 transition hover:text-slate-900 aria-selected:bg-white aria-selected:text-sky-800 aria-selected:shadow-sm dark:text-slate-400 dark:hover:text-white dark:aria-selected:bg-slate-800 dark:aria-selected:text-sky-300"
+                >
+                  {item.nome}
+                </button>
+              ))}
+            </div>
+          )}
 
-            {srcImagem && !imagemIndisponivel ? (
+          <div
+            className="relative flex min-h-[270px] items-center justify-center overflow-hidden rounded-[24px] border border-white/60 bg-white/35 px-3 py-4 dark:border-slate-700/70 dark:bg-slate-950/15 sm:min-h-[320px]"
+            style={modoVisual === "3d" && temModelo3d ? {
+              background: "radial-gradient(ellipse at 50% 46%, rgba(15,23,42,.98) 0%, rgba(8,47,73,.94) 54%, rgba(15,23,42,.98) 100%)",
+            } : undefined}
+          >
+            <div aria-hidden className="pointer-events-none absolute bottom-[15%] left-1/2 h-[35%] w-[82%] -translate-x-1/2 rotate-[-7deg] rounded-[50%] border-[3px] border-sky-500/55 shadow-[0_10px_22px_-15px_rgba(14,165,233,.75)]" />
+            <div aria-hidden className="pointer-events-none absolute bottom-[19%] left-1/2 h-[28%] w-[70%] -translate-x-1/2 rotate-[-7deg] rounded-[50%] border border-sky-300/50 dark:border-sky-400/20" />
+            <div aria-hidden className="pointer-events-none absolute bottom-[12%] left-1/2 h-5 w-[62%] -translate-x-1/2 rounded-full bg-sky-500/10 blur-xl" />
+
+            {modoVisual === "3d" && temModelo3d ? (
+              <CtmModelo3D
+                src={glbUrl}
+                alt={`${fabricante} ${modelo}, matrícula ${matricula}`}
+                onFalha={() => { setModoVisual("2d"); setFallbackAtivo(false); setImagemIndisponivel(false); }}
+              />
+            ) : srcImagem && !imagemIndisponivel ? (
               <div className="relative z-10 flex h-[205px] w-full items-center justify-center sm:h-[260px]">
                 <img
                   src={srcImagem}
@@ -216,12 +259,16 @@ export default function CtmAeronaveVisaoGeral({
             ) : (
               <div className="relative z-10 flex h-[205px] w-full flex-col items-center justify-center gap-2 text-sky-800/70 dark:text-sky-200/70 sm:h-[260px]">
                 <ImageOff size={36} strokeWidth={1.5} />
-                <span className="text-xs font-medium">Imagem do modelo ainda não cadastrada</span>
+                <span className="text-xs font-medium">Visual da aeronave ainda não cadastrado</span>
               </div>
             )}
           </div>
           <p className="mt-2 text-center text-[10px] text-slate-500 dark:text-slate-400">
-            {imagemModeloAtual && !fallbackAtivo ? "Imagem herdada automaticamente por todas as aeronaves deste modelo." : "Adicione as vistas do modelo em modelo_aeronave_visual para compartilhar o visual com a frota."}
+            {modoVisual === "3d" && temModelo3d
+              ? "Visual 3D herdado automaticamente por todas as aeronaves deste modelo."
+              : imagemModeloAtual && !fallbackAtivo
+                ? "Imagem herdada automaticamente por todas as aeronaves deste modelo."
+                : "As imagens cadastradas em modelo_aeronave_visual são compartilhadas por modelo."}
           </p>
         </div>
 
@@ -231,7 +278,7 @@ export default function CtmAeronaveVisaoGeral({
               key={id}
               type="button"
               onClick={onClick}
-              className="group min-w-0 rounded-2xl border border-white/90 bg-white/75 p-3 text-left shadow-[0_2px_5px_rgba(15,23,42,.04),0_12px_20px_-16px_rgba(15,23,42,.22)] backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-300 hover:bg-white hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-slate-700/80 dark:bg-slate-900/65 dark:hover:border-sky-700 dark:hover:bg-slate-900 sm:p-3.5"
+              className="group min-w-0 rounded-2xl border border-slate-200/90 bg-gradient-to-br from-white via-white to-sky-50/80 p-3 text-left shadow-[0_2px_3px_rgba(15,23,42,.05),0_10px_18px_-14px_rgba(15,23,42,.26)] transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500 dark:border-border/70 dark:from-card dark:via-card dark:to-card dark:hover:border-sky-700 sm:p-3.5"
             >
               <span className="flex items-center justify-between gap-2 text-sky-700 dark:text-sky-300">
                 <span className="flex min-w-0 items-center gap-2 text-[10px] font-semibold leading-tight text-slate-600 dark:text-slate-300">

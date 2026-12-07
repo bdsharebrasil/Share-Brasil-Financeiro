@@ -756,7 +756,7 @@ export function Previsoes({
       }
     >
       <div className="border-b border-border/70 p-4 sm:p-5">
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <dl className={`grid grid-cols-2 gap-3 ${resumido ? "" : "md:grid-cols-3"}`}>
           <div className="rounded-xl border border-sky-200/90 bg-gradient-to-br from-white via-white to-sky-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.06),0_10px_18px_-14px_rgba(15,23,42,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_5px_10px_rgba(15,23,42,0.09),0_16px_24px_-16px_rgba(15,23,42,0.34)] dark:border-border/70 dark:from-card dark:via-card dark:to-card dark:shadow-sm dark:hover:shadow-md">
             <dt className="text-xs text-muted-foreground">Contador de referência · selecione para alternar</dt>
             <dd className="mt-1">
@@ -784,10 +784,12 @@ export function Previsoes({
             <dt className="text-xs text-muted-foreground">Utilização média (90 dias)</dt>
             <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.media == null ? "Sem base" : `${num(q.data.media)} h/dia`}</dd>
           </div>
-          <div className="col-span-2 rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm md:col-span-1">
-            <dt className="text-xs text-muted-foreground">Itens monitorados</dt>
-            <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.itens.length}</dd>
-          </div>
+          {!resumido && (
+            <div className="col-span-2 rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm md:col-span-1">
+              <dt className="text-xs text-muted-foreground">Itens monitorados</dt>
+              <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.itens.length}</dd>
+            </div>
+          )}
         </dl>
       </div>
       <Grade
@@ -1008,17 +1010,19 @@ export function GraficoCustos({ ordens, indisponivel }: { ordens: Linha[]; indis
     .slice(-12)
     .map(([, mes]) => mes);
   return (
-    <section className="min-w-0 rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
-      <h2 className="font-semibold">Custos de manutenção</h2>
-      <p className="mt-1 text-xs text-muted-foreground">Peças e mão de obra por mês de entrada na oficina</p>
+    <Secao
+      icone={Calculator}
+      titulo="Custos de manutenção"
+      descricao="Peças e mão de obra por mês de entrada na oficina"
+    >
       {indisponivel || !dados.length ? (
-        <p className="mt-4 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">
+        <p className="m-4 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground sm:m-5">
           {indisponivel
             ? "Custos indisponíveis no momento."
             : "Informe o custo de peças ou mão de obra em uma ordem de serviço para preencher o gráfico."}
         </p>
       ) : (
-        <div className="mt-4 h-64 min-w-0" aria-label="Gráfico de custos mensais em reais">
+        <div className="h-64 min-w-0 px-4 pb-5 pt-4 sm:px-5" aria-label="Gráfico de custos mensais em reais">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dados} margin={{ left: 4, right: 6 }}>
               <CartesianGrid vertical={false} stroke="currentColor" strokeOpacity={0.12} strokeDasharray="4 4" />
@@ -1055,6 +1059,6 @@ export function GraficoCustos({ ordens, indisponivel }: { ordens: Linha[]; indis
           </ResponsiveContainer>
         </div>
       )}
-    </section>
+    </Secao>
   );
 }

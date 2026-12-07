@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   obterAcoesAgendamento,
@@ -7,24 +6,50 @@ import {
   statusPermiteChecklist,
 } from "../src/components/agendamento/agendamentoCardFlow.ts";
 
-const ficha = readFileSync(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx", import.meta.url), "utf8");
+test("voo aprovado libera checklist, e checklist concluído libera início da jornada", () => {
+  const aprovado = { status: "aprovada", checklist_status: null, jornadas_abertas: 0, jornadas_encerradas: 0 };
+  assert.equal(statusPermiteChecklist(aprovado.status), true);
+  assert.equal(statusPermiteAbrirJornada(aprovado.status), true);
+  assert.equal(obterAcoesAgendamento(aprovado, 0).mostrarChecklist, true);
+  assert.equal(obterAcoesAgendamento(aprovado, 0).mostrarJornada, false);
 
-test("status acionado e decolado mantêm o modal de jornada acessível", () => {
-  for (const status of ["acionado", "decolado"]) {
+  const checklistConcluido = { ...aprovado, checklist_status: "concluido", checklist_itens_respondidos: 12 };
+  const acoes = obterAcoesAgendamento(checklistConcluido, 100);
+  assert.equal(acoes.mostrarChecklist, true);
+  assert.equal(acoes.checklistConcluido, true);
+  assert.equal(acoes.mostrarJornada, true);
+  assert.equal(acoes.jornadaLabel, "INICIAR JORNADA");
+});
+
+test("etapas operacionais mantêm checklist e jornada acessíveis após acionamento e decolagem", () => {
+  for (const status of ["acionado", "decolado", "em_rota", "em_voo", "em_solo"]) {
     assert.equal(statusPermiteAbrirJornada(status), true);
     assert.equal(statusPermiteChecklist(status), true);
-    assert.equal(obterAcoesAgendamento({ status, jornadas_abertas: 1 }, 100).mostrarJornada, true);
+    const acoes = obterAcoesAgendamento({ status, jornadas_abertas: 1 }, 50);
+    assert.equal(acoes.mostrarJornada, true);
+    assert.equal(acoes.mostrarChecklist, true);
+    assert.equal(acoes.jornadaLabel, "ATUALIZAR HORARIOS");
   }
 });
 
-test("a abertura da jornada preserva o histórico encerrado e bloqueia solicitações pendentes", () => {
+test("solicitação pendente não libera etapas de voo e encerramento preserva somente o histórico", () => {
+  assert.equal(statusPermiteAbrirJornada("pendente"), false);
+  assert.equal(statusPermiteChecklist("pendente"), false);
+  assert.equal(obterAcoesAgendamento({ status: "pendente", jornadas_abertas: 0 }, 0).mostrarJornada, false);
+  assert.equal(obterAcoesAgendamento({ status: "pendente", jornadas_abertas: 0 }, 0).mostrarChecklist, false);
+
+  const encerrado = obterAcoesAgendamento({ status: "encerrada", jornadas_encerradas: 1 }, 100);
   assert.equal(statusPermiteAbrirJornada("encerrada"), true);
   assert.equal(statusPermiteAbrirJornada("concluida"), true);
-  assert.equal(statusPermiteAbrirJornada("pendente"), false);
+  assert.equal(encerrado.historico, true);
+  assert.equal(encerrado.mostrarChecklist, false);
+  assert.equal(encerrado.mostrarJornada, false);
 });
 
-test("a ficha usa a regra compartilhada para consultar a jornada e montar o editor", () => {
-  assert.match(ficha, /statusPermiteAbrirJornada\(operacao\.status\) && vinculoValido/);
-  assert.match(ficha, /enabled: permiteJornada/);
-  assert.match(ficha, /<JornadaVoo[\s\S]*item=\{operacao\}/);
+test("operação só pode ser finalizada após encerrar jornada aberta", () => {
+  const aindaAberta = obterAcoesAgendamento({ status: "em_solo", jornadas_abertas: 1, jornadas_encerradas: 0 }, 100);
+  const encerrada = obterAcoesAgendamento({ status: "em_solo", jornadas_abertas: 0, jornadas_encerradas: 1 }, 100);
+  assert.equal(aindaAberta.podeFinalizar, false);
+  assert.equal(encerrada.podeFinalizar, true);
+  assert.equal(encerrada.jornadaLabel, "ENCERRAR OPERAÇÃO");
 });

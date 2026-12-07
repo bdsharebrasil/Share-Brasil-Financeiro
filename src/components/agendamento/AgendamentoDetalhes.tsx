@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { conflitosDoTripulante, montarBlocos } from "@/lib/escala-tempo";
 import { pendenciasParaAprovar } from "@/components/agendamento/agendamentoFluxo";
 import { ajustarPeriodoAoAlterarDataSaida } from "@/lib/agendamento-periodo";
+import { montarPatchAgendamento, podeEditarAgendamento } from "./agendamentoEdicao";
 
 function horarioUtc(data: string, hora?: string) {
   if (!hora) return undefined;
@@ -324,7 +325,7 @@ export function DetalhesSolicitacao({
 
   const statusPendente = !somenteLeitura && String(selecionada.status || "").trim().toLowerCase() === "pendente";
   const podeConfirmar = statusPendente && !selecionada.numero_voo;
-  const podeEditar = !somenteLeitura;
+  const podeEditar = podeEditarAgendamento(somenteLeitura);
   const statusOperacional = String(selecionada.status || "").trim().toLowerCase();
   const rotuloStatus: Record<string, string> = {
     aprovada: "Confirmado", acionado: "Acionado", decolado: "Decolado",
@@ -404,36 +405,12 @@ export function DetalhesSolicitacao({
                   setErroEdicao("Informe datas válidas (a data final não pode ser anterior à saída).");
                   return;
                 }
-                const payload: AtualizacaoAgendamento = {};
-                const aeronaveId = dadosAgendamento.aeronave_id || selecionada.aeronave_id || "";
-                const origem = String(dadosAgendamento.origem || selecionada.origem || "").trim().toUpperCase();
-                const destino = String(dadosAgendamento.destino || selecionada.destino || "").trim().toUpperCase();
                 const passageiros = Number(dadosAgendamento.numero_passageiros);
                 if (!Number.isInteger(passageiros) || passageiros < 0 || passageiros > 50) {
                   setErroEdicao("Informe a quantidade de passageiros entre 0 e 50.");
                   return;
                 }
-                const pilotoId = dadosAgendamento.piloto_id || "";
-                const copilotoId = dadosAgendamento.copiloto_id || "";
-                const observacoes = dadosAgendamento.observacoes || "";
-                const horario = dadosAgendamento.horario_previsto_agendamento
-                  ? horarioUtc(dataSaida, dadosAgendamento.horario_previsto_agendamento) || null
-                  : null;
-                if (aeronaveId !== (selecionada.aeronave_id || "")) payload.aeronave_id = aeronaveId;
-                if (origem !== String(selecionada.origem || "").trim().toUpperCase()) payload.origem = origem;
-                if (destino !== String(selecionada.destino || "").trim().toUpperCase()) payload.destino = destino;
-                if (dataSaida !== dataSomenteIso(selecionada.data_agendada)) payload.data_agendada = dataSaida;
-                const dataFimAtual = dataSomenteIso(selecionada.data_fim) || dataSomenteIso(selecionada.data_agendada);
-                if (dataFim !== dataFimAtual) payload.data_fim = dataFim;
-                if (dadosAgendamento.horario_previsto_agendamento !== horaParaCampo(selecionada.horario_previsto_agendamento)) {
-                  payload.horario_previsto_agendamento = horario;
-                }
-                if (passageiros !== selecionada.numero_passageiros) payload.numero_passageiros = passageiros;
-                const nomes = (dadosAgendamento.passageiros ?? []).slice(0, passageiros).map((nome) => nome.trim()).filter(Boolean);
-                if (JSON.stringify(nomes) !== JSON.stringify(selecionada.passageiros ?? [])) payload.passageiros = nomes;
-                if (pilotoId !== (selecionada.piloto_id || "")) payload.piloto_id = pilotoId;
-                if (copilotoId !== (selecionada.copiloto_id || "")) payload.copiloto_id = copilotoId;
-                if (observacoes !== (selecionada.observacoes || "")) payload.observacoes = observacoes;
+                const payload = montarPatchAgendamento(selecionada, dadosAgendamento);
                 const sucesso = await aoAtualizar(payload);
                 if (sucesso === true) {
                   setEditandoAgendamento(false);

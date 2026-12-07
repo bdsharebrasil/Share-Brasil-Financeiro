@@ -1,13 +1,11 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { useId, useMemo, useState, type ReactNode } from "react";
-import { pdf } from "@react-pdf/renderer";
 import { BarChart3, Gauge, Layers3, Wallet, Scale, Download, TrendingUp } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { cents, compacto, dividir, fmt, horas, money, montarBalanco, n, obj, pct, somarMedida, type DashboardBalanco } from "@/lib/balanco-cotista";
-import { BalancoClientePdf } from "./BalancoClientePdf";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 
 /**
@@ -47,7 +45,13 @@ export function FechamentoBalancoDashboardCotista({ dashboard, carregando, erro,
   const mensaisExibidos = cotistaSelecionado?.mensal ?? b.mensais;
   const totalExibido = cotistaSelecionado?.custo ?? b.total;
   const baixarPdf = async (participante: NonNullable<typeof cotistaSelecionado>) => {
-    const blob = await pdf(<BalancoClientePdf balanco={b} p={participante} dashboard={d} aeronave={aeronave} cotistas={cotistas} lancamentos={participante.lancamentos} />).toBlob();
+    const [{ pdf }, { BalancoClientePdf }] = await Promise.all([
+      import("@react-pdf/renderer"),
+      import("./BalancoClientePdf"),
+    ]);
+    const blob = await pdf(
+      <BalancoClientePdf balanco={b} p={participante} dashboard={d} aeronave={aeronave} cotistas={cotistas} lancamentos={participante.lancamentos} />,
+    ).toBlob();
     const slug = `${aeronave}-${participante.nome}-${b.meses.join("_")}`
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")

@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { createServer } from "vite";
 import {
   linhasDeContasAPagar,
   linhasDeContasAReceber,
   linhasDeLancamentosEntradaShare,
 } from "../src/components/financeiro-share/linhas-contas.ts";
 
-const [modal, lancamentos] = await Promise.all([
-  readFile(new URL("../src/components/financeiro-share/ModalContaAPagar.tsx", import.meta.url), "utf8"),
-  readFile(new URL("../src/components/financeiro-share/LancamentosUnificados.tsx", import.meta.url), "utf8"),
+const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+test.after(() => vite.close());
+const [{ supabase }, { criarDespesa, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita }] = await Promise.all([
+  vite.ssrLoadModule("/src/lib/supabase.ts"),
+  vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
 ]);
 
 const baseConta = {
@@ -21,7 +23,7 @@ const baseConta = {
   status: "EM_ABERTO",
 };
 
-test("contas a receber e lançamentos Share diretos são classificados como entrada; contas a pagar permanecem saída", () => {
+test("classifica recebimentos Share e Cliente como entradas e contas a pagar como saída", () => {
   const entradaConta = linhasDeContasAReceber([{ ...baseConta, id: "receber-1", cotistaId: null }])[0];
   const entradaRelatorioShare = linhasDeContasAReceber([{
     ...baseConta,
@@ -31,22 +33,11 @@ test("contas a receber e lançamentos Share diretos são classificados como entr
     lancamentoId: "lancamento-share-1",
     fonteLancamento: true,
   }])[0];
-  const entradaCliente = linhasDeContasAReceber([{
-    ...baseConta,
-    id: "receber-cliente",
-    cotistaId: "cotista-1",
-    tipoCaixa: "CLIENTE",
-  }])[0];
+  const entradaCliente = linhasDeContasAReceber([{ ...baseConta, id: "receber-cliente", cotistaId: "cotista-1", tipoCaixa: "CLIENTE" }])[0];
   const entradaDireta = linhasDeLancamentosEntradaShare([{
-    id: "lancamento-entrada-1",
-    caixa: "SHARE",
-    fluxo: "ENTRADA",
-    valorCentavos: 240566,
-    data: "2026-12-01",
-    prazo: "2026-12-10",
-    categoria: baseConta.categoriaNome,
-    descricao: baseConta.descricao,
-    status: "EM_ABERTO",
+    id: "lancamento-entrada-1", caixa: "SHARE", fluxo: "ENTRADA", valorCentavos: 240566,
+    data: "2026-12-01", prazo: "2026-12-10", categoria: baseConta.categoriaNome,
+    descricao: baseConta.descricao, status: "EM_ABERTO",
   }])[0];
   const saidaConta = linhasDeContasAPagar([{ ...baseConta, id: "pagar-1" }])[0];
 
@@ -54,27 +45,42 @@ test("contas a receber e lançamentos Share diretos são classificados como entr
   assert.equal(entradaRelatorioShare.caixa, "SHARE");
   assert.equal(entradaCliente.caixa, "CLIENTE");
   assert.equal(entradaDireta.fluxo, "ENTRADA");
-  assert.equal((entradaDireta.raw).fonteLancamento, true);
+  assert.equal(entradaDireta.raw.fonteLancamento, true);
   assert.equal(saidaConta.fluxo, "SAIDA");
 });
 
-test("baixa de entrada usa rótulos de recebimento e o handler de entrada; baixa de saída continua no handler de pagamento", () => {
-  assert.match(modal, /direcao\?: "ENTRADA" \| "SAIDA"/);
-  assert.match(modal, /direcao = "SAIDA"/);
-  assert.match(modal, /rotuloValor=\{ehEntrada \? "Valor da entrada" : "Valor da saída"\}/);
-  assert.match(modal, /Registrar \{acao\}/);
-  assert.match(modal, /Confirmar \{acao\}/);
-  assert.match(modal, /enviarComprovanteRecebimento\(conta\.id, arquivoSelecionado\)/);
+test("grava despesa/receita em centavos e envia baixa pelo endpoint correspondente ao fluxo", async (t) => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), method: init.method || "GET", body: init.body ? JSON.parse(String(init.body)) : null });
+    return Response.json({ id: "gravado", status: "PAGO", valor_centavos: 240566 });
+  });
 
-  const inicioSaida = lancamentos.indexOf('contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA"');
-  const blocoEntrada = lancamentos.slice(
-    lancamentos.indexOf('fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios'),
-    inicioSaida,
-  );
-  const blocoSaida = lancamentos.slice(inicioSaida);
+  await criarDespesa({ valor: "2.405,66", descricao: "Combustível", data_emissao: "2026-12-01" });
+  await emitirReceita({ valor: "2.405,66", descricao: "Reembolso", data_emissao: "2026-12-01" });
+  await darBaixaRecebimentoShare("receita/1", {
+    dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
+    formaPagamento: "PIX", comprovantePagamentoUrl: "/recibo.pdf", pagoPor: "CLIENTE",
+  });
+  await darBaixaPagamentoShare("despesa/1", {
+    dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
+    formaPagamento: "PIX", comprovantePagamentoUrl: "/pagamento.pdf", pagoPor: "HOLDING",
+  });
 
-  assert.match(blocoEntrada, /direcao="ENTRADA"/);
-  assert.match(blocoEntrada, /darBaixaRecebimentoShare\(/);
-  assert.match(blocoSaida, /darBaixaPagamentoShare\(/);
-  assert.match(blocoSaida, /darBaixaContaAPagar\(/);
+  assert.equal(chamadas[0].url.endsWith("/api/financeiro/lancamentos/despesa"), true);
+  assert.equal(chamadas[0].method, "POST");
+  assert.equal(chamadas[0].body.valorCentavos, 240566);
+  assert.equal(chamadas[1].url.endsWith("/api/financeiro/lancamentos/receita"), true);
+  assert.equal(chamadas[1].body.valorCentavos, 240566);
+  assert.equal(chamadas[2].url.endsWith("/api/financeiro/lancamentos/receita%2F1/recebimento-share"), true);
+  assert.deepEqual(chamadas[2].body, {
+    data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/recibo.pdf",
+    forma_pagamento: "PIX", pago_por: "CLIENTE",
+  });
+  assert.equal(chamadas[3].url.endsWith("/api/financeiro/lancamentos/despesa%2F1/pagamento-share"), true);
+  assert.deepEqual(chamadas[3].body, {
+    data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/pagamento.pdf",
+    forma_pagamento: "PIX", pago_por: "HOLDING",
+  });
 });

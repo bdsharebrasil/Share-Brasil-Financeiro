@@ -1072,6 +1072,7 @@ function ConteudoAbaPerna({
       {acao === "checklist" && acoes.mostrarChecklist && (
         <ChecklistPreVoo
           item={item}
+          aoEditarAgendamento={() => aoMudarAcao("dados")}
           aoAtualizarProgresso={aoAtualizarProgresso}
           aoConcluir={aoAtualizarTudo}
         />

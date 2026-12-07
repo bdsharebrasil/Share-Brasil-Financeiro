@@ -8,6 +8,14 @@ const transporte: TransportePreparacao = {
   enviar:(path,body)=>colaboradorRequest(path,{method:'POST',body}),
   identidade:async()=>{const {data}=await supabase.auth.getSession();return data.session?.user?.id||null;},
 };
-export default function ChecklistPreVoo({item,aoConcluir,aoAtualizarProgresso}:{item:SolicitacaoVooInterna;aoConcluir?:()=>void|Promise<void>;aoAtualizarProgresso?:(n:number)=>void}){
-  return <PreparacaoVoo vooId={item.id} api={transporte} painelAeronave={<PesoBalanceamentoFicha item={item}/>} aoSalvar={aoConcluir} aoProgresso={aoAtualizarProgresso}/>;
+export default function ChecklistPreVoo({item,aoConcluir,aoAtualizarProgresso,aoEditarAgendamento}:{item:SolicitacaoVooInterna;aoEditarAgendamento?:()=>void;aoConcluir?:()=>void|Promise<void>;aoAtualizarProgresso?:(n:number)=>void}){
+  const quantidade = item.numero_passageiros;
+  const quantidadePendente = typeof quantidade !== 'number' || !Number.isInteger(quantidade) || quantidade < 0 || quantidade > 50;
+  return <>
+    {quantidadePendente && <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+      <span>Informe a quantidade de passageiros para preencher a ficha de peso e balanceamento.</span>
+      {aoEditarAgendamento && <button type="button" onClick={aoEditarAgendamento} className="font-semibold text-primary underline">Abrir dados do agendamento</button>}
+    </div>}
+    <PreparacaoVoo vooId={item.id} api={transporte} painelAeronave={<PesoBalanceamentoFicha item={item} />} aoSalvar={aoConcluir} aoProgresso={aoAtualizarProgresso}/>
+  </>;
 }

@@ -97,8 +97,8 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
     { id: "recibos", label: "EMISSÃO DE RECIBO", icon: Receipt, badge: "8" },
     { id: "despesas", label: "RELATÓRIO DE DESPESA DE VIAGEM", icon: FileBarChart },
     { id: "enviar-pagamento", label: "ENVIAR PAGAMENTO", icon: Send },
-    { id: "pagamentos", label: "PROGRAMAÇÃO DE PAGAMENTO", icon: CreditCard, badge: "5" },
     { id: "email", label: "E-MAIL", icon: Mail },
+    { id: "balanco-cotista", label: "BALANÇO COTISTA", icon: CircleDollarSign },
     { id: "recados", label: "RECADOS", icon: MessageSquare },
   ],
   "share-brasil": [

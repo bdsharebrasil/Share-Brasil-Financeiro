@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { CheckCircle2, Eye, EyeOff, Lock, Plane, User } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Eye, EyeOff, Fingerprint, Lock, Plane, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { limparNavegacao } from "@/lib/navigation-state";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { API_BASE } from "@/lib/api";
 
 const flightRoutes = [
   { y: "-18vh", duration: "19s", delay: "-4s", size: 22, opacity: 0.34 },
@@ -68,6 +69,14 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isUsernameFocused, setIsUsernameFocused] = useState(false);
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [isRecoverySubmitting, setIsRecoverySubmitting] = useState(false);
+  const [recoverySuccess, setRecoverySuccess] = useState(false);
+  const [recoveryCpf, setRecoveryCpf] = useState("");
+  const [recoveryBirthDate, setRecoveryBirthDate] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [recoveryError, setRecoveryError] = useState("");
 
   // Trava a rolagem da página inteira enquanto o login está aberto
   useEffect(() => {
@@ -176,6 +185,50 @@ export default function Login() {
     }
   };
 
+  const handlePasswordRecovery = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isRecoverySubmitting) return;
+    setRecoveryError("");
+
+    const cpf = recoveryCpf.replace(/\D/g, "");
+    if (cpf.length !== 11 || !recoveryBirthDate) {
+      setRecoveryError("Informe um CPF válido e sua data de nascimento.");
+      return;
+    }
+    if (newPassword.length < 12 || newPassword.length > 128) {
+      setRecoveryError("A nova senha deve ter entre 12 e 128 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setRecoveryError("As senhas digitadas não são iguais.");
+      return;
+    }
+
+    setIsRecoverySubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE}/api/auth/password-reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        cache: "no-store",
+        body: JSON.stringify({ cpf, data_nascimento: recoveryBirthDate, nova_senha: newPassword }),
+      });
+      if (!response.ok) {
+        setRecoveryError(response.status === 429
+          ? "Muitas tentativas. Aguarde um minuto e tente novamente."
+          : "Não foi possível confirmar os dados informados. Confira e tente novamente.");
+        return;
+      }
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setRecoverySuccess(true);
+    } catch {
+      setRecoveryError("Não foi possível conectar ao serviço. Tente novamente em instantes.");
+    } finally {
+      setIsRecoverySubmitting(false);
+    }
+  };
+
   const isValid = isValidUsername(username);
 
   if (isCheckingSession) {
@@ -263,11 +316,119 @@ export default function Login() {
         <div className="text-center">
           <img src="/logoshare.branco.png" alt="Logo Share Brasil" className="lg-logo mx-auto object-contain" />
           <p className="mt-[clamp(0.15rem,0.8dvh,0.5rem)] text-[clamp(0.75rem,1.6dvh+0.2rem,0.875rem)] text-[#94a3b8]">
-            Acesso ao Portal do Colaborador
+            {isRecoveryMode ? "Redefinição de senha" : "Acesso ao Portal do Colaborador"}
           </p>
         </div>
 
-        <form className="lg-form" onSubmit={handleSubmit}>
+        {isRecoveryMode ? recoverySuccess ? (
+          <div className="lg-form text-center" role="status">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-[#38d7ff]" />
+            <h2 className="text-lg font-semibold text-white">Senha redefinida</h2>
+            <p className="text-sm leading-relaxed text-[#94a3b8]">
+              Se os dados informados correspondem ao cadastro, sua senha foi alterada. Volte ao login e acesse com sua nova senha.
+            </p>
+            <Button
+              type="button"
+              onClick={() => { setIsRecoveryMode(false); setRecoverySuccess(false); setRecoveryError(""); }}
+              className="lg-btn w-full border-[rgb(8,108,144)] bg-[rgba(7,119,146,0.92)] font-medium text-black hover:bg-[#6be4ff]"
+            >
+              Voltar para o login
+            </Button>
+          </div>
+        ) : (
+          <form className="lg-form" onSubmit={handlePasswordRecovery}>
+            <button
+              type="button"
+              onClick={() => { setIsRecoveryMode(false); setRecoveryError(""); }}
+              className="inline-flex w-fit items-center gap-2 text-sm text-[#94a3b8] transition-colors hover:text-[#38d7ff]"
+            >
+              <ArrowLeft className="h-4 w-4" /> Voltar ao login
+            </button>
+            <div>
+              <h2 className="text-lg font-semibold text-white">Esqueci minha senha</h2>
+              <p className="mt-1 text-sm leading-relaxed text-[#94a3b8]">
+                Confirme sua identidade com o CPF e a data de nascimento cadastrados e escolha uma nova senha.
+              </p>
+            </div>
+
+            <div className="lg-group">
+              <Label htmlFor="recovery-cpf" className="ml-1 text-sm font-medium text-[#cbd5e1]">CPF</Label>
+              <div className="group relative">
+                <Fingerprint className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/30 transition-colors group-focus-within:text-[#38d7ff]" />
+                <Input
+                  id="recovery-cpf"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={11}
+                  value={recoveryCpf}
+                  onChange={event => setRecoveryCpf(event.target.value.replace(/\D/g, "").slice(0, 11))}
+                  placeholder="Somente números"
+                  disabled={isRecoverySubmitting}
+                  className="lg-field rounded-2xl border-white/10 bg-white/5 pl-12 pr-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                />
+              </div>
+            </div>
+
+            <div className="lg-group">
+              <Label htmlFor="recovery-birth-date" className="ml-1 text-sm font-medium text-[#cbd5e1]">Data de nascimento</Label>
+              <div className="group relative">
+                <CalendarDays className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/30 transition-colors group-focus-within:text-[#38d7ff]" />
+                <Input
+                  id="recovery-birth-date"
+                  type="date"
+                  autoComplete="bday"
+                  value={recoveryBirthDate}
+                  onChange={event => setRecoveryBirthDate(event.target.value)}
+                  disabled={isRecoverySubmitting}
+                  className="lg-field [color-scheme:dark] rounded-2xl border-white/10 bg-white/5 pl-12 pr-4 text-white focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                />
+              </div>
+            </div>
+
+            <div className="lg-group">
+              <Label htmlFor="new-password" className="ml-1 text-sm font-medium text-[#cbd5e1]">Nova senha</Label>
+              <Input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                value={newPassword}
+                onChange={event => setNewPassword(event.target.value)}
+                placeholder="Mínimo de 12 caracteres"
+                disabled={isRecoverySubmitting}
+                className="lg-field rounded-2xl border-white/10 bg-white/5 px-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+              />
+            </div>
+
+            <div className="lg-group">
+              <Label htmlFor="confirm-new-password" className="ml-1 text-sm font-medium text-[#cbd5e1]">Confirmar nova senha</Label>
+              <Input
+                id="confirm-new-password"
+                type="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={128}
+                value={confirmNewPassword}
+                onChange={event => setConfirmNewPassword(event.target.value)}
+                placeholder="Digite a senha novamente"
+                disabled={isRecoverySubmitting}
+                className="lg-field rounded-2xl border-white/10 bg-white/5 px-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+              />
+            </div>
+
+            {recoveryError && <p className="text-sm leading-relaxed text-red-300" role="alert">{recoveryError}</p>}
+
+            <Button
+              type="submit"
+              disabled={isRecoverySubmitting || recoveryCpf.length !== 11 || !recoveryBirthDate || newPassword.length < 12 || !confirmNewPassword}
+              className="lg-btn w-full border-[rgb(8,108,144)] bg-[rgba(7,119,146,0.92)] font-medium text-black shadow-[0_8px_16px_-10px_rgba(56,215,255,.4)] transition-all hover:bg-[#6be4ff] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
+            >
+              {isRecoverySubmitting ? "Verificando dados..." : "Redefinir senha"}
+            </Button>
+          </form>
+        ) : <form className="lg-form" onSubmit={handleSubmit}>
           <div className="lg-group">
             <Label htmlFor="username" className="ml-1 text-sm font-medium text-[#cbd5e1]">LOGIN</Label>
             <div className="group relative">
@@ -339,7 +500,15 @@ export default function Login() {
           >
             {isSubmitting ? "Autenticando..." : "Acessar Plataforma"}
           </Button>
+          <button
+            type="button"
+            onClick={() => { setIsRecoveryMode(true); setRecoverySuccess(false); setRecoveryError(""); }}
+            className="self-center text-sm font-medium text-[#94a3b8] underline-offset-4 transition-colors hover:text-[#38d7ff] hover:underline"
+          >
+            Esqueci minha senha
+          </button>
         </form>
+        }
       </section>
     </main>
   );

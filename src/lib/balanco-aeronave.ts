@@ -187,6 +187,15 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
   for (const l of despesas) {
     const raw = obj(l);
     const m = mes(l.dataEmissao || l.data);
+    if (l.vooEmprestimo || l.id.startsWith('emprestimo:')) {
+      // Despesa da aeronave, não da sociedade proprietária.
+      const valor=cents(l.valorCentavos), grupo=classificar(raw);
+      const geral=porMes.get(m)!; geral.total+=valor; geral[grupo]+=valor;
+      const categoria=l.categoria||"Sem categoria";
+      const cat=categorias.get(categoria)??{total:0,cotistas:new Map<string,number>()};
+      cat.total+=valor; categorias.set(categoria,cat);
+      continue;
+    }
     if (l.rateios?.length) {
       let rateado = 0;
       for (const r of l.rateios) {

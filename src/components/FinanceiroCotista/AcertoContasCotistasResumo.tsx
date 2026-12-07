@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Calculator, ChevronDown, CircleCheck } from "lucide-react";
+import { ArrowRight, Calculator, ChevronDown, CircleCheck, AlertTriangle } from "lucide-react";
 import { money } from "@/lib/balanco-aeronave";
 import { simularProximaDespesa } from "@/lib/balanco-cotistas";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/motion-card";
@@ -95,8 +95,8 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
 
   return (
     <section className="acx" aria-label="Acerto entre cotistas">
-      {balanco.avisos.length > 0 && <details className="acx-warnings" open>
-        <summary><span>Apuração preliminar · {balanco.avisos.length} {balanco.avisos.length === 1 ? "aviso" : "avisos"} para conferir</span><ChevronDown size={16} aria-hidden="true" /></summary>
+      {balanco.avisos.length > 0 && <details className="acx-warnings">
+        <summary><span className="acx-warning-heading"><AlertTriangle size={16} aria-hidden="true" /><span>Pendências de conciliação · {balanco.avisos.length} {balanco.avisos.length === 1 ? "aviso" : "avisos"}</span></span><span className="acx-warning-toggle">Ver detalhes <ChevronDown size={15} aria-hidden="true" /></span></summary>
         <ul className="acx-warning-list">{balanco.avisosDetalhados.map((aviso) => (
           <li key={aviso.mensagem}>
             <details className="acx-warning-item">
@@ -107,9 +107,10 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
                     <li key={despesa.chave}>
                       <strong>{despesa.descricao || "Despesa sem descrição"}</strong>
                       <span>{despesa.categoria || "Sem categoria"} · {competenciaAviso(despesa.competencia)}</span>
+                      <span>Rateios listados: {money(despesa.rateios.reduce((soma, r) => soma + r.valorCentavos, 0))}{despesa.rateios.every(r => r.historicoCentavos !== null) && <> · Baixas confirmadas até o corte: {money(despesa.rateios.reduce((soma, r) => soma + (r.historicoCentavos ?? 0), 0))}</>}</span>
                       <ul>
                         {despesa.rateios.map((rateio) => (
-                          <li key={rateio.id}>{rateio.participante} · rateio de {money(rateio.valorCentavos)}</li>
+                          <li key={rateio.id}><strong>{rateio.participante}</strong> · rateio de {money(rateio.valorCentavos)}{rateio.historicoCentavos !== null && <span className="acx-warning-payment">Baixas até o corte: {money(rateio.historicoCentavos)}{rateio.pagamentos.length > 0 && <> · {rateio.pagamentos.map(p => `${p.pagador}: ${money(p.valorCentavos)}`).join(" · ")}</>}<br />Valor pago registrado (atual): {money(rateio.pagoRegistradoCentavos)}</span>}</li>
                         ))}
                       </ul>
                     </li>
@@ -130,7 +131,8 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
             <CardAction><span className="acx-count">{compensacoes.length} {compensacoes.length === 1 ? "transferência" : "transferências"}</span></CardAction>
           </CardHeader>
           <CardContent className="acx-card-content">
-            <div className="acx-total"><span>Total de transferências sugeridas</span><strong>{money(totalAcerto)}</strong></div>
+            <div className="acx-total"><span>{balanco.avisos.length ? "Total preliminar de transferências" : "Total de transferências sugeridas"}</span><strong>{money(totalAcerto)}</strong></div>
+            {balanco.avisos.length > 0 && <p className="acx-hint">Não use este valor para efetuar transferências antes de conciliar as pendências.</p>}
             {compensacoes.length ? <Transferencias itens={compensacoes} nomes={nomes} /> : (
               <div className="acx-empty"><CircleCheck size={20} aria-hidden="true" /><div><strong>Nenhuma transferência identificada</strong><p>Não há cobertura pessoal de outro cotista a compensar nesta apuração. Isso não confirma a quitação de todas as despesas.</p></div></div>
             )}

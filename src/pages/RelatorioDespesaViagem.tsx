@@ -314,6 +314,8 @@ export default function RelatorioDespesaViagem({
   const [pdfPreview, setPdfPreview] = useState<{ item: Relatorio; blob: Blob; url: string } | null>(null);
   const [mensagensAprovacao, setMensagensAprovacao] = useState<Partial<Record<1 | 2, string>>>({});
   const [ajustesAbertos, setAjustesAbertos] = useState(false);
+  const [rateioExclusivo, setRateioExclusivo] = useState(false);
+  const [basesRateio, setBasesRateio] = useState<Record<string, number>>({});
   const [reembolsoForm, setReembolsoForm] = useState<{ aberto: boolean; vencimento: string; periodicidade: Periodicidade; tipoRateio: string; prefill: any | null }>({ aberto: false, vencimento: new Date().toISOString().slice(0, 10), periodicidade: PERIODICIDADE_REEMBOLSO_PADRAO, tipoRateio: TIPO_RATEIO_REEMBOLSO_PADRAO, prefill: null });
   const [emailReembolsoAberto, setEmailReembolsoAberto] = useState(false);
   const [emailReembolsoConcluido, setEmailReembolsoConcluido] = useState(false);
@@ -685,7 +687,7 @@ export default function RelatorioDespesaViagem({
       data: String(despesa.data || ""),
       categoria: String(despesa.categoria || "Outros"),
       descricao: String(despesa.descricao || ""),
-      valor: Number(despesa.valor) || 0,
+      valor: Number(despesa.valor ?? despesa.amount) || 0,
       observacoes: String(despesa.observacoes || ""),
       pago_por: normalizarPagoPor(despesa.pago_por || despesa.paid_by),
     }));
@@ -920,6 +922,8 @@ export default function RelatorioDespesaViagem({
     if (!relatorio) return;
     try {
       const prefill = await buscarProgramacaoReembolsoRelatorio(relatorio.id);
+      setRateioExclusivo(false);
+      setBasesRateio({});
       setReembolsoForm({
         aberto: true,
         vencimento: prefill.data_vencimento_reembolso || new Date().toISOString().slice(0, 10),
@@ -931,37 +935,55 @@ export default function RelatorioDespesaViagem({
       setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível iniciar o envio.") });
     }
   };
-  const confirmarReembolso = async () => {
-    if (!relatorio || !reembolsoForm.vencimento) return;
-    if (!reembolsoForm.prefill?.pdf_path && !reembolsoForm.prefill?.pdf_url) {
-      setMensagem({ tipo: "erro", texto: "Gere o PDF do relatório antes de enviar por e-mail." });
-      return;
-    }
-    setReembolsoForm((atual) => ({ ...atual, aberto: false }));
-    setEmailReembolsoConcluido(false);
-    setEmailReembolsoAberto(true);
+  const atualizarRelatorioEnvio = (item: Relatorio) => {
+    setRelatorio((atual) => atual?.id === item.id ? item : atual);
+    setRelatorios((atuais) => atuais.map((atual) => atual.id === item.id ? item : atual));
   };
-  const programarDepoisDoEmail = async (emailId: string) => {
-    if (!relatorio || !reembolsoForm.vencimento) return;
-    setEmailReembolsoConcluido(true);
-    setEmailReembolsoAberto(false);
+  const confirmarReembolso = async () => {
+    if (!relatorio || !reembolsoForm.vencimento || salvando) return;
     setSalvando(true);
     try {
-      const resposta = await enviarDespesaAoCliente(relatorio.id, { data_vencimento: reembolsoForm.vencimento, periodicidade: reembolsoForm.periodicidade, tipo_rateio: reembolsoForm.tipoRateio, email_enviado_id: emailId });
-      const relatorioAtualizado = resposta.relatorio || { ...relatorio, status: "enviado_cliente" };
-      setRelatorio(relatorioAtualizado as Relatorio);
-      setRelatorios((atuais) => atuais.map((item) => item.id === relatorio.id ? relatorioAtualizado as Relatorio : item));
-      setReembolsoForm((atual) => ({ ...atual, aberto: false }));
-      const texto = envioDireto
-        ? "Despesa enviada diretamente ao cliente."
-        : "Reembolso programado e enviado para o cliente.";
-      toast.success(texto);
-      setMensagem({ tipo: "ok", texto });
+      let prefill = reembolsoForm.prefill;
+      if (!prefill?.preparado) {
+        await gerarPdf(relatorio);
+        const resposta = await enviarDespesaAoCliente(relatorio.id, {
+          data_vencimento: reembolsoForm.vencimento,
+          periodicidade: reembolsoForm.periodicidade,
+          tipo_rateio: reembolsoForm.tipoRateio,
+          rateio_exclusivo: rateioExclusivo,
+          bases_rateio: basesRateio,
+        });
+        if (resposta.relatorio) atualizarRelatorioEnvio(resposta.relatorio as Relatorio);
+        prefill = await buscarProgramacaoReembolsoRelatorio(relatorio.id);
+      }
+      setReembolsoForm((atual) => ({ ...atual, aberto: false, prefill }));
+      setEmailReembolsoConcluido(false);
+      setEmailReembolsoAberto(true);
     } catch (error) {
-      setMensagem({ tipo: "erro", texto: userFacingMessage(error, "Não foi possível registrar o envio da despesa.") });
-      setReembolsoForm((atual) => ({ ...atual, aberto: true }));
-    } finally { setSalvando(false); }
+      toast.error(userFacingMessage(error, "Não foi possível registrar a despesa antes do envio."));
+    } finally {
+      setSalvando(false);
+    }
   };
+  const confirmarEmailRegistrado = async () => {
+    if (!relatorio) return;
+    setEmailReembolsoConcluido(true);
+    atualizarRelatorioEnvio({ ...relatorio, status: "enviado_cliente" });
+    toast.success("Relatório enviado ao cotista.");
+  };
+  const resumoEnvio = reembolsoForm.prefill?.resumo as {
+    custoCentavos: number;
+    pagoPeloCotistaCentavos: number;
+    adiantadoPelaShareCentavos: number;
+    favorecidos: Array<{ favorecido: string; centavos: number }>;
+  } | undefined;
+  const linhasResumoEnvio = resumoEnvio ? [
+    `Custo total: ${moeda(resumoEnvio.custoCentavos / 100)}`,
+    `Já pago pelo cotista: ${moeda(resumoEnvio.pagoPeloCotistaCentavos / 100)}`,
+    ...resumoEnvio.favorecidos.map(linha => `A pagar a ${linha.favorecido}: ${moeda(linha.centavos / 100)}`),
+    ...((reembolsoForm.prefill?.rateio_registrado || []) as Array<{ cotista: string; custo_centavos: number; saldo_centavos: number }>).map(linha =>
+      `Rateio de ${linha.cotista}: custo de ${moeda(linha.custo_centavos / 100)}, saldo de ${moeda(linha.saldo_centavos / 100)}`),
+  ] : [];
   const uploadAnexo = async (item: FileUploadItem, despesaId: string, indiceDespesa: number) => {
     if (!item.file || uploadAtivo.current) return;
     uploadAtivo.current = true;
@@ -1702,16 +1724,40 @@ export default function RelatorioDespesaViagem({
         </DialogContent>
       </Dialog>
       <Dialog open={reembolsoForm.aberto} onOpenChange={(open) => setReembolsoForm((atual) => ({ ...atual, aberto: open }))}>
-        <DialogContent>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{envioDireto ? "Enviar despesa ao cotista" : "Programar reembolso ao cotista"}</DialogTitle>
             <DialogDescription>Confira os dados antes de enviar a despesa e gerar os lançamentos financeiros.</DialogDescription>
           </DialogHeader>
           {reembolsoForm.prefill && <div className="space-y-4">
-            <div className="break-words rounded-md border bg-muted/30 p-3 text-sm"><p><strong>Descrição:</strong> {reembolsoForm.prefill.descricao}</p><p><strong>{envioDireto ? "Valor a pagar:" : "Valor a reembolsar:"}</strong> {moeda(reembolsoForm.prefill.valor)}</p>{reembolsoForm.prefill.fornecedor && <p><strong>Fornecedor:</strong> {reembolsoForm.prefill.fornecedor}</p>}<p><strong>Categoria:</strong> {reembolsoForm.prefill.subcategoria}</p><p><strong>Aeronave:</strong> {reembolsoForm.prefill.aeronave_matricula || "—"}</p></div>
-            <div><Label htmlFor="reembolso-vencimento">Vencimento</Label><Input id="reembolso-vencimento" type="date" value={reembolsoForm.vencimento} onChange={(e) => setReembolsoForm((atual) => ({ ...atual, vencimento: e.target.value }))} /></div>
-            <div><Label htmlFor="reembolso-periodicidade">Periodicidade</Label><select id="reembolso-periodicidade" className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={reembolsoForm.periodicidade} onChange={(e) => setReembolsoForm((atual) => ({ ...atual, periodicidade: e.target.value as Periodicidade }))}>{opcoesPeriodicidade.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></div>
-            <div><Label htmlFor="reembolso-rateio">Tipo de rateio</Label><select id="reembolso-rateio" className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={reembolsoForm.tipoRateio} onChange={(e) => setReembolsoForm((atual) => ({ ...atual, tipoRateio: e.target.value }))}>{["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "EXTRA"].map((item) => <option key={item}>{item}</option>)}</select></div>
+            <div className="break-words rounded-md border bg-muted/30 p-3 text-sm">
+              <p className="font-semibold">{reembolsoForm.prefill.descricao}</p>
+              {linhasResumoEnvio.map(linha => <p key={linha}>{linha}</p>)}
+            </div>
+            {reembolsoForm.prefill.preparado ? <p className="text-sm">Lançamento confirmado. Retome o envio por e-mail.</p> : <>
+              <div><Label htmlFor="reembolso-vencimento">Vencimento</Label><Input id="reembolso-vencimento" type="date" value={reembolsoForm.vencimento} onChange={(e) => setReembolsoForm((atual) => ({ ...atual, vencimento: e.target.value }))} /></div>
+              <div><Label htmlFor="reembolso-periodicidade">Periodicidade</Label><select id="reembolso-periodicidade" className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={reembolsoForm.periodicidade} onChange={(e) => setReembolsoForm((atual) => ({ ...atual, periodicidade: e.target.value as Periodicidade }))}>{opcoesPeriodicidade.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}</select></div>
+              {envioDireto && <>
+                <div>
+                  <Label htmlFor="reembolso-rateio">Tipo de rateio</Label>
+                  <select id="reembolso-rateio" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={reembolsoForm.tipoRateio} onChange={(e) => {
+                    setRateioExclusivo(false);
+                    setBasesRateio({});
+                    setReembolsoForm((atual) => ({ ...atual, tipoRateio: e.target.value }));
+                  }}>{["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "EXTRA"].map((item) => <option key={item}>{item}</option>)}</select>
+                </div>
+                {reembolsoForm.tipoRateio !== "FIXO" && <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={rateioExclusivo} onChange={(e) => setRateioExclusivo(e.target.checked)} />
+                  Despesa exclusiva do cotista do relatório
+                </label>}
+                {!rateioExclusivo && reembolsoForm.tipoRateio !== "FIXO" && <fieldset className="space-y-2">
+                  <legend className="text-sm font-medium">{reembolsoForm.tipoRateio === "EXTRA" ? "Percentual acordado (%)" : reembolsoForm.tipoRateio === "VARIAVEL POR HORA" ? "Horas registradas por cotista" : "Voos registrados por cotista"}</legend>
+                  {(reembolsoForm.prefill.cotistas_rateio as Array<{ id: string; nome: string }> | undefined)?.map(cotista => <label key={cotista.id} className="flex items-center justify-between gap-3 text-sm">
+                    {cotista.nome}<Input className="w-24" type="number" min={0} step={reembolsoForm.tipoRateio === "VARIAVEL POR VOO" ? 1 : "any"} value={basesRateio[cotista.id] ?? ""} onChange={(event) => setBasesRateio(atual => ({ ...atual, [cotista.id]: Number(event.target.value) }))} />
+                  </label>)}
+                </fieldset>}
+              </>}
+            </>}
           </div>}
           <DialogFooter><Button type="button" variant="outline" onClick={() => setReembolsoForm((atual) => ({ ...atual, aberto: false }))}>Cancelar</Button><Button type="button" onClick={() => void confirmarReembolso()} disabled={salvando || !reembolsoForm.vencimento}><Send size={15} /> Enviar por e-mail</Button></DialogFooter>
         </DialogContent>
@@ -1722,9 +1768,11 @@ export default function RelatorioDespesaViagem({
           setEmailReembolsoAberto(open);
           if (!open && !emailReembolsoConcluido && !salvando) setReembolsoForm((atual) => ({ ...atual, aberto: true }));
         }}
-        onSent={(emailId) => void programarDepoisDoEmail(emailId)}
+        onSent={() => void confirmarEmailRegistrado()}
+        referencias={[`envio_relatorio_viagem:${relatorio.id}`]}
+        envioExtra={{ idempotency_key: `relatorio-viagem:${relatorio.id}` }}
         assuntoSugerido={`Relatório de despesa de viagem ${relatorio.numero_relatorio}`}
-        mensagemSugerida={`Prezados,\n\nSegue o relatório de despesa de viagem ${relatorio.numero_relatorio}${relatorio.rota ? ` - ${relatorio.rota}` : ""} dos dias ${dataBr(relatorio.data_inicio)} e ${dataBr(relatorio.data_fim)} com a aeronave ${reembolsoForm.prefill.aeronave_matricula || "—"}\n${envioDireto ? "Valor a pagar" : "Valor a reembolsar"}: ${moeda(reembolsoForm.prefill.valor)}\nVencimento: ${dataBr(reembolsoForm.vencimento)}`}
+        mensagemSugerida={["Prezados,", "", `Segue o relatório de despesa de viagem ${relatorio.numero_relatorio}.`, "", ...linhasResumoEnvio, `Vencimento: ${dataBr(reembolsoForm.vencimento)}`].join("\n")}
         anexos={[{ id: `relatorio_pdf:${relatorio.id}`, url: reembolsoForm.prefill.pdf_url, label: `Relatório ${relatorio.numero_relatorio}.pdf`, filename: `relatorio-${relatorio.numero_relatorio}.pdf` }]}
       />}
     </div>

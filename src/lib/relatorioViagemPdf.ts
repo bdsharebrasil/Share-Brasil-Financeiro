@@ -35,6 +35,9 @@ export type RelatorioPdf = {
   observacoes?: string | null;
   despesas?: DespesaPdf[] | null;
   total_valor?: number | string | null;
+  reembolso_caixa_share?: number | null;
+  reembolso_holding?: boolean;
+  socio_id?: string | null;
   anexos?: AnexoPdf[] | null;
 };
 
@@ -451,6 +454,19 @@ function montarHtmlRelatorio(
 
   const categoriaCards = linhasResumo(totaisCategoria);
   const pagadorCards = linhasResumo(totaisPagador);
+  const adiantamentos = {
+    [report.nome_tripulante || "Tripulante 1"]: totaisPagador["Tripulante 1"] || 0,
+    [report.nome_tripulante_2 || "Tripulante 2"]: totaisPagador["Tripulante 2"] || 0,
+  };
+  const saldoFavorecidos = report.reembolso_holding || report.socio_id
+    ? adiantamentos
+    : report.reembolso_caixa_share === 0
+      ? { ...adiantamentos, "Share Brasil": totaisPagador["Share Brasil"] || 0 }
+      : report.reembolso_caixa_share === 1
+        ? { "Share Brasil": Object.values(adiantamentos).reduce((a, b) => a + b, 0) + (totaisPagador["Share Brasil"] || 0) }
+        : {};
+  const favorecidosCards = linhasResumo(saldoFavorecidos);
+
 
   const observacoes = report.observacoes?.trim();
 
@@ -762,6 +778,10 @@ function montarHtmlRelatorio(
         </div>
       </div>
 
+      ${Object.values(saldoFavorecidos).some(valor => valor > 0) ? `<div class="summary-card">
+        <div class="summary-card-title">Saldo do relatório por favorecido</div>
+        ${favorecidosCards}
+      </div>` : ""}
       <div class="grand-total">
         <span>Total das despesas</span>
         <span class="grand-total-value">${escapeHtml(dinheiro(total))}</span>

@@ -505,7 +505,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     if (ambiente === "financeiro" && menuAtivo === "recibos") return <EmissaoRecibo aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "despesas") return <RelatorioDespesaViagem aoVoltar={() => setMenuAtivo("overview")} aoResetarRolagem={resetarRolagem} />;
     if (ambiente === "financeiro" && menuAtivo === "email") return <Emails aoNavegar={selecionarMenu} />;
-    if (ambiente === "financeiro" && menuAtivo === "balanco-cotista") return <DashboardFinanceiro aoNavegar={selecionarMenu} balancoCotistaAberto />;
+    if (menuAtivo === "balanco-cotista" && ["financeiro", "share-brasil"].includes(ambiente)) return <DashboardFinanceiro aoNavegar={selecionarMenu} balancoCotistaAberto />;
     if (ambiente === "gestor" && podeAcessarGestor && menuAtivo === "gestao-colaborador") return <GestaoColaborador />;
     if (ambiente === "gestor" && podeAcessarGestor && menuAtivo === "configuracoes") return <ConfiguracoesGestor />;
     if (menuAtivo === "recados" && ["gestor", "operacoes", "financeiro", "share-brasil"].includes(ambiente)) return <Recados />;

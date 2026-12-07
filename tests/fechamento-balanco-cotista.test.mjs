@@ -196,3 +196,15 @@ test("aba Holdings mantém a baixa e dispõe de busca, tabela desktop e cartões
   assert.match(holding, /Vencimento/);
   assert.match(holding, /Valor/);
 });
+
+test("todos os usuários encontram o fechamento em Share Brasil e abrem a visão de balanço", async () => {
+  const navegacao = await readFile(new URL("../src/types/navegacao.ts", import.meta.url), "utf8");
+  const layout = await readFile(new URL("../src/components/layout/LayoutInterno.tsx", import.meta.url), "utf8");
+  const dashboardFinanceiro = await readFile(new URL("../src/pages/DashboardFinanceiro.tsx", import.meta.url), "utf8");
+  const menuShareBrasil = navegacao.split('"share-brasil": [')[1]?.split("  ],")[0];
+  assert.ok(menuShareBrasil, "menu Share Brasil não encontrado");
+  assert.match(menuShareBrasil, /id: "balanco-cotista", label: "Fechamento Balanço"/);
+  assert.match(layout, /menuAtivo === "balanco-cotista" && \["financeiro", "share-brasil"\]\.includes\(ambiente\)[\s\S]*?balancoCotistaAberto/);
+  assert.match(dashboardFinanceiro, /<FinanceiroCotista modoFechamento permiteEditarLancamentos=\{podeEditarLancamentos\}/);
+  assert.match(dashboardFinanceiro, /setPodeEditarLancamentos\(papeis\.some/);
+});

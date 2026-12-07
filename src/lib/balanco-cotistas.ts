@@ -46,14 +46,15 @@ export function calcularBalancoMensal(
   }
   const semCompetencia = [...todas.values()].filter(r => !/^\d{4}-\d{2}-\d{2}$/.test(r.competencia))
   if (semCompetencia.length) avisar('Rateio sem competência válida: não incluído; corrigir antes de fechar.', semCompetencia)
+  const linhas = [...todas.values()].filter(r => r.competencia >= inicio && r.competencia <= fim && (!meses || meses.includes(r.competencia.slice(0, 7))))
   const chaves = new Map<string, RateioBalanco>()
-  for (const r of todas.values()) {
+  for (const r of linhas) {
     const chave = `${r.origemChave}|${r.participanteId}|${r.competencia}`
     const anterior = chaves.get(chave)
     if (anterior) avisar('Mesma despesa repetida para o cotista: revisar origem, cobrança e espelho de reembolso.', [anterior, r])
     else chaves.set(chave, r)
   }
-  const linhas = [...todas.values()].filter(r => r.competencia >= inicio && r.competencia <= fim && (!meses || meses.includes(r.competencia.slice(0, 7))))
+
   const semOrigem = linhas.filter(r => r.origemChave.startsWith('SEM_VINCULO:'))
   if (semOrigem.length) avisar('Rateio sem origem identificada ou com referência ambígua: conferir lançamento/envio/movimento; ajuste entre cotistas bloqueado.', semOrigem)
   const saldos = new Map(participantes.map(p => [p.id, { ...p, devidoCentavos: 0, pagoCentavos: 0, saldoCentavos: 0 }]))
@@ -114,6 +115,14 @@ export function calcularBalancoMensal(
     }
     const totalPago = [...pagos.values()].reduce((s, v) => s + v, 0)
     const totalDevido = grupo.reduce((s, r) => s + r.devido, 0)
+    // Não comparar um agregado atual com pagamentos de um corte histórico incompleto.
+    const divergentes = comLedger.filter(r => {
+      if (!['PAGO','PAGO_DIRETAMENTE','REEMBOLSADO','RECEBIDO','LIQUIDADO','CONFIRMADO'].includes(r.status.toUpperCase())) return false
+      const eventos = ledgerPorRateio.get(r.id)!.filter(p => p.status.toUpperCase() === 'CONFIRMADO')
+      if (eventos.some(p => !p.data || p.data > fim)) return false
+      return eventos.reduce((s,p) => s + centavos(p.valor), 0) !== r.pagoReal
+    })
+    if (divergentes.length && totalPago <= totalDevido) avisar('Histórico de baixas diverge do valor pago registrado: confira a conciliação da despesa.', divergentes)
     const detalhe = { chave: `${grupo[0].dominio}|${grupo[0].origemChave}`, dominio: grupo[0].dominio, competencia: grupo[0].competencia, descricao: grupo[0].descricao, categoria: grupo[0].categoria, tipo: grupo[0].tipo, totalCentavos: totalDevido, pagoCentavos: totalPago, pendenteCentavos: Math.max(0, totalDevido-totalPago), excessoCentavos: Math.max(0, totalPago-totalDevido), rateios: grupo.map(r => ({ id: r.id, participanteId: r.participanteId, valorCentavos: r.devido, percentual: totalDevido ? r.devido/totalDevido*100 : 0 })), pagamentos: [...pagos].map(([pagadorId, valorCentavos]) => ({ pagadorId, valorCentavos })), cobertura: [] as Array<{ pagadorId: string; beneficiarioId: string; valorCentavos: number }> }
     despesas.push(detalhe)
     const disponivel = new Map(grupo.map(r => [r.id, r.devido]))
@@ -158,7 +167,7 @@ export function calcularBalancoMensal(
           }
         })
       }
-      if (!aplicacao.legado && coberto < aplicacao.valor) {
+      if (!aplicacao.legado && coberto < aplicacao.valor && totalPago <= totalDevido) {
         avisar('Pagamento supera o saldo do rateio indicado: conciliar a aplicação; excedente não atribuído a outro cotista.', grupo)
       }
     }
@@ -186,7 +195,7 @@ export function calcularBalancoMensal(
   const avisosDetalhados = [...avisos].map(mensagem => {
     const despesas = new Map<string, {
       chave: string; descricao: string; categoria: string; competencia: string;
-      rateios: Array<{ id: string; participante: string; valorCentavos: number }>
+      rateios: Array<{ id: string; participante: string; valorCentavos: number; pagoRegistradoCentavos: number; historicoCentavos: number | null; pagamentos: Array<{ pagador: string; valorCentavos: number }> }>
     }>()
     for (const rateio of rateiosPorAviso.get(mensagem)?.values() ?? []) {
       const chave = `${rateio.dominio}|${rateio.origemChave}|${rateio.competencia}`
@@ -197,6 +206,9 @@ export function calcularBalancoMensal(
         id: rateio.id,
         participante: cad.get(rateio.participanteId)?.nome ?? rateio.participanteId,
         valorCentavos: rateio.devido,
+        pagoRegistradoCentavos: rateio.pagoReal,
+        historicoCentavos: ledgerPorRateio.has(rateio.id) ? (ledgerPorRateio.get(rateio.id) ?? []).filter(p => p.status.toUpperCase() === 'CONFIRMADO' && p.data && p.data <= fim).reduce((s,p)=>s+p.valor,0) : null,
+        pagamentos: (ledgerPorRateio.get(rateio.id) ?? []).filter(p => p.status.toUpperCase() === 'CONFIRMADO' && p.data && p.data <= fim).map(p=>({pagador: p.pagadorId ? cad.get(p.pagadorId)?.nome ?? 'Pagador não identificado' : ['SHARE','HOLDING'].includes(String(p.tipoPagador).toUpperCase()) ? String(p.tipoPagador).toUpperCase() : 'Pagador não identificado', valorCentavos:p.valor})),
       })
       despesas.set(chave, despesa)
     }

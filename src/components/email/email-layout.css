@@ -257,7 +257,7 @@
 .email-assinatura { margin-top: 24px; padding: 18px 0 0 14px; border-top: 1px solid var(--email-line); border-left: 2px solid var(--email-primary); }
 .email-compositor-rodape { max-height: 38dvh; overflow-y: auto; flex-shrink: 0; border-top: 1px solid var(--email-line); padding: 14px 20px; background: var(--email-surface); }
 .email-central :is(button, input, select, summary, a):focus-visible, .email-compositor :is(button, input, textarea, select, a):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
-/* Fallback mobile-first: a leitura e a lista não competem pelo espaço. */
+/* Lista e leitura alternam em tela cheia, sem divisão lado a lado. */
 .email-painel:not(.tem-selecao):not(.tem-configuracao) .email-leitura { display: none; }
 .email-painel.tem-selecao:not(.tem-configuracao) .email-lista { display: none; }
 /* Breakpoints pela largura real da central, não pelo monitor. */
@@ -268,11 +268,6 @@
 }
 @container email-central (min-width: 1080px) {
   .email-corpo { grid-template-columns: clamp(220px, 18.5cqw, 260px) minmax(0, 1fr); }
-  .email-painel:not(.tem-configuracao) { grid-template-columns: clamp(300px, 28cqw, 390px) minmax(0, 1fr); }
-  .email-lista { border-right: 1px solid var(--email-line); }
-  .email-painel:not(.tem-selecao):not(.tem-configuracao) .email-leitura,
-  .email-painel.tem-selecao:not(.tem-configuracao) .email-lista { display: flex; }
-  .email-voltar, .email-lista-contexto { display: none; }
 }
 @container email-central (max-width: 649px) {
   .email-leitura-scroll { padding: 20px 16px; }

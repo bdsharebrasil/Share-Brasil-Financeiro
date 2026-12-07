@@ -56,9 +56,9 @@
 .acx-recommend span { color: var(--app-muted); font-size: 12px; }
 .acx-projected { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0 0; }
 .acx-projected strong { display: block; font-size: 17px; color: var(--app-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.acx-warnings { margin-bottom: 12px; padding: 0; overflow: hidden; border-color: var(--app-warning-line); border-inline-start: 3px solid var(--app-warning-solid); background: var(--app-warning-soft); font-size: 12px; box-shadow: var(--app-elevation); }
+.acx-warnings { margin-bottom: 12px; padding: 0; overflow: hidden; border-color: var(--app-warning-line); border-inline-start: 3px solid var(--app-warning-solid); background: var(--app-surface); font-size: 12px; box-shadow: none; }
 .acx-warnings summary { font-weight: 650; cursor: pointer; }
-.acx-warnings > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; color: var(--app-warning); list-style: none; }
+.acx-warnings > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; color: var(--app-warning); list-style: none; }
 .acx-warnings > summary::-webkit-details-marker, .acx-warning-item > summary::-webkit-details-marker { display: none; }
 .acx-warnings > summary svg, .acx-warning-item > summary svg { flex: 0 0 auto; transition: transform .15s ease; }
 .acx-warnings[open] > summary { border-bottom: 1px solid var(--app-warning-line); }
@@ -81,3 +81,8 @@
   .acx-transfers b { grid-column: 1/-1; justify-self: end; }
 }
 @media(prefers-reduced-motion:reduce) { .acx-progress i { transition: none; } }
+
+.acx-warning-heading, .acx-warning-toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.acx-warning-toggle { font-weight: 500; color: var(--app-muted); flex: 0 0 auto; }
+.acx-warning-payment { display: block; font-size: 11px; color: var(--app-muted); line-height: 1.6; overflow-wrap: anywhere; }
+.acx-warning-expenses ul > li { overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarPlus, ChevronRight, Radio } from "lucide-react";
+import { ArrowRight, CalendarPlus, ChevronRight, GitBranch, Plane, Radio } from "lucide-react";
 import { useState, lazy, Suspense, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { buscarHistoricoRastreio, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
@@ -74,6 +74,18 @@ function LinhaVoo({ item, ativo = false, aoAbrir, children }: {
   </div>;
 }
 
+function CabecalhoOperacao({ item }: { item: SolicitacaoVooInterna }) {
+  return (
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-3">
+      <Plane size={16} className="shrink-0 text-primary" aria-hidden />
+      <h3 className="text-sm font-semibold">Operação {item.numero_voo || "sem número"}</h3>
+      <span className="break-words text-xs text-muted-foreground">
+        {item.matricula_registro} · {item.socio_nome || item.cliente_razao_social || "Titular não informado"}
+      </span>
+    </header>
+  );
+}
+
 function diasEntre(hoje: string, periodo: Periodo): [string, string] {
   const d = Date.parse(hoje + "T00:00:00Z");
   const deslocar = (dias: number) => new Date(d + dias * 86_400_000).toISOString().slice(0, 10);
@@ -138,12 +150,16 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
         const vinculados = itens.filter(v => v.solicitacao_origem_id === raiz.id);
         const atual = vinculados.find(v => v.id === raiz.perna_atual_id && !v.perna_atual_horario_corte) || raiz;
         return <article key={raiz.id} className="agenda-operacao-grupo">
+          <CabecalhoOperacao item={raiz} />
           <LinhaVoo item={atual} ativo aoAbrir={() => aoAbrir(raiz)}>
             <button type="button" className="agenda-control" onClick={() => aoNovoTrecho(raiz)}>Novo agendamento</button>
             <button type="button" className={botaoAgenda} onClick={() => aoHorarios(atual)}>Atualizar horários</button>
           </LinhaVoo>
           {vinculados.filter(v => v.id !== atual.id && v.status === "aprovada").map(item =>
-            <div className="agenda-trecho-vinculado" key={item.id}><LinhaVoo item={item} aoAbrir={() => aoAbrir(item)} /></div>)}
+            <div className="agenda-trecho-vinculado" key={item.id}>
+              <div className="flex items-center gap-1.5 px-3 pt-2 text-xs font-medium text-muted-foreground"><GitBranch size={13} aria-hidden /> Trecho vinculado</div>
+              <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)} />
+            </div>)}
         </article>;
       })}
     </section>}
@@ -156,7 +172,9 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
         </div>
       </div>
       {Array.from(grupos, ([id, grupo]) => <div key={id} className="agenda-operacao-grupo -mt-px -mb-px pt-[13px] pb-[13px]">
-        {grupo.map((item, indice) => <div key={item.id} className={indice ? "agenda-trecho-vinculado" : undefined}>
+        {grupo.some((item) => item.solicitacao_origem_id) && <CabecalhoOperacao item={itens.find((item) => item.id === id) ?? grupo[0]} />}
+        {grupo.map((item) => <div key={item.id} className={item.solicitacao_origem_id ? "agenda-trecho-vinculado" : undefined}>
+          {item.solicitacao_origem_id && <div className="flex items-center gap-1.5 px-3 pt-2 text-xs font-medium text-muted-foreground"><GitBranch size={13} aria-hidden /> Trecho vinculado</div>}
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}
             {item.status === "aprovada" && item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoHorarios(item)}>Registrar horários</button>}

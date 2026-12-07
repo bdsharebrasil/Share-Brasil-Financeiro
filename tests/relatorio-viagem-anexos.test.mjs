@@ -34,7 +34,8 @@ test("aceita índice numérico em string e conserva anexos múltiplos da mesma d
 test("rascunho lista os anexos existentes com ação de visualização e mantém upload separado", () => {
   assert.match(page, /anexosDaDespesa\(index\)\.map/);
   assert.match(page, /onClick=\{\(\) => void visualizarAnexo\(anexo\)\}/);
-  assert.match(page, /label=\{anexosDaDespesa\(index\)\.length \? "Adicionar outro comprovante" : "Comprovante"\}/);
+  assert.match(page, /<FileUpload[\s\S]*?onFilesAdded=\{\(\[item\]\) => \{ if \(item\) void uploadAnexo\(item, despesa.id, index\)/);
+  assert.match(page, /enviarAnexoRelatorio\(relatorioAtual.id, item.file, indiceDespesa, despesaId\)/);
   assert.match(page, /baixarAnexoRelatorio\(relatorio\.id, anexo\.id\)/);
 });
 

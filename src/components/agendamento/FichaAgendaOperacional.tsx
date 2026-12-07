@@ -903,11 +903,15 @@ function ConteudoAbaJornada({
         <p className="text-sm text-muted-foreground">Ainda não há pernas registradas nesta jornada.</p>
       )}
 
-      {pernas.length > 0 && <ul className="space-y-2" aria-label="Pernas registradas">
+      {pernas.length > 0 && <ul className="ml-2 space-y-2 border-l border-border pl-4" aria-label="Pernas registradas">
         {pernas.map(p => (
-          <li key={p.id} className={`${subcardAgenda} space-y-2 p-3`}>
+          <li key={p.id} className={`${subcardAgenda} relative space-y-2 p-3`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-              <strong>{p.jornada}.{p.numero} · {p.origem} → {p.destino}</strong>
+              <span className="absolute -left-[22px] top-4 size-2.5 rounded-full border-2 border-background bg-primary" aria-hidden />
+              <div>
+                <span className="block text-xs font-medium text-muted-foreground">Jornada {p.jornada} · Trecho {p.numero}</span>
+                <strong className="block text-base">{p.origem} → {p.destino}</strong>
+              </div>
               <span className="text-xs text-muted-foreground">{calcularDuracaoReal(p.horario_dep, p.horario_pouso)}</span>
             </div>
             <dl className="grid grid-cols-4 gap-2 text-xs tabular-nums">

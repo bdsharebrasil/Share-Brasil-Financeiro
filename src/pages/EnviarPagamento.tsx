@@ -359,7 +359,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   const construirDadosRascunho = (formAtual = form) => ({
-    form: { ...formAtual, anexos: formAtual.anexos.map(({ file: _file, uploading: _uploading, ...anexo }) => anexo) },
+    form: { ...formAtual, anexos: formAtual.anexos.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo) },
     vincularAeronave,
     modoNumeroVooCliente,
     modoConclusao,
@@ -374,7 +374,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     nomeDestinatario,
     anexosSelecionados,
     anexosPorCotista,
-    anexosEnvioEmail: anexosEnvioEmail.map(({ file: _file, uploading: _uploading, ...anexo }) => anexo),
+    anexosEnvioEmail: anexosEnvioEmail.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo),
     arquivosPersistidos,
     cotistasEmail,
     emailsPorCotista,
@@ -980,6 +980,10 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setErro(!form.categoria_id ? "Selecione o grupo categoria da despesa antes de programar." : "Revise os campos obrigatórios antes de criar o lançamento. Anexos sem cotista selecionado serão compartilhados com todos os cotistas da aeronave.");
       return;
     }
+    if (form.anexos.some((anexo) => !anexo.url && !anexo.storage_key && !anexo.uploading)) {
+      setErro("Envie ou remova os anexos sem arquivo antes de programar a despesa.");
+      return;
+    }
     if (uploadsPendentes) {
       setErro("Aguarde a conclusão do envio de todos os anexos antes de programar a despesa.");
       return;
@@ -1101,7 +1105,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
             corpoEmail: montarCorpoEmail({ ...registro, valor: valorInformado }),
             anexosPorCotista: {},
             anexosSelecionados: form.anexos.map((anexo) => anexo.id).filter(Boolean),
-            anexosEnvioEmail: form.anexos.map(({ file: _file, uploading: _uploading, ...anexo }) => anexo),
+            anexosEnvioEmail: form.anexos.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo),
             cotistasEmail: cotistasParaEmail,
             emailsPorCotista: emails,
             rascunhosEmailPorCotista: rascunhosEmail,
@@ -1412,8 +1416,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                     </label>
                   </fieldset>}
                   <Campo label="Observações"><textarea value={form.observacoes} onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações para o financeiro, rateio ou reembolso..." className="campo min-h-24 resize-y" /></Campo>
-                  <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4"><div><p className="text-[11px] font-semibold">Deseja vincular documentos à despesa?</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Os arquivos serão vinculados ao lançamento. Deixe “Todos os cotistas da aeronave” para compartilhar o anexo com os cotistas selecionados neste envio.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setDialogoAnexos(true)}>Selecionar arquivos</Button><Button type="button" size="sm" variant="ghost" onClick={() => setForm((atual) => ({ ...atual, anexos: [] }))}>Remover todos</Button></div>{anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}</div><AnexosDinamicosField anexos={anexos} onChange={(next) => setForm((atual) => ({ ...atual, anexos: next }))} cotistas={tipo === "cliente" || tipo === "reembolso" ? cotistasSelecionados.map((cotista) => ({ id: cotista.id, label: `${cotista.nome} · ${cotista.id.slice(0, 8)}` })) : []} uploadFile={async (arquivo, anexoId) => enviarAnexoEnvioPagamento(arquivo, anexoId)} /></div>
-                  {uploadsPendentes && <p role="status" className="rounded-lg border border-primary/20 bg-primary/[.05] px-3 py-2 text-[11px] text-primary">Enviando anexos para armazenamento. A programação será liberada ao concluir.</p>}
+                  <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4"><div><p className="text-[11px] font-semibold">Deseja vincular documentos à despesa?</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Os arquivos serão vinculados ao lançamento. Deixe “Todos os cotistas da aeronave” para compartilhar o anexo com os cotistas selecionados neste envio.</p><div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" onClick={() => setDialogoAnexos(true)}>Selecionar arquivos</Button><Button type="button" size="sm" variant="ghost" disabled={uploadsPendentes} onClick={() => setForm((atual) => ({ ...atual, anexos: [] }))}>Remover todos</Button></div>{anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}</div><AnexosDinamicosField filaAnimada anexos={anexos} onChange={(next) => setForm((atual) => ({ ...atual, anexos: next }))} cotistas={tipo === "cliente" || tipo === "reembolso" ? cotistasSelecionados.map((cotista) => ({ id: cotista.id, label: `${cotista.nome} · ${cotista.id.slice(0, 8)}` })) : []} uploadFile={async (arquivo, anexoId) => enviarAnexoEnvioPagamento(arquivo, anexoId)} /></div>
                 </div>
               )}
             </div>
@@ -1433,7 +1436,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           {etapa < totalEtapas ? (
             <Button type="button" onClick={proxima} disabled={salvando || (etapa === 0 && !tipo)} className="h-9 gap-2 rounded-sm bg-primary text-primary-foreground px-5 text-[11px]">Continuar <ArrowRight size={14} /></Button>
           ) : !envioRecemCriado || envioRecemCriado.tipo === "share" ? (
-            <Button type="button" onClick={enviar} disabled={salvando || uploadsPendentes || envioRecemCriado?.tipo === "share"} className="h-10 gap-2 rounded-lg px-5 text-xs font-semibold">{salvando || uploadsPendentes ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {uploadsPendentes ? "Enviando anexos…" : envioRecemCriado?.tipo === "share" ? "Aguardando aprovação" : envioRecemCriado ? "Enviar e-mail" : tipo === "share" ? "Criar lançamento" : "Programar pagamento"}</Button>
+            <Button type="button" onClick={enviar} disabled={salvando || uploadsPendentes || envioRecemCriado?.tipo === "share"} className="h-10 gap-2 rounded-lg px-5 text-xs font-semibold">{salvando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {envioRecemCriado?.tipo === "share" ? "Aguardando aprovação" : envioRecemCriado ? "Enviar e-mail" : tipo === "share" ? "Criar lançamento" : "Programar pagamento"}</Button>
           ) : null}
         </div>
       </section>

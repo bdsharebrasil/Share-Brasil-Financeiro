@@ -308,7 +308,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       toast({ title: "Quantidade de passageiros inválida", description: "Informe um número inteiro entre 1 e 50.", variant: "destructive" });
       return;
     }
-    const passageiros = Array.from({ length: quantidadePassageiros }, (_, indice) => (novo.passageiros?.[indice] || "").trim());
+    const passageiros = (novo.passageiros ?? []).slice(0, quantidadePassageiros).map((nome) => nome.trim()).filter(Boolean);
     if (!novo.cliente_id && !novo.socio_id) {
       toast({ title: "Cliente ou sócio obrigatório", description: "Selecione o titular do agendamento.", variant: "destructive" });
       return;

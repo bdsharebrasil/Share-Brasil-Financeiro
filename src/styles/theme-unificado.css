@@ -2048,3 +2048,25 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
 /* Cabeçalhos de tabelas compartilhadas: o texto acompanha o tema, nunca a paleta do dark. */
 .app-table-frame > table > thead > tr > th { background-color: var(--erp-section-head); color: var(--erp-section-text); font-weight: 650; }
 .app-table-frame > table > tbody > tr > td { border-color: var(--app-line); }
+
+/* Estados de opção distintos em seletores, inclusive nos portais. */
+:root {
+  --app-option-hover: color-mix(in srgb, hsl(var(--primary)) 18%, hsl(var(--popover)));
+  --app-option-selected: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--popover)));
+}
+.dark {
+  --app-option-hover: color-mix(in srgb, hsl(var(--primary)) 29%, hsl(var(--popover)));
+  --app-option-selected: color-mix(in srgb, hsl(var(--primary)) 19%, hsl(var(--popover)));
+}
+.erp-option-select[data-state="checked"],
+.searchable-combobox [cmdk-item][data-escolhido="true"],
+[data-combobox-item][data-selected] {
+  background-color: var(--app-option-selected);
+  color: hsl(var(--foreground));
+}
+.erp-option-select[data-highlighted],
+.searchable-combobox [cmdk-item]:is([aria-selected="true"], :hover),
+[data-combobox-item][data-active] {
+  background-color: var(--app-option-hover);
+  color: hsl(var(--foreground));
+}

@@ -167,6 +167,7 @@ export function SearchableCombobox({
               {filteredItems.map((item) => (
                 <CommandItem
                   key={item.id}
+                  data-escolhido={selectedValues ? selectedValues.includes(item.id) : value === item.id}
                   value={item.id}
                   onSelect={() => {
                     onChange(item.id, item.label)

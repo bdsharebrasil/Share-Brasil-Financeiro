@@ -1,3 +1,4 @@
+import { DownloadStatus } from "@/components/ui/download-status";
 import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
@@ -992,7 +993,7 @@ export default function NFSaidaTab() {
     <ReciboSaidaPreviewModal open={!!reciboPreview} data={reciboPreview?.pdfData ?? null} saving={saving} savedUrl={reciboSavedUrl} onClose={closeReciboPreview} onConfirm={confirmReciboSave} onError={error => setToast({type:'err',text:userFacingMessage(error, 'Não foi possível gerar o PDF.')})} onSendEmail={() => {if (emailTarget) setEmailOpen(true);}} />
     {pdfViewer && <Modal title={pdfViewer.title} onClose={() => setPdfViewer(null)} wide>
       <ConteudoDocumento url={pdfViewer.url} titulo={pdfViewer.title} />
-      <footer className="nf-modal-footer"><button className="nf-btn" onClick={() => setPdfViewer(null)}>Fechar</button><button className="nf-btn primary" disabled={pdfDownloading} onClick={() => void downloadPdf(pdfViewer.url,pdfViewer.title)}><Download />{pdfDownloading ? 'Baixando…' : 'Baixar arquivo'}</button></footer>
+      <footer className="nf-modal-footer"><button className="nf-btn" onClick={() => setPdfViewer(null)}>Fechar</button><button className="nf-btn primary" disabled={pdfDownloading} onClick={() => void downloadPdf(pdfViewer.url,pdfViewer.title)}><DownloadStatus ativo={pdfDownloading} rotulo="Baixar arquivo" /></button></footer>
     </Modal>}
     {emailTarget && (() => {
       const modeloEmail = gerarModeloEmailDocumentoSaida({

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import MapLibre, { Layer, Marker, NavigationControl, Source } from "react-map-gl/maplibre";
-import type { MapRef } from "react-map-gl/maplibre";
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { LineLayerSpecification, MapRef } from "react-map-gl/maplibre";
 import type { FeatureCollection, LineString } from "geojson";
 import { Plane } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -25,7 +24,7 @@ interface MapaVooProps {
 
 type Coord = { lat: number; lon: number };
 
-const COR_POR_ALTITUDE: ExpressionSpecification = [
+const COR_POR_ALTITUDE: NonNullable<LineLayerSpecification["paint"]>["line-color"] = [
   "interpolate", ["linear"], ["get", "alt"],
   0, "#f5a623", 6500, "#f97316", 16500, "#fb7185",
   30000, "#f43f5e", 40000, "#a855f7",

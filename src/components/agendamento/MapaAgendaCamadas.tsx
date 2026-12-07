@@ -1,4 +1,4 @@
-import type { StyleSpecification } from "maplibre-gl";
+import type { StyleSpecification } from "react-map-gl/maplibre";
 import { Layers3 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { API_BASE } from "@/lib/api";

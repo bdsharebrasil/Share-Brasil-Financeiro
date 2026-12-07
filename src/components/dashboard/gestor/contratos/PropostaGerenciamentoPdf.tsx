@@ -536,10 +536,11 @@ function Lista({ itens }: { itens: string[] }) {
 }
 
 function ArteCapaPremium() {
+  // Altura igual à da página faz o react-pdf quebrar a capa e gerar página vazia.
   return (
     <Svg
       width={595.28}
-      height={841.89}
+      height={841}
       style={{ position: 'absolute', top: 0, left: 0 }}
     >
       <Defs>

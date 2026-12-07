@@ -16,6 +16,7 @@ import {
   Plus,
   Save,
   Search,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -428,6 +429,18 @@ export function ContratosGerenciamento() {
       setOcupado(false);
     }
   };
+  const excluir = async (c: Contrato) => {
+    if (!window.confirm(`Excluir a proposta ${c.numero || 'sem número'}? Esta ação não pode ser desfeita.`)) return;
+    setOcupado(true);
+    try {
+      await colaboradorRequest(`/api/gestor/contratos/${c.id}`, { method: 'DELETE' });
+      setLista((l) => l.filter((x) => x.id !== c.id));
+    } catch (e) {
+      setErro(erroHumano(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
   const reabrirSalvo = async () => {
     if (!registroRef.current) return;
     setOcupado(true);
@@ -670,13 +683,23 @@ export function ContratosGerenciamento() {
                       <td>{moeda(c.valor_centavos || 0)}</td>
                       <td>{dataHora(c.atualizado_em)}</td>
                       <td>
-                        <button
-                          className="ct-botao"
-                          disabled={ocupado}
-                          onClick={() => void abrir(c)}
-                        >
-                          Abrir
-                        </button>
+                        <div className="ct-acoes">
+                          <button
+                            className="ct-botao"
+                            disabled={ocupado}
+                            onClick={() => void abrir(c)}
+                          >
+                            Abrir
+                          </button>
+                          <button
+                            className="ct-botao"
+                            disabled={ocupado}
+                            onClick={() => void excluir(c)}
+                          >
+                            <Trash2 size={14} />
+                            Excluir
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

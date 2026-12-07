@@ -2267,6 +2267,7 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
   letter-spacing: .08em;
 }
 .ct-tabela td { padding: 14px 16px; border-top: 1px solid var(--ct-borda); font-size: .75rem; }
+.ct-acoes { display: flex; gap: 8px; justify-content: flex-end; }
 .ct-tabela tbody tr { transition: background-color var(--app-transition); }
 .ct-tabela tbody tr:nth-child(even) { background: hsl(var(--table-row-alt)); }
 .ct-tabela tbody tr:hover { background: hsl(var(--table-row-hover)); }

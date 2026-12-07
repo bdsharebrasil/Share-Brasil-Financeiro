@@ -845,7 +845,7 @@ export default function Emails(_props: {
                     <span className="email-acao-divisor" />
                     <AcaoEmail rotulo={mensagemInternaSelecionada.favorita ? "Remover dos favoritos" : "Favoritar"} icone={Star} ativo={Boolean(mensagemInternaSelecionada.favorita)} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { favorita: mensagemInternaSelecionada.favorita ? 0 : 1 }, "Favorito atualizado.")} />
                     <AcaoEmail rotulo={mensagemInternaSelecionada.arquivada ? "Desarquivar" : "Arquivar"} icone={Archive} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { arquivada: mensagemInternaSelecionada.arquivada ? 0 : 1 }, "Arquivo atualizado.")} />
-                    <AcaoEmail rotulo={mensagemInternaSelecionada.lida ? "Marcar como não lida" : "Marcar como lida"} icone={Eye} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { lida: mensagemInternaSelecionada.lida ? 0 : 1 }, "Estado de leitura atualizado.")} />
+                    <AcaoEmail rotulo={mensagemInternaSelecionada.lida ? "Marcar como não lida" : "Marcar como lida"} icone={Eye} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { lida: mensagemInternaSelecionada.lida ? 0 : 1 }, mensagemInternaSelecionada.lida ? "" : "Estado de leitura atualizado.")} />
                     <AcaoEmail rotulo="Excluir" icone={Trash2} className="email-acao-perigo" onClick={() => { if (window.confirm("Excluir esta mensagem?")) void atualizarMensagem(mensagemInternaSelecionada.id, { excluida: 1 }, "Mensagem excluída."); }} />
                   </>}
                   <div className="email-acoes-direita">

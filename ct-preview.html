@@ -1,0 +1,16 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><link rel="stylesheet" href="/src/styles/theme-unificado.css">
+<style>body{margin:0;padding:20px;background:hsl(var(--background));color:hsl(var(--foreground));font-family:var(--app-font)}</style></head>
+<body><script>if(location.hash==='#dark')document.documentElement.classList.add('dark')</script>
+<div class="ct-central">
+<header class="ct-cabecalho"><div><span class="ct-sobre">GESTOR / CONTRATOS</span><h2>Propostas de gerenciamento</h2><p>Documentos, valores e andamento em um só lugar.</p></div><button class="ct-botao ct-primario">+ Nova proposta</button></header>
+<div class="ct-indicadores"><div><span>Documentos</span><strong>12</strong></div><div><span>Em preparação</span><strong>4</strong></div><div><span>Em vigência</span><strong>6</strong></div></div>
+<div class="ct-filtros"><label class="ct-busca">🔍<input placeholder="Buscar por número, cliente ou aeronave"></label><select class="ct-select"><option>Todos os status</option></select></div>
+<div class="ct-tabela"><table><thead><tr><th>Documento / cliente</th><th>Aeronave</th><th>Status</th><th>Total mensal</th><th>Atualização</th><th></th></tr></thead><tbody>
+<tr><td><strong>PROP-001</strong><span>Cliente A</span></td><td>PR-ABC</td><td><span class="ct-status ct-status-RASCUNHO">Rascunho</span></td><td>R$ 12.000,00</td><td>hoje</td><td><button class="ct-botao">Abrir</button></td></tr>
+<tr><td><strong>PROP-002</strong><span>Cliente B</span></td><td>PR-XYZ</td><td><span class="ct-status ct-status-EM_REVISAO">Em revisão</span> <span class="ct-status ct-status-ENVIADO">Enviado</span> <span class="ct-status ct-status-ASSINADO">Assinado</span></td><td>R$ 8.000,00</td><td>ontem</td><td><button class="ct-botao">Abrir</button></td></tr>
+<tr><td><strong>PROP-003</strong><span>Cliente C</span></td><td>PR-QQQ</td><td><span class="ct-status ct-status-EM_VIGENCIA">Em vigência</span> <span class="ct-status ct-status-CANCELADO">Cancelado</span></td><td>R$ 3.000,00</td><td>2d</td><td><button class="ct-botao">Abrir</button></td></tr>
+</tbody></table></div>
+<div class="ct-barra" style="margin-top:20px"><button class="ct-botao">← Voltar</button><div class="ct-gravacao">Salvo</div><button class="ct-botao ct-primario">Gerar PDF</button></div>
+<nav class="ct-abas"><button class="ct-ativa">Identificação</button><button>Partes</button><button>Serviços</button></nav>
+<section class="ct-painel"><h3>Identificação do documento</h3><p>Salvo automaticamente.</p><div class="ct-grade"><label class="ct-campo ct-largo"><span>Título</span><input value="Proposta"></label><label class="ct-campo"><span>Cliente</span><input placeholder="Nome"></label><label class="ct-campo"><span>Obs</span><textarea></textarea></label></div><div class="ct-total"><span>Total mensal</span><strong>R$ 12.000,00</strong></div></section>
+</div></body></html>

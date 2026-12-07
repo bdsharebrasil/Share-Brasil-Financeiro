@@ -23,6 +23,7 @@ const duration = (value: number | string | null | undefined) => {
 const date = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "—";
 const time = (value?: string | null) => value ? value.slice(0, 5) : "—";
 const tabelaDiarioStorageKey = (usuarioId: string) => `share-brasil:diario-bordo:tabela:${usuarioId}`;
+const chaveDetalheDiario = (aeronaveId: string, periodo: { ano: number; mes: number }) => `${aeronaveId}:${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
 type PreferenciasTabelaDiario = { aba?: Aba; ascending?: boolean; modoCelula?: "ttotal" | "tvoo"; flightSearch?: string; expandidos?: string[] };
 const nomeDestinoDiario = (entry: DiarioLancamento) => {
   if (entry.natureza_voo === "TR - Traslado" || entry.natureza_voo === "VT - Voo Teste") return entry.natureza_voo;
@@ -67,6 +68,8 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [period, setPeriod] = useState({ ano, mes: now.getMonth() + 1 });
   const [details, setDetails] = useState<DiarioDetalhesResponse | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const detailsContext = useRef<string | null>(null);
+  const detailsRequest = useRef(0);
   const [monthEditor, setMonthEditor] = useState(false);
   const [entryEditor, setEntryEditor] = useState<DiarioLancamento | null | false>(false);
   const [saving, setSaving] = useState(false);
@@ -158,10 +161,18 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   };
 
   const loadDetails = useCallback(async (aircraft: DiarioAeronaveResumo, target = period) => {
-    setDetailsLoading(true); setError(null);
-    try { setDetails(await buscarDetalhesDiario(aircraft.id, target.ano, target.mes)); }
-    catch (cause) { setError(userFacingMessage(cause, "Não foi possível carregar este diário.")); }
-    finally { setDetailsLoading(false); }
+    const context = chaveDetalheDiario(aircraft.id, target);
+    const request = ++detailsRequest.current;
+    detailsContext.current = context;
+    setDetails(null); setDetailsLoading(true); setError(null);
+    try {
+      const loaded = await buscarDetalhesDiario(aircraft.id, target.ano, target.mes);
+      if (detailsRequest.current === request && detailsContext.current === context) setDetails(loaded);
+    } catch (cause) {
+      if (detailsRequest.current === request && detailsContext.current === context) setError(userFacingMessage(cause, "Não foi possível carregar este diário."));
+    } finally {
+      if (detailsRequest.current === request && detailsContext.current === context) setDetailsLoading(false);
+    }
   }, [period]);
 
   useEffect(() => { void loadList(); }, [loadList]);
@@ -171,16 +182,17 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     const values = new Map<string, { ano: number; mes: number }>();
     values.set(`${period.ano}-${period.mes}`, period);
     values.set(`${now.getFullYear()}-${now.getMonth() + 1}`, { ano: now.getFullYear(), mes: now.getMonth() + 1 });
-    for (const item of details?.meses_disponiveis || []) values.set(`${item.ano}-${item.mes}`, { ano: item.ano, mes: item.mes });
+    const detalhesAtivos = selected && detailsContext.current === chaveDetalheDiario(selected.id, period) ? details : null;
+    for (const item of detalhesAtivos?.meses_disponiveis || []) values.set(`${item.ano}-${item.mes}`, { ano: item.ano, mes: item.mes });
     return [...values.values()].sort((a, b) => b.ano - a.ano || b.mes - a.mes);
-  }, [details?.meses_disponiveis, period, now]);
+  }, [details?.meses_disponiveis, selected, period, now]);
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
-    setEditingHorimeter(false); setCellEditor(null); setSelected(aircraft); setPeriod(nextPeriod); setDetails(null); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
+    setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
   };
-  const backToList = () => { setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
-  const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
+  const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
+  const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
 
   const saveMonth = async (payload: Record<string, unknown>, id?: string) => {
     if (!selected) return;
@@ -193,7 +205,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   };
 
   const saveEntry = async (payload: Record<string, unknown>, arquivos?: { comanda?: File | null; nota?: File | null }) => {
-    if (!selected || !details?.diario_mes) return;
+    if (!selected || !details?.diario_mes || detailsContext.current !== chaveDetalheDiario(selected.id, period)) return;
     setSaving(true); setError(null);
     let abastecimentoId: string | null = null;
     try {
@@ -244,7 +256,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   };
 
   const saveHorimeter = async () => {
-    if (!details?.diario_mes || !selected) return;
+    if (!details?.diario_mes || !selected || detailsContext.current !== chaveDetalheDiario(selected.id, period)) return;
     const inicio = Number(horimeterDraft.inicio);
     const final = Number(horimeterDraft.final);
     const ativo = Number(horimeterDraft.ativo);
@@ -269,7 +281,8 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   };
 
   if (selected) {
-    const month = details?.diario_mes;
+    const selectedDetails = detailsContext.current === chaveDetalheDiario(selected.id, period) ? details : null;
+    const month = selectedDetails?.diario_mes;
     const closed = Boolean(month?.fechado);
     const celulas = ([
       {
@@ -293,7 +306,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     const years = [...new Set(selectedMonthOptions.map((item) => item.ano).concat(period.ano - 1, period.ano, period.ano + 1))].sort((a, b) => b - a);
     // O resumo original não declara o ano: só exibir se o Worker o fornecer.
     const aircraftYear = selected.ano_fabricacao ?? selected.ano ?? null;
-    const visibleEntries = (details?.lancamentos || []).filter((entry) => {
+    const visibleEntries = (selectedDetails?.lancamentos || []).filter((entry) => {
       const query = flightSearch.trim().toLocaleLowerCase("pt-BR");
       return !query || [entry.numero_sequencial, entry.data_registro, date(entry.data_registro), entry.trecho, entry.aerodromo_partida, entry.aerodromo_chegada, entry.pic_nome_exibicao, entry.pic_nome, entry.sic_nome, entry.socio_nome, entry.cliente_nome, entry.socio_tomador_nome, entry.cliente_tomador_nome, entry.natureza_voo].some((value) => String(value ?? "").toLocaleLowerCase("pt-BR").includes(query));
     }).sort((a, b) => {
@@ -409,11 +422,11 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
               <button type="button" className="btn" aria-pressed={modoConsumo === "celula"} onClick={() => setModoConsumo("celula")}>Tempo total</button>
               <button type="button" className="btn" aria-pressed={modoConsumo === "tvoo"} onClick={() => setModoConsumo("tvoo")}>Tempo de voo</button>
             </div>
-            <DiarioConsumo lancamentos={details?.lancamentos || []} modo={modoConsumo} />
+            <DiarioConsumo lancamentos={selectedDetails?.lancamentos || []} modo={modoConsumo} />
           </div>
         </details>}
         {monthEditor && <CreateMonthDialog open={monthEditor} onOpenChange={setMonthEditor} aircraftId={selected.id} aircraftRegistration={selected.matricula_registro} month={period.mes} year={period.ano} currentModoCelula={month?.modo_celula || null} previousMonthData={month ? { celula_atual_ttotal: month.celula_atual_ttotal, celula_prox_revisao_ttotal: month.celula_prox_revisao_ttotal, horimetro_final: month.horimetro_final, aerodromo_base: month.aerodromo_base, consumo_combustivel: month.consumo_combustivel, tem_tarifa_diaria: Boolean(month.tem_tarifa_diaria), tarifa_diaria: month.tarifa_diaria } : null} onCreate={(payload) => saveMonth(payload)} />}
-        {entryEditor !== false && month && !closed && options && <div className="no-print"><DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={details?.lancamentos?.length ? details.lancamentos[details.lancamentos.length - 1].trecho || `${details.lancamentos[details.lancamentos.length - 1].aerodromo_partida} X ${details.lancamentos[details.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} /></div>}
+        {entryEditor !== false && month && !closed && options && <div className="no-print"><DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={selectedDetails?.lancamentos?.length ? selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].trecho || `${selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].aerodromo_partida} X ${selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} /></div>}
         {month && (
           <div className="app-stack">
             <div className="app-toolbar no-print">
@@ -424,7 +437,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
             <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
           </div>
         )}
-        {month && <DiarioBancoHoras lancamentos={details?.lancamentos || []} horasCotistas={details?.horas_cotistas} horasEmprestadas={details?.horas_emprestadas} />}
+        {month && <DiarioBancoHoras lancamentos={selectedDetails?.lancamentos || []} horasCotistas={selectedDetails?.horas_cotistas} horasEmprestadas={selectedDetails?.horas_emprestadas} />}
       </div>
     );
   }

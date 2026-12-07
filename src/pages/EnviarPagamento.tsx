@@ -1000,9 +1000,15 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     setErro("");
     const criados: Record<string, EnvioPagamento> = { ...enviosPorCotista };
     const cotistasParaCriar = tipo === "share" ? [] : cotistasSelecionados.filter((cotista) => linhasAlocadas.some((linha) => linha.cotista_id === cotista.id));
+    const progressoLote: Record<string, string> = Object.fromEntries(cotistasParaCriar.map((cotista) => [cotista.id, criados[cotista.id] ? "CRIADO" : "PENDENTE"]));
+    const persistirProgressoLote = () => persistirRascunho({
+      etapa: totalEtapas,
+      status: "PREENCHIMENTO",
+      dados: { ...construirDadosRascunho(), enviosPorCotista: idsEnviosPorCotista(criados), progressoLote: { ...progressoLote } },
+    });
     try {
       const { id: idRascunho, chave: idempotency_key } = garantirIdentidadeRascunho();
-      await persistirRascunho({ etapa: totalEtapas, status: "PREENCHIMENTO" });
+      await persistirProgressoLote();
       const payload = tipo === "share" ? {
         idempotency_key,
         tipo, descricao: form.descricao, valor_centavos: valorCentavos, data_despesa: form.data_despesa, data_vencimento: form.vencimento,
@@ -1054,8 +1060,10 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           if (criados[cotista.id]) continue;
           const criado: EnvioPagamento = { ...(await criarEnvioPagamento(payloadDoCotista(cotista.id))), tipo };
           criados[cotista.id] = criado;
+          progressoLote[cotista.id] = "CRIADO";
           setEnviosPorCotista({ ...criados });
           setEnvios((atual) => [criado, ...atual]);
+          await persistirProgressoLote();
         }
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
@@ -1064,7 +1072,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           .filter((cotista) => cotista.eh_holding)
           .map((cotista) => criados[cotista.id])
           .filter((envio): envio is EnvioPagamento => Boolean(envio));
-        for (const envio of enviosHolding) await converterEnvio(envio);
+        for (const envio of enviosHolding) {
+          await converterEnvio(envio);
+          const cotista = cotistasParaCriar.find((item) => criados[item.id]?.id === envio.id);
+          if (cotista) progressoLote[cotista.id] = "CONVERTIDO";
+          await persistirProgressoLote();
+        }
       }
       confirmarDuplicidadeRef.current = false;
       const registro = registros[0];

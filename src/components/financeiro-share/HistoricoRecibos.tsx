@@ -20,7 +20,8 @@ import {
   EstadoVazio,
   EtiquetaStatus,
 } from "@/components/dashboard/ComponentesDashboard";
-import type { Recibo as ReciboFinanceiro } from "@/lib/colaborador-api";
+import { colaboradorRequest, type Recibo as ReciboFinanceiro } from "@/lib/colaborador-api";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export type FiltrosHistoricoRecibos = {
@@ -143,6 +144,27 @@ export default function HistoricoRecibos({
   const [justificativa, setJustificativa] = useState("");
   const [salvandoReativacao, setSalvandoReativacao] = useState(false);
   const [erroReativacao, setErroReativacao] = useState<string | null>(null);
+  const [emprestimo, setEmprestimo] = useState<ReciboFinanceiro | null>(null);
+  const [voosEmprestimo, setVoosEmprestimo] = useState<Array<{id:string;data_registro:string;trecho:string|null}>>([]);
+  const [voosEscolhidos, setVoosEscolhidos] = useState<string[]>([]);
+  const [salvandoEmprestimo, setSalvandoEmprestimo] = useState(false);
+  const [erroEmprestimo, setErroEmprestimo] = useState<string|null>(null);
+  const abrirEmprestimo = async (r: ReciboFinanceiro) => {
+    setEmprestimo(r); setVoosEscolhidos([]); setVoosEmprestimo([]); setErroEmprestimo(null); setSalvandoEmprestimo(true);
+    try { const dados=await colaboradorRequest<{voos: Array<{id:string;data_registro:string;trecho:string|null}>}>(`/api/financeiro/recibos/${encodeURIComponent(r.id)}/custo-emprestimo`); setVoosEmprestimo(dados.voos); }
+    catch(e) { setErroEmprestimo(userFacingMessage(e,"Não foi possível localizar voos de empréstimo para este pagador.")); }
+    finally { setSalvandoEmprestimo(false); }
+  };
+  const registrarEmprestimo = async () => {
+    if(!emprestimo || !voosEscolhidos.length || salvandoEmprestimo)return;
+    setSalvandoEmprestimo(true);setErroEmprestimo(null);
+    try {
+      await colaboradorRequest(`/api/financeiro/recibos/${encodeURIComponent(emprestimo.id)}/custo-emprestimo`,{method:"POST",body:JSON.stringify({voos_ids:voosEscolhidos})});
+      await onBuscar(filtros); window.dispatchEvent(new Event("financeiro-atualizado"));setEmprestimo(null);
+    } catch(e){setErroEmprestimo(userFacingMessage(e,"Não foi possível registrar o custo."));}
+    finally{setSalvandoEmprestimo(false);}
+  };
+
 
   const abrirReativacao = (recibo: ReciboFinanceiro) => {
     setReativando(recibo);
@@ -515,7 +537,7 @@ export default function HistoricoRecibos({
                     {moeda(Number(recibo.valor || 0) / 100)}
                   </strong>
                   <div className="flex items-center gap-1.5">
-                    {recibo.despesa_programada ? (
+                    {recibo.custo_emprestimo_registrado ? <span className="text-xs font-medium text-primary">Custo de empréstimo registrado</span> : recibo.despesa_programada ? (
                       <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
                         <CheckCircle2 size={13} /> {recibo.holding_id || recibo.tipo_recibo === "recibo_pagamento" ? "Despesa rateada" : "Despesa programada"}
                       </span>
@@ -534,6 +556,7 @@ export default function HistoricoRecibos({
                         {recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
                       </Button>
                     )}
+                    {!recibo.custo_emprestimo_registrado && !recibo.despesa_programada && recibo.tipo_recibo === "recibo_pagamento" && recibo.pagador_tipo === "cotista_aeronave" && recibo.aeronave_id && !recibo.rateado && ["EMAIL_ENVIADO","EMITIDO"].includes(String(recibo.status).toUpperCase()) && <Button type="button" variant="outline" size="sm" onClick={()=>void abrirEmprestimo(recibo)}>Vincular voo empréstimo</Button>}
                     {["cancelado", "CANCELADO"].includes(String(recibo.status)) && (
                       <Button type="button" variant="outline" onClick={() => abrirReativacao(recibo)} className="h-8 gap-1.5 rounded-lg px-2.5 text-[11px]">
                         <RotateCcw size={13} /> Reativar recibo
@@ -574,6 +597,16 @@ export default function HistoricoRecibos({
           </div>
         </div>
       )}
-    </section>
+    <Dialog open={Boolean(emprestimo)} onOpenChange={open=>{if(!open&&!salvandoEmprestimo)setEmprestimo(null);}}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Vincular custo a voo empréstimo</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">{emprestimo?.numero_recibo} · {moeda(Number(emprestimo?.valor||0)/100)} · competência {dataBr(emprestimo?.data_emissao??null)}. Selecione os trechos, inclusive de meses anteriores. Não será criado rateio nem baixa automática.</p>
+        <div className="space-y-2 max-h-64 overflow-y-auto">{voosEmprestimo.map(v=><label key={v.id} className="flex items-center gap-2 rounded-md border border-border p-2 text-sm"><input type="checkbox" checked={voosEscolhidos.includes(v.id)} onChange={e=>setVoosEscolhidos(a=>e.target.checked?[...a,v.id]:a.filter(i=>i!==v.id))}/>{dataBr(v.data_registro)} · {v.trecho||"Trecho sem descrição"}</label>)}</div>
+        {!salvandoEmprestimo&&!voosEmprestimo.length&&!erroEmprestimo&&<p className="text-sm">Nenhum voo compatível.</p>}
+        {erroEmprestimo&&<p className="text-sm text-destructive">{erroEmprestimo}</p>}
+        <DialogFooter><Button variant="outline" disabled={salvandoEmprestimo} onClick={()=>setEmprestimo(null)}>Cancelar</Button><Button disabled={salvandoEmprestimo||!voosEscolhidos.length} onClick={()=>void registrarEmprestimo()}>Registrar despesa sem rateio</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+</section>
   );
 }

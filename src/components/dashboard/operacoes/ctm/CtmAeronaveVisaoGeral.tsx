@@ -38,6 +38,7 @@ type Props = {
   carregando?: boolean;
   podeEditar?: boolean;
   aoCriarOas?: () => void;
+  ocultarVisual?: boolean;
 };
 
 const formatarNumero = (valor: unknown) => {
@@ -77,6 +78,7 @@ export default function CtmAeronaveVisaoGeral({
   carregando = false,
   podeEditar = false,
   aoCriarOas,
+  ocultarVisual = false,
 }: Props) {
   const [vista, setVista] = useState<VistaAeronave>("lateral");
   const [modoVisual, setModoVisual] = useState<"3d" | "2d">("2d");
@@ -129,8 +131,8 @@ export default function CtmAeronaveVisaoGeral({
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-sky-300/20 blur-3xl dark:bg-cyan-500/10" />
       <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-52 w-72 rounded-full bg-blue-200/30 blur-3xl dark:bg-blue-700/10" />
 
-      <div className="grid gap-x-5 gap-y-6 md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(205px,.88fr)_minmax(360px,1.48fr)_minmax(225px,.92fr)]">
-        <div className="order-2 flex flex-col justify-center md:order-2 xl:order-1">
+      <div className={`grid gap-x-5 gap-y-6 ${ocultarVisual ? "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(290px,.9fr)_minmax(380px,1.1fr)]" : "md:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] xl:grid-cols-[minmax(205px,.88fr)_minmax(360px,1.48fr)_minmax(225px,.92fr)]"}`}>
+        <div className={`flex flex-col justify-center ${ocultarVisual ? "order-1" : "order-2 md:order-2 xl:order-1"}`}>
           <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.16em] text-sky-800 dark:text-sky-300">
             <Plane size={14} /> Aeronave monitorada
           </div>
@@ -144,7 +146,7 @@ export default function CtmAeronaveVisaoGeral({
           <p className="mt-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{fabricante}</p>
           <p className="text-sm text-slate-600 dark:text-slate-400">{modelo}</p>
           <p className="mt-3 max-w-[28rem] text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            Acompanhamento técnico e operacional desta aeronave, com visual compartilhado por modelo quando cadastrado.
+            Acompanhe a situação técnica e as ações prioritárias desta aeronave.
           </p>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
@@ -161,7 +163,7 @@ export default function CtmAeronaveVisaoGeral({
           )}
         </div>
 
-        <div className="order-1 min-w-0 md:order-1 xl:order-2">
+        {!ocultarVisual && <div className="order-1 min-w-0 md:order-1 xl:order-2">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/75 px-2.5 py-1 text-[10px] font-semibold text-slate-600 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/55 dark:text-slate-300">
               {modoVisual === "3d" && temModelo3d
@@ -270,9 +272,9 @@ export default function CtmAeronaveVisaoGeral({
                 ? "Imagem herdada automaticamente por todas as aeronaves deste modelo."
                 : "As imagens cadastradas em modelo_aeronave_visual são compartilhadas por modelo."}
           </p>
-        </div>
+        </div>}
 
-        <div className="order-3 grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-1 xl:grid-cols-1">
+        <div className={`grid grid-cols-2 gap-2 ${ocultarVisual ? "order-2" : "order-3 md:col-span-2 xl:col-span-1 xl:grid-cols-1"}`}>
           {indicadores.map(({ id, nome, valor, icon: Icon, onClick }) => (
             <button
               key={id}

@@ -33,6 +33,7 @@ import CtmPesoBalanceamento from "@/components/dashboard/operacoes/ctm/ctm_pesoe
 import CtmDocumentosAeronave from "@/components/dashboard/operacoes/ctm/CtmDocumentosAeronave";
 import { EventosComponentes, ImportacoesCtm } from "@/components/dashboard/operacoes/ctm/CtmFluxos";
 import CtmAeronaveVisaoGeral from "@/components/dashboard/operacoes/ctm/CtmAeronaveVisaoGeral";
+import CtmVisualAeronaveComponentes from "@/components/dashboard/operacoes/ctm/CtmVisualAeronaveComponentes";
 import { buscarCtmDashboard, colaboradorRequest } from "@/lib/colaborador-api";
 import { TransientNotice } from "@/components/ui/transient-notice";
 
@@ -231,6 +232,7 @@ export default function CTM() {
                 aeronave={aviao}
                 carregando={trocando}
                 podeEditar={podeEditar}
+                ocultarVisual
                 aoCriarOas={() => abrir("oas", true)}
                 indicadores={[
                   {
@@ -335,6 +337,7 @@ export default function CTM() {
                 </div>
               </section>
             )}
+            {aba === "componentes" && <CtmVisualAeronaveComponentes aeronave={aviao} />}
             <Cadastro
               aeronave={aeronaveId}
               modulo={aba}

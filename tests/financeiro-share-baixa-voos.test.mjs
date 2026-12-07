@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { voosDoCotistaComFallback } from "../src/lib/balanco-cotista.ts";
+import { voosDoCotistaComFallback } from "../src/lib/balanco-aeronave.ts";
 
 const [api, fechamento, saidas, tipos] = await Promise.all([
   readFile(new URL("../src/lib/financeiro-share-api.ts", import.meta.url), "utf8"),

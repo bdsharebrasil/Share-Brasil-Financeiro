@@ -2,7 +2,7 @@ import { Document, Image, Line, Page, Path, Rect, Svg, StyleSheet, Text, View } 
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import type { LancamentoEconomico } from "@/lib/financeiro-share-api";
 import { documentoDoLancamento, nomeFornecedorLancamento, nomePagadoresDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
-import { fmt, horas, horasAtribuidas, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-cotista";
+import { fmt, horas, horasAtribuidas, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
 

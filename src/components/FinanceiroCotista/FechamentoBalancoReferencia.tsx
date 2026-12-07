@@ -59,7 +59,7 @@ import {
   projetarCustos,
   voosDoCotistaComFallback,
   type DashboardBalanco,
-} from "@/lib/balanco-cotista";
+} from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";

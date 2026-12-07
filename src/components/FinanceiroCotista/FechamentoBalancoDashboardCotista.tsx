@@ -5,7 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart,
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
-import { cents, compacto, dividir, fmt, horas, money, montarBalanco, n, obj, pct, somarMedida, type DashboardBalanco } from "@/lib/balanco-cotista";
+import { cents, compacto, dividir, fmt, horas, money, montarBalanco, n, obj, pct, somarMedida, type DashboardBalanco } from "@/lib/balanco-aeronave";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 
 /**

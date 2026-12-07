@@ -7,7 +7,7 @@ const [financeiro, dashboard, pdf, calculo, referencia, acertoResumo, acertoHelp
   readFile(new URL("FinanceiroCotista.tsx", base), "utf8"),
   readFile(new URL("FechamentoBalancoDashboardCotista.tsx", base), "utf8"),
   readFile(new URL("BalancoClientePdf.tsx", base), "utf8"),
-  readFile(new URL("../../lib/balanco-cotista.ts", base), "utf8"),
+  readFile(new URL("../../lib/balanco-aeronave.ts", base), "utf8"),
   readFile(new URL("FechamentoBalancoReferencia.tsx", base), "utf8"),
   readFile(new URL("AcertoContasCotistasResumo.tsx", base), "utf8"),
   readFile(new URL("../../lib/acerto-contas-cotistas.ts", base), "utf8"),

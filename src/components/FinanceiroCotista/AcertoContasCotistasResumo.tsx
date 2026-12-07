@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Scale } from "lucide-react";
-import { money } from "@/lib/balanco-cotista";
+import { money } from "@/lib/balanco-aeronave";
 import { simularProximaDespesa } from "@/lib/balanco-cotistas";
 import {
   calcularAcertoContasCotistas,

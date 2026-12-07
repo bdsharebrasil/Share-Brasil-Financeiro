@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { montarBalanco, horas, projetarCustos } from '../src/lib/balanco-cotista.ts';
+import { montarBalanco, horas, projetarCustos } from '../src/lib/balanco-aeronave.ts';
 
 const fixture = JSON.parse(await readFile(new URL('./fixtures/jpk-fechamento-2026.json', import.meta.url), 'utf8'));
 const meses = Array.from({ length: 9 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);

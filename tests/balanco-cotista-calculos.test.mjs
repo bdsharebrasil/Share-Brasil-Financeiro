@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { montarBalanco, projetarCustos, horasAtribuidas } from "../src/lib/balanco-cotista.ts";
+import { montarBalanco, projetarCustos, horasAtribuidas } from "../src/lib/balanco-aeronave.ts";
 
 const cotista = (id, quota = 100, extra = {}) => ({
   id, nome: id, clienteId: `cliente-${id}`, socioId: null, holdingId: null, percentualSociedade: quota, ...extra,

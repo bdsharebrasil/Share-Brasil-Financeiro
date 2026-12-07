@@ -135,7 +135,7 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, aberta, recolhid
 
   return (
     <>
-      <div className={cn("app-sidebar fixed bottom-0 left-[var(--safe-area-left)] top-[var(--app-header-height)] z-30 hidden w-[var(--sidebar-w,76px)] flex-col bg-sidebar py-4 md:flex", sidebarMaiuscula && "uppercase")}>
+      <div className={cn("app-sidebar fixed bottom-0 left-[var(--safe-area-left)] top-[var(--app-header-height)] z-30 hidden w-[var(--sidebar-w,76px)] flex-col bg-sidebar py-4 dark:!bg-[#050c15] md:flex", sidebarMaiuscula && "uppercase")}>
         <nav aria-label="Menu principal" className={cn("sb-nav flex-1", !recolhida && "sb-nav--scroll")}>{itens.map(renderItemDesktop)}</nav>
         <div className="sb-footer">
           <button type="button" aria-label={recolhida ? "Expandir menu" : "Recolher menu"} title={recolhida ? "Expandir menu" : undefined} onClick={aoAlternarRecolhimento} className={cn("sb-toggle", recolhida && "sb-toggle--rail")}>

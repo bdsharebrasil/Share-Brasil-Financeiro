@@ -4,6 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Archive,
   ArrowLeft,
+  Reply,
+  Forward,
+  ChevronLeft,
+  ChevronRight,
+  MoreHorizontal,
   PenLine,
   Check,
   CheckCircle2,
@@ -112,9 +117,7 @@ const normalizarEmailEnviado = (item: EmailEnviado): EmailEnviado => ({
 
 type ToastData = { status: "sending" | "sent"; message: string };
 
-export default function Emails({
-  aoNavegar,
-}: {
+export default function Emails(_props: {
   aoNavegar: (menu: string) => void;
 }) {
   const [contatos, setContatos] = useState<ContatoEmail[]>([]);
@@ -177,11 +180,7 @@ export default function Emails({
     try {
       const mensagens = await buscarMensagensPasta(pasta);
       setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
-      if (
-        mensagemInternaSelecionada &&
-        !mensagens.some((item) => item.id === mensagemInternaSelecionada.id)
-      )
-        setMensagemInternaSelecionada(null);
+      setMensagemInternaSelecionada((atual) => atual && Array.isArray(mensagens) ? mensagens.find((item) => item.id === atual.id) || null : null);
     } catch (cause) {
       setErro(
         userFacingMessage(cause, "Não foi possível carregar as mensagens."),
@@ -298,9 +297,10 @@ export default function Emails({
 
   const classificarMensagem = (id: string, categoria: string) => {
     const atual = { ...categoriasMensagem, [id]: categoria };
+    if (!categoria) delete atual[id];
     setCategoriasMensagem(atual);
     localStorage.setItem("share-email-categorias", JSON.stringify(atual));
-    setSucesso(`Mensagem classificada como ${categoria}.`);
+    setSucesso(categoria ? `Mensagem classificada como ${categoria}.` : "Categoria removida.");
   };
 
   const limparFormulario = () => {
@@ -316,7 +316,7 @@ export default function Emails({
   };
 
   const enviar = async () => {
-    if (!destinatario.trim() || !assunto.trim() || !mensagem.trim()) {
+    if (!(tipoEnvio === "interno" ? destinatarioUsuarioId : destinatario.trim()) || !assunto.trim() || !mensagem.trim()) {
       setErro("Informe destinatário, assunto e mensagem.");
       setSucesso("");
       return;
@@ -511,6 +511,7 @@ export default function Emails({
   const abrirPasta = (pasta: PastaMensagem) => {
     setPastaAtiva(pasta);
     setConfigAberta(null);
+    setCategoriaAtiva(null);
     setMensagemInternaSelecionada(null);
     setEmailEnviadoSelecionado(null);
   };
@@ -522,19 +523,55 @@ export default function Emails({
       .catch(() => undefined);
   };
 
+  // As mensagens externas enviadas não têm classificação na API atual.
+  const historicoVisivel = categoriaAtiva ? [] : historicoFiltrado;
+  const abrirEmailEnviado = (email: EmailEnviado) => {
+    setEmailEnviadoSelecionado(email);
+    setMensagemInternaSelecionada(null);
+  };
+  const abrirMensagem = (item: MensagemInterna) => {
+    setMensagemInternaSelecionada(item);
+    setEmailEnviadoSelecionado(null);
+    if (!item.lida && item.papel === "destinatario") void atualizarMensagem(item.id, { lida: 1 }, "");
+  };
+  const fecharLeitura = () => {
+    setMensagemInternaSelecionada(null);
+    setEmailEnviadoSelecionado(null);
+  };
+  const ordemMensagens = [
+    ...(pastaAtiva === "enviadas" ? historicoVisivel.map((email) => ({ chave: `e-${email.id}`, abrir: () => abrirEmailEnviado(email) })) : []),
+    ...mensagensVisiveis.map((item) => ({ chave: `i-${item.id}`, abrir: () => abrirMensagem(item) })),
+  ];
+  const chaveAtual = mensagemInternaSelecionada ? `i-${mensagemInternaSelecionada.id}` : `e-${emailEnviadoSelecionado?.id}`;
+  const indiceAtual = ordemMensagens.findIndex((item) => item.chave === chaveAtual);
+  const navegarMensagem = (direcao: number) => ordemMensagens[indiceAtual + direcao]?.abrir();
+  const responder = () => {
+    const item = mensagemInternaSelecionada;
+    if (!item || item.papel !== "destinatario") return;
+    limparFormulario();
+    setTipoEnvio("interno");
+    setDestinatarioUsuarioId(item.remetente_id);
+    setDestinatario(emailAutor || nomeAutor);
+    setAssunto(/^re:/i.test(item.assunto || "") ? item.assunto || "" : `Re: ${item.assunto || "(Sem assunto)"}`);
+    setMensagem(`\n\n— Mensagem original —\n${item.conteudo || ""}`);
+    setModoCriacao(true);
+  };
+  const encaminhar = () => {
+    const item = mensagemInternaSelecionada;
+    const externo = emailEnviadoSelecionado;
+    if (!item && !externo) return;
+    limparFormulario();
+    if (item) setTipoEnvio("interno");
+    const titulo = item?.assunto || externo?.assunto || "(Sem assunto)";
+    setAssunto(/^enc:/i.test(titulo) ? titulo : `Enc: ${titulo}`);
+    setMensagem(`\n\n— Mensagem encaminhada —\nDe: ${item ? nomeAutor : remetente?.nome || "Você"}\nAssunto: ${titulo}\n\n${item?.conteudo ?? externo?.mensagem ?? ""}`);
+    setModoCriacao(true);
+  };
+
   return (
     <div className="email-central">
       {toast && <EmailToast toast={toast} onDone={() => setToast(null)} />}
-      <header className="email-cabecalho">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="email-icone">
-            <Mail size={20} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-lg font-bold tracking-tight">E-mail</h1>
-          </div>
-        </div>
-      </header>
+      <h1 className="sr-only">Central de e-mail</h1>
       {!modoCriacao && (erro || sucesso) && (
         <div
           role={erro ? "alert" : "status"}
@@ -551,7 +588,7 @@ export default function Emails({
           aria-label="Pastas e configurações de e-mail"
         >
           <Button type="button" onClick={escrever} className="email-escrever">
-            <PenLine size={17} /> Escrever
+            <PenLine size={17} /> Novo e-mail
           </Button>
           <nav aria-label="Pastas de mensagens" className="space-y-1">
             {pastasMenu.map(({ id, label, icon: Icon }) => (
@@ -575,22 +612,22 @@ export default function Emails({
           <div className="email-menu-secao">
             <p className="email-legenda">Categorias</p>
             {[
-              ["Financeiro", "bg-emerald-600"],
-              ["Operacional", "bg-blue-600"],
-              ["Urgente", "bg-destructive"],
+              ["Financeiro", "financeiro"],
+              ["Operacional", "operacional"],
+              ["Urgente", "urgente"],
             ].map(([categoria, cor]) => (
               <button
                 key={categoria}
                 type="button"
-                onClick={() =>
-                  setCategoriaAtiva(
-                    categoriaAtiva === categoria ? null : categoria,
-                  )
-                }
+                onClick={() => {
+                  setConfigAberta(null);
+                  fecharLeitura();
+                  setCategoriaAtiva(categoriaAtiva === categoria ? null : categoria);
+                }}
                 aria-pressed={categoriaAtiva === categoria}
                 className={`email-item-menu ${categoriaAtiva === categoria ? "is-active" : ""}`}
               >
-                <span className={`h-2 w-2 rounded-full ${cor}`} />
+                <span className={`email-categoria-ponto ${cor}`} />
                 {categoria}
               </button>
             ))}
@@ -630,7 +667,7 @@ export default function Emails({
                   <Input
                     value={buscaGeral}
                     onChange={(e) => setBuscaGeral(e.target.value)}
-                    placeholder="Pesquisar assunto, destinatário..."
+                    placeholder="Buscar mensagens..."
                     className="h-10 pl-9 text-xs"
                   />
                 </label>
@@ -653,7 +690,7 @@ export default function Emails({
                 <h2 className="text-sm font-semibold">{pastaAtual.label}</h2>
                 <span className="text-xs text-muted-foreground">
                   {pastaAtiva === "enviadas"
-                    ? historicoFiltrado.length
+                    ? historicoVisivel.length + mensagensVisiveis.length
                     : mensagensVisiveis.length}
                 </span>
               </div>
@@ -687,6 +724,8 @@ export default function Emails({
                   <option>Operacional</option>
                   <option>Urgente</option>
                 </select>
+                <Button type="button" variant="ghost" size="icon" title="Configurações" aria-label="Configurações" onClick={() => setConfigAberta("assinatura")}><Settings size={18} /></Button>
+                <Button type="button" size="icon" title="Novo e-mail" aria-label="Novo e-mail" onClick={escrever}><PenLine size={17} /></Button>
               </div>
               {categoriaAtiva && (
                 <div className="flex items-center justify-between border-b border-border bg-primary/5 px-4 py-2 text-xs text-primary">
@@ -706,123 +745,41 @@ export default function Emails({
                     <Loader2 size={24} className="animate-spin text-primary" />
                     <p>Carregando mensagens...</p>
                   </div>
-                ) : pastaAtiva === "enviadas" ? (
-                  historicoFiltrado.length === 0 ? (
-                    <div className="email-vazio">
-                      <Send size={28} />
-                      <p>Nenhum e-mail enviado encontrado.</p>
-                    </div>
-                  ) : (
-                    historicoFiltrado.map((email) => (
-                      <button
-                        type="button"
-                        key={email.id}
-                        onClick={() => {
-                          setEmailEnviadoSelecionado(email);
-                          setMensagemInternaSelecionada(null);
-                        }}
-                        aria-pressed={emailEnviadoSelecionado?.id === email.id}
-                        className={`email-mensagem ${emailEnviadoSelecionado?.id === email.id ? "is-selected" : ""}`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <strong className="truncate text-xs">
-                            {email.assunto || "(Sem assunto)"}
-                          </strong>
-                          <time className="shrink-0 text-[11px] text-muted-foreground">
-                            {horaBr(email.email_enviado_em || email.criado_em)}
-                          </time>
-                        </div>
-                        <p className="mt-1 truncate text-xs text-muted-foreground">
-                          Para:{" "}
-                          {email.destinatarios.join(", ") ||
-                            "Destinatário não informado"}
-                        </p>
-                        <p className="mt-2 truncate text-xs text-muted-foreground">
-                          {email.mensagem || "Sem texto"}
-                        </p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
-                          <span>
-                            {dataBr(email.email_enviado_em || email.criado_em)}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Paperclip size={11} />
-                            {email.quantidade_anexos || 0}
-                          </span>
-                          <span
-                            className={
-                              String(email.status).toLowerCase() === "enviado"
-                                ? "text-emerald-700 dark:text-emerald-300"
-                                : "text-destructive"
-                            }
-                          >
-                            {rotuloStatusEmail(email.status)}
-                          </span>
-                        </div>
-                      </button>
-                    ))
-                  )
-                ) : mensagensVisiveis.length === 0 ? (
+                ) : mensagensVisiveis.length === 0 && (pastaAtiva !== "enviadas" || historicoVisivel.length === 0) ? (
                   <div className="email-vazio">
                     <Inbox size={28} />
                     <p>Nenhuma mensagem encontrada.</p>
-                    <span className="text-xs">
-                      {buscaGeral || categoriaAtiva
-                        ? "Tente outra busca ou categoria."
-                        : "As mensagens desta pasta aparecerão aqui."}
-                    </span>
+                    <span>{buscaGeral || categoriaAtiva ? "Tente outra busca ou categoria." : "As mensagens desta pasta aparecerão aqui."}</span>
                   </div>
                 ) : (
-                  mensagensVisiveis.map((item) => (
-                    <button
-                      type="button"
-                      key={item.id}
-                      onClick={() => {
-                        setMensagemInternaSelecionada(item);
-                        setEmailEnviadoSelecionado(null);
-                        if (!item.lida && item.papel === "destinatario")
-                          void atualizarMensagem(item.id, { lida: 1 }, "");
-                      }}
-                      aria-pressed={mensagemInternaSelecionada?.id === item.id}
-                      className={`email-mensagem ${mensagemInternaSelecionada?.id === item.id ? "is-selected" : ""} ${!item.lida ? "nao-lida" : ""}`}
-                    >
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="truncate text-xs font-semibold">
-                          {item.papel === "remetente"
-                            ? item.destinatario_nome || item.destinatario_id
-                            : item.remetente_nome || item.remetente_id}
-                        </span>
-                        <time className="shrink-0 text-[11px] text-muted-foreground">
-                          {horaBr(item.criado_em)}
-                        </time>
-                      </div>
-                      <p className="mt-1 truncate text-sm font-medium">
-                        {item.assunto || "(Sem assunto)"}
-                      </p>
-                      <p className="mt-2 truncate text-xs text-muted-foreground">
-                        {item.conteudo?.substring(0, 100)}
-                      </p>
-                      <div className="mt-3 flex items-center gap-2 text-[10px] text-muted-foreground">
-                        <span>{dataBr(item.criado_em)}</span>
-                        {Boolean(item.favorita) && (
-                          <Star
-                            size={12}
-                            className="fill-amber-500 text-amber-500"
-                          />
-                        )}
-                        {Boolean(item.anexos?.length) && (
-                          <span className="inline-flex items-center gap-1">
-                            <Paperclip size={11} />
-                            {item.anexos?.length}
-                          </span>
-                        )}
-                        {categoriasMensagem[item.id] && (
-                          <span className="email-etiqueta">
-                            {categoriasMensagem[item.id]}
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  ))
+                  <>
+                    {pastaAtiva === "enviadas" && historicoVisivel.map((email) => (
+                      <LinhaEmail key={`externo-${email.id}`}
+                        nome={`Para: ${email.destinatarios.join(", ") || "Não informado"}`}
+                        assunto={email.assunto || "(Sem assunto)"}
+                        texto={email.mensagem || "Sem texto"}
+                        data={email.email_enviado_em || email.criado_em}
+                        selecionada={emailEnviadoSelecionado?.id === email.id}
+                        anexos={email.quantidade_anexos || 0}
+                        status={rotuloStatusEmail(email.status)}
+                        onClick={() => abrirEmailEnviado(email)}
+                      />
+                    ))}
+                    {mensagensVisiveis.map((item) => (
+                      <LinhaEmail key={`interno-${item.id}`}
+                        nome={(item.papel === "remetente" ? item.destinatario_nome || item.destinatario_id : item.remetente_nome || item.remetente_id) || "Não informado"}
+                        assunto={item.assunto || "(Sem assunto)"}
+                        texto={item.conteudo || ""}
+                        data={item.criado_em}
+                        selecionada={mensagemInternaSelecionada?.id === item.id}
+                        naoLida={!item.lida && item.papel === "destinatario"}
+                        favorita={Boolean(item.favorita)}
+                        anexos={item.anexos?.length || 0}
+                        status={categoriasMensagem[item.id]}
+                        onClick={() => abrirMensagem(item)}
+                      />
+                    ))}
+                  </>
                 )}
               </div>
             </div>
@@ -841,6 +798,10 @@ export default function Emails({
                   >
                     <ArrowLeft size={15} /> Voltar às mensagens
                   </Button>
+                  <div className="email-config-tabs">
+                    <Button type="button" variant={configAberta === "assinatura" ? "default" : "outline"} onClick={() => setConfigAberta("assinatura")}>Minha assinatura</Button>
+                    <Button type="button" variant={configAberta === "bancarios" ? "default" : "outline"} onClick={() => setConfigAberta("bancarios")}>Contas bancárias</Button>
+                  </div>
                   <h2 className="mt-3 text-lg font-semibold">
                     {configAberta === "assinatura"
                       ? "Minha assinatura"
@@ -862,269 +823,59 @@ export default function Emails({
                   )}
                 </div>
               </div>
-            ) : emailEnviadoSelecionado && pastaAtiva === "enviadas" ? (
+            ) : temSelecionada ? (
               <>
-                <header className="email-leitura-cabecalho">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="email-voltar gap-2"
-                    onClick={() => setEmailEnviadoSelecionado(null)}
-                  >
-                    <ArrowLeft size={15} /> Voltar
-                  </Button>
-                  <span className="email-etiqueta">E-mail enviado</span>
-                  <h2 className="email-assunto">
-                    {emailEnviadoSelecionado.assunto || "(Sem assunto)"}
-                  </h2>
-                  <IdentidadeEmail
-                    nome={remetente?.nome || "Você"}
-                    email={remetente?.email}
-                    destinatario={
-                      emailEnviadoSelecionado.destinatarios.join(", ") ||
-                      "Não informado"
-                    }
-                  />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {dataBr(
-                      emailEnviadoSelecionado.email_enviado_em ||
-                        emailEnviadoSelecionado.criado_em,
-                    )}{" "}
-                    ·{" "}
-                    {horaBr(
-                      emailEnviadoSelecionado.email_enviado_em ||
-                        emailEnviadoSelecionado.criado_em,
-                    )}
-                  </p>
-                  <span className="mt-3 inline-block text-xs text-muted-foreground">
-                    {rotuloStatusEmail(emailEnviadoSelecionado.status)}
-                  </span>
-                </header>
-                <div className="email-leitura-scroll">
-                  <div className="email-texto whitespace-pre-wrap break-words text-sm leading-7">
-                    {emailEnviadoSelecionado.mensagem ||
-                      "(Este e-mail não possui texto registrado.)"}
-                  </div>
-                  {!!emailEnviadoSelecionado.anexos_detalhes?.length && (
-                    <section className="email-anexos-leitura">
-                      <h3 className="email-legenda">
-                        Anexos ({emailEnviadoSelecionado.anexos_detalhes.length}
-                        )
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {emailEnviadoSelecionado.anexos_detalhes.map(
-                          (anexo, indice) => (
-                            <button
-                              key={`${anexo.nome_arquivo}-${indice}`}
-                              type="button"
-                              onClick={() =>
-                                void abrirAnexoEmail(
-                                  emailEnviadoSelecionado,
-                                  indice,
-                                  anexo.nome_arquivo,
-                                )
-                              }
-                              className="email-arquivo"
-                            >
-                              <FileText size={19} />
-                              <span>{anexo.nome_arquivo}</span>
-                              <Download size={14} />
-                            </button>
-                          ),
-                        )}
+                <div className="email-acoes-leitura" aria-label="Ações da mensagem">
+                  <AcaoEmail className="email-voltar" rotulo="Voltar à lista" icone={ArrowLeft} onClick={fecharLeitura} />
+                  {mensagemInternaSelecionada?.papel === "destinatario" && <AcaoEmail rotulo="Responder" icone={Reply} onClick={responder} />}
+                  <AcaoEmail rotulo="Encaminhar" icone={Forward} onClick={encaminhar} />
+                  {mensagemInternaSelecionada && <>
+                    <span className="email-acao-divisor" />
+                    <AcaoEmail rotulo={mensagemInternaSelecionada.favorita ? "Remover dos favoritos" : "Favoritar"} icone={Star} ativo={Boolean(mensagemInternaSelecionada.favorita)} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { favorita: mensagemInternaSelecionada.favorita ? 0 : 1 }, "Favorito atualizado.")} />
+                    <AcaoEmail rotulo={mensagemInternaSelecionada.arquivada ? "Desarquivar" : "Arquivar"} icone={Archive} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { arquivada: mensagemInternaSelecionada.arquivada ? 0 : 1 }, "Arquivo atualizado.")} />
+                    <AcaoEmail rotulo={mensagemInternaSelecionada.lida ? "Marcar como não lida" : "Marcar como lida"} icone={Eye} onClick={() => void atualizarMensagem(mensagemInternaSelecionada.id, { lida: mensagemInternaSelecionada.lida ? 0 : 1 }, "Estado de leitura atualizado.")} />
+                    <AcaoEmail rotulo="Excluir" icone={Trash2} className="email-acao-perigo" onClick={() => { if (window.confirm("Excluir esta mensagem?")) void atualizarMensagem(mensagemInternaSelecionada.id, { excluida: 1 }, "Mensagem excluída."); }} />
+                  </>}
+                  <div className="email-acoes-direita">
+                    {mensagemInternaSelecionada && <details className="email-mais-opcoes">
+                      <summary title="Mais opções"><MoreHorizontal size={18} /><span>Mais opções</span></summary>
+                      <div className="email-opcoes-popover">
+                        <label htmlFor="email-classificacao">Categoria</label>
+                        <select id="email-classificacao" className="campo" value={categoriasMensagem[mensagemInternaSelecionada.id] || ""} onChange={(e) => classificarMensagem(mensagemInternaSelecionada.id, e.target.value)}>
+                          <option value="">Sem categoria</option><option>Financeiro</option><option>Operacional</option><option>Urgente</option>
+                        </select>
                       </div>
-                    </section>
-                  )}
+                    </details>}
+                    <AcaoEmail rotulo="Mensagem anterior" icone={ChevronLeft} disabled={indiceAtual <= 0} onClick={() => navegarMensagem(-1)} />
+                    <AcaoEmail rotulo="Próxima mensagem" icone={ChevronRight} disabled={indiceAtual < 0 || indiceAtual >= ordemMensagens.length - 1} onClick={() => navegarMensagem(1)} />
+                  </div>
                 </div>
-              </>
-            ) : mensagemInternaSelecionada ? (
-              <>
-                <header className="email-leitura-cabecalho">
-                  <div className="email-acoes-leitura flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="email-voltar gap-2"
-                      onClick={() => setMensagemInternaSelecionada(null)}
-                    >
-                      <ArrowLeft size={15} /> Voltar
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void atualizarMensagem(
-                          mensagemInternaSelecionada.id,
-                          {
-                            favorita: mensagemInternaSelecionada.favorita
-                              ? 0
-                              : 1,
-                          },
-                          "Favorito atualizado.",
-                        )
-                      }
-                      aria-pressed={Boolean(
-                        mensagemInternaSelecionada.favorita,
-                      )}
-                      className="gap-2"
-                    >
-                      <Star
-                        size={16}
-                        className={
-                          mensagemInternaSelecionada.favorita
-                            ? "fill-amber-500 text-amber-500"
-                            : ""
-                        }
-                      />{" "}
-                      Favorita
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void atualizarMensagem(
-                          mensagemInternaSelecionada.id,
-                          {
-                            arquivada: mensagemInternaSelecionada.arquivada
-                              ? 0
-                              : 1,
-                          },
-                          "Arquivo atualizado.",
-                        )
-                      }
-                      className="gap-2"
-                    >
-                      <Archive size={14} />
-                      {mensagemInternaSelecionada.arquivada
-                        ? "Desarquivar"
-                        : "Arquivar"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void atualizarMensagem(
-                          mensagemInternaSelecionada.id,
-                          { lida: mensagemInternaSelecionada.lida ? 0 : 1 },
-                          "Estado de leitura atualizado.",
-                        )
-                      }
-                      className="gap-2"
-                    >
-                      <Eye size={14} />
-                      {mensagemInternaSelecionada.lida
-                        ? "Não lida"
-                        : "Marcar como lida"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void atualizarMensagem(
-                          mensagemInternaSelecionada.id,
-                          { excluida: 1 },
-                          "Mensagem movida para o arquivo.",
-                        )
-                      }
-                      className="gap-2 text-destructive"
-                    >
-                      <Trash2 size={14} /> Excluir
-                    </Button>
-                  </div>
-                  <div className="email-assunto-linha">
-                    <h2 className="email-assunto">
-                      {mensagemInternaSelecionada.assunto || "(Sem assunto)"}
-                    </h2>
-                    <span className="email-etiqueta">
-                      {mensagemInternaSelecionada.arquivada
-                        ? "Arquivada"
-                        : mensagemInternaSelecionada.papel === "remetente"
-                          ? "Enviada"
-                          : "Caixa de entrada"}
-                    </span>
-                    {!mensagemInternaSelecionada.lida && (
-                      <span className="email-etiqueta email-etiqueta-nao-lida">
-                        Não lida
-                      </span>
-                    )}
-                  </div>
-                  <IdentidadeEmail
-                    nome={nomeAutor}
-                    email={emailAutor}
-                    destinatario={[
-                      mensagemInternaSelecionada.destinatario_nome ||
-                        destinatarioSelecionado?.nome ||
-                        "Destinatário não informado",
-                      destinatarioSelecionado?.email,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  />
-                  <div className="-mb-[3px] ml-[6px] mt-[3px] flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs text-muted-foreground">
-                      {dataBr(mensagemInternaSelecionada.criado_em)} ·{" "}
-                      {horaBr(mensagemInternaSelecionada.criado_em)}
-                    </p>
-                    <select
-                      aria-label="Classificar mensagem"
-                      value={
-                        categoriasMensagem[mensagemInternaSelecionada.id] || ""
-                      }
-                      onChange={(e) =>
-                        classificarMensagem(
-                          mensagemInternaSelecionada.id,
-                          e.target.value,
-                        )
-                      }
-                      className="campo email-categoria !w-auto"
-                      data-categoria={
-                        categoriasMensagem[mensagemInternaSelecionada.id] || ""
-                      }
-                    >
-                      <option value="">Categoria</option>
-                      <option>Financeiro</option>
-                      <option>Operacional</option>
-                      <option>Urgente</option>
-                    </select>
-                  </div>
-                </header>
-                <div className="email-leitura-scroll">
-                  <div className="email-texto whitespace-pre-wrap break-words text-sm leading-7">
-                    {mensagemInternaSelecionada.conteudo}
-                  </div>
-                  {!!mensagemInternaSelecionada.anexos?.length && (
-                    <section className="email-anexos-leitura">
-                      <h3 className="email-legenda">
-                        Anexos ({mensagemInternaSelecionada.anexos.length})
-                      </h3>
-                      <div className="flex flex-wrap gap-2">
-                        {mensagemInternaSelecionada.anexos.map((anexo) => (
-                          <button
-                            key={anexo.id}
-                            type="button"
-                            onClick={() =>
-                              void abrirAnexoMensagem(
-                                mensagemInternaSelecionada.id,
-                                anexo.id,
-                                anexo.nome_arquivo,
-                              )
-                            }
-                            className="email-arquivo"
-                          >
-                            <FileText size={19} />
-                            <span>{anexo.nome_arquivo}</span>
-                            <Eye size={14} />
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-                  )}
+                <div className="email-leitura-scroll" key={mensagemInternaSelecionada ? `i-${mensagemInternaSelecionada.id}` : `e-${emailEnviadoSelecionado?.id}`}>
+                  <article className="email-documento">
+                    <header className="email-leitura-cabecalho">
+                      <IdentidadeEmail nome={mensagemInternaSelecionada ? nomeAutor : remetente?.nome || "Você"}
+                        email={mensagemInternaSelecionada ? emailAutor : remetente?.email}
+                        destinatario={mensagemInternaSelecionada ? [mensagemInternaSelecionada.destinatario_nome || destinatarioSelecionado?.nome, destinatarioSelecionado?.email].filter(Boolean).join(" · ") || "Não informado" : emailEnviadoSelecionado?.destinatarios.join(", ") || "Não informado"}
+                        data={mensagemInternaSelecionada ? mensagemInternaSelecionada.criado_em : emailEnviadoSelecionado?.email_enviado_em || emailEnviadoSelecionado?.criado_em || null}
+                      />
+                      <h2 className="email-assunto">{mensagemInternaSelecionada?.assunto || emailEnviadoSelecionado?.assunto || "(Sem assunto)"}</h2>
+                      {emailEnviadoSelecionado && <span className="email-etiqueta">{rotuloStatusEmail(emailEnviadoSelecionado.status)}</span>}
+                      {mensagemInternaSelecionada && categoriasMensagem[mensagemInternaSelecionada.id] && <span className="email-etiqueta">{categoriasMensagem[mensagemInternaSelecionada.id]}</span>}
+                    </header>
+                    <div className="email-texto">{mensagemInternaSelecionada?.conteudo ?? emailEnviadoSelecionado?.mensagem ?? "(Sem texto registrado.)"}</div>
+                    {!!mensagemInternaSelecionada?.anexos?.length && <section className="email-anexos-leitura">
+                      <h3 className="email-legenda">Anexos ({mensagemInternaSelecionada.anexos.length})</h3>
+                      <div className="email-anexos-grid">{mensagemInternaSelecionada.anexos.map((anexo) => <ArquivoEmail key={anexo.id} nome={anexo.nome_arquivo} onClick={() => void abrirAnexoMensagem(mensagemInternaSelecionada.id, anexo.id, anexo.nome_arquivo)} />)}</div>
+                    </section>}
+                    {!!emailEnviadoSelecionado?.anexos_detalhes?.length && <section className="email-anexos-leitura">
+                      <h3 className="email-legenda">Anexos ({emailEnviadoSelecionado.anexos_detalhes.length})</h3>
+                      <div className="email-anexos-grid">{emailEnviadoSelecionado.anexos_detalhes.map((anexo, indice) => <ArquivoEmail key={`${anexo.nome_arquivo}-${indice}`} nome={anexo.nome_arquivo} onClick={() => void abrirAnexoEmail(emailEnviadoSelecionado, indice, anexo.nome_arquivo)} />)}</div>
+                    </section>}
+                    <div className="email-resposta">
+                      <Reply size={17} aria-hidden="true" />
+                      <span>{mensagemInternaSelecionada?.papel === "destinatario" && <><button type="button" onClick={responder}>Responder</button> ou </>}<button type="button" onClick={encaminhar}>Encaminhar</button> esta mensagem.</span>
+                    </div>
+                  </article>
                 </div>
               </>
             ) : (
@@ -1146,7 +897,7 @@ export default function Emails({
         </section>
       </div>
 
-      <Dialog open={modoCriacao} onOpenChange={setModoCriacao}>
+      <Dialog open={modoCriacao} onOpenChange={(open) => { if (!enviando) setModoCriacao(open); }}>
         <DialogContent
           className="email-compositor !flex !max-w-3xl !flex-col !gap-0 !overflow-hidden !rounded-2xl !p-0"
           aria-describedby="email-compositor-descricao"
@@ -1318,8 +1069,8 @@ export default function Emails({
           </div>
           <DialogFooter className="email-compositor-rodape !flex-col !items-stretch !gap-3 !space-x-0">
             <AnexosEmail
-              anexos={anexos}
-              selecionados={selecionados}
+              anexos={tipoEnvio === "email" ? anexos : []}
+              selecionados={tipoEnvio === "email" ? selecionados : []}
               onAlternar={alternarAnexo}
               arquivosNovos={arquivosNovos}
               onAdicionarArquivos={(novos) =>
@@ -1446,39 +1197,55 @@ function EmailToast({
   );
 }
 
-function IdentidadeEmail({
-  nome,
-  email,
-  destinatario,
-}: {
-  nome: string;
-  email?: string;
-  destinatario: string;
-}) {
+function IdentidadeEmail({ nome, email, destinatario, data }: { nome: string; email?: string; destinatario: string; data: string | null }) {
+  const iniciais = nome.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte[0].toUpperCase()).join("") || "?";
   return (
     <div className="email-identidade">
-      <div className="min-w-0">
+      <span className="email-avatar" aria-hidden="true">{iniciais}</span>
+      <div className="email-identidade-dados">
         <p className="email-remetente-nome">{nome}</p>
-        {email ? (
-          <a className="email-remetente-endereco" href={`mailto:${email}`}>
-            {email}
-          </a>
-        ) : (
-          <p className="email-remetente-endereco">Endereço não informado</p>
-        )}
+        {email && <a className="email-remetente-endereco" href={`mailto:${email}`}>{email}</a>}
         <details className="email-destinatarios">
-          <summary>Para: {destinatario}</summary>
-          <dl>
-            <dt>De</dt>
-            <dd>
-              {nome}
-              {email ? ` <${email}>` : ""}
-            </dd>
-            <dt>Para</dt>
-            <dd>{destinatario}</dd>
-          </dl>
+          <summary>Para: <span>{destinatario}</span></summary>
+          <dl><dt>De</dt><dd>{nome}{email ? ` <${email}>` : ""}</dd><dt>Para</dt><dd>{destinatario}</dd></dl>
         </details>
       </div>
+      <time className="email-data-leitura"><span>{dataBr(data)}</span><span>{horaBr(data)}</span></time>
     </div>
   );
+}
+
+function dataLista(valor: string | null) {
+  if (!valor) return "—";
+  const data = new Date(valor);
+  if (Number.isNaN(data.getTime())) return "—";
+  const hoje = new Date();
+  if (data.toDateString() === hoje.toDateString()) return horaBr(valor);
+  hoje.setDate(hoje.getDate() - 1);
+  if (data.toDateString() === hoje.toDateString()) return "Ontem";
+  return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", ...(data.getFullYear() !== new Date().getFullYear() ? { year: "2-digit" } : {}) });
+}
+
+function LinhaEmail({ nome, assunto, texto, data, selecionada, naoLida, favorita, anexos, status, onClick }: {
+  nome: string; assunto: string; texto: string; data: string | null; selecionada: boolean; naoLida?: boolean; favorita?: boolean; anexos: number; status?: string; onClick: () => void;
+}) {
+  return <button type="button" aria-pressed={selecionada} className={`email-mensagem ${selecionada ? "is-selected" : ""} ${naoLida ? "nao-lida" : ""}`} onClick={onClick}>
+    <div className="email-mensagem-topo"><span className="email-mensagem-nome">{naoLida && <span className="email-nao-lida" aria-label="Não lida" />}{nome}</span><time>{dataLista(data)}</time></div>
+    <p className="email-mensagem-assunto">{assunto}</p>
+    <p className="email-mensagem-previa">{texto.replace(/\s+/g, " ").trim() || "Sem texto"}</p>
+    {(favorita || anexos > 0 || status) && <div className="email-mensagem-meta">{favorita && <Star size={12} className="email-favorita" />}{anexos > 0 && <span><Paperclip size={12} /> {anexos}</span>}{status && <span className="email-etiqueta">{status}</span>}</div>}
+  </button>;
+}
+
+function AcaoEmail({ rotulo, icone: Icon, onClick, ativo, disabled, className = "" }: { rotulo: string; icone: typeof Reply; onClick: () => void; ativo?: boolean; disabled?: boolean; className?: string }) {
+  return <button type="button" className={`email-acao ${className}`} aria-label={rotulo} title={rotulo} aria-pressed={ativo} disabled={disabled} onClick={onClick}><Icon size={18} /></button>;
+}
+
+function ArquivoEmail({ nome, onClick }: { nome: string; onClick: () => void }) {
+  const pdf = /\.pdf$/i.test(nome);
+  return <button type="button" className="email-arquivo" title={`Visualizar ou baixar ${nome}`} onClick={onClick}>
+    <span className={`email-arquivo-icone ${pdf ? "is-pdf" : ""}`}><FileText size={21} /></span>
+    <span className="email-arquivo-dados"><strong>{nome}</strong><small>{pdf ? "Documento PDF" : "Arquivo anexo"}</small></span>
+    <Download size={16} className="email-arquivo-download" />
+  </button>;
 }

@@ -182,8 +182,10 @@ function agruparOperacoes(itens: MovimentacaoFinanceira[]): Operacao[] {
 
 export default function DashboardFinanceiro({
   aoNavegar,
+  balancoCotistaAberto = false,
 }: {
   aoNavegar: (menu: string) => void;
+  balancoCotistaAberto?: boolean;
 }) {
   const [dados, setDados] = useState<PainelFinanceiroResponse | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -197,7 +199,6 @@ export default function DashboardFinanceiro({
   const [carregandoAbastecimentos, setCarregandoAbastecimentos] = useState(true);
   const [erroAbastecimentos, setErroAbastecimentos] = useState<string | null>(null);
   const [abastecimentoEmEdicao, setAbastecimentoEmEdicao] = useState<string | null>(null);
-  const [balancoCotistaAberto, setBalancoCotistaAberto] = useState(false);
   const [despesaDestino, setDespesaDestino] = useState<MovimentacaoFinanceira | null>(null);
 
   const carregar = useCallback(async (silencioso = false) => {
@@ -272,7 +273,7 @@ export default function DashboardFinanceiro({
     return (
       <div className="route-enter balanco-cotista-workspace mx-auto w-full min-w-0">
         <Suspense fallback={<div className="rounded-lg border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Carregando balanço cotista…</div>}>
-          <FinanceiroCotista modoFechamento permiteEditarLancamentos={podeEditarLancamentos} aoVoltarDashboard={() => setBalancoCotistaAberto(false)} />
+          <FinanceiroCotista modoFechamento permiteEditarLancamentos={podeEditarLancamentos} aoVoltarDashboard={() => aoNavegar("overview")} />
         </Suspense>
       </div>
     );
@@ -331,7 +332,7 @@ export default function DashboardFinanceiro({
           label="BALANÇO COTISTA"
           detail="Fechamento por cotista"
           color="blue"
-          onClick={() => setBalancoCotistaAberto(true)}
+          onClick={() => aoNavegar("balanco-cotista")}
         />
       </section>
 

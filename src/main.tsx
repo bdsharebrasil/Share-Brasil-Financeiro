@@ -1,5 +1,7 @@
 import { instalarRecuperacaoRecursos } from "@/lib/recuperar-recursos";
 import { instalarMonitorUpload } from "@/lib/upload-progress";
+import { instalarVerificacaoVersao } from "@/lib/verificar-versao";
+import { AvisoNovaVersao } from "@/components/aviso-nova-versao";
 import "@/hooks/useInstallPrompt";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -27,6 +29,7 @@ console.error = (...args: unknown[]) => {
 
 instalarRecuperacaoRecursos();
 instalarMonitorUpload();
+instalarVerificacaoVersao();
 const queryClient = new QueryClient();
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
@@ -49,6 +52,7 @@ createRoot(document.getElementById("root")!, {
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
         <App />
+        <AvisoNovaVersao />
       </QueryClientProvider>
     </BrowserRouter>
   </ErrorBoundary>,

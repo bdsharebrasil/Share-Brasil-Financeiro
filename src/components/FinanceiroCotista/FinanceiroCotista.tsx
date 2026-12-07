@@ -1808,7 +1808,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 type="button"
                 variant="outline"
                 size="sm"
-                className={modoFechamento ? "h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto"}
+                className={modoFechamento ? "cotista-todas-aeronaves h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto"}
                 onClick={() => {
                   setAeronaveSelecionada("");
                   setPaginaAberta(false);

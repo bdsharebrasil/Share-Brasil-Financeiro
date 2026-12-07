@@ -214,13 +214,15 @@ export async function atualizarSenhaColaborador(novaSenha: string) {
   }
 }
 
-export async function carregarArquivoColaborador(path: string) {
+export async function carregarArquivoColaborador(path: string, usuarioEsperado?: string) {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) { await supabase.auth.signOut({ scope: "local" }).catch(() => undefined); throw new Error("sessao_expirada"); }
   if (!session?.access_token) throw new Error("sessao_nao_encontrada");
+  if (usuarioEsperado && session.user.id !== usuarioEsperado) throw new Error("sessao_alterada");
   const response = await fetchColaborador(`${API_BASE}${path}`, {
     headers: { Authorization: `Bearer ${session.access_token}` },
     credentials: "omit",
+    cache: "no-store",
   });
   if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
@@ -1534,6 +1536,7 @@ export function excluirPernaJornada(jornadaId: string, pernaId: string) { return
 export type RelatorioDespesaViagem = Record<string, any> & {
   reembolso_caixa_share?: 0 | 1 | null;
   id: string;
+  reembolso_sync_status?: "pendente" | "processando" | "falhou" | "concluido" | null;
   numero_relatorio: string;
   numero_voo: string | null;
   cliente_id: string | null;
@@ -1602,6 +1605,9 @@ export async function baixarPdfRelatorio(id: string) {
   const response = await fetchColaborador(`${API_BASE}${path}`, { headers: { Authorization: `Bearer ${session.access_token}` }, credentials: "omit" });
   if (!response.ok) throw await httpErrorFromResponse(response, `API do colaborador ${path}`);
   return response.blob();
+}
+export function sincronizarReembolsoRelatorio(id: string) {
+  return colaboradorRequest<{ relatorio: RelatorioDespesaViagem }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/sincronizar-reembolso`, { method: "POST" });
 }
 export function buscarProgramacaoReembolsoRelatorio(id: string) { return colaboradorRequest<{ descricao: string; valor: number; fornecedor: string; grupo_categoria_id: string; subcategoria: string; aeronave_id: string; aeronave_matricula: string | null; cliente_id: string | null; socio_id: string | null; data_vencimento_reembolso: string | null; periodicidade: Periodicidade; tipo_rateio: string; pdf_url: string | null; pdf_path: string | null }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/programacao-reembolso`); }
 export function enviarDespesaAoCliente(id: string, payload: { data_vencimento: string; periodicidade?: Periodicidade; tipo_rateio?: string; email_enviado_id?: string }) { return colaboradorRequest<{ success: boolean; status: string; message: string; relatorio?: Record<string, any> }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/enviar-cliente`, { method: "POST", body: JSON.stringify(payload) }); }

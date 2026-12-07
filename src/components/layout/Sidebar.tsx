@@ -17,6 +17,7 @@ import "./sidebar-aba.css";
 const gruposFixos = ["Navegação principal", "Rotinas do departamento"];
 
 type PropriedadesSidebar = {
+  usuarioSessaoId: string;
   ambiente: Ambiente;
   menuAtivo: string;
   aberta: boolean;
@@ -36,7 +37,7 @@ function agruparMenus(itens: ItemMenu[]) {
   ];
 }
 
-export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
+export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
   const [dados, setDados] = useState<PerfilColaboradorResponse | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("/icon.pilot.png");
   const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeGerirPonto)).map((item) => ({ ...item, badge: undefined })), [ambiente, podeGerirPonto, podeVerMenuGestor]);
@@ -45,19 +46,22 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
   useEffect(() => {
     let ativo = true;
     let objectUrl: string | null = null;
+    let pedidoAtual = 0;
+    let recarregar: ReturnType<typeof setTimeout> | undefined;
 
     const carregar = async () => {
+      const pedido = ++pedidoAtual;
       let response: PerfilColaboradorResponse;
       try {
         response = await buscarPerfilColaborador();
       } catch {
-        if (ativo) {
+        if (ativo && pedido === pedidoAtual) {
           setDados(null);
           setAvatarUrl("/icon.pilot.png");
         }
         return;
       }
-      if (!ativo) return;
+      if (!ativo || pedido !== pedidoAtual || response.perfil?.id !== usuarioSessaoId) return;
       setDados(response);
       const foto = response?.perfil?.foto_url || (response?.perfil?.url_avatar ? "/api/colaborador/foto" : null);
       if (!foto) {
@@ -69,29 +73,31 @@ export function Sidebar({ ambiente, menuAtivo, aberta, recolhida, podeAcessarMen
         return;
       }
       try {
-        const blob = await carregarArquivoColaborador(foto);
-        if (!ativo) return;
+        const blob = await carregarArquivoColaborador(foto, usuarioSessaoId);
+        if (!ativo || pedido !== pedidoAtual) return;
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         setAvatarUrl(objectUrl);
       } catch {
-        if (ativo) setAvatarUrl("/icon.pilot.png");
+        if (ativo && pedido === pedidoAtual) setAvatarUrl("/icon.pilot.png");
       }
     };
 
     void carregar();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evento) => {
-      if (evento === "SIGNED_IN" || evento === "TOKEN_REFRESHED" || evento === "USER_UPDATED") {
-        void carregar();
+      if (evento === "USER_UPDATED") {
+        clearTimeout(recarregar);
+        recarregar = setTimeout(() => void carregar(), 0);
       }
     });
 
     return () => {
       ativo = false;
+      clearTimeout(recarregar);
       subscription.unsubscribe();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, []);
+  }, [usuarioSessaoId]);
 
 
   const selecionar = (id: string) => {

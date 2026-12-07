@@ -108,6 +108,8 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
     if (!anexo?.id) return;
     let active = true;
     let objectUrl: string | null = null;
+    let pedidoAtual = 0;
+    let recarregar: ReturnType<typeof setTimeout> | undefined;
     void baixarAnexoRejeicaoRelatorio(item.relatorio_id, anexo.id).then((blob) => {
       if (!active) return;
       objectUrl = URL.createObjectURL(blob);
@@ -118,7 +120,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { ambiente: Ambiente; podeAcessarGestor: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
   const [horario, setHorario] = useState(new Date());
   const [avatar, setAvatar] = useState(AVATAR_PADRAO);
   const [perfilInfo, setPerfilInfo] = useState<{ nome: string; papel: string } | null>(null);
@@ -189,11 +191,14 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
   useEffect(() => {
     let ativo = true;
     let objectUrl: string | null = null;
+    let pedidoAtual = 0;
+    let recarregar: ReturnType<typeof setTimeout> | undefined;
 
     const carregarPerfil = async () => {
+      const pedido = ++pedidoAtual;
       try {
         const response = await buscarPerfilColaborador();
-        if (!ativo) return;
+        if (!ativo || pedido !== pedidoAtual || response.perfil?.id !== usuarioSessaoId) return;
         const nome = response?.perfil?.nome_exibicao || response?.perfil?.nome_completo || "Colaborador";
         const funcoes = Array.isArray(response?.funcoes) ? response.funcoes : [];
         const primeiroPapelFuncao = funcoes
@@ -216,15 +221,16 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
           setAvatar(fotoUrl);
           return;
         }
-        const blob = await carregarArquivoColaborador(fotoUrl);
-        if (!ativo) return;
+        const blob = await carregarArquivoColaborador(fotoUrl, usuarioSessaoId);
+        if (!ativo || pedido !== pedidoAtual) return;
         if (objectUrl) URL.revokeObjectURL(objectUrl);
         objectUrl = URL.createObjectURL(blob);
         setAvatar(objectUrl);
       } catch {
-        if (!ativo) return;
+        if (!ativo || pedido !== pedidoAtual) return;
         try {
           const { data: { session } } = await supabase.auth.getSession();
+          if (!ativo || pedido !== pedidoAtual || session?.user.id !== usuarioSessaoId) return;
           const userMeta = (session?.user?.user_metadata ?? {}) as Record<string, unknown>;
           const appMeta = (session?.user?.app_metadata ?? {}) as Record<string, unknown>;
           const nomeFallback = String(
@@ -243,17 +249,19 @@ export function BarraSuperior({ ambiente, podeAcessarGestor, tema, aoTrocarAmbie
 
     void carregarPerfil();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evento) => {
-      if (evento === "SIGNED_IN" || evento === "TOKEN_REFRESHED" || evento === "USER_UPDATED") {
-        void carregarPerfil();
+      if (evento === "USER_UPDATED") {
+        clearTimeout(recarregar);
+        recarregar = setTimeout(() => void carregarPerfil(), 0);
       }
     });
 
     return () => {
       ativo = false;
+      clearTimeout(recarregar);
       subscription.unsubscribe();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [podeAcessarGestor]);
+  }, [podeAcessarGestor, usuarioSessaoId]);
 
   const horaLocal = horario.toLocaleTimeString("pt-BR", {
     hour: "2-digit",

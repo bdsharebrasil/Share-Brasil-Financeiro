@@ -56,6 +56,7 @@ import {
   enviarAnexoRelatorio,
   enviarDespesaAoCliente,
   buscarProgramacaoReembolsoRelatorio,
+  sincronizarReembolsoRelatorio,
   enviarPdfRelatorio,
   enviarRelatorioParaAprovacao,
   excluirRelatorioDespesaViagem,
@@ -901,6 +902,26 @@ export default function RelatorioDespesaViagem({
       setMensagem({ tipo: "erro", texto: "Não foi possível copiar a mensagem." });
     }
   };
+  const estadoReembolso = relatorio?.reembolso_sync_status;
+  const sincronizarReembolso = async () => {
+    if (!relatorio || salvando) return;
+    const { id } = relatorio;
+    setSalvando(true);
+    try {
+      const { relatorio: atualizado } = await sincronizarReembolsoRelatorio(id);
+      setRelatorio((atual) => atual?.id === id ? atualizado : atual);
+      setRelatorios((atuais) => atuais.map((item) => item.id === id ? atualizado : item));
+      if (atualizado.reembolso_sync_status === "falhou") {
+        toast.error("A aprovação foi mantida. A sincronização do reembolso falhou.");
+      } else if (atualizado.reembolso_sync_status === "concluido") {
+        toast.success("Reembolso sincronizado.");
+      }
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível sincronizar o reembolso."));
+    } finally {
+      setSalvando(false);
+    }
+  };
   const envioDireto = relatorio?.reembolso_caixa_share === 0;
   const enviarCliente = async () => {
     if (!relatorio) return;
@@ -1500,6 +1521,20 @@ export default function RelatorioDespesaViagem({
             </CardDescription>
           </CardHeader>
           <CardContent className="documentos-despesas-conteudo space-y-3">
+            {estadoReembolso && (
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span role="status">
+                  {estadoReembolso === "concluido" ? "Reembolso sincronizado" :
+                    estadoReembolso === "processando" ? "Reembolso em processamento" :
+                    estadoReembolso === "falhou" ? "Falha na sincronização do reembolso" : "Reembolso pendente de sincronização"}
+                </span>
+                {relatorio?.status === "aprovado" && estadoReembolso !== "concluido" && (
+                  <Button type="button" variant="outline" size="sm" disabled={salvando} onClick={() => void sincronizarReembolso()}>
+                    {estadoReembolso === "processando" ? "Verificar sincronização" : "Sincronizar reembolso"}
+                  </Button>
+                )}
+              </div>
+            )}
             <AprovacaoLinha
               pos={1}
               nome={relatorio?.nome_tripulante || form.nome_tripulante}

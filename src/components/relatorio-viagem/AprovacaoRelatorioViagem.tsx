@@ -46,6 +46,7 @@ type Anexo = {
 
 type Relatorio = {
   id: string;
+  reembolso_sync_status?: "pendente" | "processando" | "falhou" | "concluido" | null;
   numero_relatorio?: string | null;
   numero_voo?: string | null;
   aeronave_matricula?: string | null;
@@ -527,8 +528,9 @@ export default function AprovacaoRelatorioViagem() {
   const podeReprocessarFinanceiro =
     foiAprovado &&
     String(relatorio?.status || "").toLowerCase() === "aprovado" &&
-    temDespesaReembolsavel &&
-    !String(contaPagarTripulanteId || "").trim();
+    (relatorio?.reembolso_sync_status
+      ? relatorio.reembolso_sync_status !== "concluido"
+      : temDespesaReembolsavel && !String(contaPagarTripulanteId || "").trim());
   const foiReprovado =
     statusAtual === "reprovado" || statusAtual === "rejeitado";
 
@@ -626,7 +628,9 @@ export default function AprovacaoRelatorioViagem() {
 
       setMensagem(
         aprovado
-          ? "Sua aprovação foi registrada com sucesso."
+          ? ["pendente", "processando", "falhou"].includes(json.relatorio?.reembolso_sync_status)
+            ? "Sua aprovação está registrada. A sincronização do reembolso segue pendente."
+            : "Sua aprovação foi registrada com sucesso."
           : "Sua rejeição foi registrada com sucesso.",
       );
 
@@ -1188,7 +1192,7 @@ export default function AprovacaoRelatorioViagem() {
                 className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-3 text-sm font-extrabold text-[#04120c] shadow-[0_8px_24px_rgba(16,185,129,0.22)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <Check size={17} />
-                {podeReprocessarFinanceiro ? "Tentar concluir aprovação" : "Aprovar relatório"}
+                {podeReprocessarFinanceiro ? "Sincronizar reembolso" : "Aprovar relatório"}
               </button>
             </div>
           </div>
@@ -1219,7 +1223,7 @@ export default function AprovacaoRelatorioViagem() {
                 <h2 className="mt-1 text-lg font-black tracking-tight text-white">
                   {acao === "aprovar"
                     ? podeReprocessarFinanceiro
-                      ? "Tentar concluir aprovação?"
+                      ? "Sincronizar reembolso?"
                       : "Aprovar este relatório?"
                     : "Rejeitar este relatório?"}
                 </h2>
@@ -1317,7 +1321,7 @@ export default function AprovacaoRelatorioViagem() {
                   <Loader2 className="mx-auto animate-spin" size={18} />
                 ) : acao === "aprovar" ? (
                   podeReprocessarFinanceiro
-                    ? "Tentar concluir aprovação"
+                    ? "Sincronizar reembolso"
                     : "Confirmar aprovação"
                 ) : (
                   "Confirmar rejeição"

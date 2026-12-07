@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import { toast } from "sonner";
+import { limparNavegacao } from "@/lib/navigation-state";
+import { PONTO_ATIVO_STORAGE } from "@/types/navegacao";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import LayoutInterno from "@/components/layout/LayoutInterno";
 
@@ -11,40 +14,37 @@ const AprovacaoRelatorioViagem = lazy(
   () => import("@/components/relatorio-viagem/AprovacaoRelatorioViagem"),
 );
 
+function SessaoColaborador({ usuarioId }: { usuarioId: string }) {
+  const [cliente] = useState(() => new QueryClient());
+  useEffect(() => () => cliente.clear(), [cliente]);
+  return <QueryClientProvider client={cliente}><LayoutInterno usuarioSessaoId={usuarioId} /></QueryClientProvider>;
+}
+
 function ProtecaoColaborador() {
-  const [verificando, setVerificando] = useState(true);
-  const [autenticado, setAutenticado] = useState(false);
+  const [usuarioId, setUsuarioId] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      setVerificando(false);
+      setUsuarioId(null);
       return;
     }
-    let ativo = true;
-    void supabase.auth.getSession().then(async ({ data: { session }, error }) => {
-      if (!ativo) return;
-      if (error) await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-      setAutenticado(Boolean(session) && !error);
-      setVerificando(false);
-    }).catch(async () => {
-      await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
-      if (!ativo) return;
-      setAutenticado(false);
-      setVerificando(false);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_evento, session) => {
+      const id = session?.user.id ?? null;
+      const chaveSessao = "share:usuario-da-navegacao";
+      if (sessionStorage.getItem(chaveSessao) !== id) {
+        limparNavegacao(sessionStorage);
+        sessionStorage.removeItem("share:relatorio-notificacao");
+        localStorage.removeItem(PONTO_ATIVO_STORAGE);
+        if (id) sessionStorage.setItem(chaveSessao, id);
+        else sessionStorage.removeItem(chaveSessao);
+      }
+      setUsuarioId(id);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!ativo) return;
-      setAutenticado(Boolean(session));
-      setVerificando(false);
-    });
-    return () => {
-      ativo = false;
-      subscription.unsubscribe();
-    };
+    return () => subscription.unsubscribe();
   }, []);
 
-  if (verificando) return <div className="flex min-h-screen items-center justify-center bg-background"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando acesso" /></div>;
-  return autenticado ? <LayoutInterno /> : <Navigate to="/login" replace />;
+  if (usuarioId === undefined) return <div className="flex min-h-screen items-center justify-center bg-background"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando acesso" /></div>;
+  return usuarioId ? <SessaoColaborador key={usuarioId} usuarioId={usuarioId} /> : <Navigate to="/login" replace />;
 }
 
 export default function App() {

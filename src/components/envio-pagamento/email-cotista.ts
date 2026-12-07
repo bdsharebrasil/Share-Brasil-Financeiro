@@ -13,3 +13,13 @@ export function cotistasDoEnvio<T extends { id: string }>(cotistas: T[], idsSele
   const ids = new Set(idsSelecionados);
   return cotistas.filter(cotista => ids.has(cotista.id));
 }
+
+
+export function selecionouTodosCotistas(cotistas: readonly { id: string }[], idsSelecionados: readonly string[]): boolean {
+  const ids = new Set(idsSelecionados);
+  return cotistas.length > 0 && ids.size === cotistas.length && cotistas.every(({ id }) => ids.has(id));
+}
+
+export function compartilharAnexos<T extends { cotista_id?: string | null }>(anexos: readonly T[]): T[] {
+  return anexos.map(({ cotista_id: _cotistaId, ...anexo }) => anexo as T);
+}

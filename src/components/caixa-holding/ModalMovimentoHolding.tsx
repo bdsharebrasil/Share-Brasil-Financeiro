@@ -50,7 +50,8 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const editando = modo === "editar";
   const baixado = ["PAGO", "RECEBIDO"].includes(movimento.status.toUpperCase());
   const vinculado = editando && Boolean(movimento.receita_share_lancamento_id);
-  const origemInicial = editando && movimento.conta_tipo_caixa?.toUpperCase() === "SHARE" ? "SHARE" : caixaOrigem;
+  const reembolsoTripulante = movimento.id.startsWith("relatorio-holding-reembolso:");
+  const origemInicial = reembolsoTripulante ? "HOLDING" : editando && movimento.conta_tipo_caixa?.toUpperCase() === "SHARE" ? "SHARE" : caixaOrigem;
   const mostrarPagamento = !vinculado && (!editando || baixado);
   const [descricao, setDescricao] = useState(movimento.descricao);
   const [fluxo, setFluxo] = useState(fluxoOriginal);
@@ -79,7 +80,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const [erro, setErro] = useState<string | null>(null);
   const entrada = movimentoEhEntradaHolding(fluxo);
   const caixaConta = origemPagamento;
-  const permiteDireto = caixaConta === "HOLDING" && !entrada && !legado;
+  const permiteDireto = !reembolsoTripulante && caixaConta === "HOLDING" && !entrada && !legado;
   const saidaDireta = permiteDireto && pagamentoDireto;
   const mudouConta = contaId !== contaOriginal;
   const mudouData = data !== dataOriginal;
@@ -298,7 +299,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
 
           {mostrarPagamento && (
             <div className={editando ? "space-y-3" : "baixa-campos"}>
-              {!editando && caixaOrigem === "HOLDING" && !entrada && (
+              {!reembolsoTripulante && !editando && caixaOrigem === "HOLDING" && !entrada && (
                 <div className="space-y-1.5">
                   <Label htmlFor={`${id}-origem`}>Quem realizou o pagamento?</Label>
                   <select id={`${id}-origem`} className={SELECT} value={caixaConta} onChange={(e) => { setOrigemPagamento(e.target.value as "SHARE" | "HOLDING"); setContaId(""); }}>

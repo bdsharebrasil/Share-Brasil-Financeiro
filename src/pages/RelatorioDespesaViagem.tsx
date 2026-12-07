@@ -836,9 +836,10 @@ export default function RelatorioDespesaViagem({
     if (toastClassificacaoId) toast.dismiss(toastClassificacaoId);
   }, [toastClassificacaoId]);
 
+  const reembolsoHolding = Boolean(relatorio?.reembolso_holding || relatorio?.socio_id);
   const enviarAprovacao = async (pos: 1 | 2, reembolsoCaixaShare?: boolean) => {
     if (!relatorio || salvando) return;
-    if (relatorio.reembolso_caixa_share == null && reembolsoCaixaShare === undefined) {
+    if (!reembolsoHolding && relatorio.reembolso_caixa_share == null && reembolsoCaixaShare === undefined) {
       toast("ESSE RELATÓRIO É REEMBOLSO CAIXA SHARE?", {
         id: toastClassificacaoId,
         position: "top-center",
@@ -1230,7 +1231,7 @@ export default function RelatorioDespesaViagem({
           </Campo>
           {(form.socio_id || opcoes.clientes.some((cliente) => cliente.id === form.cliente_id && Number(cliente.holding) === 1)) && (
             <p className="despesa-rateio-aviso md:col-span-2">
-              A despesa será dividida igualmente entre os sócios da holding vinculados à aeronave.
+              O reembolso das despesas adiantadas pelos tripulantes será pago pelo Caixa Holding.
             </p>
           )}
           <Campo label="Aeronave" required>
@@ -1609,7 +1610,8 @@ export default function RelatorioDespesaViagem({
               placeholder="Observações internas sobre a conferência..."
               disabled={bloqueado}
             />
-            {aprovado && (
+            {aprovado && reembolsoHolding && <p className="text-sm text-muted-foreground">Os reembolsos aos tripulantes são pagos no Caixa Holding.</p>}
+            {aprovado && !reembolsoHolding && (
               <div className="flex justify-end">
                 <Button
                   type="button"

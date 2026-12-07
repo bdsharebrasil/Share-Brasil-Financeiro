@@ -195,8 +195,8 @@ export default function Login() {
       setRecoveryError("Informe um CPF válido e sua data de nascimento.");
       return;
     }
-    if (newPassword.length < 12 || newPassword.length > 128) {
-      setRecoveryError("A nova senha deve ter entre 12 e 128 caracteres.");
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      setRecoveryError("A nova senha deve ter entre 6 e 128 caracteres.");
       return;
     }
     if (newPassword !== confirmNewPassword) {
@@ -392,11 +392,11 @@ export default function Login() {
                 id="new-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={12}
+                minLength={6}
                 maxLength={128}
                 value={newPassword}
                 onChange={event => setNewPassword(event.target.value)}
-                placeholder="Mínimo de 12 caracteres"
+                placeholder="Mínimo de 6 caracteres"
                 disabled={isRecoverySubmitting}
                 className="lg-field rounded-2xl border-white/10 bg-white/5 px-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
               />
@@ -408,7 +408,7 @@ export default function Login() {
                 id="confirm-new-password"
                 type="password"
                 autoComplete="new-password"
-                minLength={12}
+                minLength={6}
                 maxLength={128}
                 value={confirmNewPassword}
                 onChange={event => setConfirmNewPassword(event.target.value)}
@@ -422,7 +422,7 @@ export default function Login() {
 
             <Button
               type="submit"
-              disabled={isRecoverySubmitting || recoveryCpf.length !== 11 || !recoveryBirthDate || newPassword.length < 12 || !confirmNewPassword}
+              disabled={isRecoverySubmitting || recoveryCpf.length !== 11 || !recoveryBirthDate || newPassword.length < 6 || !confirmNewPassword}
               className="lg-btn w-full border-[rgb(8,108,144)] bg-[rgba(7,119,146,0.92)] font-medium text-black shadow-[0_8px_16px_-10px_rgba(56,215,255,.4)] transition-all hover:bg-[#6be4ff] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
             >
               {isRecoverySubmitting ? "Verificando dados..." : "Redefinir senha"}

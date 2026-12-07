@@ -212,11 +212,11 @@ export function AnimatedToastStack({
           every new toast, and every change to one, is read out politely. */}
       <div className="sr-only" aria-live="polite" aria-atomic="false">
         {toasts.map((toast) => (
-          <p key={toast.id}>
+          <div key={toast.id}>
             {toast.title}
             {toast.description ? ". " : null}
             {toast.description}
-          </p>
+          </div>
         ))}
       </div>
       <AnimatePresence>

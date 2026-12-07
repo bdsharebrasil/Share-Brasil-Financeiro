@@ -6,7 +6,11 @@ import {
   View,
   Image,
   Svg,
-  Path,
+  Rect,
+  Circle,
+  Defs,
+  LinearGradient,
+  Stop,
   StyleSheet,
   pdf,
 } from '@react-pdf/renderer';
@@ -25,13 +29,20 @@ import {
 
 const cor = {
   azul: '#132B3B',
+  azulProfundo: '#0B1924',
+  azulPlaca: '#0E212F',
   dourado: '#A98D62',
+  champanhe: '#C6A875',
+  champanheClaro: '#DFC9A0',
+  marfim: '#F7F4EE',
   texto: '#233542',
   secundario: '#63717A',
   creme: '#F5F2EC',
   linha: '#DDDCD5',
+  linhaEscura: '#243F50',
   branco: '#FFFFFF',
 };
+
 const s = StyleSheet.create({
   page: {
     paddingTop: 99,
@@ -54,7 +65,7 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
   },
-  logo: { width: 95, height: 38, objectFit: 'contain' },
+  logo: { width: 95, height: 38, objectFit: 'contain', padding: 2 },
   headerRight: { maxWidth: 300, textAlign: 'right', paddingTop: 5 },
   headerBrand: { fontSize: 7, color: cor.secundario },
   headerSection: {
@@ -118,103 +129,179 @@ const s = StyleSheet.create({
   },
   value: { fontSize: 10, color: cor.azul, fontWeight: 600 },
   small: { fontSize: 8, color: cor.secundario, lineHeight: 1.5, marginTop: 4 },
+
+  /* =========================================================
+     CAPA EXECUTIVA AA++
+  ========================================================= */
   cover: {
     width: 595.28,
     height: 841.89,
-    backgroundColor: cor.azul,
-    paddingTop: 0,
-    paddingBottom: 0,
-    paddingHorizontal: 0,
+    backgroundColor: cor.azulProfundo,
+    padding: 0,
     fontFamily: 'PropostaSans',
-    color: cor.branco,
+    color: cor.marfim,
   },
   // Compensa as margens transparentes do PNG oficial sem alterar a imagem.
   coverLogo: {
     position: 'absolute',
-    left: 34.4,
-    top: 29.2,
-    width: 197,
-    height: 72.92,
+    left: 42,
+    top: 38,
+    width: 182,
+    height: 67,
     objectFit: 'contain',
   },
-  coverNumber: {
+  coverContent: {
     position: 'absolute',
-    right: 49,
-    top: 52,
-    maxWidth: 240,
-    textAlign: 'right',
-    fontSize: 7.5,
-    color: '#A9BCC7',
+    top: 166,
+    left: 54,
+    right: 54,
   },
-  coverLine: {
-    position: 'absolute',
-    left: 49,
-    top: 134,
-    width: 64,
-    borderBottomWidth: 1.2,
-    borderBottomColor: cor.dourado,
+  coverEyebrowRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 22,
   },
-  coverContent: { position: 'absolute', top: 165, left: 49, right: 49 },
+  coverDiamond: {
+    width: 4.5,
+    height: 4.5,
+    backgroundColor: cor.champanhe,
+    marginRight: 10,
+  },
   coverEyebrow: {
-    fontSize: 8,
-    color: '#C9B38B',
+    fontSize: 7.8,
+    color: cor.champanheClaro,
     fontWeight: 600,
-    letterSpacing: 1.8,
+    letterSpacing: 2.3,
+  },
+  coverTitleSpine: {
     marginBottom: 32,
   },
   coverTitle: {
     fontFamily: 'PropostaSerif',
-    color: cor.branco,
-    maxLines: 4,
-    textOverflow: 'ellipsis',
-    lineHeight: 1.35,
-    marginBottom: 21,
+    color: cor.marfim,
+    lineHeight: 1.22,
+  },
+  coverAircraftPlate: {
+    backgroundColor: cor.azulPlaca,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    marginBottom: 24,
+  },
+  coverAircraftLabel: {
+    fontSize: 6.6,
+    fontWeight: 600,
+    color: cor.champanhe,
+    letterSpacing: 2.1,
+    marginBottom: 5,
   },
   coverAircraft: {
-    maxLines: 3,
-    textOverflow: 'ellipsis',
-    fontSize: 17,
-    color: '#C9B38B',
-    letterSpacing: 1.7,
-    marginBottom: 29,
-    lineHeight: 1.5,
+    fontSize: 15.5,
+    fontWeight: 600,
+    color: cor.marfim,
+    letterSpacing: 1.3,
+    lineHeight: 1.4,
   },
-  coverScope: {
-    maxLines: 3,
-    textOverflow: 'ellipsis',
-    fontSize: 10,
-    color: '#CCD8DF',
-    lineHeight: 1.7,
-    maxWidth: 430,
+  coverScopeBlock: {
+    paddingLeft: 2,
   },
-  coverClient: { position: 'absolute', left: 49, right: 49, bottom: 159 },
-  coverClientLabel: {
-    fontSize: 7,
-    color: '#A9BCC7',
-    letterSpacing: 1.2,
+  coverScopeLabel: {
+    fontSize: 6.6,
+    fontWeight: 600,
+    color: '#88A0AE',
+    letterSpacing: 1.9,
     marginBottom: 7,
   },
-  coverClientValue: {
-    maxLines: 3,
-    textOverflow: 'ellipsis',
-    fontSize: 11,
-    color: '#DAE3E8',
-    lineHeight: 1.5,
+  coverScope: {
+    fontSize: 8.8,
+    color: '#CFDCE3',
+    lineHeight: 1.65,
+    maxWidth: 455,
   },
-  coverDate: {
+  coverDossier: {
     position: 'absolute',
-    left: 49,
-    right: 49,
-    bottom: 103,
-    fontSize: 9,
-    color: '#DAE3E8',
+    left: 54,
+    right: 54,
+    bottom: 84,
+    backgroundColor: cor.azulPlaca,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
   },
+  coverDossierClientCol: {
+    flex: 1.45,
+    paddingRight: 16,
+    justifyContent: 'center',
+  },
+  coverDossierMetaCol: {
+    flex: 1,
+    paddingLeft: 16,
+    justifyContent: 'space-between',
+  },
+  coverClientLabel: {
+    fontSize: 6.6,
+    fontWeight: 600,
+    color: cor.champanhe,
+    letterSpacing: 1.8,
+    marginBottom: 6,
+  },
+  coverClientValue: {
+    fontFamily: 'PropostaSerif',
+    fontSize: 13.5,
+    color: cor.marfim,
+    lineHeight: 1.32,
+  },
+  coverClientDoc: {
+    fontSize: 7.8,
+    color: '#8FA5B2',
+    marginTop: 4,
+    letterSpacing: 0.4,
+  },
+  coverMetaLabel: {
+    fontSize: 6.3,
+    fontWeight: 600,
+    color: '#88A0AE',
+    letterSpacing: 1.6,
+    marginBottom: 2,
+  },
+  coverMetaValidity: {
+    fontSize: 8.2,
+    color: cor.champanheClaro,
+  },
+  coverFooter: {
+    position: 'absolute',
+    top: 781,
+    left: 54,
+    right: 54,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  coverFooterBrand: {
+    fontSize: 6.6,
+    fontWeight: 600,
+    letterSpacing: 1.4,
+    color: '#88A0AE',
+  },
+  coverFooterMiddle: {
+    fontSize: 6.5,
+    letterSpacing: 1.6,
+    color: cor.champanhe,
+  },
+  coverFooterPage: {
+    fontSize: 6.6,
+    letterSpacing: 1,
+    color: '#88A0AE',
+  },
+
+  /* =========================================================
+     PÁGINAS INTERNAS
+  ========================================================= */
   service: { marginBottom: 14 },
   serviceHeader: {
     borderBottomWidth: 0.6,
     borderBottomColor: cor.linha,
-    paddingBottom: 9,
-    marginBottom: 11,
+    paddingBottom: 6,
+    marginBottom: 7,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
@@ -238,6 +325,8 @@ const s = StyleSheet.create({
   bullet: { flexDirection: 'row', gap: 9, marginBottom: 3 },
   bulletDot: { fontSize: 9, color: cor.dourado, width: 6 },
   bulletText: { fontSize: 9.2, lineHeight: 1.5, flex: 1 },
+  bulletCompacto: { flexDirection: 'row', gap: 9, marginBottom: 1.5 },
+  bulletTextCompacto: { fontSize: 9, lineHeight: 1.4, flex: 1 },
   sectionLabel: {
     fontWeight: 600,
     fontSize: 8,
@@ -283,6 +372,7 @@ const s = StyleSheet.create({
     paddingTop: 5,
   },
 });
+
 function Cabecalho({
   section,
   recursos,
@@ -302,23 +392,11 @@ function Cabecalho({
     </View>
   );
 }
-function Rodape({
-  edicao: e,
-  capa = false,
-}: {
-  edicao: EdicaoContrato;
-  capa?: boolean;
-}) {
-  const color = capa ? '#83939D' : cor.secundario;
+
+function Rodape({ edicao: e }: { edicao: EdicaoContrato }) {
   return (
     <>
-      <View
-        style={[
-          s.footer,
-          ...(capa ? [{ borderTopColor: '#344C5A', color }] : []),
-        ]}
-        fixed
-      >
+      <View style={s.footer} fixed>
         <Text style={s.footerBrand}>SHARE BRASIL</Text>
         <Text style={s.footerMiddle}>{e.numero || 'PROPOSTA COMERCIAL'}</Text>
         <View style={{ width: 40 }} />
@@ -332,7 +410,7 @@ function Rodape({
           right: 49,
           fontFamily: 'PropostaSans',
           fontSize: 6.8,
-          color,
+          color: cor.secundario,
           lineHeight: 1.5,
           textAlign: 'right',
         }}
@@ -358,7 +436,14 @@ function Paragrafos({ texto }: { texto: string }) {
     </>
   );
 }
-function Lista({ itens }: { itens: string[] }) {
+
+function Lista({
+  itens,
+  compacta = false,
+}: {
+  itens: string[];
+  compacta?: boolean;
+}) {
   const validos = itens.filter((t) => t.trim());
   const quantidadeFinal = Math.min(3, validos.length);
   const agruparFinal = validos.slice(-quantidadeFinal).join(' ').length < 600;
@@ -366,9 +451,13 @@ function Lista({ itens }: { itens: string[] }) {
     ? validos.length - quantidadeFinal
     : validos.length;
   const item = (t: string, i: number) => (
-    <View key={i} style={s.bullet}>
+    <View key={i} style={compacta ? s.bulletCompacto : s.bullet}>
       <Text style={s.bulletDot}>•</Text>
-      <Text style={s.bulletText} orphans={2} widows={2}>
+      <Text
+        style={compacta ? s.bulletTextCompacto : s.bulletText}
+        orphans={2}
+        widows={2}
+      >
         {t}
       </Text>
     </View>
@@ -383,25 +472,38 @@ function Lista({ itens }: { itens: string[] }) {
   );
 }
 
-function CurvasCapa() {
+function ArteCapaPremium() {
+  // Altura igual à da página faz o react-pdf quebrar a capa e gerar página vazia.
   return (
     <Svg
       width={595.28}
-      height={841.89}
+      height={841}
       style={{ position: 'absolute', top: 0, left: 0 }}
     >
-      {Array.from({ length: 9 }, (_, i) => (
-        <Path
-          key={i}
-          d={`M ${323 + i * 19} 32 C ${520 + i * 10} 157 ${312 + i * 14} 312 629 ${387 + i * 18}`}
-          fill="none"
-          stroke="#284454"
-          strokeWidth={0.7}
-        />
-      ))}
+      <Defs>
+        <LinearGradient id="bgMidnight" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0%" stopColor="#09151E" />
+          <Stop offset="48%" stopColor="#132B3B" />
+          <Stop offset="100%" stopColor="#0B1924" />
+        </LinearGradient>
+      </Defs>
+
+      <Rect x="0" y="0" width="595.28" height="841" fill="url(#bgMidnight)" />
+      <Circle cx="520" cy="265" r="270" fill="none" stroke="#1D3A4D" strokeWidth="0.7" />
+      <Rect
+        x="24"
+        y="24"
+        width="547.28"
+        height="793.89"
+        fill="none"
+        stroke="#C6A875"
+        strokeOpacity="0.38"
+        strokeWidth="0.75"
+      />
     </Svg>
   );
 }
+
 export function PropostaGerenciamentoPdf({
   edicao: e,
   recursos = recursosPropostaPadrao(),
@@ -417,7 +519,7 @@ export function PropostaGerenciamentoPdf({
     e.titulo === 'Proposta de gerenciamento de aeronave'
       ? 'Gerenciamento\nde aeronaves'
       : e.titulo;
-  const tamanhoTitulo = titulo.length > 110 ? 25 : titulo.length > 65 ? 30 : 38;
+  const tamanhoTitulo = titulo.length > 110 ? 25 : titulo.length > 65 ? 31 : 39;
   const paragrafos = p.apresentacao.split(/\n\s*\n/).filter((t) => t.trim());
   const encerramentoCurto =
     [
@@ -433,6 +535,8 @@ export function PropostaGerenciamentoPdf({
       .filter(Boolean)
       .join(' ').length < 800;
   const abertura = paragrafos[0]?.length < 130 ? paragrafos.shift() : null;
+  const validadeFormatada = validadeProposta(p);
+
   return (
     <Document
       title={e.titulo}
@@ -440,54 +544,95 @@ export function PropostaGerenciamentoPdf({
       subject={`Proposta de gerenciamento - ${p.aeronave_descricao}`}
       language="pt-BR"
     >
+      {/* CAPA EXECUTIVA */}
       <Page size="A4" style={s.cover}>
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: 595.28,
-            height: 841.89,
-          }}
-        >
-          <CurvasCapa />
+        <ArteCapaPremium />
+
+        {/* Masthead */}
+        <Image src={recursos.logoCapa} style={s.coverLogo} />
+
+        {/* Bloco Principal */}
+        <View style={s.coverContent}>
+          <View style={s.coverEyebrowRow}>
+            <View style={s.coverDiamond} />
+            <Text style={s.coverEyebrow}>PROPOSTA COMERCIAL SOB MEDIDA</Text>
+          </View>
+
+          <View style={s.coverTitleSpine}>
+            <Text style={[s.coverTitle, { fontSize: tamanhoTitulo }]}>
+              {titulo}
+            </Text>
+          </View>
+
+          {/* Placa de destaque da aeronave */}
+          <View style={s.coverAircraftPlate}>
+            <Text style={s.coverAircraftLabel}>AERONAVE DESIGNADA</Text>
+            <Text
+              style={[
+                s.coverAircraft,
+                ...(p.aeronave_descricao.length > 90
+                  ? [{ fontSize: 12, letterSpacing: 0.6 }]
+                  : []),
+              ]}
+            >
+              {p.aeronave_descricao || 'Aeronave a definir'}
+            </Text>
+          </View>
+
+          {/* Escopo integrado */}
+          {grupos.length > 0 && (
+            <View style={s.coverScopeBlock}>
+              <Text style={s.coverScopeLabel}>ESCOPO DO PROGRAMA</Text>
+              <Text style={s.coverScope}>
+                {grupos.map((g) => g.titulo).join('   •   ')}
+              </Text>
+            </View>
+          )}
         </View>
 
-        <Image src={recursos.logoCapa} style={s.coverLogo} />
-        <Text style={s.coverNumber}>{e.numero}</Text>
-        <View style={s.coverLine} />
-        <View style={s.coverContent}>
-          <Text style={s.coverEyebrow}>PROPOSTA COMERCIAL</Text>
-          <Text style={[s.coverTitle, { fontSize: tamanhoTitulo }]}>
-            {titulo}
-          </Text>
+        {/* Dossiê do Cliente (Rodapé estruturado) */}
+        <View style={s.coverDossier}>
+          <View style={s.coverDossierClientCol}>
+            <Text style={s.coverClientLabel}>PREPARADA EXCLUSIVAMENTE PARA</Text>
+            <Text
+              style={[
+                s.coverClientValue,
+                ...(e.contratante.nome.length > 42 ? [{ fontSize: 11.5 }] : []),
+              ]}
+            >
+              {e.contratante.nome || 'Cliente a definir'}
+            </Text>
+            {Boolean(e.contratante.documento) && (
+              <Text style={s.coverClientDoc}>{e.contratante.documento}</Text>
+            )}
+          </View>
+
+          <View style={s.coverDossierMetaCol}>
+            <View>
+              <Text style={s.coverMetaLabel}>VALIDADE</Text>
+              <Text style={s.coverMetaValidity}>
+                {validadeFormatada
+                  ? `Até ${dataBR(validadeFormatada)}`
+                  : `${p.validade_dias} dias`}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Rodapé da Capa */}
+        <View style={s.coverFooter} fixed>
+          <Text style={s.coverFooterBrand}>SHARE BRASIL</Text>
+          <Text style={s.coverFooterMiddle}>CONFIDENCIAL • USO EXCLUSIVO</Text>
           <Text
-            style={[
-              s.coverAircraft,
-              ...(p.aeronave_descricao.length > 100
-                ? [{ fontSize: 12, letterSpacing: 0.5 }]
-                : []),
-            ]}
-          >
-            {p.aeronave_descricao || 'Aeronave a definir'}
-          </Text>
-          <Text style={s.coverScope}>
-            {grupos.map((g) => g.titulo).join(' / ')}
-          </Text>
+            style={s.coverFooterPage}
+            render={({ pageNumber, totalPages }) =>
+              `${String(pageNumber).padStart(2, '0')} / ${String(totalPages).padStart(2, '0')}`
+            }
+          />
         </View>
-        <View style={s.coverClient}>
-          <Text style={s.coverClientLabel}>PREPARADA PARA</Text>
-          <Text style={s.coverClientValue}>
-            {e.contratante.nome || 'Cliente a definir'}
-          </Text>
-        </View>
-        <Text style={s.coverDate}>
-          {p.cidade}
-          {p.cidade ? ', ' : ''}
-          {dataBR(p.emissao)}.
-        </Text>
-        <Rodape edicao={e} capa />
       </Page>
+
+      {/* PÁGINA 02 - APRESENTAÇÃO */}
       <Page size="A4" style={s.page}>
         <Cabecalho section="Apresentação" recursos={recursos} />
         <Rodape edicao={e} />
@@ -522,6 +667,8 @@ export function PropostaGerenciamentoPdf({
         {abertura && <Text style={s.opening}>{abertura}</Text>}
         <Paragrafos texto={paragrafos.join('\n\n')} />
       </Page>
+
+      {/* PÁGINA 03 - ESCOPO */}
       <Page size="A4" style={s.page}>
         <Cabecalho section="Escopo e serviços" recursos={recursos} />
         <Rodape edicao={e} />
@@ -535,18 +682,22 @@ export function PropostaGerenciamentoPdf({
               </Text>
               <Text style={s.serviceTitle}>{g.titulo}</Text>
               {p.modo_cobranca === 'SERVICOS' ? (
-                <Text style={s.serviceAmount}>
-                  {moeda(g.valor_centavos)} / mês
-                </Text>
+                g.valor_centavos > 0 && (
+                  <Text style={s.serviceAmount}>
+                    {moeda(g.valor_centavos)} / mês
+                  </Text>
+                )
               ) : (
                 <Text style={s.serviceIncluded}>Incluído no pacote</Text>
               )}
             </View>
-            <Lista itens={g.itens} />
-            <View style={{ height: 14 }} />
+            <Lista itens={g.itens} compacta />
+            {i < grupos.length - 1 && <View style={{ height: 8 }} />}
           </React.Fragment>
         ))}
       </Page>
+
+      {/* PÁGINA 04 - CONDIÇÕES */}
       <Page size="A4" style={s.page}>
         <Cabecalho section="Atendimento e condições" recursos={recursos} />
         <Rodape edicao={e} />
@@ -566,19 +717,21 @@ export function PropostaGerenciamentoPdf({
         )}
         <View style={s.conditions}>
           <Text style={s.sectionLabel}>CONDIÇÕES DA PROPOSTA</Text>
-          <View wrap={false}>
-            <Text style={s.price}>{moeda(total.unitario)}</Text>
-            <Text style={s.priceUnit}>
-              Por mês •{' '}
-              {p.unidade === 'POR_COTISTA' ? 'Por cotista' : 'Por aeronave'}
-              {p.unidade === 'POR_COTISTA'
-                ? ` • ${total.quantidade} cotista(s)`
-                : ''}
-            </Text>
-            {total.quantidade > 1 && (
-              <Text style={s.total}>Total mensal: {moeda(total.total)}</Text>
-            )}
-          </View>
+          {total.unitario > 0 && (
+            <View wrap={false}>
+              <Text style={s.price}>{moeda(total.unitario)}</Text>
+              <Text style={s.priceUnit}>
+                Por mês •{' '}
+                {p.unidade === 'POR_COTISTA' ? 'Por cotista' : 'Por aeronave'}
+                {p.unidade === 'POR_COTISTA'
+                  ? ` • ${total.quantidade} cotista(s)`
+                  : ''}
+              </Text>
+              {total.quantidade > 1 && total.total > 0 && (
+                <Text style={s.total}>Total mensal: {moeda(total.total)}</Text>
+              )}
+            </View>
+          )}
           {e.forma_pagamento && (
             <Text style={s.paragraph}>
               Forma de pagamento: {e.forma_pagamento}
@@ -645,6 +798,7 @@ export function PropostaGerenciamentoPdf({
     </Document>
   );
 }
+
 export async function gerarPropostaPdf(edicao: EdicaoContrato) {
   return pdf(<PropostaGerenciamentoPdf edicao={edicao} />).toBlob();
 }

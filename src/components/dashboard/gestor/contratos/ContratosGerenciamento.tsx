@@ -10,11 +10,13 @@ import React, {
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Download,
   FileText,
   Plus,
   Save,
   Search,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -53,7 +55,6 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 const PreviaProposta = lazy(() => import('./PreviaProposta'));
 
 type Opcoes = {
-  empresa: { razao_social?: string; cnpj?: string; endereco?: string } | null;
   aeronaves: { id: string; matricula_registro: string; modelo?: string }[];
   cotistas_contratos: {
     id: string;
@@ -69,7 +70,7 @@ type Salvo = {
   atualizado_em: string;
   dados_adicionais: Record<string, unknown>;
 };
-const vazio: Opcoes = { empresa: null, aeronaves: [], cotistas_contratos: [] };
+const vazio: Opcoes = { aeronaves: [], cotistas_contratos: [] };
 const abas = [
   'Identificação',
   'Partes',
@@ -198,6 +199,67 @@ function DadosParte({
     </section>
   );
 }
+function GrupoServico({
+  grupo: s,
+  onChange,
+}: {
+  grupo: Proposta['servicos'][number];
+  onChange: (patch: Partial<Proposta['servicos'][number]>) => void;
+}) {
+  const [aberto, setAberto] = useState(true);
+  return (
+    <section className="ct-painel">
+      <div className="ct-grupo-cabecalho">
+        <label className="ct-selecao">
+          <input
+            type="checkbox"
+            checked={s.incluido}
+            onChange={(e) => onChange({ incluido: e.target.checked })}
+          />
+          <strong>{s.titulo}</strong>
+          <span>{s.incluido ? 'Incluído' : 'Fora do escopo'}</span>
+        </label>
+        <button
+          type="button"
+          className="ct-recolher"
+          aria-expanded={aberto}
+          aria-label={aberto ? 'Recolher grupo' : 'Expandir grupo'}
+          onClick={() => setAberto((v) => !v)}
+        >
+          <ChevronDown
+            size={18}
+            className={aberto ? '' : '-rotate-90 transition-transform'}
+          />
+        </button>
+      </div>
+      {aberto && (
+        <div className="ct-grade mt-5">
+          <Campo nome="Nome do grupo">
+            <Input
+              className="h-10"
+              value={s.titulo}
+              onChange={(e) => onChange({ titulo: e.target.value })}
+            />
+          </Campo>
+          <Campo nome="Valor mensal do grupo (R$)">
+            <Dinheiro
+              valor={s.valor_centavos}
+              onChange={(valor_centavos) => onChange({ valor_centavos })}
+            />
+          </Campo>
+          <Campo nome="Serviços incluídos" largo>
+            <Textarea
+              rows={Math.min(11, s.itens.length + 1)}
+              value={s.itens.join('\n')}
+              onChange={(e) => onChange({ itens: e.target.value.split('\n') })}
+            />
+          </Campo>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ContratosGerenciamento() {
   const [lista, setLista] = useState<Contrato[]>([]),
     [opcoes, setOpcoes] = useState<Opcoes>(vazio),
@@ -367,6 +429,18 @@ export function ContratosGerenciamento() {
       setOcupado(false);
     }
   };
+  const excluir = async (c: Contrato) => {
+    if (!window.confirm(`Excluir a proposta ${c.numero || 'sem número'}? Esta ação não pode ser desfeita.`)) return;
+    setOcupado(true);
+    try {
+      await colaboradorRequest(`/api/gestor/contratos/${c.id}`, { method: 'DELETE' });
+      setLista((l) => l.filter((x) => x.id !== c.id));
+    } catch (e) {
+      setErro(erroHumano(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
   const reabrirSalvo = async () => {
     if (!registroRef.current) return;
     setOcupado(true);
@@ -390,13 +464,6 @@ export function ContratosGerenciamento() {
     setOcupado(true);
     setErro('');
     const e = novaEdicao();
-    if (opcoes.empresa)
-      e.contratada = {
-        ...e.contratada,
-        nome: opcoes.empresa.razao_social || 'SHARE BRASIL',
-        documento: opcoes.empresa.cnpj || '',
-        endereco: opcoes.empresa.endereco || '',
-      };
     registroRef.current = null;
     setRegistro(null);
     edicaoRef.current = e;
@@ -510,19 +577,6 @@ export function ContratosGerenciamento() {
   return (
     <div className="ct-central">
       <header className="ct-cabecalho">
-        <div>
-          <span className="ct-sobre">GESTOR / CONTRATOS</span>
-          <h2>
-            {edicao
-              ? 'Proposta de gerenciamento'
-              : 'Propostas de gerenciamento'}
-          </h2>
-          <p>
-            {edicao
-              ? 'Preencha, revise e acompanhe o documento.'
-              : 'Documentos, valores e andamento em um só lugar.'}
-          </p>
-        </div>
         {!edicao && (
           <button
             className="ct-botao ct-primario"
@@ -555,26 +609,6 @@ export function ContratosGerenciamento() {
         </div>
       ) : !edicao ? (
         <>
-          <div className="ct-indicadores">
-            {[
-              ['Documentos', lista.length],
-              [
-                'Em preparação',
-                lista.filter((c) =>
-                  ['RASCUNHO', 'EM_REVISAO'].includes(c.status),
-                ).length,
-              ],
-              [
-                'Em vigência',
-                lista.filter((c) => c.status === 'EM_VIGENCIA').length,
-              ],
-            ].map(([n, v]) => (
-              <div key={n}>
-                <span>{n}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
           <div className="ct-filtros">
             <label className="ct-busca">
               <Search size={16} />
@@ -649,13 +683,23 @@ export function ContratosGerenciamento() {
                       <td>{moeda(c.valor_centavos || 0)}</td>
                       <td>{dataHora(c.atualizado_em)}</td>
                       <td>
-                        <button
-                          className="ct-botao"
-                          disabled={ocupado}
-                          onClick={() => void abrir(c)}
-                        >
-                          Abrir
-                        </button>
+                        <div className="ct-acoes">
+                          <button
+                            className="ct-botao"
+                            disabled={ocupado}
+                            onClick={() => void abrir(c)}
+                          >
+                            Abrir
+                          </button>
+                          <button
+                            className="ct-botao"
+                            disabled={ocupado}
+                            onClick={() => void excluir(c)}
+                          >
+                            <Trash2 size={14} />
+                            Excluir
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -923,69 +967,17 @@ export function ContratosGerenciamento() {
                   </p>
                 </section>
                 {p!.servicos.map((s, i) => (
-                  <section key={s.id} className="ct-painel">
-                    <label className="ct-selecao">
-                      <input
-                        type="checkbox"
-                        checked={s.incluido}
-                        onChange={(e) =>
-                          proposta({
-                            servicos: p!.servicos.map((g, j) =>
-                              i === j
-                                ? { ...g, incluido: e.target.checked }
-                                : g,
-                            ),
-                          })
-                        }
-                      />
-                      <strong>{s.titulo}</strong>
-                      <span>{s.incluido ? 'Incluído' : 'Fora do escopo'}</span>
-                    </label>
-                    <div className="ct-grade">
-                      <Campo nome="Nome do grupo">
-                        <Input
-                          className="h-10"
-                          value={s.titulo}
-                          onChange={(e) =>
-                            proposta({
-                              servicos: p!.servicos.map((g, j) =>
-                                i === j ? { ...g, titulo: e.target.value } : g,
-                              ),
-                            })
-                          }
-                        />
-                      </Campo>
-                      {p!.modo_cobranca === 'SERVICOS' && (
-                        <Campo nome="Valor mensal do grupo (R$)">
-                          <Dinheiro
-                            valor={s.valor_centavos}
-                            onChange={(valor_centavos) =>
-                              proposta({
-                                servicos: p!.servicos.map((g, j) =>
-                                  i === j ? { ...g, valor_centavos } : g,
-                                ),
-                              })
-                            }
-                          />
-                        </Campo>
-                      )}
-                      <Campo nome="Serviços incluídos" largo>
-                        <Textarea
-                          rows={Math.min(11, s.itens.length + 1)}
-                          value={s.itens.join('\n')}
-                          onChange={(e) =>
-                            proposta({
-                              servicos: p!.servicos.map((g, j) =>
-                                i === j
-                                  ? { ...g, itens: e.target.value.split('\n') }
-                                  : g,
-                              ),
-                            })
-                          }
-                        />
-                      </Campo>
-                    </div>
-                  </section>
+                  <GrupoServico
+                    key={s.id}
+                    grupo={s}
+                    onChange={(patch) =>
+                      proposta({
+                        servicos: p!.servicos.map((g, j) =>
+                          i === j ? { ...g, ...patch } : g,
+                        ),
+                      })
+                    }
+                  />
                 ))}
                 <section className="ct-painel">
                   <div className="ct-grade">

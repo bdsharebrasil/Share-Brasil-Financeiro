@@ -2,7 +2,7 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { ContratosGerenciamento } from './contratos/ContratosGerenciamento';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, FileDown, FileText, RefreshCw, Save, Search, Upload, WalletCards } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarDays, FileDown, FileText, RefreshCw, Save, Search, Upload, WalletCards } from "lucide-react";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { toast } from "sonner";
@@ -284,17 +284,10 @@ function Esqueleto() {
 export default function MenuGestor() {
   const [aba, setAba] = useState("previsao");
   return <div className="route-enter mx-auto w-full min-w-0 max-w-[1480px] space-y-4 pb-8">
-    <header className="flex min-w-0 items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BriefcaseBusiness size={20} /></span>
-      <div className="min-w-0">
-        <h1 className="truncate text-lg font-bold tracking-tight text-foreground sm:text-xl">Gestor</h1>
-        <p className="truncate text-xs text-muted-foreground">Caixa da empresa, previsão financeira e contratos.</p>
-      </div>
-    </header>
     <Tabs value={aba} onValueChange={setAba} className="space-y-4">
       <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-sm sm:w-fit">
         <TabsTrigger value="previsao" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs"><CalendarDays size={14} /> Previsão financeira</TabsTrigger>
-        <TabsTrigger value="contratos" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs"><FileText size={14} /> Contratos</TabsTrigger>
+        <TabsTrigger value="contratos" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs data-[state=active]:!text-white"><FileText size={14} /> Contratos</TabsTrigger>
       </TabsList>
       <TabsContent value="previsao" className="mt-0"><PrevisaoFinanceira /></TabsContent>
       <TabsContent value="contratos" className="mt-0"><CentralContratos /></TabsContent>

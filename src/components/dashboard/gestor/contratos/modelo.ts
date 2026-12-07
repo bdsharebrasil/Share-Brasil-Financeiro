@@ -205,7 +205,7 @@ Todos os pontos citados anteriormente fazem parte do programa de gerenciamento S
     descricao_servicos:
       'Fornecemos ao cliente, além do apoio incondicional em todas as fases de voo (coordenação de voo, serviço de rampa e logística de solo), uma gestão completa de custos mensais e prospecção de gastos semestrais e anuais. Uma boa gestão de aeronave consegue reduzir custos, cortando gastos desnecessários ou evitando retrabalhos, disponibilizando a aeronave por mais dias no mês.',
     areas: [
-      'Gestão de compartilhamento',
+      'Gestão de administração',
       'Financeiro para apoio de custos da aeronave',
       'Relacionamento pessoal / marketing',
       'Estatística (centro de custos da aeronave)',
@@ -262,6 +262,18 @@ Todos os pontos citados anteriormente fazem parte do programa de gerenciamento S
           'Projeção estatística de custos a curto, médio e longo prazo',
           'Custo por hora, km e assento atualizados',
           'Registro do diário de bordo digital para elaboração de relatórios operacionais',
+        ],
+      },
+      {
+        id: 'tripulacao',
+        titulo: 'Gestão de tripulação',
+        incluido: true,
+        valor_centavos: 0,
+        itens: [
+          'Elaboração de Files de Tripulação',
+          'Controle de vencimentos de habilitações, exames médicos e trabalhistas',
+          'Elaboração e Aplicação de Treinamentos de solo (exceto aeronave Tipo)',
+          'Aplicação de seleção de contratação Tripulantes',
         ],
       },
     ],

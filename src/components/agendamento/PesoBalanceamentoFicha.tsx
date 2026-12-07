@@ -64,11 +64,19 @@ function problemasConfiguracao(config: ConfiguracaoPesoBalanceamento | null, pon
   return problemas;
 }
 
-function itensPadrao(passageiros: string[], piloto?: string | null, copiloto?: string | null): ItemCarregamento[] {
+function linhaPassageiro(indice: number, nome?: string): ItemCarregamento {
+  return { id: uid(), descricao: nome?.trim() || `Passageiro ${indice + 1}`, categoria: "passageiro", peso: null, braco: null };
+}
+
+function quantidadeValida(valor: number | null | undefined): valor is number {
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 && valor <= 50;
+}
+
+function itensPadrao(passageiros: string[], quantidade: number, piloto?: string | null, copiloto?: string | null): ItemCarregamento[] {
   const base: ItemCarregamento[] = [];
   if (piloto) base.push({ id: uid(), descricao: `Piloto · ${piloto}`, peso: null, braco: null });
   if (copiloto) base.push({ id: uid(), descricao: `Copiloto · ${copiloto}`, peso: null, braco: null });
-  passageiros.forEach((nome) => base.push({ id: uid(), descricao: nome, categoria: "passageiro", peso: null, braco: null }));
+  for (let indice = 0; indice < quantidade; indice++) base.push(linhaPassageiro(indice, passageiros[indice]));
   base.push({ id: uid(), descricao: "Bagagem dianteira", peso: null, braco: null });
   base.push({ id: uid(), descricao: "Bagagem traseira", peso: null, braco: null });
   return base;
@@ -115,7 +123,7 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
   const ficha = contexto?.ficha ?? null;
   const somenteLeitura = ficha?.status === "FINALIZADA";
   const config = contexto?.configuracao ?? null;
-  const passageiros = contexto?.solicitacao.passageiros ?? item.passageiros ?? [];
+  const quantidade = contexto ? contexto.solicitacao.numero_passageiros : item.numero_passageiros;
   const envelope = useMemo(() => pontosEnvelope(config), [config]);
   const problemasSetup = useMemo(() => problemasConfiguracao(config, envelope), [config, envelope]);
 
@@ -138,26 +146,28 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
         setObservacoes(salva?.observacoes ?? "");
         setAssinatura(salva?.assinatura_nome ?? dados.piloto?.nome ?? "");
         const nomes = dados.solicitacao.passageiros ?? item.passageiros ?? [];
+        const total = dados.solicitacao.numero_passageiros;
         if (salva?.itens_carregamento?.length) {
           let indicePassageiro = 0;
           const linhas = salva.itens_carregamento.map((linha) => {
             const descricao = String(linha.descricao ?? "");
             const passageiro = String(linha.categoria ?? "").toLowerCase() === "passageiro" || /^Passageiro(?::|\s)/i.test(descricao);
             if (!passageiro) return linha;
-            const descricaoLegada = descricao.replace(/^Passageiro(?::|\s)+/i, "").trim();
-            const nome = nomes.find((nomeAtual) => nomeAtual.toLocaleLowerCase("pt-BR") === descricaoLegada.toLocaleLowerCase("pt-BR")) || nomes[indicePassageiro];
-            indicePassageiro += 1;
-            return { ...linha, categoria: "passageiro", descricao: nome || descricaoLegada };
+            const indice = indicePassageiro++;
+            return { ...linha, categoria: "passageiro", descricao: descricao.trim() || nomes[indice] || `Passageiro ${indice + 1}` };
           });
+          if (salva.status !== "FINALIZADA" && quantidadeValida(total)) {
+            for (let indice = indicePassageiro; indice < total; indice++) linhas.push(linhaPassageiro(indice, nomes[indice]));
+          }
           setItens(linhas);
         } else {
-          setItens(itensPadrao(nomes, dados.piloto?.nome, dados.copiloto?.nome));
+          setItens(itensPadrao(nomes, quantidadeValida(total) ? total : 0, dados.piloto?.nome, dados.copiloto?.nome));
         }
       })
       .catch((causa) => { if (ativo) setErro(userFacingMessage(causa, "Não foi possível carregar a ficha.")); })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
-  }, [aberto, item.id, item.passageiros]);
+  }, [aberto, item.id, item.passageiros, item.numero_passageiros]);
 
   const fuelKg = combustivelKgEntrada.trim() ? n(combustivelKgEntrada) : Number.NaN;
   const vazioPeso = pesoVazio.trim() ? n(pesoVazio) : Number.NaN;
@@ -187,13 +197,7 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
   }, [pesoDep, pesoPou, pesoZfw, momentoDep, momentoPou, momentoZfw, config, envelope]);
 
   const itensPassageiros = itens.filter((linha) => String(linha.categoria ?? "").toLowerCase() === "passageiro");
-  const nomesPendentes = [...passageiros];
-  for (const linha of itensPassageiros) {
-    const nome = linha.descricao.trim().toLocaleLowerCase("pt-BR");
-    const indice = nomesPendentes.findIndex((esperado) => esperado.toLocaleLowerCase("pt-BR") === nome);
-    if (indice >= 0) nomesPendentes.splice(indice, 1);
-  }
-  const passageirosNaFichaOk = nomesPendentes.length === 0 && itensPassageiros.length === passageiros.length && passageiros.length === Number(contexto?.solicitacao.numero_passageiros ?? item.numero_passageiros);
+  const passageirosNaFichaOk = quantidadeValida(quantidade) && itensPassageiros.length === quantidade;
   const itensObrigatoriosPendentes = itens.filter((linha) => {
     const requerido = String(linha.categoria ?? "").toLowerCase() === "passageiro" || /^Piloto(?:\s|$|·)/i.test(linha.descricao) || /^Copiloto(?:\s|$|·)/i.test(linha.descricao) || linha.peso !== null || linha.braco !== null;
     const peso = linha.peso === null || String(linha.peso).trim() === "" ? Number.NaN : n(linha.peso);
@@ -201,7 +205,7 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
     return requerido && (!linha.descricao.trim() || !Number.isFinite(peso) || peso <= 0 || !Number.isFinite(braco));
   });
   const camposOperacionaisPendentes = (litros.trim() !== "" && (!Number.isFinite(n(litros)) || n(litros) < 0)) || (Number.isFinite(fuelKg) && fuelKg > 0 && !Number.isFinite(fuelArmValue)) || !Number.isFinite(vazioPeso) || vazioPeso <= 0 || !Number.isFinite(vazioArm);
-  const motivoNaoAvaliavel = problemasSetup.length ? problemasSetup.join(" ") : !passageirosNaFichaOk ? "A lista de passageiros nominados da ficha deve corresponder à solicitação." : itensObrigatoriosPendentes.length ? "Informe peso individual e estação (m/estação) de cada passageiro e tripulante." : !consumivelOk ? "Informe a massa real do combustível e o consumo previsto; o consumo não pode superar o combustível de decolagem." : camposOperacionaisPendentes ? "Informe combustível, consumo estimado e estações necessárias para avaliar todas as fases." : !resultados.length ? "Os dados atuais não permitem calcular as três fases do voo." : "";
+  const motivoNaoAvaliavel = !quantidadeValida(quantidade) ? "Informe a quantidade de passageiros na edição do agendamento." : !passageirosNaFichaOk ? `A ficha tem ${itensPassageiros.length} de ${quantidade} passageiros do agendamento.` : problemasSetup.length ? problemasSetup.join(" ") : itensObrigatoriosPendentes.length ? "Informe peso individual e estação (m/estação) de cada passageiro e tripulante." : !consumivelOk ? "Informe a massa real do combustível e o consumo previsto; o consumo não pode superar o combustível de decolagem." : camposOperacionaisPendentes ? "Informe combustível, consumo estimado e estações necessárias para avaliar todas as fases." : !resultados.length ? "Os dados atuais não permitem calcular as três fases do voo." : "";
   const avaliavel = !motivoNaoAvaliavel && resultados.length === 3;
   const capacidadeFuel = Number(config?.capacidade_combustivel_util);
   const capacidadeFuelOk = !Number.isFinite(capacidadeFuel) || capacidadeFuel <= 0 || fuelKg <= capacidadeFuel;
@@ -263,8 +267,9 @@ export default function PesoBalanceamentoFicha({ item, aberto: abertoControlado,
       <DialogHeader><DialogTitle className="flex items-center gap-2 text-base"><Scale size={17} className="text-primary" /> Ficha de peso e balanceamento {somenteLeitura && <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Finalizada</span>}</DialogTitle></DialogHeader>
       {carregando ? <div className="flex items-center justify-center gap-2 py-14 text-xs text-muted-foreground"><Loader2 className="animate-spin" size={16} /> Carregando contexto do voo e da aeronave…</div> : <div className={`space-y-4 ${somenteLeitura ? "pointer-events-none opacity-90" : ""}`}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><Campo label="Aeronave"><input className={input} value={contexto?.solicitacao.matricula_registro || item.matricula_registro || ""} readOnly /></Campo><Campo label="Data"><input className={input} value={new Date(`${contexto?.solicitacao.data_agendada || item.data_agendada}T00:00:00`).toLocaleDateString("pt-BR")} readOnly /></Campo><Campo label="Piloto"><input className={input} value={contexto?.piloto?.nome || ""} readOnly /></Campo><Campo label="Licença (CANAC)"><input className={input} value={contexto?.piloto?.canac || ""} readOnly /></Campo><Campo label="Voo nº"><input className={input} value={contexto?.solicitacao.numero_voo || item.numero_voo || "Pendente"} readOnly /></Campo></div>
+        {quantidadeValida(quantidade) && <p className="text-xs text-muted-foreground">{itensPassageiros.length} de {quantidade} passageiros na ficha</p>}
         <section className="rounded-2xl border border-border/70 bg-secondary/[.12] p-4"><strong className="text-[11px] uppercase tracking-[.12em] text-muted-foreground">Limites técnicos · CG em estação física</strong><div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"><Limite label="Peso máximo de decolagem" valor={config?.peso_maximo_decolagem} /><Limite label="Peso máximo de pouso" valor={config?.peso_maximo_pouso} /><Limite label="Peso máximo zero combustível" valor={config?.peso_maximo_sem_combustivel} /><Limite label="CG dianteiro" valor={config?.cg_limite_dianteiro} unidade="m/estação" /><Limite label="CG traseiro" valor={config?.cg_limite_traseiro} unidade="m/estação" /><Limite label="Capacidade de combustível utilizável" valor={config?.capacidade_combustivel_util} unidade="kg" /></div><p className="mt-2 text-[11px] text-muted-foreground">CG = momento (kg × m/estação) ÷ peso (kg). A decisão usa o envelope aprovado em peso × estação, sem converter CG em %MAC.</p></section>
-        <div className="overflow-x-auto rounded-xl border border-border/70"><table className="w-full min-w-[680px] text-xs"><thead className="bg-secondary/[.18] text-[11px] uppercase tracking-[.1em] text-muted-foreground"><tr><th className="p-2 text-left">Carga / passageiro nominado</th><th className="p-2 text-left">Peso individual (kg)</th><th className="p-2 text-left">Braço / estação (m/estação)</th><th className="p-2 text-right">Momento (kg × m)</th><th /></tr></thead><tbody><tr className="border-t border-border/60"><td className="p-2">Peso básico vazio</td><td className="p-2"><input aria-label="Peso básico vazio em kg" className={cell} value={pesoVazio} readOnly /></td><td className="p-2"><input aria-label="Estação do peso básico vazio em metros" className={cell} value={bracoVazio} readOnly /></td><td className="p-2 text-right font-semibold">{fmt(momentoVazio)}</td><td /></tr><tr className="border-t border-border/60 bg-background/40"><td className="p-2">Combustível de decolagem</td><td className="p-2"><input aria-label="Massa de combustível de decolagem em kg" className={cell} value={combustivelKgEntrada} onChange={(e) => setCombustivelKgEntrada(e.target.value)} placeholder="Massa real (kg)" inputMode="decimal" /><small className="text-[11px] text-muted-foreground">Volume medido (L, opcional):</small><input aria-label="Volume de combustível medido em litros" className={`${cell} mt-1`} value={litros} onChange={(e) => setLitros(e.target.value)} placeholder="Litros" inputMode="decimal" /></td><td className="p-2"><input aria-label="Estação do combustível" className={cell} value={bracoFuel} onChange={(e) => setBracoFuel(e.target.value)} placeholder="m/estação" inputMode="decimal" /></td><td className="p-2 text-right font-semibold">{fmt(fuelKg * fuelArmValue)}</td><td /></tr>{itens.map((linha) => <tr key={linha.id} className="border-t border-border/60"><td className="p-2"><input aria-label="Descrição nominada da carga" className={cell} value={linha.descricao} readOnly={String(linha.categoria ?? "").toLowerCase() === "passageiro"} onChange={(e) => atualizarItem(linha.id, "descricao", e.target.value)} /></td><td className="p-2"><input aria-label={`Peso individual de ${linha.descricao} em kg`} className={cell} value={linha.peso ?? ""} onChange={(e) => atualizarItem(linha.id, "peso", e.target.value)} placeholder="kg" inputMode="decimal" /></td><td className="p-2"><input aria-label={`Estação de ${linha.descricao}`} className={cell} value={linha.braco ?? ""} onChange={(e) => atualizarItem(linha.id, "braco", e.target.value)} placeholder="m/estação" inputMode="decimal" /></td><td className="p-2 text-right font-semibold">{fmt(n(linha.peso) * n(linha.braco))}</td><td className="p-2 text-right"><button type="button" aria-label={`Excluir ${linha.descricao}`} onClick={() => setItens((atual) => atual.filter((i) => i.id !== linha.id))} className="rounded-lg border border-border p-1.5 text-red-600 dark:text-red-300"><Trash2 size={13} /></button></td></tr>)}</tbody></table></div>
+        <div className="overflow-x-auto rounded-xl border border-border/70"><table className="w-full min-w-[680px] text-xs"><thead className="bg-secondary/[.18] text-[11px] uppercase tracking-[.1em] text-muted-foreground"><tr><th className="p-2 text-left">Carga / passageiro</th><th className="p-2 text-left">Peso individual (kg)</th><th className="p-2 text-left">Braço / estação (m/estação)</th><th className="p-2 text-right">Momento (kg × m)</th><th /></tr></thead><tbody><tr className="border-t border-border/60"><td className="p-2">Peso básico vazio</td><td className="p-2"><input aria-label="Peso básico vazio em kg" className={cell} value={pesoVazio} readOnly /></td><td className="p-2"><input aria-label="Estação do peso básico vazio em metros" className={cell} value={bracoVazio} readOnly /></td><td className="p-2 text-right font-semibold">{fmt(momentoVazio)}</td><td /></tr><tr className="border-t border-border/60 bg-background/40"><td className="p-2">Combustível de decolagem</td><td className="p-2"><input aria-label="Massa de combustível de decolagem em kg" className={cell} value={combustivelKgEntrada} onChange={(e) => setCombustivelKgEntrada(e.target.value)} placeholder="Massa real (kg)" inputMode="decimal" /><small className="text-[11px] text-muted-foreground">Volume medido (L, opcional):</small><input aria-label="Volume de combustível medido em litros" className={`${cell} mt-1`} value={litros} onChange={(e) => setLitros(e.target.value)} placeholder="Litros" inputMode="decimal" /></td><td className="p-2"><input aria-label="Estação do combustível" className={cell} value={bracoFuel} onChange={(e) => setBracoFuel(e.target.value)} placeholder="m/estação" inputMode="decimal" /></td><td className="p-2 text-right font-semibold">{fmt(fuelKg * fuelArmValue)}</td><td /></tr>{itens.map((linha) => <tr key={linha.id} className="border-t border-border/60"><td className="p-2"><input aria-label="Descrição da carga" className={cell} value={linha.descricao} readOnly={String(linha.categoria ?? "").toLowerCase() === "passageiro"} onChange={(e) => atualizarItem(linha.id, "descricao", e.target.value)} /></td><td className="p-2"><input aria-label={`Peso individual de ${linha.descricao} em kg`} className={cell} value={linha.peso ?? ""} onChange={(e) => atualizarItem(linha.id, "peso", e.target.value)} placeholder="kg" inputMode="decimal" /></td><td className="p-2"><input aria-label={`Estação de ${linha.descricao}`} className={cell} value={linha.braco ?? ""} onChange={(e) => atualizarItem(linha.id, "braco", e.target.value)} placeholder="m/estação" inputMode="decimal" /></td><td className="p-2 text-right font-semibold">{fmt(n(linha.peso) * n(linha.braco))}</td><td className="p-2 text-right"><button type="button" disabled={String(linha.categoria ?? "").toLowerCase() === "passageiro" && quantidadeValida(quantidade) && itensPassageiros.length <= quantidade} aria-label={`Excluir ${linha.descricao}`} onClick={() => setItens((atual) => atual.filter((i) => i.id !== linha.id))} className="rounded-lg border border-border p-1.5 text-red-600 dark:text-red-300"><Trash2 size={13} /></button></td></tr>)}</tbody></table></div>
         {!somenteLeitura && <Button type="button" variant="outline" onClick={() => setItens((atual) => [...atual, { id: uid(), descricao: "Nova carga", peso: null, braco: null }])} className="h-9 gap-2 text-xs"><Plus size={13} /> Adicionar carga</Button>}
         <div className="grid gap-3 rounded-xl border border-sky-500/25 bg-sky-500/[.05] p-3 sm:grid-cols-3"><Campo label="Consumo previsto até pouso (kg) · informado manualmente"><input className={input} type="number" min="0" step="any" value={consumoPrevisto} onChange={(e) => setConsumoPrevisto(e.target.value)} placeholder="Sem estimativa presumida" /></Campo><div className="text-xs text-muted-foreground sm:col-span-2">O peso de pouso e o CG usam o combustível restante após esse consumo. Zero combustível exclui todo o combustível. Informe uma estimativa operacional; o sistema não presume consumo.</div></div>
         <div className="grid gap-2 sm:grid-cols-3">{resultados.map((fase) => <div key={fase.fase} className={`rounded-xl border p-3 ${fase.dentroPeso && fase.dentroEnvelope ? "border-emerald-500/30 bg-emerald-500/[.07]" : "border-red-500/30 bg-red-500/[.07]"}`}><p className="text-[11px] font-bold uppercase tracking-[.1em] text-muted-foreground">{fase.rotulo}</p><p className="mt-1 text-xs font-semibold text-foreground">{fmt(fase.peso)} kg · CG {fmt(fase.cg, 2)} m/estação</p><p className={`mt-1 text-[11px] font-medium ${fase.dentroPeso && fase.dentroEnvelope ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"}`}>{fase.dentroPeso ? "Peso dentro do máximo" : `Peso acima do máximo (${fmt(fase.limitePeso, 0)} kg)`} · {fase.dentroEnvelope ? "dentro do polígono" : "fora do polígono"}</p></div>)}</div>

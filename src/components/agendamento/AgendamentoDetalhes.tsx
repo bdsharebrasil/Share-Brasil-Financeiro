@@ -94,7 +94,7 @@ function criarDadosEdicao(selecionada: SolicitacaoVooInterna): AtualizacaoAgenda
     data_agendada: inicio,
     data_fim: fimBruto && fimBruto >= inicio ? fimBruto : inicio,
     horario_previsto_agendamento: horaParaCampo(selecionada.horario_previsto_agendamento),
-    numero_passageiros: Number(selecionada.numero_passageiros) || 1,
+    numero_passageiros: selecionada.numero_passageiros ?? undefined,
     passageiros: selecionada.passageiros ?? [],
     piloto_id: selecionada.piloto_id || "",
     copiloto_id: selecionada.copiloto_id || "",
@@ -409,6 +409,10 @@ export function DetalhesSolicitacao({
                 const origem = String(dadosAgendamento.origem || selecionada.origem || "").trim().toUpperCase();
                 const destino = String(dadosAgendamento.destino || selecionada.destino || "").trim().toUpperCase();
                 const passageiros = Number(dadosAgendamento.numero_passageiros);
+                if (!Number.isInteger(passageiros) || passageiros < 0 || passageiros > 50) {
+                  setErroEdicao("Informe a quantidade de passageiros entre 0 e 50.");
+                  return;
+                }
                 const pilotoId = dadosAgendamento.piloto_id || "";
                 const copilotoId = dadosAgendamento.copiloto_id || "";
                 const observacoes = dadosAgendamento.observacoes || "";
@@ -424,7 +428,7 @@ export function DetalhesSolicitacao({
                 if (dadosAgendamento.horario_previsto_agendamento !== horaParaCampo(selecionada.horario_previsto_agendamento)) {
                   payload.horario_previsto_agendamento = horario;
                 }
-                if (passageiros !== Number(selecionada.numero_passageiros || 1)) payload.numero_passageiros = passageiros;
+                if (passageiros !== selecionada.numero_passageiros) payload.numero_passageiros = passageiros;
                 const nomes = (dadosAgendamento.passageiros ?? []).slice(0, passageiros).map((nome) => nome.trim()).filter(Boolean);
                 if (JSON.stringify(nomes) !== JSON.stringify(selecionada.passageiros ?? [])) payload.passageiros = nomes;
                 if (pilotoId !== (selecionada.piloto_id || "")) payload.piloto_id = pilotoId;
@@ -469,12 +473,12 @@ export function DetalhesSolicitacao({
                     type={tipo}
                     value={dadosAgendamento[campo] ?? ""}
                     required={campo !== "horario_previsto_agendamento"}
-                    min={campo === "numero_passageiros" ? 1 : campo === "data_fim" ? dadosAgendamento.data_agendada : undefined}
+                    min={campo === "numero_passageiros" ? 0 : campo === "data_fim" ? dadosAgendamento.data_agendada : undefined}
                     max={campo === "numero_passageiros" ? 50 : undefined}
                     onChange={(event) => {
                       const valor =
                         tipo === "number"
-                          ? Number(event.target.value)
+                          ? event.target.value === "" ? undefined : event.target.valueAsNumber
                           : ["origem", "destino"].includes(campo)
                             ? event.target.value.toUpperCase()
                             : event.target.value;

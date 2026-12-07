@@ -47,6 +47,28 @@ test("acerto respeita mais de um mês selecionado e não inclui competência for
   assert.equal(resultado.balanco?.custoTotalCentavos, 0);
 });
 
+test("aviso de despesa repetida identifica a despesa, o cotista e o valor do rateio", () => {
+  const duplicado = { ...fontes.rateios[0], id: "CLIENTE:rateio-a-duplicado" };
+  const resultado = calcularAcertoContasCotistas({ ...fontes, rateios: [...fontes.rateios, duplicado] }, ["2026-08"]);
+  const aviso = resultado.balanco?.avisosDetalhados.find((item) => item.mensagem.startsWith("Mesma despesa repetida"));
+
+  assert.equal(aviso?.despesas.length, 1);
+  assert.equal(aviso?.despesas[0].descricao, "Hangaragem");
+  assert.equal(aviso?.despesas[0].categoria, "Hangaragem");
+  assert.deepEqual(aviso?.despesas[0].rateios.map(({ participante, valorCentavos }) => ({ participante, valorCentavos })), [
+    { participante: "Cotista A", valorCentavos: 500_000 },
+    { participante: "Cotista A", valorCentavos: 500_000 },
+  ]);
+});
+
+test("avisos do fechamento podem ser expandidos para consultar os rateios relacionados", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  assert.match(componente, /balanco\.avisosDetalhados\.map/);
+  assert.match(componente, /<details className="acx-warning-item">/);
+  assert.match(componente, /despesa\.descricao/);
+  assert.match(componente, /rateio de \{money\(rateio\.valorCentavos\)\}/);
+});
+
 test("sem fontes detalhadas não apresenta a matriz legada como resultado confiável", () => {
   const resultado = calcularAcertoContasCotistas(null, ["2026-10"]);
   assert.equal(resultado.balanco, null);

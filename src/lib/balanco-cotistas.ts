@@ -25,6 +25,14 @@ export function calcularBalancoMensal(
   ajustes: AjusteBalanco[], inicio: string, fim: string, meses?: string[],
 ) {
   const avisos = new Set<string>()
+  const rateiosPorAviso = new Map<string, Map<string, RateioBalanco>>()
+  const avisar = (mensagem: string, relacionados: RateioBalanco[] = []) => {
+    avisos.add(mensagem)
+    if (!relacionados.length) return
+    const registros = rateiosPorAviso.get(mensagem) ?? new Map<string, RateioBalanco>()
+    for (const rateio of relacionados) registros.set(rateio.id, rateio)
+    rateiosPorAviso.set(mensagem, registros)
+  }
   const cad = new Map(participantes.map(p => [p.id, p]))
   const todas = new Map(rateios.filter(r => ativos(r.status)).map(r => [r.id, { ...r, devido: centavos(r.devido) }]))
   for (const a of ajustes) {
@@ -36,21 +44,24 @@ export function calcularBalancoMensal(
     if (valor > de.devido) throw new Error(`Ajuste supera o devido: ${a.id}`)
     de.devido -= valor; para.devido += valor
   }
-  if ([...todas.values()].some(r => !/^\d{4}-\d{2}-\d{2}$/.test(r.competencia))) avisos.add('Rateio sem competência válida: não incluído; corrigir antes de fechar.')
-  const chaves = new Set<string>()
+  const semCompetencia = [...todas.values()].filter(r => !/^\d{4}-\d{2}-\d{2}$/.test(r.competencia))
+  if (semCompetencia.length) avisar('Rateio sem competência válida: não incluído; corrigir antes de fechar.', semCompetencia)
+  const chaves = new Map<string, RateioBalanco>()
   for (const r of todas.values()) {
     const chave = `${r.origemChave}|${r.participanteId}|${r.competencia}`
-    if (chaves.has(chave)) avisos.add('Mesma despesa repetida para o cotista: revisar origem, cobrança e espelho de reembolso.')
-    chaves.add(chave)
+    const anterior = chaves.get(chave)
+    if (anterior) avisar('Mesma despesa repetida para o cotista: revisar origem, cobrança e espelho de reembolso.', [anterior, r])
+    else chaves.set(chave, r)
   }
   const linhas = [...todas.values()].filter(r => r.competencia >= inicio && r.competencia <= fim && (!meses || meses.includes(r.competencia.slice(0, 7))))
-  if (linhas.some(r => r.origemChave.startsWith('SEM_VINCULO:'))) avisos.add('Rateio sem origem identificada ou com referência ambígua: conferir lançamento/envio/movimento; ajuste entre cotistas bloqueado.')
+  const semOrigem = linhas.filter(r => r.origemChave.startsWith('SEM_VINCULO:'))
+  if (semOrigem.length) avisar('Rateio sem origem identificada ou com referência ambígua: conferir lançamento/envio/movimento; ajuste entre cotistas bloqueado.', semOrigem)
   const saldos = new Map(participantes.map(p => [p.id, { ...p, devidoCentavos: 0, pagoCentavos: 0, saldoCentavos: 0 }]))
   const matrizBruta: Record<string, Record<string, number>> = {}
   const grupos = new Map<string, typeof linhas>()
-  const credito = (id: string | null, valor: number, dominio: string) => {
+  const credito = (id: string | null, valor: number, dominio: string, rateio: RateioBalanco) => {
     if (!id || cad.get(id)?.dominio !== dominio) {
-      if (valor) avisos.add('Pagamento sem cotista identificável no mesmo grupo: revisar pagador; caixa conjunto não é pagamento pessoal.')
+      if (valor) avisar('Pagamento sem cotista identificável no mesmo grupo: revisar pagador; caixa conjunto não é pagamento pessoal.', [rateio])
       return false
     }
     saldos.get(id)!.pagoCentavos += valor; return true
@@ -74,12 +85,12 @@ export function calcularBalancoMensal(
   for (const grupo of grupos.values()) {
     const comLedger = grupo.filter(r => ledgerPorRateio.has(r.id))
     if (comLedger.length && comLedger.length !== grupo.length && grupo.some(r => !ledgerPorRateio.has(r.id) && r.pagoReal > 0)) {
-      avisos.add('Despesa mistura pagamentos por evento e campos legados; conciliar antes de fechar.')
+      avisar('Despesa mistura pagamentos por evento e campos legados; conciliar antes de fechar.', grupo)
     }
     const pagos = new Map<string, number>()
     const aplicacoes: Array<{ pagadorId: string; rateio: typeof grupo[number]; valor: number; legado: boolean }> = []
     const registrar = (pagador: string | null, valor: number, rateio: typeof grupo[number], legado = false) => {
-      if (!credito(pagador, valor, rateio.dominio)) return
+      if (!credito(pagador, valor, rateio.dominio, rateio)) return
       pagos.set(pagador!, (pagos.get(pagador!) || 0) + valor)
       aplicacoes.push({ pagadorId: pagador!, rateio, valor, legado })
     }
@@ -95,7 +106,7 @@ export function calcularBalancoMensal(
     for (const r of grupo.filter(r => !ledgerPorRateio.has(r.id))) {
       const v = centavos(r.pagoReal)
       if (!v) continue
-      if (!r.dataPagamento) { avisos.add('Pagamento legado sem data: não incluído no corte.'); continue }
+      if (!r.dataPagamento) { avisar('Pagamento legado sem data: não incluído no corte.', [r]); continue }
       if (r.dataPagamento > fim) continue
       // Pagamentos não diretos são liquidados por caixa comum; não são crédito pessoal.
       if (!r.direto) continue
@@ -124,7 +135,7 @@ export function calcularBalancoMensal(
     const transferenciasCobertas = new Map<string, Map<string, number>>()
     for (const aplicacao of excedentes) {
       if (!aplicacao.valor) continue
-      if (!totalDevido) { avisos.add('Pagamento sem custo correspondente.'); continue }
+      if (!totalDevido) { avisar('Pagamento sem custo correspondente.', grupo); continue }
       // Um evento só muda de beneficiário mediante ajuste explícito daquele
       // rateio. O destino e o valor transferido vêm do ajuste, nunca das cotas.
       const pesos = grupo.map(r => aplicacao.legado ? disponivel.get(r.id)!
@@ -148,16 +159,16 @@ export function calcularBalancoMensal(
         })
       }
       if (!aplicacao.legado && coberto < aplicacao.valor) {
-        avisos.add('Pagamento supera o saldo do rateio indicado: conciliar a aplicação; excedente não atribuído a outro cotista.')
+        avisar('Pagamento supera o saldo do rateio indicado: conciliar a aplicação; excedente não atribuído a outro cotista.', grupo)
       }
     }
     for (const [pagadorId, beneficiarios] of coberturas) for (const [beneficiarioId, valorCentavos] of beneficiarios) {
       atribuir(pagadorId, beneficiarioId, valorCentavos)
       detalhe.cobertura.push({ pagadorId, beneficiarioId, valorCentavos })
     }
-    if (totalPago > totalDevido) avisos.add('Pagamento supera o custo: revisar duplicidade ou adiantamento.')
+    if (totalPago > totalDevido) avisar('Pagamento supera o custo: revisar duplicidade ou adiantamento.', grupo)
     if (grupo.some(r => r.origemChave.startsWith('SEM_VINCULO:')) && grupo.some(r => r.pagoReal > r.devido)) {
-      avisos.add('Pagamento integral sem referência válida de origem: vincular todos os rateios à mesma origem antes de compensar.')
+      avisar('Pagamento integral sem referência válida de origem: vincular todos os rateios à mesma origem antes de compensar.', grupo)
     }
   }
   const resultado = [...saldos.values()].map(s => ({ ...s, saldoCentavos: s.pagoCentavos - s.devidoCentavos }))
@@ -172,11 +183,30 @@ export function calcularBalancoMensal(
   }
   const custoTotalCentavos = resultado.reduce((s, r) => s + r.devidoCentavos, 0)
   const pagoPessoalCentavos = resultado.reduce((s, r) => s + r.pagoCentavos, 0)
+  const avisosDetalhados = [...avisos].map(mensagem => {
+    const despesas = new Map<string, {
+      chave: string; descricao: string; categoria: string; competencia: string;
+      rateios: Array<{ id: string; participante: string; valorCentavos: number }>
+    }>()
+    for (const rateio of rateiosPorAviso.get(mensagem)?.values() ?? []) {
+      const chave = `${rateio.dominio}|${rateio.origemChave}|${rateio.competencia}`
+      const despesa = despesas.get(chave) ?? {
+        chave, descricao: rateio.descricao, categoria: rateio.categoria, competencia: rateio.competencia, rateios: [],
+      }
+      despesa.rateios.push({
+        id: rateio.id,
+        participante: cad.get(rateio.participanteId)?.nome ?? rateio.participanteId,
+        valorCentavos: rateio.devido,
+      })
+      despesas.set(chave, despesa)
+    }
+    return { mensagem, despesas: [...despesas.values()] }
+  })
   return {
     inicio, fim, saldos: resultado, linhas, ajustes, matrizBruta, compensacoes, despesas,
     custoTotalCentavos, pagoPessoalCentavos,
     diferencaCustoPagamentoCentavos: custoTotalCentavos - pagoPessoalCentavos,
-    avisos: [...avisos], status: 'PRELIMINAR' as const,
+    avisos: [...avisos], avisosDetalhados, status: 'PRELIMINAR' as const,
   }
 }
 /** Rateio por cotas, horas ou percentuais: pesos não negativos; soma exata. */

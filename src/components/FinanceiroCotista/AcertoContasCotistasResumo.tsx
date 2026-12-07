@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, Calculator, ChevronDown, CircleCheck } from "lucide-react";
 import { money } from "@/lib/balanco-aeronave";
 import { simularProximaDespesa } from "@/lib/balanco-cotistas";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/motion-card";
 import {
   calcularAcertoContasCotistas,
   type FontesAcertoCotistas,
@@ -27,6 +28,10 @@ function parsePeso(valor: string) {
   return /^\d+([,.]\d{1,2})?$/.test(valor.trim()) ? Math.round(Number(valor.replace(",", ".")) * 100) : NaN;
 }
 const percentual = (valor: number) => (valor / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const competenciaAviso = (valor: string) => {
+  const [ano, mes] = valor.split("-");
+  return /^\d{4}-\d{2}/.test(valor) ? `${mes}/${ano}` : `Competência inválida (${valor || "sem data"})`;
+};
 
 function Transferencias({ itens, nomes }: { itens: Transferencia[]; nomes: Map<string, string> }) {
   return (
@@ -91,32 +96,62 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
   return (
     <section className="acx" aria-label="Acerto entre cotistas">
       {balanco.avisos.length > 0 && <details className="acx-warnings" open>
-        <summary>Apuração preliminar · {balanco.avisos.length} {balanco.avisos.length === 1 ? "aviso" : "avisos"} para conferir</summary>
-        <ul>{balanco.avisos.map((aviso) => <li key={aviso}>{aviso}</li>)}</ul>
+        <summary><span>Apuração preliminar · {balanco.avisos.length} {balanco.avisos.length === 1 ? "aviso" : "avisos"} para conferir</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <ul className="acx-warning-list">{balanco.avisosDetalhados.map((aviso) => (
+          <li key={aviso.mensagem}>
+            <details className="acx-warning-item">
+              <summary><span>{aviso.mensagem}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+              {aviso.despesas.length ? (
+                <ul className="acx-warning-expenses">
+                  {aviso.despesas.map((despesa) => (
+                    <li key={despesa.chave}>
+                      <strong>{despesa.descricao || "Despesa sem descrição"}</strong>
+                      <span>{despesa.categoria || "Sem categoria"} · {competenciaAviso(despesa.competencia)}</span>
+                      <ul>
+                        {despesa.rateios.map((rateio) => (
+                          <li key={rateio.id}>{rateio.participante} · rateio de {money(rateio.valorCentavos)}</li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="acx-warning-unlinked">O aviso não pôde ser associado a um rateio específico. Confira os lançamentos e rateios do período.</p>
+              )}
+            </details>
+          </li>
+        ))}</ul>
       </details>}
       <div className="acx-grid">
-        <section className="acx-panel" aria-label="Transferências atuais">
-          <header className="acx-heading">
-            <div><h2>Quem deve a quem</h2><p>{dataInicio} a {dataFim} · meses selecionados</p></div>
-            <span className="acx-count">{compensacoes.length} {compensacoes.length === 1 ? "transferência" : "transferências"}</span>
-          </header>
-          <div className="acx-total"><span>Total de transferências sugeridas</span><strong>{money(totalAcerto)}</strong></div>
-          {compensacoes.length ? <Transferencias itens={compensacoes} nomes={nomes} /> : (
-            <div className="acx-empty"><CircleCheck size={20} aria-hidden="true" /><div><strong>Nenhuma transferência identificada</strong><p>Não há cobertura pessoal de outro cotista a compensar nesta apuração. Isso não confirma a quitação de todas as despesas.</p></div></div>
-          )}
-          <details className="acx-details">
-            <summary>Composição dos saldos <ChevronDown size={15} aria-hidden="true" /></summary>
-            <p>Diferença entre pagamentos pessoais e custo atribuído. Não equivale necessariamente a uma dívida entre cotistas.</p>
-            <div className="acx-summary-line"><span>Custo atribuído <b>{money(totalDevido)}</b></span><span>Pagamento pessoal <b>{money(totalPago)}</b></span></div>
-            <div className="acx-table-scroll">
-              <table className="acx-table"><thead><tr><th>Cotista</th><th>Custo</th><th>Pagou</th><th>Diferença</th></tr></thead>
-              <tbody>{participantes.map((item) => <tr key={item.id}><th scope="row">{item.nome}</th><td>{money(item.devidoCentavos)}</td><td>{money(item.pagoCentavos)}</td><td>{money(item.saldoCentavos)}</td></tr>)}</tbody></table>
-            </div>
-            {!participantes.length && <p>Nenhum cotista cliente incluído na apuração.</p>}
-          </details>
-        </section>
-        <section className="acx-panel acx-sim" aria-label="Simulador de próxima despesa">
-          <header className="acx-heading"><div><h2><Calculator size={17} aria-hidden="true" /> Simular próxima despesa</h2><p>Prévia sem gravar lançamentos ou pagamentos.</p></div></header>
+        <Card className="acx-panel" size="compact" aria-label="Transferências atuais">
+          <CardHeader className="acx-card-header">
+            <CardTitle as="h2">Quem deve a quem</CardTitle>
+            <CardDescription>{dataInicio} a {dataFim} · meses selecionados</CardDescription>
+            <CardAction><span className="acx-count">{compensacoes.length} {compensacoes.length === 1 ? "transferência" : "transferências"}</span></CardAction>
+          </CardHeader>
+          <CardContent className="acx-card-content">
+            <div className="acx-total"><span>Total de transferências sugeridas</span><strong>{money(totalAcerto)}</strong></div>
+            {compensacoes.length ? <Transferencias itens={compensacoes} nomes={nomes} /> : (
+              <div className="acx-empty"><CircleCheck size={20} aria-hidden="true" /><div><strong>Nenhuma transferência identificada</strong><p>Não há cobertura pessoal de outro cotista a compensar nesta apuração. Isso não confirma a quitação de todas as despesas.</p></div></div>
+            )}
+            <details className="acx-details">
+              <summary>Composição dos saldos <ChevronDown size={15} aria-hidden="true" /></summary>
+              <p>Diferença entre pagamentos pessoais e custo atribuído. Não equivale necessariamente a uma dívida entre cotistas.</p>
+              <div className="acx-summary-line"><span>Custo atribuído <b>{money(totalDevido)}</b></span><span>Pagamento pessoal <b>{money(totalPago)}</b></span></div>
+              <div className="acx-table-scroll">
+                <table className="acx-table"><thead><tr><th>Cotista</th><th>Custo</th><th>Pagou</th><th>Diferença</th></tr></thead>
+                <tbody>{participantes.map((item) => <tr key={item.id}><th scope="row">{item.nome}</th><td>{money(item.devidoCentavos)}</td><td>{money(item.pagoCentavos)}</td><td>{money(item.saldoCentavos)}</td></tr>)}</tbody></table>
+              </div>
+              {!participantes.length && <p>Nenhum cotista cliente incluído na apuração.</p>}
+            </details>
+          </CardContent>
+        </Card>
+        <Card className="acx-panel acx-sim" size="compact" aria-label="Simulador de próxima despesa">
+          <CardHeader className="acx-card-header">
+            <CardTitle as="h2"><Calculator size={17} aria-hidden="true" /> Simular próxima despesa</CardTitle>
+            <CardDescription>Prévia sem gravar lançamentos ou pagamentos.</CardDescription>
+          </CardHeader>
+          <CardContent className="acx-card-content">
           <label className="acx-field">Valor da despesa (R$)<input inputMode="decimal" value={valorSimulado} onChange={(e) => { setValorSimulado(e.target.value); setCenarioSelecionado(null); }} placeholder="0,00" /></label>
           <div className="acx-rateio-head"><strong>Rateio previsto</strong><button type="button" className="acx-link" disabled={participantes.length < 2} onClick={igualarRateio}>Dividir igualmente</button></div>
           <div className="acx-weights">
@@ -144,7 +179,8 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
               </details>
             </div>
           )}
-        </section>
+          </CardContent>
+        </Card>
       </div>
     </section>
   );

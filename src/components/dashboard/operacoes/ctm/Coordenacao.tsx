@@ -10,6 +10,7 @@ import {
   Calculator,
   CalendarClock,
   ClipboardList,
+  Gauge,
   History,
   Landmark,
   Plus,
@@ -707,6 +708,48 @@ function Metricas({ itens, colunas = "md:grid-cols-4" }: { itens: [string, strin
     </dl>
   );
 }
+export function ContadorReferencia({ aeronave }: { aeronave: string }) {
+  const [modoForcado, setModoForcado] = useState<"celula" | "tvoo" | null>(null);
+  useEffect(() => setModoForcado(null), [aeronave]);
+  const caminhoPrevisoes = base(aeronave) + "/previsoes" + (modoForcado ? `?modo=${modoForcado}` : "");
+  const q = useDados<{ modo: "celula" | "tvoo"; horas: number | null; media: number | null; itens: Linha[] }>(
+    caminhoPrevisoes,
+    !!aeronave,
+  );
+  return (
+    <div className="min-w-0 rounded-xl border border-white/80 bg-white/55 px-2.5 py-2 dark:border-slate-700/70 dark:bg-slate-900/35">
+      <span className="flex items-start gap-1.5 text-[9px] font-semibold leading-tight text-slate-500 dark:text-slate-400">
+        <Gauge size={12} className="mt-0.5 shrink-0" />
+        <span>Contador de referência · selecione para alternar</span>
+      </span>
+      {q.data ? (
+        <button
+          type="button"
+          aria-label={`Alternar contador de ${q.data.modo === "tvoo" ? "T. voo para célula" : "célula para T. voo"}`}
+          aria-live="polite"
+          onClick={() => setModoForcado(q.data!.modo === "tvoo" ? "celula" : "tvoo")}
+          className="group mt-1 flex min-h-7 w-full items-center justify-between gap-1 rounded-lg text-left text-xs font-bold tabular-nums text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-primary dark:text-slate-100"
+        >
+          <span className="min-w-0 truncate">{q.data.horas == null ? "Sem leitura" : `${num(q.data.horas)} h`}</span>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-semibold shadow-sm transition ${
+              q.data.modo === "tvoo"
+                ? "border-orange-300 bg-orange-100 text-orange-800 group-hover:bg-orange-200 dark:border-orange-400/40 dark:bg-orange-500/15 dark:text-orange-300"
+                : "border-sky-200 bg-white/90 text-sky-800 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary"
+            }`}
+          >
+            {q.data.modo === "tvoo" ? "T. voo" : "Célula"}<ArrowLeftRight size={11} aria-hidden="true" />
+          </span>
+        </button>
+      ) : (
+        <strong role={q.isError ? "alert" : "status"} className="mt-1 block truncate text-xs font-bold text-slate-800 dark:text-slate-100">
+          {q.isError ? "Indisponível" : "Carregando…"}
+        </strong>
+      )}
+    </div>
+  );
+}
+
 export function Previsoes({
   aeronave,
   resumido = false,
@@ -716,11 +759,8 @@ export function Previsoes({
   resumido?: boolean;
   abrirCompleto?: () => void;
 }) {
-  const [modoForcado, setModoForcado] = useState<"celula" | "tvoo" | null>(null);
-  useEffect(() => setModoForcado(null), [aeronave]);
-  const caminhoPrevisoes = base(aeronave) + "/previsoes" + (modoForcado ? `?modo=${modoForcado}` : "");
   const q = useDados<{ modo: "celula" | "tvoo"; horas: number | null; media: number | null; itens: Linha[] }>(
-    caminhoPrevisoes,
+    base(aeronave) + "/previsoes",
     !!aeronave,
   );
   if (!q.data)
@@ -757,29 +797,6 @@ export function Previsoes({
     >
       <div className="border-b border-border/70 p-4 sm:p-5">
         <dl className={`grid grid-cols-2 gap-3 ${resumido ? "" : "md:grid-cols-3"}`}>
-          <div className="rounded-xl border border-sky-200/90 bg-gradient-to-br from-white via-white to-sky-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.06),0_10px_18px_-14px_rgba(15,23,42,0.3)] transition hover:-translate-y-0.5 hover:shadow-[0_5px_10px_rgba(15,23,42,0.09),0_16px_24px_-16px_rgba(15,23,42,0.34)] dark:border-border/70 dark:from-card dark:via-card dark:to-card dark:shadow-sm dark:hover:shadow-md">
-            <dt className="text-xs text-muted-foreground">Contador de referência · selecione para alternar</dt>
-            <dd className="mt-1">
-              <button
-                type="button"
-                aria-label={`Alternar contador de ${q.data.modo === "tvoo" ? "T. voo para célula" : "célula para T. voo"}`}
-                aria-live="polite"
-                onClick={() => setModoForcado(q.data!.modo === "tvoo" ? "celula" : "tvoo")}
-                className="group flex min-h-10 w-full items-center justify-between gap-2 rounded-lg text-left text-base font-semibold tabular-nums text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <span className="min-w-0 truncate">{q.data.horas == null ? "Sem leitura" : `${num(q.data.horas)} h`}</span>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold shadow-sm transition ${
-                    q.data.modo === "tvoo"
-                      ? "border-orange-300 bg-orange-100 text-orange-800 group-hover:border-orange-400 group-hover:bg-orange-200 dark:border-orange-400/40 dark:bg-orange-500/15 dark:text-orange-300"
-                      : "border-sky-200 bg-white/90 text-sky-800 group-hover:border-sky-300 group-hover:bg-sky-50 dark:border-border dark:bg-background dark:text-primary"
-                  }`}
-                >
-                  {q.data.modo === "tvoo" ? "T. voo" : "Célula"}<ArrowLeftRight size={13} aria-hidden="true" />
-                </span>
-              </button>
-            </dd>
-          </div>
           <div className="rounded-xl border border-slate-200/90 bg-gradient-to-br from-white to-slate-50/80 p-3 shadow-[0_2px_3px_rgba(15,23,42,0.05),0_8px_16px_-12px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:to-card dark:shadow-sm">
             <dt className="text-xs text-muted-foreground">Utilização média (90 dias)</dt>
             <dd className="mt-1 truncate text-base font-semibold tabular-nums">{q.data.media == null ? "Sem base" : `${num(q.data.media)} h/dia`}</dd>

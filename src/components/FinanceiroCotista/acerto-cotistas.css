@@ -2,10 +2,11 @@
 .acx { color: var(--app-text); font: inherit; min-width: 0; }
 .acx * { box-sizing: border-box; }
 .acx-grid { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 12px; align-items: start; }
-.acx-panel, .acx-state, .acx-warnings { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-card-radius); padding: 16px; min-width: 0; box-shadow: none; }
-.acx-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-.acx-heading h2 { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--app-text); font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
-.acx-heading p, .acx-empty p, .acx-details p { color: var(--app-muted); font-size: 12px; line-height: 1.5; margin: 4px 0 0; }
+.acx-state, .acx-warnings { background: var(--app-surface); border: 1px solid var(--app-line); border-radius: var(--app-card-radius); padding: 16px; min-width: 0; box-shadow: none; }
+.acx-panel { min-width: 0; box-shadow: var(--app-elevation); }
+.acx-card-header h2 { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--app-text); font-size: 16px; font-weight: 650; }
+.acx-card-header p, .acx-empty p, .acx-details p { color: var(--app-muted); font-size: 12px; line-height: 1.5; margin: 4px 0 0; }
+.acx-card-content { padding-block: 0; }
 .acx-count { font-size: 12px; color: var(--app-muted); white-space: nowrap; }
 .acx-total { display: flex; flex-direction: column; gap: 3px; padding: 0 0 14px; border-bottom: 1px solid var(--app-line); }
 .acx-total span { font-size: 12px; color: var(--app-muted); }
@@ -55,9 +56,24 @@
 .acx-recommend span { color: var(--app-muted); font-size: 12px; }
 .acx-projected { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0 0; }
 .acx-projected strong { display: block; font-size: 17px; color: var(--app-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.acx-warnings { margin-bottom: 12px; border-inline-start: 3px solid var(--app-warning-solid); font-size: 12px; }
+.acx-warnings { margin-bottom: 12px; padding: 0; overflow: hidden; border-color: var(--app-warning-line); border-inline-start: 3px solid var(--app-warning-solid); background: var(--app-warning-soft); font-size: 12px; box-shadow: var(--app-elevation); }
 .acx-warnings summary { font-weight: 650; cursor: pointer; }
-.acx-warnings ul { padding-inline-start: 18px; margin: 8px 0 0; }
+.acx-warnings > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; color: var(--app-warning); list-style: none; }
+.acx-warnings > summary::-webkit-details-marker, .acx-warning-item > summary::-webkit-details-marker { display: none; }
+.acx-warnings > summary svg, .acx-warning-item > summary svg { flex: 0 0 auto; transition: transform .15s ease; }
+.acx-warnings[open] > summary { border-bottom: 1px solid var(--app-warning-line); }
+.acx-warnings[open] > summary svg, .acx-warning-item[open] > summary svg { transform: rotate(180deg); }
+.acx-warning-list { list-style: none; padding: 0 !important; margin: 0 !important; }
+.acx-warning-list > li + li { border-top: 1px solid var(--app-warning-line); }
+.acx-warning-item > summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 11px 14px; color: var(--app-text); list-style: none; line-height: 1.45; }
+.acx-warning-item > summary:hover { background: var(--app-soft); }
+.acx-warning-item[open] > summary { color: var(--app-warning); }
+.acx-warning-expenses { display: grid; gap: 8px; list-style: none; padding: 0 14px 14px; margin: 0 !important; }
+.acx-warning-expenses > li { padding: 10px 12px; border: 1px solid var(--app-card-line); border-radius: var(--app-card-radius); background: var(--app-surface); color: var(--app-text); }
+.acx-warning-expenses > li > strong { display: block; font-size: 12px; font-weight: 650; overflow-wrap: anywhere; }
+.acx-warning-expenses > li > span { display: block; margin-top: 3px; color: var(--app-muted); font-size: 11px; }
+.acx-warning-expenses ul { display: grid; gap: 3px; margin: 8px 0 0 !important; padding: 7px 0 0 16px; border-top: 1px solid var(--app-line); color: var(--app-text); }
+.acx-warning-unlinked { margin: 0; padding: 0 14px 14px; color: var(--app-muted); line-height: 1.5; }
 @media(max-width: 1050px) { .acx-grid { grid-template-columns: minmax(0,1fr); } }
 @media(max-width: 540px) {
   .acx-panel { padding: 12px; }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -39,6 +39,7 @@ type Props = {
   podeEditar?: boolean;
   aoCriarOas?: () => void;
   ocultarVisual?: boolean;
+  contadorReferencia?: ReactNode;
 };
 
 const formatarNumero = (valor: unknown) => {
@@ -79,6 +80,7 @@ export default function CtmAeronaveVisaoGeral({
   podeEditar = false,
   aoCriarOas,
   ocultarVisual = false,
+  contadorReferencia,
 }: Props) {
   const [vista, setVista] = useState<VistaAeronave>("lateral");
   const [modoVisual, setModoVisual] = useState<"3d" | "2d">("2d");
@@ -115,7 +117,6 @@ export default function CtmAeronaveVisaoGeral({
   const fabricante = String(aeronave?.fabricante || "Fabricante não informado");
   const matricula = String(aeronave?.matricula_registro || "Aeronave selecionada");
   const cruzeiro = aeronave?.performance_velocidade_cruzeiro_kt ?? aeronave?.velocidade_cruzeiro;
-  const motores = aeronave?.numero_motores;
   const teto = aeronave?.performance_teto_servico_ft;
   const nivelMin = aeronave?.performance_nivel_cruzeiro_min_ft;
   const nivelMax = aeronave?.performance_nivel_cruzeiro_max_ft;
@@ -153,7 +154,7 @@ export default function CtmAeronaveVisaoGeral({
             <Facto icon={MapPin} rotulo="Base" valor={aeronave?.base || "—"} />
             <Facto icon={CalendarDays} rotulo="Ano" valor={aeronave?.ano || "—"} />
             <Facto icon={BadgeCheck} rotulo="Nº de série" valor={aeronave?.numero_serie || "—"} />
-            <Facto icon={Gauge} rotulo="Motores" valor={motores == null ? "—" : `${formatarNumero(motores)} ×`} />
+            {contadorReferencia ?? <Facto icon={Gauge} rotulo="Motores" valor={aeronave?.numero_motores == null ? "—" : `${formatarNumero(aeronave.numero_motores)} ×`} />}
           </div>
 
           {podeEditar && aoCriarOas && (

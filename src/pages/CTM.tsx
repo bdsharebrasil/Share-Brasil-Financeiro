@@ -21,8 +21,10 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Cadastro,
+  ContadorReferencia,
   Custos,
   GraficoCustos,
   Previsoes,
@@ -56,7 +58,6 @@ const secoes = [
       { id: "limites_micca", nome: "Limites MICCA", icon: ClipboardList, novo: "Novo limite MICCA" },
       { id: "eventos-componentes", nome: "Eventos de componentes", icon: History },
       { id: "inspecoes", nome: "Inspeções", icon: ClipboardList, novo: "Nova inspeção" },
-      { id: "discrepancias", nome: "Discrepâncias", icon: ShieldAlert, novo: "Nova discrepância" },
       { id: "pecas", nome: "Peças trocadas", icon: Boxes, novo: "Registrar troca de peça" },
       { id: "oleo", nome: "Análise de óleo", icon: Droplet, novo: "Nova análise de óleo" },
     ],
@@ -233,6 +234,7 @@ export default function CTM() {
                 carregando={trocando}
                 podeEditar={podeEditar}
                 ocultarVisual
+                contadorReferencia={<ContadorReferencia aeronave={aeronaveId} />}
                 aoCriarOas={() => abrir("oas", true)}
                 indicadores={[
                   {
@@ -278,9 +280,6 @@ export default function CTM() {
                   </Button>
                 </p></TransientNotice>
               )}
-              <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
-                <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
-              </div>
               {!!dadosVisiveis?.horas_voadas_mensais?.length && (
                 <section className={`overflow-hidden rounded-2xl border border-slate-200/90 bg-card shadow-[0_2px_4px_rgba(15,23,42,.05),0_14px_28px_-18px_rgba(15,23,42,.3)] transition-opacity dark:border-border/70 dark:shadow-sm ${trocando ? "opacity-60" : ""}`}>
                   <div className="flex items-center gap-3 border-b border-slate-200/80 bg-gradient-to-r from-slate-50/90 via-white to-sky-50/50 p-4 dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
@@ -320,38 +319,88 @@ export default function CTM() {
                   </div>
                 </section>
               )}
-              <Previsoes aeronave={aeronaveId} resumido abrirCompleto={() => abrir("previsoes")} />
             </>
           )}
 
           {aeronaveId && modulo.novo && (
             <>
-            {aba === "programa" && (
-              <section className="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-white via-sky-50/70 to-slate-50 p-4 shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
-                <h3 className="text-sm font-semibold">Manutenções acompanhadas nesta aeronave</h3>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Registre e acompanhe o plano técnico; a execução é realizada por oficinas e prestadores autorizados.</p>
-                <div className="mt-3 flex flex-wrap gap-2" aria-label="Tipos de manutenção">
-                  {["Preventiva", "Corretiva", "Programada", "C.V.A."].map((tipo) => (
-                    <span key={tipo} className="rounded-full border border-sky-200 bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 shadow-sm dark:border-border dark:bg-background dark:text-foreground">{tipo}</span>
-                  ))}
-                </div>
-              </section>
+            {aba === "programa" ? (
+              <Tabs defaultValue="manutencoes" className="space-y-4">
+                <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1">
+                  <TabsTrigger value="manutencoes" className="rounded-lg px-3 py-2">Manutenções</TabsTrigger>
+                  <TabsTrigger value="custos" className="rounded-lg px-3 py-2">Custos de manutenção</TabsTrigger>
+                </TabsList>
+                <TabsContent value="manutencoes" className="space-y-4">
+                  <section className="rounded-2xl border border-sky-200/90 bg-gradient-to-br from-white via-sky-50/70 to-slate-50 p-4 shadow-[0_2px_4px_rgba(15,23,42,0.05),0_12px_24px_-16px_rgba(15,23,42,0.24)] dark:border-border/70 dark:from-card dark:via-card dark:to-card sm:p-5">
+                    <h3 className="text-sm font-semibold">Manutenções acompanhadas nesta aeronave</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Registre e acompanhe o plano técnico; a execução é realizada por oficinas e prestadores autorizados.</p>
+                    <div className="mt-3 flex flex-wrap gap-2" aria-label="Tipos de manutenção">
+                      {["Preventiva", "Corretiva", "Programada", "C.V.A."].map((tipo) => (
+                        <span key={tipo} className="rounded-full border border-sky-200 bg-white/90 px-3 py-1 text-xs font-medium text-slate-700 shadow-sm dark:border-border dark:bg-background dark:text-foreground">{tipo}</span>
+                      ))}
+                    </div>
+                  </section>
+                  <Cadastro
+                    aeronave={aeronaveId}
+                    modulo={aba}
+                    titulo={modulo.nome}
+                    novo={modulo.novo}
+                    matricula={aviao?.matricula_registro}
+                    criarAoAbrir={criar}
+                    aoAbrirCriacao={() => setCriar(false)}
+                    ras={dados?.ras ?? []}
+                    atualizar={atualizar}
+                  />
+                  <Previsoes aeronave={aeronaveId} resumido abrirCompleto={() => abrir("previsoes")} />
+                </TabsContent>
+                <TabsContent value="custos">
+                  <div className={`transition-opacity ${trocando ? "opacity-60" : ""}`}>
+                    <GraficoCustos ordens={dadosVisiveis?.oas ?? []} indisponivel={dadosVisiveis?.falhas?.includes("oas") || painel.isError} />
+                  </div>
+                </TabsContent>
+              </Tabs>
+            ) : (
+              <>
+                {aba === "componentes" && <CtmVisualAeronaveComponentes aeronave={aviao} />}
+                <Cadastro
+                  aeronave={aeronaveId}
+                  modulo={aba}
+                  titulo={modulo.nome}
+                  novo={modulo.novo}
+                  matricula={aviao?.matricula_registro}
+                  criarAoAbrir={criar}
+                  aoAbrirCriacao={() => setCriar(false)}
+                  ras={dados?.ras ?? []}
+                  atualizar={atualizar}
+                />
+              </>
             )}
-            {aba === "componentes" && <CtmVisualAeronaveComponentes aeronave={aviao} />}
-            <Cadastro
-              aeronave={aeronaveId}
-              modulo={aba}
-              titulo={modulo.nome}
-              novo={modulo.novo}
-              matricula={aviao?.matricula_registro}
-              criarAoAbrir={criar}
-              aoAbrirCriacao={() => setCriar(false)}
-              ras={dados?.ras ?? []}
-              atualizar={atualizar}
-            />
             </>
           )}
-          {aeronaveId && aba === "reportes" && <Reportes aeronave={aeronaveId} />}
+          {aeronaveId && aba === "reportes" && (
+            <Tabs defaultValue="reportes" className="space-y-4">
+              <TabsList className="h-auto flex-wrap gap-1 rounded-xl p-1">
+                <TabsTrigger value="reportes" className="rounded-lg px-3 py-2">Reportes da tripulação</TabsTrigger>
+                <TabsTrigger value="discrepancias" className="rounded-lg px-3 py-2">Discrepâncias</TabsTrigger>
+              </TabsList>
+              <TabsContent value="reportes">
+                <Reportes aeronave={aeronaveId} />
+              </TabsContent>
+              <TabsContent value="discrepancias">
+                <Cadastro
+                  aeronave={aeronaveId}
+                  modulo="discrepancias"
+                  titulo="Discrepâncias"
+                  novo="Nova discrepância"
+                  matricula={aviao?.matricula_registro}
+                  criarAoAbrir={criar}
+                  aoAbrirCriacao={() => setCriar(false)}
+                  ras={dados?.ras ?? []}
+                  atualizar={atualizar}
+                />
+              </TabsContent>
+            </Tabs>
+          )}
           {aeronaveId && aba === "eventos-componentes" && <EventosComponentes aeronave={aeronaveId} componentes={dados?.componentes ?? []} podeEditar={podeEditar} />}
           {aeronaveId && aba === "importacoes" && <ImportacoesCtm aeronave={aeronaveId} podeEditar={podeEditar} />}
           {aeronaveId && aba === "previsoes" && <Previsoes aeronave={aeronaveId} />}

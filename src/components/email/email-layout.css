@@ -5,7 +5,7 @@
 .email-compositor {
   --email-bg: hsl(var(--background));
   --email-surface: hsl(var(--card));
-  --email-menu-bg: color-mix(in srgb, var(--email-bg) 75%, var(--email-surface));
+  --email-menu-bg: hsl(var(--background));
   --email-lista-bg: var(--email-surface);
   --email-leitura-bg: var(--email-surface);
   --email-soft: hsl(var(--muted) / .55);
@@ -25,7 +25,6 @@
 }
 .dark .email-central,
 .dark .email-compositor {
-  --email-menu-bg: color-mix(in srgb, var(--email-bg) 82%, var(--email-surface));
   --email-lista-bg: color-mix(in srgb, var(--email-surface) 80%, var(--email-bg));
   --email-leitura-bg: var(--email-bg);
   --email-soft: hsl(var(--muted) / .42);
@@ -46,7 +45,8 @@
   overflow: hidden;
   background: var(--email-bg);
   border: 1px solid var(--email-line);
-  border-radius: 18px;
+  border-radius: 20px;
+  box-shadow: var(--email-shadow);
 }
 .email-central *, .email-compositor * { box-sizing: border-box; }
 .email-central button, .email-compositor button { font-family: inherit; }
@@ -76,9 +76,9 @@
   justify-content: center;
   gap: 9px;
   width: 100%;
-  height: 46px;
+  height: 44px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 999px;
   background: var(--email-primary);
   color: var(--email-on-primary);
   font-size: 14px;
@@ -104,7 +104,14 @@
 }
 .email-item-menu svg { flex-shrink: 0; }
 .email-item-menu:hover { background: var(--email-hover); color: var(--email-text); }
-.email-item-menu.is-active { background: var(--email-selected); color: var(--email-link); font-weight: 650; box-shadow: inset 0 0 0 1px hsl(var(--primary) / .18); }
+.email-item-menu.is-active { background: var(--email-lista-bg); color: var(--email-text); font-weight: 650; }
+.email-item-menu.is-active svg { color: var(--email-primary); }
+.email-menu .email-item-menu { position: relative; }
+.email-menu .email-item-menu.is-active { width: calc(100% + 15px); border-radius: 18px 0 0 18px; }
+.email-menu .email-item-menu.is-active::before,
+.email-menu .email-item-menu.is-active::after { content: ""; position: absolute; right: 0; width: 18px; height: 18px; pointer-events: none; }
+.email-menu .email-item-menu.is-active::before { top: -18px; background: radial-gradient(circle at 0 0, transparent 18px, var(--email-lista-bg) 18.5px); }
+.email-menu .email-item-menu.is-active::after { bottom: -18px; background: radial-gradient(circle at 0 100%, transparent 18px, var(--email-lista-bg) 18.5px); }
 .email-menu-secao { padding-top: 6px; }
 .email-menu-config { margin-top: auto; border-top: 1px solid var(--email-line); padding-top: 20px; }
 .email-legenda { margin: 0 0 12px; color: var(--email-muted); font-size: 10px; font-weight: 650; line-height: 1.5; letter-spacing: .09em; text-transform: uppercase; }
@@ -296,6 +303,9 @@
 .email-menu--recolhido .email-menu-topo { justify-content: center; }
 .email-menu--recolhido .email-escrever { width: 46px; padding: 0; }
 .email-menu--recolhido .email-item-menu { justify-content: center; width: 46px; padding: 9px 0; }
+.email-menu.email-menu--recolhido .email-item-menu.is-active { width: 46px; border-radius: 14px; }
+.email-menu.email-menu--recolhido .email-item-menu.is-active::before,
+.email-menu.email-menu--recolhido .email-item-menu.is-active::after { display: none; }
 .email-menu--recolhido .email-menu-secao,
 .email-menu--recolhido .email-menu-config { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
 .email-menu--recolhido .email-rotulo,

@@ -4,7 +4,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarRange, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, CircleCheck, FileDown, Filter, MoreHorizontal, Paperclip, Plane, Sparkles, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -119,10 +119,10 @@ const COLUNAS_LANCAMENTOS = {
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
 const CORES = {
-  fixos: "#2f6db5",
-  variaveis: "#52794a",
-  extras: "#e8b94a",
-  naoClassificados: "#8291a4",
+  fixos: "var(--app-info)",
+  variaveis: "var(--app-success)",
+  extras: "var(--app-warning)",
+  naoClassificados: "var(--app-muted)",
 };
 
 export function FechamentoBalancoReferencia({
@@ -644,22 +644,20 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="fb">
       <header className="fb-page-header">
-        <div>
+        <div className="fb-page-heading">
+          <div className="fb-page-eyebrow"><span className="fb-eyebrow-mark"><Plane size={12} /></span> FECHAMENTO FINANCEIRO <span className="fb-live-status"><i /> Dados do período</span></div>
           <h1>Fechamento de balanço</h1>
-          <p title={competencias.map(rotuloMesCotista).join(" · ")}>{aeronave} <span aria-hidden="true">·</span> {periodo}</p>
+          <p title={competencias.map(rotuloMesCotista).join(" · ")}><strong>{aeronave}</strong><span aria-hidden="true"> · </span>{periodo}</p>
         </div>
-        <span className="fb-page-context">{participante ? participante.nome : "Visão consolidada"}</span>
+        <div className="fb-page-actions">
+          <span className="fb-page-context"><WalletCards size={13} /> {participante ? participante.nome : "Visão consolidada"}</span>
+          <button type="button" className="fb-button fb-export" onClick={abrirDialogPdf} disabled={!b.participantes.length}>
+            <FileDown size={15} /> Gerar PDF
+          </button>
+        </div>
       </header>
       <div className="fb-controles" aria-label="Filtros e exportação do fechamento">
         {filtrosAbas && <div className="fb-tab-filtros">{filtrosAbas}</div>}
-        <button
-          type="button"
-          className="fb-button fb-export"
-          onClick={abrirDialogPdf}
-          disabled={!b.participantes.length}
-        >
-          <FileDown size={15} /> Gerar PDF
-        </button>
         {aba === "lancamentos" && (
           <div className="cotista-ledger-kpis fb-lancamentos-kpis">
             <div className="cotista-kpi-item">
@@ -772,6 +770,34 @@ export function FechamentoBalancoReferencia({
               detalhe={`Ticket médio: ${money(indicadoresDespesas.combustivel.ticketMedioCentavos)}`}
             />
           </div>
+
+          <section className="fb-insight-rail" aria-label="Leitura executiva do fechamento">
+            <article className="fb-insight-card fb-insight-card-primary">
+              <div className="fb-insight-icon"><Sparkles size={16} /></div>
+              <div>
+                <span className="fb-insight-kicker">Leitura rápida</span>
+                <strong>{saldo == null ? "Saldo ainda não apurado" : saldo > 0 ? "Você tem crédito no período" : saldo < 0 ? "Há valor a regularizar" : "Fechamento equilibrado"}</strong>
+                <p>{saldo == null ? "Confira a aba de acerto para a conciliação entre cotistas." : saldo === 0 ? "Nenhuma transferência pendente identificada." : `Saldo líquido: ${money(Math.abs(saldo))}.`}</p>
+              </div>
+              <button type="button" className="fb-insight-link" onClick={() => setAba("acerto")}>Abrir acerto <ArrowUpRight size={14} /></button>
+            </article>
+            <article className="fb-insight-card">
+              <div className="fb-insight-icon fb-insight-icon-muted"><CalendarRange size={16} /></div>
+              <div>
+                <span className="fb-insight-kicker">Escopo analisado</span>
+                <strong>{b.meses.length} {b.meses.length === 1 ? "competência" : "competências"}</strong>
+                <p>{periodo} · {fmt(lancamentos.length, 0)} lançamentos considerados.</p>
+              </div>
+            </article>
+            <article className="fb-insight-card">
+              <div className="fb-insight-icon fb-insight-icon-muted"><CircleCheck size={16} /></div>
+              <div>
+                <span className="fb-insight-kicker">Proporção no custo</span>
+                <strong>{proporcaoDoCusto == null ? "—" : `${fmt(proporcaoDoCusto, 1)}%`}</strong>
+                <p>{quota == null ? "Cota contratual não informada." : `Cota contratual: ${fmt(quota, 1)}%.`}</p>
+              </div>
+            </article>
+          </section>
 
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
@@ -1410,7 +1436,7 @@ export function FechamentoBalancoReferencia({
                     <Line
                       dataKey="custoHora"
                       name="Custo por hora"
-                      stroke="#e8b94a"
+                      stroke="var(--app-warning)"
                       strokeWidth={3}
                       dot={false}
                       isAnimationActive={false}

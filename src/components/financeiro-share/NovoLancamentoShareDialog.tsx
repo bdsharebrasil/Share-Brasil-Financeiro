@@ -307,9 +307,9 @@ export function NovoLancamentoShareDialog({
 
   const gruposCategoria = useMemo(() => {
     const mapa = new Map<string, CategoriaCaixaShare[]>();
-    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA"];
+    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
     const categoriasVisiveis = categorias.filter((categoria) => {
-      const tipo = String(categoria.tipo ?? "").trim().toUpperCase();
+      const tipo = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
       return (
         (!tipo || tiposDoFluxo.includes(tipo)) && (!novaEntrada || classificacaoEntrada(categoria) === tipoEntrada) ||
         (editando && categoria.id === lancamentoInicial?.categoriaId)
@@ -334,8 +334,8 @@ export function NovoLancamentoShareDialog({
 
     if (!descricao.trim()) return toast.error("INFORME A DESCRIÇÃO DO LANÇAMENTO.");
     if (!categoria) return toast.error("SELECIONE A CATEGORIA DO CAIXA SHARE.");
-    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA"];
-    const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase();
+    const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
+    const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
     if (tipoCategoria && !tiposDoFluxo.includes(tipoCategoria)) {
       return toast.error("SELECIONE UMA CATEGORIA COMPATÍVEL COM O TIPO DE LANÇAMENTO.");
     }
@@ -454,7 +454,7 @@ export function NovoLancamentoShareDialog({
             contaBancariaId,
             formaPagamento: formaPagamento === "nenhuma" ? undefined : formaPagamento,
             comprovantePagamentoUrl: comprovanteFinal,
-            pagoPor: pagoPor.trim() || undefined,
+            pagoPor: pagoPor.trim() || (novaEntrada ? fornecedorFinal || undefined : undefined),
           };
           if (fluxo === "entrada") {
             await darBaixaRecebimentoShare(lancamento.id, dadosBaixa);
@@ -537,8 +537,8 @@ export function NovoLancamentoShareDialog({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="aberto">Em aberto</SelectItem>
-                      <SelectItem value="baixado">{fluxo === "entrada" ? "Recebido" : "Pago"}</SelectItem>
+                      <SelectItem value="aberto" className={SELECT_ITEM_CLASS}>Em aberto</SelectItem>
+                      <SelectItem value="baixado" className={SELECT_ITEM_CLASS}>Recebido</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -844,7 +844,7 @@ export function NovoLancamentoShareDialog({
                 </span>
                 <div>
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">
-                    DADOS DA BAIXA
+                    {novaEntrada ? "Dados do recebimento" : "DADOS DA BAIXA"}
                   </h3>
                   <p className="text-[10px] font-medium uppercase text-muted-foreground">
                     {editando ? "EDITE OS DADOS DA BAIXA JÁ REGISTRADA NESTE LANÇAMENTO." : `INFORME OS DADOS DO ${fluxo === "entrada" ? "RECEBIMENTO" : "PAGAMENTO"} PARA REGISTRAR A BAIXA AGORA.`}

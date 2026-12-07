@@ -831,24 +831,16 @@ export default function RelatorioDespesaViagem({
     if (pdfPreview) URL.revokeObjectURL(pdfPreview.url);
     setPdfPreview(null);
   };
-  const toastClassificacaoId = relatorio ? `classificar-relatorio-${relatorio.id}` : undefined;
-  useEffect(() => () => {
-    if (toastClassificacaoId) toast.dismiss(toastClassificacaoId);
-  }, [toastClassificacaoId]);
-
+  const [escolhaPagador, setEscolhaPagador] = useState<{ id: string; tripulante: 1 | 2 } | null>(null);
+  const escolhaPagadorAtual = escolhaPagador?.id === relatorio?.id ? escolhaPagador : null;
   const reembolsoHolding = Boolean(relatorio?.reembolso_holding || relatorio?.socio_id);
   const enviarAprovacao = async (pos: 1 | 2, reembolsoCaixaShare?: boolean) => {
     if (!relatorio || salvando) return;
     if (!reembolsoHolding && relatorio.reembolso_caixa_share == null && reembolsoCaixaShare === undefined) {
-      toast("ESSE RELATÓRIO É REEMBOLSO CAIXA SHARE?", {
-        id: toastClassificacaoId,
-        position: "top-center",
-        duration: Infinity,
-        action: { label: "Sim", onClick: () => void enviarAprovacao(pos, true) },
-        cancel: { label: "Não", onClick: () => void enviarAprovacao(pos, false) },
-      });
+      setEscolhaPagador({ id: relatorio.id, tripulante: pos });
       return;
     }
+    setEscolhaPagador(null);
     setSalvando(true);
     try {
       if (!relatorio.pdf_path && !relatorio.pdf_url) await gerarPdf(relatorio);
@@ -1621,13 +1613,29 @@ export default function RelatorioDespesaViagem({
                   className="gap-2"
                 >
                   <Send size={15} /> {envioDireto
-                    ? (relatorio.status === "enviado_cliente" ? "Despesa enviada ao cliente" : "Enviar despesa ao cliente")
+                    ? (relatorio.status === "enviado_cliente" ? "Despesa enviada ao cotista" : "Enviar despesa ao cotista")
                     : (relatorio.status === "enviado_cliente" ? "Reembolso enviado ao cliente" : "Programar para pagamento")}
                 </Button>
               </div>
             )}
           </CardContent>
         </Card>
+        <Dialog open={Boolean(escolhaPagadorAtual)} onOpenChange={(aberto) => !aberto && setEscolhaPagador(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Quem vai reembolsar a tripulação?</DialogTitle>
+              <DialogDescription>Escolha o pagador antes de enviar o relatório para aprovação.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2">
+              <Button type="button" variant="outline" onClick={() => escolhaPagadorAtual && void enviarAprovacao(escolhaPagadorAtual.tripulante, false)}>
+                Cotista paga direto ao tripulante
+              </Button>
+              <Button type="button" variant="outline" onClick={() => escolhaPagadorAtual && void enviarAprovacao(escolhaPagadorAtual.tripulante, true)}>
+                Share paga o tripulante
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
         {anexoVisualizado && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"

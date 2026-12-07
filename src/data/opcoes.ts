@@ -71,6 +71,11 @@ export const opcoesRateio: {id: TipoRateio;label: string;descricao: string;}[] =
   descricao: 'Dividido pela quantidade de voos de cada cotista no período.'
 },
 {
+  id: 'VARIAVEL_POR_USO',
+  label: 'Variável — por uso',
+  descricao: 'Rateado conforme o percentual de uso definido para cada cotista.'
+},
+{
   id: 'EXTRA',
   label: 'Extra — 100% do cotista',
   descricao: 'Cobrado integralmente do cotista responsável, sem divisão.'

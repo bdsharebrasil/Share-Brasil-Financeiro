@@ -279,6 +279,7 @@ const TIPOS_RATEIO_EDICAO: OpcaoEdicao[] = [
   { id: "FIXO", label: "FIXO" },
   { id: "VARIAVEL POR VOO", label: "VARIAVEL POR VOO" },
   { id: "VARIAVEL POR HORA", label: "VARIAVEL POR HORA" },
+  { id: "VARIAVEL POR USO", label: "VARIAVEL POR USO" },
   { id: "EXTRA", label: "EXTRA" },
 ];
 
@@ -1101,7 +1102,9 @@ export function LancamentosDespesaCotista({
         ? "EXTRA"
         : tipoOriginal.includes("hora")
           ? "VARIAVEL POR HORA"
-          : tipoOriginal.includes("voo")
+          : tipoOriginal.includes("uso")
+            ? "VARIAVEL POR USO"
+            : tipoOriginal.includes("voo")
             ? "VARIAVEL POR VOO"
             : "";
 
@@ -2328,4 +2331,3 @@ export function LancamentosDespesaCotista({
     </section>
   );
 }
-

@@ -25,11 +25,12 @@ import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
-const tipos = ["FIXO", "VARIAVEL_POR_VOO", "VARIAVEL_POR_HORA", "EXTRA"] as const;
+const tipos = ["FIXO", "VARIAVEL_POR_VOO", "VARIAVEL_POR_HORA", "VARIAVEL_POR_USO", "EXTRA"] as const;
 const rotulosTipoRateio: Record<(typeof tipos)[number], string> = {
   FIXO: "FIXO",
   VARIAVEL_POR_VOO: "VARIAVEL POR VOO",
   VARIAVEL_POR_HORA: "VARIAVEL POR HORA",
+  VARIAVEL_POR_USO: "VARIAVEL POR USO",
   EXTRA: "EXTRA",
 };
 const camposSubcategoria = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;

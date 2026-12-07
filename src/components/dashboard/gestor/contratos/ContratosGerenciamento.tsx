@@ -510,19 +510,6 @@ export function ContratosGerenciamento() {
   return (
     <div className="ct-central">
       <header className="ct-cabecalho">
-        <div>
-          <span className="ct-sobre">GESTOR / CONTRATOS</span>
-          <h2>
-            {edicao
-              ? 'Proposta de gerenciamento'
-              : 'Propostas de gerenciamento'}
-          </h2>
-          <p>
-            {edicao
-              ? 'Preencha, revise e acompanhe o documento.'
-              : 'Documentos, valores e andamento em um só lugar.'}
-          </p>
-        </div>
         {!edicao && (
           <button
             className="ct-botao ct-primario"

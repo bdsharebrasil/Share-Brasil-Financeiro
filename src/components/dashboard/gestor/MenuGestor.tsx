@@ -294,7 +294,7 @@ export default function MenuGestor() {
     <Tabs value={aba} onValueChange={setAba} className="space-y-4">
       <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 shadow-sm sm:w-fit">
         <TabsTrigger value="previsao" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs"><CalendarDays size={14} /> Previsão financeira</TabsTrigger>
-        <TabsTrigger value="contratos" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs"><FileText size={14} /> Contratos</TabsTrigger>
+        <TabsTrigger value="contratos" className="shrink-0 gap-2 rounded-md px-3 py-1.5 text-xs data-[state=active]:!text-white"><FileText size={14} /> Contratos</TabsTrigger>
       </TabsList>
       <TabsContent value="previsao" className="mt-0"><PrevisaoFinanceira /></TabsContent>
       <TabsContent value="contratos" className="mt-0"><CentralContratos /></TabsContent>

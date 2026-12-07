@@ -6,14 +6,11 @@ import {
   View,
   Image,
   Svg,
-  Path,
   Rect,
   Circle,
-  Line,
   Defs,
   LinearGradient,
   Stop,
-  G,
   StyleSheet,
   pdf,
 } from '@react-pdf/renderer';
@@ -172,22 +169,6 @@ const s = StyleSheet.create({
     letterSpacing: 1.2,
     marginTop: 5,
   },
-  coverTopDivider: {
-    position: 'absolute',
-    top: 122,
-    left: 54,
-    right: 54,
-    borderBottomWidth: 0.5,
-    borderBottomColor: cor.linhaEscura,
-  },
-  coverTopAccent: {
-    position: 'absolute',
-    top: 121.2,
-    left: 54,
-    width: 56,
-    borderBottomWidth: 1.6,
-    borderBottomColor: cor.champanhe,
-  },
   coverContent: {
     position: 'absolute',
     top: 166,
@@ -212,16 +193,11 @@ const s = StyleSheet.create({
     letterSpacing: 2.3,
   },
   coverTitleSpine: {
-    borderLeftWidth: 2,
-    borderLeftColor: cor.champanhe,
-    paddingLeft: 18,
     marginBottom: 32,
   },
   coverTitle: {
     fontFamily: 'PropostaSerif',
     color: cor.marfim,
-    maxLines: 4,
-    textOverflow: 'ellipsis',
     lineHeight: 1.22,
   },
   coverSubtitle: {
@@ -233,10 +209,6 @@ const s = StyleSheet.create({
   },
   coverAircraftPlate: {
     backgroundColor: cor.azulPlaca,
-    borderWidth: 0.6,
-    borderColor: '#274456',
-    borderLeftWidth: 2.5,
-    borderLeftColor: cor.champanhe,
     paddingVertical: 14,
     paddingHorizontal: 18,
     marginBottom: 24,
@@ -249,8 +221,6 @@ const s = StyleSheet.create({
     marginBottom: 5,
   },
   coverAircraft: {
-    maxLines: 3,
-    textOverflow: 'ellipsis',
     fontSize: 15.5,
     fontWeight: 600,
     color: cor.marfim,
@@ -268,8 +238,6 @@ const s = StyleSheet.create({
     marginBottom: 7,
   },
   coverScope: {
-    maxLines: 3,
-    textOverflow: 'ellipsis',
     fontSize: 8.8,
     color: '#CFDCE3',
     lineHeight: 1.65,
@@ -281,14 +249,6 @@ const s = StyleSheet.create({
     right: 54,
     bottom: 84,
     backgroundColor: cor.azulPlaca,
-    borderTopWidth: 0.9,
-    borderTopColor: cor.champanhe,
-    borderBottomWidth: 0.6,
-    borderBottomColor: '#274456',
-    borderLeftWidth: 0.6,
-    borderLeftColor: '#274456',
-    borderRightWidth: 0.6,
-    borderRightColor: '#274456',
     paddingVertical: 16,
     paddingHorizontal: 18,
     flexDirection: 'row',
@@ -296,8 +256,6 @@ const s = StyleSheet.create({
   coverDossierClientCol: {
     flex: 1.45,
     paddingRight: 16,
-    borderRightWidth: 0.6,
-    borderRightColor: '#274456',
     justifyContent: 'center',
   },
   coverDossierMetaCol: {
@@ -314,8 +272,6 @@ const s = StyleSheet.create({
   },
   coverClientValue: {
     fontFamily: 'PropostaSerif',
-    maxLines: 2,
-    textOverflow: 'ellipsis',
     fontSize: 13.5,
     color: cor.marfim,
     lineHeight: 1.32,
@@ -556,102 +512,15 @@ function ArteCapaPremium() {
       style={{ position: 'absolute', top: 0, left: 0 }}
     >
       <Defs>
-        {/* Fundo em degradê profundo Midnight Navy */}
         <LinearGradient id="bgMidnight" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0%" stopColor="#09151E" />
           <Stop offset="48%" stopColor="#132B3B" />
           <Stop offset="100%" stopColor="#0B1924" />
         </LinearGradient>
-
-        {/* Brilho radial sutil no quadrante superior direito */}
-        <LinearGradient id="goldSheen" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0%" stopColor="#C6A875" stopOpacity="0.32" />
-          <Stop offset="100%" stopColor="#C6A875" stopOpacity="0.03" />
-        </LinearGradient>
       </Defs>
 
-      {/* Base */}
-      <Rect x="0" y="0" width="595.28" height="841.89" fill="url(#bgMidnight)" />
-
-      {/* Geometria aeronáutica / astrolábio de navegação no lado direito */}
-      <G>
-        <Circle
-          cx="520"
-          cy="265"
-          r="270"
-          fill="none"
-          stroke="#1D3A4D"
-          strokeWidth="0.7"
-        />
-        <Circle
-          cx="520"
-          cy="265"
-          r="212"
-          fill="none"
-          stroke="url(#goldSheen)"
-          strokeWidth="0.75"
-        />
-        <Circle
-          cx="520"
-          cy="265"
-          r="154"
-          fill="none"
-          stroke="#1B3749"
-          strokeWidth="0.6"
-          strokeDasharray="3 5"
-        />
-        <Circle
-          cx="520"
-          cy="265"
-          r="96"
-          fill="none"
-          stroke="#214256"
-          strokeWidth="0.6"
-        />
-
-        {/* Rotas parabólicas de grande círculo */}
-        {Array.from({ length: 7 }, (_, i) => (
-          <Path
-            key={i}
-            d={`M ${345 + i * 22} 24 C ${510 + i * 11} 165 ${335 + i * 15} 325 596 ${405 + i * 20}`}
-            fill="none"
-            stroke={i === 2 ? '#C6A875' : '#234458'}
-            strokeOpacity={i === 2 ? 0.28 : 0.65}
-            strokeWidth={i === 2 ? 0.85 : 0.6}
-          />
-        ))}
-
-        {/* Meridianos e pontos de navegação */}
-        <Line
-          x1="520"
-          y1="24"
-          x2="520"
-          y2="540"
-          stroke="#1D3A4D"
-          strokeWidth="0.55"
-        />
-        <Line
-          x1="260"
-          y1="265"
-          x2="571"
-          y2="265"
-          stroke="#1D3A4D"
-          strokeWidth="0.55"
-        />
-        <Circle cx="445" cy="192" r="2.2" fill="#C6A875" fillOpacity="0.6" />
-        <Circle
-          cx="445"
-          cy="192"
-          r="6"
-          fill="none"
-          stroke="#C6A875"
-          strokeOpacity="0.28"
-          strokeWidth="0.6"
-        />
-        <Circle cx="486" cy="318" r="1.8" fill="#C6A875" fillOpacity="0.45" />
-      </G>
-
-      {/* Moldura arquitetônica Passe-Partout externa (Ouro Champanhe) */}
+      <Rect x="0" y="0" width="595.28" height="841" fill="url(#bgMidnight)" />
+      <Circle cx="520" cy="265" r="270" fill="none" stroke="#1D3A4D" strokeWidth="0.7" />
       <Rect
         x="24"
         y="24"
@@ -662,31 +531,6 @@ function ArteCapaPremium() {
         strokeOpacity="0.38"
         strokeWidth="0.75"
       />
-
-      {/* Moldura interna ultrafina */}
-      <Rect
-        x="29"
-        y="29"
-        width="537.28"
-        height="783.89"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeOpacity="0.08"
-        strokeWidth="0.5"
-      />
-
-      {/* Cantoneiras de precisão */}
-      <Line x1="24" y1="36" x2="36" y2="36" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-      <Line x1="36" y1="24" x2="36" y2="36" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-
-      <Line x1="559.28" y1="36" x2="571.28" y2="36" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-      <Line x1="559.28" y1="24" x2="559.28" y2="36" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-
-      <Line x1="24" y1="805.89" x2="36" y2="805.89" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-      <Line x1="36" y1="805.89" x2="36" y2="817.89" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-
-      <Line x1="559.28" y1="805.89" x2="571.28" y2="805.89" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
-      <Line x1="559.28" y1="805.89" x2="559.28" y2="817.89" stroke="#C6A875" strokeOpacity="0.6" strokeWidth="0.8" />
     </Svg>
   );
 }
@@ -744,9 +588,6 @@ export function PropostaGerenciamentoPdf({
           </Text>
         </View>
 
-        <View style={s.coverTopDivider} />
-        <View style={s.coverTopAccent} />
-
         {/* Bloco Principal */}
         <View style={s.coverContent}>
           <View style={s.coverEyebrowRow}>
@@ -784,7 +625,7 @@ export function PropostaGerenciamentoPdf({
             <View style={s.coverScopeBlock}>
               <Text style={s.coverScopeLabel}>ESCOPO DO PROGRAMA</Text>
               <Text style={s.coverScope}>
-                {grupos.map((g) => g.titulo).join('   ◆   ')}
+                {grupos.map((g) => g.titulo).join('   •   ')}
               </Text>
             </View>
           )}

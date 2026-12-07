@@ -511,6 +511,28 @@ export function ContratosGerenciamento() {
     <div className="ct-central">
       <header className="ct-cabecalho">
         {!edicao && (
+          <div className="ct-indicadores">
+            {[
+              ['Documentos', lista.length],
+              [
+                'Em preparação',
+                lista.filter((c) =>
+                  ['RASCUNHO', 'EM_REVISAO'].includes(c.status),
+                ).length,
+              ],
+              [
+                'Em vigência',
+                lista.filter((c) => c.status === 'EM_VIGENCIA').length,
+              ],
+            ].map(([n, v]) => (
+              <div key={n}>
+                <span>{n}</span>
+                <strong>{v}</strong>
+              </div>
+            ))}
+          </div>
+        )}
+        {!edicao && (
           <button
             className="ct-botao ct-primario"
             onClick={() => void novo()}
@@ -542,26 +564,6 @@ export function ContratosGerenciamento() {
         </div>
       ) : !edicao ? (
         <>
-          <div className="ct-indicadores">
-            {[
-              ['Documentos', lista.length],
-              [
-                'Em preparação',
-                lista.filter((c) =>
-                  ['RASCUNHO', 'EM_REVISAO'].includes(c.status),
-                ).length,
-              ],
-              [
-                'Em vigência',
-                lista.filter((c) => c.status === 'EM_VIGENCIA').length,
-              ],
-            ].map(([n, v]) => (
-              <div key={n}>
-                <span>{n}</span>
-                <strong>{v}</strong>
-              </div>
-            ))}
-          </div>
           <div className="ct-filtros">
             <label className="ct-busca">
               <Search size={16} />

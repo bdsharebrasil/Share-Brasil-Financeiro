@@ -2,76 +2,122 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101c2e">
   <meta name="description" content="Instale o Gestão Share Brasil para acessar o sistema da sua área de trabalho.">
   <title>Instalar Gestão Share Brasil</title>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Gestão Share Brasil — Instale o sistema gestão">
+  <meta property="og:site_name" content="Gestão Share Brasil">
+  <meta property="og:title" content="Gestão Share Brasil — Instale o aplicativo">
   <meta property="og:description" content="Acesse o sistema da Share Brasil direto da sua área de trabalho.">
   <meta property="og:url" content="https://gestao.sharebrasil.app/instalar/">
   <meta property="og:image" content="https://gestao.sharebrasil.app/og-instalar.png">
   <meta property="og:locale" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Gestão Share Brasil — Instale o aplicativo">
+  <meta name="twitter:description" content="Acesse o sistema da Share Brasil direto da sua área de trabalho.">
+  <meta name="twitter:image" content="https://gestao.sharebrasil.app/og-instalar.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f3f6fa; color: #18283d; }
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(ellipse at 50% -10%, #d9e6f2 0, #f3f6fa 60%); }
-    .card { width: min(100%, 620px); overflow: hidden; border: 1px solid #dce4ed; border-radius: 24px; background: #fff; box-shadow: 0 24px 70px rgba(16,28,46,.12); }
-    header { padding: 30px 36px; background: #101c2e; color: #fff; }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand img { width: 48px; height: 48px; border-radius: 12px; }
-    .brand strong { display: block; font-size: 17px; letter-spacing: -.02em; }
-    .brand span { display: block; margin-top: 4px; color: #c2cedc; font-size: 12px; }
-    main { padding: 38px 36px 34px; }
-    .eyebrow { margin: 0 0 10px; color: #1e668e; font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
-    h1 { margin: 0; color: #101c2e; font-size: clamp(28px, 5vw, 38px); letter-spacing: -.045em; line-height: 1.12; }
-    .intro { max-width: 48ch; margin: 14px 0 25px; color: #52647a; font-size: 16px; line-height: 1.65; }
-    button, .button-link { min-height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 12px; padding: 0 22px; background: #176a91; color: #fff; font: inherit; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s ease, transform .15s ease; }
-    button:hover, .button-link:hover { background: #105475; transform: translateY(-1px); }
-    button:focus-visible, a:focus-visible { outline: 3px solid #d59b27; outline-offset: 3px; }
-    #install-button { width: 100%; }
-    #install-button:disabled { opacity: .58; cursor: wait; transform: none; }
-    .message { min-height: 25px; margin: 13px 0 0; color: #176044; font-size: 14px; line-height: 1.5; }
-    .guide { margin-top: 22px; padding: 18px 20px; border: 1px solid #dce6ef; border-radius: 14px; background: #f7f9fc; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; min-height: 100dvh; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      padding: clamp(.5rem, 2dvh, 2rem); background: #030814; color: #fff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .bg { position: fixed; inset: 0; pointer-events: none; }
+    .bg-glow { background: radial-gradient(circle at top, rgba(20,67,122,.5), transparent 55%), radial-gradient(circle at bottom right, rgba(17,94,133,.3), transparent 42%); }
+    .bg-map {
+      background: url('/mapa-mundi.svg') center / min(90%, 1400px) auto no-repeat; opacity: .2; mix-blend-mode: screen;
+      filter: invert(70%) sepia(100%) saturate(300%) hue-rotate(150deg) brightness(120%) drop-shadow(0 0 10px rgba(57,208,255,.2));
+      -webkit-mask-image: radial-gradient(circle at center, #000 30%, transparent 80%); mask-image: radial-gradient(circle at center, #000 30%, transparent 80%);
+    }
+    .bg-veil { background: linear-gradient(to bottom right, rgba(2,5,13,.95), rgba(6,18,37,.8), rgba(8,27,49,.95)); }
+    .planes { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+    .plane { position: absolute; left: 0; top: 50%; color: #39d0ff; opacity: 0; animation: flight var(--d) linear var(--l) infinite; }
+    .plane svg { display: block; width: var(--s); height: var(--s); filter: drop-shadow(0 0 12px rgba(57,208,255,.5)); }
+    @keyframes flight {
+      0% { opacity: 0; transform: translate3d(-25vw, var(--y), 0) rotate(45deg) scale(.8); }
+      15% { opacity: var(--o); }
+      85% { opacity: var(--o); }
+      100% { opacity: 0; transform: translate3d(125vw, var(--y), 0) rotate(45deg) scale(1); }
+    }
+    .card {
+      position: relative; z-index: 2; width: 100%; max-width: 400px; max-height: 100%; overflow-y: auto; scrollbar-width: none;
+      padding: clamp(1.1rem, 3dvh, 1.75rem) clamp(1.1rem, 4vw, 1.75rem); border-radius: 28px; text-align: center;
+      background: rgba(6,18,35,.75); border: 1px solid rgba(255,255,255,.10); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 40px 80px -20px rgba(0,10,20,.85);
+    }
+    .card::-webkit-scrollbar { display: none; }
+    .logo { display: block; height: 56px; width: auto; margin: 0 auto; object-fit: contain; }
+    .tagline { margin: 6px 0 0; font-size: 13px; color: #94a3b8; }
+    h1 { margin: 20px 0 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+    .intro { margin: 8px 0 20px; font-size: 14px; line-height: 1.5; color: #94a3b8; }
+    #install-button {
+      width: 100%; height: 48px; border: 0; border-radius: 9999px; background: #38d7ff; color: #02111f;
+      font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: background .15s ease;
+    }
+    #install-button:hover:not(:disabled) { background: #6be4ff; }
+    #install-button:disabled { background: rgba(255,255,255,.10); color: rgba(255,255,255,.4); cursor: default; }
+    #install-button[hidden] { display: none; }
+    button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid #38d7ff; outline-offset: 2px; }
+    .message { min-height: 20px; margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: #38d7ff; }
+    .message:empty { display: none; }
+    .alt { display: inline-block; margin-top: 14px; font-size: 13px; color: #94a3b8; text-decoration: none; }
+    .alt:hover { color: #fff; text-decoration: underline; }
+    details { margin-top: 12px; text-align: left; }
+    details[hidden] { display: none; }
+    summary { cursor: pointer; font-size: 13px; color: #94a3b8; text-align: center; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { color: #fff; }
+    .guide { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
     .guide[hidden] { display: none; }
-    .guide h2 { margin: 0 0 8px; color: #172a40; font-size: 16px; }
-    .guide p, .guide ol { margin: 0; color: #52647a; font-size: 14px; line-height: 1.65; }
-    .guide ol { padding-left: 22px; }
-    .copy-button { min-height: 42px; margin-top: 14px; padding: 0 15px; font-size: 14px; }
-    .steps { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
-    .steps li { display: flex; align-items: center; gap: 11px; color: #354b63; font-size: 14px; }
-    .steps li::before { counter-increment: step; content: counter(step); display: grid; width: 28px; height: 28px; flex: 0 0 28px; place-items: center; border-radius: 50%; background: #e2edf4; color: #14587b; font-weight: 750; }
-    footer { border-top: 1px solid #e8edf2; padding: 18px 36px; color: #708095; font-size: 12px; line-height: 1.5; }
-    @media (max-width: 520px) { body { padding: 14px; } .card { border-radius: 18px; } header { padding: 23px; } main { padding: 29px 23px 24px; } footer { padding: 16px 23px; } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+    .guide.warn { border-left: 3px solid #eab84a; }
+    .guide h2 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #e2e8f0; }
+    .guide p, .guide ol { margin: 0; font-size: 13px; line-height: 1.55; color: #94a3b8; }
+    .guide strong { color: #e2e8f0; font-weight: 600; }
+    .guide ol { padding-left: 18px; }
+    .guide li + li { margin-top: 4px; }
+    .copy-button { margin-top: 10px; height: 36px; padding: 0 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 9999px; background: transparent; color: #e2e8f0; font: inherit; font-size: 13px; cursor: pointer; }
+    .copy-button:hover { background: rgba(255,255,255,.08); }
+    @media (prefers-reduced-motion: reduce) { .plane { animation: none; opacity: 0; } *, *::before, *::after { transition-duration: .01ms !important; } }
   </style>
 </head>
 <body>
+  <div class="bg bg-glow"></div>
+  <div class="bg bg-map"></div>
+  <div class="bg bg-veil"></div>
+  <div class="planes" aria-hidden="true">
+    <div class="plane" style="--y:-18vh;--d:19s;--l:-4s;--s:22px;--o:.34"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+    <div class="plane" style="--y:8vh;--d:25s;--l:-14s;--s:16px;--o:.2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+    <div class="plane" style="--y:25vh;--d:23s;--l:-8s;--s:18px;--o:.25"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+    <div class="plane" style="--y:-34vh;--d:31s;--l:-22s;--s:14px;--o:.16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+    <div class="plane" style="--y:35vh;--d:25s;--l:-17s;--s:20px;--o:.22"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div>
+  </div>
+
   <article class="card">
-    <header><div class="brand"><img src="/icons/icon-192.png" alt=""><div><strong>Gestão Share Brasil</strong><span>Administradora de cotas de aeronaves</span></div></div></header>
-    <main>
-      <p class="eyebrow">Acesso ao sistema</p>
-      <h1>Tenha o sistema na sua área de trabalho.</h1>
-      <p class="intro">Instale o Gestão Share Brasil para abrir em uma janela própria e acessar pelo ícone no desktop ou menu Iniciar.</p>
-      <button id="install-button" type="button" aria-label="Instalar aplicativo Gestão Share Brasil" hidden>↓ <span>Instalar aplicativo</span></button>
-      <p id="status" class="message" role="status" aria-live="polite"></p>
-      <section class="guide" id="desktop-guide" hidden aria-labelledby="desktop-title"><h2 id="desktop-title">Instalação pelo navegador</h2><p id="desktop-copy"></p></section>
-      <section class="guide" id="safari-guide" hidden aria-labelledby="safari-title"><h2 id="safari-title">Instalar no macOS</h2><p>No Safari 17 ou posterior, selecione <strong>Arquivo → Adicionar ao Dock</strong>.</p></section>
-      <section class="guide" id="firefox-guide" hidden aria-labelledby="firefox-title"><h2 id="firefox-title">Abra em um navegador compatível</h2><p>Para instalar, abra este link no Google Chrome ou Microsoft Edge.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
-      <section class="guide" id="ios-guide" hidden aria-labelledby="ios-title"><h2 id="ios-title">Adicionar à Tela de Início</h2><ol class="steps"><li>Toque em <strong>Compartilhar</strong> no Safari.</li><li>Selecione <strong>Adicionar à Tela de Início</strong>.</li><li>Toque em <strong>Adicionar</strong> para concluir.</li></ol></section>
-      <section class="guide" id="embedded-guide" hidden aria-labelledby="embedded-title"><h2 id="embedded-title">Abra no navegador para instalar</h2><p>Este link foi aberto em um navegador integrado. Abra no Chrome ou Safari para instalar o aplicativo.</p><button class="copy-button" type="button" data-copy-link aria-label="Copiar link de instalação">Copiar link</button></section>
-      <section class="guide" id="android-guide" hidden aria-labelledby="android-title"><h2 id="android-title">Instalar no Android</h2><p>Toque em <strong>Instalar aplicativo</strong>. Se essa opção não aparecer, abra o menu ⋮ do Chrome e escolha <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</p></section>
-    </main>
-    <footer>O aplicativo é instalado a partir do seu navegador. Nenhum arquivo precisa ser baixado manualmente.</footer>
-  </article>
+    <img class="logo" src="/logoshare.branco.png" alt="Share Brasil">
+    <p class="tagline">Gestão Share Brasil</p>
+    <h1>Instalar aplicativo</h1>
+    <p class="intro">Abra o Gestão Share Brasil em janela própria, direto pelo ícone da área de trabalho.</p>
+
+    <button id="install-button" type="button" aria-label="Instalar aplicativo Gestão Share Brasil" hidden>Instalar aplicativo</button>
+    <p id="status" class="message" role="status" aria-live="polite"></p>
+
+    </article>
+
   <script>
     (() => {
       const installButton = document.getElementById('install-button');
       const status = document.getElementById('status');
+      const manual = document.getElementById('manual');
       let installPrompt = null;
       const ua = navigator.userAgent || '';
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -82,7 +128,17 @@
       const safari = /Safari/i.test(ua) && !/Chrome|Chromium|CriOS|Edg|OPR/i.test(ua);
       const edge = /Edg\//i.test(ua);
       const chrome = /Chrome|Chromium|CriOS/i.test(ua) && !edge;
-      const show = (id) => { const element = document.getElementById(id); if (element) element.hidden = false; };
+      const guideIds = ['desktop-guide', 'safari-guide', 'firefox-guide', 'ios-guide', 'embedded-guide', 'android-guide'];
+      const show = (id, open) => {
+        const element = document.getElementById(id);
+        if (element) element.hidden = false;
+        manual.hidden = false;
+        if (open) manual.open = true;
+      };
+      const hideGuides = (ids) => {
+        ids.forEach((id) => { document.getElementById(id).hidden = true; });
+        if (guideIds.every((id) => document.getElementById(id).hidden)) manual.hidden = true;
+      };
       const copyLink = async () => {
         try { await navigator.clipboard.writeText(window.location.href); status.textContent = 'Link copiado. Cole no navegador para continuar.'; }
         catch { status.textContent = 'Não foi possível copiar automaticamente. Copie o endereço da barra do navegador.'; }
@@ -90,24 +146,43 @@
       document.querySelectorAll('[data-copy-link]').forEach((button) => button.addEventListener('click', copyLink));
       if (isStandalone) { window.location.replace('/login'); return; }
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
-      if (embedded) show('embedded-guide');
-      else if (ios && safari) show('ios-guide');
-      else if (firefox) show('firefox-guide');
-      else if (safari && /Macintosh/i.test(ua)) show('safari-guide');
-      else if (android && chrome) show('android-guide');
+
+      const canPrompt = !embedded && !firefox && !(ios && safari) && !(safari && /Macintosh/i.test(ua)) && (edge || chrome);
+      if (embedded) show('embedded-guide', true);
+      else if (ios && safari) show('ios-guide', true);
+      else if (firefox) show('firefox-guide', true);
+      else if (safari && /Macintosh/i.test(ua)) show('safari-guide', true);
+      else if (android && chrome) show('android-guide', false);
       else if (edge || chrome) {
-        const text = edge
+        document.getElementById('desktop-copy').textContent = edge
           ? 'No Edge, use o menu ··· → Aplicativos → “Instalar este site como um aplicativo”.'
           : 'Use o ícone de instalação na barra de endereços ou o menu ⋮ → “Transmitir, salvar e compartilhar” → “Instalar página como app”.';
-        document.getElementById('desktop-copy').textContent = text;
-        show('desktop-guide');
-      } else show('desktop-guide');
+        show('desktop-guide', false);
+      } else show('desktop-guide', false);
+
+      // Botão fica visível, porém desativado, até o navegador liberar o prompt.
+      let waitTimer = null;
+      if (canPrompt) {
+        installButton.hidden = false;
+        installButton.disabled = true;
+        installButton.textContent = 'Preparando instalação…';
+        waitTimer = setTimeout(() => {
+          if (installPrompt) return;
+          installButton.hidden = true;
+          manual.hidden = false;
+          manual.open = true;
+        }, 3000);
+      }
+
       window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
+        clearTimeout(waitTimer);
         installButton.hidden = false;
-        document.getElementById('desktop-guide').hidden = true;
-        document.getElementById('android-guide').hidden = true;
+        installButton.disabled = false;
+        installButton.textContent = 'Instalar aplicativo';
+        manual.open = false;
+        hideGuides(['desktop-guide', 'android-guide']);
       });
       installButton.addEventListener('click', async () => {
         if (!installPrompt) return;

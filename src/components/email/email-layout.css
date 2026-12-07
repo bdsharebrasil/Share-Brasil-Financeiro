@@ -288,3 +288,20 @@
 .email-categoria-ponto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--email-primary); }
 .email-categoria-ponto.financeiro { background: var(--email-success); }
 .email-categoria-ponto.urgente { background: var(--email-danger); }
+
+.email-menu-topo { display: flex; justify-content: flex-end; }
+.email-recolher { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--email-line); border-radius: 9px; background: var(--email-surface); color: var(--email-muted); transition: background-color .15s, color .15s; }
+.email-recolher:hover { background: var(--email-hover); color: var(--email-text); }
+.email-menu--recolhido { align-items: center; gap: 16px; padding-inline: 12px; }
+.email-menu--recolhido .email-menu-topo { justify-content: center; }
+.email-menu--recolhido .email-escrever { width: 46px; padding: 0; }
+.email-menu--recolhido .email-item-menu { justify-content: center; width: 46px; padding: 9px 0; }
+.email-menu--recolhido .email-menu-secao,
+.email-menu--recolhido .email-menu-config { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+.email-menu--recolhido .email-rotulo,
+.email-menu--recolhido .email-legenda,
+.email-menu--recolhido .email-contador { display: none; }
+.email-menu--recolhido .email-menu-config { padding-top: 16px; }
+@container email-central (min-width: 650px) {
+  .email-corpo.email-corpo--menu-recolhido { grid-template-columns: 76px minmax(0, 1fr); }
+}

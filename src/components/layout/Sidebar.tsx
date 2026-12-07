@@ -26,7 +26,7 @@ type PropriedadesSidebar = {
   podeGerirPonto: boolean;
   podeVerMenuGestor: boolean;
   aoFechar: () => void;
-  aoAlternarRecolhimento?: () => void;
+  aoAlternarRecolhimento: () => void;
   aoSelecionar: (menu: string) => void;
 };
 
@@ -137,13 +137,11 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, aberta, recolhid
     <>
       <div className={cn("app-sidebar fixed bottom-0 left-[var(--safe-area-left)] top-[var(--app-header-height)] z-30 hidden w-[var(--sidebar-w,76px)] flex-col bg-sidebar py-4 md:flex", sidebarMaiuscula && "uppercase")}>
         <nav aria-label="Menu principal" className={cn("sb-nav flex-1", !recolhida && "sb-nav--scroll")}>{itens.map(renderItemDesktop)}</nav>
-        {aoAlternarRecolhimento && (
-          <div className="sb-footer">
-            <button type="button" aria-label={recolhida ? "Expandir menu" : "Recolher menu"} title={recolhida ? "Expandir menu" : undefined} onClick={aoAlternarRecolhimento} className={cn("sb-toggle", recolhida && "sb-toggle--rail")}>
-              {recolhida ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /><span>Recolher menu</span></>}
-            </button>
-          </div>
-        )}
+        <div className="sb-footer">
+          <button type="button" aria-label={recolhida ? "Expandir menu" : "Recolher menu"} title={recolhida ? "Expandir menu" : undefined} onClick={aoAlternarRecolhimento} className={cn("sb-toggle", recolhida && "sb-toggle--rail")}>
+            {recolhida ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /><span>Recolher menu</span></>}
+          </button>
+        </div>
       </div>
 
       <AnimatedSidebarProvider

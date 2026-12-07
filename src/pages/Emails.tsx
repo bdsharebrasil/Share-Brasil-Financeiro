@@ -150,6 +150,7 @@ export default function Emails(_props: {
   const [toast, setToast] = useState<ToastData | null>(null);
   const [pastaAtiva, setPastaAtiva] = useState<PastaMensagem>("inbox");
   const [modoCriacao, setModoCriacao] = useState(false);
+  const [menuRecolhido, setMenuRecolhido] = useState(false);
   const [mensagemInternaSelecionada, setMensagemInternaSelecionada] =
     useState<MensagemInterna | null>(null);
   const [emailEnviadoSelecionado, setEmailEnviadoSelecionado] =
@@ -582,13 +583,24 @@ export default function Emails(_props: {
         </div>
       )}
 
-      <div className="email-corpo">
+      <div className={`email-corpo ${menuRecolhido ? "email-corpo--menu-recolhido" : ""}`}>
         <aside
-          className="email-menu"
+          className={`email-menu ${menuRecolhido ? "email-menu--recolhido" : ""}`}
           aria-label="Pastas e configurações de e-mail"
         >
-          <Button type="button" onClick={escrever} className="email-escrever">
-            <PenLine size={17} /> Novo e-mail
+          <div className="email-menu-topo">
+            <button
+              type="button"
+              onClick={() => setMenuRecolhido((atual) => !atual)}
+              aria-label={menuRecolhido ? "Expandir menu de e-mail" : "Recolher menu de e-mail"}
+              aria-expanded={!menuRecolhido}
+              className="email-recolher"
+            >
+              {menuRecolhido ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            </button>
+          </div>
+          <Button type="button" onClick={escrever} className="email-escrever" aria-label="Novo e-mail">
+            <PenLine size={17} /> <span className="email-rotulo">Novo e-mail</span>
           </Button>
           <nav aria-label="Pastas de mensagens" className="space-y-1">
             {pastasMenu.map(({ id, label, icon: Icon }) => (
@@ -602,7 +614,7 @@ export default function Emails(_props: {
                 className={`email-item-menu ${!configAberta && pastaAtiva === id ? "is-active" : ""}`}
               >
                 <Icon size={17} />
-                <span className="flex-1 text-left">{label}</span>
+                <span className="email-rotulo flex-1 text-left">{label}</span>
                 {id === "inbox" && contagemNaoLidas > 0 && (
                   <span className="email-contador">{contagemNaoLidas}</span>
                 )}
@@ -628,7 +640,7 @@ export default function Emails(_props: {
                 className={`email-item-menu ${categoriaAtiva === categoria ? "is-active" : ""}`}
               >
                 <span className={`email-categoria-ponto ${cor}`} />
-                {categoria}
+                <span className="email-rotulo">{categoria}</span>
               </button>
             ))}
           </div>
@@ -639,14 +651,14 @@ export default function Emails(_props: {
               onClick={() => setConfigAberta("assinatura")}
               className={`email-item-menu ${configAberta === "assinatura" ? "is-active" : ""}`}
             >
-              <Settings size={17} /> Minha assinatura
+              <Settings size={17} /> <span className="email-rotulo">Minha assinatura</span>
             </button>
             <button
               type="button"
               onClick={() => setConfigAberta("bancarios")}
               className={`email-item-menu ${configAberta === "bancarios" ? "is-active" : ""}`}
             >
-              <Landmark size={17} /> Contas bancárias
+              <Landmark size={17} /> <span className="email-rotulo">Contas bancárias</span>
             </button>
           </div>
         </aside>

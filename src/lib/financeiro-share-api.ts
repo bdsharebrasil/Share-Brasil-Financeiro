@@ -790,6 +790,31 @@ export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento
 
 export function buscarFornecedoresFavoritos(): Promise<FornecedorFavorito[]> { return financeiroRequest<FornecedorFavorito[]>("/api/financeiro/fornecedores-favoritos"); }
 
+export async function criarFornecedorFinanceiro(dados: {
+  nome_completo: string;
+  apelido?: string;
+  documento?: string;
+  telefone?: string;
+  endereco?: string;
+  cidade?: string;
+  uf?: string;
+  pessoa_contato?: string;
+  categoria_fornecedor?: string;
+}): Promise<FornecedorLancamento> {
+  const resposta = await financeiroRequest<{ item: Record<string, unknown> }>("/api/financeiro/configuracoes/fornecedores", {
+    method: "POST",
+    body: JSON.stringify(dados),
+  });
+  const item = resposta.item;
+  return {
+    id: String(item.id),
+    nome: String(item.apelido ?? item.nome_completo ?? dados.nome_completo),
+    cidade: item.cidade == null ? null : String(item.cidade),
+    uf: item.uf == null ? null : String(item.uf),
+    origem: "favorito",
+  };
+}
+
 export async function buscarCategoriasShare(): Promise<CategoriaMovimentacaoShare[]> {
 
   const resposta = await financeiroRequest<{ categorias?: any[] }>("/api/financeiro/share/opcoes");

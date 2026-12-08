@@ -2,7 +2,7 @@ import { reembolsosDoLancamento } from "@/lib/status-pagamento-cotista";
 import { Paperclip } from "lucide-react";
 import { formatarCentavos, type LancamentoEconomico, type PagamentoLancamentoCotista } from "@/lib/financeiro-share-api";
 
-const FORMAS: Record<string, string> = { PIX: "PIX", TRANSFERENCIA: "Transferência", BOLETO: "Boleto", DINHEIRO: "Dinheiro", CARTAO: "Cartão" };
+const FORMAS: Record<string, string> = { PIX: "PIX", TRANSFERENCIA: "Transferência", BOLETO: "Boleto", DINHEIRO: "Dinheiro", CARTAO: "Cartão", DEBITO_AUTOMATICO: "Débito automático" };
 
 export function PagamentosLancamentoCotista({ lancamento, aoAbrirComprovante }: {
   lancamento: LancamentoEconomico;
@@ -60,4 +60,3 @@ export function PagamentosLancamentoCotista({ lancamento, aoAbrirComprovante }: 
     </ul>
   </section>;
 }
-

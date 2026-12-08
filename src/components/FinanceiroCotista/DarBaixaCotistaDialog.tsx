@@ -90,6 +90,7 @@ const FORMAS = {
   BOLETO: "Boleto",
   DINHEIRO: "Dinheiro",
   CARTAO: "Cartão",
+  DEBITO_AUTOMATICO: "Débito automático",
 };
 
 const ACEITES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];

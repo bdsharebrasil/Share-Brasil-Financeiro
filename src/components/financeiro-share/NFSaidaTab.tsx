@@ -126,7 +126,7 @@ const emptyBaixaForm: BaixaFormState = {
   saida_pagamento: "DGA_BRADESCO",
 };
 
-const FORMAS_PAGAMENTO = ["PIX", "Transferência (TED/DOC)", "Boleto", "Dinheiro", "Cartão"];
+const FORMAS_PAGAMENTO = ["PIX", "Transferência (TED/DOC)", "Boleto", "Dinheiro", "Cartão", "Débito automático"];
 
 const STATUS_OPCOES = [
   { value: "EM_ABERTO", label: "Em aberto" },

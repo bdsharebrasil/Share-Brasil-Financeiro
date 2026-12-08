@@ -49,7 +49,7 @@ interface ModalContaAPagarProps {
   progresso?: string;
 }
 
-const FORMAS_PAGAMENTO = ["PIX", "Transferência", "Boleto", "Dinheiro", "Cartão"];
+const FORMAS_PAGAMENTO = ["PIX", "Transferência", "Boleto", "Dinheiro", "Cartão", "Débito automático"];
 const TIPOS_COMPROVANTE = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const LIMITE_COMPROVANTE = 10 * 1024 * 1024;
 

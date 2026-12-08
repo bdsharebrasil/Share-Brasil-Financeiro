@@ -12,7 +12,7 @@ import {
   type PagamentoFolhaColaborador,
 } from "@/lib/colaborador-api";
 
-type DocumentoHolerite = { key: string; url: string; ciencia: CienciaHoleriteColaborador | null };
+type DocumentoHolerite = { key: string; url: string; rotulo: string | null; ciencia: CienciaHoleriteColaborador | null };
 type GrupoCompetencia = { ano: number; mes: number; pagamentos: PagamentoFolhaColaborador[]; holerites: DocumentoHolerite[] };
 
 function competenciaLabel(ano: number, mes: number) {
@@ -85,7 +85,7 @@ export default function HoleritesPerfil() {
       }
       grupo.pagamentos.push(pagamento);
       if (pagamento.holerite_url && pagamento.holerite_key && !grupo.holerites.some((arquivo) => arquivo.key === pagamento.holerite_key)) {
-        grupo.holerites.push({ key: pagamento.holerite_key, url: pagamento.holerite_url, ciencia: pagamento.ciencia || null });
+        grupo.holerites.push({ key: pagamento.holerite_key, url: pagamento.holerite_url, rotulo: pagamento.rotulo, ciencia: pagamento.ciencia || null });
       }
     }
     return [...mapa.values()]
@@ -172,7 +172,7 @@ export default function HoleritesPerfil() {
             {grupo.holerites.length ? <div className="divide-y divide-border/70">{grupo.holerites.map((documento) => (
               <div key={documento.key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><FileText size={18} /></div>
-                <div className="min-w-0 flex-1"><p className="text-xs font-bold">Holerite · {competenciaLabel(grupo.ano, grupo.mes)}</p><p className="mt-1 text-[11px] text-muted-foreground">Arquivo referente à competência selecionada.</p>
+                <div className="min-w-0 flex-1"><p className="text-xs font-bold">Holerite · {rotuloPagamento(documento.rotulo, null)} · {competenciaLabel(grupo.ano, grupo.mes)}</p><p className="mt-1 text-[11px] text-muted-foreground">Arquivo referente a {rotuloPagamento(documento.rotulo, null)} nesta competência.</p>
                   {documento.ciencia ? <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"><ShieldCheck size={13} /> Ciência confirmada em {dataLabel(documento.ciencia.registrado_em)}</p> : <p className="mt-2 text-[11px] text-muted-foreground">Ainda não há confirmação de ciência.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">

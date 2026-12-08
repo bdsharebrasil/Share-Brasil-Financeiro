@@ -30,6 +30,8 @@ import {
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Campo = CampoFolha
+type HoleriteVinculado = NonNullable<ItemPagamentoPayload['holerite']>
+type HoleritesPorCampo = Record<Campo, HoleriteVinculado>
 type Linha = {
   userId: string
   nome: string
@@ -38,7 +40,7 @@ type Linha = {
   dataPagamento: string
   dataPrevista: string
   observacoes: string
-  holeriteUrl: string | null
+  holerites: HoleritesPorCampo
   comprovantes: Array<{ id?: string; rotulo: RotuloPagamento; url: string }>
   rotuloComprovante: RotuloPagamento
   status: PagamentoFolha['status'] | null
@@ -46,8 +48,6 @@ type Linha = {
   dirty: boolean
   loading: boolean
   jaPago: boolean
-  holeriteDados: HoleriteLido | null
-  campoHolerite: Campo | null
 }
 
 const MAPA_CAMPOS: Record<Campo, { rotulo: RotuloPagamento; tipo: ItemPagamentoPayload['tipo_pagamento']; label: string }> = {
@@ -64,17 +64,43 @@ const MAPA_CAMPOS: Record<Campo, { rotulo: RotuloPagamento; tipo: ItemPagamentoP
 const CAMPOS = Object.keys(MAPA_CAMPOS) as Campo[]
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 const valoresVazios = (): Record<Campo, string> => ({ salario: '', ferias: '', decimo1: '', decimo2: '', beneficio: '', horasVoo: '', extra: '', rescisao: '', adiantamento: '' })
+const holeritesVazios = (): HoleritesPorCampo => Object.fromEntries(CAMPOS.map(campo => [campo, { url: null, dados: null }])) as HoleritesPorCampo
 const centavosParaTexto = (valor: number) => (valor / 100).toFixed(2)
 
 function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[]): Linha {
   const itens = pagamentos.filter((pagamento) => pagamento.user_id === colaborador.id && pagamento.status !== 'CANCELADO')
   const valores = valoresVazios()
+  const holerites = holeritesVazios()
+  const urlsHoleriteVistas = new Set<string>()
+  const destinoUrlsLegadas = new Map<string, Campo>()
   for (const pagamento of itens) {
     const campo = CAMPOS.find((key) => MAPA_CAMPOS[key].rotulo === pagamento.rotulo)
     if (campo) valores[campo] = centavosParaTexto(Number(pagamento.valor_centavos))
+    const url = pagamento.holerite_url
+    const dados = pagamento.holerite?.dados ?? dadosHoleriteSalvos(pagamento.holerite_dados_json)
+    if (url && !pagamento.holerite?.url && dados) {
+      const destino = CAMPOS.find(key => MAPA_CAMPOS[key].rotulo === dados.rotuloPagamento) || campo || campoDoHolerite(dados)
+      if (destino) destinoUrlsLegadas.set(url, destino)
+    }
+  }
+  // Dados explícitos por item (ou dados legados com rubrica conhecida) têm precedência.
+  for (const pagamento of itens) {
+    let dados = pagamento.holerite?.dados ?? dadosHoleriteSalvos(pagamento.holerite_dados_json)
+    const campoRotulo = CAMPOS.find(campo => MAPA_CAMPOS[campo].rotulo === pagamento.rotulo)
+    const campoDados = dados?.rotuloPagamento
+      ? CAMPOS.find(campo => MAPA_CAMPOS[campo].rotulo === dados?.rotuloPagamento)
+      : null
+    const campo = campoDados || campoRotulo || (dados ? campoDoHolerite(dados) : null)
+    if (!campo) continue
+    if (dados && dados.rotuloPagamento !== MAPA_CAMPOS[campo].rotulo) dados = { ...dados, rotuloPagamento: MAPA_CAMPOS[campo].rotulo }
+    const urlOriginal = pagamento.holerite?.url ?? pagamento.holerite_url ?? null
+    const campoUrlLegada = urlOriginal ? destinoUrlsLegadas.get(urlOriginal) : null
+    const urlDoDestino = urlOriginal && (pagamento.holerite?.url || !campoUrlLegada || campoUrlLegada === campo) ? urlOriginal : null
+    const url = urlDoDestino && !urlsHoleriteVistas.has(urlDoDestino) ? urlDoDestino : null
+    if (url) urlsHoleriteVistas.add(url)
+    if (url || dados) holerites[campo] = { url: url || holerites[campo].url, dados: dados || holerites[campo].dados }
   }
   const referencia = itens[0]
-  const dados = dadosHoleriteSalvos(itens.find(item=>item.holerite_dados_json)?.holerite_dados_json)
   const comprovantes: Linha['comprovantes'] = []
   const urlsVistas = new Set<string>()
   for (const item of itens) {
@@ -106,7 +132,7 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
     dataPagamento: referencia?.data_pagamento || referencia?.data_prevista || '',
     dataPrevista: referencia?.data_prevista || '',
     observacoes: referencia?.observacoes || '',
-    holeriteUrl: itens.find((item) => item.holerite_url)?.holerite_url ?? null,
+    holerites,
     comprovantes,
     rotuloComprovante: 'SALARIO',
     status: itens.some((item) => item.status === 'PAGO') ? 'PAGO' : referencia?.status ?? null,
@@ -114,8 +140,6 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
     dirty: false,
     loading: false,
     jaPago: itens.length > 0 && itens.every(item=>item.status === 'PAGO'),
-    holeriteDados: dados,
-    campoHolerite: dados ? CAMPOS.find(campo=>MAPA_CAMPOS[campo].rotulo === dados.rotuloPagamento) || campoDoHolerite(dados) : null,
   }
 }
 
@@ -137,7 +161,7 @@ export function PagamentoSalarioTab() {
   const [erroBase, setErroBase] = useState('')
   const [podeMarcarPago, setPodeMarcarPago] = useState(false)
   const [expandido, setExpandido] = useState<string | null>(null)
-  const [preview, setPreview] = useState<{ url: string; pdf: boolean; tipo: 'holerite' | 'comprovante' } | null>(null)
+  const [preview, setPreview] = useState<{ url: string; pdf: boolean; tipo: 'holerite' | 'comprovante'; label?: string } | null>(null)
   const anos = [...new Set([...Array.from({ length: 7 }, (_, index) => String(dataAtual.getFullYear() - 3 + index)), ano])].sort()
   const alterarCompetencia = (campo: 'ano' | 'mes', valor: string) => {
     if (linhas.some(l=>l.loading || l.dirty)) return toast.info('Salve ou descarte as alterações antes de trocar a competência.')
@@ -231,14 +255,12 @@ export function PagamentoSalarioTab() {
     if (registrarPago && (!linha.dataPagamento || !linha.contaId)) {
       toast.error('Informe a data efetiva e a conta Share para registrar como pago.'); return false
     }
-    if (linha.holeriteDados && !linha.campoHolerite) {
-      toast.error('Selecione em qual campo aplicar o líquido do holerite.'); return false
-    }
     const itens = CAMPOS.map((campo) => ({
       rotulo: MAPA_CAMPOS[campo].rotulo,
       tipo_pagamento: MAPA_CAMPOS[campo].tipo,
       valor_centavos: parseReaisToCentavos(linha.valores[campo]),
       preenchido: linha.valores[campo].trim() !== '',
+      holerite: linha.holerites[campo],
     }))
     if (CAMPOS.some(campo=>linha.valores[campo].trim() !== '' && !valorFolhaValido(linha.valores[campo])) || itens.some((item) => item.preenchido && item.valor_centavos < 0)) {
       toast.error('Informe valores válidos, iguais ou maiores que zero.')
@@ -246,9 +268,17 @@ export function PagamentoSalarioTab() {
     }
     const itensPayload: ItemPagamentoPayload[] = itens
       .filter((item) => item.preenchido && item.valor_centavos >= 0)
-      .map(({ preenchido: _preenchido, ...item }) => item)
+      .map(({ preenchido: _preenchido, ...item }) => ({
+        ...item,
+        ...(item.holerite.url || item.holerite.dados ? { holerite: item.holerite } : {}),
+      }))
     if (!itensPayload.length) {
       toast.error(`Informe ao menos um valor para ${linha.nome}. Para remover a competência inteira, use Excluir.`)
+      return false
+    }
+    if (CAMPOS.some(campo => (linha.holerites[campo].url || linha.holerites[campo].dados)
+      && !itensPayload.some(item => item.rotulo === MAPA_CAMPOS[campo].rotulo))) {
+      toast.error('Informe o valor da rubrica associada a cada holerite para salvar o documento no pagamento correto.')
       return false
     }
     if (linha.comprovantes.some(comprovante => !itensPayload.some(item => item.rotulo === comprovante.rotulo))) {
@@ -258,7 +288,7 @@ export function PagamentoSalarioTab() {
 
     patch(userId, { loading: true })
     try {
-      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovantes: linha.comprovantes, observacoes: linha.observacoes })
+      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, comprovantes: linha.comprovantes, observacoes: linha.observacoes })
       const resposta = await registrarPagamentoFolha({
         user_id: userId,
         ano: anoRegistro,
@@ -269,15 +299,16 @@ export function PagamentoSalarioTab() {
         observacoes: linha.observacoes.trim() || null,
         comprovante_url: linha.comprovantes[0]?.url ?? null,
         comprovantes: linha.comprovantes.map(({ rotulo, url }) => ({ rotulo, url })),
-        holerite_url: linha.holeriteUrl,
+        // Compatibilidade com consumidores antigos; os documentos novos sempre viajam no item correto.
+        holerite_url: null,
         itens: itensPayload,
         idempotency_key: chave,
         status_pagamento: registrarPago ? 'PAGO' : 'PENDENTE',
-        holerite_dados: linha.holeriteDados,
+        holerite_dados: null,
       })
       const colaborador = colaboradores.find((pessoa) => pessoa.id === userId)
       if (colaborador) patch(userId, { ...montarLinha(colaborador, resposta.pagamentos), ...(importacao && linha.jaPago ? { jaPago: true, dirty: true, dataPagamento: linha.dataPagamento } : {}) })
-      setCompetenciasSalvas(atuais => [{ ano: anoRegistro, mes: mesRegistro, total: 1, holerites: linha.holeriteUrl ? 1 : 0 }, ...atuais.filter(c => c.ano !== anoRegistro || c.mes !== mesRegistro)])
+      setCompetenciasSalvas(atuais => [{ ano: anoRegistro, mes: mesRegistro, total: 1, holerites: CAMPOS.filter(campo => linha.holerites[campo].url).length }, ...atuais.filter(c => c.ano !== anoRegistro || c.mes !== mesRegistro)])
       if (!silencioso) toast.success(`Pagamentos de ${linha.nome} registrados.`)
       return true
     } catch (cause) {
@@ -311,7 +342,7 @@ export function PagamentoSalarioTab() {
     }
   }
 
-  const enviarAnexo = async (linha: Linha, arquivo: File, tipo: 'holerite' | 'comprovante', leituraAutomatica = true) => {
+  const enviarAnexo = async (linha: Linha, arquivo: File, tipo: 'holerite' | 'comprovante', campoHolerite?: Campo, leituraAutomatica = true) => {
     if (!(arquivo.type === 'application/pdf' || ['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type))) {
       return toast.error('Formato não permitido. Envie PDF, JPEG, PNG ou WEBP.')
     }
@@ -338,15 +369,14 @@ export function PagamentoSalarioTab() {
         if (linhaDestino.status === 'PAGO') throw new Error('O pagamento desta competência já foi realizado e não pode ser alterado.')
       }
       const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino)
-      const campo = leitura ? campoDoHolerite(leitura) : null
+      const campo = leitura ? campoHolerite || campoDoHolerite(leitura) : campoHolerite || null
+      const dadosVinculados = leitura && campo ? { ...leitura, rotuloPagamento: MAPA_CAMPOS[campo].rotulo } : null
       const atualizada: Linha = {
         ...linhaDestino,
         ...(tipo === 'holerite'
-          ? { holeriteUrl: url }
+          ? { holerites: { ...linhaDestino.holerites, ...(campo ? { [campo]: { url, dados: dadosVinculados } } : {}) } }
           : { comprovantes: [...linhaDestino.comprovantes, { rotulo: linhaDestino.rotuloComprovante, url }] }),
-        ...(leitura ? { holeriteDados: {...leitura,rotuloPagamento:campo ? MAPA_CAMPOS[campo].rotulo : null}, campoHolerite: campo,
-          valores: preencherLiquidoHolerite(linhaDestino.valores, leitura, campo),
-        } : tipo === 'holerite' ? {holeriteDados:null,campoHolerite:null} : {}), dirty: true, loading: false,
+        ...(leitura && campo ? { valores: preencherLiquidoHolerite(linhaDestino.valores, leitura, campo) } : {}), dirty: true, loading: false,
       }
       if (novasLinhas) {
         setAno(String(anoDestino)); setMes(String(mesDestino).padStart(2,'0'))
@@ -365,10 +395,10 @@ export function PagamentoSalarioTab() {
     }
   }
 
-  const abrirPreview = async (url: string, tipo: 'holerite' | 'comprovante') => {
+  const abrirPreview = async (url: string, tipo: 'holerite' | 'comprovante', label?: string) => {
     try {
       const arquivo = await carregarAnexoPagamentoFolha(url)
-      setPreview({ url: URL.createObjectURL(arquivo), pdf: arquivo.type === 'application/pdf', tipo })
+      setPreview({ url: URL.createObjectURL(arquivo), pdf: arquivo.type === 'application/pdf', tipo, label })
     } catch (cause) {
       toast.error(userFacingMessage(cause, "Não foi possível abrir o arquivo."))
     }
@@ -419,9 +449,6 @@ export function PagamentoSalarioTab() {
           {linhas.map((linha) => {
             const aberto = expandido === linha.userId
             const bloqueado = linha.status === 'PAGO'
-            const anexos = [
-              { tipo: 'holerite' as const, url: linha.holeriteUrl, Icon: FileText, label: 'Holerite' },
-            ]
             return <section key={linha.userId} className={`overflow-hidden rounded-xl border ${linha.dirty ? 'border-amber-500/50' : linha.registrado ? 'border-emerald-500/30' : 'border-border'}`}>
               <button type="button" onClick={() => setExpandido(aberto ? null : linha.userId)} aria-expanded={aberto} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/30">
                 <span className="min-w-0 flex-1">
@@ -436,14 +463,6 @@ export function PagamentoSalarioTab() {
                   <div><Label htmlFor={`${linha.userId}-pago`} className="text-xs font-semibold">Situação do pagamento</Label><p className="mt-1 text-xs text-muted-foreground">Anexar o holerite mantém o pagamento pendente até você informar que já foi pago.</p></div>
                   <label className="inline-flex items-center gap-2 text-xs font-semibold"><input id={`${linha.userId}-pago`} type="checkbox" checked={linha.jaPago} disabled={!podeMarcarPago || bloqueado || linhas.some(l=>l.loading)} onChange={event=>patch(linha.userId,{jaPago:event.target.checked,dirty:true})}/> Já pago</label>
                 </div>
-                {linha.holeriteDados && <>
-                  <HoleriteImportado dados={linha.holeriteDados} />
-                  <div className="space-y-1.5"><Label className="text-xs">Aplicar o líquido em</Label><Select value={linha.campoHolerite || '__selecionar__'} disabled={bloqueado || linhas.some(l=>l.loading)} onValueChange={value=>{
-                    if (value==='__selecionar__') return
-                    const campo=value as Campo
-                    patch(linha.userId,{campoHolerite:campo,holeriteDados:{...linha.holeriteDados!,rotuloPagamento:MAPA_CAMPOS[campo].rotulo},dirty:true,valores:{...linha.valores,...(linha.campoHolerite ? {[linha.campoHolerite]:''} : {}),[campo]:centavosParaTexto(linha.holeriteDados!.totalLiquidoCentavos)}})
-                  }}><SelectTrigger><SelectValue placeholder="Selecione o destino do líquido"/></SelectTrigger><SelectContent><SelectItem value="__selecionar__">Selecione o destino</SelectItem>{CAMPOS.map(campo=><SelectItem key={campo} value={campo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent></Select></div>
-                </>}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {CAMPOS.map((campo) => <div key={campo} className="space-y-1.5">
                     <Label htmlFor={`${linha.userId}-${campo}`} className="text-xs">{MAPA_CAMPOS[campo].label} (R$)</Label>
@@ -470,25 +489,31 @@ export function PagamentoSalarioTab() {
                     <Input id={`${linha.userId}-observacoes`} value={linha.observacoes} disabled={bloqueado || linhas.some(l=>l.loading)} placeholder="Observações do pagamento" onChange={(event) => patch(linha.userId, { observacoes: event.target.value, dirty: true })} />
                   </div>
                 </div>
+                <div className="space-y-3">
+                  <div><h3 className="text-xs font-semibold">Holerites por pagamento</h3><p className="mt-1 text-[11px] text-muted-foreground">Cada arquivo e leitura OCR ficam vinculados somente à rubrica indicada. Para salário e 13º na mesma competência, anexe cada documento no cartão correspondente.</p></div>
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {CAMPOS.map(campo=>{
+                      const documento=linha.holerites[campo]
+                      const label=MAPA_CAMPOS[campo].label
+                      return <div key={campo} className="space-y-2 rounded-lg border border-dashed border-border p-3">
+                        <div className="flex items-start gap-2"><FileText size={15} className="mt-0.5 shrink-0"/><div className="min-w-0"><p className="text-xs font-semibold">Holerite · {label}</p><p className="mt-1 text-[11px] text-muted-foreground">{documento.url ? 'Documento associado a esta rubrica.' : `Sem documento para ${label}.`}</p></div></div>
+                        {documento.dados && <HoleriteImportado dados={documento.dados} />}
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!bloqueado && <label className="cursor-pointer">
+                            <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0];if(arquivo)void enviarAnexo(linha,arquivo,'holerite',campo);event.currentTarget.value=''}} />
+                            <span className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted"><Upload size={13}/>{documento.url ? 'Substituir e ler' : 'Ler holerite'}</span>
+                          </label>}
+                          {!bloqueado && <label className="cursor-pointer text-[11px] text-muted-foreground underline underline-offset-2">
+                            <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0];if(arquivo)void enviarAnexo(linha,arquivo,'holerite',campo,false);event.currentTarget.value=''}} />
+                            Anexar sem leitura
+                          </label>}
+                          {documento.url && <Button type="button" variant="ghost" size="sm" className="h-7 px-1 text-xs" onClick={()=>void abrirPreview(documento.url!,'holerite',label)}><Eye size={13} className="mr-1"/>Abrir documento</Button>}
+                        </div>
+                      </div>
+                    })}
+                  </div>
+                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {anexos.map(({ tipo, url, Icon, label }) => <div key={tipo} className="rounded-lg border border-dashed border-border p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="flex items-center gap-2 text-xs font-medium"><Icon size={15} /> {label}{url ? ' anexado' : ''}</span>
-                      <label className="cursor-pointer">
-                        <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={bloqueado || linhas.some(l=>l.loading)} className="sr-only" onChange={(event) => {
-                          const arquivo = event.currentTarget.files?.[0]
-                          if (arquivo) void enviarAnexo(linha, arquivo, tipo)
-                          event.currentTarget.value = ''
-                        }} />
-                        <span className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted"><Upload size={13} /> {tipo === 'holerite' ? 'Ler holerite' : 'Enviar'}</span>
-                      </label>
-                    </div>
-                    {tipo === 'holerite' && !bloqueado && <label className="mt-2 block cursor-pointer text-[11px] text-muted-foreground underline underline-offset-2">
-                      <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={carregando || linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0]; if(arquivo) void enviarAnexo(linha,arquivo,'holerite',false);event.currentTarget.value=''}} />
-                      Anexar sem leitura, para preenchimento manual
-                    </label>}
-                    {url && <Button type="button" variant="ghost" size="sm" className="mt-1 h-7 px-1 text-xs" onClick={() => void abrirPreview(url, tipo)}><Eye size={13} className="mr-1" /> Visualizar (autenticado)</Button>}
-                  </div>)}
                   <div className="rounded-lg border border-dashed border-border p-3">
                     <div className="flex items-center gap-2 text-xs font-medium"><Receipt size={15} /> Comprovantes dos pagamentos ({linha.comprovantes.length})</div>
                     <p className="mt-1 text-[11px] text-muted-foreground">Anexe comprovantes separados do holerite, vinculados a cada pagamento.</p>
@@ -541,7 +566,7 @@ export function PagamentoSalarioTab() {
     </CardContent>
     <Dialog open={Boolean(preview)} onOpenChange={(aberto) => { if (!aberto) setPreview(null) }}>
       <DialogContent className="max-h-[90vh] max-w-4xl">
-        <DialogHeader><DialogTitle>{preview?.tipo === 'holerite' ? 'Holerite' : 'Comprovante de pagamento'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{preview?.tipo === 'holerite' ? `Holerite · ${preview.label || 'Pagamento'}` : 'Comprovante de pagamento'}</DialogTitle></DialogHeader>
         {preview && (preview.pdf
           ? <iframe src={preview.url} title="Prévia de anexo" className="h-[70vh] w-full rounded-lg border" />
           : <div className="max-h-[70vh] overflow-auto"><img src={preview.url} alt="Prévia de anexo" className="mx-auto h-auto max-w-full rounded-lg" /></div>)}

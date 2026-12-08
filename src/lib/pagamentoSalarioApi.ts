@@ -26,12 +26,16 @@ export type PagamentoFolha = {
   idempotency_key?: string | null
   lancamento_rh_id?: string | null
   holerite_dados_json?: string | null
+  holerite?: HoleritePagamentoPayload | null
 }
+
+export type HoleritePagamentoPayload = { url: string | null; dados: HoleriteLido | null }
 
 export type ItemPagamentoPayload = {
   rotulo: RotuloPagamento
   tipo_pagamento: TipoPagamentoFolha
   valor_centavos: number
+  holerite?: HoleritePagamentoPayload
 }
 
 export type ComprovantePagamentoPayload = { rotulo: RotuloPagamento; url: string }
@@ -97,6 +101,5 @@ export function lerHoleriteArquivo(arquivo: File, userId: string) {
   body.append('user_id', userId)
   return colaboradorRequest<{ leitura: HoleriteLido }>('/api/financeiro/pagamentos-folha/ler-holerite', { method: 'POST', body })
 }
-
 
 

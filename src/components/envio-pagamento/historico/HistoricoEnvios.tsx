@@ -56,7 +56,7 @@ function Detalhe({ item, props, onFechar }: { item: ItemHistorico; props: Histor
   const restaurando = item.envio?.id === props.restauracaoId || (item.origem === "rascunho" && props.restaurandoRascunho);
   const rotulo = props.rotuloTipo(item.tipo as EnvioPagamento["tipo"]) || "Programação de pagamento";
   const fonte = registro(item.envio);
-  const recuperar = item.envio && item.tipo === "cliente" && item.situacao === "pendente" && !item.lancamentoId && (item.status === "Lançado" || fonte.conversao_pendente === true || Boolean(fonte.erro_conversao));
+  const recuperar = item.envio && item.tipo === "cliente" && item.situacao === "pendente" && !item.lancamentoId && (item.status === "Programação feita" || fonte.conversao_pendente === true || Boolean(fonte.erro_conversao));
 
   return (
     <article className="hp-detail" aria-labelledby={tituloId}>
@@ -90,7 +90,7 @@ function Detalhe({ item, props, onFechar }: { item: ItemHistorico; props: Histor
           {item.emailEnviado && <Evento icone={<Mail size={15} />} titulo="E-mail enviado" detalhe={[item.emailDestinatario, item.emailEm ? dataHistorico(item.emailEm, true) : "Envio confirmado no registro"].filter(Boolean).join(" · ")} />}
           {item.origem === "envio" && !item.emailEnviado && <Evento icone={<Mail size={15} />} titulo="E-mail sem confirmação de envio" detalhe="O registro não informa um envio confirmado." />}
           {item.situacao === "pendente" && <Evento icone={<Clock3 size={15} />} titulo={item.status === "Em aprovação" ? "Aguardando aprovação" : "Programação pendente"} detalhe={item.vencimento ? `Vencimento em ${dataHistorico(item.vencimento)}.` : "Aguardando atualização do financeiro."} />}
-          {item.situacao === "pago" && <Evento icone={<CheckCircle2 size={15} />} titulo="Pagamento concluído" detalhe={item.pagamento ? dataHistorico(item.pagamento, true) : "Status de quitação informado pelo financeiro."} tom="ok" />}
+          {item.situacao === "pago" && <Evento icone={<CheckCircle2 size={15} />} titulo="Pagamento confirmado" detalhe={item.pagamento ? dataHistorico(item.pagamento, true) : "Status de quitação informado pelo financeiro."} tom="ok" />}
           {item.situacao === "cancelado" && <Evento icone={<XCircle size={15} />} titulo={item.status} detalhe={item.observacoes || "Situação informada no registro financeiro."} tom="erro" />}
         </ol>
       </section>

@@ -20,6 +20,7 @@ import {
   reprovarSolicitacaoVoo,
   excluirAgendamento,
   finalizarAgendamento,
+  type AlertaCredencialComandante,
   type AlteracoesAgendamentoConfirmacao,
   type AtualizacaoAgendamento,
   type EscalaAgendamento,
@@ -245,6 +246,17 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     toast({ title: "Possível conflito de escala", description: `${nome} já tem ${conflitos.length} compromisso(s) sobreposto(s) neste horário.` });
   };
 
+  const notificarAgendamentoSalvo = (titulo: string, descricao: string, alertas?: AlertaCredencialComandante[]) => {
+    const aviso = alertas?.map(item => item.detail).filter(Boolean).join(" ");
+    toast({ title: aviso ? titulo + " — atenção às credenciais" : titulo, description: aviso ? descricao + " " + aviso : descricao, ...(aviso ? { duration: 18000 } : {}) });
+  };
+  const notificarErroAgendamento = (titulo: string, error: unknown, fallback: string) => {
+    const codigo = errorCode(error);
+    const credencial = codigo === "habilitacao_mlte_vencida" || codigo === "habilitacao_mlte_necessaria" || codigo === "cma_vencido_ou_nao_cadastrado";
+    toast({ title: credencial ? (codigo === "cma_vencido_ou_nao_cadastrado" ? "CMA do comandante irregular" : "Habilitação do comandante irregular") : titulo,
+      description: codigo === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, fallback), variant: "destructive", ...(credencial ? {duration:18000} : {}) });
+  };
+
   const aprovar = async (alteracoes: AlteracoesAgendamentoConfirmacao) => {
     if (!selecionada || !pilotoId) {
       toast({ title: "Piloto comandante obrigatório", description: "Selecione o comandante para gerar o número do voo.", variant: "destructive" });
@@ -267,14 +279,13 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     setProcessando(true);
     try {
       const resposta = await aprovarSolicitacaoVoo(selecionada.id, pilotoId, copilotoId || undefined, alteracoes);
-      toast({ title: "Solicitação aprovada", description: `Número de voo gerado: ${resposta.numero_voo}.` });
+      notificarAgendamentoSalvo("Solicitação aprovada", `Número de voo gerado: ${resposta.numero_voo}.`, resposta.alertas);
       setMensagensConfirmacaoId(selecionada.id);
       setAcaoFicha(null);
       setSelecionada((atual) => atual?.id === resposta.solicitacao_id ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível aprovar", description: errorCode(error) === "conflito_escala"
-        ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, "Tente novamente."), variant: "destructive" });
+      notificarErroAgendamento("Não foi possível aprovar", error, "Tente novamente.");
     } finally {
       setProcessando(false);
     }
@@ -372,7 +383,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       });
       const idCriado = resposta.id || resposta.solicitacao_id;
       if (!idCriado) throw new Error("O servidor não retornou o ID da solicitação; não foi possível abrir a ficha.");
-      toast({ title: "Agendamento criado", description: resposta.numero_voo ? `Número de voo: ${resposta.numero_voo}.` : "A solicitação ficará pendente de confirmação." });
+      notificarAgendamentoSalvo("Agendamento criado", resposta.numero_voo ? `Número de voo: ${resposta.numero_voo}.` : "A solicitação ficará pendente de confirmação.", resposta.alertas);
       const aeronaveCriada = opcoes.aeronaves.find((aeronave) => aeronave.id === novo.aeronave_id);
       const clienteCriado = opcoes.clientes.find((cliente) => cliente.id === novo.cliente_id);
       const socioCriado = opcoes.socios.find((socio) => socio.id === novo.socio_id);
@@ -410,7 +421,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       setNovo({ aeronave_id: "", origem: "", destino: "", data_agendada: hojeUtc(), data_fim: hojeUtc(), horario_previsto_agendamento: "", numero_passageiros: 1, passageiros: [""], piloto_id: "", copiloto_id: "", observacoes: "" });
       await carregar(true);
     } catch (error) {
-      toast({ title: "Não foi possível criar o agendamento", description: userFacingMessage(error, "Confira os campos e tente novamente."), variant: "destructive" });
+      notificarErroAgendamento("Não foi possível criar o agendamento", error, "Confira os campos e tente novamente.");
     } finally {
       setProcessando(false);
     }
@@ -481,7 +492,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     }
     setProcessando(true);
     try {
-      await atualizarAgendamento(alvo.id, dados);
+      const resposta = await atualizarAgendamento(alvo.id, dados);
       const patch: Partial<SolicitacaoVooInterna> = { ...dados, atualizado_em: new Date().toISOString() };
       setSelecionada((atual) => (atual?.id === alvo.id ? { ...atual, ...patch } : atual));
       setPainel((atual) =>
@@ -492,11 +503,11 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             }
           : atual,
       );
-      toast({ title: "Agendamento atualizado", description: "As alterações foram salvas e disponibilizadas para toda a equipe." });
+      notificarAgendamentoSalvo("Agendamento atualizado", "As alterações foram salvas e disponibilizadas para toda a equipe.", resposta.alertas);
       await carregar(true);
       return true;
     } catch (error) {
-      toast({ title: "Não foi possível atualizar", description: errorCode(error) === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, "Confira os dados e tente novamente."), variant: "destructive" });
+      notificarErroAgendamento("Não foi possível atualizar", error, "Confira os dados e tente novamente.");
       return false;
     } finally {
       setProcessando(false);

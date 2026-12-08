@@ -50,7 +50,7 @@ import WelcomeToast from "@/components/layout/WelcomeToast";
 import AniversariantesHojeAlert from "@/components/layout/AniversariantesHojeAlert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
-const departamentosAcessoRestrito = new Set(["colaborador_servicos_gerais"]);
+const departamentosAcessoRestrito = new Set(["servicos_gerais", "colaborador_servicos_gerais"]);
 
 export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: string }) {
   const [navegacaoInicial] = useState(() => restaurarNavegacao(menusPorAmbiente, window.sessionStorage));

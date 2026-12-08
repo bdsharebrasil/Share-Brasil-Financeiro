@@ -206,6 +206,13 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     // A lista de categorias pode ser recarregada sem reiniciar os cotistas.
   }, [open, reciboId]);
 
+  // Categorias podem chegar depois da abertura. Não apaga o rateio carregado.
+  useEffect(() => {
+    if (!open || !recibo || categoriaId) return;
+    const inicial = recibo.categoria_id || recibo.categoria_movimentacao_id || "";
+    if (categorias.some(c => c.id === inicial)) setCategoriaId(inicial);
+  }, [open, reciboId, recibo, categoriaId, categorias]);
+
   /* Fecha com ESC (exceto quando o cadastro de fornecedor está aberto) */
   useEffect(() => {
     if (!open) return;

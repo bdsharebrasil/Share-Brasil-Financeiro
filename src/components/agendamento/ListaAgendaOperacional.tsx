@@ -6,6 +6,7 @@ import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { dataAgenda, emVooAgenda, filtrarAgenda, horaAgenda, statusNormalizado } from "./agendaOperacionalModel";
 import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
+import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 const periodos = [
@@ -27,11 +28,13 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
   const status = statusNormalizado(item.status);
   const [rotulo, cor] = emVooAgenda(item) ? ["Em voo", "info"] :
     operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
+    status === "em_solo" ? ["Em solo", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
     status === "aprovada" ? [item.piloto_id ? "Escalado" : "Aprovado", "success"] :
     status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :
-    status === "cancelada" ? ["Cancelado", "danger"] : [status, "neutral"];
+    status === "cancelada" ? ["Cancelado", "danger"] :
+    [status.replace(/_/g, " ").replace(/^./, (letra) => letra.toUpperCase()), "neutral"];
   return <span className="agenda-status" data-tone={cor}>{rotulo}</span>;
 }
 
@@ -153,7 +156,12 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           <CabecalhoOperacao item={raiz} />
           <LinhaVoo item={atual} ativo aoAbrir={() => aoAbrir(raiz)}>
             <button type="button" className="agenda-control" onClick={() => aoNovoTrecho(raiz)}>Novo agendamento</button>
-            <button type="button" className={botaoAgenda} onClick={() => aoHorarios(atual)}>Atualizar horários</button>
+            <MenuOpcoesAgenda
+              aoNovaPerna={() => aoNovoTrecho(raiz)}
+              aoAtualizarHorarios={() => aoHorarios(atual)}
+              aoEncerrarJornada={() => aoHorarios(atual)}
+              aoVerVoo={() => aoAbrir(raiz)}
+            />
           </LinhaVoo>
           {vinculados.filter(v => v.id !== atual.id && v.status === "aprovada").map(item =>
             <div className="agenda-trecho-vinculado" key={item.id}>
@@ -177,7 +185,11 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           {item.solicitacao_origem_id && <div className="flex items-center gap-1.5 px-3 pt-2 text-xs font-medium text-muted-foreground"><GitBranch size={13} aria-hidden /> Trecho vinculado</div>}
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}
-            {item.status === "aprovada" && item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoHorarios(item)}>Registrar horários</button>}
+            <MenuOpcoesAgenda
+              aoNovaPerna={() => aoNovoTrecho(itens.find((v) => v.id === id) ?? grupo[0])}
+              aoRegistrarHorarios={item.status === "aprovada" && item.piloto_id ? () => aoHorarios(item) : undefined}
+              aoVerVoo={() => aoAbrir(item)}
+            />
           </LinhaVoo>
         </div>)}
       </div>)}

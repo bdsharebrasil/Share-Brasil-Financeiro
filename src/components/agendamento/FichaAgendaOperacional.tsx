@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   Circle,
   ChevronDown,
+  Flag,
 } from "lucide-react";
 
 import {
@@ -43,6 +44,7 @@ import {
   type VooEmOperacao,
 } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
+import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
@@ -64,6 +66,7 @@ import {
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
+import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 import {
   AvisoCartaAgenda,
   SeletorMapaAgenda,
@@ -622,9 +625,6 @@ function CabecalhoFichaVoo({
         {aoNovoAgendamento && <button type="button" className="agenda-control" onClick={aoNovoAgendamento}>
           <CalendarPlus size={15} aria-hidden /> Novo agendamento
         </button>}
-        {dados.podeHorarios && dados.passo.acao !== "horarios" && <button type="button" className="agenda-control" onClick={() => aoAbrirAcao("horarios")}>
-          <Clock3 size={15} aria-hidden /> Atualizar horários
-        </button>}
 
         {acaoAtiva !== "dados" && !dados.encerrado && (
           <button
@@ -953,6 +953,7 @@ function ConteudoAbaPerna({
   aoAbrir,
   aoAbrirPlano,
   aoExcluir,
+  aoNovaPerna,
 }: {
   item: SolicitacaoVooInterna;
   operacao: SolicitacaoVooInterna;
@@ -967,6 +968,7 @@ function ConteudoAbaPerna({
   aoAbrir: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlano?: (id: string) => void;
   aoExcluir: (v: SolicitacaoVooInterna) => void;
+  aoNovaPerna?: () => void;
 }) {
   const {
     acoes,
@@ -979,6 +981,8 @@ function ConteudoAbaPerna({
     pouReal,
     planejada,
   } = dados;
+  const jornadaAtual = dados.consultaJornada.data;
+  const jornadaAberta = podeHorarios && Boolean(jornadaAtual) && jornadaAtual?.status !== "encerrada";
 
   return (
     <div className="space-y-3">
@@ -1055,6 +1059,13 @@ function ConteudoAbaPerna({
         >
           Dados do voo
         </button>
+
+        <MenuOpcoesAgenda
+          aoNovaPerna={aoNovaPerna}
+          aoAtualizarHorarios={dados.podeHorarios && dados.passo.acao !== "horarios" ? () => aoMudarAcao("horarios") : undefined}
+          aoEncerrarJornada={jornadaAberta ? () => aoMudarAcao("horarios") : undefined}
+          aoVerVoo={() => aoMudarAcao("dados")}
+        />
 
         {!encerrado && (
           <button
@@ -1399,6 +1410,7 @@ function FichaOperacionalAtiva({
               aoAbrir={aoAbrir}
               aoAbrirPlano={aoAbrirPlano}
               aoExcluir={aoExcluir}
+              aoNovaPerna={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
             />
           )}
 

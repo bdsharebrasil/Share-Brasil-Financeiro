@@ -107,10 +107,10 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
                     <li key={despesa.chave}>
                       <strong>{despesa.descricao || "Despesa sem descrição"}</strong>
                       <span>{despesa.categoria || "Sem categoria"} · {competenciaAviso(despesa.competencia)}</span>
-                      <span>Rateios listados: {money(despesa.rateios.reduce((soma, r) => soma + r.valorCentavos, 0))}{despesa.rateios.every(r => r.historicoCentavos !== null) && <> · Baixas confirmadas até o corte: {money(despesa.rateios.reduce((soma, r) => soma + (r.historicoCentavos ?? 0), 0))}</>}</span>
+                      <span>Rateios listados: {money(despesa.rateios.reduce((soma, r) => soma + r.valorCentavos, 0))} · Valor pago registrado: {money(despesa.rateios.reduce((soma, r) => soma + r.pagoRegistradoCentavos, 0))}</span>
                       <ul>
                         {despesa.rateios.map((rateio) => (
-                          <li key={rateio.id}><strong>{rateio.participante}</strong> · rateio de {money(rateio.valorCentavos)}{rateio.historicoCentavos !== null && <span className="acx-warning-payment">Baixas até o corte: {money(rateio.historicoCentavos)}{rateio.pagamentos.length > 0 && <> · {rateio.pagamentos.map(p => `${p.pagador}: ${money(p.valorCentavos)}`).join(" · ")}</>}<br />Valor pago registrado (atual): {money(rateio.pagoRegistradoCentavos)}</span>}</li>
+                          <li key={rateio.id}><strong>{rateio.participante}</strong> · rateio de {money(rateio.valorCentavos)}<span className="acx-warning-payment">Valor pago registrado (atual): {money(rateio.pagoRegistradoCentavos)}{rateio.pagamentos.length > 0 && <> · {rateio.pagamentos.map(p => `${p.pagador}: ${money(p.valorCentavos)}`).join(" · ")}</>}</span></li>
                         ))}
                       </ul>
                     </li>

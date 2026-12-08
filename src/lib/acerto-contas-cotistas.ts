@@ -12,8 +12,8 @@ export type ResultadoAcertoCotistas = {
 const regexMes = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
 /**
- * Usa rateios ajustados e pagamentos confirmados do ledger, acumulando desde o início
- * do histórico até o último mês selecionado. Não usa a matriz legada do dashboard.
+ * Usa rateios atuais ajustados, com a competência e data de pagamento selecionadas.
+ * O histórico de baixas não participa do cálculo.
  */
 export function calcularAcertoContasCotistas(
   fontes: FontesAcertoCotistas,

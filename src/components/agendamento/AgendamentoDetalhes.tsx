@@ -718,7 +718,7 @@ export function DetalhesSolicitacao({
               </div>
 
               <div>
-                <Label className="text-[11px] font-semibold text-foreground">Copiloto</Label>
+                <Label className="text-[11px] font-semibold text-foreground">Copiloto / acompanhamento (opcional)</Label>
                 <div className="mt-1">
                   <SearchableCombobox
                     items={tripulacao
@@ -734,6 +734,7 @@ export function DetalhesSolicitacao({
                     emptyMessage="Nenhum tripulante encontrado."
                     icon={<Users size={13} className="text-muted-foreground" />}
                   />
+                  <p className="mt-1 text-xs text-muted-foreground">A escala não substitui a verificação das qualificações exigidas para atuar como SIC.</p>
                 </div>
               </div>
 

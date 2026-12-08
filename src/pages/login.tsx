@@ -466,7 +466,7 @@ export default function Login() {
               disabled={isSubmitting}
               className="h-5 w-5 rounded-md border-white/20 bg-white/5 data-[state=checked]:border-[#38d7ff] data-[state=checked]:bg-[#38d7ff] data-[state=checked]:text-[#02111f]"
             />
-            <Label htmlFor="remember-user" className="cursor-pointer text-sm font-medium text-[#94a3b8] transition-colors hover:text-white">
+            <Label htmlFor="remember-user" className="cursor-pointer text-sm font-medium text-[#9b9b9b] transition-colors hover:text-white">
               Lembrar meu acesso
             </Label>
           </div>
@@ -474,7 +474,7 @@ export default function Login() {
           <Button
             type="submit"
             disabled={isSubmitting || !isValid || !password}
-            className="lg-btn w-full border-[rgb(8,108,144)] bg-[rgba(7,119,146,0.92)] font-medium text-black shadow-[0_8px_16px_-10px_rgba(56,215,255,.4)] transition-all hover:bg-[#6be4ff] hover:shadow-[0_12px_24px_-10px_rgba(56,215,255,.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38d7ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061223] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
+            className="lg-btn w-full border-[rgba(8,108,144,0.66)] bg-[rgba(15,110,133,0.92)] font-medium text-black shadow-[0_8px_16px_-10px_rgba(56,215,255,.4)] transition-all hover:bg-[#6be4ff] hover:shadow-[0_12px_24px_-10px_rgba(56,215,255,.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38d7ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#061223] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
           >
             {isSubmitting ? "Autenticando..." : "Acessar Plataforma"}
           </Button>

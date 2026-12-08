@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Download, Globe2, LogOut, Menu, Trash2, UserRound, Wind } from "lucide-react";
+import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Download, Globe2, LogOut, Mail, Menu, Trash2, UserRound, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, type Tema } from "@/types/navegacao";
 import { baixarAnexoRejeicaoRelatorio, buscarNotificacoesInternas, buscarPerfilColaborador, carregarArquivoColaborador, excluirNotificacaoInterna, limparNotificacoesInternas, marcarNotificacaoLida, type NotificacaoInterna } from "@/lib/colaborador-api";
@@ -121,7 +121,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const ambientesVisiveis: Ambiente[] = restrito
     ? ["share-brasil"]
@@ -513,6 +513,10 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary"
               >
                 <UserRound size={15} className="text-primary" /> Meu perfil
+              </button>
+              <button type="button" onClick={() => { setPerfilAberto(false); aoAbrirEmail(); }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <Mail size={15} className="text-primary" /> EMAIL
               </button>
               <button
                 type="button"

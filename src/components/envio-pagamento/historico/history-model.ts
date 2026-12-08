@@ -18,6 +18,7 @@ export interface ItemHistorico {
   tipo: string;
   situacao: SituacaoHistorico;
   status: string;
+  programacaoFeita: boolean;
   valorCentavos: number;
   criadoEm: string;
   atualizadoEm: string;
@@ -99,10 +100,11 @@ function situacaoEnvio(dados: Registro): { situacao: SituacaoHistorico; status: 
   const original = chave(dados.status);
   const financeiro = chave(dados.status_pagamento);
   if (CANCELADOS.has(original)) return { situacao: "cancelado", status: original.startsWith("rejeitad") ? "Rejeitado" : "Cancelado" };
+  if (PAGOS.has(financeiro) || PAGOS.has(original)) return { situacao: "pago", status: "Pagamento feito" };
+  if (CANCELADOS.has(financeiro)) return { situacao: "cancelado", status: "Cancelado" };
+  if (financeiro === "programacao_feita" || Boolean(dados.lancamento_id) || original === "convertido") return { situacao: "pendente", status: "Programação feita" };
   const status = financeiro || original;
-  if (PAGOS.has(status)) return { situacao: "pago", status: "Pagamento feito" };
-  if (CANCELADOS.has(status)) return { situacao: "cancelado", status: "Cancelado" };
-  if (PENDENTES.has(status)) return { situacao: "pendente", status: status === "convertido" ? "Programação feita" : status === "aguardando_aprovacao" ? "Em aprovação" : status === "email_pendente" ? "E-mail pendente" : "Pendente" };
+  if (PENDENTES.has(status)) return { situacao: "pendente", status: status === "aguardando_aprovacao" ? "Em aprovação" : "Pendente" };
   // Conversão em lançamento não comprova pagamento. Status desconhecidos são mantidos.
   return { situacao: "outro", status: texto(dados.status_pagamento, dados.status).replace(/_/g, " ") || "Sem status" };
 }
@@ -156,7 +158,8 @@ function montarItem(fonte: EnvioPagamento | RascunhoEnvioPagamento, origem: "env
       ? `matricula:${normalizarBusca(matriculaAeronave).replace(/[\s-]+/g, "")}`
       : "aeronave:sem-vinculo";
   const emailEm = texto(dados.email_enviado_em, dados.data_envio_email, email.enviado_em, email.enviadoEm);
-  const emailEnviado = dados.email_enviado === true || dados.email_enviado === 1 || chave(dados.status_email) === "enviado" || chave(dados.status) === "email_enviado" || Boolean(emailEm);
+  const emailEnviado = dados.email_enviado === true || dados.email_enviado === 1 || String(dados.email_enviado).toLowerCase() === "true" || chave(dados.status_email) === "enviado" || chave(dados.status) === "email_enviado" || Boolean(emailEm);
+  const programacaoFeita = origem === "envio" && (Boolean(dados.lancamento_id) || chave(dados.status) === "convertido" || chave(dados.status_pagamento) === "programacao_feita");
   const item: ItemHistorico = {
     id: `${origem}:${String(dados.id)}`,
     origem,
@@ -164,6 +167,7 @@ function montarItem(fonte: EnvioPagamento | RascunhoEnvioPagamento, origem: "env
     rascunho: origem === "rascunho" ? fonte as RascunhoEnvioPagamento : undefined,
     ...identificarCliente(dados, form, tipo, nomes),
     ...situacao,
+    programacaoFeita,
     tipo,
     descricao,
     fornecedor: texto(dados.fornecedor, dados.fornecedor_nome, form.fornecedor) || "Fornecedor não informado",

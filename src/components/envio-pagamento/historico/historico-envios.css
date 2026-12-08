@@ -114,6 +114,12 @@
 .hp-badge--pago { color: var(--app-success); border-color: var(--app-success-line); background: var(--app-success-soft); }
 .hp-badge--cancelado { color: var(--app-danger); border-color: var(--app-danger-line); background: var(--app-danger-soft); }
 .hp-badge--rascunho { color: hsl(var(--primary)); border-color: hsl(var(--primary) / .4); background: hsl(var(--primary) / .1); }
+.hp-badge--programado { color: #2563eb; border-color: #3b82f6; background: #dbeafe; }
+.hp-badge--email-enviado { color: var(--app-success); border-color: var(--app-success-line); background: var(--app-success-soft); }
+.hp-badge--email-pendente { color: var(--app-warning); border-color: var(--app-warning-line); background: var(--app-warning-soft); }
+.hp-email-action { cursor: pointer; font-size: 10px; }
+.hp-email-action:hover { filter: brightness(.94); }
+.hp-row-email { padding: 0 12px 10px; }
 .hp-inline-detail { margin-block: 8px; }
 .hp-aside { display: none; }
 .hp-detail { display: grid; gap: 20px; inline-size: 100%; padding: 16px; border: 1px solid var(--hp-line); border-radius: 11px; background: var(--hp-surface); box-shadow: var(--erp-panel-shadow); }

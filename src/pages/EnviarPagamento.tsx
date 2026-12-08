@@ -544,6 +544,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   useEffect(() => { void carregar(); void carregarOpcoes(); }, []);
+  useEffect(() => {
+    if (!historico) return;
+    const atualizarVisivel = () => { if (document.visibilityState === "visible") void carregar(); };
+    const intervalo = window.setInterval(atualizarVisivel, 30_000);
+    document.addEventListener("visibilitychange", atualizarVisivel);
+    return () => { window.clearInterval(intervalo); document.removeEventListener("visibilitychange", atualizarVisivel); };
+  }, [historico]);
 
   const salvarAoSairRef = useRef<() => void>(() => undefined);
   salvarAoSairRef.current = () => {
@@ -803,7 +810,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     }
   };
 
-  const retomarEnvioHistorico = async (envio: EnvioPagamento) => {
+  const retomarEnvioHistorico = async (envio: EnvioPagamento, abrirEmail = false) => {
     if (envioEmRestauracaoId) return;
     setEnvioEmRestauracaoId(envio.id);
     try {
@@ -812,6 +819,11 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       const rascunho = rascunhosAtuais.find((item) => item.envio_id === envio.id && item.status.toUpperCase() !== "CONCLUIDO");
       if (rascunho) {
         await continuarRascunho(rascunho);
+        if (abrirEmail) {
+          setModoConclusao("programar_email");
+          setModalEmail(true);
+          if (!contatos.length) void carregarContatosEmail();
+        }
         return;
       }
 
@@ -892,20 +904,47 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setCotistas([]);
       setErro("");
       setMensagem("Dados do envio selecionado restaurados. Revise as etapas antes de continuar.");
+      let cotistasEmailRestaurados: CotistaAeronave[] = [];
+      let emailsRestaurados: Record<string, string> = {};
+      let mensagensEmailRestauradas: Record<string, { assunto: string; mensagem: string }> = {};
+      let anexosDoEmailRestaurados = anexosRestaurados;
+      let anexosCompartilhadosRestaurados = false;
       if (formRestaurado.aeronave_id) {
         const respostaCotistas = await buscarCotistasAeronave(formRestaurado.aeronave_id);
         setCotistas(respostaCotistas.cotistas);
         const idsSelecionados = new Set(cotistaIds);
         const compartilhar = selecionouTodosCotistas(respostaCotistas.cotistas, cotistaIds);
         const cotistasSelecionadosSalvos = cotistasDoEnvio(respostaCotistas.cotistas, [...idsSelecionados]);
+        cotistasEmailRestaurados = cotistasSelecionadosSalvos;
+        emailsRestaurados = Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, cotista.email || ""]));
+        mensagensEmailRestauradas = Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, { assunto: `Solicitação de pagamento — ${envio.descricao} — ${cotista.nome}`, mensagem: `Olá, ${cotista.nome}.\n\nEncaminho os documentos referentes à despesa “${envio.descricao}”.\n\nAtenciosamente, Share Brasil` }]));
+        anexosCompartilhadosRestaurados = compartilhar;
+        anexosDoEmailRestaurados = compartilhar ? compartilharAnexos(anexosRestaurados) : anexosRestaurados;
         setAnexosCompartilhados(compartilhar);
         if (compartilhar) setAnexosEnvioEmail(compartilharAnexos(anexosRestaurados));
         setCotistasEmail(cotistasSelecionadosSalvos);
         setEmailsPorCotista(Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, cotista.email || ""])));
         setRascunhosEmailPorCotista(Object.fromEntries(cotistasSelecionadosSalvos.map((cotista) => [cotista.id, { assunto: `Solicitação de pagamento — ${envio.descricao} — ${cotista.nome}`, mensagem: `Olá, ${cotista.nome}.\n\nEncaminho os documentos referentes à despesa “${envio.descricao}”.\n\nAtenciosamente, Share Brasil` }])));
       }
+      if (abrirEmail) {
+        const id = crypto.randomUUID();
+        const chave = crypto.randomUUID();
+        const dados = {
+          form: { ...formRestaurado, anexos: formRestaurado.anexos.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo) },
+          vincularAeronave: Boolean(formRestaurado.aeronave_id), modoNumeroVooCliente: envio.tipo === "cliente" ? (formRestaurado.numero_voo ? "com_voo" : "sem_voo") : null,
+          modoConclusao: "programar_email", origemDespesa: "", vincularDespesaExistente: false, envioId: envio.id, enviosPorCotista: {}, envioConvertido: Boolean(envio.lancamento_id) || statusChaveConvertido(envio.status),
+          assunto: `Solicitação de pagamento — ${envio.descricao}`, corpoEmail: montarCorpoEmail(envio), destinatario: "", nomeDestinatario: "", anexosSelecionados: anexosRestaurados.map((anexo) => anexo.id), anexosPorCotista: {}, arquivosPersistidos: [], anexosCompartilhados: anexosCompartilhadosRestaurados,
+          anexosEnvioEmail: anexosDoEmailRestaurados.map(({ file: _file, uploading: _uploading, uploadError: _uploadError, ...anexo }) => anexo), cotistasEmail: cotistasEmailRestaurados, emailsPorCotista: emailsRestaurados, rascunhosEmailPorCotista: mensagensEmailRestauradas, statusEmailCotista: {},
+        };
+        const resposta = await salvarRascunhoEnvioPagamento({ id, tipo_envio: envio.tipo, etapa_atual: totalEtapas, dados, idempotency_key: chave, envio_id: envio.id, status: "EMAIL_PENDENTE", destinatarios: cotistasEmailRestaurados.filter((cotista) => envio.tipo !== "cliente" || anexosDoEmailRestaurados.some((anexo) => anexoAplicaAoCotista(anexo, cotista.id))).map((cotista) => cotista.id) });
+        setRascunhoId(id); setChaveRascunho(chave); chaveRascunhoRef.current = chave; setStatusSalvamento("salvo"); setSalvoEm(resposta.atualizado_em);
+        setRascunhos((atuais) => [{ id, tipo_envio: envio.tipo, etapa_atual: totalEtapas, dados_json: JSON.stringify(dados), idempotency_key: chave, envio_id: envio.id, status: "EMAIL_PENDENTE", atualizado_em: resposta.atualizado_em }, ...atuais.filter((rascunho) => rascunho.id !== id)]);
+        setAnexosEnvioEmail(anexosDoEmailRestaurados); setAnexosCompartilhados(anexosCompartilhadosRestaurados);
+        setModoConclusao("programar_email"); setModalEmail(true);
+        if (!contatos.length) void carregarContatosEmail();
+      }
       fecharHistorico();
-      toast.success("Envio pendente aberto com os dados salvos.");
+      toast.success(abrirEmail ? "Envio de e-mail aberto." : "Envio pendente aberto com os dados salvos.");
     } catch (cause) {
       toast.error(userFacingMessage(cause, "Não foi possível retomar o envio pendente."));
     } finally {
@@ -1555,6 +1594,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           conversaoId={convertendoEnvioId}
           restaurandoRascunho={restaurandoRascunho}
           onAbrirPendente={retomarEnvioHistorico}
+          onEnviarEmailPendente={(envio) => retomarEnvioHistorico(envio, true)}
           onRecuperarConversao={recuperarConversao}
           onContinuarRascunho={continuarRascunho}
           onExcluirRascunho={setRascunhoParaExcluir}

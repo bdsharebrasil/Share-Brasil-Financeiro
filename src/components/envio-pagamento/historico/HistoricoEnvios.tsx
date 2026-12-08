@@ -1,4 +1,3 @@
-import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -24,6 +23,7 @@ export interface HistoricoEnviosProps {
   onVoltar: () => void;
   onAtualizar: () => void | Promise<void>;
   onAbrirPendente: (envio: EnvioPagamento) => void | Promise<void>;
+  onEnviarEmailPendente: (envio: EnvioPagamento) => void | Promise<void>;
   onRecuperarConversao: (envio: EnvioPagamento) => void | Promise<void>;
   onContinuarRascunho: (rascunho: RascunhoEnvioPagamento) => void | Promise<void>;
   onExcluirRascunho: (rascunho: RascunhoEnvioPagamento) => void;
@@ -35,7 +35,8 @@ const FILTROS: Array<{ id: FiltroHistorico; nome: string }> = [
 ];
 
 function Badge({ item }: { item: ItemHistorico }) {
-  return <AnimatedBadge size="sm" status={item.situacao === "pago" ? "success" : item.situacao === "cancelado" ? "neutral" : "warning"}>{item.status}</AnimatedBadge>;
+  const classe = item.situacao === "pago" ? "pago" : item.situacao === "cancelado" ? "cancelado" : item.programacaoFeita ? "programado" : item.origem === "rascunho" ? "rascunho" : "pendente";
+  return <span className={`hp-badge hp-badge--${classe}`}>{item.status}</span>;
 }
 
 function Metrica({ titulo, valor }: { titulo: string; valor: number }) {
@@ -76,6 +77,7 @@ function Detalhe({ item, props, onFechar }: { item: ItemHistorico; props: Histor
         <Info titulo="Vencimento">{dataHistorico(item.vencimento)}</Info>
         <Info titulo="Destino">{item.tipo === "cliente" ? "Caixa Cliente" : item.tipo === "reembolso" ? "Caixa Share + reembolso" : "Caixa Share"}</Info>
         <Info titulo={item.origem === "rascunho" ? "Etapa salva" : "Pagamento"}>{item.origem === "rascunho" ? `Etapa ${item.etapa + 1}` : dataHistorico(item.pagamento)}</Info>
+        {item.origem === "envio" && <Info titulo="E-mail">{item.emailEnviado ? <span className="hp-badge hp-badge--email-enviado">E-mail enviado</span> : item.programacaoFeita ? <button type="button" className="hp-badge hp-badge--email-pendente hp-email-action" disabled={ocupado} onClick={() => item.envio && void props.onEnviarEmailPendente(item.envio)}>E-mail pendente · Enviar</button> : <span className="hp-badge hp-badge--email-pendente">E-mail pendente</span>}</Info>}
         {item.categoria && <Info titulo="Categoria">{item.categoria}</Info>}
         {item.aeronave && <Info titulo="Aeronave">{item.aeronave}</Info>}
       </dl>
@@ -104,7 +106,7 @@ function Detalhe({ item, props, onFechar }: { item: ItemHistorico; props: Histor
   );
 }
 
-function Pasta({ grupo, aberto, onAlternar, onAbrirAeronave, selecao, onSelecionar, uid, detalhe }: { grupo: GrupoHistorico; aberto: boolean; onAlternar: () => void; onAbrirAeronave?: () => void; selecao: string | null; onSelecionar: (id: string) => void; uid: string; detalhe?: ReactNode }) {
+function Pasta({ grupo, aberto, onAlternar, onAbrirAeronave, selecao, onSelecionar, onEnviarEmailPendente, emailPendenteOcupado, uid, detalhe }: { grupo: GrupoHistorico; aberto: boolean; onAlternar: () => void; onAbrirAeronave?: () => void; selecao: string | null; onSelecionar: (id: string) => void; onEnviarEmailPendente: (envio: EnvioPagamento) => void | Promise<void>; emailPendenteOcupado: boolean; uid: string; detalhe?: ReactNode }) {
   const painel = useId();
   const navegacao = Boolean(onAbrirAeronave);
   return <section className="hp-folder">
@@ -118,8 +120,9 @@ function Pasta({ grupo, aberto, onAlternar, onAbrirAeronave, selecao, onSelecion
       {grupo.itens.map(item => <li key={item.id}>
         <button id={`${uid}-${item.id}`} type="button" className={`hp-row ${selecao === item.id ? "hp-row--selected" : ""}`} aria-expanded={selecao === item.id} onClick={() => onSelecionar(item.id)}>
           <span className="hp-row-main"><span className="hp-row-title">{item.descricao}</span><span className="hp-row-subtitle">{item.fornecedor}</span><span className="hp-row-meta">{item.origem === "rascunho" ? `Atualizado ${dataHistorico(item.atualizadoEm)}` : `Venc. ${dataHistorico(item.vencimento)}`} · {item.responsavel}</span></span>
-          <span className="hp-row-side"><span className="hp-row-value">{moeda(item.valorCentavos)}</span><Badge item={item} /><span className="hp-row-signals">{item.lancamentoId && <span title="Lançamento vinculado"><Send size={12} aria-label="Lançamento vinculado" /></span>}{item.emailEnviado && <span title="E-mail enviado"><Mail size={12} aria-label="E-mail enviado" /></span>}<ChevronRight size={14} aria-hidden="true" /></span></span>
+          <span className="hp-row-side"><span className="hp-row-value">{moeda(item.valorCentavos)}</span><Badge item={item} /><span className="hp-row-signals">{item.lancamentoId && <span title="Lançamento vinculado"><Send size={12} aria-label="Lançamento vinculado" /></span>}<ChevronRight size={14} aria-hidden="true" /></span></span>
         </button>
+        {item.origem === "envio" && <div className="hp-row-email">{item.emailEnviado ? <span className="hp-badge hp-badge--email-enviado">E-mail enviado</span> : item.programacaoFeita ? <button type="button" className="hp-badge hp-badge--email-pendente hp-email-action" disabled={emailPendenteOcupado} onClick={() => item.envio && void onEnviarEmailPendente(item.envio)}>E-mail pendente · Enviar</button> : <span className="hp-badge hp-badge--email-pendente">E-mail pendente</span>}</div>}
         {selecao === item.id && <div className="hp-inline-detail">{detalhe}</div>}
       </li>)}
     </ul></div>
@@ -216,7 +219,7 @@ export function HistoricoEnvios(props: HistoricoEnviosProps) {
 
       {props.erro && <TransientNotice status="error"><div className="hp-alert" role="alert"><p>{props.erro}</p><button type="button" className="hp-button" disabled={props.carregando} onClick={() => void props.onAtualizar()}>Tentar novamente</button></div></TransientNotice>}
       {props.carregando && origem.length === 0 ? <div className="hp-empty" role="status"><Loader2 size={25} className="hp-spin" /><p>Carregando histórico…</p></div> : grupos.length === 0 ? <div className="hp-empty"><SearchX size={26} aria-hidden="true" /><h2>{filtrosAtivos ? "Nenhum resultado encontrado" : aeronaveSelecionada ? "Nenhuma programação para esta aeronave" : aba === "rascunhos" ? "Nenhum rascunho em andamento" : "Nenhuma programação registrada"}</h2><p>{filtrosAtivos ? "Ajuste a busca ou os filtros para encontrar uma programação." : aeronaveSelecionada ? "Os envios desta aeronave aparecerão aqui." : aba === "rascunhos" ? "Seus preenchimentos salvos aparecerão nesta seção." : "Nenhuma programação registrada."}</p>{filtrosAtivos && <button type="button" className="hp-button" onClick={limpar}>Limpar filtros</button>}</div> : <div className={`hp-workspace ${selecao ? "hp-workspace--selected" : ""}`}>
-        <div className="hp-folders">{grupos.map(grupo => <Pasta key={grupo.id} grupo={grupo} aberto={filtrosAtivos ? !fechadosNaBusca.has(grupo.id) : abertos.has(grupo.id)} onAlternar={() => alternar(grupo.id)} onAbrirAeronave={aba === "historico" && !aeronaveSelecionada ? () => abrirAeronave(grupo.id) : undefined} selecao={selecao?.id ?? null} onSelecionar={selecionar} uid={uid} detalhe={detalhe} />)}</div>
+        <div className="hp-folders">{grupos.map(grupo => <Pasta key={grupo.id} grupo={grupo} aberto={filtrosAtivos ? !fechadosNaBusca.has(grupo.id) : abertos.has(grupo.id)} onAlternar={() => alternar(grupo.id)} onAbrirAeronave={aba === "historico" && !aeronaveSelecionada ? () => abrirAeronave(grupo.id) : undefined} selecao={selecao?.id ?? null} onSelecionar={selecionar} onEnviarEmailPendente={props.onEnviarEmailPendente} emailPendenteOcupado={Boolean(props.restauracaoId || props.restaurandoRascunho || props.conversaoId)} uid={uid} detalhe={detalhe} />)}</div>
         {selecao && <aside className="hp-aside" aria-label="Detalhes da programação">{detalhe}</aside>}
       </div>}
     </div>

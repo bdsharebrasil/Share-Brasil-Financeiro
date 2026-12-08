@@ -817,8 +817,10 @@ export type NovoAgendamento = {
   observacoes?: string;
 };
 
+export type AlertaCredencialComandante = { error: string; detail: string; tripulante_id: string; tripulante_nome: string; documento: string; data_validade: string | null; limite_tolerancia: string | null; dias_vencido: number | null };
+
 export function criarAgendamento(dados: NovoAgendamento) {
-  return colaboradorRequest<{ id: string; solicitacao_id?: string; status: string; numero_voo: string | null }>("/api/interno/agendamento", {
+  return colaboradorRequest<{ id: string; solicitacao_id?: string; status: string; numero_voo: string | null; alertas?: AlertaCredencialComandante[] }>("/api/interno/agendamento", {
     method: "POST",
     body: JSON.stringify(dados),
   });
@@ -844,7 +846,7 @@ export type AtualizacaoAgendamento = Omit<
   "horario_previsto_agendamento"
 > & { horario_previsto_agendamento?: string | null };
 export function atualizarAgendamento(id: string, dados: AtualizacaoAgendamento) {
-  return colaboradorRequest<{ success: boolean; id: string }>(`/api/interno/agendamento/${encodeURIComponent(id)}`, {
+  return colaboradorRequest<{ success: boolean; id: string; alertas?: AlertaCredencialComandante[] }>(`/api/interno/agendamento/${encodeURIComponent(id)}`, {
     method: 'PATCH',
     body: JSON.stringify(dados),
   });
@@ -887,7 +889,7 @@ export type AlteracoesAgendamentoConfirmacao = {
 };
 
 export function aprovarSolicitacaoVoo(id: string, pilotoId: string, copilotoId?: string, alteracoes?: AlteracoesAgendamentoConfirmacao) {
-  return colaboradorRequest<{ success: boolean; status: string; solicitacao_id: string; numero_voo: string }>(`/api/interno/solicitacoes/${id}/aprovar`, {
+  return colaboradorRequest<{ success: boolean; status: string; solicitacao_id: string; numero_voo: string; alertas?: AlertaCredencialComandante[] }>(`/api/interno/solicitacoes/${id}/aprovar`, {
     method: "POST",
     body: JSON.stringify({ piloto_id: pilotoId, copiloto_id: copilotoId || undefined, ...alteracoes }),
   });

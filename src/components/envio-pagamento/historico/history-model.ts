@@ -100,7 +100,7 @@ function situacaoEnvio(dados: Registro): { situacao: SituacaoHistorico; status: 
   const financeiro = chave(dados.status_pagamento);
   if (CANCELADOS.has(original)) return { situacao: "cancelado", status: original.startsWith("rejeitad") ? "Rejeitado" : "Cancelado" };
   const status = financeiro || original;
-  if (PAGOS.has(status)) return { situacao: "pago", status: "Pago" };
+  if (PAGOS.has(status)) return { situacao: "pago", status: "Pagamento feito" };
   if (CANCELADOS.has(status)) return { situacao: "cancelado", status: "Cancelado" };
   if (PENDENTES.has(status)) return { situacao: "pendente", status: status === "convertido" ? "Programação feita" : status === "aguardando_aprovacao" ? "Em aprovação" : status === "email_pendente" ? "E-mail pendente" : "Pendente" };
   // Conversão em lançamento não comprova pagamento. Status desconhecidos são mantidos.

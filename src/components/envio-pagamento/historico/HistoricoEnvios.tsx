@@ -85,12 +85,12 @@ function Detalhe({ item, props, onFechar }: { item: ItemHistorico; props: Histor
       <section className="hp-timeline" aria-label="Trilha da programação">
         <h3 className="hp-eyebrow">Trilha da programação</h3>
         <ol>
-          {item.origem === "rascunho" ? <Evento icone={<FileText size={15} />} titulo={item.status === "E-mail pendente" ? "Envio de e-mail em andamento" : "Rascunho salvo"} detalhe={`${dataHistorico(item.atualizadoEm, true)} · etapa ${item.etapa + 1}`} /> : <Evento icone={<FileText size={15} />} titulo="Programação criada" detalhe={`${dataHistorico(item.criadoEm, true)} · ${item.responsavel}`} />}
+          {item.origem === "rascunho" ? <Evento icone={<FileText size={15} />} titulo={item.status === "E-mail pendente" ? "Envio de e-mail em andamento" : "Rascunho salvo"} detalhe={`${dataHistorico(item.atualizadoEm, true)} · etapa ${item.etapa + 1}`} /> : <Evento icone={<FileText size={15} />} titulo={item.lancamentoId ? "Programação feita" : "Programação criada"} detalhe={`${dataHistorico(item.criadoEm, true)} · ${item.responsavel}`} />}
           {item.lancamentoId && <Evento icone={<Send size={15} />} titulo="Lançamento financeiro vinculado" detalhe={item.tipo === "cliente" ? "Registro vinculado no fluxo do cliente." : "Registro vinculado no fluxo da Share."} />}
           {item.emailEnviado && <Evento icone={<Mail size={15} />} titulo="E-mail enviado" detalhe={[item.emailDestinatario, item.emailEm ? dataHistorico(item.emailEm, true) : "Envio confirmado no registro"].filter(Boolean).join(" · ")} />}
-          {item.origem === "envio" && !item.emailEnviado && <Evento icone={<Mail size={15} />} titulo="E-mail sem confirmação de envio" detalhe="O registro não informa um envio confirmado." />}
+          {item.origem === "envio" && !item.emailEnviado && <Evento icone={<Mail size={15} />} titulo="E-mail não enviado" detalhe="A programação foi registrada sem envio de e-mail." />}
           {item.situacao === "pendente" && <Evento icone={<Clock3 size={15} />} titulo={item.status === "Em aprovação" ? "Aguardando aprovação" : "Programação pendente"} detalhe={item.vencimento ? `Vencimento em ${dataHistorico(item.vencimento)}.` : "Aguardando atualização do financeiro."} />}
-          {item.situacao === "pago" && <Evento icone={<CheckCircle2 size={15} />} titulo="Pagamento confirmado" detalhe={item.pagamento ? dataHistorico(item.pagamento, true) : "Status de quitação informado pelo financeiro."} tom="ok" />}
+          {item.situacao === "pago" && <Evento icone={<CheckCircle2 size={15} />} titulo="Pagamento feito" detalhe={item.pagamento ? dataHistorico(item.pagamento, true) : "Status de quitação informado pelo financeiro."} tom="ok" />}
           {item.situacao === "cancelado" && <Evento icone={<XCircle size={15} />} titulo={item.status} detalhe={item.observacoes || "Situação informada no registro financeiro."} tom="erro" />}
         </ol>
       </section>

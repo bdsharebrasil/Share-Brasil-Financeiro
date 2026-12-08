@@ -1079,14 +1079,11 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
       if (modoConclusao === "programar" && tipo === "cliente") {
-        const enviosHolding = cotistasParaCriar
-          .filter((cotista) => cotista.eh_holding)
-          .map((cotista) => criados[cotista.id])
-          .filter((envio): envio is EnvioPagamento => Boolean(envio));
-        for (const envio of enviosHolding) {
+        for (const cotista of cotistasParaCriar) {
+          const envio = criados[cotista.id];
+          if (!envio) continue;
           await converterEnvio(envio);
-          const cotista = cotistasParaCriar.find((item) => criados[item.id]?.id === envio.id);
-          if (cotista) progressoLote[cotista.id] = "CONVERTIDO";
+          progressoLote[cotista.id] = "CONVERTIDO";
           await persistirProgressoLote();
         }
       }

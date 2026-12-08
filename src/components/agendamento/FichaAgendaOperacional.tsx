@@ -625,9 +625,6 @@ function CabecalhoFichaVoo({
         {aoNovoAgendamento && <button type="button" className="agenda-control" onClick={aoNovoAgendamento}>
           <CalendarPlus size={15} aria-hidden /> Novo agendamento
         </button>}
-        {dados.podeHorarios && dados.passo.acao !== "horarios" && <button type="button" className="agenda-control" onClick={() => aoAbrirAcao("horarios")}>
-          <Clock3 size={15} aria-hidden /> Atualizar horários
-        </button>}
 
         {acaoAtiva !== "dados" && !dados.encerrado && (
           <button
@@ -942,48 +939,6 @@ function ConteudoAbaJornada({
   );
 }
 
-function MenuOpcoesPerna({
-  aoNovaPerna,
-  aoEncerrarJornada,
-  aoVerVoo,
-}: {
-  aoNovaPerna?: () => void;
-  aoEncerrarJornada?: () => void;
-  aoVerVoo: () => void;
-}) {
-  const [aberto, setAberto] = useState(false);
-  const escolher = (acao: () => void) => () => {
-    setAberto(false);
-    acao();
-  };
-  const classeItem = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted";
-
-  return (
-    <MorphPopover open={aberto} onOpenChange={setAberto}>
-      <MorphPopoverTrigger>
-        <button type="button" className="agenda-control">
-          Opções <ChevronDown size={14} aria-hidden />
-        </button>
-      </MorphPopoverTrigger>
-      <MorphPopoverContent align="start" className="w-56 p-2">
-        {aoNovaPerna && (
-          <button type="button" className={classeItem} onClick={escolher(aoNovaPerna)}>
-            <CalendarPlus size={15} aria-hidden /> Criar nova perna
-          </button>
-        )}
-        {aoEncerrarJornada && (
-          <button type="button" className={classeItem} onClick={escolher(aoEncerrarJornada)}>
-            <Flag size={15} aria-hidden /> Encerrar jornada
-          </button>
-        )}
-        <button type="button" className={classeItem} onClick={escolher(aoVerVoo)}>
-          <Plane size={15} aria-hidden /> Ver voo
-        </button>
-      </MorphPopoverContent>
-    </MorphPopover>
-  );
-}
-
 function ConteudoAbaPerna({
   item,
   operacao,
@@ -1105,8 +1060,9 @@ function ConteudoAbaPerna({
           Dados do voo
         </button>
 
-        <MenuOpcoesPerna
+        <MenuOpcoesAgenda
           aoNovaPerna={aoNovaPerna}
+          aoAtualizarHorarios={dados.podeHorarios && dados.passo.acao !== "horarios" ? () => aoMudarAcao("horarios") : undefined}
           aoEncerrarJornada={jornadaAberta ? () => aoMudarAcao("horarios") : undefined}
           aoVerVoo={() => aoMudarAcao("dados")}
         />

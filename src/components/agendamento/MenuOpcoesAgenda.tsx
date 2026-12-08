@@ -4,11 +4,13 @@ import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/compon
 
 export function MenuOpcoesAgenda({
   aoNovaPerna,
+  aoAtualizarHorarios,
   aoRegistrarHorarios,
   aoEncerrarJornada,
   aoVerVoo,
 }: {
   aoNovaPerna?: () => void;
+  aoAtualizarHorarios?: () => void;
   aoRegistrarHorarios?: () => void;
   aoEncerrarJornada?: () => void;
   aoVerVoo: () => void;
@@ -31,6 +33,11 @@ export function MenuOpcoesAgenda({
         {aoNovaPerna && (
           <button type="button" className={classeItem} onClick={escolher(aoNovaPerna)}>
             <CalendarPlus size={15} aria-hidden /> Criar nova perna
+          </button>
+        )}
+        {aoAtualizarHorarios && (
+          <button type="button" className={classeItem} onClick={escolher(aoAtualizarHorarios)}>
+            <Clock3 size={15} aria-hidden /> Atualizar horários
           </button>
         )}
         {aoRegistrarHorarios && (

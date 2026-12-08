@@ -156,9 +156,9 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           <CabecalhoOperacao item={raiz} />
           <LinhaVoo item={atual} ativo aoAbrir={() => aoAbrir(raiz)}>
             <button type="button" className="agenda-control" onClick={() => aoNovoTrecho(raiz)}>Novo agendamento</button>
-            <button type="button" className={botaoAgenda} onClick={() => aoHorarios(atual)}>Atualizar horários</button>
             <MenuOpcoesAgenda
               aoNovaPerna={() => aoNovoTrecho(raiz)}
+              aoAtualizarHorarios={() => aoHorarios(atual)}
               aoEncerrarJornada={() => aoHorarios(atual)}
               aoVerVoo={() => aoAbrir(raiz)}
             />

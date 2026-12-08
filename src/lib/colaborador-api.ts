@@ -1989,7 +1989,12 @@ export async function baixarAnexoEmailEnviado(emailId: string, indice: number) {
   return carregarArquivoColaborador(`/api/interno/emails/${encodeURIComponent(emailId)}/anexos/${indice}`);
 }
 
+export type RemetenteEmailDisponivel = { id:string; nome:string; endereco:string; from:string; reply_to:string|null; destino:"ZOHO"|"ERP"; habilitado:boolean };
+export function buscarRemetentesEmail() {
+  return colaboradorRequest<{remetentes:RemetenteEmailDisponivel[]}>("/api/interno/emails/remetentes");
+}
 export function enviarEmailCliente(payload: {
+  remetente_id?: string;
   destinatarios: string[];
   cc?: string[];
   assunto: string;
@@ -2010,6 +2015,7 @@ export function enviarEmailCliente(payload: {
     body.append("destinatarios", JSON.stringify(payload.destinatarios));
     body.append("assunto", payload.assunto);
     body.append("mensagem", payload.mensagem);
+    if (payload.remetente_id) body.append("remetente_id", payload.remetente_id);
     if (payload.dados_bancarios) body.append("dados_bancarios", payload.dados_bancarios);
     if (payload.anexos?.length) body.append("anexos", JSON.stringify(payload.anexos));
     if (payload.referencias?.length) body.append("referencias", JSON.stringify(payload.referencias));
@@ -2018,7 +2024,8 @@ export function enviarEmailCliente(payload: {
     if (payload.cotista_id) body.append("cotista_id", payload.cotista_id);
     if (payload.idempotency_key) body.append("idempotency_key", payload.idempotency_key);
     if (payload.nome_destinatario) body.append("nome_destinatario", payload.nome_destinatario);
-    for (const arquivo of payload.arquivos!) body.append("arquivos", arquivo);
+    if (payload.cc?.length) body.append("cc", JSON.stringify(payload.cc));
+    for (const arquivo of payload.arquivos ?? []) body.append("arquivos", arquivo);
     return colaboradorRequest<{ success: boolean; id: string }>("/api/interno/emails", { method: "POST", body });
   }
   return colaboradorRequest<{ success: boolean; id: string }>("/api/interno/emails", {

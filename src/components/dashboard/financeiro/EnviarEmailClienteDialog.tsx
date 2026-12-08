@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type Keybo
 import { createPortal } from "react-dom";
 import { AlertCircle, Building2, Check, ChevronDown, Eye, Mail, Paperclip, Pencil, Search, Send, X } from "lucide-react";
 import {
-  buscarCentralEmail, buscarContasBancariasEmail, enviarEmailCliente,
+  buscarCentralEmail, buscarContasBancariasEmail, enviarEmailCliente, buscarRemetentesEmail, type RemetenteEmailDisponivel,
   type ContaBancariaEmail, type ContatoEmail,
 } from "@/lib/colaborador-api";
 import { gerarEmailClienteHtml } from "@/lib/email-cliente-template";
@@ -292,6 +292,9 @@ export function EnviarEmailClienteDialog({
   recentes.current = { onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange };
 
   const [destinatario, setDestinatario] = useState("");
+  const [remetentes,setRemetentes] = useState<RemetenteEmailDisponivel[]>([]);
+  const [remetenteId,setRemetenteId] = useState("");
+  const remetenteEscolhido=remetentes.find(r=>r.id===remetenteId);
   const [paraFocado, setParaFocado] = useState(false);
   const [buscaContato, setBuscaContato] = useState("");
   const [indiceContato, setIndiceContato] = useState(0);
@@ -324,17 +327,21 @@ export function EnviarEmailClienteDialog({
     setAvisoCarga("");
     setContatos([]);
     setContas([]);
+    setRemetentes([]); setRemetenteId("");
     setCarregando(true);
     setVisualizacao("editar");
     setBancosAbertos(false);
 
-    void Promise.allSettled([buscarCentralEmail(), buscarContasBancariasEmail()]).then(([central, bancos]) => {
+    void Promise.allSettled([buscarCentralEmail(), buscarContasBancariasEmail(), buscarRemetentesEmail()]).then(([central, bancos, origem]) => {
       if (atual !== sessao.current) return;
       setContatos(central.status === "fulfilled" ? central.value.contatos || [] : []);
       setContas(bancos.status === "fulfilled" ? bancos.value.contas || [] : []);
+      const opcoes=origem.status==="fulfilled"?origem.value.remetentes:[];
+      setRemetentes(opcoes);setRemetenteId(opcoes.find(r=>r.habilitado)?.id||"");
       const indisponiveis = [
         central.status === "rejected" ? "os contatos" : "",
         bancos.status === "rejected" ? "as contas bancárias" : "",
+        origem.status === "rejected" ? "os remetentes autorizados (envio indisponível)" : "",
       ].filter(Boolean);
       setAvisoCarga(indisponiveis.length
         ? `Não foi possível carregar ${indisponiveis.join(" e ")}. Você pode preencher a mensagem manualmente.` : "");
@@ -363,7 +370,7 @@ export function EnviarEmailClienteDialog({
       }
       if (evento.key !== "Tab" || !dialogRef.current) return;
       const elementos = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
       )).filter((elemento) => elemento.getClientRects().length > 0);
       const primeiro = elementos[0];
       const ultimo = elementos[elementos.length - 1];
@@ -405,7 +412,7 @@ export function EnviarEmailClienteDialog({
   }, [erro]);
 
   const anexosSemId = anexos.filter((anexo) => !anexo.id?.trim());
-  const podeEnviar = Boolean(destinatario.trim() && assunto.trim() && mensagem.trim() && !bloqueado && !anexosSemId.length && (!exigirAnexo || anexos.length > 0));
+  const podeEnviar = Boolean(remetenteEscolhido?.habilitado && destinatario.trim() && assunto.trim() && mensagem.trim() && !bloqueado && !anexosSemId.length && (!exigirAnexo || anexos.length > 0));
 
   const fechar = () => {
     if (!envioEmCurso.current) {
@@ -451,6 +458,7 @@ export function EnviarEmailClienteDialog({
   const enviar = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     if (envioEmCurso.current) return;
+    if (!remetenteEscolhido?.habilitado) { setErro("Selecione um remetente autorizado."); return; }
     const destinatarios = normalizarEmails(destinatario);
     if (!destinatarios.length || !assunto.trim() || !mensagem.trim()) {
       setErro("Preencha os destinatários, o assunto e a mensagem.");
@@ -485,6 +493,7 @@ export function EnviarEmailClienteDialog({
         anexos: Array.from(new Set(anexos.flatMap((anexo) => anexo.id ? [anexo.id] : []))),
         referencias,
         ...envioExtra,
+        remetente_id:remetenteId,
       });
       emailId = enviado.id;
     } catch (causa) {
@@ -536,6 +545,14 @@ export function EnviarEmailClienteDialog({
             </div>
 
             {visualizacao === "editar" ? <div className="ec-fields">
+              <div>
+                <label htmlFor={`${id}-de`} className="ec-label">De</label>
+                <select id={`${id}-de`} className="ec-input" value={remetenteId} disabled={bloqueado||carregando} onChange={e=>setRemetenteId(e.target.value)}>
+                  <option value="">Selecione o remetente</option>
+                  {remetentes.map(r=><option key={r.id} value={r.id} disabled={!r.habilitado}>{r.nome} — {r.endereco}{!r.habilitado?" (aguardando ativação)":""}</option>)}
+                </select>
+                {remetenteEscolhido&&<p className="ec-help">Envio: {remetenteEscolhido.from} · Respostas: {remetenteEscolhido.destino==="ZOHO"?"Zoho":"Central de E-mail"} ({remetenteEscolhido.reply_to})</p>}
+              </div>
               <div>
                 <label htmlFor={`${id}-para`} className="ec-label">Para</label>
                 <input ref={destinatarioRef} id={`${id}-para`} name="destinatarios" className="ec-input" type="text"

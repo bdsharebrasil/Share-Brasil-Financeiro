@@ -107,20 +107,20 @@ function CategoryBars({ custo }: { custo: ParticipanteBalanco["custo"] }) {
   </View>;
 }
 
-function MonthlyChart({ mensal }: { mensal: ParticipanteBalanco["mensal"] }) {
+function MonthlyChart({ mensal, emprestimos }: { mensal: ParticipanteBalanco["mensal"]; emprestimos?: Map<string, number> }) {
   const monthly = mensal;
   const width = 510;
   const height = 92;
   const slot = width / Math.max(monthly.length, 1);
   const barWidth = Math.min(slot * 0.56, 42);
-  const max = Math.max(...monthly.map((item) => item.total), 1);
+  const max = Math.max(...monthly.map((item) => item.total+(emprestimos?.get(item.mes)??0)), 1);
   return <View>
     <Svg width={width} height={height}>
       <Line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke={C.line} strokeWidth={1} />
       {monthly.map((month, index) => {
         let y = height - 1;
-        return GROUPS.map((group) => {
-          const part = (month[group.key] / max) * (height - 12);
+        return [...GROUPS.map(group=>({...group,valor:month[group.key]})),{key:"emprestimo",color:C.gold,valor:emprestimos?.get(month.mes)??0}].map((group) => {
+          const part = (group.valor / max) * (height - 12);
           y -= part;
           return part > 0 ? <Rect key={`${month.mes}-${group.key}`} x={index * slot + (slot - barWidth) / 2} y={y} width={barWidth} height={part} fill={group.color} /> : null;
         });
@@ -245,7 +245,7 @@ function paginasConsolidadas({balanco,dashboardLancamentos,participantes,cotista
   const despesas=dashboardLancamentos.slice().sort((a,b)=>(a.dataEmissao||a.data).localeCompare(b.dataEmissao||b.data)||String(a.id).localeCompare(String(b.id)));
   const cols=participantes.map(p=>({p,cotista:cotistas.find(c=>[c.id,c.cliente_id,c.socio_id,...(c.cotista_ids??[])].includes(p.id))}));
   const parte=(l:LancamentoEconomico,c:typeof cols[number])=>c.cotista?rateioDoCotista(l,c.cotista,cotistas):null;
-  const rows=despesas.map(l=>[(l.dataEmissao||l.data).slice(0,10).split("-").reverse().join("/"),numerosDocumentosDoLancamento(l)||"—",l.descricao||"—",nomeFornecedorLancamento(l,fornecedores)||"—",l.categoria||"Sem categoria",tipoRateioLancamento(l),money(l.valorCentavos),nomePagadoresDoLancamento(l,cotistas),...cols.map(c=>{const r=parte(l,c);return r?`${fmt(r.percentual,2)}% · ${money(r.valorCentavos)}`: "—";}),l.vooEmprestimo||l.id.startsWith("emprestimo:")?money(l.valorCentavos):"—"]);
+  const rows=despesas.map(l=>[(l.dataEmissao||l.data).slice(0,10).split("-").reverse().join("/"),numerosDocumentosDoLancamento(l)||"—",l.descricao||"—",nomeFornecedorLancamento(l,fornecedores)||"—",l.categoria||"Sem categoria",tipoRateioLancamento(l),money(l.valorCentavos),nomePagadoresDoLancamento(l,cotistas),...cols.map(c=>{const r=parte(l,c);const fallback=c.p.lancamentos.find(item=>item.id===l.id);return r?`${fmt(r.percentual,2)}% · ${money(r.valorCentavos)}`:fallback?`${fmt(l.valorCentavos?fallback.suaParteCentavos/l.valorCentavos*100:0,2)}% · ${money(fallback.suaParteCentavos)}`:"—";}),l.vooEmprestimo||l.id.startsWith("emprestimo:")?money(l.valorCentavos):"—"]);
   const total=balanco.total;
   const proj=Array.from({length:45},(_,i)=>i+1).flatMap(h=>{const e=projetarCustos(total,balanco.totalHoras,balanco.meses.length,h,fatorFixo);return e?[e.metodo==="media_historica"?[`${h} h`,money(e.custoHora),money(e.custoMensal)]:[`${h} h`,money(e.fixoHora),money(e.variavelHora),money(e.extraHora),money(e.custoHora),money(e.custoMensal)]]:[];});
   const mRows=balanco.mensais.map(m=>[m.nome,...GROUPS.map(g=>money(m[g.key]-m.emprestimo[g.key])),money(m.total-m.emprestimo.total),money(m.emprestimo.total),money(m.total)]);
@@ -268,11 +268,11 @@ function paginasConsolidadas({balanco,dashboardLancamentos,participantes,cotista
       <Text style={STYLE.title}>Gastos por categoria da aeronave</Text>
       <Table headers={["Categoria","Sem empréstimo","Empréstimos","Total"]} widths={[2,1,1,1]} rows={balanco.categorias.map(c=>[c.nome,money(c.total-c.emprestimo),money(c.emprestimo),money(c.total)])} total={["Total",money(semEmprestimo),money(balanco.totalEmprestimos),money(total.total)]}/>
       <Text style={STYLE.sectionTitle}>Evolução da aeronave</Text>
-      <MonthlyChart mensal={mensalSemEmprestimo}/>
+      <MonthlyChart mensal={mensalSemEmprestimo} emprestimos={new Map(balanco.mensais.map(m=>[m.mes,m.emprestimo.total]))}/>
       <View style={STYLE.legend}>{GROUPS.map(g=><View key={g.key} style={STYLE.legendItem}><View style={[STYLE.dot,{backgroundColor:g.color}]}/><Text>{g.label}</Text></View>)}</View>
-      <Text style={STYLE.paragraph}>Gráfico sem empréstimos. Adicional de empréstimo discriminado no detalhamento abaixo, sem rateio aos proprietários.</Text>
+      <Text style={STYLE.paragraph}>Empréstimos (dourado) são adicionais ao custo dos proprietários, sem rateio entre eles.</Text>
       <Text style={STYLE.sectionTitle}>Detalhamento mensal de custos</Text>
-      <Table compact headers={["Mês","Fixos","Variáveis","Extras","Sem natureza","Sem empréstimo","Empréstimos","Total"]} widths={[1.4,1,1,1,1,1,1,1]} rows={mRows}/>
+      <Table compact headers={["Mês","Fixos","Variáveis","Extras","Sem natureza","Sem empréstimo","Empréstimos","Total"]} widths={[1.4,1,1,1,1,1,1,1]} rows={mRows} total={["Total",...GROUPS.map(g=>money(total[g.key]-balanco.mensais.reduce((s,m)=>s+m.emprestimo[g.key],0))),money(semEmprestimo),money(balanco.totalEmprestimos),money(total.total)]}/>
       <PageFooter aeronave={aeronave}/>
     </Page>,
     <Page key="consolidado-acerto" size="A4" orientation="landscape" style={STYLE.page}>

@@ -232,7 +232,7 @@ function AcertoPdf({resultado,ids}: {resultado:ResultadoAcertoCotistas;ids?:stri
     </>}
   </View>;
 }
-function ProjectionPage({aeronave,periodo,nome,rows,custo,meses,horasBase,fatorFixo}: {aeronave:string;periodo:string;nome:string;rows:string[][];custo:ParticipanteBalanco["custo"];meses:number;horasBase:number|null;fatorFixo:number}) {
+export function ProjectionPage({aeronave,periodo,nome,rows,custo,meses,horasBase,fatorFixo}: {aeronave:string;periodo:string;nome:string;rows:string[][];custo:ParticipanteBalanco["custo"];meses:number;horasBase:number|null;fatorFixo:number}) {
   return <Page size="A4" orientation="landscape" style={[STYLE.page,{paddingTop:20,paddingBottom:36}]} wrap={false}>
     <View style={[STYLE.sectionTop,{marginBottom:7,paddingBottom:4}]}><Text style={STYLE.sectionName}>03 · Custo por hora</Text><Text style={STYLE.period}>{periodo}</Text></View>
     <Text style={[STYLE.title,{fontSize:16,marginBottom:3}]}>Tabela de projeção · 1 a 45 h/mês</Text>

@@ -25,6 +25,19 @@ test("cadastro oferece Serviços Gerais sem remover departamentos e envia valor 
   assert.match(source, /values\.departamento = departamento\.toUpperCase\(\)/);
   assert.match(source, /values\.departamentos_email = departamento\.toUpperCase\(\)/);
 });
+test("confirmação inline de descarte não dispara toast duplicado", async () => {
+  const source = await readFile(
+    new URL("../src/components/colaboradores/FormularioColaborador.tsx", import.meta.url),
+    "utf8",
+  );
+  const confirmacao = source.match(/\{descartar \? \(([\s\S]*?)\) : null\}/)?.[1];
+  assert.ok(confirmacao, "a confirmação de descarte deve continuar presente no formulário");
+  assert.match(confirmacao, /Descartar este preenchimento\?/);
+  assert.match(confirmacao, /As alterações ainda não foram salvas\./);
+  assert.doesNotMatch(confirmacao, /TransientNotice|toast\./);
+  assert.match(source, /\{erro && <TransientNotice status="error">/,
+    "avisos de erro legítimos continuam usando o toast transitório");
+});
 test("CPF recebe separadores e preserva zeros durante digitação e colagem", () => {
   assert.equal(formatarCpf("12345678910"), "123.456.789-10");
   assert.equal(formatarCpf("123.456.789-10"), "123.456.789-10");

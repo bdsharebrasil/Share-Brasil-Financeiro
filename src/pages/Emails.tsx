@@ -214,7 +214,9 @@ export default function Emails(_props: {
       setMensagemInternaSelecionada((atual) => atual ? mensagens.find((item) => item.id === atual.id) || null : null);
     } catch (cause) {
       const mensagens = await buscarMensagensPasta(pasta).catch(() => []);
-      if(!caixas.length) setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
+      if (!caixasEmail.length) {
+        setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
+      }
       setErro(userFacingMessage(cause, "Não foi possível carregar as mensagens."));
     }
   };

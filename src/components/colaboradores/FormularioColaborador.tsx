@@ -522,7 +522,7 @@ export function FormularioColaborador({
             )}
             <div className="rh-form-content">
               {descartar ? (
-                <TransientNotice status="error"><div className="rh-review-block" role="alert">
+                <div className="rh-review-block" role="alert">
                   <h3>Descartar este preenchimento?</h3>
                   <p className="rh-section-desc">
                     As alterações ainda não foram salvas.
@@ -543,7 +543,7 @@ export function FormularioColaborador({
                       Descartar
                     </button>
                   </div>
-                </div></TransientNotice>
+                </div>
               ) : null}
               {erro && <TransientNotice status="error"><AvisoGestao erro>{erro}</AvisoGestao></TransientNotice>}
               <div className="rh-panel-stack">

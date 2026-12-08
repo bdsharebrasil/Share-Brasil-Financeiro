@@ -251,6 +251,7 @@ function correspondeAoSegmentoCaixa(linha: LinhaConta, filtro: string) {
   if (filtro === "PARTICULAR") return ehParticular(linha);
   if (filtro === "IMPOSTOS") return ehImposto(linha);
   if (filtro === "FOLHA") return ehFolha(linha);
+  if (filtro === "OUTRAS_ENTRADAS") return grupo === "OUTRAS ENTRADAS";
   if (filtro === "REEMBOLSOS") return ehReembolso(linha) || grupo.includes("REEMBOLS");
   if (filtro === "SHARE") return linha.caixa === "SHARE" || (linha.fluxo === "SAIDA" && ehReembolso(linha));
   return linha.caixa === filtro;
@@ -1469,6 +1470,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                   <option value="PARTICULAR">Despesas particulares</option>
                   <option value="FOLHA">Folha de pagamento</option>
                   <option value="REEMBOLSOS">Reembolsos</option>
+                  <option value="OUTRAS_ENTRADAS">Outras entradas</option>
                   <option value="SHARE">Somente Share</option>
                 </select>
               </label>

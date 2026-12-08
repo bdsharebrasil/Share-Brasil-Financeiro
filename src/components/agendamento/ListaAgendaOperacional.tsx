@@ -6,6 +6,7 @@ import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { dataAgenda, emVooAgenda, filtrarAgenda, horaAgenda, statusNormalizado } from "./agendaOperacionalModel";
 import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
+import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 const periodos = [
@@ -156,6 +157,11 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           <LinhaVoo item={atual} ativo aoAbrir={() => aoAbrir(raiz)}>
             <button type="button" className="agenda-control" onClick={() => aoNovoTrecho(raiz)}>Novo agendamento</button>
             <button type="button" className={botaoAgenda} onClick={() => aoHorarios(atual)}>Atualizar horários</button>
+            <MenuOpcoesAgenda
+              aoNovaPerna={() => aoNovoTrecho(raiz)}
+              aoEncerrarJornada={() => aoHorarios(atual)}
+              aoVerVoo={() => aoAbrir(raiz)}
+            />
           </LinhaVoo>
           {vinculados.filter(v => v.id !== atual.id && v.status === "aprovada").map(item =>
             <div className="agenda-trecho-vinculado" key={item.id}>
@@ -180,6 +186,10 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}
             {item.status === "aprovada" && item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoHorarios(item)}>Registrar horários</button>}
+            <MenuOpcoesAgenda
+              aoNovaPerna={() => aoNovoTrecho(itens.find((v) => v.id === id) ?? grupo[0])}
+              aoVerVoo={() => aoAbrir(item)}
+            />
           </LinhaVoo>
         </div>)}
       </div>)}

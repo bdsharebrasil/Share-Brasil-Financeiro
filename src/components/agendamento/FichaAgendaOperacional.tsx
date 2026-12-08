@@ -66,6 +66,7 @@ import {
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
+import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 import {
   AvisoCartaAgenda,
   SeletorMapaAgenda,

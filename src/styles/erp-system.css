@@ -262,6 +262,12 @@ html:not(.dark) .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) th
   color: var(--erp-section-text);
 }
 
+html:not(.dark) .solicitacoes-voos-card table thead,
+html:not(.dark) .solicitacoes-voos-card table thead th {
+  background-color: var(--app-soft) !important;
+  color: var(--app-muted) !important;
+}
+
 html :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) table thead th,

@@ -1989,7 +1989,12 @@ export async function baixarAnexoEmailEnviado(emailId: string, indice: number) {
   return carregarArquivoColaborador(`/api/interno/emails/${encodeURIComponent(emailId)}/anexos/${indice}`);
 }
 
+export type RemetenteEmailDisponivel = { id:string; nome:string; endereco:string; from:string; reply_to:string|null; destino:"ZOHO"|"ERP"; habilitado:boolean };
+export function buscarRemetentesEmail() {
+  return colaboradorRequest<{remetentes:RemetenteEmailDisponivel[]}>("/api/interno/emails/remetentes");
+}
 export function enviarEmailCliente(payload: {
+  remetente_id?: string;
   destinatarios: string[];
   cc?: string[];
   assunto: string;
@@ -2010,6 +2015,7 @@ export function enviarEmailCliente(payload: {
     body.append("destinatarios", JSON.stringify(payload.destinatarios));
     body.append("assunto", payload.assunto);
     body.append("mensagem", payload.mensagem);
+    if (payload.remetente_id) body.append("remetente_id", payload.remetente_id);
     if (payload.dados_bancarios) body.append("dados_bancarios", payload.dados_bancarios);
     if (payload.anexos?.length) body.append("anexos", JSON.stringify(payload.anexos));
     if (payload.referencias?.length) body.append("referencias", JSON.stringify(payload.referencias));

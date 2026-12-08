@@ -40,7 +40,7 @@ const TarefasShareBrasil = lazy(() => import("@/pages/ShareBrasil").then((module
 const ContatosClientesShareBrasil = lazy(() => import("@/pages/ShareBrasil").then((module) => ({ default: module.ContatosClientesShareBrasil })));
 const SenhasPastas = lazy(() => import("@/pages/SenhasPastas"));
 const GerenciarCotistas = lazy(() => import("@/pages/GerenciarCotistas"));
-import { menusPorAmbiente, menuInicial, type Ambiente, type Tema } from "@/types/navegacao";
+import { menusAcessoRestrito, menusPorAmbiente, menuInicial, type Ambiente, type Tema } from "@/types/navegacao";
 import { BarraSuperior } from "@/components/layout/TopBar";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { buscarAniversariantesHoje, buscarPerfilColaborador, type AniversarioShare } from "@/lib/colaborador-api";
@@ -49,6 +49,8 @@ import { supabase } from "@/lib/supabase";
 import WelcomeToast from "@/components/layout/WelcomeToast";
 import AniversariantesHojeAlert from "@/components/layout/AniversariantesHojeAlert";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+const departamentosAcessoRestrito = new Set(["colaborador_servicos_gerais"]);
 
 export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: string }) {
   const [navegacaoInicial] = useState(() => restaurarNavegacao(menusPorAmbiente, window.sessionStorage));
@@ -59,6 +61,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const [podeGerirPonto, setPodeGerirPonto] = useState(false);
   const revisaoPermissaoPonto = useRef(0);
   const [podeVerMenuGestor, setPodeVerMenuGestor] = useState(false);
+  const [acessoRestrito, setAcessoRestrito] = useState(false);
   const [usuarioPontoId, setUsuarioPontoId] = useState<string | null>(null);
   const [usuarioAtualId, setUsuarioAtualId] = useState<string | null>(null);
   const [nomeColaborador, setNomeColaborador] = useState<string | null>(null);
@@ -378,8 +381,10 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
           papeisSession,
         );
 
-      const permitido = flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosGestor, tokensPermitidosGestor);
-      const menuGestorPermitido = flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor);
+      const bloqueadoGestor = papeisPerfil.some((papel) => departamentosAcessoRestrito.has(papel));
+      setAcessoRestrito(bloqueadoGestor);
+      const permitido = !bloqueadoGestor && (flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosGestor, tokensPermitidosGestor));
+      const menuGestorPermitido = !bloqueadoGestor && (flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor));
       const nome =
         (typeof perfilBruto?.nome_exibicao === "string" && perfilBruto.nome_exibicao.trim()) ||
         (typeof perfilBruto?.nome_completo === "string" && perfilBruto.nome_completo.trim()) ||
@@ -395,7 +400,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
       }
       setPodeAcessarGestor(permitido);
       setPodeAcessarMenuGestor(menuGestorPermitido);
-      setPodeVerMenuGestor(flagAdminMenuPerfil || papeisPerfil.some((papel) => papeisVerMenuGestor.has(papel)));
+      setPodeVerMenuGestor(!bloqueadoGestor && (flagAdminMenuPerfil || papeisPerfil.some((papel) => papeisVerMenuGestor.has(papel))));
       perfilResolvidoRef.current = true;
       if (permitido && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) {
         setAmbiente("gestor");
@@ -403,12 +408,14 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
       }
     } catch (erroPerfil) {
       console.warn("Não foi possível carregar perfil completo do colaborador:", erroPerfil instanceof Error ? erroPerfil.message : erroPerfil);
-      const permitidoSession = flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosGestor, tokensPermitidosGestor);
-      const menuGestorSession = flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor);
+      const bloqueadoGestorSession = papeisSession.some((papel) => departamentosAcessoRestrito.has(papel));
+      setAcessoRestrito(bloqueadoGestorSession);
+      const permitidoSession = !bloqueadoGestorSession && (flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosGestor, tokensPermitidosGestor));
+      const menuGestorSession = !bloqueadoGestorSession && (flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor));
       if (nomeSession) setNomeColaborador(nomeSession);
       setPodeAcessarGestor(permitidoSession);
       setPodeAcessarMenuGestor(menuGestorSession);
-      setPodeVerMenuGestor(flagAdminMenuSession || papeisSession.some((papel) => papeisVerMenuGestor.has(papel)));
+      setPodeVerMenuGestor(!bloqueadoGestorSession && (flagAdminMenuSession || papeisSession.some((papel) => papeisVerMenuGestor.has(papel))));
       perfilResolvidoRef.current = true;
       if (permitidoSession && !navegacaoManual.current && !rotaRecibo && !rotaFinanceiroShare && !rotaFinanceiroCotista && !rotaEnviarPagamento && !rotaMovimentacoes && !salaReuniaoDireta) {
         setAmbiente("gestor");
@@ -460,6 +467,14 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
       setAniversariantesHoje([]);
     }
   }, [usuarioAtualId, dataAniversariantesHoje, aniversariantesHoje.length]);
+
+  useEffect(() => {
+    if (!acessoRestrito) return;
+    if (ambiente === "share-brasil" && (menuAtivo === "perfil" || menusAcessoRestrito.includes(menuAtivo))) return;
+    setAmbiente("share-brasil");
+    setMenuAtivo("ponto");
+    if (localizacao.pathname !== "/") navegar("/", { replace: true });
+  }, [acessoRestrito, ambiente, menuAtivo, localizacao.pathname, navegar]);
 
   const itens = menusPorAmbiente[ambiente];
   const itemAtivo = useMemo(() => itens.find((item) => item.id === menuAtivo) ?? itens[0], [itens, menuAtivo]);
@@ -530,5 +545,5 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   };
 
   const aniversarianteAtual = useMemo(() => aniversariantesHoje.find((item) => item.user_profile_id === usuarioAtualId) ?? null, [aniversariantesHoje, usuarioAtualId]);
-  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className={`mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
+  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} restrito={acessoRestrito} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} restrito={acessoRestrito} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className={`mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
 }

@@ -134,6 +134,8 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
   ],
 };
 
+export const menusAcessoRestrito = ["ponto", "aniversarios", "contatos-clientes", "tarefas", "centro-treinamento"];
+
 export function menuInicial(ambiente: Ambiente): string {
   return menusPorAmbiente[ambiente][0]?.id ?? "overview";
 }

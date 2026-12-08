@@ -28,6 +28,7 @@ const EnviarPagamento = lazy(() => import("@/pages/EnviarPagamento"));
 const ConfiguracoesGestor = lazy(() => import("@/components/dashboard/gestor/ConfiguracoesGestor"));
 const RelatorioDespesaViagem = lazy(() => import("@/pages/RelatorioDespesaViagem"));
 const Emails = lazy(() => import("@/pages/Emails"));
+const EmailPessoal = lazy(() => import("@/pages/EmailPessoal"));
 const Aerodromos = lazy(() => import("@/pages/Aerodromos"));
 const Aniversarios = lazy(() => import("@/pages/Aniversarios"));
 const CTM = lazy(() => import("@/pages/CTM"));
@@ -78,6 +79,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const navegacaoFinanceiroShareMigrada = useRef(false);
   const navegar = useNavigate();
   const localizacao = useLocation();
+  const rotaEmailPessoal = localizacao.pathname === "/meu-email";
   const rotaRecibo = localizacao.pathname === "/financeiro/emissao-recibo";
   const rotaFinanceiroShare = localizacao.pathname.startsWith("/gestor/financeiro-share");
   const abaFinanceiroShareInicial = rotaFinanceiroShare ? localizacao.pathname.split("/").filter(Boolean).pop() || "inicio" : "inicio";
@@ -469,16 +471,16 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   }, [usuarioAtualId, dataAniversariantesHoje, aniversariantesHoje.length]);
 
   useEffect(() => {
-    if (!acessoRestrito) return;
+    if (!acessoRestrito || rotaEmailPessoal) return;
     if (ambiente === "share-brasil" && (menuAtivo === "perfil" || menusAcessoRestrito.includes(menuAtivo))) return;
     setAmbiente("share-brasil");
     setMenuAtivo("ponto");
     if (localizacao.pathname !== "/") navegar("/", { replace: true });
-  }, [acessoRestrito, ambiente, menuAtivo, localizacao.pathname, navegar]);
+  }, [acessoRestrito, ambiente, menuAtivo, localizacao.pathname, navegar, rotaEmailPessoal]);
 
   const itens = menusPorAmbiente[ambiente];
   const itemAtivo = useMemo(() => itens.find((item) => item.id === menuAtivo) ?? itens[0], [itens, menuAtivo]);
-  const trocarAmbiente = (proximo: Ambiente) => { if (proximo === "gestor" && !podeAcessarGestor) return; navegacaoManual.current = true; setAmbiente(proximo); setMenuAtivo(menuInicial(proximo)); if (rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); setMenuAberto(false); };
+  const trocarAmbiente = (proximo: Ambiente) => { if (proximo === "gestor" && !podeAcessarGestor) return; navegacaoManual.current = true; setAmbiente(proximo); setMenuAtivo(menuInicial(proximo)); if (rotaEmailPessoal || rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); setMenuAberto(false); };
   const selecionarMenu = (menu: string, aba?: string) => {
     if (ambiente === "gestor" && menu === "gestor" && !podeVerMenuGestor) return;
     if (ambiente === "gestor" && menu === "gestao-ponto" && !podeGerirPonto) return;
@@ -494,13 +496,15 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     else if (ambiente === "gestor" && menu === "financeiro-cotista") navegar("/gestor/financeiro-cotista");
     else if (ambiente === "gestor" && menu === "overview" && localizacao.search) navegar("/");
     else if (menu === "recibos") navegar("/financeiro/emissao-recibo");
-    else if (rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/");
+    else if (rotaEmailPessoal || rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/");
   };
-  const abrirPerfil = () => { navegacaoManual.current = true; setMenuAtivo("perfil"); if (rotaRecibo || rotaEnviarPagamento) navegar("/"); };
+  const abrirPerfil = () => { navegacaoManual.current = true; setMenuAtivo("perfil"); if (rotaEmailPessoal || rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
+  const abrirEmailPessoal = () => { setMenuAberto(false); navegar("/meu-email"); resetarRolagem(); };
   const abrirRelatorioNotificado = (id: string) => { navegacaoManual.current = true; window.sessionStorage.setItem("share:relatorio-notificacao", id); setAmbiente("financeiro"); setMenuAtivo("despesas"); setMenuAberto(false); if (rotaRecibo || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
   const sair = async () => { limparNavegacao(window.sessionStorage); await supabase.auth.signOut({ scope: "local" }).catch(() => undefined); navegar("/login", { replace: true }); };
 
   const renderConteudo = () => {
+    if (rotaEmailPessoal) return <EmailPessoal aoVoltar={abrirPerfil} />;
     if (menuAtivo === "perfil") return <Perfil tema={tema} onAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} />;
     if (ambiente === "operacoes" && menuAtivo === "agendamentos") return <Agendamentos aoFechar={() => setMenuAtivo("overview")} aoAbrirPlano={(id) => { setPlanoAgendamentoId(id); setMenuAtivo("plano-de-voo"); }} />;
     if (ambiente === "operacoes" && menuAtivo === "plano-de-voo") return <PlanoDeVoo key={planoAgendamentoId || "novo-plano"} agendamentoInicialId={planoAgendamentoId} />;
@@ -545,5 +549,5 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   };
 
   const aniversarianteAtual = useMemo(() => aniversariantesHoje.find((item) => item.user_profile_id === usuarioAtualId) ?? null, [aniversariantesHoje, usuarioAtualId]);
-  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}><Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} restrito={acessoRestrito} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} /><div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} restrito={acessoRestrito} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => setMenuAberto(true)} aoAbrirPerfil={abrirPerfil} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className={`mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
+  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": rotaEmailPessoal ? "0px" : sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}>{!rotaEmailPessoal && <Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} restrito={acessoRestrito} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} />}<div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col bg-background md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} restrito={acessoRestrito} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => { if(rotaEmailPessoal) navegar("/"); setMenuAberto(true); }} aoAbrirPerfil={abrirPerfil} aoAbrirEmail={abrirEmailPessoal} aoAbrirRelatorio={abrirRelatorioNotificado} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main className={rotaEmailPessoal ? "min-w-0 w-full p-2 md:p-4 dark:bg-background" : `mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
 }

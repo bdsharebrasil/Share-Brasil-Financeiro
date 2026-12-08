@@ -2085,3 +2085,20 @@ export function buscarAniversariosShare() { return colaboradorRequest<{ aniversa
 export function criarAniversarioShare(payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare }>("/api/interno/aniversarios", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarAniversarioShare(id: string, payload: AniversarioSharePayload) { return colaboradorRequest<{ aniversario: AniversarioShare; success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirAniversarioShare(id: string) { return colaboradorRequest<{ success: boolean }>(`/api/interno/aniversarios/${encodeURIComponent(id)}`, { method: "DELETE" }); }
+
+export type CaixaEmailPessoal = Pick<CentralEmailCaixa,"id"|"nome"|"endereco"|"enviar"|"responder"|"encaminhar"|"arquivar"|"excluir"|"inbound_ativo"|"permite_externo">;
+export type PastaEmailPessoal = "inbox"|"enviadas"|"favoritas"|"arquivadas"|"lixeira";
+export type EmailPessoalMensagem = Pick<MensagemCentralEmail,"id"|"caixa_id"|"thread_id"|"remetente"|"assunto"|"texto"|"origem"|"status"|"criado_em"|"enviado_em"|"lida"|"favorita"|"arquivada"|"excluida"> & {para_json:string;cc_json:string;bcc_json:string;enviada_por_mim:number};
+export function buscarMinhaCaixaEmail(){
+ return colaboradorRequest<{caixa:CaixaEmailPessoal|null;externo_pronto:boolean}>("/api/email-pessoal/caixa");
+}
+export function buscarMeuEmail(pasta:PastaEmailPessoal,q:string,offset=0){
+ const params=new URLSearchParams({pasta,q,offset:String(offset)});
+ return colaboradorRequest<{mensagens:EmailPessoalMensagem[];tem_mais:boolean;nao_lidas:number}>(`/api/email-pessoal/mensagens?${params}`);
+}
+export function alterarMeuEmail(id:string,estado:Partial<Record<"lida"|"favorita"|"arquivada"|"excluida",boolean>>){
+ return colaboradorRequest<{ok:boolean}>(`/api/email-pessoal/mensagens/${encodeURIComponent(id)}/estado`,{method:"PATCH",body:JSON.stringify(estado)});
+}
+export function enviarMeuEmail(payload:{para:string[];cc?:string[];bcc?:string[];assunto:string;texto:string;responder_id?:string}){
+ return colaboradorRequest<{success:boolean;id:string}>("/api/email-pessoal/mensagens",{method:"POST",body:JSON.stringify(payload)});
+}

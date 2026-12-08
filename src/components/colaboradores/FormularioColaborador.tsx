@@ -74,6 +74,7 @@ const etapas = [
 ];
 export const departamentos = [
   "Operações",
+  "Serviços Gerais",
   "Coordenador de Voo",
   "Tripulante",
   "Piloto Chefe",

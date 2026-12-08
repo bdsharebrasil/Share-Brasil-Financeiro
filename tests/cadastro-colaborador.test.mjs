@@ -1,10 +1,30 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFile } from "node:fs/promises";
 import {
   formatarCpf,
   formatarTelefone,
   aplicarMascara,
 } from "../src/lib/cadastro-colaborador.ts";
+test("cadastro oferece Serviços Gerais sem remover departamentos e envia valor normalizado", async () => {
+  const source = await readFile(
+    new URL("../src/components/colaboradores/FormularioColaborador.tsx", import.meta.url),
+    "utf8",
+  );
+  const opcoes = source.match(/const departamentos = \[([\s\S]*?)\n\];/)?.[1] ?? "";
+  for (const departamento of [
+    "Serviços Gerais",
+    "Operações",
+    "Coordenador de Voo",
+    "Tripulante",
+    "Piloto Chefe",
+    "Financeiro",
+    "Financeiro Master",
+    "Administrativo",
+  ]) assert.ok(opcoes.includes(`"${departamento}"`), `${departamento} deve continuar disponível`);
+  assert.match(source, /values\.departamento = departamento\.toUpperCase\(\)/);
+  assert.match(source, /values\.departamentos_email = departamento\.toUpperCase\(\)/);
+});
 test("CPF recebe separadores e preserva zeros durante digitação e colagem", () => {
   assert.equal(formatarCpf("12345678910"), "123.456.789-10");
   assert.equal(formatarCpf("123.456.789-10"), "123.456.789-10");

@@ -367,7 +367,7 @@ export default function Login() {
                   onChange={event => setRecoveryCpf(event.target.value.replace(/\D/g, "").slice(0, 11))}
                   placeholder="Somente números"
                   disabled={isRecoverySubmitting}
-                  className="lg-field rounded-2xl border-white/10 bg-white/5 pl-12 pr-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                  className="lg-field rounded-2xl border-white/10 !bg-white/5 pl-12 pr-4 !text-white placeholder:!text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50"
                 />
               </div>
             </div>
@@ -383,7 +383,7 @@ export default function Login() {
                   value={recoveryBirthDate}
                   onChange={event => setRecoveryBirthDate(event.target.value)}
                   disabled={isRecoverySubmitting}
-                  className="lg-field [color-scheme:dark] rounded-2xl border-white/10 bg-white/5 pl-12 pr-4 text-white focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                  className="lg-field [color-scheme:dark] rounded-2xl border-white/10 !bg-white/5 pl-12 pr-4 !text-white focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50"
                 />
               </div>
             </div>
@@ -408,7 +408,7 @@ export default function Login() {
           </form>
         ) : <form className="lg-form" onSubmit={handleSubmit}>
           <div className="lg-group">
-            <Label htmlFor="username" className="ml-1 text-sm font-medium text-[#cbd5e1]">LOGIN</Label>
+            <Label htmlFor="username" className="ml-1 text-sm font-medium text-[#9b9b9b]">LOGIN</Label>
             <div className="group relative">
               <User className={`pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 transition-colors ${isUsernameFocused ? "text-[#38d7ff]" : "text-white/30"}`} />
               <Input
@@ -421,7 +421,7 @@ export default function Login() {
                 placeholder="seu.nome"
                 autoComplete="username"
                 disabled={isSubmitting}
-                className={`lg-field rounded-2xl border-white/10 bg-white/5 pl-12 pr-4 text-white placeholder:text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50 ${username.includes("@") ? "" : "min-[420px]:pr-44"}`}
+                className={`lg-field rounded-2xl border-white/10 !bg-white/5 pl-12 pr-4 !text-white placeholder:!text-white/20 focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50 ${username.includes("@") ? "" : "min-[420px]:pr-44"}`}
               />
               {!username.includes("@") && (
                 <span className={`pointer-events-none absolute right-4 top-1/2 hidden -translate-y-1/2 items-center gap-2 text-sm font-medium min-[420px]:flex ${isUsernameFocused || isValid ? "text-white/60" : "text-white/30"}`}>
@@ -444,7 +444,7 @@ export default function Login() {
                 placeholder="••••••••"
                 autoComplete="current-password"
                 disabled={isSubmitting}
-                className="lg-field rounded-2xl border-white/10 bg-white/5 pl-12 pr-12 tracking-widest text-white placeholder:text-white/20 placeholder:tracking-normal focus-visible:border-[#38d7ff]/50 focus-visible:bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                className="lg-field rounded-2xl border-white/10 !bg-white/5 pl-12 pr-12 tracking-widest !text-white placeholder:!text-white/20 placeholder:tracking-normal focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50"
               />
               <button
                 type="button"

@@ -102,7 +102,7 @@ function situacaoEnvio(dados: Registro): { situacao: SituacaoHistorico; status: 
   const status = financeiro || original;
   if (PAGOS.has(status)) return { situacao: "pago", status: "Pago" };
   if (CANCELADOS.has(status)) return { situacao: "cancelado", status: "Cancelado" };
-  if (PENDENTES.has(status)) return { situacao: "pendente", status: status === "convertido" ? "Lançado" : status === "aguardando_aprovacao" ? "Em aprovação" : status === "email_pendente" ? "E-mail pendente" : "Pendente" };
+  if (PENDENTES.has(status)) return { situacao: "pendente", status: status === "convertido" ? "Programação feita" : status === "aguardando_aprovacao" ? "Em aprovação" : status === "email_pendente" ? "E-mail pendente" : "Pendente" };
   // Conversão em lançamento não comprova pagamento. Status desconhecidos são mantidos.
   return { situacao: "outro", status: texto(dados.status_pagamento, dados.status).replace(/_/g, " ") || "Sem status" };
 }

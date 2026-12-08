@@ -732,6 +732,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   }, [fluxo, modoData, filtroInicial?.inicio, filtroInicial?.fim, mesesSelecionados, todosOsMeses, revisaoSaidasShare]);
   const [novo, setNovo] = useState(false);
   const [buscarEntradaAberta, setBuscarEntradaAberta] = useState(false);
+  const [escolhaEntradaAberta, setEscolhaEntradaAberta] = useState(false);
+  const [novaEntradaAvulsa, setNovaEntradaAvulsa] = useState(false);
   const [buscaEntrada, setBuscaEntrada] = useState("");
   const [tipoEntradaBusca, setTipoEntradaBusca] = useState("TODOS");
   const pendenciasEntrada = useMemo(() => {
@@ -740,7 +742,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return linhasDeContasAReceber(receber.contas).map(enriquecerLinha)
       .filter(linha => {
         if (!podeBaixar(linha) || !["PENDENTE", "ATRASADO"].includes(linha.situacao)) return false;
-        const tipo = normalizar([linha.fluxo, linha.categoria, linha.grupoCategoria].filter(Boolean).join(" ")).includes("ESTORNO")
+        const tipo = grupoNormalizado(linha) === "OUTRAS ENTRADAS" ? "AVULSA" : normalizar([linha.fluxo, linha.categoria, linha.grupoCategoria].filter(Boolean).join(" ")).includes("ESTORNO")
           ? "ESTORNO" : ehReembolso(linha) || linha.fluxo === "ENTRADA REEMBOLSO" ? "REEMBOLSO" : "RECEITA";
         if (tipoEntradaBusca !== "TODOS" && tipo !== tipoEntradaBusca) return false;
         return normalizar([linha.descricao, linha.documento, linha.favorecido, linha.categoria, linha.aeronave, linha.id, linha.raw.lancamentoId].filter(Boolean).join(" ")).includes(termo);
@@ -1322,7 +1324,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && !relatorioMensalAberto && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
-            <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo"} aoClicar={() => (ehEntrada ? abrirBuscaEntrada() : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
+            <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo"} aoClicar={() => (ehEntrada ? setEscolhaEntradaAberta(true) : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
+            {ehTodos && <button type="button" className="erp-btn" onClick={() => { setNovaEntradaAvulsa(true); setNovo(true); }}>Nova entrada avulsa</button>}
             <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
@@ -1803,6 +1806,19 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           contasBancarias={contasBancarias}
         />
       )}
+      <Dialog open={escolhaEntradaAberta} onOpenChange={setEscolhaEntradaAberta}>
+        <DialogContent className="max-w-md rounded-2xl border-border bg-card">
+          <DialogHeader><DialogTitle>Registrar entrada</DialogTitle><DialogDescription>Escolha como registrar o recebimento.</DialogDescription></DialogHeader>
+          <div className="grid gap-3">
+            <button type="button" className="rounded-xl border border-border bg-background p-4 text-left hover:bg-muted focus-visible:outline-primary" onClick={()=>{setEscolhaEntradaAberta(false); abrirBuscaEntrada();}}>
+              <strong className="block text-sm">Baixar entrada existente</strong><span className="mt-1 block text-xs text-muted-foreground">Receitas, reembolsos e outras entradas já programadas.</span>
+            </button>
+            <button type="button" className="rounded-xl border border-border bg-background p-4 text-left hover:bg-muted focus-visible:outline-primary" onClick={()=>{setEscolhaEntradaAberta(false);setNovaEntradaAvulsa(true);setNovo(true);}}>
+              <strong className="block text-sm">Nova entrada avulsa</strong><span className="mt-1 block text-xs text-muted-foreground">Tarifa de boleto e outros recebimentos exclusivos do Caixa Share, sem rateio do cliente.</span>
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
       <Dialog open={buscarEntradaAberta} onOpenChange={setBuscarEntradaAberta}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-3xl overflow-y-auto rounded-2xl border-border bg-card p-4 text-foreground sm:p-6">
           <DialogHeader>
@@ -1824,13 +1840,14 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                 <option value="RECEITA">Receita</option>
                 <option value="REEMBOLSO">Entrada reembolso</option>
                 <option value="ESTORNO">Estorno</option>
+                <option value="AVULSA">Outras entradas</option>
               </select>
             </label>
           </div>
           <div className="max-h-[50dvh] space-y-2 overflow-y-auto" aria-live="polite">
             {receber.carregando ? <p className="p-4 text-sm text-muted-foreground">Carregando recebimentos...</p>
               : receber.erro ? <div className="p-4 text-sm text-muted-foreground">{receber.erro}<button type="button" className="ml-2 underline" onClick={receber.recarregar}>Tentar novamente</button></div>
-              : pendenciasEntrada.length === 0 ? <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Nenhum lançamento em aberto encontrado. Cadastre a cobrança no módulo de origem antes de registrar o recebimento.</p>
+              : pendenciasEntrada.length === 0 ? <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Nenhum lançamento em aberto encontrado. Cadastre a cobrança no módulo de origem ou crie uma nova entrada avulsa.</p>
               : pendenciasEntrada.map(linha => (
                 <button key={linha.id} type="button" onClick={() => { setBuscarEntradaAberta(false); setLoteBaixa(null); setContaBaixa(linha); }} className="flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-background p-3 text-left hover:bg-muted focus-visible:outline-primary">
                   <div className="min-w-0 flex-1">
@@ -1844,9 +1861,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           </div>
         </DialogContent>
       </Dialog>
-      <NovoLancamentoShareDialog aberto={(!ehEntrada && novo) || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setLancamentoEditando(null); }} categorias={categorias}
+      <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setNovaEntradaAvulsa(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
-        aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && ehEntrada} fluxoInicial={ehEntrada ? "entrada" : "saida"} />
+        aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && (ehEntrada || novaEntradaAvulsa)} fluxoInicial={ehEntrada || novaEntradaAvulsa ? "entrada" : "saida"} />
       {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
           progresso={progressoBaixa}

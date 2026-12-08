@@ -1,7 +1,7 @@
 import { Document, Image, Line, Page, Path, Rect, Svg, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import type { LancamentoEconomico } from "@/lib/financeiro-share-api";
-import { documentoDoLancamento, nomeFornecedorLancamento, nomePagadoresDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
+import { nomeFornecedorLancamento, nomePagadoresDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
 import { fmt, horas, horasAtribuidas, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
@@ -197,7 +197,7 @@ function participantLaunchRows(
       totalBruto += original ? valorPagoLancamento(original) : line?.totalCentavos ?? 0;
       return [[
         (item.dataEmissao || item.data).slice(0, 10).split("-").reverse().join("/"),
-        original ? documentoDoLancamento(original) || "—" : "—",
+        original ? numerosDocumentosDoLancamento(original) || "—" : "—",
         item.descricao || "—",
         original ? nomeFornecedorLancamento(original, fornecedores) || line?.fornecedor || "—" : line?.fornecedor || "—",
         item.categoria || "Sem categoria",

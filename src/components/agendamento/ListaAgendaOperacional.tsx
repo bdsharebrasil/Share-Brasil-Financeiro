@@ -185,9 +185,9 @@ export function ListaAgenda({ itens, aoAbrir, aoNovo, aoAprovar, aoRecusar, aoEs
           {item.solicitacao_origem_id && <div className="flex items-center gap-1.5 px-3 pt-2 text-xs font-medium text-muted-foreground"><GitBranch size={13} aria-hidden /> Trecho vinculado</div>}
           <LinhaVoo item={item} aoAbrir={() => aoAbrir(item)}>
             {item.status === "aprovada" && !item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(item)}>Escalar</button>}
-            {item.status === "aprovada" && item.piloto_id && <button type="button" className="agenda-control" onClick={() => aoHorarios(item)}>Registrar horários</button>}
             <MenuOpcoesAgenda
               aoNovaPerna={() => aoNovoTrecho(itens.find((v) => v.id === id) ?? grupo[0])}
+              aoRegistrarHorarios={item.status === "aprovada" && item.piloto_id ? () => aoHorarios(item) : undefined}
               aoVerVoo={() => aoAbrir(item)}
             />
           </LinhaVoo>

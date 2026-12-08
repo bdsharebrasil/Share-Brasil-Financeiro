@@ -1,13 +1,15 @@
-import { CalendarPlus, ChevronDown, Flag, Plane } from "lucide-react";
+import { CalendarPlus, ChevronDown, Clock3, Flag, Plane } from "lucide-react";
 import { useState } from "react";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 
 export function MenuOpcoesAgenda({
   aoNovaPerna,
+  aoRegistrarHorarios,
   aoEncerrarJornada,
   aoVerVoo,
 }: {
   aoNovaPerna?: () => void;
+  aoRegistrarHorarios?: () => void;
   aoEncerrarJornada?: () => void;
   aoVerVoo: () => void;
 }) {
@@ -29,6 +31,11 @@ export function MenuOpcoesAgenda({
         {aoNovaPerna && (
           <button type="button" className={classeItem} onClick={escolher(aoNovaPerna)}>
             <CalendarPlus size={15} aria-hidden /> Criar nova perna
+          </button>
+        )}
+        {aoRegistrarHorarios && (
+          <button type="button" className={classeItem} onClick={escolher(aoRegistrarHorarios)}>
+            <Clock3 size={15} aria-hidden /> Registrar horários
           </button>
         )}
         {aoEncerrarJornada && (

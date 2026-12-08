@@ -43,6 +43,8 @@ export function FichaColaboradorAbas({
   onEditar,
   onInativar,
   onExcluir,
+  onEditarVinculo,
+  onEditarExame,
   versaoFoto,
   acaoEmAndamento = false,
 }: {
@@ -51,6 +53,8 @@ export function FichaColaboradorAbas({
   onEditar: () => void;
   onInativar: () => void;
   onExcluir: () => void;
+  onEditarVinculo: () => void;
+  onEditarExame: () => void;
   versaoFoto: number;
   acaoEmAndamento?: boolean;
 }) {
@@ -144,7 +148,7 @@ export function FichaColaboradorAbas({
             </div>
           </div>
           <TabsList
-            className="rh-profile-tabs"
+            className="rh-profile-tabs mx-[-18px] border-[rgba(94,114,161,0)]"
             aria-label="Informações do colaborador"
           >
             <TabsTrigger value="pessoal" className="rh-profile-tab">
@@ -257,8 +261,17 @@ export function FichaColaboradorAbas({
                 <header className="rh-panel-head">
                   <div>
                     <h2>Vínculo profissional</h2>
-                    <p>Lotação, admissão e registro profissional.</p>
                   </div>
+                  <button
+                    type="button"
+                    className="rh-btn rh-icon-btn"
+                    onClick={onEditarVinculo}
+                    disabled={acaoEmAndamento}
+                    aria-label="Editar vínculo profissional"
+                    title="Editar vínculo profissional"
+                  >
+                    <Pencil size={15} />
+                  </button>
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha titulo="Departamento" valor={perfil.departamento} />
@@ -274,13 +287,22 @@ export function FichaColaboradorAbas({
               <section className="rh-panel rh-profile-section">
                 <header className="rh-panel-head">
                   <h2>Exame admissional</h2>
-                  <StatusColaborador
-                    tom={perfil.exame_admissional_realizado ? "verde" : "ambar"}
-                  >
-                    {perfil.exame_admissional_realizado
-                      ? "Realizado"
-                      : "Pendente"}
-                  </StatusColaborador>
+                  {perfil.exame_admissional_realizado ? (
+                    <StatusColaborador tom="verde">Realizado</StatusColaborador>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rh-status rh-status-ambar rh-status-acao"
+                      onClick={onEditarExame}
+                      disabled={acaoEmAndamento}
+                      aria-label="Editar prazo do exame admissional"
+                      title="Editar prazo do exame admissional"
+                    >
+                      <span />
+                      Pendente
+                      <Pencil size={11} />
+                    </button>
+                  )}
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha

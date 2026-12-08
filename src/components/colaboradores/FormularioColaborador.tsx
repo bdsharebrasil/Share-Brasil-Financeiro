@@ -72,7 +72,7 @@ const etapas = [
   "Admissão e documentos",
   "Revisão",
 ];
-const departamentos = [
+export const departamentos = [
   "Operações",
   "Coordenador de Voo",
   "Tripulante",
@@ -1210,7 +1210,7 @@ export function FormularioColaborador({
     </Dialog>
   );
 }
-function Campo({
+export function Campo({
   nome,
   titulo,
   children,

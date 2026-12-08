@@ -1774,6 +1774,22 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     </div>
   );
 
+  const botaoTodasAeronaves = (modoFechamento || !paginaAberta) && (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className={modoFechamento ? "cotista-todas-aeronaves h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto sm:mr-auto"}
+      onClick={() => {
+        setAeronaveSelecionada("");
+        setPaginaAberta(false);
+        setAbaAtiva(modoFechamento ? "fechamento-balanco" : "lancamentos");
+      }}
+    >
+      <ChevronLeft size={14} aria-hidden /> Todas as aeronaves
+    </Button>
+  );
+
   return (
     <div className={`financeiro-shell financeiro-profissional -mt-2 min-w-0 max-w-full ${modoFechamento ? "financeiro-fechamento-compacto space-y-2" : "space-y-3"}`}>
       <style>{DESPESAS_ESTILOS}</style>
@@ -1790,6 +1806,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <ChevronLeft size={15} /> Voltar
             </Button>
           )}
+          {!modoFechamento && botaoTodasAeronaves}
           <div className="cotista-contexto-acoes flex flex-wrap items-center gap-2">
             <SearchableCombobox
               id="cotista-aeronave-selecao"
@@ -1804,21 +1821,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               icon={<Plane size={14} aria-hidden />}
               className="h-9 w-56 rounded-[11px] overflow-hidden !border-[rgba(79,124,179,1)]"
             />
-            {(modoFechamento || !paginaAberta) && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className={modoFechamento ? "cotista-todas-aeronaves h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto"}
-                onClick={() => {
-                  setAeronaveSelecionada("");
-                  setPaginaAberta(false);
-                  setAbaAtiva(modoFechamento ? "fechamento-balanco" : "lancamentos");
-                }}
-              >
-                <ChevronLeft size={14} aria-hidden /> Todas as aeronaves
-              </Button>
-            )}
+            {modoFechamento && botaoTodasAeronaves}
           </div>
         </div>
       )}
@@ -1970,7 +1973,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                       setAbaAtiva(id as typeof abaAtiva);
                       setPaginaAberta(true);
                     }}
-                    className="group flex min-h-[64px] w-full items-center gap-3 rounded-md border border-border bg-card px-3 py-3 text-left transition-colors hover:border-muted-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="group flex min-h-[64px] w-full items-center gap-3 rounded-md border border-border bg-card px-3 py-3 text-left transition-colors hover:border-muted-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background [html:not(.dark)_&]:border-[rgba(117,118,119,0.51)] [html:not(.dark)_&]:shadow-[var(--app-elevation)] [html:not(.dark)_&]:hover:border-muted-foreground/50"
                   >
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg ${corIcone}`}>
                       <Icon size={17} aria-hidden />

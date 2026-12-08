@@ -12,6 +12,8 @@ import {
   Users,
 } from "lucide-react";
 import { FichaColaboradorAbas } from "@/components/GestaoColaboradorAbas";
+import { EditarVinculoProfissional } from "@/components/colaboradores/EditarVinculoProfissional";
+import { EditarExameAdmissional } from "@/components/colaboradores/EditarExameAdmissional";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -80,6 +82,8 @@ export default function GestaoColaborador() {
   const [formAberto, setFormAberto] = useState(false);
   const [ficha, setFicha] = useState<FichaColaborador | null>(null);
   const [editandoFicha, setEditandoFicha] = useState(false);
+  const [editandoVinculo, setEditandoVinculo] = useState(false);
+  const [editandoExame, setEditandoExame] = useState(false);
   const [etapaEdicao, setEtapaEdicao] = useState(0);
   const [acaoPerfil, setAcaoPerfil] = useState(false);
   const [versaoFoto, setVersaoFoto] = useState(0);
@@ -348,6 +352,46 @@ export default function GestaoColaborador() {
       setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
     }
   };
+  const salvarCamposPerfil = async (
+    values: Record<string, unknown>,
+    { falha, sucesso, fechar }: { falha: string; sucesso: string; fechar: () => void },
+  ) => {
+    if (!ficha || travaSalvar.current) return;
+    travaSalvar.current = true;
+    setSalvando(true);
+    setErroForm("");
+    const colaboradorId = ficha.perfil.id;
+    try {
+      await atualizarGestaoColaborador(colaboradorId, values);
+    } catch (cause) {
+      setErroForm(mensagemGestao(cause, falha));
+      return;
+    } finally {
+      setSalvando(false);
+      travaSalvar.current = false;
+    }
+    fechar();
+    await carregar();
+    carregarResumo();
+    try {
+      setFicha(await buscarFichaColaborador(colaboradorId));
+      setAviso(sucesso);
+    } catch {
+      setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
+    }
+  };
+  const salvarVinculo = (values: Record<string, unknown>) =>
+    salvarCamposPerfil(values, {
+      falha: "Não foi possível salvar o vínculo profissional. Tente novamente.",
+      sucesso: "Vínculo profissional atualizado.",
+      fechar: () => setEditandoVinculo(false),
+    });
+  const salvarExame = (values: Record<string, unknown>) =>
+    salvarCamposPerfil(values, {
+      falha: "Não foi possível salvar o exame admissional. Tente novamente.",
+      sucesso: "Exame admissional atualizado.",
+      fechar: () => setEditandoExame(false),
+    });
   const inativarPerfil = async () => {
     if (!ficha || !window.confirm(`Inativar o perfil de ${nomeColaborador(ficha.perfil)}?`)) return;
     const colaboradorId = ficha.perfil.id;
@@ -373,6 +417,8 @@ export default function GestaoColaborador() {
       await excluirGestaoColaborador(colaboradorId);
       setFicha(null);
       setEditandoFicha(false);
+      setEditandoVinculo(false);
+      setEditandoExame(false);
       await carregar();
       setAviso("Perfil excluído com sucesso.");
     } catch (cause) {
@@ -439,6 +485,8 @@ export default function GestaoColaborador() {
   const fecharFicha = () => {
     setFicha(null);
     setEditandoFicha(false);
+    setEditandoVinculo(false);
+    setEditandoExame(false);
     requestAnimationFrame(() =>
       document
         .querySelector<HTMLElement>(
@@ -462,6 +510,14 @@ export default function GestaoColaborador() {
           versaoFoto={versaoFoto}
           onClose={fecharFicha}
           onEditar={abrirEdicaoFicha}
+          onEditarVinculo={() => {
+            setErroForm("");
+            setEditandoVinculo(true);
+          }}
+          onEditarExame={() => {
+            setErroForm("");
+            setEditandoExame(true);
+          }}
           onInativar={() => void inativarPerfil()}
           onExcluir={() => void excluirPerfil()}
           acaoEmAndamento={acaoPerfil}
@@ -474,6 +530,24 @@ export default function GestaoColaborador() {
             parcial={false}
             onCancel={() => setEditandoFicha(false)}
             onSave={salvarEdicaoFicha}
+          />
+        )}
+        {editandoVinculo && (
+          <EditarVinculoProfissional
+            perfil={ficha.perfil}
+            salvando={salvando}
+            erro={erroForm}
+            onCancel={() => setEditandoVinculo(false)}
+            onSave={salvarVinculo}
+          />
+        )}
+        {editandoExame && (
+          <EditarExameAdmissional
+            perfil={ficha.perfil}
+            salvando={salvando}
+            erro={erroForm}
+            onCancel={() => setEditandoExame(false)}
+            onSave={salvarExame}
           />
         )}
       </div>

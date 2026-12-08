@@ -386,7 +386,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
       <div className="baixa-body">
         <div className="min-w-0 space-y-3">
           <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(totalInformado)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
-          <dl className="grid grid-cols-3 gap-3 text-xs">
+          <dl className="baixa-totais">
             <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
             <div><dt className="text-muted-foreground">Já recebido</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
             <div><dt className="text-muted-foreground">Saldo em aberto</dt><dd className="mt-1 font-semibold">{exibirValor(saldo)}</dd></div>
@@ -406,7 +406,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
               </p></TransientNotice>
             )}
 
-            <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="min-w-0 space-y-3">
+            <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="min-w-0 baixa-pagamentos">
               <legend className="sr-only">Dados dos pagamentos</legend>
               {pagamentos.map((pagamento, index) => (
                 <EditorPagamento
@@ -458,7 +458,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 sm:block">
             <p className="text-sm text-muted-foreground">{concluido ? 'Recebimento registrado' : 'Total informado'}</p>
-            <p className="break-words font-mono text-lg font-medium leading-tight text-foreground tabular-nums">
+            <p className="baixa-total-rodape">
               {exibirValor(totalInformado)}
             </p>
           </div>
@@ -515,8 +515,8 @@ function EditorPagamento({
   const diferenca = valor - totalRateios;
 
   return (
-    <section aria-labelledby={`${id}-titulo`} className="financeiro-panel min-w-0 !overflow-visible text-card-foreground">
-      <div className="flex min-h-10 items-center justify-between gap-2 border-b border-border bg-muted/30 px-3">
+    <section aria-labelledby={`${id}-titulo`} className="baixa-pagamento">
+      <div className="baixa-pagamento-head">
         <h4 id={`${id}-titulo`} className="text-sm font-semibold text-foreground">Pagamento {numero}</h4>
         {onRemover && (
           <Button
@@ -532,35 +532,32 @@ function EditorPagamento({
         )}
       </div>
 
-      <div className="space-y-3 p-3">
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+      <div className="baixa-pagamento-body">
+        <div className="baixa-campos">
           <div className="min-w-0">
             <Label htmlFor={`${id}-pagador`} className={rotulo}>Pagador</Label>
-            <select
+            <SearchableCombobox
               id={`${id}-pagador`}
+              items={[...(cotista ? [{id:"COTISTA",label:cotista}] : []), ...(holding ? [{id:"HOLDING",label:holding}] : [])]}
               value={pagamento.pagador}
-              onChange={(event) => {
-                const opcao = event.currentTarget.value;
-                onAlterar({ pagador: opcao === 'COTISTA' || opcao === 'HOLDING' ? opcao : '' });
-              }}
-              className={`${classeCampo} truncate`}
-            >
-              <option value="">Selecione o pagador</option>
-              {cotista && <option value="COTISTA">Cotista · {cotista}</option>}
-              {holding && <option value="HOLDING">Holding · {holding}</option>}
-            </select>
+              onChange={(opcao)=>onAlterar({pagador:opcao==="COTISTA"||opcao==="HOLDING"?opcao:""})}
+              placeholder="Selecione o pagador"
+              searchPlaceholder="Buscar pagador…"
+              wrapSelectedLabel wrapItemLabels
+              className="min-h-11 w-full text-left"
+            />
           </div>
           <div className="min-w-0">
             <Label htmlFor={`${id}-valor`} className={rotulo}>Valor recebido</Label>
-            <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">R$</span>
+            <div className="baixa-moeda">
+              <span aria-hidden="true">R$</span>
               <Input
                 id={`${id}-valor`}
                 inputMode="decimal"
                 value={pagamento.valor}
                 placeholder="0,00"
                 onChange={(event) => onAlterar({ valor: event.currentTarget.value })}
-                className={`${classeCampo} baixa-valor-com-prefixo font-mono tabular-nums`}
+                className="tabular-nums"
               />
             </div>
           </div>
@@ -608,7 +605,7 @@ function EditorPagamento({
               {FORMAS_PAGAMENTO.map((forma) => <option key={forma} value={forma}>{forma}</option>)}
             </select>
           </div>
-          <div className="min-w-0 sm:col-span-2" role="group" aria-labelledby={`${id}-banco`}>
+          <div className="min-w-0 baixa-campo-inteiro" role="group" aria-labelledby={`${id}-banco`}>
             <span id={`${id}-banco`} className={rotulo}>Conta bancária</span>
             <SearchableCombobox
               items={bancos}
@@ -631,7 +628,7 @@ function EditorPagamento({
               {rateios.map((rateio, index) => {
                 const campoId = `${id}-rateio-${index}`;
                 return (
-                  <li key={rateio.id} className="grid min-w-0 gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-center">
+                  <li key={rateio.id} className="baixa-rateio-linha">
                     <div className="min-w-0">
                       <Label htmlFor={campoId} className="break-words text-sm font-medium text-foreground">
                         {rateio.nome}<span className="sr-only">, valor destinado ao rateio em reais</span>

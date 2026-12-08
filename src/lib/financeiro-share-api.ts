@@ -733,6 +733,12 @@ export function criarDespesa(payload: Record<string, unknown>): Promise<Lancamen
 
 export function emitirReceita(payload: Record<string, unknown>): Promise<Lancamento> { return criarLancamentoPeloKernel(payload, "ENTRADA"); }
 
+export type PagadorEntradaShare = { id: string; nome: string; tipo: "CLIENTE" | "SOCIO_HOLDING" };
+export async function buscarPagadoresEntradaShare(): Promise<PagadorEntradaShare[]> {
+  const resposta = await financeiroRequest<{ pagadores?: PagadorEntradaShare[] }>("/api/financeiro/share/pagadores-entrada");
+  return resposta.pagadores ?? [];
+}
+
 export async function criarEntradaAvulsa(payload:Record<string,unknown>, chave:string):Promise<Lancamento> {
   const resposta=await financeiroRequest<unknown>("/api/financeiro/lancamentos/entrada-avulsa",{
     method:"POST",body:JSON.stringify({

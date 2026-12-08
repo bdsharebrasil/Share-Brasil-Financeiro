@@ -32,6 +32,8 @@ import {
   criarFornecedorFinanceiro,
   criarDespesa,
   criarEntradaAvulsa,
+  buscarPagadoresEntradaShare,
+  type PagadorEntradaShare,
   darBaixaPagamentoShare,
   darBaixaRecebimentoShare,
   editarLancamento,
@@ -216,6 +218,9 @@ export function NovoLancamentoShareDialog({
   const [dataVencimento, setDataVencimento] = useState("");
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>("ÚNICO");
   const [fornecedor, setFornecedor] = useState("");
+  const [pagadoresEntrada, setPagadoresEntrada] = useState<PagadorEntradaShare[]>([]);
+  const [carregandoPagadores, setCarregandoPagadores] = useState(false);
+  const [erroPagadores, setErroPagadores] = useState(false);
   const [fornecedorId, setFornecedorId] = useState("");
   const [fornecedoresExtras, setFornecedoresExtras] = useState<FornecedorLancamento[]>([]);
   const [novoFornecedorAberto, setNovoFornecedorAberto] = useState(false);
@@ -231,6 +236,22 @@ export function NovoLancamentoShareDialog({
   const [categoriasCliente, setCategoriasCliente] = useState<CategoriaDespesaOpcao[]>([]);
   const [anexosDocumentos, setAnexosDocumentos] = useState<AnexoLinha[]>([]);
   const [arquivoComprovante, setArquivoComprovante] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (!aberto || !novaEntrada) return;
+    let ativo = true;
+    setCarregandoPagadores(true);
+    setErroPagadores(false);
+    buscarPagadoresEntradaShare()
+      .then(lista => { if (ativo) setPagadoresEntrada(lista); })
+      .catch(() => { if (ativo) { setPagadoresEntrada([]); setErroPagadores(true); } })
+      .finally(() => { if (ativo) setCarregandoPagadores(false); });
+    return () => { ativo = false; };
+  }, [aberto, novaEntrada]);
+
+  const opcoesPagadoresEntrada = useMemo(() => pagadoresEntrada.map(p => ({
+    id:p.id, label:p.nome + (p.tipo === "CLIENTE" ? " · Cliente" : " · Sócio de holding")
+  })), [pagadoresEntrada]);
 
   const fornecedoresDisponiveis = useMemo(() => {
     const porId = new Map(fornecedores.map((item) => [item.id, item]));
@@ -648,7 +669,23 @@ export function NovoLancamentoShareDialog({
                   />
                 </div>
               </div>
-</div><div className="space-y-1.5"><Label htmlFor="nl-pagador" className={LABEL_CLASS}>Pagador / origem do recebimento</Label><Input id="nl-pagador" className={INPUT_CLASS} value={fornecedor} onChange={(e) => { setFornecedorId(""); setFornecedor(sanitizarDigitacao(e.target.value)); }} placeholder="Nome do pagador" /></div></section><section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-2 border-b border-border/70 pb-2.5"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary"><Layers size={13} /></span><span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Classificação</span></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label className={LABEL_CLASS}>Fluxo *</Label><Select value={tipoEntrada} onValueChange={(v) => { setTipoEntrada(v as ClassificacaoEntrada); setCategoriaId(""); }}><SelectTrigger className={SELECT_TRIGGER_CLASS}><SelectValue /></SelectTrigger><SelectContent>{CLASSIFICACOES_ENTRADA.map((tipo) => <SelectItem key={tipo} value={tipo} className={SELECT_ITEM_CLASS}>{tipo}</SelectItem>)}</SelectContent></Select></div>            <div className="space-y-1.5">
+</div><div className="space-y-1.5"><Label htmlFor="nl-pagador" className={LABEL_CLASS}>Pagador / origem do recebimento</Label><SearchableCombobox id="nl-pagador"
+  items={opcoesPagadoresEntrada}
+  value={pagadoresEntrada.find(p=>p.nome===fornecedor)?.id || fornecedor}
+  selectedLabel={fornecedor || undefined}
+  onChange={(id,label)=>{
+    const cadastrado=pagadoresEntrada.find(p=>p.id===id);
+    setFornecedorId("");
+    setFornecedor(cadastrado?.nome ?? sanitizarDigitacao(label));
+  }}
+  placeholder={carregandoPagadores?"Carregando clientes e sócios…":"Buscar cliente, sócio ou digitar nome"}
+  searchPlaceholder="Buscar cliente ou sócio de holding…"
+  emptyMessage="Nenhum pagador encontrado."
+  filterItem={(item,busca)=>item.label.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR").includes(busca.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt-BR"))}
+  allowFreeText clearable wrapSelectedLabel wrapItemLabels
+  className="min-h-11 h-auto text-left"
+/>
+<p className="text-xs normal-case text-muted-foreground">{erroPagadores?"Não foi possível carregar os cadastros. Você ainda pode digitar o nome.":"Identificação do pagador, sem vincular a despesa ou o rateio do cliente."}</p></div></section><section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-2 border-b border-border/70 pb-2.5"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary"><Layers size={13} /></span><span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Classificação</span></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label className={LABEL_CLASS}>Fluxo *</Label><Select value={tipoEntrada} onValueChange={(v) => { setTipoEntrada(v as ClassificacaoEntrada); setCategoriaId(""); }}><SelectTrigger className={SELECT_TRIGGER_CLASS}><SelectValue /></SelectTrigger><SelectContent>{CLASSIFICACOES_ENTRADA.map((tipo) => <SelectItem key={tipo} value={tipo} className={SELECT_ITEM_CLASS}>{tipo}</SelectItem>)}</SelectContent></Select></div>            <div className="space-y-1.5">
               <Label className={LABEL_CLASS}>Categoria do Caixa Share *</Label>
               <Select value={categoriaId} onValueChange={setCategoriaId}>
                 <SelectTrigger className={SELECT_TRIGGER_CLASS}>

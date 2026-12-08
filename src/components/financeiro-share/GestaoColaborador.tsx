@@ -1,4 +1,4 @@
-import { TransientNotice } from "@/components/ui/transient-notice";
+import { toast } from "sonner";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -41,7 +41,6 @@ import {
 } from "@/lib/gestao-colaboradores";
 import {
   AvatarColaborador,
-  AvisoGestao,
   StatusColaborador,
   VazioColaboradores,
 } from "@/components/colaboradores/ComponentesColaboradores";
@@ -87,9 +86,7 @@ export default function GestaoColaborador() {
   const [etapaEdicao, setEtapaEdicao] = useState(0);
   const [acaoPerfil, setAcaoPerfil] = useState(false);
   const [versaoFoto, setVersaoFoto] = useState(0);
-  const [erro, setErro] = useState("");
   const [erroForm, setErroForm] = useState("");
-  const [aviso, setAviso] = useState("");
   const [aba, setAba] = useState<"ativos" | "inativos">("ativos");
   const [resumoFerias, setResumoFerias] =
     useState<FeriasCorporativasResponse | null>(null);
@@ -107,11 +104,10 @@ export default function GestaoColaborador() {
 
   const carregar = async () => {
     setCarregando(true);
-    setErro("");
     try {
       setColaboradores(await buscarGestaoColaboradores());
     } catch (cause) {
-      setErro(
+      toast.error(
         mensagemGestao(
           cause,
           "Não foi possível carregar os colaboradores. Tente atualizar a página.",
@@ -183,7 +179,6 @@ export default function GestaoColaborador() {
     travaFicha.current = true;
     retornoFoco.current = item.id;
     setAbrindo(item.id);
-    setErro("");
     try {
       setFicha(await buscarFichaColaborador(item.id));
       window.scrollTo({ top: 0 });
@@ -191,7 +186,7 @@ export default function GestaoColaborador() {
         document.getElementById("rh-perfil-titulo")?.focus(),
       );
     } catch (cause) {
-      setErro(
+      toast.error(
         mensagemGestao(
           cause,
           "Não foi possível abrir a ficha. Tente novamente.",
@@ -212,7 +207,7 @@ export default function GestaoColaborador() {
     if (salvando) return;
     setFormAberto(false);
     if (parcial) {
-      setAviso(
+      toast.info(
         "Cadastro salvo. Os documentos pendentes podem ser enviados na ficha do colaborador.",
       );
       void carregar();
@@ -263,20 +258,23 @@ export default function GestaoColaborador() {
       if (solicitacao) await solicitarMedicinaTrabalho(perfil.id, { empresa_id: solicitacao.empresaId, documento_ids: solicitacao.documentoChaves.map((chave) => documentosEnviados.get(chave)).filter(Boolean) as string[], data_exame: solicitacao.dataExame, cargo: solicitacao.cargo, riscos_ocupacionais: solicitacao.riscosOcupacionais, preferencia_agendamento: solicitacao.preferenciaAgendamento, unidade_atendimento: solicitacao.unidadeAtendimento });
       setFormAberto(false);
       setParcial(false);
-      setAviso("Colaborador cadastrado. O acesso já está disponível.");
-      // Recarrega a fonte oficial para refletir funções, exame e documentos.
+      // Emite uma única confirmação, inclusive se a atualização da ficha falhar.
+      let fichaAtualizada = true;
       if (ficha?.perfil.id === perfil.id) {
         try {
           setFicha(await buscarFichaColaborador(perfil.id));
         } catch {
           setFicha(null);
-          setAviso(
-            "Cadastro salvo. Abra a ficha novamente para consultar as informações atualizadas.",
-          );
+          fichaAtualizada = false;
         }
       }
       await carregar();
       carregarResumo();
+      if (fichaAtualizada) {
+        toast.success("Colaborador cadastrado. O acesso já está disponível.");
+      } else {
+        toast.info("Cadastro salvo. Abra a ficha novamente para consultar as informações atualizadas.");
+      }
     } catch (cause) {
       setErroForm(
         `${progresso.current.perfil ? "O cadastro foi salvo, mas o envio não foi concluído. Tente novamente para enviar os documentos pendentes. " : ""}${mensagemGestao(cause, "Não foi possível concluir o cadastro. Confira os dados e tente novamente.")}`,
@@ -347,9 +345,9 @@ export default function GestaoColaborador() {
     carregarResumo();
     try {
       setFicha(await buscarFichaColaborador(colaboradorId));
-      setAviso("Alterações salvas com sucesso.");
+      toast.success("Alterações salvas com sucesso.");
     } catch {
-      setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
+      toast.info("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
     }
   };
   const salvarCamposPerfil = async (
@@ -375,9 +373,9 @@ export default function GestaoColaborador() {
     carregarResumo();
     try {
       setFicha(await buscarFichaColaborador(colaboradorId));
-      setAviso(sucesso);
+      toast.success(sucesso);
     } catch {
-      setAviso("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
+      toast.info("Alterações salvas. Reabra a ficha para consultar os dados atualizados.");
     }
   };
   const salvarVinculo = (values: Record<string, unknown>) =>
@@ -396,14 +394,13 @@ export default function GestaoColaborador() {
     if (!ficha || !window.confirm(`Inativar o perfil de ${nomeColaborador(ficha.perfil)}?`)) return;
     const colaboradorId = ficha.perfil.id;
     setAcaoPerfil(true);
-    setErro("");
     try {
       await atualizarGestaoColaborador(colaboradorId, { status: "inativo" });
       await carregar();
       setFicha(await buscarFichaColaborador(colaboradorId));
-      setAviso("Perfil inativado com sucesso.");
+      toast.success("Perfil inativado com sucesso.");
     } catch (cause) {
-      setErro(mensagemGestao(cause, "Não foi possível inativar o perfil."));
+      toast.error(mensagemGestao(cause, "Não foi possível inativar o perfil."));
     } finally {
       setAcaoPerfil(false);
     }
@@ -412,7 +409,6 @@ export default function GestaoColaborador() {
     if (!ficha || !window.confirm(`Excluir permanentemente o perfil de ${nomeColaborador(ficha.perfil)}? Esta ação não pode ser desfeita.`)) return;
     const colaboradorId = ficha.perfil.id;
     setAcaoPerfil(true);
-    setErro("");
     try {
       await excluirGestaoColaborador(colaboradorId);
       setFicha(null);
@@ -420,9 +416,9 @@ export default function GestaoColaborador() {
       setEditandoVinculo(false);
       setEditandoExame(false);
       await carregar();
-      setAviso("Perfil excluído com sucesso.");
+      toast.success("Perfil excluído com sucesso.");
     } catch (cause) {
-      setErro(mensagemGestao(cause, "Não foi possível excluir o perfil."));
+      toast.error(mensagemGestao(cause, "Não foi possível excluir o perfil."));
     } finally {
       setAcaoPerfil(false);
     }
@@ -498,12 +494,6 @@ export default function GestaoColaborador() {
   if (ficha)
     return (
       <div className="rh rh-enter">
-        {erro && (
-          <TransientNotice status="error"><AvisoGestao erro onClose={() => setErro("")}>
-            {erro}
-          </AvisoGestao></TransientNotice>
-        )}
-        {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
         <FichaColaboradorAbas
           key={ficha.perfil.id}
           ficha={ficha}
@@ -594,12 +584,6 @@ export default function GestaoColaborador() {
           </div>
         ))}
       </section>
-      {erro && (
-        <TransientNotice status="error"><AvisoGestao erro onClose={() => setErro("")}>
-          {erro}
-        </AvisoGestao></TransientNotice>
-      )}
-      {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
       <div className="rh-workspace rh-master-detail">
         <section className="rh-panel rh-master-list" aria-label="Diretório de colaboradores">
           <div className="rh-tabs" aria-label="Situação dos colaboradores">

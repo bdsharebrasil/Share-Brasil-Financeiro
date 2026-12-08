@@ -463,6 +463,59 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     atualizarStatusLocal(envio.id, "CONVERTIDO");
   };
 
+  const concluirProgramacaoSemEmail = async () => {
+    if (!envioRecemCriado || envioRecemCriado.tipo !== "cliente" || salvando || envioConvertido) return;
+    setSalvando(true);
+    setErro("");
+    setMensagem("");
+    try {
+      await converterEnvio(envioRecemCriado);
+      const envioAtualizado = { ...envioRecemCriado, status: "CONVERTIDO", lancamento_id: envioRecemCriado.lancamento_id || envioRecemCriado.id };
+      setEnvioRecemCriado(envioAtualizado);
+      setEnvioConvertido(true);
+      setRascunhoConcluido(true);
+      setModoConclusao("programar");
+      if (rascunhoId) {
+        await persistirRascunho({
+          etapa: totalEtapas,
+          envioId: envioRecemCriado.id,
+          status: "CONCLUIDO",
+          dados: { ...construirDadosRascunho(), envioConvertido: true },
+        });
+      }
+      await carregar();
+      setMensagem("Programação financeira concluída. E-mail não enviado.");
+      toast.success("Programação financeira concluída. E-mail não enviado.");
+    } catch (cause) {
+      setErro(userFacingMessage(cause, "Não foi possível concluir a programação financeira."));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const abrirEnvioEmailPendente = async () => {
+    if (!envioRecemCriado || envioRecemCriado.tipo === "share" || salvando || enviandoEmail) return;
+    setSalvando(true);
+    setErro("");
+    try {
+      if (!rascunhoId) {
+        await persistirRascunho({
+          etapa: totalEtapas,
+          envioId: envioRecemCriado.id,
+          status: "EMAIL_PENDENTE",
+          dados: { ...construirDadosRascunho(), envioId: envioRecemCriado.id },
+        });
+      }
+      setModoConclusao("programar_email");
+      setModalEmail(true);
+      if (!contatos.length) void carregarContatosEmail();
+    } catch (cause) {
+      setErro(userFacingMessage(cause, "Não foi possível preparar o envio do e-mail."));
+    } finally {
+      setSalvando(false);
+    }
+  };
+
   const recuperarConversao = async (envio: EnvioPagamento) => {
     setConvertendoEnvioId(envio.id);
     try {
@@ -1290,7 +1343,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
 
       {modoConclusao === "programar_email" && envioRecemCriado && envioRecemCriado.tipo !== "share" && <section className="envio-continuar-email" aria-label="Envio de e-mail da solicitação">
         <div><strong>Documentos prontos para envio</strong><p>{envioRecemCriado.descricao} · Escolha o cotista e revise a prévia antes de enviar.</p></div>
-        <Button type="button" onClick={() => { if (todosEmailsConfirmados) { void concluirEnvioCotista(); return; } setModalEmail(true); if (!contatos.length) void carregarContatosEmail(); }} disabled={rascunhoConcluido || enviandoEmail} className="gap-2"><Mail size={15} /> {rascunhoConcluido ? "Envio concluído" : enviandoEmail ? "Concluindo registro…" : todosEmailsConfirmados ? "Concluir registro do envio" : "SEGUIR PARA ENVIAR EMAIL PARA ESSE CLIENTE"}</Button>
+        <p className="text-xs text-muted-foreground">Use as ações no rodapé para concluir a programação ou seguir com o e-mail.</p>
       </section>}
 
       <section className="envio-fluxo !mt-[18px] mb-[20px] py-px overflow-hidden rounded-2xl border border-border dark:border-border bg-card dark:bg-background shadow-[0_24px_60px_rgba(0,0,0,.42)]">
@@ -1467,6 +1520,18 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           </div>
           {etapa < totalEtapas ? (
             <Button type="button" onClick={proxima} disabled={salvando || (etapa === 0 && !tipo)} className="h-9 gap-2 rounded-sm bg-primary text-primary-foreground px-5 text-[11px]">Continuar <ArrowRight size={14} /></Button>
+          ) : envioRecemCriado && envioRecemCriado.tipo !== "share" ? (
+            envioConvertido && rascunhoConcluido ? (
+              <p role="status" className="text-xs font-semibold text-emerald-600">Programação concluída · E-mail {todosEmailsConfirmados ? "enviado" : "não enviado"}</p>
+            ) : <div className="flex flex-wrap justify-end gap-2">
+                {envioRecemCriado.tipo === "cliente" && <Button type="button" variant="outline" onClick={() => void concluirProgramacaoSemEmail()} disabled={salvando || enviandoEmail || envioConvertido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
+                  {salvando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                  {envioConvertido ? "Programação concluída" : "Concluir somente programação"}
+                </Button>}
+                <Button type="button" onClick={() => { if (todosEmailsConfirmados) { void concluirEnvioCotista(); return; } void abrirEnvioEmailPendente(); }} disabled={salvando || enviandoEmail || rascunhoConcluido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
+                  <Mail size={15} /> {rascunhoConcluido ? "Envio concluído" : enviandoEmail ? "Concluindo registro…" : todosEmailsConfirmados ? "Concluir registro do envio" : "Enviar e-mail"}
+                </Button>
+              </div>
           ) : !envioRecemCriado || envioRecemCriado.tipo === "share" ? (
             <Button type="button" onClick={enviar} disabled={salvando || uploadsPendentes || envioRecemCriado?.tipo === "share"} className="h-10 gap-2 rounded-lg px-5 text-xs font-semibold">{salvando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {envioRecemCriado?.tipo === "share" ? "Aguardando aprovação" : envioRecemCriado ? "Enviar e-mail" : tipo === "share" ? "Criar lançamento" : "Programar pagamento"}</Button>
           ) : null}

@@ -161,6 +161,8 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
   const op = d.balanco_operacional?.versao === 1 ? d.balanco_operacional : null;
   const cadastro = montarCadastro(cotistas, op);
   const porMes = new Map(meses.map((m) => [m, custoVazio()]));
+  const emprestimosPorMes = new Map(meses.map(m => [m, custoVazio()]));
+  const emprestimosPorCategoria = new Map<string, number>();
   const custosCotista = new Map<string, Map<string, Custo>>();
   const linhasCotista = new Map<string, Map<string, LinhaLancamento>>();
   const categorias = new Map<string, { total: number; cotistas: Map<string, number> }>();
@@ -191,9 +193,11 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
       // Despesa da aeronave, não da sociedade proprietária.
       const valor=cents(l.valorCentavos), grupo=classificar(raw);
       const geral=porMes.get(m)!; geral.total+=valor; geral[grupo]+=valor;
+      const emprestimo=emprestimosPorMes.get(m)!; emprestimo.total+=valor; emprestimo[grupo]+=valor;
       const categoria=l.categoria||"Sem categoria";
       const cat=categorias.get(categoria)??{total:0,cotistas:new Map<string,number>()};
       cat.total+=valor; categorias.set(categoria,cat);
+      emprestimosPorCategoria.set(categoria,(emprestimosPorCategoria.get(categoria)??0)+valor);
       continue;
     }
     if (l.rateios?.length) {
@@ -250,7 +254,7 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
     const consumo = somarMedida(lista, (v) => v.consumoEstimadoLitros, fonteVoos);
     const litros = somarMedida(ab, (a) => a.litros, Boolean(op?.fontes.abastecimentos));
     return {
-      mes: m, nome: rotuloMesCotista(m), ...custo, horas: h,
+      mes: m, nome: rotuloMesCotista(m), ...custo, emprestimo: emprestimosPorMes.get(m)!, horas: h,
       voos: fonteVoos ? lista.length : antigo ? n(antigo.total_voos) : null,
       pousos: fonteVoos ? somarMedida(lista, (v) => v.pousos, true) : antigo ? n(antigo.total_pousos) : null,
       horasVoo: somarMedida(lista, (v) => v.horasVoo, fonteVoos),
@@ -332,9 +336,10 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
 
   return {
     meses, mensais, total, totalHoras, voos,
+    totalEmprestimos: mensais.reduce((s,m)=>s+m.emprestimo.total,0),
     totalVoos: somarMedida(mensais, (m) => m.voos, true), totalPousos: somarMedida(mensais, (m) => m.pousos, true),
     participantes,
-    categorias: [...categorias].map(([nome, c]) => ({ nome, ...c })).sort((a, b) => b.total - a.total),
+    categorias: [...categorias].map(([nome, c]) => ({ nome, ...c, emprestimo: emprestimosPorCategoria.get(nome)??0 })).sort((a, b) => b.total - a.total),
     custoHora: dividir(total.total, totalHoras),
     mediaViagem: dividir(totalViagens, fonteViagens ? viagens.length : null), totalViagens, viagens: fonteViagens ? viagens.length : null,
     consumoHora: dividir(consumo, totalHoras), abastecidoHora: dividir(litros, totalHoras), consumo, litros,

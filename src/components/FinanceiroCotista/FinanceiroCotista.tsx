@@ -1970,7 +1970,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                       setAbaAtiva(id as typeof abaAtiva);
                       setPaginaAberta(true);
                     }}
-                    className="group flex min-h-[64px] w-full items-center gap-3 rounded-md border border-border bg-card px-3 py-3 text-left transition-colors hover:border-muted-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                    className="group flex min-h-[64px] w-full items-center gap-3 rounded-md border border-border bg-card px-3 py-3 text-left transition-colors hover:border-muted-foreground/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background [html:not(.dark)_&]:border-[hsl(var(--app-card-line))] [html:not(.dark)_&]:shadow-[var(--app-elevation)] [html:not(.dark)_&]:hover:border-muted-foreground/50"
                   >
                     <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg ${corIcone}`}>
                       <Icon size={17} aria-hidden />

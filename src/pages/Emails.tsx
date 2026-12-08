@@ -52,6 +52,7 @@ import {
   buscarCentralEmail,
   buscarCaixasEmail,
   buscarMensagensCentralEmail,
+  buscarRemetentesEmail, alterarEstadoCentralEmail, type RemetenteEmailDisponivel,
   enviarMensagemCentralEmail,
   buscarContasBancariasEmail,
   buscarPerfilColaborador,
@@ -141,6 +142,9 @@ export default function Emails(_props: {
   const [busca, setBusca] = useState("");
   const [buscaGeral, setBuscaGeral] = useState("");
   const [destinatario, setDestinatario] = useState("");
+  const [remetentesExternos,setRemetentesExternos]=useState<RemetenteEmailDisponivel[]>([]);
+  const [remetenteExternoId,setRemetenteExternoId]=useState("");
+  const remetenteExterno=remetentesExternos.find(r=>r.id===remetenteExternoId);
   const [nomeDestinatario, setNomeDestinatario] = useState("");
   const [tipoEnvio, setTipoEnvio] = useState<"email" | "interno">("email");
   const [destinatarioUsuarioId, setDestinatarioUsuarioId] = useState("");
@@ -192,6 +196,9 @@ export default function Emails(_props: {
         remetente_id: item.autor_usuario_id || "",
         destinatario_id: "",
         remetente_nome: item.remetente,
+        remetente_email: item.remetente,
+        origem_central: item.origem,
+        caixa_central_id: item.caixa_id,
         destinatario_nome: "",
         assunto: item.assunto,
         conteudo: item.texto || "",
@@ -199,7 +206,7 @@ export default function Emails(_props: {
         favorita: item.favorita,
         arquivada: item.arquivada,
         excluida: item.excluida,
-        papel: "destinatario" as const,
+        papel: item.origem==="EXTERNA_ENVIADA" ? "remetente" as const : "destinatario" as const,
         criado_em: item.criado_em,
         anexos: [],
       }));
@@ -207,7 +214,7 @@ export default function Emails(_props: {
       setMensagemInternaSelecionada((atual) => atual ? mensagens.find((item) => item.id === atual.id) || null : null);
     } catch (cause) {
       const mensagens = await buscarMensagensPasta(pasta).catch(() => []);
-      setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
+      if(!caixas.length) setMensagensPasta(Array.isArray(mensagens) ? mensagens : []);
       setErro(userFacingMessage(cause, "Não foi possível carregar as mensagens."));
     }
   };
@@ -239,7 +246,8 @@ export default function Emails(_props: {
       });
       const caixas = caixasResponse?.caixas || [];
       setCaixasEmail(caixas);
-      if (!caixaEmailAtiva && caixas.length) setCaixaEmailAtiva(caixas[0].id);
+      void buscarRemetentesEmail().then(({remetentes})=>{setRemetentesExternos(remetentes);setRemetenteExternoId(atual=>remetentes.some(r=>r.id===atual&&r.habilitado)?atual:remetentes.find(r=>r.habilitado)?.id||"");}).catch(()=>{setRemetentesExternos([]);setRemetenteExternoId("");});
+      if (!caixaEmailAtiva && caixas.length) setCaixaEmailAtiva((caixas.find(c=>c.tipo==="INDIVIDUAL")||caixas[0]).id);
       setAssinatura(assinaturaAtual);
       setContatos(Array.isArray(dados?.contatos) ? dados.contatos : []);
       setAnexos(Array.isArray(dados?.anexos) ? dados.anexos : []);
@@ -271,7 +279,7 @@ export default function Emails(_props: {
   useEffect(() => {
     if (!caixaEmailAtiva) return;
     void carregarPasta(pastaAtiva);
-  }, [caixaEmailAtiva]);
+  }, [caixaEmailAtiva, pastaAtiva]);
 
   useEffect(() => {
     if (configAberta !== "bancarios" && !modoCriacao) return;
@@ -356,6 +364,7 @@ export default function Emails(_props: {
       return;
     }
 
+    if(tipoEnvio==="email"&&!remetenteExterno?.habilitado){setErro("Selecione um remetente autorizado.");return;}
     setEnviando(true);
     setErro("");
     setSucesso("");
@@ -385,6 +394,7 @@ export default function Emails(_props: {
         }
       } else
         await enviarEmailCliente({
+          remetente_id:remetenteExternoId,
           destinatarios,
           assunto: assunto.trim(),
           mensagem: mensagem.trim(),
@@ -441,7 +451,9 @@ export default function Emails(_props: {
     mensagemSucesso: string,
   ) => {
     try {
-      await alterarEstadoMensagem(id, estado);
+      const item=mensagensPasta.find(m=>m.id===id) as (MensagemInterna & {origem_central?:string})|undefined;
+      if(item?.origem_central) await alterarEstadoCentralEmail(id,estado);
+      else await alterarEstadoMensagem(id, estado);
       setMensagemInternaSelecionada((atual) =>
         atual?.id === id ? { ...atual, ...estado } : atual,
       );
@@ -584,9 +596,12 @@ export default function Emails(_props: {
     const item = mensagemInternaSelecionada;
     if (!item || item.papel !== "destinatario") return;
     limparFormulario();
-    setTipoEnvio("interno");
-    setDestinatarioUsuarioId(item.remetente_id);
-    setDestinatario(emailAutor || nomeAutor);
+    const central=item as MensagemInterna & {origem_central?:string;caixa_central_id?:string;remetente_email?:string};
+    if(central.origem_central==="INBOUND"){
+      setTipoEnvio("email"); setDestinatario(central.remetente_email||""); setRemetenteExternoId(central.caixa_central_id||"");
+    } else {
+      setTipoEnvio("interno"); setDestinatarioUsuarioId(item.remetente_id); setDestinatario(emailAutor||nomeAutor);
+    }
     setAssunto(/^re:/i.test(item.assunto || "") ? item.assunto || "" : `Re: ${item.assunto || "(Sem assunto)"}`);
     setMensagem(`\n\n— Mensagem original —\n${item.conteudo || ""}`);
     setModoCriacao(true);
@@ -974,7 +989,7 @@ export default function Emails(_props: {
               id="email-compositor-descricao"
               className="text-xs text-muted-foreground"
             >
-              De: {remetente?.email || "seu e-mail"}
+              De: {tipoEnvio==="email" ? remetenteExterno?.from || "Selecione um remetente" : remetente?.email || "seu e-mail"}
             </p>
           </DialogHeader>
           <div className="email-compositor-scroll">
@@ -1014,6 +1029,7 @@ export default function Emails(_props: {
                 <UserRound size={14} /> Mensagem interna
               </button>
             </div>
+            {tipoEnvio==="email"&&<div className="email-campo"><label htmlFor="email-remetente" className="email-rotulo">De</label><select id="email-remetente" className="campo" value={remetenteExternoId} onChange={e=>setRemetenteExternoId(e.target.value)} disabled={enviando}><option value="">Selecione o remetente</option>{remetentesExternos.map(r=><option key={r.id} value={r.id} disabled={!r.habilitado}>{r.nome} — {r.endereco}{!r.habilitado?" (aguardando ativação)":""}</option>)}</select>{remetenteExterno&&<p className="text-xs text-muted-foreground">Envio: {remetenteExterno.from} · Respostas: {remetenteExterno.destino==="ZOHO"?"Zoho":"Central de E-mail"} ({remetenteExterno.reply_to})</p>}</div>}
             <div className="email-campo">
               <label
                 className="email-rotulo"

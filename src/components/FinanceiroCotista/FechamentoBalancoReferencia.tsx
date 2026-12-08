@@ -5,7 +5,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, Plane, WalletCards } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -639,8 +639,7 @@ export function FechamentoBalancoReferencia({
     <div className="fb">
       <header className="fb-page-header" data-secao={aba}>
         <div className="fb-page-heading">
-          <div className="fb-page-eyebrow"><span className="fb-eyebrow-mark"><Plane size={12} /></span> FECHAMENTO FINANCEIRO <span className="fb-live-status"><i /> Dados do período</span></div>
-          <h1>Fechamento Balanço</h1>
+          <h1>Fechamento de balanço</h1>
         </div>
         {filtrosAbas && <div className="fb-tab-filtros fb-page-filtros">{filtrosAbas}</div>}
         <div className="fb-page-actions">

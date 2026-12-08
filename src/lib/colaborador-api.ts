@@ -2024,7 +2024,8 @@ export function enviarEmailCliente(payload: {
     if (payload.cotista_id) body.append("cotista_id", payload.cotista_id);
     if (payload.idempotency_key) body.append("idempotency_key", payload.idempotency_key);
     if (payload.nome_destinatario) body.append("nome_destinatario", payload.nome_destinatario);
-    for (const arquivo of payload.arquivos!) body.append("arquivos", arquivo);
+    if (payload.cc?.length) body.append("cc", JSON.stringify(payload.cc));
+    for (const arquivo of payload.arquivos ?? []) body.append("arquivos", arquivo);
     return colaboradorRequest<{ success: boolean; id: string }>("/api/interno/emails", { method: "POST", body });
   }
   return colaboradorRequest<{ success: boolean; id: string }>("/api/interno/emails", {

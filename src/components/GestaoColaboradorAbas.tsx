@@ -259,7 +259,6 @@ export function FichaColaboradorAbas({
                 <header className="rh-panel-head">
                   <div>
                     <h2>Vínculo profissional</h2>
-                    <p>Lotação, admissão e registro profissional.</p>
                   </div>
                   <button
                     type="button"

@@ -1,11 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Save, X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -16,7 +11,6 @@ import {
 } from "@/components/ui/select";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import type { ColaboradorGestao } from "@/lib/colaborador-api";
-import { nomeColaborador } from "@/lib/gestao-colaboradores";
 import { AvisoGestao } from "./ComponentesColaboradores";
 import { Campo, departamentos } from "./FormularioColaborador";
 
@@ -69,20 +63,17 @@ export function EditarVinculoProfissional({
       <DialogContent
         className="rh-dialog"
         onPointerDownOutside={(e) => e.preventDefault()}
-        aria-describedby="rh-vinculo-desc"
       >
         <form onSubmit={submit} noValidate className="rh-form">
-          <header className="rh-form-header">
-            <div>
-              <div className="rh-eyebrow">GESTÃO DE COLABORADORES</div>
-              <DialogTitle>Editar vínculo profissional</DialogTitle>
-              <DialogDescription id="rh-vinculo-desc">
-                Lotação e admissão de {nomeColaborador(perfil)}.
-              </DialogDescription>
+          <header className="rh-form-header !py-3 font-light">
+            <div className="flex flex-col items-start justify-end">
+              <DialogTitle className="!my-[5px] !mr-auto !py-px !text-[18px] !text-left !leading-6 !tracking-[-0.6px]">
+                Editar vínculo profissional
+              </DialogTitle>
             </div>
             <button
               type="button"
-              className="rh-btn rh-icon-btn"
+              className="rh-btn rh-icon-btn !px-1 !py-[5px] !border-[rgba(208,2,27,1)]"
               onClick={onCancel}
               disabled={salvando}
               aria-label="Fechar edição do vínculo"
@@ -91,14 +82,17 @@ export function EditarVinculoProfissional({
             </button>
           </header>
           <div className="rh-form-body">
-            <div className="rh-form-content">
+            <div className="rh-form-content !py-1.5">
               {erro && (
                 <TransientNotice status="error">
                   <AvisoGestao erro>{erro}</AvisoGestao>
                 </TransientNotice>
               )}
               <section className="rh-panel">
-                <fieldset className="rh-fields" disabled={salvando}>
+                <fieldset
+                  className="rh-fields !my-[13px] !px-[19px] !py-2.5"
+                  disabled={salvando}
+                >
                   <Campo nome="departamento" titulo="Departamento">
                     <Select
                       name="departamento"
@@ -159,7 +153,7 @@ export function EditarVinculoProfissional({
               </section>
             </div>
           </div>
-          <footer className="rh-form-footer">
+          <footer className="rh-form-footer !py-[5px]">
             <button
               type="button"
               className="rh-btn"

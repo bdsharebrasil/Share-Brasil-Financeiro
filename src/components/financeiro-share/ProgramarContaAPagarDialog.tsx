@@ -184,6 +184,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     [categoriaSelecionada],
   );
 
+  const reciboId = recibo?.id;
   /* Reinicia o formulário ao abrir */
   useEffect(() => {
     if (!open || !recibo) return;
@@ -202,7 +203,15 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     setEnviarEmailAntes(false);
     setCotistas([]);
     setPercentuais({});
-  }, [open, recibo, categorias]);
+    // A lista de categorias pode ser recarregada sem reiniciar os cotistas.
+  }, [open, reciboId]);
+
+  // Categorias podem chegar depois da abertura. Não apaga o rateio carregado.
+  useEffect(() => {
+    if (!open || !recibo || categoriaId) return;
+    const inicial = recibo.categoria_id || recibo.categoria_movimentacao_id || "";
+    if (categorias.some(c => c.id === inicial)) setCategoriaId(inicial);
+  }, [open, reciboId, recibo, categoriaId, categorias]);
 
   /* Fecha com ESC (exceto quando o cadastro de fornecedor está aberto) */
   useEffect(() => {
@@ -216,7 +225,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
 
   /* Carrega cotistas da aeronave */
   useEffect(() => {
-    if (!aeronaveId) {
+    if (!open || !aeronaveId) {
       setCotistas([]);
       return;
     }
@@ -227,7 +236,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         if (cancelado) return;
         const lista = resposta.cotistas || [];
         setCotistas(lista);
-        setPercentuais((atual) => Object.fromEntries(lista.map((cotista) => [cotista.id, atual[cotista.id] || "0"])));
+        setPercentuais((atual) => Object.fromEntries(lista.map((cotista) => [cotista.id, atual[cotista.id] ?? (!rateioDireto ? String(Number(cotista.percentual_sociedade || 0)) : "0")])));
       })
       .catch((cause) => {
         if (!cancelado) setErro(userFacingMessage(cause, "Não foi possível carregar os cotistas da aeronave."));
@@ -238,7 +247,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     return () => {
       cancelado = true;
     };
-  }, [aeronaveId]);
+  }, [open, aeronaveId, reciboId, rateioDireto]);
 
   /* Cotistas elegíveis (rateio direto filtra por tipo de pagador) */
   const cotistasParaRateio = useMemo(() => {
@@ -606,7 +615,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
 
               <Secao
                 titulo="Cotistas e percentual de uso"
-                descricao="Informe o percentual de cada cotista. A soma deve ser 100%."
+                descricao={rateioDireto ? "Informe o percentual de cada cotista. A soma deve ser 100%." : "Distribua o custo entre os cotistas. O pagador do reembolso é independente do rateio."}
                 acao={
                   cotistasParaRateio.length > 0 ? (
                     <div className="flex gap-2">

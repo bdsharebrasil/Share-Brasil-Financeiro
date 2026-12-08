@@ -1926,14 +1926,14 @@ export function LancamentosDespesaCotista({
       </div>
 
       {/* Rodapé consolidado com resumo de cada cliente/cotista no final */}
-      <footer className="cotista-summary-footer">
+      <footer className="cotista-summary-footer !text-white">
         <div className="flex flex-wrap items-center gap-3 text-slate-300">
-          <span>
+          <span className="!text-white">
             Total listado (<strong>{filtradas.length}</strong> itens):{" "}
-            <strong className="font-mono text-white">{formatarCentavos(totalFiltrado)}</strong>
+            <strong className="font-mono !text-[rgba(162,185,235,1)]">{formatarCentavos(totalFiltrado)}</strong>
           </span>
           <span className="text-slate-600">|</span>
-          <span className="text-[11px] uppercase tracking-wider text-slate-400">
+          <span className="text-[11px] uppercase tracking-wider !text-white">
             Rateio por Cotista:
           </span>
         </div>
@@ -1941,7 +1941,7 @@ export function LancamentosDespesaCotista({
         <div className="cotista-summary-cotistas">
           {resumoPorCotista.map((c) => (
             <div key={c.id} className="cotista-summary-chip">
-              <span className="font-medium text-slate-200">
+              <span className="font-medium !text-black">
                 {c.nome} ({Number(c.percentualSociedade).toLocaleString("pt-BR")}%)
               </span>
               <strong>{formatarCentavos(c.totalRateado)}</strong>

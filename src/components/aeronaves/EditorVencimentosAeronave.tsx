@@ -56,7 +56,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-descricao`}>Item *</Label>
-              <Input id={`${id}-descricao`} value={item.descricao} maxLength={120} placeholder="Ex.: Banco de navegação" required onChange={event => atualizar(item.id, { descricao: event.target.value })} />
+              <Input id={`${id}-descricao`} value={item.descricao} maxLength={120} placeholder="Ex.: Banco de navegação" required onChange={event => atualizar(item.id, { descricao: event.target.value.toLocaleUpperCase("pt-BR") })} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor={`${id}-data`}>Data de vencimento *</Label>
@@ -68,7 +68,7 @@ export function EditorVencimentosAeronave({ itens, aoAlterar, erro }: {
             </div>
             <div className="space-y-1.5 sm:col-span-full">
               <Label htmlFor={`${id}-observacoes`}>Observações</Label>
-              <Input id={`${id}-observacoes`} value={item.observacoes ?? ""} maxLength={500} onChange={event => atualizar(item.id, { observacoes: event.target.value || null })} />
+              <Input id={`${id}-observacoes`} value={item.observacoes ?? ""} maxLength={500} onChange={event => atualizar(item.id, { observacoes: event.target.value ? event.target.value.toLocaleUpperCase("pt-BR") : null })} />
             </div>
           </div>
         );

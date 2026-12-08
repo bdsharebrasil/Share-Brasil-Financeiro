@@ -74,6 +74,9 @@ function dadosIniciais(aeronave?: AeronaveShare): Dados {
   const dados = Object.fromEntries([...campos.map(c => c.chave), "status", "tipo_aeronave", "esteira_turbulencia", "url_imagem"].map(chave =>
     [chave, String(aeronave[chave as keyof AeronaveShare] ?? cadastroVazio[chave] ?? "")]));
   dados.aprovado_rvsm = aeronave.performance_aprovado_rvsm ? "true" : "false";
+  for (const campo of campos) {
+    if (!campo.numero) dados[campo.chave] = dados[campo.chave].toLocaleUpperCase("pt-BR");
+  }
   return dados;
 }
 
@@ -160,7 +163,11 @@ export default function AeronavesShareBrasil() {
   }
 
   function atualizar(chave: string, valor: string) {
-    setDados(atual => ({ ...atual, [chave]: valor }));
+    const campo = campos.find((item) => item.chave === chave);
+    const valorNormalizado = campo?.numero || ["status", "tipo_aeronave", "aprovado_rvsm", "url_imagem"].includes(chave)
+      ? valor
+      : valor.toLocaleUpperCase("pt-BR");
+    setDados(atual => ({ ...atual, [chave]: valorNormalizado }));
     setValidacao(atual => ({ ...atual, [chave]: "" }));
   }
 
@@ -209,7 +216,7 @@ export default function AeronavesShareBrasil() {
       for (const [chave, valor] of Object.entries(dados)) {
         if (editando && valor === originais.current[chave]) continue;
         const campo = campos.find(item => item.chave === chave);
-        payload[chave] = chave === "aprovado_rvsm" ? valor === "true" : campo?.numero ? (valor.trim() ? Number(valor) : null) : valor.trim();
+        payload[chave] = chave === "aprovado_rvsm" ? valor === "true" : campo?.numero ? (valor.trim() ? Number(valor) : null) : ["status", "tipo_aeronave", "url_imagem"].includes(chave) ? valor.trim() : valor.trim().toLocaleUpperCase("pt-BR");
       }
       if (imagem) payload.url_imagem = (await enviarImagemAeronave(imagem)).url;
       if (alterouVencimentos) {

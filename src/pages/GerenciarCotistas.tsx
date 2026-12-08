@@ -211,23 +211,23 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   useEffect(() => {
     if (!selecionado) return;
-    setForm({
+    setForm(normalizarCadastro({
       ...selecionado,
       emails: emailsCadastrados(selecionado)
         .filter((email) => email !== selecionado.email_principal)
         .join(", "),
       conta_bancaria: selecionado.conta_bancaria || "",
-    });
+    }));
   }, [selecionado]);
 
   useEffect(() => {
     if (!socioAtual) return;
-    setSocioForm({
+    setSocioForm(normalizarCadastro({
       ...socioAtual,
       emails: emailsCadastrados(socioAtual)
         .filter((email) => email !== socioAtual.email_principal)
         .join(", "),
-    });
+    }));
   }, [socioAtual]);
 
   const visiveis = clientes.filter(
@@ -242,12 +242,12 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const set = (campo: string, valor: string) =>
     setForm((atual) => ({
       ...atual,
-      [campo]: campo.startsWith("email") || campo === "observacoes" ? valor : textoMaiusculo(valor),
+      [campo]: campo.startsWith("email") ? valor : textoMaiusculo(valor),
     }));
   const setSocio = (campo: string, valor: string) =>
     setSocioForm((atual) => ({
       ...atual,
-      [campo]: campo.startsWith("email") || campo === "observacoes" ? valor : textoMaiusculo(valor),
+      [campo]: campo.startsWith("email") ? valor : textoMaiusculo(valor),
     }));
 
   const abrir = (id: string | null) => {
@@ -749,7 +749,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                 <Input
                   className={inputCls}
                   value={socioInicial[campo]}
-                  onChange={(e) => setSocioInicial((atual) => ({ ...atual, [campo]: e.target.value }))}
+                  onChange={(e) => setSocioInicial((atual) => ({
+                    ...atual,
+                    [campo]: campo.startsWith("email") ? e.target.value : textoMaiusculo(e.target.value),
+                  }))}
                 />
               </Campo>
             ))}

@@ -296,7 +296,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
           </div>
         </section>
         <label className="ac-field" htmlFor="contato-observacoes"><span>Observações</span>
-          <textarea id="contato-observacoes" className="ac-control" value={form.observacoes} disabled={salvando}
+          <textarea id="contato-observacoes" className="ac-control" value={form.observacoes.toLocaleUpperCase("pt-BR")} disabled={salvando}
             onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações complementares sobre o contato" />
         </label>
       </div>

@@ -205,15 +205,10 @@ export function FormularioColaborador({
     if (!inicial)
       values.email = `${String(values.email).trim().toLowerCase()}@share-brasil.com`;
     if (typeof values.uf === "string") values.uf = values.uf.toUpperCase();
-    for (const campo of [
-      "endereco",
-      "nome_banco",
-      "agencia_numero",
-      "conta_numero",
-      "pix",
-    ]) {
-      if (typeof values[campo] === "string")
-        values[campo] = values[campo].trim();
+    for (const [campo, valor] of Object.entries(values)) {
+      if (typeof valor !== "string" || campo.startsWith("documento_")) continue;
+      if (["email", "senha", "data_admissao", "data_nascimento", "exame_admissional_data", "exame_admissional_prazo", "empresa_medicina_trabalho_id", "tipo_conta", "tipo_chave_pix"].includes(campo)) continue;
+      values[campo] = valor.trim().toLocaleUpperCase("pt-BR");
     }
     return values;
   }
@@ -441,7 +436,7 @@ export function FormularioColaborador({
         }
         inputMode={options.inputMode}
         onChange={(event) => {
-          if (!options.lowercase && options.type !== "date") event.currentTarget.value = event.currentTarget.value.toUpperCase();
+          if (!options.lowercase && options.type !== "date" && options.type !== "password") event.currentTarget.value = event.currentTarget.value.toLocaleUpperCase("pt-BR");
           if (options.mascara) aplicarMascara(event.currentTarget, options.mascara);
         }}
         placeholder={options.placeholder}

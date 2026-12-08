@@ -30,6 +30,9 @@ export function EditarVinculoProfissional({
   const [departamento, setDepartamento] = useState(
     (perfil.departamentos_email || perfil.departamento || "").toUpperCase(),
   );
+  const [status, setStatus] = useState(
+    String(perfil.status || "ativo").toLowerCase(),
+  );
   const [erros, setErros] = useState<Record<string, string>>({});
   const tripulante =
     departamento === "Tripulante" ||
@@ -50,6 +53,7 @@ export function EditarVinculoProfissional({
       departamentos_email: departamento.toUpperCase(),
       data_admissao: String(formData.get("data_admissao") || ""),
       canac,
+      status,
     });
   }
 
@@ -129,6 +133,21 @@ export function EditarVinculoProfissional({
                       defaultValue={perfil.data_admissao?.slice(0, 10) || ""}
                       className="rh-input"
                     />
+                  </Campo>
+                  <Campo nome="status" titulo="Situação">
+                    <Select
+                      name="status"
+                      value={status}
+                      onValueChange={setStatus}
+                    >
+                      <SelectTrigger id="rh-status">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ativo">Ativo</SelectItem>
+                        <SelectItem value="inativo">Inativo</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </Campo>
                   <Campo
                     nome="canac"

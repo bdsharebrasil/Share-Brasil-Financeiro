@@ -763,18 +763,6 @@ export default function MovimentacoesFinanceiras({
         "
       >
         <div className="min-w-0">
-          <p
-            className="
-              text-[10px]
-              font-bold
-              uppercase
-              tracking-[.16em]
-              text-primary
-            "
-          >
-            Financeiro / Movimentações
-          </p>
-
           <h1
             className="
               mt-1
@@ -834,7 +822,7 @@ export default function MovimentacoesFinanceiras({
       </div>
 
       <div className="flex flex-wrap gap-1" role="tablist" aria-label="Abas de movimentações financeiras">
-        <button type="button" role="tab" aria-selected={abaSelecionada === "movimentacoes"} onClick={() => setAbaSelecionada("movimentacoes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaSelecionada === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Movimentações</button>
+        <button type="button" role="tab" aria-selected={abaSelecionada === "movimentacoes"} onClick={() => setAbaSelecionada("movimentacoes")} className={`rounded-[9px] overflow-hidden px-4 py-2.5 text-xs font-bold transition-colors ${abaSelecionada === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Movimentações</button>
         <button type="button" role="tab" aria-selected={abaSelecionada === "abastecimentos_pendentes"} onClick={() => setAbaSelecionada("abastecimentos_pendentes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaSelecionada === "abastecimentos_pendentes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>
           Abastecimentos pendentes <span className="ml-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700">{abastecimentosPendentes.length}</span>
         </button>

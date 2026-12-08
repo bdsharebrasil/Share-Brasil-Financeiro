@@ -230,7 +230,13 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
   font-weight: 700;
 }
 
-html:not(.dark) .agenda-secao-titulo { background: rgba(190, 194, 201, 1); }
+html:not(.dark) .agenda-panel:has(> .agenda-secao-titulo) { overflow: hidden; }
+html:not(.dark) .agenda-secao-titulo {
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+  border-bottom: 1px solid var(--erp-stroke);
+}
+html:not(.dark) .agenda-secao-titulo :is(h2, h3) { color: inherit; }
 
 .agenda-linha-voo {
   display: flex;

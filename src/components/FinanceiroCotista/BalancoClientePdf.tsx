@@ -1,10 +1,12 @@
 import { Document, Image, Line, Page, Path, Rect, Svg, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import type { LancamentoEconomico } from "@/lib/financeiro-share-api";
-import { documentoDoLancamento, nomeFornecedorLancamento, nomePagadoresDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
+import { nomeFornecedorLancamento, nomePagadoresDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
 import { fmt, horas, horasAtribuidas, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
+import { calcularAcertoContasCotistas, type ResultadoAcertoCotistas } from "@/lib/acerto-contas-cotistas";
+import { numerosDocumentosDoLancamento } from "@/lib/financeiro-cotista-lancamentos";
 
 const C = { navy: "#12365a", navy2: "#1c4b77", gold: "#d9ad59", ink: "#192b3d", muted: "#627386", line: "#dce4ec", soft: "#f2f6fa", blue: "#3475ae", green: "#4e8761", amber: "#d7a848", slate: "#8392a2", white: "#ffffff" };
 const STYLE = StyleSheet.create({
@@ -69,51 +71,56 @@ type Props = {
   horasProjetadas?: number;
   fatorFixo?: number;
   lancamentos?: LinhaLancamento[];
+  consolidado?: boolean;
+  resultadoAcerto?: ResultadoAcertoCotistas;
 };
 
 function Kpi({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return <View style={STYLE.kpi}><Text style={STYLE.kpiLabel}>{label}</Text><Text style={STYLE.kpiValue}>{value}</Text>{detail ? <Text style={[STYLE.paragraph, { marginTop: 3, marginBottom: 0 }]}>{detail}</Text> : null}</View>;
 }
 
-function Table({ headers, rows, widths, total }: { headers: string[]; rows: string[][]; widths?: number[]; total?: string[] }) {
+function Table({ headers, rows, widths, total, compact = false, textColumns = [0] }: { headers: string[]; rows: string[][]; widths?: number[]; total?: string[]; compact?: boolean; textColumns?: number[] }) {
   const flex = widths ?? headers.map(() => 1);
   const renderRow = (cells: string[], header = false, isTotal = false, key?: string | number) => (
-    <View key={key} style={isTotal ? STYLE.totalRow : header ? STYLE.headRow : STYLE.row} wrap={false}>
-      {headers.map((_, index) => <Text key={index} style={[header ? STYLE.headCell : STYLE.cell, { flex: flex[index] ?? 1, textAlign: index > 0 ? "right" : "left" }]}>{cells[index] ?? "—"}</Text>)}
+    <View key={key} style={[isTotal ? STYLE.totalRow : header ? STYLE.headRow : STYLE.row, ...(compact ? [{paddingVertical:1.1}] : [])]} wrap={false}>
+      {headers.map((_, index) => <Text key={index} style={[header ? STYLE.headCell : STYLE.cell, { flex: flex[index] ?? 1, textAlign: textColumns.includes(index) ? "left" : "right", ...(compact ? {fontSize:7,lineHeight:1.05} : {}) }]}>{cells[index] ?? "—"}</Text>)}
     </View>
   );
-  return <View><View fixed>{renderRow(headers, true)}</View>{rows.length ? rows.map((row, index) => renderRow(row, false, false, index)) : <Text style={STYLE.paragraph}>Não há registros para o período selecionado.</Text>}{total ? renderRow(total, false, true, "total") : null}</View>;
+  return <View><View wrap={false}>{renderRow(headers, true)}</View>{rows.length ? rows.map((row, index) => renderRow(row, false, false, index)) : <Text style={STYLE.paragraph}>Não há registros para o período selecionado.</Text>}{total ? renderRow(total, false, true, "total") : null}</View>;
 }
 
 function PageFooter({ aeronave, participante }: { aeronave: string; participante?: string }) {
   return <View style={STYLE.foot} fixed><Text>SHARE BRASIL  ·  {aeronave}{participante ? `  ·  ${participante}` : ""}</Text><Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} /></View>;
 }
 
-function CategoryBars({ participante }: { participante: ParticipanteBalanco }) {
-  const total = participante.custo.total;
-  const groups = GROUPS.map((group) => ({ ...group, value: participante.custo[group.key] })).filter((group) => group.value > 0);
+function CategoryBars({ custo }: { custo: ParticipanteBalanco["custo"] }) {
+  const groups = GROUPS.map(g=>({...g,value:custo[g.key]}));
+  const max=Math.max(1,...groups.map(g=>g.value));
+  const width=360, height=76, slot=width/groups.length;
   return <View>
-    <View style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", marginBottom: 7 }}>
-      {groups.map((group) => <View key={group.key} style={{ width: `${total > 0 ? group.value / total * 100 : 0}%`, backgroundColor: group.color }} />)}
-    </View>
-    <View style={STYLE.legend}>{groups.map((group) => <View key={group.key} style={STYLE.legendItem}><View style={[STYLE.dot, { backgroundColor: group.color }]} /><Text>{group.label}: {money(group.value)} ({fmt(total ? group.value / total * 100 : 0, 1)}%)</Text></View>)}</View>
+    <Svg width={width} height={height}>
+      <Line x1={0} y1={height-1} x2={width} y2={height-1} stroke={C.line} strokeWidth={1}/>
+      {groups.map((g,i)=>{const h=Math.max(0,g.value/max*(height-8));return <Rect key={g.key} x={i*slot+slot*.25} y={height-1-h} width={slot*.5} height={h} fill={g.color}/>;})}
+    </Svg>
+    <View style={{width,flexDirection:"row"}}>{groups.map(g=><Text key={g.key} style={{flex:1,textAlign:"center",fontSize:7,color:C.muted}}>{g.label}</Text>)}</View>
+    <View style={STYLE.legend}>{groups.map(g=><View key={g.key} style={STYLE.legendItem}><View style={[STYLE.dot,{backgroundColor:g.color}]}/><Text>{g.label}: {money(g.value)}</Text></View>)}</View>
   </View>;
 }
 
-function MonthlyChart({ participante }: { participante: ParticipanteBalanco }) {
-  const monthly = participante.mensal;
+function MonthlyChart({ mensal, emprestimos }: { mensal: ParticipanteBalanco["mensal"]; emprestimos?: Map<string, number> }) {
+  const monthly = mensal;
   const width = 510;
   const height = 92;
   const slot = width / Math.max(monthly.length, 1);
   const barWidth = Math.min(slot * 0.56, 42);
-  const max = Math.max(...monthly.map((item) => item.total), 1);
+  const max = Math.max(...monthly.map((item) => item.total+(emprestimos?.get(item.mes)??0)), 1);
   return <View>
     <Svg width={width} height={height}>
       <Line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke={C.line} strokeWidth={1} />
       {monthly.map((month, index) => {
         let y = height - 1;
-        return GROUPS.map((group) => {
-          const part = (month[group.key] / max) * (height - 12);
+        return [...GROUPS.map(group=>({...group,valor:month[group.key]})),{key:"emprestimo",color:C.gold,valor:emprestimos?.get(month.mes)??0}].map((group) => {
+          const part = (group.valor / max) * (height - 12);
           y -= part;
           return part > 0 ? <Rect key={`${month.mes}-${group.key}`} x={index * slot + (slot - barWidth) / 2} y={y} width={barWidth} height={part} fill={group.color} /> : null;
         });
@@ -190,7 +197,7 @@ function participantLaunchRows(
       totalBruto += original ? valorPagoLancamento(original) : line?.totalCentavos ?? 0;
       return [[
         (item.dataEmissao || item.data).slice(0, 10).split("-").reverse().join("/"),
-        original ? documentoDoLancamento(original) || "—" : "—",
+        original ? numerosDocumentosDoLancamento(original) || "—" : "—",
         item.descricao || "—",
         original ? nomeFornecedorLancamento(original, fornecedores) || line?.fornecedor || "—" : line?.fornecedor || "—",
         item.categoria || "Sem categoria",
@@ -211,12 +218,98 @@ function monthlyRows(participante: ParticipanteBalanco) {
   return participante.mensal.map((month) => [month.nome, money(month.fixos), money(month.variaveis), money(month.extras), money(month.naoClassificados), money(month.total), horas(month.horas), money(month.custoHora)]);
 }
 
+function AcertoPdf({resultado,ids}: {resultado:ResultadoAcertoCotistas;ids?:string[]}) {
+  const b=resultado.balanco;
+  return <View style={{marginTop:8}}>
+    <Text style={STYLE.sectionTitle}>Acerto entre cotistas</Text>
+    {!b ? <Text style={STYLE.paragraph}>{resultado.erro || "Fonte detalhada indisponível. Não foi utilizado saldo acumulado legado."}</Text> : <>
+      <Text style={STYLE.paragraph}>Competências selecionadas · pagamentos pessoais confirmados até {b.fim.split("-").reverse().join("/")}.</Text>
+      {b.avisos.length>0 && <Text style={STYLE.note}>Apuração preliminar: {b.avisos.length} aviso(s) de conciliação. Não efetue transferências antes de revisar as pendências na aba Acerto entre cotistas.</Text>}
+      <Table headers={["Cotista","Custo atribuído","Pagamento pessoal","Diferença"]} widths={[2,1,1,1]} rows={b.saldos.filter(s=>s.dominio==="CLIENTES"&&(!ids||ids.includes(s.id))).map(s=>[s.nome,money(s.devidoCentavos),money(s.pagoCentavos),money(s.saldoCentavos)])}/>
+      <Text style={STYLE.paragraph}>A diferença entre pagamento pessoal e custo não equivale necessariamente a uma dívida entre cotistas.</Text>
+      {b.avisosDetalhados.length>0 && <View><Text style={STYLE.cardTitle}>Pendências de conciliação</Text>{b.avisosDetalhados.map(a=><Text key={a.mensagem} style={STYLE.paragraph}>{a.mensagem}{a.despesas.length ? " · "+[...new Set(a.despesas.map(d=>d.descricao||d.chave))].join("; ") : ""}</Text>)}</View>}
+      <Text style={STYLE.cardTitle}>Quem deve a quem</Text>
+      <Table headers={["Quem paga","Quem recebe","Valor"]} widths={[2,2,1]} textColumns={[0,1]} rows={b.compensacoes.filter(c=>!ids||ids.includes(c.deId)||ids.includes(c.paraId)).map(c=>[b.saldos.find(s=>s.id===c.deId)?.nome??c.deId,b.saldos.find(s=>s.id===c.paraId)?.nome??c.paraId,money(c.valorCentavos)])}/>
+    </>}
+  </View>;
+}
+export function ProjectionPage({aeronave,periodo,nome,rows,custo,meses,horasBase,fatorFixo}: {aeronave:string;periodo:string;nome:string;rows:string[][];custo:ParticipanteBalanco["custo"];meses:number;horasBase:number|null;fatorFixo:number}) {
+  return <Page size="A4" orientation="landscape" style={[STYLE.page,{paddingTop:20,paddingBottom:36}]} wrap={false}>
+    <View style={[STYLE.sectionTop,{marginBottom:7,paddingBottom:4}]}><Text style={STYLE.sectionName}>03 · Custo por hora</Text><Text style={STYLE.period}>{periodo}</Text></View>
+    <Text style={[STYLE.title,{fontSize:16,marginBottom:3}]}>Tabela de projeção · 1 a 45 h/mês</Text>
+    <Text style={[STYLE.subtitle,{marginBottom:5}]}>{nome} · {custo.naoClassificados===0?`Base fixa mensal: ${money(custo.fixos/Math.max(1,meses))} × ${fmt(fatorFixo)} · Horas registradas: ${horas(horasBase)}`:"Estimativa pela média histórica"}</Text>
+    <Table compact headers={custo.naoClassificados===0?["Horas/mês","Fixo/h","Variável/h","Extra/h","Custo/h","Custo mensal"]:["Horas/mês","Custo/h histórico","Custo mensal estimado"]} rows={rows}/>
+    <PageFooter aeronave={aeronave}/>
+  </Page>;
+}
+function paginasConsolidadas({balanco,dashboardLancamentos,participantes,cotistas,fornecedores,aeronave,periodo,acerto,fatorFixo,horasProjetadas}: {balanco:Balanco;dashboardLancamentos:LancamentoEconomico[];participantes:ParticipanteBalanco[];cotistas:CotistaAeronave[];fornecedores:OpcaoFornecedorLancamento[];aeronave:string;periodo:string;acerto:ResultadoAcertoCotistas;fatorFixo:number;horasProjetadas:number}) {
+  const despesas=dashboardLancamentos.slice().sort((a,b)=>(a.dataEmissao||a.data).localeCompare(b.dataEmissao||b.data)||String(a.id).localeCompare(String(b.id)));
+  const cols=participantes.map(p=>({p,cotista:cotistas.find(c=>[c.id,c.cliente_id,c.socio_id,...(c.cotista_ids??[])].includes(p.id))}));
+  const parte=(l:LancamentoEconomico,c:typeof cols[number])=>c.cotista?rateioDoCotista(l,c.cotista,cotistas):null;
+  const rows=despesas.map(l=>[(l.dataEmissao||l.data).slice(0,10).split("-").reverse().join("/"),numerosDocumentosDoLancamento(l)||"—",l.descricao||"—",nomeFornecedorLancamento(l,fornecedores)||"—",l.categoria||"Sem categoria",tipoRateioLancamento(l),money(l.valorCentavos),nomePagadoresDoLancamento(l,cotistas),...cols.map(c=>{const r=parte(l,c);const fallback=c.p.lancamentos.find(item=>item.id===l.id);return r?`${fmt(r.percentual,2)}% · ${money(r.valorCentavos)}`:fallback?`${fmt(l.valorCentavos?fallback.suaParteCentavos/l.valorCentavos*100:0,2)}% · ${money(fallback.suaParteCentavos)}`:"—";}),l.vooEmprestimo||l.id.startsWith("emprestimo:")?money(l.valorCentavos):"—"]);
+  const total=balanco.total;
+  const proj=Array.from({length:45},(_,i)=>i+1).flatMap(h=>{const e=projetarCustos(total,balanco.totalHoras,balanco.meses.length,h,fatorFixo);return e?[e.metodo==="media_historica"?[`${h} h`,money(e.custoHora),money(e.custoMensal)]:[`${h} h`,money(e.fixoHora),money(e.variavelHora),money(e.extraHora),money(e.custoHora),money(e.custoMensal)]]:[];});
+  const mRows=balanco.mensais.map(m=>[m.nome,...GROUPS.map(g=>money(m[g.key]-m.emprestimo[g.key])),money(m.total-m.emprestimo.total),money(m.emprestimo.total),money(m.total)]);
+  const custoProjecao={...participantes[0],custo:total,horas:balanco.totalHoras};
+  const semEmprestimo=total.total-balanco.totalEmprestimos;
+  const mensalSemEmprestimo=balanco.mensais.map(m=>({...m,fixos:m.fixos-m.emprestimo.fixos,variaveis:m.variaveis-m.emprestimo.variaveis,extras:m.extras-m.emprestimo.extras,naoClassificados:m.naoClassificados-m.emprestimo.naoClassificados,total:m.total-m.emprestimo.total}));
+  return [
+    <Page key="consolidado-balanco" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="01 · Balanço" period={periodo}/>
+      <Text style={STYLE.title}>Balanço consolidado · {aeronave}</Text>
+      <View style={STYLE.kpis}><Kpi label="Gastos sem empréstimo" value={money(semEmprestimo)}/><Kpi label="Adicional de empréstimos" value={money(balanco.totalEmprestimos)}/><Kpi label="Total da aeronave" value={money(total.total)}/><Kpi label="Horas da aeronave" value={horas(balanco.totalHoras)}/></View>
+      <Text style={STYLE.sectionTitle}>Composição do custo</Text>
+      <View style={{flexDirection:"row",gap:14,alignItems:"center"}}><View style={{flex:1}}><CategoryBars custo={total}/></View><View style={{flex:1}}><Table headers={["Grupo","Valor"]} rows={GROUPS.map(g=>[g.label,money(total[g.key])])} total={["Total",money(total.total)]}/></View></View>
+      <Text style={STYLE.sectionTitle}>Custo atribuído por cotista</Text>
+      <Table headers={["Cotista","Cota","Custo atribuído","Horas","Custo/h"]} widths={[2,1,1,1,1]} rows={participantes.map(p=>[p.nome,p.quota==null?"—":`${fmt(p.quota)}%`,money(p.custo.total),horas(p.horas),money(p.custoHora)])}/>
+      <PageFooter aeronave={aeronave}/>
+    </Page>,
+    <Page key="consolidado-analise" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="01 · Balanço" period={periodo}/>
+      <Text style={STYLE.title}>Gastos por categoria da aeronave</Text>
+      <Table headers={["Categoria","Sem empréstimo","Empréstimos","Total"]} widths={[2,1,1,1]} rows={balanco.categorias.map(c=>[c.nome,money(c.total-c.emprestimo),money(c.emprestimo),money(c.total)])} total={["Total",money(semEmprestimo),money(balanco.totalEmprestimos),money(total.total)]}/>
+      <Text style={STYLE.sectionTitle}>Evolução da aeronave</Text>
+      <MonthlyChart mensal={mensalSemEmprestimo} emprestimos={new Map(balanco.mensais.map(m=>[m.mes,m.emprestimo.total]))}/>
+      <View style={STYLE.legend}>{GROUPS.map(g=><View key={g.key} style={STYLE.legendItem}><View style={[STYLE.dot,{backgroundColor:g.color}]}/><Text>{g.label}</Text></View>)}</View>
+      <Text style={STYLE.paragraph}>Empréstimos (dourado) são adicionais ao custo dos proprietários, sem rateio entre eles.</Text>
+      <Text style={STYLE.sectionTitle}>Detalhamento mensal de custos</Text>
+      <Table compact headers={["Mês","Fixos","Variáveis","Extras","Sem natureza","Sem empréstimo","Empréstimos","Total"]} widths={[1.4,1,1,1,1,1,1,1]} rows={mRows} total={["Total",...GROUPS.map(g=>money(total[g.key]-balanco.mensais.reduce((s,m)=>s+m.emprestimo[g.key],0))),money(semEmprestimo),money(balanco.totalEmprestimos),money(total.total)]}/>
+      <PageFooter aeronave={aeronave}/>
+    </Page>,
+    <Page key="consolidado-acerto" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="01 · Balanço" period={periodo}/><AcertoPdf resultado={acerto}/><PageFooter aeronave={aeronave}/>
+    </Page>,
+    <Page key="consolidado-lancamentos" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="02 · Lançamentos" period={periodo}/>
+      <Text style={STYLE.title}>Lançamentos · todos os cotistas</Text>
+      <Text style={STYLE.subtitle}>{despesas.length} despesas · rateio percentual e valor por cotista · cada lançamento listado uma vez</Text>
+      <Table headers={["Emissão","Doc.","Descrição","Fornecedor","Categoria","Rateio","Valor total","Pago por",...cols.map(c=>c.p.nome),"Empréstimo"]} widths={[.7,.55,1.65,1,1,.7,.85,1.1,...cols.map(()=>1.1),.85]} textColumns={[0,1,2,3,4,5,7]} rows={rows} total={["","","","","","",money(total.total),"",...cols.map(c=>money(c.p.custo.total)),money(balanco.totalEmprestimos)]}/>
+      <Text style={STYLE.note}>O valor total é o custo da despesa, não o valor efetivamente pago. Empréstimos não são distribuídos aos cotistas proprietários.</Text>
+      <PageFooter aeronave={aeronave}/>
+    </Page>,
+    <Page key="consolidado-custo" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="03 · Custo por hora" period={periodo}/>
+      <Text style={STYLE.title}>Utilização e projeção da aeronave</Text>
+      <View style={STYLE.kpis}><Kpi label="Custo/hora da aeronave" value={money(balanco.custoHora)}/><Kpi label="Horas registradas" value={horas(balanco.totalHoras)}/></View>
+      <View style={STYLE.card}><ProjectionChart participante={custoProjecao} meses={balanco.meses.length} horasProjetadas={horasProjetadas} fatorFixo={fatorFixo}/></View>
+      <Text style={STYLE.note}>Projeção da aeronave completa, incluindo os empréstimos no custo histórico; não é previsão de manutenção nem compromisso de custo.</Text><PageFooter aeronave={aeronave}/>
+    </Page>,
+    ...(proj.length?[<ProjectionPage key="consolidado-projecao" aeronave={aeronave} periodo={periodo} nome="Aeronave completa" rows={proj} custo={total} meses={balanco.meses.length} horasBase={balanco.totalHoras} fatorFixo={fatorFixo}/>]:[]),
+    <Page key="consolidado-diario" size="A4" orientation="landscape" style={STYLE.page}>
+      <SectionHeading section="04 · Diário de bordo" period={periodo}/><Text style={STYLE.title}>Histórico de voos · {aeronave}</Text>
+      <Table headers={["Data","Voo","Trecho","DEP","POU","Tempo voo","Tempo total","Tripulação","Natureza"]} widths={[.8,.5,1.6,.6,.6,.7,.7,1.4,1.1]} textColumns={[0,2,7,8]} rows={balanco.voos.map(v=>[v.data.slice(0,10).split("-").reverse().join("/"),v.numero??"—",v.trecho||`${v.origem||"—"} × ${v.destino||"—"}`,v.tempoDep?.slice(0,5)||"—",v.tempoPou?.slice(0,5)||"—",horas(v.horasVoo),horas(v.horas),[v.comandante,v.copiloto].filter(Boolean).join(" / ")||"—",v.emprestado?"Empréstimo":v.natureza||"—"])}/>
+      <PageFooter aeronave={aeronave}/>
+    </Page>
+  ];
+}
+
 function reportTitle(period: string) {
   return period.includes(" · ") ? `${period.split(" · ").length} meses selecionados` : period;
 }
 
-export function BalancoClientePdf({ balanco, dashboard, participantes, p, aeronave, cotistas = [], fornecedores = [], horasProjetadas = 10, fatorFixo = 1, lancamentos }: Props) {
+export function BalancoClientePdf({ balanco, dashboard, participantes, p, aeronave, cotistas = [], fornecedores = [], horasProjetadas = 10, fatorFixo = 1, lancamentos, consolidado = false, resultadoAcerto }: Props) {
   const participantesDoPdf = participantes ?? (p ? [p] : []);
+  const acerto = resultadoAcerto ?? calcularAcertoContasCotistas(dashboard?.balanco_fontes, balanco.meses);
   const periodo = balanco.meses.map(rotuloMesCotista).join(" · ");
   const periodoCurto = reportTitle(periodo);
   const geradoEm = new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date());
@@ -239,7 +332,7 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
       </View>
     </Page>
 
-    {participantesDoPdf.map((participante) => {
+    {consolidado && dashboardLancamentos.length > 0 ? paginasConsolidadas({balanco, dashboardLancamentos:lancamentosDoPeriodo, participantes:participantesDoPdf, cotistas, fornecedores, aeronave, periodo:periodoCurto, acerto, fatorFixo, horasProjetadas}) : participantesDoPdf.map((participante) => {
       const indicadoresOperacionais = calcularIndicadoresViagemCombustivel(participante.lancamentos);
       const launchReport = participantLaunchRows(participante, balanco, dashboard, cotistas, fornecedores, lancamentos);
       const launchRows = launchReport.rows;
@@ -259,7 +352,6 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
         [voo.comandante, voo.copiloto].filter(Boolean).join(" / ") || "—",
         `${voo.natureza || (voo.emprestado ? "Voo emprestado" : "Operação da aeronave")}${voo.compartilhado ? ` · Compartilhado (${fmt(voo.percentualAtribuido)}%)` : ""}`,
       ]);
-      const compensacoes = balanco.compensacoes.filter((item) => item.credorId === participante.id || item.devedorId === participante.id);
       const custoCategorias = GROUPS.map((group) => [group.label, money(participante.custo[group.key]), `${fmt(participante.custo.total ? participante.custo[group.key] / participante.custo.total * 100 : 0, 1)}%`]);
       const projecaoRows = Array.from({ length: 45 }, (_, index) => index + 1).flatMap((hours) => {
         const estimate = projetarCustos(participante.custo, participante.horas, balanco.meses.length, hours, fatorFixo);
@@ -303,15 +395,10 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
             </View>)}
           </View>
           <Text style={STYLE.sectionTitle}>Composição do custo</Text>
-          <View style={STYLE.card}><CategoryBars participante={participante} /><Table headers={["Grupo", "Valor", "% do total"]} widths={[2, 1, 1]} rows={custoCategorias} total={["Total atribuído", money(participante.custo.total), "100%"]} /><Text style={[STYLE.paragraph, { marginTop: 6 }]}>Natureza: informação cadastrada ou regra da categoria e descrição. A forma de rateio permanece independente.</Text></View>
+          <View style={STYLE.card}><CategoryBars custo={participante.custo} /><Table headers={["Grupo", "Valor", "% do total"]} widths={[2, 1, 1]} rows={custoCategorias} total={["Total atribuído", money(participante.custo.total), "100%"]} /><Text style={[STYLE.paragraph, { marginTop: 6 }]}>Natureza: informação cadastrada ou regra da categoria e descrição. A forma de rateio permanece independente.</Text></View>
           <Text style={STYLE.sectionTitle}>Resumo mês a mês</Text>
-          <View style={STYLE.card}><MonthlyChart participante={participante} /><Table headers={["Mês", "Fixos", "Variáveis", "Extras", "Sem natureza", "Total", "Horas", "Custo/h"]} widths={[1.2, 1, 1, 1, 1, 1, .75, 1]} rows={monthlyRows(participante)} total={["Total", money(participante.custo.fixos), money(participante.custo.variaveis), money(participante.custo.extras), money(participante.custo.naoClassificados), money(todosMesesCotista), horas(participante.horas), money(participante.custoHora)]} /></View>
-          <Text style={STYLE.sectionTitle}>Acerto de contas</Text>
-          <View style={STYLE.card}>
-            <Table headers={["Pagamento informado", "Devido acumulado", "Saldo informado"]} widths={[1, 1, 1]} rows={[[money(participante.acerto?.pagoCentavos), money(participante.acerto?.devidoCentavos), money(participante.acerto?.saldoCentavos)]]} />
-            <Text style={[STYLE.paragraph, { marginTop: 6 }]}>A posição reflete os dados de acerto recebidos pelo sistema. Compensações sugeridas não confirmam a realização de uma transferência.</Text>
-            {compensacoes.length ? <Table headers={["Devedor", "Credor", "Valor"]} widths={[1.2, 1.2, 1]} rows={compensacoes.map((item) => [item.devedor, item.credor, money(item.valorCentavos)])} /> : null}
-          </View>
+          <View style={STYLE.card}><MonthlyChart mensal={participante.mensal} /><Table headers={["Mês", "Fixos", "Variáveis", "Extras", "Sem natureza", "Total", "Horas", "Custo/h"]} widths={[1.2, 1, 1, 1, 1, 1, .75, 1]} rows={monthlyRows(participante)} total={["Total", money(participante.custo.fixos), money(participante.custo.variaveis), money(participante.custo.extras), money(participante.custo.naoClassificados), money(todosMesesCotista), horas(participante.horas), money(participante.custoHora)]} /></View>
+          <AcertoPdf resultado={acerto} ids={[participante.id]} />
           <PageFooter aeronave={aeronave} participante={participante.nome} />
         </Page>,
 
@@ -339,7 +426,7 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
           </View>
           <View style={STYLE.card}>
             <Text style={STYLE.cardTitle}>Composição mensal do custo</Text>
-            <MonthlyChart participante={participante} />
+            <MonthlyChart mensal={participante.mensal} />
             <View style={STYLE.legend}>{GROUPS.map((group) => <View key={group.key} style={STYLE.legendItem}><View style={[STYLE.dot, { backgroundColor: group.color }]} /><Text>{group.label}</Text></View>)}</View>
           </View>
           <View style={STYLE.card}>
@@ -355,14 +442,7 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
           <PageFooter aeronave={aeronave} participante={participante.nome} />
         </Page>,
 
-        ...(projecaoRows.length ? [0, 15, 30].map((inicio) => <Page key={`${participante.id}-projecao-${inicio}`} size="A4" orientation="landscape" style={STYLE.page}>
-          <SectionHeading section="03 · Custo por hora" period={periodoCurto} />
-          <Text style={STYLE.title}>Tabela de projeção · {inicio + 1} a {Math.min(inicio + 15, 45)} h/mês</Text>
-          <Text style={STYLE.subtitle}>{participante.nome} · {periodo}</Text>
-          {participante.custo.naoClassificados === 0 ? <Text style={STYLE.paragraph}>Fixo mensal médio: {money(participante.custo.fixos / balanco.meses.length)} × {fmt(fatorFixo)}. Variáveis e extras usam as {horas(participante.horas)} atribuídas no período.</Text> : <Text style={STYLE.paragraph}>Média histórica: {money(participante.custoHora)}/h × horas simuladas. Parcelas por natureza não informadas; os tipos de rateio permanecem como cadastrados.</Text>}
-          <View style={STYLE.card}><Table headers={participante.custo.naoClassificados === 0 ? ["Horas/mês", "Fixo/h", "Variável/h", "Extra/h", "Custo/h", "Custo mensal"] : ["Horas/mês", "Custo/h histórico", "Custo mensal estimado"]} widths={participante.custo.naoClassificados === 0 ? [.85, 1, 1, 1, 1, 1.15] : [1, 1, 1.3]} rows={projecaoRows.slice(inicio, inicio + 15)} /></View>
-          <PageFooter aeronave={aeronave} participante={participante.nome} />
-        </Page>) : []),
+        ...(projecaoRows.length ? [<ProjectionPage key={`${participante.id}-projecao`} aeronave={aeronave} periodo={periodoCurto} nome={participante.nome} rows={projecaoRows} custo={participante.custo} meses={balanco.meses.length} horasBase={participante.horas} fatorFixo={fatorFixo}/>] : []),
 
         <Page key={`${participante.id}-diario`} size="A4" orientation="landscape" style={STYLE.page}>
           <SectionHeading section="04 · Diário de bordo" period={periodoCurto} />

@@ -172,6 +172,10 @@ test("PR-MDL: taxa de empréstimo cobrada em outubro integra custo da aeronave s
   ]);
   const b = montar(dados,["2026-10"]);
   assert.equal(b.total.total,3090097);
+  assert.equal(b.totalEmprestimos,29412);
+  assert.equal(b.total.total-b.totalEmprestimos,3060685);
+  assert.equal(b.mensais[0].emprestimo.total,29412);
+  assert.equal(b.categorias.reduce((s,c)=>s+c.emprestimo,0),29412);
   assert.equal(b.participantes.find(p=>p.id==="carvalima").custo.total,1942134);
   assert.equal(b.participantes.find(p=>p.id==="watt").custo.total,1118551);
   assert.equal(b.diferencasRateio,0);

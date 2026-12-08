@@ -4,7 +4,7 @@ import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagame
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
-import { Fragment, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ import {
   YAxis,
 } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
-import { buscarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
+import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import {
   documentoDoLancamento,
@@ -1753,6 +1753,72 @@ function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: bool
   );
 }
 
+type AnexoAberto = { nome: string; url: string };
+
+function VisualizadorAnexoFechamento({ anexo, aoFechar }: { anexo: AnexoAberto | null; aoFechar: () => void }) {
+  const [arquivo, setArquivo] = useState<{ url: string; tipo: string } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!anexo) return;
+    const controller = new AbortController();
+    let blobUrl: string | null = null;
+    let ativo = true;
+    setArquivo(null);
+    setErro(null);
+    carregarDocumentoFinanceiro(anexo.url, controller.signal)
+      .then((blob) => {
+        if (!ativo) return;
+        const tipo = blob.type.split(";")[0].toLowerCase();
+        if (!["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"].includes(tipo)) {
+          throw new Error("Formato não compatível com a visualização na tela.");
+        }
+        blobUrl = URL.createObjectURL(blob);
+        setArquivo({ url: blobUrl, tipo });
+      })
+      .catch((falha: unknown) => {
+        if (ativo && !controller.signal.aborted) setErro(userFacingMessage(falha, "Não foi possível carregar o anexo."));
+      });
+    return () => {
+      ativo = false;
+      controller.abort();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    };
+  }, [anexo]);
+
+  return (
+    <Dialog open={Boolean(anexo)} onOpenChange={(aberto) => !aberto && aoFechar()}>
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden border-border bg-background p-0 text-foreground">
+        <DialogHeader className="border-b border-border px-5 py-4">
+          <DialogTitle className="text-sm">{anexo?.nome || "Anexo"}</DialogTitle>
+          <DialogDescription className="text-xs">Visualização do anexo do lançamento.</DialogDescription>
+        </DialogHeader>
+        <div className="flex max-h-[72dvh] min-h-[280px] items-center justify-center overflow-auto bg-card p-4">
+          {erro ? (
+            <div role="alert" className="space-y-3 text-center text-sm">
+              <p>{erro}</p>
+              {anexo && <a className="font-medium text-primary hover:underline" href={anexo.url} target="_blank" rel="noopener noreferrer">Abrir em nova aba</a>}
+            </div>
+          ) : !arquivo ? (
+            <p role="status" className="text-sm text-muted-foreground">Carregando anexo…</p>
+          ) : arquivo.tipo.startsWith("image/") ? (
+            <img src={arquivo.url} alt={anexo?.nome} className="max-h-[68dvh] max-w-full rounded object-contain" onError={() => setErro("Não foi possível exibir a imagem.")} />
+          ) : (
+            <iframe title={anexo?.nome} src={arquivo.url} className="h-[68dvh] w-full rounded border border-border bg-white" />
+          )}
+        </div>
+        {arquivo && (
+          <div className="flex justify-end border-t border-border px-5 py-3">
+            <Button asChild variant="outline" size="sm">
+              <a href={arquivo.url} download={anexo?.nome || "anexo"}><FileDown size={14} /> Baixar</a>
+            </Button>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
   lancamento: LancamentoDoBalanco;
   cotistas: CotistaAeronave[];
@@ -1766,21 +1832,7 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
     }
   });
 
-  async function baixarDocumento(url: URL, nome: string) {
-    try {
-      const arquivo = await buscarDocumentoFinanceiro(`${url.pathname}${url.search}`);
-      const local = URL.createObjectURL(arquivo);
-      const link = document.createElement("a");
-      link.href = local;
-      link.download = nome;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(local), 1000);
-    } catch (error) {
-      toast.error(userFacingMessage(error, "Não foi possível abrir o anexo."));
-    }
-  }
+  const [anexoAberto, setAnexoAberto] = useState<AnexoAberto | null>(null);
 
   const rotulos = [
     ...TIPOS_DATA.map(({ id, nome }) => [nome, formatarData(dataDoLancamento(lancamento, id))]),
@@ -1802,8 +1854,7 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
         try {
           const url = new URL(endereco, window.location.origin);
           if (!["http:", "https:"].includes(url.protocol)) return;
-          if (url.pathname.startsWith("/api/financeiro/")) void baixarDocumento(url, nome);
-          else window.open(url.href, "_blank", "noopener,noreferrer");
+          setAnexoAberto({ nome, url: endereco });
         } catch {
           toast.error("Não foi possível abrir o comprovante.");
         }
@@ -1812,22 +1863,20 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
         <h3 className="mb-2 font-semibold">Anexos e documentos</h3>
         {documentos.length ? (
           <ul className="flex flex-wrap gap-2">
-            {documentos.map(({ documento, url }) => {
+            {documentos.map(({ documento }) => {
               const nome = [documento.nome, documento.numero, documento.responsaveis.join(", ")].filter(Boolean).join(" · ");
-              const conteudo = <><Paperclip size={13} />{nome}</>;
               return (
                 <li key={documento.url}>
-                  {url.pathname.startsWith("/api/financeiro/") ? (
-                    <button type="button" className="fb-anexo" onClick={() => void baixarDocumento(url, documento.nome)}>{conteudo}</button>
-                  ) : (
-                    <a className="fb-anexo" href={url.href} target="_blank" rel="noopener noreferrer">{conteudo}</a>
-                  )}
+                  <button type="button" className="fb-anexo" onClick={() => setAnexoAberto({ nome: nome || documento.nome, url: documento.url })}>
+                    <Paperclip size={13} />{nome}
+                  </button>
                 </li>
               );
             })}
           </ul>
         ) : <p className="text-muted-foreground">Nenhum anexo vinculado.</p>}
       </div>
+      <VisualizadorAnexoFechamento anexo={anexoAberto} aoFechar={() => setAnexoAberto(null)} />
     </div>
   );
 }

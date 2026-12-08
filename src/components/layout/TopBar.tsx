@@ -121,8 +121,11 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
+  const ambientesVisiveis: Ambiente[] = restrito
+    ? ["share-brasil"]
+    : ["share-brasil", "operacoes", "financeiro", ...(podeAcessarGestor ? ["gestor" as Ambiente] : [])];
   const [horario, setHorario] = useState(new Date());
   const [avatar, setAvatar] = useState(AVATAR_PADRAO);
   const [perfilInfo, setPerfilInfo] = useState<{ nome: string; papel: string } | null>(null);
@@ -297,14 +300,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, te
           onChange={(event) => aoTrocarAmbiente(event.target.value as Ambiente)}
           className="tophead-control min-w-0 h-11 max-w-[128px] rounded-[6px] border border-border bg-card px-2 text-xs font-bold text-sidebar-foreground outline-none focus:border-primary md:hidden"
         >
-          {(
-            [
-              "share-brasil",
-              "operacoes",
-              "financeiro",
-              ...(podeAcessarGestor ? ["gestor" as Ambiente] : []),
-            ] as Ambiente[]
-          ).map((item) => (
+          {ambientesVisiveis.map((item) => (
             <option key={item} value={item}>
               {nomesAmbiente[item]}
             </option>
@@ -312,14 +308,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, te
         </select>
       </div>
       <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
-        {(
-          [
-            "share-brasil",
-            "operacoes",
-            "financeiro",
-            ...(podeAcessarGestor ? ["gestor" as Ambiente] : []),
-          ] as Ambiente[]
-        ).map((item) => (
+        {ambientesVisiveis.map((item) => (
           <button
             type="button"
             key={item}

@@ -10,7 +10,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buscarPerfilColaborador, carregarArquivoColaborador, type PerfilColaboradorResponse } from "@/lib/colaborador-api";
 import { supabase } from "@/lib/supabase";
-import { menusPorAmbiente, nomesAmbiente, type Ambiente, type ItemMenu } from "@/types/navegacao";
+import { menusAcessoRestrito, menusPorAmbiente, nomesAmbiente, type Ambiente, type ItemMenu } from "@/types/navegacao";
 import { LogoShare } from "@/components/layout/TopBar";
 import "./sidebar-aba.css";
 
@@ -20,6 +20,7 @@ type PropriedadesSidebar = {
   usuarioSessaoId: string;
   ambiente: Ambiente;
   menuAtivo: string;
+  restrito: boolean;
   aberta: boolean;
   recolhida: boolean;
   podeAcessarMenuGestor: boolean;
@@ -37,10 +38,10 @@ function agruparMenus(itens: ItemMenu[]) {
   ];
 }
 
-export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
+export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, restrito, aberta, recolhida, podeAcessarMenuGestor, podeGerirPonto, podeVerMenuGestor, aoFechar, aoAlternarRecolhimento, aoSelecionar }: PropriedadesSidebar) {
   const [dados, setDados] = useState<PerfilColaboradorResponse | null>(null);
   const [avatarUrl, setAvatarUrl] = useState("/icon.pilot.png");
-  const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeGerirPonto)).map((item) => ({ ...item, badge: undefined })), [ambiente, podeGerirPonto, podeVerMenuGestor]);
+  const itens = useMemo(() => menusPorAmbiente[ambiente].filter((item) => (item.id !== "gestor" || podeVerMenuGestor) && (item.id !== "gestao-ponto" || podeGerirPonto) && (!restrito || menusAcessoRestrito.includes(item.id))).map((item) => ({ ...item, badge: undefined })), [ambiente, podeGerirPonto, podeVerMenuGestor, restrito]);
   const grupos = useMemo(() => agruparMenus(itens), [itens]);
 
   useEffect(() => {

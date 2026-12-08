@@ -80,6 +80,7 @@ export const departamentos = [
   "Financeiro",
   "Financeiro Master",
   "Administrativo",
+  "Serviços Gerais",
 ];
 const estados = [
   "AC",

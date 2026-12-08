@@ -25,10 +25,10 @@ html .baixa-dialog {
 .baixa-dialog .baixa-titulo { display: flex; gap: 7px; align-items: center; padding-right: 20px; font-size: 19px; font-weight: 650; color: var(--fin-text); }
 .baixa-dialog .baixa-header :is(p:not(.baixa-kicker), [data-description]) { font-size: 12px; line-height: 1.45; color: var(--fin-text); }
 .baixa-dialog .baixa-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
-.baixa-dialog .baixa-body > * { min-width: 0; }
+.baixa-dialog .baixa-body > * { min-width: 0; flex-shrink: 0; }
 .baixa-dialog .baixa-footer { flex-shrink: 0; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; border-top: 1px solid var(--fin-border); padding: 14px 24px; background: var(--fin-surface); }
 .baixa-dialog .baixa-footer > button { margin: 0; }
-.baixa-dialog .baixa-footer > div { width: 100%; }
+.baixa-dialog .baixa-footer > div { width: 100%; min-width: 0; }
 .baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 36px; height: auto; border-radius: 6px; font-size: 12px; font-weight: 600; }
 .baixa-dialog .baixa-resumo { min-width: 0; padding: 16px 18px; border: 1px solid var(--fin-border); border-radius: 12px; background: var(--fin-soft); }
 .baixa-dialog .baixa-resumo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
@@ -129,6 +129,7 @@ html dialog.baixa-dialog:not([open]) { display: none; }
   .baixa-dialog .baixa-totais > div { padding: 0 8px; }
   html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) { font-size: 16px; }
   .baixa-dialog .baixa-footer > button { flex: 1; }
+  .baixa-dialog .baixa-footer > .mr-auto { flex-basis: 100%; }
   html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) { min-height: 44px; font-size: 16px; }
   .baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 44px; }
   .baixa-dialog .baixa-comprovante button { min-width: 36px; min-height: 36px; }

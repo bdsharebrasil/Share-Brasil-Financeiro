@@ -640,7 +640,7 @@ export function FechamentoBalancoReferencia({
       <header className="fb-page-header" data-secao={aba}>
         <div className="fb-page-heading">
           <div className="fb-page-eyebrow"><span className="fb-eyebrow-mark"><Plane size={12} /></span> FECHAMENTO FINANCEIRO <span className="fb-live-status"><i /> Dados do período</span></div>
-          <h1>Fechamento de balanço</h1>
+          <h1>Fechamento Balanço</h1>
         </div>
         {filtrosAbas && <div className="fb-tab-filtros fb-page-filtros">{filtrosAbas}</div>}
         <div className="fb-page-actions">

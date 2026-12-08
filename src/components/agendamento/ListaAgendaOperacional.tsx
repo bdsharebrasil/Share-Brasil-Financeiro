@@ -27,11 +27,13 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
   const status = statusNormalizado(item.status);
   const [rotulo, cor] = emVooAgenda(item) ? ["Em voo", "info"] :
     operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
+    status === "em_solo" ? ["Em solo", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
     status === "aprovada" ? [item.piloto_id ? "Escalado" : "Aprovado", "success"] :
     status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :
-    status === "cancelada" ? ["Cancelado", "danger"] : [status, "neutral"];
+    status === "cancelada" ? ["Cancelado", "danger"] :
+    [status.replace(/_/g, " ").replace(/^./, (letra) => letra.toUpperCase()), "neutral"];
   return <span className="agenda-status" data-tone={cor}>{rotulo}</span>;
 }
 

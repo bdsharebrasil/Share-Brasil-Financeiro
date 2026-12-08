@@ -31,6 +31,7 @@ import {
   CheckCircle2,
   Circle,
   ChevronDown,
+  Flag,
 } from "lucide-react";
 
 import {
@@ -43,6 +44,7 @@ import {
   type VooEmOperacao,
 } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
+import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
@@ -939,6 +941,48 @@ function ConteudoAbaJornada({
   );
 }
 
+function MenuOpcoesPerna({
+  aoNovaPerna,
+  aoEncerrarJornada,
+  aoVerVoo,
+}: {
+  aoNovaPerna?: () => void;
+  aoEncerrarJornada?: () => void;
+  aoVerVoo: () => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const escolher = (acao: () => void) => () => {
+    setAberto(false);
+    acao();
+  };
+  const classeItem = "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-foreground outline-none transition-colors hover:bg-muted focus-visible:bg-muted";
+
+  return (
+    <MorphPopover open={aberto} onOpenChange={setAberto}>
+      <MorphPopoverTrigger>
+        <button type="button" className="agenda-control">
+          Opções <ChevronDown size={14} aria-hidden />
+        </button>
+      </MorphPopoverTrigger>
+      <MorphPopoverContent align="start" className="w-56 p-2">
+        {aoNovaPerna && (
+          <button type="button" className={classeItem} onClick={escolher(aoNovaPerna)}>
+            <CalendarPlus size={15} aria-hidden /> Criar nova perna
+          </button>
+        )}
+        {aoEncerrarJornada && (
+          <button type="button" className={classeItem} onClick={escolher(aoEncerrarJornada)}>
+            <Flag size={15} aria-hidden /> Encerrar jornada
+          </button>
+        )}
+        <button type="button" className={classeItem} onClick={escolher(aoVerVoo)}>
+          <Plane size={15} aria-hidden /> Ver voo
+        </button>
+      </MorphPopoverContent>
+    </MorphPopover>
+  );
+}
+
 function ConteudoAbaPerna({
   item,
   operacao,
@@ -953,6 +997,7 @@ function ConteudoAbaPerna({
   aoAbrir,
   aoAbrirPlano,
   aoExcluir,
+  aoNovaPerna,
 }: {
   item: SolicitacaoVooInterna;
   operacao: SolicitacaoVooInterna;
@@ -967,6 +1012,7 @@ function ConteudoAbaPerna({
   aoAbrir: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlano?: (id: string) => void;
   aoExcluir: (v: SolicitacaoVooInterna) => void;
+  aoNovaPerna?: () => void;
 }) {
   const {
     acoes,
@@ -979,6 +1025,8 @@ function ConteudoAbaPerna({
     pouReal,
     planejada,
   } = dados;
+  const jornadaAtual = dados.consultaJornada.data;
+  const jornadaAberta = podeHorarios && Boolean(jornadaAtual) && jornadaAtual?.status !== "encerrada";
 
   return (
     <div className="space-y-3">
@@ -1055,6 +1103,12 @@ function ConteudoAbaPerna({
         >
           Dados do voo
         </button>
+
+        <MenuOpcoesPerna
+          aoNovaPerna={aoNovaPerna}
+          aoEncerrarJornada={jornadaAberta ? () => aoMudarAcao("horarios") : undefined}
+          aoVerVoo={() => aoMudarAcao("dados")}
+        />
 
         {!encerrado && (
           <button
@@ -1399,6 +1453,7 @@ function FichaOperacionalAtiva({
               aoAbrir={aoAbrir}
               aoAbrirPlano={aoAbrirPlano}
               aoExcluir={aoExcluir}
+              aoNovaPerna={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
             />
           )}
 

@@ -484,7 +484,6 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         });
       }
       await carregar();
-      setMensagem("Programação financeira concluída. E-mail não enviado.");
       toast.success("Programação financeira concluída. E-mail não enviado.");
     } catch (cause) {
       setErro(userFacingMessage(cause, "Não foi possível concluir a programação financeira."));

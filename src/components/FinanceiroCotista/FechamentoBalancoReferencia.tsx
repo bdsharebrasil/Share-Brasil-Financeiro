@@ -318,7 +318,6 @@ export function FechamentoBalancoReferencia({
   const diarioDisponivel = Boolean(b?.fonteVoos || voosOperacionais.length);
 
   const custosEmprestimo = (dashboard?.custos_voos_emprestimo ?? []).filter(c=>b?.meses.includes(c.competencia.slice(0,7)));
-  const totalEmprestimo = custosEmprestimo.reduce((s,c)=>s+c.valor_centavos,0);
   const emprestimosAeronave = (dashboard?.emprestimos_aeronave ?? [])
     .filter((voo) => b?.meses.includes(String(voo.data ?? "").slice(0, 7)))
     .filter((voo) => {
@@ -374,15 +373,16 @@ export function FechamentoBalancoReferencia({
     .map((item) => ({
       nome: item.nome,
       valor: participante ? (item.cotistas.get(participante.id) ?? 0) : item.total,
+      emprestimo: participante ? 0 : item.emprestimo,
     }))
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
 
-  const custoFixos = total.fixos;
-  const custoVariavel = total.variaveis;
-  const custoExtra = total.extras;
   const custoNaoClassificado = total.naoClassificados;
-  const seriesCusto = meses.map((mes) => ({ ...mes, nome: mes.nome }));
+  const seriesCusto = meses.map((mes) => {
+    const emprestimo = participante ? undefined : b.mensais.find(m => m.mes === mes.mes)?.emprestimo;
+    return {...mes, fixos:mes.fixos-(emprestimo?.fixos??0), variaveis:mes.variaveis-(emprestimo?.variaveis??0), extras:mes.extras-(emprestimo?.extras??0), naoClassificados:mes.naoClassificados-(emprestimo?.naoClassificados??0), emprestimos:emprestimo?.total??0};
+  });
 
   const larguraDaColuna = (chave: string, padrao: number) => larguras[chave] ?? padrao;
 
@@ -606,6 +606,8 @@ export function FechamentoBalancoReferencia({
           fornecedores={fornecedores}
           horasProjetadas={horasProjetadas}
           fatorFixo={fatorFixo}
+          consolidado={participantesDoRelatorio.length === b.participantes.length}
+          resultadoAcerto={acerto}
         />,
       ).toBlob();
       const slug = `${aeronave}-${b.meses.join("_")}-${
@@ -701,11 +703,11 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          {!cotistaId && totalEmprestimo > 0 && <div className="fb-card px-4 py-3 text-sm">Custos de empréstimo incluídos no total da aeronave: <strong>{money(totalEmprestimo)}</strong> · Não rateados aos proprietários.</div>}
+          {!participante && <div className="fb-card px-4 py-3 flex flex-wrap gap-x-8 gap-y-2 text-sm"><span>Gastos sem empréstimo: <strong>{money(b.total.total-b.totalEmprestimos)}</strong></span><span>Adicional de empréstimos: <strong>{money(b.totalEmprestimos)}</strong></span><span>Total da aeronave: <strong>{money(b.total.total)}</strong></span></div>}
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
               <div className="fb-card-head">
-                <h2>Gastos por categoria</h2>
+                <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
                 <span className="fb-tag">{custoPorCategoria.length} categorias</span>
               </div>
               {custoPorCategoria.length ? (
@@ -714,6 +716,7 @@ export function FechamentoBalancoReferencia({
                     <thead>
                       <tr>
                         <th>Categoria</th>
+                        {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
                         <th className="fb-num">{participante ? "Valor atribuído" : "Valor total"}</th>
                         <th className="fb-num">%</th>
                         <th aria-label="Participação"></th>
@@ -725,6 +728,7 @@ export function FechamentoBalancoReferencia({
                         return (
                           <tr key={item.nome}>
                             <td>{item.nome}</td>
+                            {!participante && <><td className="fb-num">{money(item.valor-item.emprestimo)}</td><td className="fb-num">{money(item.emprestimo)}</td></>}
                             <td className="fb-num">{money(item.valor)}</td>
                             <td className="fb-num">{fmt(pct, 1)}%</td>
                             <td>
@@ -739,6 +743,7 @@ export function FechamentoBalancoReferencia({
                     <tfoot>
                       <tr>
                         <td>Total geral</td>
+                        {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
                         <td className="fb-num">{money(total.total)}</td>
                         <td className="fb-num">100%</td>
                         <td />
@@ -753,7 +758,7 @@ export function FechamentoBalancoReferencia({
 
             <section className="fb-card">
               <div className="fb-card-head">
-                <h2>Evolução do custo mensal</h2>
+                <h2>{participante ? "Evolução do custo mensal" : "Evolução da aeronave"}</h2>
               </div>
               <div className="fb-chart">
                 <ResponsiveContainer width="100%" height="100%">
@@ -794,26 +799,28 @@ export function FechamentoBalancoReferencia({
                       fill={CORES.naoClassificados}
                       isAnimationActive={false}
                     />
+                    {!participante && <Bar dataKey="emprestimos" name="Empréstimos" fill="var(--fb-muted)" isAnimationActive={false}/>}
                   </BarChart>
                 </ResponsiveContainer>
               </div>
               <div className="fb-legend">
                 <span>
                   <i style={{ background: CORES.fixos }} />
-                  Fixos: <b>{money(custoFixos)}</b>
+                  Fixos: <b>{money(seriesCusto.reduce((s,m)=>s+m.fixos,0))}</b>
                 </span>
                 <span>
                   <i style={{ background: CORES.variaveis }} />
-                  Variáveis: <b>{money(custoVariavel)}</b>
+                  Variáveis: <b>{money(seriesCusto.reduce((s,m)=>s+m.variaveis,0))}</b>
                 </span>
                 <span>
                   <i style={{ background: CORES.extras }} />
-                  Extras: <b>{money(custoExtra)}</b>
+                  Extras: <b>{money(seriesCusto.reduce((s,m)=>s+m.extras,0))}</b>
                 </span>
+                {!participante && <span><i style={{background:"var(--fb-muted)"}}/>Empréstimos: <b>{money(b.totalEmprestimos)}</b></span>}
                 {custoNaoClassificado > 0 && (
                   <span>
                     <i style={{ background: CORES.naoClassificados }} />
-                    Sem natureza: <b>{money(custoNaoClassificado)}</b>
+                    Sem natureza: <b>{money(seriesCusto.reduce((s,m)=>s+m.naoClassificados,0))}</b>
                   </span>
                 )}
               </div>
@@ -856,6 +863,7 @@ export function FechamentoBalancoReferencia({
                         <th className="fb-num">Variáveis</th>
                         <th className="fb-num">Extras</th>
                         <th className="fb-num">Sem natureza</th>
+                        {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
                         <th className="fb-num">Total</th>
                       </tr>
                     </thead>
@@ -863,10 +871,11 @@ export function FechamentoBalancoReferencia({
                       {meses.map((mes) => (
                         <tr key={mes.mes}>
                           <td className="font-medium capitalize">{mes.nome}</td>
-                          <td className="fb-num">{money(mes.fixos)}</td>
-                          <td className="fb-num">{money(mes.variaveis)}</td>
-                          <td className="fb-num">{money(mes.extras)}</td>
-                          <td className="fb-num">{money(mes.naoClassificados)}</td>
+                          <td className="fb-num">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
+                          <td className="fb-num">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
+                          <td className="fb-num">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
+                          <td className="fb-num">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
+                          {!participante && <><td className="fb-num">{money(mes.total-(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0))}</td><td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td></>}
                           <td className="fb-num">
                             <b>{money(mes.total)}</b>
                           </td>
@@ -876,10 +885,11 @@ export function FechamentoBalancoReferencia({
                     <tfoot>
                       <tr>
                         <td>Total do período</td>
-                        <td className="fb-num">{money(total.fixos)}</td>
-                        <td className="fb-num">{money(total.variaveis)}</td>
-                        <td className="fb-num">{money(total.extras)}</td>
-                        <td className="fb-num">{money(total.naoClassificados)}</td>
+                        <td className="fb-num">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
+                        <td className="fb-num">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
+                        <td className="fb-num">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
+                        <td className="fb-num">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
+                        {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
                         <td className="fb-num">{money(total.total)}</td>
                       </tr>
                     </tfoot>

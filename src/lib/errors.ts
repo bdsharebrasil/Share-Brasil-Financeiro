@@ -46,8 +46,16 @@ export function httpError(
     [body?.code, body?.codigo, body?.error_code, body?.error, body?.message]
       .find((value): value is string => typeof value === "string")
       ?.match(/^[a-z][a-z0-9_]*(?=$|[\s:|])/)?.[0];
+  // Mensagens de elegibilidade conhecidas são texto de negócio, não detalhes técnicos arbitrários.
+  const mensagensCredenciais: Record<string,string> = {
+    cma_vencido_ou_nao_cadastrado: "O CMA do comandante está vencido ou não foi cadastrado. Atualize o cadastro ou selecione outro comandante.",
+    habilitacao_mlte_necessaria: "O comandante precisa possuir habilitação MLTE com validade cadastrada.",
+    habilitacao_mlte_vencida: "A habilitação MLTE do comandante está fora do prazo de tolerância. Atualize o cadastro ou selecione outro comandante.",
+  };
+  const credencial = status === 409 && codeCandidate ? mensagensCredenciais[codeCandidate] : undefined;
+  const mensagemCredencial = credencial ? (typeof body?.detail === "string" && body.detail.trim() ? body.detail : credencial) : undefined;
   return new UserFacingError(
-    friendlyMessage ?? messageForStatus(status),
+    friendlyMessage ?? mensagemCredencial ?? messageForStatus(status),
     status,
     codeCandidate,
     rawDetails || undefined,

@@ -61,23 +61,24 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
  },[busca]);
  useEffect(()=>{
   if(!caixa)return;
-  let ativo=true;
+  let ativo=true, pedido=0;
   const carregar=async(silencioso=false)=>{
+   const atual=++pedido;
    if(!silencioso)setCarregando(true);
    try {
     const r=await buscarMeuEmail(pasta,buscaAplicada,offset);
-    if(!ativo)return;
+    if(!ativo||atual!==pedido)return;
     setMensagens(r.mensagens);setTemMais(r.tem_mais);setNaoLidas(r.nao_lidas);setErroLista("");
     setSelecionada(atual=>atual?(r.mensagens.find(m=>m.id===atual.id)||atual):null);
-   }catch(e){if(ativo&&!silencioso)setErroLista(mensagemErro(e,"Não foi possível atualizar as mensagens."));}
-   finally{if(ativo&&!silencioso)setCarregando(false);}
+   }catch(e){if(ativo&&atual===pedido&&!silencioso)setErroLista(mensagemErro(e,"Não foi possível atualizar as mensagens."));}
+   finally{if(ativo&&atual===pedido)setCarregando(false);}
   };
   void carregar();
   const intervalo=window.setInterval(()=>{if(document.visibilityState==="visible")void carregar(true)},30000);
   return()=>{ativo=false;window.clearInterval(intervalo);};
  },[caixa,pasta,buscaAplicada,offset,revisao]);
 
- const mudarPasta=(p:PastaEmailPessoal)=>{setPasta(p);setOffset(0);setSelecionada(null);setMensagens([]);};
+ const mudarPasta=(p:PastaEmailPessoal)=>{setPasta(p);setOffset(0);setSelecionada(null);if(p!==pasta||offset!==0)setMensagens([]);else atualizar();};
  const alterar=async(m:EmailPessoalMensagem,estado:Partial<Record<"lida"|"favorita"|"arquivada"|"excluida",boolean>>,fechar=false)=>{
   if(acaoRef.current.has(m.id))return;
   acaoRef.current.add(m.id);
@@ -94,6 +95,7 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
  const abrirCompositor=(m?:EmailPessoalMensagem,modo?:"responder"|"encaminhar")=>{
   if(!caixa?.enviar)return;
   if(m&&modo){
+   if((rascunho.para||rascunho.assunto||rascunho.texto)&&!window.confirm("Substituir o rascunho atual por esta mensagem?"))return;
    const prefixo=modo==="responder"?"Re:":"Enc:";
    const assunto=m.assunto||"(sem assunto)";
    const destino=modo==="responder"?(m.enviada_por_mim?lista(m.para_json).join(", "):remetente(m.remetente)):"";
@@ -126,8 +128,8 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
   {carregandoCaixa?<div className="ep-empty">Carregando sua caixa de e-mail…</div>:erroCaixa?<div className="ep-empty" role="alert">{erroCaixa}</div>:!caixa?<div className="ep-empty"><Mail size={36}/><strong>Sua caixa individual ainda não está disponível.</strong><span>Consulte o administrador para habilitar seu endereço corporativo.</span></div>:<>
    <div className="ep-body">
     <aside className="ep-nav" aria-label="Pastas de e-mail">
-     <button type="button" className="ep-compose" onClick={()=>abrirCompositor()} disabled={!caixa.enviar}><Pencil size={19}/><span>Escrever</span></button>
-     <nav>{pastas.map(({id,nome,icone:Icone})=><button type="button" key={id} className={"ep-folder "+(pasta===id?"is-active":"")} aria-current={pasta===id?"page":undefined} onClick={()=>mudarPasta(id)}><Icone size={18}/><span>{nome}</span>{id==="inbox"&&naoLidas>0&&<b>{naoLidas}</b>}</button>)}</nav>
+     <button type="button" className="ep-compose" aria-label="Escrever nova mensagem" onClick={()=>abrirCompositor()} disabled={!caixa.enviar}><Pencil size={19}/><span>Escrever</span></button>
+     <nav>{pastas.map(({id,nome,icone:Icone})=><button type="button" key={id} className={"ep-folder "+(pasta===id?"is-active":"")} aria-label={nome} aria-current={pasta===id?"page":undefined} onClick={()=>mudarPasta(id)}><Icone size={18}/><span>{nome}</span>{id==="inbox"&&naoLidas>0&&<b>{naoLidas}</b>}</button>)}</nav>
      <div className="ep-account"><span className="ep-avatar">{caixa.endereco[0].toUpperCase()}</span><div><strong>Minha conta</strong><p>{caixa.endereco}</p></div></div>
     </aside>
     <div className={"ep-content "+(selecionada?"ep-reading":"")}>

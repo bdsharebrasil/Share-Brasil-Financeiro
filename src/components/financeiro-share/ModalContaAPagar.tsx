@@ -183,12 +183,12 @@ export function ModalContaAPagar({
         <div className="baixa-body">
           <BaixaResumo descricao={conta.descricao || conta.categoriaNome || (ehEntrada ? "Entrada a receber" : "Conta a pagar")} detalhe={conta.fornecedor || "Fornecedor não informado"} valor={moeda} rotuloValor={ehEntrada ? "Valor da entrada" : "Valor da saída"} vencimento={dataLegivel(conta.dataVencimento)} categoria={conta.categoriaNome || "—"} situacao={conta.status || "Em aberto"}/>
           <fieldset disabled={ocupada} className="min-w-0 space-y-3">
-            <section className="space-y-3">
-              <h3 className="text-xs font-semibold text-foreground dark:text-slate-100">Dados do {acao}</h3>
-              <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <section className="baixa-secao space-y-4">
+              <h3 className="text-sm font-semibold text-foreground">Dados do {acao}</h3>
+              <div className="baixa-campos">
                 <div className="min-w-0 space-y-1">
                   <Label htmlFor={`data-${acao}`} className="baixa-rotulo">Data do {acao}</Label>
-                  <Input id={`data-${acao}`} type="date" value={dataPagamento} onChange={(evento) => setDataPagamento(evento.target.value)} className="h-9 min-w-0 border-border dark:border-white/[.08] bg-card dark:bg-secondary text-foreground dark:text-slate-100" />
+                  <Input id={`data-${acao}`} type="date" value={dataPagamento} onChange={(evento) => setDataPagamento(evento.target.value)} className="min-h-11 min-w-0 bg-card text-foreground" />
                 </div>
                 <div className="min-w-0 space-y-1">
                   <Label htmlFor={`conta-${acao}`} className="baixa-rotulo">Conta bancária</Label>
@@ -201,10 +201,10 @@ export function ModalContaAPagar({
                     searchPlaceholder="Buscar banco ou conta…"
                     emptyMessage="Nenhuma conta bancária ativa encontrada."
                     wrapSelectedLabel
-                    className="h-9 min-w-0 border-border dark:border-white/[.08] bg-card dark:bg-secondary text-foreground dark:text-slate-100"
+                    className="min-h-11 min-w-0 bg-card text-foreground"
                   />
                 </div>
-                <div className="min-w-0 space-y-1 sm:col-span-2">
+                <div className="min-w-0 space-y-1 baixa-campo-inteiro">
                   <Label htmlFor={`forma-${acao}`} className="baixa-rotulo">Forma de {acao}</Label>
                   <SearchableCombobox
                     id={`forma-${acao}`}
@@ -214,7 +214,7 @@ export function ModalContaAPagar({
                     placeholder="Selecione a forma"
                     searchPlaceholder="Buscar forma…"
                     emptyMessage="Nenhuma forma encontrada."
-                    className="h-9 min-w-0 border-border dark:border-white/[.08] bg-card dark:bg-secondary text-foreground dark:text-slate-100"
+                    className="min-h-11 min-w-0 bg-card text-foreground"
                   />
                 </div>
               </div>
@@ -234,6 +234,7 @@ export function ModalContaAPagar({
         </div>
 
         <DialogFooter className="baixa-footer">
+          <div className="mr-auto !w-auto"><p className="text-xs text-muted-foreground">Total da baixa</p><p className="baixa-total-rodape">{moeda}</p></div>
           <Button variant="ghost" onClick={onFechar} disabled={ocupada} className="text-muted-foreground dark:text-slate-300 hover:bg-white/[.05]">Cancelar</Button>
           <Button onClick={() => void confirmar()} disabled={ocupada || !contaBancariaId} className="gap-2 bg-primary font-semibold text-primary-foreground hover:bg-primary/90">
             {enviando ? "Confirmando…" : <><CheckCircle2 size={16} />Confirmar {acao}</>}

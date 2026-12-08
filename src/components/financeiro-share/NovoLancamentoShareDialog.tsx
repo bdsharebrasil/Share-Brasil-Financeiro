@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import {
   anexarDocumentoLancamento,
+  criarFornecedorFinanceiro,
   criarDespesa,
   darBaixaPagamentoShare,
   darBaixaRecebimentoShare,
@@ -99,7 +100,19 @@ type Props = {
   lancamentoInicial?: LancamentoEdicao;
 };
 
-export const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO"];
+const FORNECEDOR_VAZIO = {
+  nome_completo: "",
+  apelido: "",
+  documento: "",
+  telefone: "",
+  endereco: "",
+  cidade: "",
+  uf: "",
+  pessoa_contato: "",
+  categoria_fornecedor: "nenhum",
+};
+
+export const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO", "DÉBITO AUTOMÁTICO"];
 export const LIMITE_ANEXO_LANCAMENTO = 20 * 1024 * 1024;
 export const ACCEPT_ANEXO_LANCAMENTO = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
 type ClassificacaoEntrada = "RECEITA" | "ESTORNO" | "ENTRADA REEMBOLSO";
@@ -201,6 +214,10 @@ export function NovoLancamentoShareDialog({
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>("ÚNICO");
   const [fornecedor, setFornecedor] = useState("");
   const [fornecedorId, setFornecedorId] = useState("");
+  const [fornecedoresExtras, setFornecedoresExtras] = useState<FornecedorLancamento[]>([]);
+  const [novoFornecedorAberto, setNovoFornecedorAberto] = useState(false);
+  const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
+  const [dadosNovoFornecedor, setDadosNovoFornecedor] = useState(FORNECEDOR_VAZIO);
   const [observacoes, setObservacoes] = useState("");
   const [categoriaClienteId, setCategoriaClienteId] = useState("");
   const [dataPagamento, setDataPagamento] = useState("");
@@ -211,6 +228,12 @@ export function NovoLancamentoShareDialog({
   const [categoriasCliente, setCategoriasCliente] = useState<CategoriaDespesaOpcao[]>([]);
   const [anexosDocumentos, setAnexosDocumentos] = useState<AnexoLinha[]>([]);
   const [arquivoComprovante, setArquivoComprovante] = useState<File | null>(null);
+
+  const fornecedoresDisponiveis = useMemo(() => {
+    const porId = new Map(fornecedores.map((item) => [item.id, item]));
+    fornecedoresExtras.forEach((item) => porId.set(item.id, item));
+    return [...porId.values()];
+  }, [fornecedores, fornecedoresExtras]);
 
   // Evita que re-renderizações do pai sobrescrevam campos editados pelo usuário
   const chaveInicializacaoRef = useRef<string | null>(null);
@@ -323,13 +346,41 @@ export function NovoLancamentoShareDialog({
     return [...mapa.entries()];
   }, [categorias, editando, fluxo, lancamentoInicial?.categoriaId, novaEntrada, tipoEntrada]);
 
+  const alterarCampoFornecedor = (campo: keyof typeof FORNECEDOR_VAZIO, valor: string) => {
+    setDadosNovoFornecedor((atual) => ({ ...atual, [campo]: valor }));
+  };
+
+  const salvarNovoFornecedor = async () => {
+    if (!dadosNovoFornecedor.nome_completo.trim()) {
+      toast.error("INFORME O NOME DO FORNECEDOR.");
+      return;
+    }
+    setSalvandoFornecedor(true);
+    try {
+      const criado = await criarFornecedorFinanceiro({
+        ...dadosNovoFornecedor,
+        nome_completo: dadosNovoFornecedor.nome_completo.trim(),
+      });
+      setFornecedoresExtras((atuais) => [...atuais.filter((item) => item.id !== criado.id), criado]);
+      setFornecedorId(criado.id);
+      setFornecedor(formatarTextoUi(criado.nome));
+      setDadosNovoFornecedor(FORNECEDOR_VAZIO);
+      setNovoFornecedorAberto(false);
+      toast.success("FORNECEDOR CADASTRADO E SELECIONADO.");
+    } catch (erro) {
+      toast.error(userFacingMessage(erro, "NÃO FOI POSSÍVEL CADASTRAR O FORNECEDOR."));
+    } finally {
+      setSalvandoFornecedor(false);
+    }
+  };
+
   const salvar = async () => {
     const categoria = categorias.find((item) => item.id === categoriaId);
     if (novaEntrada && categoria && classificacaoEntrada(categoria) !== tipoEntrada) return toast.error("Selecione uma categoria compatível com o fluxo de entrada.");
     if (anexosDocumentos.some((anexo) => anexo.uploading || (anexo.file && !anexo.url))) {
       return toast.error("AGUARDE O TÉRMINO DO UPLOAD DOS DOCUMENTOS ANTES DE SALVAR.");
     }
-    const fornecedorSelecionado = fornecedores.find((item) => item.id === fornecedorId);
+    const fornecedorSelecionado = fornecedoresDisponiveis.find((item) => item.id === fornecedorId);
     const valorNumerico = Number(valor.replace(/\./g, "").replace(",", "."));
 
     if (!descricao.trim()) return toast.error("INFORME A DESCRIÇÃO DO LANÇAMENTO.");
@@ -969,24 +1020,36 @@ export function NovoLancamentoShareDialog({
             {!novaEntrada && <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label className={LABEL_CLASS}>FORNECEDOR</Label>
-                <div className="uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
-                  <SearchableCombobox
-                    items={fornecedores.map((item) => ({
-                      id: item.id,
-                      label: `${formatarTextoUi(item.nome)}${
-                        item.cidade ? ` · ${formatarTextoUi(item.cidade)}` : ""
-                      }`,
-                    }))}
-                    value={fornecedorId}
-                    onChange={(id, label) => {
-                      setFornecedorId(id);
-                      setFornecedor(formatarTextoUi(label.split(" · ")[0]));
-                    }}
-                    placeholder="SELECIONE O FORNECEDOR"
-                    searchPlaceholder="BUSCAR FORNECEDOR..."
-                    emptyMessage="NENHUM FORNECEDOR ENCONTRADO."
-                    clearable
-                  />
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1 uppercase [&_button]:h-10 [&_button]:rounded-xl [&_button]:border-input [&_button]:bg-background [&_button]:text-xs [&_button]:font-semibold [&_button]:uppercase [&_button]:text-foreground [&_input]:uppercase">
+                    <SearchableCombobox
+                      items={fornecedoresDisponiveis.map((item) => ({
+                        id: item.id,
+                        label: `${formatarTextoUi(item.nome)}${
+                          item.cidade ? ` · ${formatarTextoUi(item.cidade)}` : ""
+                        }`,
+                      }))}
+                      value={fornecedorId}
+                      onChange={(id, label) => {
+                        setFornecedorId(id);
+                        setFornecedor(formatarTextoUi(label.split(" · ")[0]));
+                      }}
+                      placeholder="SELECIONE O FORNECEDOR"
+                      searchPlaceholder="BUSCAR FORNECEDOR..."
+                      emptyMessage="NENHUM FORNECEDOR ENCONTRADO."
+                      clearable
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-label="Cadastrar novo fornecedor"
+                    title="Cadastrar novo fornecedor"
+                    onClick={() => setNovoFornecedorAberto(true)}
+                    className="h-10 w-10 shrink-0 rounded-xl border-input p-0 text-primary hover:bg-primary/5"
+                  >
+                    <Plus size={16} />
+                  </Button>
                 </div>
               </div>
 
@@ -1072,6 +1135,55 @@ export function NovoLancamentoShareDialog({
             {editando ? "SALVAR ALTERAÇÕES" : novaEntrada ? "REGISTRAR ENTRADA" : "SALVAR LANÇAMENTO"}
           </Button>
         </DialogFooter>
+        <Dialog open={novoFornecedorAberto} onOpenChange={(aberto) => { if (!salvandoFornecedor) setNovoFornecedorAberto(aberto); }}>
+          <DialogContent className="max-h-[90dvh] max-w-[640px] overflow-y-auto rounded-2xl border-border bg-background text-foreground">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold">Novo fornecedor</DialogTitle>
+              <DialogDescription>Cadastre o fornecedor e ele ficará selecionado neste lançamento.</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="nl-fornecedor-nome">Nome completo *</Label>
+                <Input id="nl-fornecedor-nome" autoFocus value={dadosNovoFornecedor.nome_completo} onChange={(evento) => alterarCampoFornecedor("nome_completo", evento.target.value)} placeholder="Nome / razão social" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-apelido">Nome de exibição</Label>
+                <Input id="nl-fornecedor-apelido" value={dadosNovoFornecedor.apelido} onChange={(evento) => alterarCampoFornecedor("apelido", evento.target.value)} placeholder="Nome curto (opcional)" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-documento">CPF / CNPJ</Label>
+                <Input id="nl-fornecedor-documento" value={dadosNovoFornecedor.documento} onChange={(evento) => alterarCampoFornecedor("documento", evento.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-telefone">Telefone</Label>
+                <Input id="nl-fornecedor-telefone" value={dadosNovoFornecedor.telefone} onChange={(evento) => alterarCampoFornecedor("telefone", evento.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-contato">Pessoa de contato</Label>
+                <Input id="nl-fornecedor-contato" value={dadosNovoFornecedor.pessoa_contato} onChange={(evento) => alterarCampoFornecedor("pessoa_contato", evento.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-cidade">Cidade</Label>
+                <Input id="nl-fornecedor-cidade" value={dadosNovoFornecedor.cidade} onChange={(evento) => alterarCampoFornecedor("cidade", evento.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="nl-fornecedor-uf">UF</Label>
+                <Input id="nl-fornecedor-uf" maxLength={2} value={dadosNovoFornecedor.uf} onChange={(evento) => alterarCampoFornecedor("uf", evento.target.value.toUpperCase())} />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="nl-fornecedor-endereco">Endereço</Label>
+                <Input id="nl-fornecedor-endereco" value={dadosNovoFornecedor.endereco} onChange={(evento) => alterarCampoFornecedor("endereco", evento.target.value)} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setNovoFornecedorAberto(false)} disabled={salvandoFornecedor}>Cancelar</Button>
+              <Button type="button" onClick={() => void salvarNovoFornecedor()} disabled={salvandoFornecedor || !dadosNovoFornecedor.nome_completo.trim()}>
+                {salvandoFornecedor ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}
+                Cadastrar fornecedor
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </DialogContent>
     </Dialog>
   );

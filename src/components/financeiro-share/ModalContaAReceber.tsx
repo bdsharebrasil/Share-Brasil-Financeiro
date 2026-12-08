@@ -75,7 +75,7 @@ type EnvioPagamento = Omit<DadosBaixaReceber['pagamentos'][number], 'comprovante
   arquivo: File | null;
 };
 
-const FORMAS_PAGAMENTO = ['PIX', 'Transferência', 'Boleto', 'Dinheiro', 'Cartão'];
+const FORMAS_PAGAMENTO = ['PIX', 'Transferência', 'Boleto', 'Dinheiro', 'Cartão', 'Débito automático'];
 const TIPOS_COMPROVANTE = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const LIMITE_COMPROVANTE = 10 * 1024 * 1024;
 const numeroBR = new Intl.NumberFormat('pt-BR');

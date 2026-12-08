@@ -8,7 +8,7 @@ const ROTULOS: Record<string, string> = {
   CANCELADO: 'Cancelado', ESTORNO: 'Estorno', VENCIDO: 'Vencido', ATRASADO: 'Atrasado',
   ENTRADA: 'Entrada', SAIDA: 'Saída', RECEITA: 'Receita', DESPESA: 'Despesa',
   TRANSFERENCIA: 'Transferência', CARTAO: 'Cartão', CARTAO_CREDITO: 'Cartão de crédito',
-  CARTAO_DEBITO: 'Cartão de débito', DINHEIRO: 'Dinheiro', BOLETO: 'Boleto', PIX: 'PIX',
+  CARTAO_DEBITO: 'Cartão de débito', DEBITO_AUTOMATICO: 'Débito automático', DINHEIRO: 'Dinheiro', BOLETO: 'Boleto', PIX: 'PIX',
   NOTA_FISCAL: 'Nota fiscal', NF_SAIDA: 'Nota fiscal de saída', RECIBO_SAIDA: 'Recibo de saída',
   RECIBO_REEMBOLSO: 'Recibo de reembolso', COMPROVANTE_PAGAMENTO: 'Comprovante de pagamento',
   DESPESAS_EMPRESA: 'Despesas da empresa', DESPESAS_PARTICULARES: 'Despesas particulares',

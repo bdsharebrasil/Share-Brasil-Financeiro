@@ -22,6 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import "@/components/financeiro-design/baixa-dialog.css";
@@ -315,14 +316,12 @@ function CampoConta({
       <Label htmlFor={id} className={ROTULO}>
         {rotulo}
       </Label>
-      <select id={id} className={SELETOR} value={valor} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Selecione a conta</option>
-        {contas.map((c) => (
-          <option key={c.id} value={c.id}>
-            {rotuloFinanceiro([c.nome || c.banco, c.numero_conta].filter(Boolean).join(" · "))}
-          </option>
-        ))}
-      </select>
+      <SearchableCombobox
+        id={id}
+        items={contas.map(c=>({id:c.id,label:rotuloFinanceiro([c.nome||c.banco,c.numero_conta].filter(Boolean).join(" · "))}))}
+        value={valor} onChange={onChange} placeholder="Selecione a conta"
+        searchPlaceholder="Buscar banco ou conta…" wrapSelectedLabel wrapItemLabels
+      />
     </div>
   );
 }
@@ -847,7 +846,7 @@ export function DarBaixaCotistaDialog({
                       )}
 
                       {/* Grade Responsiva dos Campos */}
-                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="baixa-campos">
                         {!direto && (
                           <div className={CAMPOS}>
                             <Label htmlFor="baixa-tipo" className={ROTULO}>
@@ -868,23 +867,20 @@ export function DarBaixaCotistaDialog({
                         )}
 
                         {!pagoPelaShare && (
-                          <div className={cn(CAMPOS, direto && "sm:col-span-2")}>
+                          <div className={cn(CAMPOS, direto && "baixa-campo-inteiro")}>
                             <Label htmlFor="baixa-pagador" className={ROTULO}>
                               {direto ? "Cotista pagador" : "Quem pagou"}
                             </Label>
-                            <select
+                            <SearchableCombobox
                               id="baixa-pagador"
-                              className={SELETOR}
-                              value={pessoas.some((p) => p.id === parcela.pagador) ? parcela.pagador : ""}
-                              onChange={(e) => alterar({ pagador: e.target.value })}
-                            >
-                              <option value="">Selecione o pagador</option>
-                              {pessoas.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                  {p.nome}
-                                </option>
-                              ))}
-                            </select>
+                              items={pessoas.map(p=>({id:p.id,label:p.nome}))}
+                              value={pessoas.some(p=>p.id===parcela.pagador)?parcela.pagador:""}
+                              onChange={pagador=>alterar({pagador})}
+                              placeholder="Selecione o pagador"
+                              searchPlaceholder="Buscar cotista ou holding…"
+                              wrapSelectedLabel wrapItemLabels
+                              disabled={bloqueado}
+                            />
                           </div>
                         )}
 
@@ -903,18 +899,13 @@ export function DarBaixaCotistaDialog({
                           <Label htmlFor="baixa-valor" className={ROTULO}>
                             {pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento"}
                           </Label>
-                          <div className="relative">
-                            {!pagoPelaShare && (
-                              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-xs font-semibold text-[var(--fin-muted)]">
-                                R$
-                              </span>
-                            )}
+                          <div className={pagoPelaShare ? "relative" : "baixa-moeda"}>
+                            {!pagoPelaShare && <span aria-hidden="true">R$</span>}
                             <Input
                               id="baixa-valor"
                               inputMode="decimal"
                               className={cn(
                                 "h-9 rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] font-semibold text-[var(--fin-text)] tabular-nums shadow-2xs hover:border-[var(--fin-border-strong)]",
-                                !pagoPelaShare && "baixa-valor-com-prefixo",
                                 pagoPelaShare && "bg-[var(--fin-soft)]",
                               )}
                               readOnly={pagoPelaShare}
@@ -993,7 +984,7 @@ export function DarBaixaCotistaDialog({
 
                       {parcela.statusReembolso === "PAGO" ? (
                         <>
-                          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div className="baixa-campos">
                             <DataLancamentoField
                               id="baixa-recebimento"
                               label="Data de recebimento"

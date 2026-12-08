@@ -368,16 +368,18 @@ export function FormularioColaborador({
       }
     }
     const values = inicial ? alterados(formData) : valores(formData);
-    if (inicial && "exame_admissional_realizado" in values) {
-      // A mudança de situação valida e envia os dados do exame em conjunto.
+    if (inicial) {
+      // Na edição, a situação define o conjunto completo de dados do exame
+      // que deve acompanhar a atualização, mesmo quando a situação não mudou.
       const atuais = valores(formData);
       const camposExame = realizado
         ? [
+            "exame_admissional_realizado",
             "exame_admissional_data",
             "exame_admissional_local",
             "exame_admissional_empresa",
           ]
-        : ["exame_admissional_prazo"];
+        : ["exame_admissional_realizado", "exame_admissional_prazo"];
       for (const campo of camposExame) values[campo] = atuais[campo];
     }
     const exame = formData.get("exame_admissional_arquivo");

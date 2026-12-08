@@ -287,22 +287,18 @@ export function FichaColaboradorAbas({
               <section className="rh-panel rh-profile-section">
                 <header className="rh-panel-head">
                   <h2>Exame admissional</h2>
-                  {perfil.exame_admissional_realizado ? (
-                    <StatusColaborador tom="verde">Realizado</StatusColaborador>
-                  ) : (
-                    <button
-                      type="button"
-                      className="rh-status rh-status-ambar rh-status-acao"
-                      onClick={onEditarExame}
-                      disabled={acaoEmAndamento}
-                      aria-label="Editar prazo do exame admissional"
-                      title="Editar prazo do exame admissional"
-                    >
-                      <span />
-                      Pendente
-                      <Pencil size={11} />
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className={`rh-status rh-status-acao ${perfil.exame_admissional_realizado ? "rh-status-verde" : "rh-status-ambar"}`}
+                    onClick={onEditarExame}
+                    disabled={acaoEmAndamento}
+                    aria-label="Editar exame admissional"
+                    title="Editar exame admissional"
+                  >
+                    <span />
+                    {perfil.exame_admissional_realizado ? "Realizado" : "Pendente"}
+                    <Pencil size={11} />
+                  </button>
                 </header>
                 <dl className="rh-details-grid">
                   <DadoFicha

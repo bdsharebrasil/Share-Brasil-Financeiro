@@ -163,7 +163,7 @@ export function linhasDeContasAReceber(contas: ContaAReceber[]): LinhaConta[] {
       id: c.id,
       documento: c.documento || null,
       fluxo: fluxoDaConta(c, "ENTRADA"),
-      natureza: "RECEITA",
+      natureza: lerGrupoCategoria(c)?.toUpperCase() === "OUTRAS ENTRADAS" || (c as unknown as Record<string,unknown>).origemTipo === "ENTRADA_AVULSA" ? "OUTRAS ENTRADAS" : "RECEITA",
       caixa: c.holdingId || tipoCaixa === "HOLDING" ? "HOLDING"
         : tipoCaixa === "SHARE" ? "SHARE"
           : tipoCaixa === "CLIENTE" || c.cotistaId ? "CLIENTE" : "SHARE",
@@ -213,7 +213,7 @@ export function linhasDeLancamentosEntradaShare(lancamentos: Lancamento[]): Linh
         id: l.id,
         documento: l.documento || l.numeroDoc || null,
         fluxo: "ENTRADA",
-        natureza: "RECEITA",
+        natureza: l.grupoCategoria?.toUpperCase() === "OUTRAS ENTRADAS" ? "OUTRAS ENTRADAS" : "RECEITA",
         caixa: "SHARE",
         descricao: l.descricao || "—",
         categoria: l.categoria || "—",

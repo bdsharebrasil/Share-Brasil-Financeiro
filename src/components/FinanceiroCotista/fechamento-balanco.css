@@ -1001,7 +1001,7 @@ html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--a
 .fb-page-header p strong { color: var(--app-text); font-weight: 650; }
 .fb-page-actions { display: flex; align-items: flex-end; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .fb-page-context { gap: 6px; color: var(--app-text); background: var(--app-soft); border-color: var(--app-card-line); }
-.fb .fb-page-actions .fb-export { margin: -23px 28px; padding: 9px 17px; justify-content: flex-end; min-height: var(--app-control-height); border-color: var(--app-action-line); background: var(--app-action); color: var(--app-action-text); box-shadow: var(--app-raise-btn); }
+.fb .fb-page-actions .fb-export { margin: -17px 28px; padding: 9px 17px; justify-content: flex-end; min-height: var(--app-control-height); border-color: var(--app-action-line); background: var(--app-action); color: var(--app-action-text); box-shadow: var(--app-raise-btn); }
 .fb .fb-page-actions .fb-export:hover:not(:disabled) { background: var(--app-action-hover); }
 
 .fb-controles {
@@ -1096,6 +1096,7 @@ html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--a
   background: var(--app-surface); background-image: none; box-shadow: none;
   border-color: var(--app-line); padding: 10px 14px; margin-bottom: 8px;
 }
+.fb .fb-page-header[data-secao="balanco"] { margin-top: -5px; margin-bottom: 27px; }
 .fb .fb-page-header:is([data-secao="balanco"],[data-secao="acerto"]) h1 { margin: 0 0 3px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; color: var(--app-text); }
 .fb .fb-controles:is([data-secao="balanco"],[data-secao="acerto"]) { min-height: 0; padding: 6px 10px; margin-bottom: 8px; box-shadow: none; border-color: var(--app-line); }
 .fb .fb-commandbar:is([data-secao="balanco"],[data-secao="acerto"]) { margin-bottom: 10px; }

@@ -104,6 +104,32 @@ export type PerfilColaboradorResponse = {
   };
 };
 
+export type CienciaHoleriteColaborador = {
+  id: string;
+  registrado_em: string;
+  documento_sha256: string;
+  termo_versao: string;
+  termo: string;
+};
+
+export type PagamentoFolhaColaborador = {
+  id: string;
+  competencia_ano: number;
+  competencia_mes: number;
+  rotulo: string | null;
+  tipo_pagamento: string | null;
+  valor_centavos: number;
+  data_prevista: string | null;
+  data_pagamento: string | null;
+  status: string;
+  holerite_url: string | null;
+  holerite_key: string | null;
+  comprovantes: Array<{ id: string; url: string }>;
+  ciencia: CienciaHoleriteColaborador | null;
+};
+
+export type FolhaColaboradorResponse = { pagamentos: PagamentoFolhaColaborador[] };
+
 export type MensagensNaoLidasResponse = {
   unread: number;
 };
@@ -164,6 +190,17 @@ export async function buscarPerfilColaborador(): Promise<PerfilColaboradorRespon
     throw new Error("perfil_indisponivel");
   }
   return data;
+}
+
+export function buscarFolhaColaborador() {
+  return colaboradorRequest<FolhaColaboradorResponse>("/api/colaborador/folha-pagamento");
+}
+
+export function confirmarCienciaHolerite(competencia_ano: number, competencia_mes: number, holerite_key: string) {
+  return colaboradorRequest<{ ciencia: CienciaHoleriteColaborador }>("/api/colaborador/folha-pagamento/ciencia", {
+    method: "POST",
+    body: JSON.stringify({ competencia_ano, competencia_mes, holerite_key }),
+  });
 }
 
 export function buscarContagemMensagensNaoLidas() {

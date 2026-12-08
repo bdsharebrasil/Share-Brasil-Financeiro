@@ -227,6 +227,7 @@ function AcertoPdf({resultado,ids}: {resultado:ResultadoAcertoCotistas;ids?:stri
       {b.avisos.length>0 && <Text style={STYLE.note}>Apuração preliminar: {b.avisos.length} aviso(s) de conciliação. Não efetue transferências antes de revisar as pendências na aba Acerto entre cotistas.</Text>}
       <Table headers={["Cotista","Custo atribuído","Pagamento pessoal","Diferença"]} widths={[2,1,1,1]} rows={b.saldos.filter(s=>s.dominio==="CLIENTES"&&(!ids||ids.includes(s.id))).map(s=>[s.nome,money(s.devidoCentavos),money(s.pagoCentavos),money(s.saldoCentavos)])}/>
       <Text style={STYLE.paragraph}>A diferença entre pagamento pessoal e custo não equivale necessariamente a uma dívida entre cotistas.</Text>
+      {b.avisosDetalhados.length>0 && <View><Text style={STYLE.cardTitle}>Pendências de conciliação</Text>{b.avisosDetalhados.map(a=><Text key={a.mensagem} style={STYLE.paragraph}>{a.mensagem}{a.despesas.length ? " · "+[...new Set(a.despesas.map(d=>d.descricao||d.chave))].join("; ") : ""}</Text>)}</View>}
       <Text style={STYLE.cardTitle}>Quem deve a quem</Text>
       <Table headers={["Quem paga","Quem recebe","Valor"]} widths={[2,2,1]} textColumns={[0,1]} rows={b.compensacoes.filter(c=>!ids||ids.includes(c.deId)||ids.includes(c.paraId)).map(c=>[b.saldos.find(s=>s.id===c.deId)?.nome??c.deId,b.saldos.find(s=>s.id===c.paraId)?.nome??c.paraId,money(c.valorCentavos)])}/>
     </>}

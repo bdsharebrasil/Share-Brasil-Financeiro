@@ -62,12 +62,12 @@ html .baixa-dialog :is(input, select, textarea, button):disabled { cursor: not-a
   background: var(--fin-surface); padding: 0 12px;
 }
 .baixa-dialog .baixa-moeda > span { flex: 0 0 auto; white-space: nowrap; color: var(--fin-muted); font-size: 12px; font-weight: 600; }
-html .baixa-dialog .baixa-moeda > input:not([type=file]) {
+html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) {
   flex: 1 1 0; min-width: 0; width: 0; border: 0; box-shadow: none;
   padding: 10px 0; background: transparent; font-variant-numeric: tabular-nums;
   font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600;
 }
-html .baixa-dialog .baixa-moeda > input:focus-visible { outline: none; box-shadow: none; }
+html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only):focus-visible { outline: none; box-shadow: none; }
 .baixa-dialog .baixa-moeda:focus-within { border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
 .baixa-dialog .baixa-moeda:has(input:disabled) { opacity: .65; }
 .baixa-dialog .baixa-pagamentos { display: grid; gap: 16px; }
@@ -127,7 +127,7 @@ html dialog.baixa-dialog:not([open]) { display: none; }
   .baixa-dialog .baixa-secao { padding: 12px; }
   .baixa-dialog .baixa-rateio-linha { grid-template-columns: minmax(0,1fr); padding: 12px; }
   .baixa-dialog .baixa-totais > div { padding: 0 8px; }
-  html .baixa-dialog .baixa-moeda > input:not([type=file]) { font-size: 16px; }
+  html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) { font-size: 16px; }
   .baixa-dialog .baixa-footer > button { flex: 1; }
   html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) { min-height: 44px; font-size: 16px; }
   .baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 44px; }

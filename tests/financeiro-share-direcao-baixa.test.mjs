@@ -9,7 +9,7 @@ import {
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 test.after(() => vite.close());
-const [{ supabase }, { criarDespesa, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita }] = await Promise.all([
+const [{ supabase }, { criarDespesa, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita, criarEntradaAvulsa }] = await Promise.all([
   vite.ssrLoadModule("/src/lib/supabase.ts"),
   vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
 ]);
@@ -83,4 +83,17 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
     data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/pagamento.pdf",
     forma_pagamento: "PIX", pago_por: "HOLDING",
   });
+});
+
+test("entrada avulsa usa endpoint próprio e não carrega vínculos do cliente", async t => {
+ const chamadas=[];
+ t.mock.method(supabase.auth,"getSession",async()=>({data:{session:{access_token:"teste"}},error:null}));
+ t.mock.method(globalThis,"fetch",async(url,init={})=>{chamadas.push({url:String(url),body:JSON.parse(String(init.body))});return Response.json({id:"avulsa",status:"EM_ABERTO",valor_centavos:350});});
+ await criarEntradaAvulsa({valor_total:3.5,descricao:"Tarifa boleto",categoria_id:"tarifa",data_emissao:"2026-12-08",cotista_id:"cotista",rateios:[{valor_centavos:350}]},"11111111-1111-4111-8111-111111111111");
+ assert.ok(chamadas[0].url.endsWith("/lancamentos/entrada-avulsa"));
+ assert.equal(chamadas[0].body.valor_centavos,350);
+ assert.equal(chamadas[0].body.cotista_id,undefined);
+ assert.equal(chamadas[0].body.rateios,undefined);
+ const linha=linhasDeContasAReceber([{...baseConta,id:"avulsa",origemTipo:"ENTRADA_AVULSA",grupoCategoria:"OUTRAS ENTRADAS",categoriaNome:"TARIFA DE BOLETO",tipoCaixa:"SHARE",valor:3.5}])[0];
+ assert.equal(linha.fluxo,"ENTRADA");assert.equal(linha.natureza,"OUTRAS ENTRADAS");assert.equal(linha.caixa,"SHARE");
 });

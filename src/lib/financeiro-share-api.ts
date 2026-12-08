@@ -733,6 +733,17 @@ export function criarDespesa(payload: Record<string, unknown>): Promise<Lancamen
 
 export function emitirReceita(payload: Record<string, unknown>): Promise<Lancamento> { return criarLancamentoPeloKernel(payload, "ENTRADA"); }
 
+export async function criarEntradaAvulsa(payload:Record<string,unknown>, chave:string):Promise<Lancamento> {
+  const resposta=await financeiroRequest<unknown>("/api/financeiro/lancamentos/entrada-avulsa",{
+    method:"POST",body:JSON.stringify({
+      idempotency_key:chave, descricao:payload.descricao, categoria_id:payload.categoria_id,
+      valor_centavos:valorCentavosDoPayload(payload), data_emissao:payload.data_emissao, data_vencimento:payload.data_vencimento,
+      fornecedor_nome:payload.fornecedor_nome, observacoes:payload.observacoes, numero_doc:payload.numero_doc, periodicidade:payload.periodicidade,
+    })
+  });
+  return normalizarLancamentoCaixa(resposta);
+}
+
 export async function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Promise<ContaAPagar[]> {
   const contas = await financeiroRequest<unknown[]>(`/api/financeiro/contas-apagar${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, fornecedorId: filtros.fornecedorId, incluirReembolsos: filtros.incluirReembolsos ? "true" : undefined })}`);
   return contas.map((conta) => normalizarContaFinanceira<ContaAPagar>(conta));

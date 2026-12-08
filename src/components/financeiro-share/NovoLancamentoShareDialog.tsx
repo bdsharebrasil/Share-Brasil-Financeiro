@@ -31,6 +31,7 @@ import {
   anexarDocumentoLancamento,
   criarFornecedorFinanceiro,
   criarDespesa,
+  criarEntradaAvulsa,
   darBaixaPagamentoShare,
   darBaixaRecebimentoShare,
   editarLancamento,
@@ -115,11 +116,12 @@ const FORNECEDOR_VAZIO = {
 export const FORMAS_BAIXA = ["PIX", "TRANSFERÊNCIA", "BOLETO", "DINHEIRO", "CARTÃO", "DÉBITO AUTOMÁTICO"];
 export const LIMITE_ANEXO_LANCAMENTO = 20 * 1024 * 1024;
 export const ACCEPT_ANEXO_LANCAMENTO = "application/pdf,image/jpeg,image/png,image/apng,image/gif,image/webp,image/avif,image/bmp,image/svg+xml,image/x-icon,.pdf,.jpg,.jpeg,.png,.apng,.gif,.webp,.avif,.bmp,.svg,.ico";
-type ClassificacaoEntrada = "RECEITA" | "ESTORNO" | "ENTRADA REEMBOLSO";
-const CLASSIFICACOES_ENTRADA: ClassificacaoEntrada[] = ["RECEITA", "ESTORNO", "ENTRADA REEMBOLSO"];
+type ClassificacaoEntrada = "OUTRAS ENTRADAS" | "RECEITA" | "ESTORNO" | "ENTRADA REEMBOLSO";
+const CLASSIFICACOES_ENTRADA: ClassificacaoEntrada[] = ["OUTRAS ENTRADAS"];
 function classificacaoEntrada(categoria: CategoriaCaixaShare): ClassificacaoEntrada {
   const texto = [categoria.grupo, categoria.nome, categoria.classificacao, categoria.tipo]
     .filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  if (String(categoria.grupo ?? "").trim().toUpperCase() === "OUTRAS ENTRADAS") return "OUTRAS ENTRADAS";
   if (texto.includes("ESTORNO")) return "ESTORNO";
   if (texto.includes("REEMBOLS")) return "ENTRADA REEMBOLSO";
   return "RECEITA";
@@ -204,7 +206,8 @@ export function NovoLancamentoShareDialog({
 
   const [salvando, setSalvando] = useState(false);
   const [fluxo, setFluxo] = useState("saida");
-  const [tipoEntrada, setTipoEntrada] = useState<ClassificacaoEntrada>("RECEITA");
+  const [tipoEntrada, setTipoEntrada] = useState<ClassificacaoEntrada>("OUTRAS ENTRADAS");
+  const chaveEntrada = useRef(crypto.randomUUID());
   const novaEntrada = somenteEntrada && !editando;
   const [descricao, setDescricao] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
@@ -240,7 +243,8 @@ export function NovoLancamentoShareDialog({
 
   const limpar = useCallback(() => {
     setFluxo(somenteEntrada ? "entrada" : fluxoInicial ?? "saida");
-    setTipoEntrada("RECEITA");
+    setTipoEntrada("OUTRAS ENTRADAS");
+    chaveEntrada.current = crypto.randomUUID();
     setDescricao("");
     setCategoriaId("");
     setValor("");
@@ -376,7 +380,7 @@ export function NovoLancamentoShareDialog({
 
   const salvar = async () => {
     const categoria = categorias.find((item) => item.id === categoriaId);
-    if (novaEntrada && categoria && classificacaoEntrada(categoria) !== tipoEntrada) return toast.error("Selecione uma categoria compatível com o fluxo de entrada.");
+    if (!editando && fluxo === "entrada" && categoria && (novaEntrada ? classificacaoEntrada(categoria) !== tipoEntrada : false)) return toast.error("Selecione uma categoria compatível com o fluxo de entrada.");
     if (anexosDocumentos.some((anexo) => anexo.uploading || (anexo.file && !anexo.url))) {
       return toast.error("AGUARDE O TÉRMINO DO UPLOAD DOS DOCUMENTOS ANTES DE SALVAR.");
     }
@@ -454,7 +458,9 @@ export function NovoLancamentoShareDialog({
               : {}),
             ...(urlComprovante ? { comprovante_url: urlComprovante } : {}),
           })
-        : await (fluxo === "entrada" ? emitirReceita : criarDespesa)(payload);
+        : fluxo === "entrada" && classificacaoEntrada(categoria) === "OUTRAS ENTRADAS"
+          ? await criarEntradaAvulsa(payload, chaveEntrada.current)
+          : await (fluxo === "entrada" ? emitirReceita : criarDespesa)(payload);
 
       if (!editando && arquivoComprovante) {
         try {
@@ -563,10 +569,10 @@ export function NovoLancamentoShareDialog({
               ? "EDITAR LANÇAMENTO"
               : somenteDespesa
                 ? "NOVA CONTA A PAGAR"
-                : novaEntrada ? "REGISTRAR ENTRADA" : "NOVO LANÇAMENTO"}
+                : novaEntrada ? "NOVA ENTRADA AVULSA" : "NOVO LANÇAMENTO"}
           </DialogTitle>
           <DialogDescription className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-            {novaEntrada ? "Receitas, estornos e reembolsos recebidos no Caixa Share." : "DESPESAS E ENTRADAS INTERNAS DA SHARE BRASIL. LANÇAMENTOS RATEADOS DE COTISTAS NÃO ENTRAM AQUI."}
+            {novaEntrada ? "Entrada independente no Caixa Share. Não altera despesa, rateio ou reembolso do cliente." : "DESPESAS E ENTRADAS INTERNAS DA SHARE BRASIL. LANÇAMENTOS RATEADOS DE COTISTAS NÃO ENTRAM AQUI."}
           </DialogDescription>
         </DialogHeader>
 
@@ -620,7 +626,7 @@ export function NovoLancamentoShareDialog({
                 className={INPUT_CLASS}
                 value={descricao}
                 onChange={(evento) => setDescricao(sanitizarDigitacao(evento.target.value))}
-                placeholder="EX.: RECEBIMENTO DE SERVIÇOS"
+                placeholder="EX.: TARIFA DE BOLETO — REEMBOLSO DO CLIENTE"
               />
             </div>
 

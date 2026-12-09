@@ -477,6 +477,7 @@ function dividirPercentuais(ids: string[]): RateioDraft[] {
 
 type AeronaveOpcao = {
   id: string;
+  base?: string | null;
   matricula_registro: string;
   fabricante: string;
   modelo: string;
@@ -1995,6 +1996,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             <div className={modoFechamento ? "space-y-2" : "space-y-4"}>
               <FechamentoBalancoReferencia
                 dashboard={dashboard}
+                baseAeronave={aeronaves.find((a) => a.id === aeronaveSelecionada)?.base}
                 permiteBaixaShare={permiteBaixaShare}
                 permiteEditarLancamentos={modoFechamento && permiteEditarLancamentos}
                 aoAtualizar={() => carregar(true)}

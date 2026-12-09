@@ -72,6 +72,7 @@ import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 
 type Props = {
   dashboard: DashboardCotista | null;
+  baseAeronave?: string | null;
   carregando: boolean;
   erro: string | null;
   cotistas: CotistaAeronave[];
@@ -129,6 +130,7 @@ const CORES = {
 
 export function FechamentoBalancoReferencia({
   dashboard,
+  baseAeronave,
   carregando,
   erro,
   cotistas,
@@ -606,6 +608,7 @@ export function FechamentoBalancoReferencia({
           dashboard={d}
           participantes={participantesDoRelatorio}
           aeronave={aeronave}
+          baseAeronave={baseAeronave}
           cotistas={cotistas}
           fornecedores={fornecedores}
           horasProjetadas={horasProjetadas}
@@ -1439,6 +1442,7 @@ export function FechamentoBalancoReferencia({
                 voos={voosParaCuriosidades}
                 horas={totalHoras}
                 periodo={periodo}
+                ignorarAerodromos={baseAeronave ? [baseAeronave] : []}
               />
             </div>
           ) : (

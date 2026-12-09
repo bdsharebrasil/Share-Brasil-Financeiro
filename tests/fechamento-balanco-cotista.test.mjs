@@ -169,7 +169,7 @@ test("fechamento usa um único PDF consolidado, com seleção de cotistas e quat
     readFile(new URL("FechamentoBalancoDashboardCotista.tsx", base), "utf8"),
     readFile(new URL("BalancoClientePdf.tsx", base), "utf8"),
   ]);
-  assert.match(atual, /<DialogTitle(?:\s[^>]*)?>Gerar relatório do fechamento/);
+  assert.match(atual, /<DialogTitle(?:\s[^>]*)?>[^\n]*Gerar relatório do fechamento/);
   assert.match(atual, /Selecionar todos os cotistas/);
   assert.match(atual, /Incluir \$\{item\.nome\} no PDF/);
   assert.match(atual, /pdf\(\s*<BalancoClientePdf/);

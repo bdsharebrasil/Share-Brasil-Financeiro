@@ -263,7 +263,7 @@ function GastosCategoria({ balanco, participante }: { balanco: Balanco; particip
     total={["Total geral",...(participante ? [] : [money(total-emprestimos),money(emprestimos)]),money(total),total ? "100%" : "0%",""]} />;
 }
 
-function InformativosPage({ balanco, participante, aeronave, periodo, baseAeronave, cotistas }: { balanco: Balanco; participante: ParticipanteBalanco; aeronave: string; periodo: string; baseAeronave?: string | null; cotistas: CotistaAeronave[] }) {
+export function InformativosPage({ balanco, participante, aeronave, periodo, baseAeronave, cotistas }: { balanco: Balanco; participante: ParticipanteBalanco; aeronave: string; periodo: string; baseAeronave?: string | null; cotistas: CotistaAeronave[] }) {
   const cadastro = cotistas.find(c => [c.id,c.cliente_id,c.socio_id,...(c.cotista_ids ?? [])].includes(participante.id));
   const voos = voosDoCotistaComFallback(participante.voos, balanco.voos, { clienteId: cadastro?.cliente_id ?? null, socioId: cadastro?.socio_id ?? null }, balanco.meses);
   const base = baseAeronave ? [baseAeronave] : [];
@@ -285,7 +285,7 @@ function InformativosPage({ balanco, participante, aeronave, periodo, baseAerona
   </Page>;
 }
 
-function AnaliseCotistaPage({ balanco, participante, aeronave, periodo }: { balanco: Balanco; participante: ParticipanteBalanco; aeronave: string; periodo: string }) {
+export function AnaliseCotistaPage({ balanco, participante, aeronave, periodo }: { balanco: Balanco; participante: ParticipanteBalanco; aeronave: string; periodo: string }) {
   return <Page size="A4" orientation="landscape" style={STYLE.page}>
     <Chrome aeronave={aeronave} participante={participante.nome} />
     <SectionHeading section="01 · Balanço" period={periodo} />
@@ -510,7 +510,7 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       <GastosCategoria balanco={balanco} />
       <View wrap={false} style={{marginTop:12}}><Text style={STYLE.sectionTitle}>Evolução da aeronave</Text>
       <Elevated><MonthlyChart mensal={seriesMensais(balanco)} loan /></Elevated></View>
-      <Text style={STYLE.sectionTitle}>Detalhamento mensal</Text>
+      <Text style={STYLE.sectionTitle}>Detalhamento mensal de custos</Text>
       <Elevated pad={0}><Table headers={["Mês", "Fixos", "Variáveis", "Extras", "Total cotistas", "Voos emprestados", "Total aeronave"]} widths={[1.4, 1, 1, 1, 1.1, 1.1, 1.1]} rows={mRows}
         total={["Total", money(totalG.fixos - empG.fixos), money(totalG.variaveis - empG.variaveis), money(totalG.extras - empG.extras), money(totalCotistas), money(balanco.totalEmprestimos), money(total.total)]} /></Elevated>
     </Page>,

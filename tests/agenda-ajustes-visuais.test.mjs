@@ -19,11 +19,13 @@ test("ficha de voo apresenta a navegação como etapas circulares", async () => 
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
   const estilos = await readFile(new URL("../src/pages/agendamentos-screen.css",import.meta.url),"utf8");
   assert.match(ficha,/role="tablist"/);
+  assert.match(ficha,/data-erp-step=""/);
+  assert.doesNotMatch(estilos,/\.agenda-shell button:is\(\[aria-pressed="true"\]/);
   assert.match(ficha,/left-\[12\.5%\] right-\[12\.5%\] top-4 h-px bg-border/);
   assert.match(ficha,/rounded-full border-2/);
   assert.match(ficha,/indice \+ 1/);
   assert.match(ficha,/group-focus-visible:ring-2/);
-  assert.match(estilos,/\.agenda-shell button\.agenda-step-button\[aria-selected="true"\]\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;[^}]*background-color:\s*transparent;/);
+  assert.match(estilos,/\.agenda-shell button\.agenda-step-button\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;[^}]*background-color:\s*transparent;/);
 });
 test("ficha omite o resumo redundante de horários e aeronave", async () => {
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");

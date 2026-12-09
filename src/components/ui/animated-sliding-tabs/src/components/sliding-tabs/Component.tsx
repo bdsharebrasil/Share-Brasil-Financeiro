@@ -93,7 +93,7 @@ export function SlidingTabsList({ children, className = "", ...aria }: SlidingTa
       {...aria}
       activateOnFocus={activation === "automatic"}
       data-activation={activation}
-      className={`flex max-w-full gap-0.5 self-start overflow-x-auto rounded-control bg-sunken p-1 ${className}`}
+      className={`flex max-w-full gap-0.5 self-start overflow-x-auto rounded-[var(--app-control-radius)] bg-[var(--app-soft)] p-1 ${className}`}
     >
       {children}
     </Tabs.List>
@@ -124,8 +124,8 @@ export function SlidingTabsTab({
       id={id}
       aria-controls={ariaControls}
       onClick={onClick}
-      className={`relative inline-flex h-10 shrink-0 items-center justify-center rounded-control px-1.5 text-[14px] font-medium whitespace-nowrap transition-colors duration-[var(--mk-dur-enter)] ease-kit-out select-none sm:px-2.5 pointer-coarse:h-11 motion-reduce:transition-none ${
-        active ? "text-accent-fg" : "text-muted hover:bg-secondary hover:text-ink"
+      className={`relative inline-flex h-10 shrink-0 items-center justify-center rounded-[var(--app-control-radius)] px-1.5 text-[length:var(--app-font-small)] font-medium whitespace-nowrap transition-colors duration-[var(--mk-dur-enter)] ease-kit-out select-none sm:px-2.5 pointer-coarse:h-11 motion-reduce:transition-none ${
+        active ? "text-[var(--app-action-text)]" : "text-[var(--app-text)] hover:bg-[var(--app-info-soft)]"
       } ${className}`}
     >
       {active ? (
@@ -133,7 +133,7 @@ export function SlidingTabsTab({
           aria-hidden="true"
           data-tabs-indicator
           layoutId={pillId}
-          className="absolute inset-0 bg-[rgba(206,223,245,1)] dark:bg-[rgba(5,28,58,1)]"
+          className="absolute inset-0 bg-[var(--app-action)] shadow-[var(--app-raise-soft)]"
           style={{ borderRadius: PILL_RADIUS }}
           transition={{ layout: { duration: reduced ? 0 : DURATION.enter / 1000, ease: bezier(EASING_POINTS.out) } }}
         />

@@ -50,6 +50,7 @@ import {
   baixarAnexoRejeicaoRelatorio,
   baixarPdfRelatorio,
   buscarOpcoesRelatorioViagem,
+  buscarDespesasShareVoo,
   buscarRelatorioDespesaViagem,
   buscarRelatoriosDespesaViagem,
   criarRelatorioDespesaViagem,
@@ -82,6 +83,17 @@ type Despesa = {
   observacoes: string;
   pago_por: PagoPor;
 };
+const despesaImportadaShare = (d: { id?: string }) => String(d.id || "").startsWith("envio-share:");
+function mesclarDespesasShare(atuais: Despesa[], importadas: Despesa[]): Despesa[] {
+  const novas = new Map(importadas.map(d => [d.id, d]));
+  const resultado = atuais.flatMap(d => {
+    if (!despesaImportadaShare(d)) return [d];
+    const nova = novas.get(d.id);
+    novas.delete(d.id);
+    return nova ? [nova] : [];
+  });
+  return [...resultado, ...novas.values()];
+}
 type Formulario = {
   numero_relatorio: string;
   numero_voo: string;
@@ -291,6 +303,10 @@ export default function RelatorioDespesaViagem({
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [form, setForm] = useState<Formulario>(vazioFormulario);
   const [despesas, setDespesas] = useState<Despesa[]>([novaDespesa()]);
+  const [pendentesShare, setPendentesShare] = useState(0);
+  const [carregandoShare, setCarregandoShare] = useState(false);
+  const [erroShare, setErroShare] = useState(false);
+  const [revisaoShare, setRevisaoShare] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState<{
@@ -396,7 +412,7 @@ export default function RelatorioDespesaViagem({
   const voosDisponiveis = opcoes.voos.filter(vooCompativel);
   const alinharDataInicialDespesa = (dataAnterior: string, dataInicio: string) => {
     setDespesas((atuais) => atuais.map((despesa, index) =>
-      index === 0 && (!despesa.data || despesa.data === dataAnterior)
+      index === 0 && !despesaImportadaShare(despesa) && (!despesa.data || despesa.data === dataAnterior)
         ? { ...despesa, data: dataInicio }
         : despesa,
     ));
@@ -442,6 +458,27 @@ export default function RelatorioDespesaViagem({
     alinharDataInicialDespesa(form.data_inicio, dataInicio);
     setForm((atual) => ({ ...atual, numero_voo: voo.numero_voo, cliente_id: voo.cliente_id || "", socio_id: voo.socio_id && vooEhHolding ? voo.socio_id : "", aeronave_id: voo.aeronave_id || "", rota: voo.rota_nome || [voo.origem, voo.destino].filter(Boolean).join("-"), data_inicio: dataInicio, data_fim: dataFim, quantidade_dias: String(dias), tripulacao_id: voo.piloto_id || "", nome_tripulante: voo.tripulante_nome || "", tripulante_id_2: voo.copiloto_id || "", nome_tripulante_2: voo.tripulante_nome_2 || "" }));
   };
+  useEffect(() => {
+    if (aba !== "editor" || (relatorio && !["rascunho", "ajuste_necessario"].includes(relatorio.status))) return;
+    let ativo = true;
+    setPendentesShare(0);
+    setErroShare(false);
+    if (!form.numero_voo || !form.aeronave_id || !form.cliente_id) {
+      setCarregandoShare(false);
+      setDespesas(atuais => mesclarDespesasShare(atuais, []));
+      return;
+    }
+    setCarregandoShare(true);
+    buscarDespesasShareVoo({ numero_voo: form.numero_voo, aeronave_id: form.aeronave_id, cliente_id: form.cliente_id, socio_id: form.socio_id })
+      .then(dados => {
+        if (!ativo) return;
+        setDespesas(atuais => mesclarDespesasShare(atuais, dados.despesas));
+        setPendentesShare(dados.pendentes);
+      })
+      .catch(() => { if (ativo) setErroShare(true); })
+      .finally(() => { if (ativo) setCarregandoShare(false); });
+    return () => { ativo = false; };
+  }, [aba, form.numero_voo, form.aeronave_id, form.cliente_id, form.socio_id, relatorio?.id, relatorio?.status, revisaoShare]);
   const iniciarNovo = () => {
     setRelatorio(null);
     const formulario = vazioFormulario();
@@ -618,6 +655,7 @@ export default function RelatorioDespesaViagem({
         setPdfPreview((atual) => { if (atual) URL.revokeObjectURL(atual.url); return null; });
       }
       setRelatorio(salvo);
+      setDespesas(atuais => mesclarDespesasShare(atuais, (Array.isArray(salvo.despesas) ? salvo.despesas : []).filter(despesaImportadaShare).map(d => ({ id: String(d.id), data: d.data || "", categoria: d.categoria || "Outros", descricao: d.descricao || "", valor: Number(d.valor) || 0, observacoes: d.observacoes || "", pago_por: "sharebrasil" as const }))));
       setForm((atual) => ({ ...atual, numero_relatorio: salvo.numero_relatorio || atual.numero_relatorio }));
       setRelatorios((atuais) => [salvo, ...atuais.filter((item) => item.id !== salvo.id)]);
       if (!silencioso) setMensagem({ tipo: "ok", texto: identificadoresAlterados ? "Alterações salvas e PDF atualizado." : "Relatório salvo com sucesso." });
@@ -840,6 +878,7 @@ export default function RelatorioDespesaViagem({
   const reembolsoHolding = Boolean(relatorio?.reembolso_holding || relatorio?.socio_id);
   const enviarAprovacao = async (pos: 1 | 2, reembolsoCaixaShare?: boolean) => {
     if (!relatorio || salvando) return;
+    if (despesas.some(despesaImportadaShare)) reembolsoCaixaShare = true;
     if (!reembolsoHolding && relatorio.reembolso_caixa_share == null && reembolsoCaixaShare === undefined) {
       setEscolhaPagador({ id: relatorio.id, tripulante: pos });
       return;
@@ -1056,7 +1095,7 @@ export default function RelatorioDespesaViagem({
   ) =>
     setDespesas((atuais) =>
       atuais.map((item) =>
-        item.id === id ? { ...item, [campo]: valor } : item,
+        item.id === id && !despesaImportadaShare(item) ? { ...item, [campo]: valor } : item,
       ),
     );
   const aprovado = relatorio?.status === "aprovado";
@@ -1360,6 +1399,7 @@ export default function RelatorioDespesaViagem({
           </Button>
         </CardHeader>
         <CardContent className="documentos-despesas-conteudo flex flex-col gap-3">
+          {!bloqueado && form.numero_voo && (!relatorio || ["rascunho", "ajuste_necessario"].includes(relatorio.status)) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 text-sm"><span>{carregandoShare ? "Buscando despesas Share do voo…" : erroShare ? "Não foi possível consultar as despesas Share." : `${despesas.filter(despesaImportadaShare).length} despesa(s) Share importada(s)${pendentesShare ? ` · ${pendentesShare} aguardando baixa` : ""}`}</span><Button type="button" variant="outline" size="sm" disabled={carregandoShare || salvando || anexando} onClick={() => setRevisaoShare(v => v + 1)}>Atualizar despesas Share</Button></div>}
           {despesas
             .map((despesa, index) => ({ despesa, index }))
             .reverse()
@@ -1368,6 +1408,7 @@ export default function RelatorioDespesaViagem({
               key={despesa.id}
               className="grid grid-cols-1 gap-3 rounded-xl border border-border/70 bg-background/30 p-3 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0"
             >
+              {despesaImportadaShare(despesa) && <p className="col-span-full text-xs font-semibold text-primary">Importada do envio de pagamento · Share Brasil</p>}
               <Campo label={index === despesas.length - 1 ? "Categoria *" : undefined}>
                 <SearchableCombobox
                   items={categorias.map((item) => ({ id: item, label: item }))}
@@ -1377,7 +1418,7 @@ export default function RelatorioDespesaViagem({
                   }
                   placeholder="Selecione"
                   searchPlaceholder="Buscar categoria..."
-                  disabled={bloqueado}
+                  disabled={bloqueado || despesaImportadaShare(despesa)}
                 />
               </Campo>
               <Campo label={index === despesas.length - 1 ? "Data da Despesa" : undefined}>
@@ -1387,7 +1428,7 @@ export default function RelatorioDespesaViagem({
                   onChange={(e) =>
                     atualizarDespesa(despesa.id, "data", e.target.value)
                   }
-                  disabled={bloqueado}
+                  disabled={bloqueado || despesaImportadaShare(despesa)}
                 />
               </Campo>
               <Campo label={index === despesas.length - 1 ? "Valor (R$) *" : undefined}>
@@ -1399,7 +1440,7 @@ export default function RelatorioDespesaViagem({
                   onChange={(e) =>
                     atualizarDespesa(despesa.id, "valor", Number(e.target.value))
                   }
-                  disabled={bloqueado}
+                  disabled={bloqueado || despesaImportadaShare(despesa)}
                 />
               </Campo>
               <Campo label={index === despesas.length - 1 ? "Pago Por *" : undefined}>
@@ -1408,7 +1449,7 @@ export default function RelatorioDespesaViagem({
                   onChange={(e) =>
                     atualizarDespesa(despesa.id, "pago_por", e.target.value)
                   }
-                  disabled={bloqueado}
+                  disabled={bloqueado || despesaImportadaShare(despesa)}
                   className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 >
                   <option value="tripulante_1">
@@ -1430,7 +1471,7 @@ export default function RelatorioDespesaViagem({
                     atualizarDespesa(despesa.id, "descricao", e.target.value)
                   }
                   placeholder="Ex.: refeição da tripulação"
-                  disabled={bloqueado}
+                  disabled={bloqueado || despesaImportadaShare(despesa)}
                 />
               </Campo>
               <Campo label={index === despesas.length - 1 ? "Comprovante" : undefined}>

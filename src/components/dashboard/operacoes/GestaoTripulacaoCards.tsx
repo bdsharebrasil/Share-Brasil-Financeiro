@@ -237,7 +237,6 @@ export function CrewCard({
       </div>
       <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-3">
         <HabSituacaoBadge situacao={situacao} />
-        <Status status={crew.status} />
       </div>
     </button>
   );

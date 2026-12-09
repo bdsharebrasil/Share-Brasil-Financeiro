@@ -52,6 +52,9 @@ export type RegistrarPagamentoPayload = {
   idempotency_key: string
   status_pagamento?: 'PENDENTE' | 'PAGO'
   holerite_dados?: HoleriteLido | null
+  pagamento_id?: string
+  versao_pagamento?: string | null
+  motivo_correcao?: string
 }
 
 export function buscarPagamentosFolha(ano: number, mes: number) {
@@ -59,9 +62,12 @@ export function buscarPagamentosFolha(ano: number, mes: number) {
   return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean; competencias?: CompetenciaFolha[] }>(`/api/financeiro/pagamentos-folha?${query}`)
 }
 
-export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload, rotulo?: RotuloPagamento) {
+export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload, rotulo?: RotuloPagamento, corrigirPago = false) {
+  const query = new URLSearchParams()
+  if (rotulo) query.set('rotulo', rotulo)
+  if (corrigirPago) query.set('corrigir_pago','1')
   return colaboradorRequest<{ ok: boolean; pagamentos: PagamentoFolha[] }>(
-    '/api/financeiro/pagamentos-folha' + (rotulo ? '?' + new URLSearchParams({ rotulo }) : ''),
+    '/api/financeiro/pagamentos-folha' + (query.size ? '?' + query.toString() : ''),
     { method: 'POST', body: JSON.stringify(payload) },
   )
 }
@@ -79,6 +85,7 @@ export function enviarAnexoPagamentoFolha(
   ano: number,
   mes: number,
   rotulo?: RotuloPagamento,
+  corrigirPago = false,
 ) {
   const body = new FormData()
   body.append('arquivo', arquivo, arquivo.name)
@@ -87,6 +94,7 @@ export function enviarAnexoPagamentoFolha(
   body.append('ano', String(ano))
   body.append('mes', String(mes))
   if (rotulo) body.append('rotulo', rotulo)
+  if (corrigirPago) body.append('corrigir_pago','1')
   return colaboradorRequest<{ url: string }>('/api/financeiro/pagamentos-folha/anexos', { method: 'POST', body })
 }
 

@@ -2,7 +2,7 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { lerCompetenciaFolha, guardarCompetenciaFolha, escolherCompetenciaFolha, type CompetenciaFolha } from '@/lib/folha-competencia'
 import { useEffect, useMemo, useState } from 'react'
-import { Calendar, ChevronDown, Eye, FileText, Receipt, Save, Trash2, Upload, X } from 'lucide-react'
+import { Calendar, ChevronDown, Eye, FileText, Pencil, Receipt, Save, Trash2, Upload, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -32,6 +32,10 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 type Campo = CampoFolha
 type Linha = {
   userId: string
+  pagamentoId?: string
+  versaoPagamento?: string | null
+  correcaoOriginal?: Linha
+  motivoCorrecao?: string
   campoSelecionado?: Campo
   nome: string
   valores: Record<Campo, string>
@@ -101,6 +105,10 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
   }
   return {
     userId: colaborador.id,
+    pagamentoId: referencia?.id,
+    versaoPagamento: referencia?.idempotency_key ?? null,
+    correcaoOriginal: undefined,
+    motivoCorrecao: '',
     campoSelecionado,
     nome: colaborador.nome_exibicao || colaborador.nome_completo,
     valores,
@@ -230,8 +238,13 @@ export function PagamentoSalarioTab() {
   const salvar = async (userId: string, silencioso = false, importacao?: { linha: Linha; ano: number; mes: number }): Promise<boolean> => {
     const linha = importacao?.linha || linhas.find((item) => item.userId === userId)
     const anoRegistro = importacao?.ano ?? Number(ano), mesRegistro = importacao?.mes ?? Number(mes)
-    const registrarPago = !importacao && linha?.jaPago
-    if (!linha || linha.status === 'PAGO') return false
+    const corrigindoPago = Boolean(linha?.correcaoOriginal)
+    const registrarPago = corrigindoPago || (!importacao && linha?.jaPago)
+    if (!linha || (linha.status === 'PAGO' && (!corrigindoPago || !podeMarcarPago))) return false
+    if (corrigindoPago && (!linha.pagamentoId || !linha.campoSelecionado || !linha.motivoCorrecao?.trim())) {
+      toast.error('Informe o motivo da correção antes de salvar.')
+      return false
+    }
     if (registrarPago && (!linha.dataPagamento || !linha.contaId)) {
       toast.error('Informe a data efetiva e a conta Share para registrar como pago.'); return false
     }
@@ -263,7 +276,7 @@ export function PagamentoSalarioTab() {
 
     patch(userId, { loading: true })
     try {
-      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovantes: linha.comprovantes, observacoes: linha.observacoes })
+      const chave = await chaveRegistroFolha(userId, String(anoRegistro), String(mesRegistro), { itens: itensPayload, data: linha.dataPagamento, prevista:linha.dataPrevista, conta: linha.contaId, status: registrarPago, holerite: linha.holeriteDados, anexo: linha.holeriteUrl, comprovantes: linha.comprovantes, observacoes: linha.observacoes, ...(corrigindoPago ? { versao: linha.versaoPagamento, motivo: linha.motivoCorrecao?.trim() } : {}) })
       const resposta = await registrarPagamentoFolha({
         user_id: userId,
         ano: anoRegistro,
@@ -279,11 +292,12 @@ export function PagamentoSalarioTab() {
         idempotency_key: chave,
         status_pagamento: registrarPago ? 'PAGO' : 'PENDENTE',
         holerite_dados: linha.holeriteDados,
-      }, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined)
+        ...(corrigindoPago ? { pagamento_id: linha.pagamentoId, versao_pagamento: linha.versaoPagamento ?? null, motivo_correcao: linha.motivoCorrecao?.trim() } : {}),
+      }, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined, corrigindoPago)
       const colaborador = colaboradores.find((pessoa) => pessoa.id === userId)
       if (colaborador) patch(userId, { ...montarLinha(colaborador, resposta.pagamentos, linha.campoSelecionado), ...(importacao && linha.jaPago ? { jaPago: true, dirty: true, dataPagamento: linha.dataPagamento } : {}) })
       setCompetenciasSalvas(atuais => [{ ano: anoRegistro, mes: mesRegistro, total: 1, holerites: linha.holeriteUrl ? 1 : 0 }, ...atuais.filter(c => c.ano !== anoRegistro || c.mes !== mesRegistro)])
-      if (!silencioso) toast.success(`Pagamentos de ${linha.nome} registrados.`)
+      if (!silencioso) toast.success(corrigindoPago ? 'Pagamento corrigido. O Caixa Share foi atualizado.' : `Pagamentos de ${linha.nome} registrados.`)
       return true
     } catch (cause) {
       patch(userId, { loading: false })
@@ -317,6 +331,7 @@ export function PagamentoSalarioTab() {
   }
 
   const enviarAnexo = async (linha: Linha, arquivo: File, tipo: 'holerite' | 'comprovante', leituraAutomatica = true) => {
+    if (linha.status === 'PAGO' && (!linha.correcaoOriginal || !podeMarcarPago || (tipo === 'holerite' && !leituraAutomatica))) return toast.error('Abra a edição do pagamento. A substituição de holerite pago exige leitura automática.')
     if (!(arquivo.type === 'application/pdf' || ['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type))) {
       return toast.error('Formato não permitido. Envie PDF, JPEG, PNG ou WEBP.')
     }
@@ -340,14 +355,15 @@ export function PagamentoSalarioTab() {
         anoDestino = leitura.ano
         mesDestino = leitura.mes
         if (anoDestino !== Number(ano) || mesDestino !== Number(mes)) {
+          if (linha.correcaoOriginal) throw new Error('O novo holerite precisa pertencer à mesma competência do pagamento.')
           if (linhas.some(item=>item.dirty)) throw new Error('Salve as alterações da competência atual antes de importar um holerite de outro mês.')
           const destino = await buscarPagamentosFolha(anoDestino, mesDestino)
           novasLinhas = colaboradores.map(pessoa=>montarLinha(pessoa,destino.pagamentos,linha.campoSelecionado))
           linhaDestino = novasLinhas.find(item=>item.userId===linha.userId) || linha
         }
-        if (linhaDestino.status === 'PAGO') throw new Error('O pagamento desta competência já foi realizado e não pode ser alterado.')
+        if (linhaDestino.status === 'PAGO' && !linhaDestino.correcaoOriginal) throw new Error('Abra a edição do pagamento já quitado antes de substituir o holerite.')
       }
-      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined)
+      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined, Boolean(linha.correcaoOriginal))
       const campo = leitura ? linha.campoSelecionado || campoDoHolerite(leitura) : null
       const atualizada: Linha = {
         ...linhaDestino,
@@ -363,6 +379,10 @@ export function PagamentoSalarioTab() {
         setLinhas(novasLinhas.map(item=>item.userId===linha.userId ? atualizada : item))
       } else patch(linha.userId, atualizada)
       setExpandido(linha.userId)
+      if (linha.correcaoOriginal) {
+        toast.info('Anexo preparado. Confira os dados e salve a correção.')
+        return
+      }
       const salvo = await salvar(linha.userId, true, { linha: atualizada, ano: anoDestino, mes: mesDestino })
       if (salvo) toast.success(leitura ? 'Holerite salvo como pendente. A baixa pode ser feita após a conferência.' : 'Anexo vinculado ao registro pendente.')
       else toast.info('O anexo foi enviado, mas o registro ainda precisa ser salvo. Confira os campos e clique em Salvar.')
@@ -435,7 +455,9 @@ export function PagamentoSalarioTab() {
         <div className="space-y-2">
           {linhas.map((linha) => {
             const aberto = expandido === linha.userId
-            const bloqueado = linha.status === 'PAGO'
+            const pago = linha.status === 'PAGO'
+            const corrigindo = pago && Boolean(linha.correcaoOriginal) && podeMarcarPago
+            const bloqueado = pago && !corrigindo
             const anexos = [
               { tipo: 'holerite' as const, url: linha.holeriteUrl, Icon: FileText, label: 'Holerite' },
             ]
@@ -445,13 +467,21 @@ export function PagamentoSalarioTab() {
                   <strong className="block truncate text-sm">{linha.nome}</strong>
                   <span className="text-xs text-muted-foreground">{linha.registrado ? formatCentavos(totalCentavos(linha)) : 'Sem pagamentos registrados'}</span>
                 </span>
-                {linha.registrado && <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${bloqueado ? 'bg-[var(--app-info-soft)] text-[var(--app-info)]' : 'bg-[var(--app-warning-soft)] text-[var(--app-warning)]'}`}>{linha.status || 'PENDENTE'}</span>}
+                {linha.registrado && <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${pago ? 'bg-[var(--app-info-soft)] text-[var(--app-info)]' : 'bg-[var(--app-warning-soft)] text-[var(--app-warning)]'}`}>{linha.status || 'PENDENTE'}</span>}
                 <ChevronDown size={17} className={`shrink-0 transition-transform ${aberto ? 'rotate-180' : ''}`} />
               </button>
               {aberto && <div className="space-y-4 border-t border-border bg-card p-4">
+                {pago && <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">{corrigindo ? 'Corrigir pagamento quitado' : 'Pagamento quitado'}</span>
+                    {podeMarcarPago && linha.pagamentoId && linha.campoSelecionado && !corrigindo && <Button type="button" variant="outline" size="sm" disabled={linhas.some(l=>l.loading)} onClick={()=>patch(linha.userId,{correcaoOriginal:linha,motivoCorrecao:''})}><Pencil size={14} className="mr-2"/>Editar pagamento</Button>}
+                    {corrigindo && <Button type="button" variant="ghost" size="sm" disabled={linha.loading} onClick={()=>patch(linha.userId,{...linha.correcaoOriginal!,correcaoOriginal:undefined,motivoCorrecao:''})}>Cancelar edição</Button>}
+                  </div>
+                  {corrigindo && <><p className="text-xs text-muted-foreground">O status continuará PAGO. Corrija os dados do pagamento efetivo; o holerite original permanece intacto se não for substituído.</p><div className="space-y-1"><Label htmlFor={`motivo-${linha.userId}`}>Motivo da correção *</Label><Input id={`motivo-${linha.userId}`} maxLength={1000} value={linha.motivoCorrecao || ''} disabled={linha.loading} onChange={e=>patch(linha.userId,{motivoCorrecao:e.target.value,dirty:true})} placeholder="Ex.: data ou valor registrado incorretamente"/></div></>}
+                </div>}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 p-3">
                   <div><Label htmlFor={`${linha.userId}-pago`} className="text-xs font-semibold">Situação do pagamento</Label><p className="mt-1 text-xs text-muted-foreground">Anexar o holerite mantém o pagamento pendente até você informar que já foi pago.</p></div>
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold"><input id={`${linha.userId}-pago`} type="checkbox" checked={linha.jaPago} disabled={!podeMarcarPago || bloqueado || linhas.some(l=>l.loading)} onChange={event=>patch(linha.userId,{jaPago:event.target.checked,dirty:true})}/> Já pago</label>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold"><input id={`${linha.userId}-pago`} type="checkbox" checked={linha.jaPago} disabled={!podeMarcarPago || pago || linhas.some(l=>l.loading)} onChange={event=>patch(linha.userId,{jaPago:event.target.checked,dirty:true})}/> Já pago</label>
                 </div>
                 {linha.holeriteDados && <>
                   <HoleriteImportado dados={linha.holeriteDados} />
@@ -500,7 +530,7 @@ export function PagamentoSalarioTab() {
                         <span className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs hover:bg-muted"><Upload size={13} /> {tipo === 'holerite' ? 'Ler holerite' : 'Enviar'}</span>
                       </label>
                     </div>
-                    {tipo === 'holerite' && !bloqueado && <label className="mt-2 block cursor-pointer text-[11px] text-muted-foreground underline underline-offset-2">
+                    {tipo === 'holerite' && !pago && !bloqueado && <label className="mt-2 block cursor-pointer text-[11px] text-muted-foreground underline underline-offset-2">
                       <input type="file" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={carregando || linhas.some(l=>l.loading)} className="sr-only" onChange={event=>{const arquivo=event.currentTarget.files?.[0]; if(arquivo) void enviarAnexo(linha,arquivo,'holerite',false);event.currentTarget.value=''}} />
                       Anexar sem leitura, para preenchimento manual
                     </label>}
@@ -537,14 +567,14 @@ export function PagamentoSalarioTab() {
                     </ul>}
                   </div>
                 </div>
-                {bloqueado && <p className="rounded-lg bg-blue-500/5 p-3 text-xs text-blue-700">Este pagamento está pago e não pode ser alterado nem excluído.</p>}
+                {bloqueado && !podeMarcarPago && <p className="text-xs text-muted-foreground">Somente usuários autorizados a registrar pagamentos podem corrigir este registro.</p>}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <span className="text-sm font-semibold">Total: {formatCentavos(totalCentavos(linha))}</span>
                   <div className="flex gap-2">
-                    {linha.registrado && <Button type="button" variant="destructive" disabled={linhas.some(l=>l.loading) || bloqueado} onClick={() => void excluir(linha)} className="gap-2"><Trash2 size={14} /> Excluir pagamento</Button>}
-                    <Button type="button" disabled={linhas.some(l=>l.loading) || bloqueado || !linha.dirty} onClick={() => void salvar(linha.userId)} className="gap-2">
+                    {linha.registrado && <Button type="button" variant="destructive" disabled={linhas.some(l=>l.loading) || pago} onClick={() => void excluir(linha)} className="gap-2"><Trash2 size={14} /> Excluir pagamento</Button>}
+                    <Button type="button" disabled={linhas.some(l=>l.loading) || bloqueado || !linha.dirty || (corrigindo && !linha.motivoCorrecao?.trim())} onClick={() => void salvar(linha.userId)} className="gap-2">
                       {linha.loading ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                      {linha.jaPago ? 'Registrar como pago' : 'Salvar pendente'}
+                      {corrigindo ? 'Salvar correção' : linha.jaPago ? 'Registrar como pago' : 'Salvar pendente'}
                     </Button>
                   </div>
                 </div>

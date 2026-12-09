@@ -501,14 +501,15 @@ function CabecalhoFichaVoo({
     : "sem número";
 
   return (
-    <section className={`${cardAgenda} flex flex-col gap-3 p-3 sm:p-4`}>
+    <section className={`${cardAgenda} agenda-ficha-resumo flex flex-col gap-3 p-3 sm:p-4`}>
       {/* Topo: identificação do voo + status + botão recolher */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="agenda-ficha-identidade flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] font-semibold tracking-wider text-muted-foreground">
+          <p className="agenda-ficha-rotulo text-[10px] font-semibold tracking-wider text-muted-foreground">
             FICHA DO VOO
           </p>
-          <h2 className="text-xl font-bold">Voo {numeroVooFormatado}</h2>
+          <h2 className="agenda-ficha-numero text-xl font-bold">Voo {numeroVooFormatado}</h2>
+          <div className="agenda-ficha-mobile-rota"><strong>{item.origem || "—"}</strong><Plane size={14} aria-hidden /><strong>{item.destino || "—"}</strong><span>{item.matricula_registro || aeronave?.matricula_registro || "—"}</span></div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -518,13 +519,14 @@ function CabecalhoFichaVoo({
             aria-expanded={fichaAberta}
             aria-controls="ficha-voo-corpo"
             onClick={() => setFichaAberta((aberto) => !aberto)}
-            className="agenda-control"
+            className="agenda-control agenda-ficha-expandir"
+            aria-label={fichaAberta ? "Recolher ficha" : "Expandir ficha"}
           >
             <ChevronDown
               size={14}
               className={fichaAberta ? "rotate-180" : ""}
             />
-            {fichaAberta ? "Recolher ficha" : "Expandir ficha"}
+            <span>{fichaAberta ? "Recolher ficha" : "Expandir ficha"}</span>
           </button>
         </div>
       </div>
@@ -594,7 +596,7 @@ function CabecalhoFichaVoo({
           </div>
         </div>
       )}
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="agenda-ficha-acoes flex flex-wrap items-end gap-2">
         {dados.passo.rotulo !== "Registrar acionamento" && (
           <BotaoAcaoPrincipal
             item={item}
@@ -980,7 +982,7 @@ function ConteudoAbaPerna({
   return (
     <div className="space-y-3">
       {/* Barra de ações secundárias da perna */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="agenda-preparacao-acoes flex flex-wrap items-center gap-2">
         {acoes.mostrarChecklist && (
           <BloomMenu align="start" labels={{ create: "Checklist", close: "Fechar etapas" }} items={etapasChecklist} onSelect={(label) => {
             const etapa = etapasChecklist.find((x) => x.label === label);
@@ -1263,7 +1265,7 @@ function FichaOperacionalAtiva({
         <div className="border-b border-border pb-3">
           <nav
             role="tablist"
-            className="relative grid grid-cols-4 gap-1"
+            className="agenda-ficha-tabs relative grid grid-cols-4 gap-1"
             aria-label="Detalhes operacionais"
           >
             <span

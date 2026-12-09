@@ -201,8 +201,8 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     [agendaCompleta],
   );
   const pendentesCalendario = useMemo(
-    () => agendamentos.filter((item) => item.status === "pendente"),
-    [agendamentos],
+    () => agendaCompleta.filter((item) => item.status === "pendente"),
+    [agendaCompleta],
   );
   const diasVisiveisCalendario = useMemo(() => diasDoCalendario(mesCalendario), [mesCalendario]);
   const titulares = useMemo(() => itensTitulares(opcoes), [opcoes]);

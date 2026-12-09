@@ -716,24 +716,21 @@ export type AbastecimentoPendenteFinanceiro = {
 export type PagamentoExtratoBancario = {
   id: string;
   tipo_pagamento: string;
+  colaborador_id: string;
   colaborador_nome: string;
   descricao: string | null;
   data_pagamento: string | null;
-  valor: number;
+  valor_centavos: number;
   banco_pagamento_nome: string | null;
 };
 
 export type RelatorioPagamentosExtrato = {
   pagamentos: PagamentoExtratoBancario[];
-  resumo: {
-    quantidade: number;
-    total: number;
-    por_tipo: Array<{ tipo_pagamento: string; quantidade: number; total_centavos: number }>;
-  };
 };
 
-export function buscarPagamentosExtratoBancario() {
-  return colaboradorRequest<RelatorioPagamentosExtrato>("/api/financeiro/extrato-bancario/pagamentos");
+export function buscarPagamentosExtratoBancario(colaboradorId: string) {
+  const params = new URLSearchParams({ colaborador_id: colaboradorId });
+  return colaboradorRequest<RelatorioPagamentosExtrato>(`/api/financeiro/extrato-bancario/pagamentos?${params}`);
 }
 
 export async function buscarMovimentacoesFinanceiras(): Promise<{ pastas: PastaMovimentacoesFinanceiras[]; abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }> {

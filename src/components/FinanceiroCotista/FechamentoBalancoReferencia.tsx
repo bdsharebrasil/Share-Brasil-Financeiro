@@ -1,3 +1,4 @@
+import { PreviaBalancoPdf, type ArquivoBalancoPdf } from "./PreviaBalancoPdf";
 import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
@@ -5,7 +6,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -154,6 +155,7 @@ export function FechamentoBalancoReferencia({
   const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
   const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
   const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [previaPdf, setPreviaPdf] = useState<ArquivoBalancoPdf | null>(null);
   const [subMes, setSubMes] = useState<"custos" | "uso">("custos");
   const [subAbaPeriodoVoo, setSubAbaPeriodoVoo] = useState("resumo-voo");
   const [subAbaDiario, setSubAbaDiario] = useState<"voos" | "emprestimos">("voos");
@@ -572,6 +574,7 @@ export function FechamentoBalancoReferencia({
   const abrirDialogPdf = () => {
     const selecionado = participante ? [participante.id] : b.participantes.map((item) => item.id);
     setCotistasPdfSelecionados(selecionado);
+    setPreviaPdf(null);
     setDialogPdfAberto(true);
   };
 
@@ -583,6 +586,7 @@ export function FechamentoBalancoReferencia({
   });
 
   const gerarRelatorioPdf = async () => {
+    if (gerandoPdf) return;
     const participantesDoRelatorio = b.participantes.filter((item) =>
       cotistasPdfSelecionados.includes(item.id),
     );
@@ -620,16 +624,7 @@ export function FechamentoBalancoReferencia({
         .replace(/[^a-z0-9]+/gi, "-")
         .replace(/^-|-$/g, "")
         .toLowerCase();
-      const url = URL.createObjectURL(arquivo);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `fechamento-financeiro-${slug}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setDialogPdfAberto(false);
-      toast.success("Relatório completo gerado e baixado.");
+      setPreviaPdf({ blob: arquivo, nome: `fechamento-financeiro-${slug}.pdf` });
     } catch (cause) {
       toast.error(userFacingMessage(cause, "Não foi possível gerar o relatório PDF."));
     } finally {
@@ -1635,15 +1630,19 @@ export function FechamentoBalancoReferencia({
         />
       )}
 
-      <Dialog open={dialogPdfAberto} onOpenChange={setDialogPdfAberto}>
-        <DialogContent className="despesas-theme despesa-dialog max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-lg">
+      <Dialog open={dialogPdfAberto} onOpenChange={(aberto) => {
+        if (gerandoPdf) return;
+        setDialogPdfAberto(aberto);
+        if (!aberto) setPreviaPdf(null);
+      }}>
+        <DialogContent className={previaPdf ? "max-h-[94dvh] w-[calc(100vw-1rem)] max-w-6xl min-w-0 overflow-y-auto bg-background text-foreground" : "despesas-theme despesa-dialog max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-lg"}>
           <DialogHeader className="min-w-0">
-            <DialogTitle className="break-words">Gerar relatório do fechamento</DialogTitle>
+            <DialogTitle className="break-words">{previaPdf ? "Prévia do balanço financeiro" : "Gerar relatório do fechamento"}</DialogTitle>
             <DialogDescription className="break-words">
-              O PDF terá capa e conteúdo completo das seções para {aeronave}, no período {periodo}.
-              Selecione um ou mais cotistas, ou marque todos.
+              {previaPdf ? "Confira as páginas do documento antes de exportar. O arquivo baixado será exatamente esta versão." : `Selecione um ou mais cotistas para visualizar o relatório de ${aeronave}, no período ${periodo}.`}
             </DialogDescription>
           </DialogHeader>
+          {previaPdf ? <PreviaBalancoPdf arquivo={previaPdf} aoVoltar={() => setPreviaPdf(null)} /> : <>
           <div className="min-w-0 space-y-3">
             <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
               <Checkbox
@@ -1654,12 +1653,13 @@ export function FechamentoBalancoReferencia({
                 onCheckedChange={(checked) =>
                   setCotistasPdfSelecionados(checked ? b.participantes.map((item) => item.id) : [])
                 }
+                disabled={gerandoPdf}
                 aria-label="Selecionar todos os cotistas"
               />
               <span className="min-w-0">
                 <strong className="block text-sm">Todos os cotistas</strong>
                 <span className="text-xs text-muted-foreground">
-                  Um capítulo completo para cada participante.
+                  Relatório consolidado de todos os participantes.
                 </span>
               </span>
             </label>
@@ -1680,6 +1680,7 @@ export function FechamentoBalancoReferencia({
                             : atuais.filter((id) => id !== item.id),
                         )
                       }
+                      disabled={gerandoPdf}
                       aria-label={`Incluir ${item.nome} no PDF`}
                     />
                     <span className="min-w-0 flex-1 break-words text-sm font-medium">
@@ -1714,10 +1715,11 @@ export function FechamentoBalancoReferencia({
               onClick={() => void gerarRelatorioPdf()}
               disabled={gerandoPdf || cotistasPdfSelecionados.length === 0}
             >
-              <FileDown size={15} className="mr-2" />
-              {gerandoPdf ? "Gerando PDF…" : "Gerar PDF completo"}
+              <Eye size={15} className="mr-2" />
+              {gerandoPdf ? "Gerando prévia…" : "Visualizar PDF"}
             </Button>
           </DialogFooter>
+          </>}
         </DialogContent>
       </Dialog>
     </div>

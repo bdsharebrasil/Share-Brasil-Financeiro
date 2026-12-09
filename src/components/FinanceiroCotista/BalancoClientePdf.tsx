@@ -8,13 +8,13 @@ import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas, type ResultadoAcertoCotistas } from "@/lib/acerto-contas-cotistas";
 
-/* ───────────────────────── Paleta (cores fortes) ───────────────────────── */
+/* ───────────────────────── Paleta institucional ───────────────────────── */
 const C = {
-  navy: "#0a2540", navy2: "#14487a", navy3: "#06182c",
-  gold: "#e5a823", goldSoft: "#fff1cc",
-  ink: "#0f1f33", muted: "#5a6b7e", line: "#d3deea", soft: "#eaf1f8", zebra: "#f5f9fd",
-  blue: "#1d6fd1", green: "#16a05a", amber: "#f0a500", red: "#c0392b", white: "#ffffff",
-  shadow: "#6d86a1",
+  navy: "#142b45", navy2: "#304760", navy3: "#0b192d",
+  loan: "#8494aa",
+  ink: "#172238", muted: "#475569", line: "#c4cdd9", soft: "#e3e8f0", zebra: "#f4f6f9",
+  blue: "#315c8b", variable: "#5c748e", extra: "#adb9c9", red: "#a12d36", white: "#ffffff",
+  shadow: "#7b8ba1", surface: "#eef1f6", total: "#dce3ed",
 };
 
 type ViewStyle = ComponentProps<typeof View>["style"];
@@ -41,18 +41,15 @@ const STYLE = StyleSheet.create({
 /* Toda despesa tem categoria/natureza: eventual "sem natureza" é somado em Variáveis. */
 const GROUPS = [
   { key: "fixos", label: "Fixos", color: C.blue },
-  { key: "variaveis", label: "Variáveis", color: C.green },
-  { key: "extras", label: "Extras", color: C.amber },
+  { key: "variaveis", label: "Variáveis", color: C.variable },
+  { key: "extras", label: "Extras", color: C.extra },
 ] as const;
 type Nat = { fixos: number; variaveis: number; extras: number; naoClassificados: number };
 const g3 = (x: Nat) => ({ fixos: x.fixos, variaveis: x.variaveis + x.naoClassificados, extras: x.extras });
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 3).trimEnd()}...` : s);
 const dataBr = (s: string) => s.slice(0, 10).split("-").reverse().join("/");
-const mesCapa = (m: string) => {
-  const [mes, ano] = rotuloMesCotista(m).split(" de ");
-  return (ano ? `${mes} / ${ano}` : mes).toUpperCase();
-};
+const mesCapa = (m: string) => /^\d{4}-\d{2}$/.test(m) ? `${m.slice(5, 7)}/${m.slice(2, 4)}` : rotuloMesCotista(m).toUpperCase();
 
 type Props = {
   balanco: Balanco;
@@ -75,10 +72,10 @@ type Props = {
 function Elevated({ children, style, accent, pad = 11, radius = 7 }: { children: ReactNode; style?: ViewStyle; accent?: string; pad?: number; radius?: number }) {
   return (
     <View style={[{ position: "relative", marginBottom: 11 }, style ?? {}]}>
-      <View style={{ position: "absolute", top: 4, left: 3, right: -1, bottom: -4, backgroundColor: C.shadow, opacity: 0.16, borderRadius: radius + 1 }} />
-      <View style={{ position: "absolute", top: 2, left: 1.5, right: -0.5, bottom: -2, backgroundColor: C.shadow, opacity: 0.24, borderRadius: radius }} />
-      <View style={{ backgroundColor: C.white, borderWidth: 0.7, borderColor: C.line, borderRadius: radius, overflow: "hidden" }}>
-        {accent ? <View style={{ height: 3.5, backgroundColor: accent }} /> : null}
+      <View style={{ position: "absolute", top: 2, left: 1, right: -1, bottom: -2, backgroundColor: C.shadow, opacity: 0.07, borderRadius: radius + 1 }} />
+      <View style={{ position: "absolute", top: 1, left: 0.5, right: -0.5, bottom: -1, backgroundColor: C.shadow, opacity: 0.12, borderRadius: radius }} />
+      <View style={{ backgroundColor: C.surface, borderWidth: 0.7, borderColor: C.line, borderRadius: radius, overflow: "hidden" }}>
+        {accent ? <View style={{ height: 2, backgroundColor: accent }} /> : null}
         <View style={{ padding: pad }}>{children}</View>
       </View>
     </View>
@@ -105,14 +102,14 @@ function Table({ headers, rows, widths, total, compact = false, textColumns = [0
   const fs = compact ? 6.8 : 7.4;
   const pv = compact ? 2.5 : 4.4;
   const renderRow = (cells: string[], kind: "head" | "row" | "total", key: string | number, index = 0) => {
-    const bg = kind === "head" ? C.navy : kind === "total" ? C.navy2 : index % 2 ? C.zebra : C.white;
-    const color = kind === "row" ? C.ink : C.white;
+    const bg = kind === "head" ? C.soft : kind === "total" ? C.total : index % 2 ? C.zebra : C.white;
+    const color = kind === "row" ? C.ink : C.navy;
     return (
       <View key={key} wrap={false} style={{
         flexDirection: "row", alignItems: "stretch", backgroundColor: bg, paddingVertical: pv,
         borderBottomWidth: kind === "row" ? 0.5 : 0, borderBottomColor: C.line,
         ...(kind === "head" ? { borderTopLeftRadius: 5, borderTopRightRadius: 5 } : {}),
-        ...(kind === "total" ? { borderBottomLeftRadius: 5, borderBottomRightRadius: 5, borderTopWidth: 1.5, borderTopColor: C.gold } : {}),
+        ...(kind === "total" ? { borderBottomLeftRadius: 5, borderBottomRightRadius: 5, borderTopWidth: 0.8, borderTopColor: C.line } : {}),
       }}>
         {headers.map((_, i) => {
           const text = cells[i] ?? "—";
@@ -145,8 +142,7 @@ function Table({ headers, rows, widths, total, compact = false, textColumns = [0
 function Chrome({ aeronave, participante }: { aeronave: string; participante?: string }) {
   return (
     <>
-      <View fixed style={{ position: "absolute", top: 0, left: 0, right: 0, height: 7, backgroundColor: C.navy }} />
-      <View fixed style={{ position: "absolute", top: 0, left: 0, width: 130, height: 7, backgroundColor: C.gold }} />
+      <View fixed style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, backgroundColor: C.navy }} />
       <View style={STYLE.foot} fixed>
         <Text>SHARE BRASIL  ·  {aeronave}{participante ? `  ·  ${participante}` : ""}</Text>
         <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
@@ -159,9 +155,9 @@ function SectionHeading({ section, period }: { section: string; period: string }
   const [n, ...rest] = section.split(" · ");
   const numbered = rest.length > 0;
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14, paddingBottom: 7, borderBottomWidth: 1.6, borderBottomColor: C.gold }}>
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 14, paddingBottom: 7, borderBottomWidth: 0.8, borderBottomColor: C.line }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-        {numbered ? <View style={{ backgroundColor: C.navy, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}><Text style={{ color: C.gold, fontSize: 8.5, fontFamily: "Helvetica-Bold" }}>{n}</Text></View> : null}
+        {numbered ? <View style={{ backgroundColor: C.soft, borderRadius: 4, paddingHorizontal: 7, paddingVertical: 3 }}><Text style={{ color: C.navy, fontSize: 8.5, fontFamily: "Helvetica-Bold" }}>{n}</Text></View> : null}
         <Text style={STYLE.sectionName}>{numbered ? rest.join(" · ") : section}</Text>
       </View>
       <Text style={STYLE.period}>{period}</Text>
@@ -173,7 +169,7 @@ function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
     <View style={{ marginBottom: 13 }}>
       <Text style={STYLE.title}>{children}</Text>
-      <View style={{ width: 48, height: 3.5, backgroundColor: C.gold, borderRadius: 2, marginTop: 5 }} />
+      <View style={{ width: 48, height: 2, backgroundColor: C.line, borderRadius: 2, marginTop: 5 }} />
       {sub ? <Text style={STYLE.subtitle}>{sub}</Text> : null}
     </View>
   );
@@ -215,7 +211,7 @@ function MonthlyChart({ mensal, emprestimos, width = 730, height = 78 }: { mensa
         {[0, 1, 2].map((i) => <Line key={i} x1={0} x2={width} y1={4 + i * (height - 5) / 2} y2={4 + i * (height - 5) / 2} stroke={C.line} strokeWidth={0.6} />)}
         {mensal.map((m, index) => {
           let y = height - 1;
-          const parts = [...GROUPS.map((g) => ({ key: g.key, color: g.color, valor: m[g.key] })), { key: "emprestimo", color: C.gold, valor: emprestimos?.get(m.mes) ?? 0 }];
+          const parts = [...GROUPS.map((g) => ({ key: g.key, color: g.color, valor: m[g.key] })), { key: "emprestimo", color: C.loan, valor: emprestimos?.get(m.mes) ?? 0 }];
           return parts.map((part) => {
             const h = (part.valor / max) * (height - 10);
             y -= h;
@@ -239,7 +235,7 @@ function Legend({ loan = false }: { loan?: boolean }) {
   return (
     <View style={STYLE.legend}>
       {GROUPS.map((g) => <View key={g.key} style={STYLE.legendItem}><View style={[STYLE.dot, { backgroundColor: g.color }]} /><Text>{g.label}</Text></View>)}
-      {loan ? <View style={STYLE.legendItem}><View style={[STYLE.dot, { backgroundColor: C.gold }]} /><Text>Voos emprestados</Text></View> : null}
+      {loan ? <View style={STYLE.legendItem}><View style={[STYLE.dot, { backgroundColor: C.loan }]} /><Text>Voos emprestados</Text></View> : null}
     </View>
   );
 }
@@ -269,8 +265,8 @@ function ProjectionChart({ participante, meses, horasProjetadas, fatorFixo, widt
         {[0, 1, 2, 3].map((i) => <Line key={i} x1={padX} x2={width - padX} y1={top + i * (bottom - top) / 3} y2={top + i * (bottom - top) / 3} stroke={C.line} strokeWidth={0.6} />)}
         <Path d={area} fill="url(#pjArea)" />
         <Path d={path} fill="none" stroke={C.blue} strokeWidth={2.8} />
-        <Line x1={px(idx)} x2={px(idx)} y1={top} y2={bottom} stroke={C.gold} strokeWidth={1.1} strokeDasharray="3 3" />
-        <Circle cx={px(idx)} cy={py(values[idx])} r={5} fill={C.gold} stroke={C.navy} strokeWidth={1.6} />
+        <Line x1={px(idx)} x2={px(idx)} y1={top} y2={bottom} stroke={C.loan} strokeWidth={1.1} strokeDasharray="3 3" />
+        <Circle cx={px(idx)} cy={py(values[idx])} r={5} fill={C.loan} stroke={C.navy} strokeWidth={1.6} />
       </Svg>
       <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 3 }}>
         <Text style={STYLE.paragraph}>1 h/mês · {money(values[0])}/h</Text>
@@ -348,14 +344,14 @@ function AcertoPage({ resultado, ids, aeronave, periodo, participante }: { resul
       <Chrome aeronave={aeronave} participante={participante} />
       <SectionHeading section="01 · Balanço" period={periodo} />
       <Title sub="Custo atribuído × pagamentos pessoais confirmados no período">Acerto entre cotistas</Title>
-      {!b ? <Elevated accent={C.gold}><Text style={STYLE.paragraph}>{resultado.erro || "Fonte detalhada indisponível para o acerto entre cotistas."}</Text></Elevated> : <>
+      {!b ? <Elevated accent={C.loan}><Text style={STYLE.paragraph}>{resultado.erro || "Fonte detalhada indisponível para o acerto entre cotistas."}</Text></Elevated> : <>
         <Elevated accent={C.blue} pad={0}>
           <Table headers={["Cotista", "Custo atribuído", "Pagamento pessoal", "Diferença"]} widths={[2.4, 1, 1, 1]}
             rows={saldos.map((s) => [s.nome, money(s.devidoCentavos), money(s.pagoCentavos), money(s.saldoCentavos)])} tone={tomSaldo} />
         </Elevated>
         <Text style={[STYLE.sectionTitle, { marginTop: 12 }]}>Quem deve a quem</Text>
         {comps.length ? comps.map((c, i) => (
-          <Elevated key={i} accent={C.gold} pad={0} style={{ marginBottom: 13 }}>
+          <Elevated key={i} accent={C.loan} pad={0} style={{ marginBottom: 13 }}>
             <View style={{ flexDirection: "row", alignItems: "center", paddingVertical: 18, paddingHorizontal: 20 }}>
               <View style={{ flex: 1 }}>
                 <Text style={STYLE.kpiLabel}>Quem paga</Text>
@@ -364,8 +360,8 @@ function AcertoPage({ resultado, ids, aeronave, periodo, participante }: { resul
               <View style={{ width: 210, alignItems: "center" }}>
                 <Text style={{ fontSize: 20, fontFamily: "Helvetica-Bold", color: C.navy2, marginBottom: 5 }}>{money(c.valorCentavos)}</Text>
                 <Svg width={170} height={16}>
-                  <Line x1={0} y1={8} x2={156} y2={8} stroke={C.gold} strokeWidth={2.4} />
-                  <Path d="M148 1.5 L168 8 L148 14.5 Z" fill={C.gold} />
+                  <Line x1={0} y1={8} x2={156} y2={8} stroke={C.loan} strokeWidth={2.4} />
+                  <Path d="M148 1.5 L168 8 L148 14.5 Z" fill={C.loan} />
                 </Svg>
               </View>
               <View style={{ flex: 1, alignItems: "flex-end" }}>
@@ -374,7 +370,7 @@ function AcertoPage({ resultado, ids, aeronave, periodo, participante }: { resul
               </View>
             </View>
           </Elevated>
-        )) : <Elevated accent={C.green}><Text style={{ fontSize: 10.5, color: C.navy, fontFamily: "Helvetica-Bold" }}>Nenhuma transferência entre cotistas neste fechamento.</Text></Elevated>}
+        )) : <Elevated accent={C.variable}><Text style={{ fontSize: 10.5, color: C.navy, fontFamily: "Helvetica-Bold" }}>Nenhuma transferência entre cotistas neste fechamento.</Text></Elevated>}
       </>}
     </Page>
   );
@@ -443,8 +439,8 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       <Title>Balanço consolidado · {aeronave}</Title>
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 14 }}>
         <Kpi accent={C.blue} label="Despesas total cotistas" value={money(totalCotistas)} detail="Custo rateado entre os cotistas" />
-        <Kpi accent={C.gold} label="Despesas total aeronave" value={money(total.total)} detail="Inclui voos emprestados" />
-        <Kpi accent={C.green} label="Horas da aeronave" value={horas(balanco.totalHoras)} detail={`Custo/h ${money(balanco.custoHora)}`} />
+        <Kpi accent={C.loan} label="Despesas total aeronave" value={money(total.total)} detail="Inclui voos emprestados" />
+        <Kpi accent={C.variable} label="Horas da aeronave" value={horas(balanco.totalHoras)} detail={`Custo/h ${money(balanco.custoHora)}`} />
       </View>
       <Text style={STYLE.sectionTitle}>Composição do custo</Text>
       <View style={{ flexDirection: "row", gap: 14 }}>
@@ -484,8 +480,8 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       <Title sub="Projeção da aeronave completa, incluindo voos emprestados no custo histórico">Utilização e projeção da aeronave</Title>
       <View style={{ flexDirection: "row", gap: 12, marginBottom: 14 }}>
         <Kpi accent={C.blue} label="Custo/hora da aeronave" value={money(balanco.custoHora)} />
-        <Kpi accent={C.green} label="Horas registradas" value={horas(balanco.totalHoras)} />
-        <Kpi accent={C.gold} label={`Projeção · ${horasProjetadas} h/mês`} value={money(projetarCustos(total, balanco.totalHoras, balanco.meses.length, horasProjetadas, fatorFixo)?.custoHora)} detail="Custo por hora estimado" />
+        <Kpi accent={C.variable} label="Horas registradas" value={horas(balanco.totalHoras)} />
+        <Kpi accent={C.loan} label={`Projeção · ${horasProjetadas} h/mês`} value={money(projetarCustos(total, balanco.totalHoras, balanco.meses.length, horasProjetadas, fatorFixo)?.custoHora)} detail="Custo por hora estimado" />
       </View>
       <Elevated accent={C.blue} pad={14}>
         <Text style={STYLE.cardTitle}>Custo por hora × horas voadas no mês</Text>
@@ -516,52 +512,20 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
   const acerto = resultadoAcerto ?? calcularAcertoContasCotistas(dashboard?.balanco_fontes, balanco.meses);
   const periodo = balanco.meses.map(rotuloMesCotista).join(" · ");
   const periodoCurto = reportTitle(periodo);
-  const capaPeriodo = balanco.meses.length <= 1
-    ? mesCapa(balanco.meses[0] ?? "")
-    : `${mesCapa(balanco.meses[0])}  ·  ${mesCapa(balanco.meses[balanco.meses.length - 1])}`;
+  const mesesCapa = [...new Set(balanco.meses)].sort();
+  const capaPeriodo = mesesCapa.map(mesCapa).join(" · ");
   const dashboardLancamentos = dashboard?.lancamentos ?? [];
   const lancamentosDoPeriodo = dashboardLancamentos.filter((item) => balanco.meses.includes((item.dataEmissao || item.data || "").slice(0, 7)) && norm(item.fluxo) === "SAIDA" && !["CANCELADO", "CANCELADA"].includes(norm(item.status)));
 
   return <Document title={`Balanço financeiro · ${aeronave} · ${periodo}`} author="Share Brasil" subject="Balanço financeiro por cotista">
     {/* ───── CAPA ───── */}
     <Page size="A4" orientation="landscape" style={STYLE.cover}>
-      <Svg style={{ position: "absolute", top: 0, left: 0 }} width={842} height={595} viewBox="0 0 842 595">
-        <Defs>
-          <LinearGradient id="capaBg" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#06182c" />
-            <Stop offset="0.55" stopColor="#0d3358" />
-            <Stop offset="1" stopColor="#1b5a93" />
-          </LinearGradient>
-          <LinearGradient id="capaGold" x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#f6cf6b" />
-            <Stop offset="1" stopColor="#d79a1a" />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width={842} height={595} fill="url(#capaBg)" />
-        <Circle cx={730} cy={110} r={240} fill="#ffffff" fillOpacity={0.04} />
-        <Circle cx={650} cy={300} r={120} fill="#ffffff" fillOpacity={0.04} />
-        <Circle cx={800} cy={540} r={170} fill="#e5a823" fillOpacity={0.12} />
-        <Path d="M0 538 L842 416 L842 446 L0 570 Z" fill="url(#capaGold)" />
-        <Path d="M0 580 L842 462 L842 468 L0 586 Z" fill="#ffffff" fillOpacity={0.18} />
-      </Svg>
-      <View style={{ paddingHorizontal: 58, paddingTop: 52 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <View style={{ width: 82, height: 82, borderRadius: 41, backgroundColor: C.white, alignItems: "center", justifyContent: "center" }}>
-            <Image src="/icon.png" style={{ width: 58, height: 58 }} />
-          </View>
-          <View>
-            <Text style={{ fontSize: 28, letterSpacing: 6.5, color: C.white, fontFamily: "Helvetica-Bold" }}>SHARE BRASIL</Text>
-            <Text style={{ fontSize: 8.5, letterSpacing: 3.6, color: C.gold, marginTop: 5, fontFamily: "Helvetica-Bold" }}>ADMINISTRADORA DE COTAS</Text>
-          </View>
-        </View>
-        <View style={{ marginTop: 92 }}>
-          <Text style={{ fontSize: 48, lineHeight: 1.05, color: C.white, fontFamily: "Helvetica-Bold", letterSpacing: 1 }}>BALANÇO FINANCEIRO</Text>
-          <Text style={{ fontSize: 24, letterSpacing: 5, color: C.gold, marginTop: 14, fontFamily: "Helvetica-Bold" }}>{capaPeriodo}</Text>
-          <View style={{ width: 84, height: 4, backgroundColor: C.gold, marginTop: 22, marginBottom: 24, borderRadius: 2 }} />
-          <View style={{ alignSelf: "flex-start", borderWidth: 1.2, borderColor: C.gold, borderRadius: 8, backgroundColor: "rgba(255,255,255,0.08)", paddingHorizontal: 24, paddingVertical: 12 }}>
-            <Text style={{ fontSize: 9.5, letterSpacing: 4.5, color: "#c4d7e8", fontFamily: "Helvetica-Bold" }}>AERONAVE</Text>
-            <Text style={{ fontSize: 40, color: C.white, fontFamily: "Helvetica-Bold", marginTop: 3, letterSpacing: 1.5 }}>{aeronave}</Text>
-          </View>
+      <View style={{ flex: 1, paddingHorizontal: 64, paddingVertical: 52 }}>
+        <Image src="/logoshare.branco.png" style={{ width: 200, height: 74, objectFit: "contain" }} />
+        <View style={{ flex: 1, justifyContent: "center", paddingBottom: 74 }}>
+          <Text style={{ fontSize: 33, color: C.white, fontFamily: "Helvetica-Bold" }}>BALANÇO FINANCEIRO</Text>
+          <Text style={{ fontSize: mesesCapa.length > 6 ? 18 : 25, lineHeight: 1.3, color: C.white, fontFamily: "Helvetica-Bold", marginTop: 9 }}>{mesesCapa.length === 1 ? "MÊS " : "MESES "}{capaPeriodo || "—"}</Text>
+          <Text style={{ fontSize: 21, color: "#cdd7e5", fontFamily: "Helvetica-Bold", marginTop: 20 }}>AERONAVE {aeronave.toUpperCase()}</Text>
         </View>
       </View>
     </Page>
@@ -597,21 +561,21 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
           <Title sub={`${participante.holding ? "Sócio de holding" : "Cotista"} · ${aeronave} · Cota contratual ${participante.quota == null ? "não informada" : `${fmt(participante.quota, 1)}%`}`}>{participante.nome}</Title>
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 14 }}>
             <View style={{ flex: 1.7, position: "relative" }}>
-              <View style={{ position: "absolute", top: 4, left: 3, right: -1, bottom: -4, backgroundColor: C.shadow, opacity: 0.25, borderRadius: 8 }} />
-              <View style={{ backgroundColor: C.navy, borderRadius: 7, padding: 14, borderLeftWidth: 5, borderLeftColor: C.gold }}>
-                <Text style={{ fontSize: 8, color: "#c4d7e8", letterSpacing: 1.2, fontFamily: "Helvetica-Bold" }}>CUSTO ATRIBUÍDO NO PERÍODO</Text>
-                <Text style={{ fontSize: 26, color: C.white, fontFamily: "Helvetica-Bold", marginTop: 5 }}>{money(participante.custo.total)}</Text>
-                <Text style={{ fontSize: 8, color: "#d4e1ed", marginTop: 3 }}>{periodo}</Text>
+              <View style={{ position: "absolute", top: 4, left: 3, right: -1, bottom: -4, backgroundColor: C.shadow, opacity: 0.09, borderRadius: 8 }} />
+              <View style={{ backgroundColor: C.total, borderRadius: 7, padding: 14, borderWidth: 0.7, borderColor: C.line }}>
+                <Text style={{ fontSize: 8, color: C.muted, letterSpacing: 1.2, fontFamily: "Helvetica-Bold" }}>CUSTO ATRIBUÍDO NO PERÍODO</Text>
+                <Text style={{ fontSize: 26, color: C.navy, fontFamily: "Helvetica-Bold", marginTop: 5 }}>{money(participante.custo.total)}</Text>
+                <Text style={{ fontSize: 8, color: C.muted, marginTop: 3 }}>{periodo}</Text>
               </View>
             </View>
             <Kpi accent={C.blue} label="Média mensal" value={money(balanco.meses.length ? participante.custo.total / balanco.meses.length : 0)} detail={`${balanco.meses.length} mês(es)`} />
-            <Kpi accent={C.green} label="Horas atribuídas" value={horas(participante.horas)} detail={`${participante.voos.length} etapa(s)`} />
-            <Kpi accent={C.gold} label="Custo por hora" value={money(participante.custoHora)} detail="Sobre horas registradas" />
+            <Kpi accent={C.variable} label="Horas atribuídas" value={horas(participante.horas)} detail={`${participante.voos.length} etapa(s)`} />
+            <Kpi accent={C.loan} label="Custo por hora" value={money(participante.custoHora)} detail="Sobre horas registradas" />
           </View>
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 4 }}>
             {[
               { titulo: "Despesas de viagem", i: ind.viagens, un: "lançamento(s)", tk: "Ticket médio", cor: C.blue },
-              { titulo: "Combustível", i: ind.combustivel, un: "abastecimento(s)", tk: "Ticket médio", cor: C.amber },
+              { titulo: "Combustível", i: ind.combustivel, un: "abastecimento(s)", tk: "Ticket médio", cor: C.extra },
             ].map((item) => (
               <Elevated key={item.titulo} accent={item.cor} style={{ flex: 1, marginBottom: 8 }} pad={9}>
                 <Text style={STYLE.cardTitle}>{item.titulo}</Text>
@@ -664,8 +628,8 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
           <Title sub={`${participante.nome} · valores calculados para o período selecionado`}>Utilização e projeção</Title>
           <View style={{ flexDirection: "row", gap: 12, marginBottom: 14 }}>
             <Kpi accent={C.blue} label="Custo/hora do cotista" value={money(participante.custoHora)} detail={`${horas(participante.horas)} registradas`} />
-            <Kpi accent={C.gold} label="Custo/hora da aeronave" value={money(balanco.custoHora)} detail={`${horas(balanco.totalHoras)} totais`} />
-            <Kpi accent={C.green} label="Cota contratual" value={participante.quota == null ? "—" : `${fmt(participante.quota, 1)}%`} detail={`Uso: ${participante.uso == null ? "—" : `${fmt(participante.uso, 1)}%`} das horas`} />
+            <Kpi accent={C.loan} label="Custo/hora da aeronave" value={money(balanco.custoHora)} detail={`${horas(balanco.totalHoras)} totais`} />
+            <Kpi accent={C.variable} label="Cota contratual" value={participante.quota == null ? "—" : `${fmt(participante.quota, 1)}%`} detail={`Uso: ${participante.uso == null ? "—" : `${fmt(participante.uso, 1)}%`} das horas`} />
           </View>
           <Elevated accent={C.blue} pad={14}>
             <Text style={STYLE.cardTitle}>Projeção do custo por hora · {horasProjetadas} h/mês</Text>
@@ -681,7 +645,7 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
           <Title sub={`${participante.voos.length} etapa(s) vinculada(s) ao cotista no período`}>Histórico de voos · {participante.nome}</Title>
           {participante.voos.length
             ? <Table compact headers={["Data", "Voo", "Trecho", "DEP", "POU", "T. voo", "T. total", "H. atribuídas", "Pousos", "Dist. NM", "Tripulação", "Natureza"]} widths={[.85, .4, 1.5, .55, .55, .6, .6, .7, .5, .6, 1.25, 1.3]} textColumns={[0, 1, 2, 10, 11]} rows={vooRows} />
-            : <Elevated accent={C.gold}><Text style={STYLE.paragraph}>Nenhum voo operacional vinculado a este cotista no período selecionado.</Text></Elevated>}
+            : <Elevated accent={C.loan}><Text style={STYLE.paragraph}>Nenhum voo operacional vinculado a este cotista no período selecionado.</Text></Elevated>}
         </Page>,
       ];
     })}

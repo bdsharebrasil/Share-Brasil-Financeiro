@@ -726,14 +726,17 @@ export type PagamentoExtratoBancario = {
   data_pagamento: string | null;
   valor_centavos: number;
   banco_pagamento_nome: string | null;
+  comprovante_url?: string | null;
+  comprovantes?: Array<{ id?: string; url: string }> | null;
 };
 
 export type RelatorioPagamentosExtrato = {
   pagamentos: PagamentoExtratoBancario[];
 };
 
-export function buscarPagamentosExtratoBancario(colaboradorId: string) {
+export function buscarPagamentosExtratoBancario(colaboradorId: string, periodo?: { inicio: string; fim: string }) {
   const params = new URLSearchParams({ colaborador_id: colaboradorId });
+  if (periodo) { params.set("inicio", periodo.inicio); params.set("fim", periodo.fim); }
   return colaboradorRequest<RelatorioPagamentosExtrato>(`/api/financeiro/extrato-bancario/pagamentos?${params}`);
 }
 

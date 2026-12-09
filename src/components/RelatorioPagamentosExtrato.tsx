@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, FileCheck2 } from "lucide-react";
 import { buscarPagamentosExtratoBancario, type PagamentoExtratoBancario } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
+import { DateRangePickerDropdown, type DateRange } from "@/components/motion/date-range-picker";
+import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
 
 const rotulosTipoPagamento: Record<string, string> = {
   SALARIO: "Salário",
@@ -43,16 +45,12 @@ function classeCartao(ativo: boolean) {
   return `dashboard-card min-w-0 rounded-xl border p-3.5 text-left shadow-sm transition-colors ${ativo ? "border-primary bg-primary/10 ring-1 ring-primary/30" : "border-border bg-card hover:bg-secondary/60"}`;
 }
 
-function classeChip(ativo: boolean) {
-  return `rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ${ativo ? "border-primary bg-primary/10 text-primary" : "border-border/70 text-muted-foreground hover:bg-secondary/60"}`;
-}
-
 export default function RelatorioPagamentosExtrato({ colaboradorId }: { colaboradorId: string }) {
   const [pagamentos, setPagamentos] = useState<PagamentoExtratoBancario[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [ano, setAno] = useState<string | null>(null);
-  const [mes, setMes] = useState<string | null>(null);
+  const [intervalo, setIntervalo] = useState<DateRange | null>(null);
+  const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
   const [tipoSelecionado, setTipoSelecionado] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,18 +74,8 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
     })
     .sort((a, b) => b.data.localeCompare(a.data)), [pagamentos]);
 
-  const anos = useMemo(() => [...new Set(pagamentosComPeriodo.map((item) => item.ano))], [pagamentosComPeriodo]);
-  const anoAtivo = ano && anos.includes(ano) ? ano : (anos[0] ?? "");
-  const mesesDoAno = useMemo(
-    () => [...new Set(pagamentosComPeriodo.filter((item) => item.ano === anoAtivo).map((item) => item.mes))].sort(),
-    [pagamentosComPeriodo, anoAtivo],
-  );
-  const mesAtivo = mes && mesesDoAno.includes(mes) ? mes : null;
-
-  const periodo = useMemo(
-    () => pagamentosComPeriodo.filter((item) => item.ano === anoAtivo && (mesAtivo === null || item.mes === mesAtivo)),
-    [pagamentosComPeriodo, anoAtivo, mesAtivo],
-  );
+  const periodo = useMemo(() => pagamentosComPeriodo.filter(({ data }) =>
+    !intervalo?.to || (data >= intervalo.from && data <= intervalo.to)), [pagamentosComPeriodo, intervalo]);
 
   const resumo = useMemo(() => {
     const porTipo = new Map<string, { quantidade: number; centavos: number }>();
@@ -111,34 +99,24 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
 
   const gruposPorMes = useMemo(() => {
     const grupos = new Map<string, PagamentoNoPeriodo[]>();
-    visiveis.forEach((item) => grupos.set(item.mes, [...(grupos.get(item.mes) ?? []), item]));
+    visiveis.forEach((item) => grupos.set(item.ano + "-" + item.mes, [...(grupos.get(item.ano + "-" + item.mes) ?? []), item]));
     return [...grupos.entries()];
   }, [visiveis]);
 
   if (carregando) return <div className="p-8 text-center text-xs text-muted-foreground">Carregando extrato de pagamentos...</div>;
   if (erro) return <div className="p-8 text-center text-xs text-destructive">{erro}</div>;
-  if (anos.length === 0) return <div className="p-8 text-center text-xs text-muted-foreground">Nenhum pagamento registrado.</div>;
 
   return (
     <div>
-      <div className="flex flex-col gap-3 border-b border-border p-4">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Ano">
-          {anos.map((item) => (
-            <button key={item} type="button" aria-pressed={item === anoAtivo} onClick={() => { setAno(item); setMes(null); setTipoSelecionado(null); }} className={classeChip(item === anoAtivo)}>
-              {item}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Mês">
-          <button type="button" aria-pressed={mesAtivo === null} onClick={() => { setMes(null); setTipoSelecionado(null); }} className={classeChip(mesAtivo === null)}>
-            Todos os meses
-          </button>
-          {mesesDoAno.map((item) => (
-            <button key={item} type="button" aria-pressed={item === mesAtivo} onClick={() => { setMes(item); setTipoSelecionado(null); }} className={classeChip(item === mesAtivo)}>
-              {nomesMeses[Number(item) - 1]}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
+        <div><h3 className="text-sm font-semibold">Período de pagamento</h3><p className="text-xs text-muted-foreground">{intervalo?.to ? "Intervalo selecionado" : "Todas as movimentações"}</p></div>
+        <DateRangePickerDropdown
+          locale="pt-BR" label="Período de pagamento" placeholder="Selecionar período"
+          value={intervalo} closeOnSelect
+          onValueChange={value => { setIntervalo(value); setTipoSelecionado(null); }}
+          triggerClassName="min-h-10 rounded-lg border-border bg-background text-foreground"
+          labels={{ label: "Escolher período", placeholder: "Selecionar período", selectEnd: "Selecionar fim", startDate: "Data inicial", endDate: "Data final", selectDate: "Selecionar data", chooseMonth: "Escolher mês", chooseYear: "Escolher ano", previousMonth: "Mês anterior", nextMonth: "Próximo mês", previousYear: "Ano anterior", nextYear: "Próximo ano", previousYears: "Anos anteriores", nextYears: "Próximos anos", monthChoices: "Escolher mês de {year}", yearChoices: "Escolher ano de {start} a {end}", help: "Use as setas para navegar e Enter para selecionar.", daySelected: "{count} dia selecionado", daysSelected: "{count} dias selecionados", chooseStartDate: "Escolher data inicial", chooseEndDate: "Escolher data final", clear: "Limpar", clearLabel: "Limpar período", startSelected: "Início {date}. Escolha o fim.", rangeUnavailable: "Período indisponível.", rangeSelected: "Período de {from} a {to}.", cleared: "Período limpo.", presetSelected: "{name} selecionado." }}
+        />
       </div>
 
       <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -161,7 +139,7 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
         : gruposPorMes.map(([mesGrupo, itens]) => (
             <section key={mesGrupo}>
               <div className="flex items-center justify-between gap-3 bg-secondary/30 px-4 py-2">
-                <p className="text-[11px] font-bold">{nomesMeses[Number(mesGrupo) - 1]} de {anoAtivo}</p>
+                <p className="text-[11px] font-bold">{nomesMeses[Number(mesGrupo.slice(5)) - 1]} de {mesGrupo.slice(0, 4)}</p>
                 <p className="font-mono text-[11px] text-muted-foreground">{formatarCentavos(itens.reduce((total, item) => total + item.pagamento.valor_centavos, 0))}</p>
               </div>
               <div className="divide-y divide-border/70">
@@ -173,12 +151,19 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
                       {pagamento.descricao && <p className="mt-1 text-[11px] text-muted-foreground">{pagamento.descricao}</p>}
                       <p className="mt-1 text-[11px] text-muted-foreground">Pagamento: {formatarData(data)}{pagamento.banco_pagamento_nome ? ` · ${pagamento.banco_pagamento_nome}` : ""}</p>
                     </div>
-                    <strong className="font-mono text-sm">{formatarCentavos(pagamento.valor_centavos)}</strong>
+                    <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                      <strong className="font-mono text-sm">{formatarCentavos(pagamento.valor_centavos)}</strong>
+                      {[...new Set([pagamento.comprovante_url, ...(pagamento.comprovantes ?? []).map(item => item.url)].filter((url): url is string => Boolean(url)))].map((url, index) =>
+                        <button key={url} type="button" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-primary hover:bg-secondary" onClick={() => setArquivoAberto({ url, nome: "Comprovante de pagamento " + (index + 1) })}><FileCheck2 size={15} />Comprovante{index ? " " + (index + 1) : ""}</button>
+                      )}
+                      {!pagamento.comprovante_url && !pagamento.comprovantes?.length && <span className="text-xs text-muted-foreground">Sem comprovante</span>}
+                    </div>
                   </div>
                 ))}
               </div>
             </section>
           ))}
+      <VisualizadorArquivoPerfil arquivo={arquivoAberto} onClose={() => setArquivoAberto(null)} />
     </div>
   );
 }

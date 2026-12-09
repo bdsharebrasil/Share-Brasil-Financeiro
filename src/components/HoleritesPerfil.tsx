@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Download, FileCheck2, FileText, PenLine, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Eye, FileCheck2, FileText, PenLine, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
 import {
   buscarFolhaColaborador,
-  carregarArquivoColaborador,
   confirmarCienciaHolerite,
   type CienciaHoleriteColaborador,
   type PagamentoFolhaColaborador,
@@ -59,7 +59,7 @@ export default function HoleritesPerfil() {
   const [documentoAlvo, setDocumentoAlvo] = useState<(DocumentoHolerite & { ano: number; mes: number }) | null>(null);
   const [aceitou, setAceitou] = useState(false);
   const [salvandoCiencia, setSalvandoCiencia] = useState(false);
-  const [abrindoArquivo, setAbrindoArquivo] = useState<string | null>(null);
+  const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -95,29 +95,7 @@ export default function HoleritesPerfil() {
 
   const anos = [...new Set(pagamentos.map((item) => Number(item.competencia_ano)).filter(Number.isInteger))].sort((a, b) => b - a);
 
-  const abrirArquivo = async (url: string, nome: string) => {
-    const janela = window.open("about:blank", "_blank");
-    setAbrindoArquivo(url);
-    try {
-      const blob = await carregarArquivoColaborador(url);
-      const objectUrl = URL.createObjectURL(blob);
-      if (janela) janela.location.href = objectUrl;
-      else {
-        const link = document.createElement("a");
-        link.href = objectUrl;
-        link.download = nome;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-      }
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
-    } catch {
-      janela?.close();
-      toast({ title: "Não foi possível abrir o arquivo", description: "Verifique sua sessão e tente novamente.", variant: "destructive" });
-    } finally {
-      setAbrindoArquivo(null);
-    }
-  };
+  const abrirArquivo = (url: string, nome: string) => setArquivoAberto({ url, nome, pessoal: true });
 
   const iniciarCiencia = (grupo: GrupoCompetencia, documento: DocumentoHolerite) => {
     setAceitou(false);
@@ -176,7 +154,7 @@ export default function HoleritesPerfil() {
                   {documento.ciencia ? <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300"><ShieldCheck size={13} /> Ciência confirmada em {dataLabel(documento.ciencia.registrado_em)}</p> : <p className="mt-2 text-[11px] text-muted-foreground">Ainda não há confirmação de ciência.</p>}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => void abrirArquivo(documento.url, `holerite-${grupo.ano}-${String(grupo.mes).padStart(2, "0")}.pdf`)} disabled={abrindoArquivo === documento.url}><Download size={14} />{abrindoArquivo === documento.url ? "Abrindo..." : "Abrir holerite"}</Button>
+                  <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => void abrirArquivo(documento.url, `holerite-${grupo.ano}-${String(grupo.mes).padStart(2, "0")}.pdf`)}><Eye size={14} />Abrir holerite</Button>
                   {!documento.ciencia && <Button type="button" size="sm" className="gap-1.5" onClick={() => iniciarCiencia(grupo, documento)}><PenLine size={14} />Assinar / confirmar ciência</Button>}
                 </div>
               </div>
@@ -197,6 +175,7 @@ export default function HoleritesPerfil() {
         );
       })}
 
+      <VisualizadorArquivoPerfil arquivo={arquivoAberto} onClose={() => setArquivoAberto(null)} />
       <Dialog open={Boolean(documentoAlvo)} onOpenChange={(aberto) => { if (!aberto && !salvandoCiencia) { setDocumentoAlvo(null); setAceitou(false); } }}>
         <DialogContent>
           <DialogHeader><DialogTitle>Confirmar ciência do holerite</DialogTitle><DialogDescription>O registro fica vinculado ao hash do arquivo e guarda usuário, data/hora, endereço IP e navegador para auditoria.</DialogDescription></DialogHeader>

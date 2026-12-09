@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Cropper from "react-easy-crop";
-import { FileText, KeyRound, LogOut, Moon, Pencil, Sun, Trash2, Upload, UserRound } from "lucide-react";
+import { FileText, KeyRound, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,8 @@ import {
 } from "@/lib/colaborador-api";
 import { cartaoDashboard } from "@/components/dashboard/ComponentesDashboard";
 import HoleritesPerfil from "@/components/HoleritesPerfil";
+import { DeleteButton } from "@/components/motion/delete-button";
+import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
 import RelatorioPagamentosExtrato from "@/components/RelatorioPagamentosExtrato";
 
 type AbaPerfil = "dados" | "extrato" | "documentos" | "ferias";
@@ -123,6 +125,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   const [cpf, setCpf] = useState("");
   const [telefone, setTelefone] = useState("");
   const [tipoDocumento, setTipoDocumento] = useState("RG");
+  const [documentoAberto, setDocumentoAberto] = useState<ArquivoPerfil | null>(null);
   const [enviandoDocumento, setEnviandoDocumento] = useState(false);
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -287,25 +290,18 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     }
   };
 
-  const abrirDocumentoPessoal = async (documento: DocumentoPessoal) => {
-    try {
-      const blob = await carregarArquivoColaborador(documento.arquivo_url);
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank", "noopener,noreferrer");
-      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (error) {
-      toast({ title: "Não foi possível abrir o documento", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
-    }
+  const abrirDocumentoPessoal = (documento: DocumentoPessoal) => {
+    setDocumentoAberto({ url: documento.arquivo_url, nome: documento.nome_arquivo, pessoal: true });
   };
 
   const removerDocumentoPessoal = async (documento: DocumentoPessoal) => {
-    if (!window.confirm(`Excluir o documento “${documento.nome_arquivo}”?`)) return;
     try {
       await excluirDocumentoPessoal(documento.id);
-      await carregar();
+      setDados(current => current ? { ...current, documentos: (current.documentos ?? []).filter(item => item.id !== documento.id) } : current);
       toast({ title: "Documento excluído" });
     } catch (error) {
       toast({ title: "Não foi possível excluir o documento", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
+      throw error;
     }
   };
 
@@ -444,7 +440,9 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
         {abaExtrato === "holerites" ? <HoleritesPerfil /> : dados && <RelatorioPagamentosExtrato colaboradorId={dados.perfil.id} />}
       </section>}
 
-      {aba === "documentos" && <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><section className={cartaoDashboard}><div className="flex items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><Upload size={16} className="text-primary" /><div><h2 className="text-sm font-bold tracking-tight">Anexar documento</h2><p className="mt-0.5 text-xs text-muted-foreground">PDF, JPG, PNG ou WEBP até 10 MB.</p></div></div><div className="space-y-4 p-4 sm:p-5"><div className="space-y-2"><Label htmlFor="tipo-documento">Tipo do documento</Label><Select value={tipoDocumento} onValueChange={setTipoDocumento}><SelectTrigger id="tipo-documento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="RG">RG</SelectItem><SelectItem value="CPF">CPF</SelectItem><SelectItem value="CNH">CNH</SelectItem><SelectItem value="Comprovante de residência">Comprovante de residência</SelectItem><SelectItem value="Certidão">Certidão</SelectItem><SelectItem value="Outro">Outro</SelectItem></SelectContent></Select></div><label htmlFor="arquivo-documento" className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center hover:bg-primary/10"><FileText size={23} className="mb-2 text-primary" /><span className="text-xs font-bold">{enviandoDocumento ? "Enviando..." : "Clique para selecionar o arquivo"}</span><span className="mt-1 text-[11px] text-muted-foreground">O documento será enviado para análise</span><input id="arquivo-documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={anexarDocumento} disabled={enviandoDocumento} /></label></div></section><section className={cartaoDashboard}><div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Meus documentos</h2><p className="mt-0.5 text-xs text-muted-foreground">Acompanhe os arquivos enviados.</p></div>{documentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum documento enviado.</div> : <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-4">{documentos.map((documento) => <div key={documento.id} className="flex min-w-0 flex-col items-center rounded-lg p-3 text-center"><button type="button" onClick={() => void abrirDocumentoPessoal(documento)} className="flex min-w-0 w-full flex-col items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Abrir ${documento.nome_arquivo}`}><PastaDocumento /><span className="mt-2 line-clamp-2 w-full break-words text-xs font-medium" title={documento.nome_arquivo}>{documento.nome_arquivo}</span></button><p className="mt-1 text-[10px] font-bold uppercase text-primary">{textoStatus(documento.status)}</p><button type="button" onClick={() => void removerDocumentoPessoal(documento)} className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-destructive hover:underline"><Trash2 size={12} />Excluir</button></div>)}</div>}</section></div>}
+      {aba === "documentos" && <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><section className={cartaoDashboard}><div className="flex items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><Upload size={16} className="text-primary" /><div><h2 className="text-sm font-bold tracking-tight">Anexar documento</h2><p className="mt-0.5 text-xs text-muted-foreground">PDF, JPG, PNG ou WEBP até 10 MB.</p></div></div><div className="space-y-4 p-4 sm:p-5"><div className="space-y-2"><Label htmlFor="tipo-documento">Tipo do documento</Label><Select value={tipoDocumento} onValueChange={setTipoDocumento}><SelectTrigger id="tipo-documento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="RG">RG</SelectItem><SelectItem value="CPF">CPF</SelectItem><SelectItem value="CNH">CNH</SelectItem><SelectItem value="Comprovante de residência">Comprovante de residência</SelectItem><SelectItem value="Certidão">Certidão</SelectItem><SelectItem value="Outro">Outro</SelectItem></SelectContent></Select></div><label htmlFor="arquivo-documento" className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center hover:bg-primary/10"><FileText size={23} className="mb-2 text-primary" /><span className="text-xs font-bold">{enviandoDocumento ? "Enviando..." : "Clique para selecionar o arquivo"}</span><span className="mt-1 text-[11px] text-muted-foreground">O documento será enviado para análise</span><input id="arquivo-documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={anexarDocumento} disabled={enviandoDocumento} /></label></div></section><section className={cartaoDashboard}><div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Meus documentos</h2><p className="mt-0.5 text-xs text-muted-foreground">Acompanhe os arquivos enviados.</p></div>{documentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum documento enviado.</div> : <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-4">{documentos.map((documento) => <div key={documento.id} className="flex min-w-0 flex-col items-center rounded-lg p-3 text-center"><button type="button" onClick={() => void abrirDocumentoPessoal(documento)} className="flex min-w-0 w-full flex-col items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Abrir ${documento.nome_arquivo}`}><PastaDocumento /><span className="mt-2 line-clamp-2 w-full break-words text-xs font-medium" title={documento.nome_arquivo}>{documento.nome_arquivo}</span></button><p className="mt-1 text-[10px] font-bold uppercase text-primary">{textoStatus(documento.status)}</p><DeleteButton className="mt-2" labels={{ delete: "Excluir documento", confirm: "Confirmar exclusão", cancel: "Cancelar", deleting: "Excluindo", deleted: "Excluído" }} onDelete={() => removerDocumentoPessoal(documento)} /></div>)}</div>}</section></div>}
+
+      <VisualizadorArquivoPerfil arquivo={documentoAberto} onClose={() => setDocumentoAberto(null)} />
 
       {aba === "ferias" && <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><section className={cartaoDashboard}><div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Solicitar férias</h2><p className="mt-0.5 text-xs text-muted-foreground">Saldo disponível: <strong className="text-primary">{resumo_ferias.dias_disponiveis} dias</strong> de {resumo_ferias.dias_direito} dias.</p></div><form className="space-y-4 p-4 sm:p-5" onSubmit={pedirFerias}><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="ferias-inicio">Data de início</Label><Input id="ferias-inicio" type="date" value={dataInicio} onChange={(event) => setDataInicio(event.target.value)} required /></div><div className="space-y-2"><Label htmlFor="ferias-fim">Data de término</Label><Input id="ferias-fim" type="date" value={dataFim} onChange={(event) => setDataFim(event.target.value)} required /></div></div><div className="space-y-2"><Label htmlFor="ferias-observacoes">Observações</Label><Textarea id="ferias-observacoes" value={observacoesFerias} onChange={(event) => setObservacoesFerias(event.target.value)} placeholder="Observações opcionais" /></div><Button type="submit" disabled={solicitandoFerias}>{solicitandoFerias ? "Enviando..." : "Solicitar período"}</Button></form></section><section className={cartaoDashboard}><div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Minhas solicitações</h2><p className="mt-0.5 text-xs text-muted-foreground">Veja o status e os dias de cada pedido.</p></div>{ferias.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhuma solicitação de férias.</div> : <div className="divide-y divide-border/70">{ferias.map((feria) => <div key={feria.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold">{formatarData(feria.data_inicio)} até {formatarData(feria.data_fim)}</p><p className="mt-1 text-[11px] text-muted-foreground">{feria.quantidade_dias} dias solicitados</p></div><span className="text-[11px] font-bold uppercase text-primary">{textoStatus(feria.status)}</span></div>{feria.motivo_reprovacao && <p className="mt-2 rounded-md bg-destructive/10 p-2 text-[11px] text-destructive">Motivo: {feria.motivo_reprovacao}</p>}</div>)}</div>}</section></div>}
     </div>

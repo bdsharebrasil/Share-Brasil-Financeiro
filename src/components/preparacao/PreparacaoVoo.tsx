@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
-  Download,
   FileText,
   Fuel,
   Paperclip,
@@ -702,24 +701,6 @@ export default function PreparacaoVoo({
     }
   }
 
-  async function briefing() {
-    if (busy.current) return;
-    if (dirty.current && !(await salvar())) return;
-    setOcupado('pdf');
-    busy.current = true;
-    try {
-      const r = await api.json(`${root}/emitir`, { versao: atual.current.versao });
-      await baixar(`${root}/pdf?versao=${r.versao}`, `briefing-${registro.voo.numero_voo || 'voo'}-v${r.versao}.pdf`);
-      const novo = await api.json(root);
-      aplicar(novo);
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      busy.current = false;
-      setOcupado('');
-    }
-  }
-
   async function registrarCombustivel() {
     const local = combustivel?.escala_id;
     if (!local || !dados?.escalas?.some((e: any) => e.id === local)) return;
@@ -1163,16 +1144,6 @@ export default function PreparacaoVoo({
           <Button
             type="button"
             variant="outline"
-            onClick={() => void briefing()}
-            disabled={!!ocupado || !!conflito || offline}
-            className="h-10 gap-2 rounded-lg text-xs font-semibold"
-          >
-            {ocupado === 'pdf' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-            Briefing PDF
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
             aria-label="Atualizar preparação"
             onClick={() => void carregar()}
             disabled={sujo || !!ocupado}
@@ -1264,8 +1235,6 @@ export default function PreparacaoVoo({
             </div>
           </div>
         )}
-        <p className="text-sm font-semibold text-foreground">{({ coordenacao: '1. Coordenação e solo', aeronave: '2. Checklist da aeronave', combustivel: '3. Abastecimento no destino (opcional)', resumo: '4. Pendências' })[aba]}</p>
-
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
           <div className="-my-[29px] flex justify-center">
@@ -1278,16 +1247,13 @@ export default function PreparacaoVoo({
                 id: s.id,
                 label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
                 icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
-                content: <div className="w-[min(64vw,300px)] p-2 text-xs text-foreground">
-                  <strong>{s.titulo}</strong>
-                  <p className="text-muted-foreground">{s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length}/{s.itens.length} itens resolvidos</p>
-                </div>,
+                content: null,
               }))}
             />
           </div>
 
           {etapaSelecionada && (
-            <section className="space-y-3">
+            <section className="!mt-[70px] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-foreground">{etapaSelecionada.titulo}</h4>
                 <Button type="button" variant="outline" size="sm" disabled={readonly} onClick={() => setReordenandoEtapa(v => !v)}>

@@ -107,7 +107,7 @@ export function ChecklistPerguntas({
 
   return (
     <section className="min-w-0 space-y-3" data-checklist-grid>
-      <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-3 md:grid-cols-2">
         {questions.map((question) => {
           const answer = answers[question.id] || { selected: [] };
           const selected = answer.selected?.[0];

@@ -31,7 +31,7 @@ import {
   Check,
   ChevronDown,
   Flag,
-  Users, Fuel, ClipboardList, CalendarPlus,
+  Users, Fuel, ClipboardList, CalendarPlus, Download,
 } from "lucide-react";
 
 import {
@@ -39,11 +39,14 @@ import {
   buscarPlanosVoo,
   buscarRotaerOperacao,
   buscarHistoricoRastreio,
+  carregarArquivoColaborador,
+  colaboradorRequest,
   type SolicitacaoVooInterna,
   type AeronaveAgendamento,
   type VooEmOperacao,
 } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
+import { userFacingMessage } from "@/lib/errors";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -75,8 +78,18 @@ import {
 } from "./MapaAgendaCamadas";
 import {
   buscarEstadoPlanoPreparacao,
+  corEtapaChecklist,
   planoConferidoNaPreparacao,
+  type CorEtapaChecklist,
 } from "./estadoPlanoPreparacao";
+import { SECOES_CHECKLIST } from "./checklistStructure";
+
+const BORDA_ETAPA_CHECKLIST: Record<CorEtapaChecklist, string> = {
+  verde: "border-emerald-500/40",
+  azul: "border-blue-500/40",
+  laranja: "border-orange-500/45",
+  amarelo: "border-amber-400/50",
+};
 
 const MapaRastreio = lazy(
   () => import("@/components/dashboard/operacoes/VooEmOperacaoMapa")
@@ -944,6 +957,50 @@ function ConteudoAbaJornada({
   );
 }
 
+function BotaoBriefingPreparacao({ item }: { item: SolicitacaoVooInterna }) {
+  const [gerando, setGerando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function gerarBriefing() {
+    setGerando(true);
+    setErro("");
+    try {
+      const rota = `/api/interno/agendamento/${encodeURIComponent(item.id)}/preparacao`;
+      const atual = await colaboradorRequest<{ versao: number }>(rota);
+      const emitido = await colaboradorRequest<{ versao: number }>(`${rota}/emitir`, {
+        method: "POST",
+        body: JSON.stringify({ versao: atual.versao }),
+      });
+      const blob = await carregarArquivoColaborador(`${rota}/pdf?versao=${emitido.versao}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `briefing-${item.numero_voo || "voo"}-v${emitido.versao}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch (e) {
+      setErro(userFacingMessage(e, "Não foi possível gerar o briefing. Tente novamente."));
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="agenda-control lg:!px-[18px] lg:!gap-2"
+        disabled={gerando}
+        onClick={() => void gerarBriefing()}
+      >
+        <Download size={13} className="mr-1 inline" aria-hidden />
+        {gerando ? "Gerando PDF…" : "Gerar PDF briefing"}
+      </button>
+      {erro && <p role="alert" className="text-xs text-red-700 dark:text-red-300">{erro}</p>}
+    </>
+  );
+}
+
 function ConteudoAbaPerna({
   item,
   detalhes,
@@ -978,11 +1035,16 @@ function ConteudoAbaPerna({
       !["PLANO_VOO", "METEO_NOTAM", "BALIZAMENTO"].includes(l.tipo ?? "") &&
       !(l.tipo === "COMBUSTIVEL" && l.estado === "PENDENTE" && !l.cadastro_id && !l.observacao?.trim() && !l.dados?.nome_fornecedor)).length
     : resumoChecklist?.pendencias ?? 0;
+  const itensChecklist = dados.consultaPreparacao.data?.dados?.itens;
+  const itensDaSecoes = (ids: string[]) =>
+    SECOES_CHECKLIST.filter((secao) => ids.includes(secao.id)).flatMap((secao) => secao.itens.map((item) => itensChecklist?.[item.id]));
+  const linhasCombustivelChecklist = (resumoChecklist?.linhas ?? []).filter((linha) =>
+    linha.tipo === "COMBUSTIVEL" && !(linha.estado === "PENDENTE" && !linha.cadastro_id && !linha.observacao?.trim() && !linha.dados?.nome_fornecedor));
   const etapasChecklist = [
-    { label: "1. Coordenação e solo", icon: Users, id: "coordenacao" },
-    { label: "2. Aeronave", icon: Plane, id: "aeronave" },
-    { label: "3. Abastecimento destino", icon: Fuel, id: "combustivel" },
-    ...(pendenciasChecklist > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo" }] : []),
+    { label: "1. Coordenação e solo", icon: Users, id: "coordenacao", cor: corEtapaChecklist(itensDaSecoes(["coordenacao"])) },
+    { label: "2. Aeronave", icon: Plane, id: "aeronave", cor: corEtapaChecklist(itensDaSecoes(["despachante", "interno", "seguranca"])) },
+    { label: "3. Abastecimento destino", icon: Fuel, id: "combustivel", cor: corEtapaChecklist(linhasCombustivelChecklist) },
+    ...(pendenciasChecklist > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo", cor: "amarelo" as const }] : []),
   ];
 
   return (
@@ -996,7 +1058,7 @@ function ConteudoAbaPerna({
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
               const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
-              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className="min-h-12 h-auto justify-start gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold whitespace-normal" onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
+              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
                 <Icon size={14} aria-hidden />{etapa.label.replace(/^\d+\. /, "")}
                 {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
               </MotionButton>;
@@ -1005,15 +1067,20 @@ function ConteudoAbaPerna({
           </div>
         )}
 
-        {aoAbrirPlano && !encerrado && (
-          <button
-            type="button"
-            className="agenda-control lg:!px-[18px] lg:!gap-2 lg:!border-[#4a90e2]"
-            onClick={() => aoAbrirPlano(item.id)}
-          >
-            <FileText size={13} className="mr-1 inline" />
-            {planoAprovado ? "Abrir plano de voo" : "Preparar plano de voo"}
-          </button>
+        {((aoAbrirPlano && !encerrado) || acoes.mostrarChecklist) && (
+          <div className="flex flex-col items-start gap-2">
+            {aoAbrirPlano && !encerrado && (
+              <button
+                type="button"
+                className="agenda-control lg:!px-[18px] lg:!gap-2 lg:!border-[#4a90e2]"
+                onClick={() => aoAbrirPlano(item.id)}
+              >
+                <FileText size={13} className="mr-1 inline" />
+                {planoAprovado ? "Abrir plano de voo" : "Preparar plano de voo"}
+              </button>
+            )}
+            {acoes.mostrarChecklist && <BotaoBriefingPreparacao item={item} />}
+          </div>
         )}
 
         <button

@@ -49,6 +49,7 @@ import {
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
+import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -70,6 +71,7 @@ import {
   proximoAgenda,
   planoAgenda,
   listarPernasOperacao,
+  permissoesEncerramentoAgenda,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
@@ -236,12 +238,10 @@ function useDadosFichaOperacional({
   const podeHorarios = permiteJornada && !encerrado && (item.solicitacao_origem_id
     ? pernaVinculada || (Boolean(planejada) && acoes.checklistConcluido)
     : acoes.mostrarJornada || Boolean(jornadaAtual));
-  const jornadaAberta = Boolean(jornadaAtual && jornadaAtual.status !== "encerrada");
-  const podeEncerrarJornada = !encerrado && !consultaJornada.isFetching && !consultaJornada.isError && jornadaAberta &&
-    Boolean(jornadaAtual?.pernas.length && jornadaAtual.pernas.every(p => p.horario_pouso && p.horario_corte));
-  const podeEncerrarOperacao = !historicoAgenda(operacao) && !consultaJornada.isFetching && !consultaJornada.isError &&
-    Boolean(jornadaAtual && jornadaAtual.status === "encerrada" && (jornadaAtual.historico || []).every(j => j.status === "encerrada")) &&
-    !operacao.pernas_planejadas?.some(p => p.status === "PLANEJADA");
+  const permissoesEncerramento = permissoesEncerramentoAgenda(jornadaAtual, operacao);
+  const consultaConfirmada = permiteJornada && !consultaJornada.isFetching && !consultaJornada.isError;
+  const podeEncerrarJornada = !encerrado && consultaConfirmada && permissoesEncerramento.jornada;
+  const podeEncerrarOperacao = consultaConfirmada && permissoesEncerramento.operacao;
   const passo = proximoPassoAgendamento({
     status: item.status,
     encerrado,
@@ -950,7 +950,7 @@ function ConteudoAbaJornada({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{confirmacao === "excedente" ? "Confirmar excedente de jornada?" : "Deseja encerrar essa jornada?"}</DialogTitle>
-            <DialogDescription>{confirmacao === "excedente" ? avisoExcedente : "Confirme o encerramento com os horários já registrados."}</DialogDescription>
+            <DialogDescription className={confirmacao === "excedente" ? undefined : "sr-only"}>{confirmacao === "excedente" ? avisoExcedente : "Confirme o encerramento com os horários já registrados."}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={encerrando} onClick={() => setConfirmacao(null)}>Cancelar</Button>
@@ -1117,14 +1117,12 @@ function ConteudoAbaPerna({
       <div className="agenda-preparacao-acoes flex flex-wrap items-start gap-2 lg:mx-[19px] lg:gap-[62px]">
         {acoes.mostrarChecklist && (
           <div className="agenda-preparacao-checklist min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-1 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-[5px] lg:p-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <AnimatedBadge size="sm" status="warning" showIcon={false}>{pendenciasChecklist} pendências</AnimatedBadge>}</div>
             <div className="agenda-preparacao-etapas grid w-full min-w-0 grid-cols-2 gap-2">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
-              const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
               return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto w-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
                 <Icon size={14} className="shrink-0" aria-hidden /><span className="min-w-0 flex-1 break-words">{etapa.label.replace(/^\d+\. /, "")}</span>
-                {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
               </MotionButton>;
             })}
             </div>

@@ -15,8 +15,8 @@ export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
   const [rotulo, cor]: [string, AnimatedBadgeStatus] = emVooAgenda(item) ? ["Em voo", "info"] :
     status === "em_solo" ? ["Em solo", "info"] :
     status === "acionado" ? ["Acionado", "info"] :
-    operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
+    operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
     ["aprovada", "aprovado", "confirmada", "confirmado", "escalada", "escalado"].includes(status) ? [item.piloto_id || item.piloto_nome || item.copiloto_id || item.copiloto_nome ? "Escalado" : "Aprovado", "success"] :
     status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :

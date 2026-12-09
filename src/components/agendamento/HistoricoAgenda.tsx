@@ -100,7 +100,7 @@ function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHisto
               <td data-rotulo="Tempo de voo" className="font-semibold">{duracaoAgenda(tempo)}</td>
               <td data-rotulo="Tripulação">{i===0?equipe.join(" · ")||"—":"—"}</td>
               <td data-rotulo="Jornada">{l.jornada&&g.slice(0,i).some(x=>x.jornada===l.jornada)?"—":duracaoAgenda(l.minutosJornada)}</td>
-              <td data-rotulo="Status"><span className={`rounded-full px-2 py-1 text-[10px] ${status==="Concluído"?"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":status==="Jornada ativa"?"bg-sky-500/10 text-sky-700 dark:text-sky-300":"bg-muted text-muted-foreground"}`}>{status}</span></td>
+              <td data-rotulo="Status"><span className={`rounded-full px-2 py-1 text-[10px] ${status==="Concluído"?"bg-emerald-500/20 text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300":status==="Jornada ativa"?"bg-sky-500/20 text-sky-900 dark:bg-sky-500/10 dark:text-sky-300":"bg-muted text-muted-foreground"}`}>{status}</span></td>
             </tr>;
           })}
         </tbody>;

@@ -348,7 +348,7 @@ export function CalendarioAgendamento({
                           {equipe.map((tripulante) => tripulante.nome.split(/\s+/)[0]).filter(Boolean).join(" · ")}
                         </span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[8px] font-semibold text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300">
                         Escalado
                       </span>
                     </div>
@@ -581,7 +581,7 @@ export function CalendarioAgendamento({
                     const statusLinha = ["encerrada", "concluida"].includes(flight.status) ? "Concluído" : rotulo;
                     const badgeStatus =
                       tom === "verde" || ["encerrada", "concluida"].includes(flight.status)
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        ? "border-emerald-600/60 bg-emerald-500/20 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
                         : CLASSE_TOM_STATUS[tom];
                     const operacaoRaiz = todosVoos.find(
                       (item) => item.id === (flight.solicitacao_origem_id || flight.id),

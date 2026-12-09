@@ -2639,3 +2639,9 @@ html:not(.dark) .diario-ref table :is(thead, thead th) {
 html:not(.dark) .diario-ref table td.font-mono {
   font-family: var(--app-font-mono) !important;
 }
+
+/* Diário de bordo: cabeçalho da tabela de registros com linhas suaves */
+thead th.db-cabecalho {
+  border-right-color: hsl(var(--table-line) / .4);
+  border-bottom: 1px solid hsl(var(--table-line) / .5);
+}

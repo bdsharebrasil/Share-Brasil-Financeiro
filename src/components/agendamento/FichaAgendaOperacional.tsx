@@ -1304,7 +1304,7 @@ function FichaOperacionalAtiva({
                 >
                   <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition-colors ${
                     selecionada
-                      ? "border-primary bg-primary text-primary-foreground"
+                      ? "border-transparent bg-primary text-primary-foreground"
                       : "border-border bg-card text-muted-foreground group-hover:border-primary/60 group-hover:text-primary"
                   } group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2`}>
                     {selecionada ? <Check size={15} aria-hidden /> : <span className="text-xs font-semibold">{indice + 1}</span>}

@@ -4,7 +4,18 @@ import { operacaoNaData } from "../../lib/agendamentos-hoje";
 export type FiltroAgenda = "todos" | "dia" | "confirmados" | "pendentes";
 export const statusNormalizado = (status: string) => String(status || "").trim().toLowerCase().replace(/\s+/g, "_");
 export const historicoAgenda = (item: SolicitacaoVooInterna) => ["encerrada", "concluida", "cancelada", "reprovada"].includes(statusNormalizado(item.status));
-export const emVooAgenda = (item: SolicitacaoVooInterna) => !historicoAgenda(item) && ["decolado", "em_rota", "em_voo"].includes(statusNormalizado(item.perna_atual_status || item.status));
+/** Status operacional compartilhado pelos cards, tabela e ficha. */
+export function statusOperacionalAgenda(item: SolicitacaoVooInterna): string {
+  const raiz = statusNormalizado(item.status);
+  if (historicoAgenda(item) || raiz === "pendente") return raiz;
+  const fase = statusNormalizado(item.perna_atual_status || "");
+  if (["acionado", "decolado", "em_rota", "em_voo", "em_solo"].includes(raiz)) return raiz;
+  if (["decolado", "em_rota", "em_voo"].includes(fase)) return "em_voo";
+  if (["pousado", "cortado", "em_solo"].includes(fase)) return "em_solo";
+  if (fase === "acionado") return fase;
+  return raiz;
+}
+export const emVooAgenda = (item: SolicitacaoVooInterna) => !historicoAgenda(item) && ["decolado", "em_rota", "em_voo"].includes(statusOperacionalAgenda(item));
 export const dataAgenda = (valor?: string | null) => /^\d{4}-\d{2}-\d{2}/.test(valor || "") ? String(valor).slice(0, 10).split("-").reverse().join("/") : "—";
 export function horaAgenda(valor?: string | null) {
   if (!valor) return "—";

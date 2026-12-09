@@ -38,7 +38,7 @@ export function proximoPassoAgendamento(estado: EstadoOperacional) {
     if (!perna.horario_dep) return { acao: "horarios", rotulo: "Registrar decolagem", etapa: "Aeronave acionada" } as const;
     if (!perna.horario_pouso) return { acao: "horarios", rotulo: "Registrar pouso", etapa: "Em voo" } as const;
     if (!perna.horario_corte) return { acao: "horarios", rotulo: "Registrar corte", etapa: "Aeronave pousada" } as const;
-    return { acao: "horarios", rotulo: "Abrir encerramento da jornada", etapa: "Pouso e corte registrados" } as const;
+    return { acao: "horarios", rotulo: "Encerrar jornada", etapa: "Pouso e corte registrados" } as const;
   }
   if (estado.mostraChecklist) return {
     acao: "checklist",

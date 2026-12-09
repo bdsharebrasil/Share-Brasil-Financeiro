@@ -869,7 +869,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
         <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card text-foreground sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
-              Finalizar agendamento {agendamentoParaFinalizar?.numero_voo || "sem número"}?
+              Deseja encerrar essa operação?
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               A operação sairá do cronograma ativo, mas todo o histórico e o número do voo serão preservados.
@@ -880,7 +880,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
               Cancelar
             </Button>
             <Button type="button" onClick={() => void executarFinalizacao()} disabled={processando} className="w-full rounded-xl bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto">
-              {processando ? "Finalizando..." : "Finalizar operação"}
+              {processando ? "Encerrando..." : "Confirmar"}
             </Button>
           </DialogFooter>
         </DialogContent>

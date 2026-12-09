@@ -17,7 +17,7 @@ test("depois da aprovação direciona para checklist e libera o acionamento apó
 
 test("a jornada aberta orienta DEP, pouso, corte e encerramento na ordem registrada", () => {
   const horarios = ["horario_ac", "horario_dep", "horario_pouso", "horario_corte"];
-  const rotulos = ["Registrar decolagem", "Registrar pouso", "Registrar corte", "Abrir encerramento da jornada"];
+  const rotulos = ["Registrar decolagem", "Registrar pouso", "Registrar corte", "Encerrar jornada"];
   const ultimaPerna = {};
   for (const [i, campo] of horarios.entries()) {
     ultimaPerna[campo] = "2026-12-02T12:00:00Z";

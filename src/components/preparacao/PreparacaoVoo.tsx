@@ -1109,8 +1109,8 @@ export default function PreparacaoVoo({
         allowCustom: !especial && !readonly,
         preserveSelectionOnCustom: true,
         autoAdvance: false,
-        canContinue: readonly || (especial ? resolvido(r) : Boolean(answers[i.id]?.selected.length)),
-        content: i.id === 'abastecimento' && renderAbastecimento(eOrigem) || (oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, v => alterar(d => { d.nivel_oleo = v; })) : undefined),
+        canContinue: readonly || (especial ? resolvido(r) : Boolean(answers[i.id]?.selected.length || r?.observacao)),
+        content: i.id === 'abastecimento' ? renderAbastecimento(eOrigem) : oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, v => alterar(d => { d.nivel_oleo = v; })) : undefined,
         
       };
     });

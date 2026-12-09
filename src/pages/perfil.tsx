@@ -24,7 +24,7 @@ import {
   type DocumentoPessoal,
   type PerfilColaboradorResponse,
 } from "@/lib/colaborador-api";
-import { HeroDashboard, cartaoDashboard } from "@/components/dashboard/ComponentesDashboard";
+import { cartaoDashboard } from "@/components/dashboard/ComponentesDashboard";
 import HoleritesPerfil from "@/components/HoleritesPerfil";
 import RelatorioPagamentosExtrato from "@/components/RelatorioPagamentosExtrato";
 
@@ -377,7 +377,12 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
 
   return (
     <div className="route-enter mx-auto w-full min-w-0 max-w-[1480px] space-y-4 pb-8">
-      <HeroDashboard ambiente="gestor" rotulo="Conta / Meu perfil" title="Meu perfil" subtitle="Gerencie seus dados, documentos, pagamentos e férias.">
+      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[.2em] text-primary">Conta / Meu perfil</p>
+          <h1 className="text-2xl font-extrabold tracking-[-.04em] md:text-[30px]">Meu perfil</h1>
+          <p className="mt-1.5 text-xs text-muted-foreground">Gerencie seus dados, documentos, pagamentos e férias.</p>
+        </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <div className="flex items-center gap-2 overflow-hidden rounded-[10px] border border-border bg-card/70 p-1">
             <span className="px-2 text-[11px] font-bold text-muted-foreground">Aparência</span>
@@ -388,7 +393,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
             <LogOut size={14} /> {saindo ? "Saindo..." : "Sair"}
           </Button>
         </div>
-      </HeroDashboard>
+      </div>
 
       <section className={`${cartaoDashboard} flex flex-col gap-4 p-5 sm:flex-row sm:items-center`}>
         <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[9826px] bg-primary/15 text-xl font-extrabold text-primary">

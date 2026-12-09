@@ -31,7 +31,7 @@ export function CabecalhoSecao({ icon, title, detail, action, tituloClassName, c
 
 export const cartaoDashboard = "min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]";
 
-export function HeroDashboard({ ambiente, rotulo, title, subtitle, children }: { ambiente: Ambiente; rotulo?: string; title: string; subtitle?: string; children?: ReactNode }) {
+export function HeroDashboard({ ambiente, title, subtitle, children }: { ambiente: Ambiente; title: string; subtitle?: string; children?: ReactNode }) {
   const heroImage = ambiente === "operacoes" ? aviationHeroOperacoes : aviationHero;
   return (
     <section className="hero-panel relative mb-4 overflow-hidden rounded-xl border border-border dark:border-white/10 bg-card shadow-[0_12px_36px_rgba(0,0,0,.18)] sm:rounded-2xl">
@@ -42,7 +42,7 @@ export function HeroDashboard({ ambiente, rotulo, title, subtitle, children }: {
         <div className="min-w-0">
           <p className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-[hsl(var(--sidebar-primary))]">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-            <span className="truncate">{rotulo ?? `Dashboard ${nomesAmbiente[ambiente]}`}</span>
+            <span className="truncate">Dashboard {nomesAmbiente[ambiente]}</span>
           </p>
           <h1 className="break-words text-xl font-extrabold leading-tight tracking-[-.02em] text-white sm:text-2xl md:text-[28px]">{title}</h1>
           {subtitle && <p className="mt-0.5 text-xs font-medium text-white/65 sm:text-xs">{subtitle}</p>}

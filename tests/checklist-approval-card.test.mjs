@@ -5,7 +5,10 @@ const ler = p => readFileSync(new URL(p, import.meta.url), "utf8");
 test("checklists usam ApprovalCard e persistem respostas no modelo existente", () => {
  const f=ler("../src/components/preparacao/PreparacaoVoo.tsx");
  const c=ler("../src/components/preparacao/ChecklistPerguntas.tsx");
+ assert.match(c, /if \(mobile\) return/);
  assert.match(c, /<ApprovalCard/);
+ assert.match(c, /data-checklist-grid/);
+ assert.match(c, /if \(await aoSalvar\(\)\) \{\s*setPasso\(destino\)/);
  assert.match(f, /renderPerguntas\(itensOrdenados\(etapaSelecionada\), etapaSelecionada.id\)/);
  assert.match(f, /renderPerguntas\(coordenacaoItens, 'coordenacao'\)/);
  assert.match(f, /d\.itens\[i.id\] =/);

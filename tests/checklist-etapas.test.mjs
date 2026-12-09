@@ -12,7 +12,9 @@ test("mobile abre diálogo, desktop mantém checklist inline e ordem das etapas"
   assert.match(ficha, /agenda-checklist-mobile/);
   assert.match(ficha, /<MotionButton/);
   assert.match(ficha, /1\. Coordenação e solo[\s\S]*2\. Aeronave[\s\S]*3\. Abastecimento destino[\s\S]*pendenciasChecklist > 0[\s\S]*4\. Pendências/);
-  assert.match(preparacao, /<ExpandableTabs/);
+  assert.match(preparacao, /role="tablist" aria-label="Etapas do checklist da aeronave"/);
+  assert.match(preparacao, /role="tab"[\s\S]*aria-selected=\{ativa\}/);
+  assert.doesNotMatch(preparacao, /Progresso dos checks|percentualCheck/);
   assert.doesNotMatch(checklist, /PesoBalanceamentoFicha/);
 });
 test("origem e destino usam escala própria, sem sobrescrever o checklist da origem", () => {

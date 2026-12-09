@@ -2,7 +2,6 @@ import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
 import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
-import { ExpandableTabs } from "@/components/motion/expandable-tabs";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -21,7 +20,6 @@ import {
   Phone,
   Plane,
   Plus,
-  RefreshCw,
   Send,
   Wrench,
   X,
@@ -780,7 +778,6 @@ export default function PreparacaoVoo({
   const servicoOpcionalNaoSolicitado = (s: any) => s.tipo === 'COMBUSTIVEL' && s.estado === 'PENDENTE' && !s.cadastro_id && !s.observacao?.trim() && !s.dados?.nome_fornecedor;
   const totalItensCheck = Object.keys(dados.itens || {}).length;
   const resolvidosCheck = Object.values(dados.itens || {}).filter((x: any) => resolvido(x)).length;
-  const percentualCheck = totalItensCheck > 0 ? Math.round((resolvidosCheck / totalItensCheck) * 100) : 0;
 
   const pendenciasDetalhadas: any[] = [
     ...Object.entries(dados.itens)
@@ -1184,20 +1181,6 @@ export default function PreparacaoVoo({
         </div>
       </header>
 
-      {/* Barra de progresso limpa */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-foreground">Progresso dos checks</span>
-          <span className="font-mono font-bold text-primary">{percentualCheck}%</span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-          <div
-            className="h-full rounded-full bg-primary transition-all duration-300"
-            style={{ width: `${percentualCheck}%` }}
-          />
-        </div>
-      </div>
-
       {erro && (
         <TransientNotice status="error"><div className="flex items-center gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
           <AlertCircle size={16} className="shrink-0" />
@@ -1267,23 +1250,34 @@ export default function PreparacaoVoo({
         )}
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <div className="-my-[29px] flex justify-center">
-            <ExpandableTabs
-              value={etapaSelecionada?.id ?? null}
-              onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
-              labels={{ label: "Etapas do checklist da aeronave" }}
-              classNames={{ root: "border-0", panel: "pt-0" }}
-              items={secoesAeronave.map((s: any) => ({
-                id: s.id,
-                label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
-                icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
-                content: null,
-              }))}
-            />
+          <div role="tablist" aria-label="Etapas do checklist da aeronave" className="flex w-full flex-wrap gap-2">
+            {secoesAeronave.map((s: any) => {
+              const ativa = etapaSelecionada?.id === s.id;
+              const label = s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança';
+              const Icon = s.id === 'despachante' ? Wrench : s.id === 'interno' ? Plane : ClipboardList;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={ativa}
+                  onClick={() => { setEtapaId(s.id); setReordenandoEtapa(false); }}
+                  className={cn(
+                    'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:flex-none',
+                    ativa
+                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                      : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-primary/5',
+                  )}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {etapaSelecionada && (
-            <section className="!mt-[70px] space-y-3">
+            <section className="mt-4 space-y-3" role="tabpanel" aria-label={etapaSelecionada.titulo}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-foreground">{etapaSelecionada.titulo}</h4>
                 <Button type="button" variant="outline" size="sm" disabled={readonly} onClick={() => setReordenandoEtapa(v => !v)}>

@@ -263,7 +263,7 @@ function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[], t
   }));
 }
 
-export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCaixaShare?: boolean }) {
+export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHistorico, aoFecharHistorico }: { apenasCaixaShare?: boolean; aoAbrirHistorico?: () => void; aoFecharHistorico?: () => void }) {
   const { data: fornecedores = [], refetch: refetchFornecedores } = useFornecedores({ includeHotels: true });
   const [tipo, setTipo] = useState<TipoEnvio | null>(null);
   const [form, setForm] = useState<Formulario>(inicial);
@@ -482,7 +482,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     try {
       if ((tipo || envioRecemCriado) && !rascunhoConcluido) await persistirRascunho();
       await filaSalvamento.current;
-      abrirHistorico();
+      if (aoAbrirHistorico) aoAbrirHistorico();
+      else abrirHistorico();
       void carregar();
     } catch {
       toast.error("Não foi possível salvar o preenchimento atual. Tente abrir o histórico novamente.");
@@ -1671,7 +1672,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
           aeronaves={dadosOpcoes.aeronaves}
           carregando={carregando}
           erro={erroHistorico}
-          onVoltar={fecharHistorico}
+          onVoltar={() => { if (aoFecharHistorico) aoFecharHistorico(); else fecharHistorico(); }}
           onAtualizar={carregar}
           excluindoRascunhoId={excluindoRascunhoId}
           rotuloTipo={(tipo) => opcoes.find((opcao) => opcao.tipo === tipo)?.resumo ?? ""}

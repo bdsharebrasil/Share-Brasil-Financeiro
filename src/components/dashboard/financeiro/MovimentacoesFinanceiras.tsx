@@ -66,6 +66,17 @@ function dataBruta(valor: string | null | undefined) {
     : data.toLocaleDateString("pt-BR");
 }
 
+function rotuloPeriodo(periodo: string | null | undefined) {
+  if (!periodo) return "";
+  const valor = periodo.trim();
+  const iso = valor.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/);
+  const brasileiro = valor.match(/^(\d{1,2})\/(\d{4})$/);
+  const ano = Number(iso?.[1] ?? brasileiro?.[2]);
+  const mes = Number(iso?.[2] ?? brasileiro?.[1]);
+  if (!ano || mes < 1 || mes > 12) return valor;
+  return new Date(ano, mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+}
+
 function statusLabel(status: string | null | undefined) {
   return status
     ? status.replace(/_/g, " ")
@@ -975,7 +986,7 @@ export default function MovimentacoesFinanceiras({
                 (voo: Voo) => (
                   <AeronavePasta
                     key={voo.id}
-                    label={voo.periodo ? `Sem número de voo · ${voo.periodo}` : `Voo ${voo.numero_voo}`}
+                    label={voo.periodo ? rotuloPeriodo(voo.periodo) : `Voo ${voo.numero_voo}`}
                     count={
                       voo.quantidade
                     }
@@ -1021,7 +1032,7 @@ export default function MovimentacoesFinanceiras({
                 "
               >
                 {vooSelecionado.periodo
-                  ? `Sem número de voo · ${vooSelecionado.periodo}`
+                  ? rotuloPeriodo(vooSelecionado.periodo)
                   : `Voo ${vooSelecionado.numero_voo}`}
               </h2>
 

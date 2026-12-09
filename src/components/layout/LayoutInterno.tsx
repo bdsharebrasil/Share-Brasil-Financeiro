@@ -132,6 +132,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const rotaUrlFinanceiraLegada = ["/contas-a-pagar", "/contas-a-receber", "/nota-fiscal-saida", "/recibo-saida"].includes(localizacao.pathname);
   const rotaFinanceiroCotista = localizacao.pathname === "/gestor/financeiro-cotista";
   const rotaEnviarPagamento = localizacao.pathname === "/financeiro/enviar-pagamento";
+  const rotaHistoricoEnvios = new URLSearchParams(localizacao.search).get("pagamentos") === "historico";
   const rotaMovimentacoes = localizacao.pathname === "/financeiro/movimentacoes";
   const salaReuniaoDireta = Boolean(new URLSearchParams(localizacao.search).get("sala_reuniao"));
   const resetarRolagem = useCallback(() => {
@@ -162,11 +163,11 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   useEffect(() => {
     if (rotaEnviarPagamento) {
       setAmbiente("financeiro");
-      setMenuAtivo("enviar-pagamento");
-    } else if (menuAtivo === "enviar-pagamento") {
+      setMenuAtivo(rotaHistoricoEnvios ? "historico-pagamentos" : "enviar-pagamento");
+    } else if (menuAtivo === "enviar-pagamento" || menuAtivo === "historico-pagamentos") {
       setMenuAtivo("overview");
     }
-  }, [rotaEnviarPagamento, menuAtivo]);
+  }, [rotaEnviarPagamento, rotaHistoricoEnvios, menuAtivo]);
   useEffect(() => { if (rotaMovimentacoes) { setAmbiente("financeiro"); setMenuAtivo("movimentacoes"); } }, [rotaMovimentacoes]);
   useEffect(() => { if (salaReuniaoDireta) { setAmbiente("share-brasil"); setMenuAtivo("sala-reuniao"); } }, [salaReuniaoDireta]);
   useEffect(() => { resetarRolagem(); }, [ambiente, menuAtivo, resetarRolagem]);
@@ -488,6 +489,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     setPlanoAgendamentoId(undefined);
     setMenuAtivo(menu);
     if (menu === "enviar-pagamento") { setAmbiente("financeiro"); navegar("/financeiro/enviar-pagamento"); }
+    else if (menu === "historico-pagamentos") { setAmbiente("financeiro"); navegar("/financeiro/enviar-pagamento?pagamentos=historico"); }
     else if (menu === "movimentacoes") { setAmbiente("financeiro"); navegar("/financeiro/movimentacoes"); }
     else if (ambiente === "gestor" && menu === "financeiro-share") {
       setAmbiente("gestor");
@@ -519,7 +521,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista permiteBaixaShare />;
 
     if (ambiente === "gestor" && menuAtivo === "financeiro-share") return <FinanceiroShare abaInicial={abaFinanceiroShareInicial} aoSelecionarAba={(aba) => navegar(`/gestor/financeiro-share/${aba}`)} />;
-    if (ambiente === "financeiro" && menuAtivo === "enviar-pagamento") return <EnviarPagamento />;
+    if (ambiente === "financeiro" && ["enviar-pagamento", "historico-pagamentos"].includes(menuAtivo)) return <EnviarPagamento key={menuAtivo} aoAbrirHistorico={() => selecionarMenu("historico-pagamentos")} aoFecharHistorico={() => selecionarMenu("enviar-pagamento")} />;
     if (ambiente === "financeiro" && menuAtivo === "movimentacoes") return <MovimentacoesFinanceiras aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "recibos") return <EmissaoRecibo aoVoltar={() => selecionarMenu("overview")} />;
     if (ambiente === "financeiro" && menuAtivo === "despesas") return <RelatorioDespesaViagem aoVoltar={() => setMenuAtivo("overview")} aoResetarRolagem={resetarRolagem} />;

@@ -662,6 +662,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             processando={processando}
             aoAbrir={abrirSolicitacao}
             aoAbrirPlano={aoAbrirPlano}
+            aoAgendarProximaEtapa={() => setProximoTrecho(operacaoSelecionada)}
             aoAtualizar={() => carregar(true)}
             aoFinalizar={finalizar}
           />

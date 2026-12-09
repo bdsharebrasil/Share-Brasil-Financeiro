@@ -124,3 +124,19 @@ export function permissoesEncerramentoAgenda(jornada: import("@/lib/colaborador-
       !(operacao.pernas_planejadas || []).some(p => p.status === "PLANEJADA"),
   };
 }
+
+/** A linha da agenda representa o trecho original, não a última perna da operação. */
+export function trechoExibidoAgenda(item: SolicitacaoVooInterna) {
+  const original = !item.solicitacao_origem_id && Boolean(item.trecho_agendado_origem);
+  return {
+    origem: original ? item.trecho_agendado_origem : item.origem,
+    destino: original ? item.trecho_agendado_destino : item.destino,
+    dep: original ? item.trecho_agendado_dep || item.horario_previsto_agendamento : item.perna_atual_horario_dep || item.horario_previsto_agendamento,
+    pouso: original ? item.trecho_agendado_pouso : item.perna_atual_horario_pouso,
+  };
+}
+export function statusLinhaAgenda(item: SolicitacaoVooInterna) {
+  if (historicoAgenda(item)) return statusOperacionalAgenda(item);
+  if (item.trecho_agendado_status === "concluida") return "trecho_encerrado";
+  return statusOperacionalAgenda(item);
+}

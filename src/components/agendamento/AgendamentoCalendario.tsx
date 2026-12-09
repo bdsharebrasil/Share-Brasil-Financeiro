@@ -1,5 +1,5 @@
 import { StatusAgenda } from "./ListaAgendaOperacional";
-import { statusOperacionalAgenda } from "./agendaOperacionalModel";
+import { statusOperacionalAgenda, trechoExibidoAgenda } from "./agendaOperacionalModel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -291,6 +291,9 @@ export function CalendarioAgendamento({
           {voosEscalados.length ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {voosEscalados.map((flight) => {
+                const trecho = flight.perna_atual_horario_dep && !flight.perna_atual_horario_corte
+                  ? { origem: flight.perna_atual_origem || flight.origem, destino: flight.perna_atual_destino || flight.destino, dep: flight.perna_atual_horario_dep, pouso: flight.perna_atual_horario_pouso }
+                  : trechoExibidoAgenda(flight);
                 const pilotoNome = nomeTripulante(flight.piloto_id, flight.piloto_nome);
                 const copilotoNome = nomeTripulante(flight.copiloto_id, flight.copiloto_nome);
                 const equipe = [
@@ -321,16 +324,16 @@ export function CalendarioAgendamento({
                       </p>
                       <div className="mt-2 flex items-center justify-between gap-1">
                         <span className="truncate text-sm font-bold tracking-tight text-foreground">
-                          {flight.origem || "—"}
+                          {trecho.origem || "—"}
                         </span>
                         <LinhaRotaTracejada />
                         <span className="truncate text-sm font-bold tracking-tight text-foreground">
-                          {flight.destino || "—"}
+                          {trecho.destino || "—"}
                         </span>
                       </div>
                       <div className="mt-0.5 flex items-center justify-between text-[9px] tabular-nums text-muted-foreground">
-                        <span>{formatarHora(flight.horario_previsto_agendamento)}</span>
-                        <span>{formatarHora(flight.perna_atual_horario_pouso)}</span>
+                        <span>{formatarHora(trecho.dep)}</span>
+                        <span>{formatarHora(trecho.pouso)}</span>
                       </div>
                     </div>
 
@@ -545,14 +548,15 @@ export function CalendarioAgendamento({
               <>
               <div className="agenda-voos-mobile">
                 {voosDoPeriodo.map(flight => {
+                  const trecho = trechoExibidoAgenda(flight);
                   const raiz = todosVoos.find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
                   const ativo = vooNaoEncerradoAgenda(flight);
                   return <article key={flight.id} className="agenda-voo-mobile">
                     <button type="button" className="agenda-voo-mobile-main" onClick={() => aoAbrir(flight)}>
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
-                      <span className="agenda-voo-mobile-rota"><span><strong>{flight.origem || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}</small></span><LinhaRotaTracejada /><span><strong>{flight.destino || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_pouso)}</small></span></span>
-                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} /></span>
+                      <span className="agenda-voo-mobile-rota"><span><strong>{trecho.origem || "—"}</strong><small>{formatarHora(trecho.dep)}</small></span><LinhaRotaTracejada /><span><strong>{trecho.destino || "—"}</strong><small>{formatarHora(trecho.pouso)}</small></span></span>
+                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} trecho /></span>
                     </button>
                     {ativo && <div className="agenda-voo-mobile-acoes">
                       {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
@@ -576,6 +580,7 @@ export function CalendarioAgendamento({
                 </thead>
                 <tbody className="divide-y divide-border/70">
                   {voosDoPeriodo.map((flight) => {
+                    const trecho = trechoExibidoAgenda(flight);
                     const operacaoRaiz = todosVoos.find(
                       (item) => item.id === (flight.solicitacao_origem_id || flight.id),
                     ) ?? flight;
@@ -610,10 +615,10 @@ export function CalendarioAgendamento({
 
                         <td className="px-3.5 py-2.5">
                           <strong className="block font-semibold text-foreground">
-                            {flight.origem || "—"}
+                            {trecho.origem || "—"}
                           </strong>
                           <span className="text-[9px] tabular-nums text-muted-foreground">
-                            {formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}
+                            {formatarHora(trecho.dep)}
                           </span>
                         </td>
 
@@ -625,10 +630,10 @@ export function CalendarioAgendamento({
 
                         <td className="px-3.5 py-2.5">
                           <strong className="block font-semibold text-foreground">
-                            {flight.destino || "—"}
+                            {trecho.destino || "—"}
                           </strong>
                           <span className="text-[9px] tabular-nums text-muted-foreground">
-                            {formatarHora(flight.perna_atual_horario_pouso)}
+                            {formatarHora(trecho.pouso)}
                           </span>
                         </td>
 
@@ -637,7 +642,7 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-2.5">
-                          <StatusAgenda item={flight} />
+                          <StatusAgenda item={flight} trecho />
                         </td>
 
                         <td className="px-3.5 py-2.5 text-right">

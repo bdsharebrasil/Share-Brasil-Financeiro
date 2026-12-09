@@ -63,7 +63,7 @@ import {
   type DashboardBalanco,
 } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
-import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
+import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
@@ -143,6 +143,7 @@ export function FechamentoBalancoReferencia({
   aoAtualizar,
 }: Props) {
   const [aba, setAba] = useState<Aba>("balanco");
+  const [viagensExpandidas, setViagensExpandidas] = useState(false);
   const [horasProjetadas, setHorasProjetadas] = useState(10);
   const [fatorFixo, setFatorFixo] = useState(1);
   const [tipoData, setTipoData] = useState<TipoData>("emissao");
@@ -373,6 +374,7 @@ export function FechamentoBalancoReferencia({
   const indicadoresDespesas = calcularIndicadoresViagemCombustivel(
     participante ? participante.lancamentos : b.participantes.flatMap((item) => item.lancamentos),
   );
+  const mediasViagem = calcularMediasCategoriasViagem(participante ? participante.relatoriosViagem : cotistaId ? [] : b.relatoriosViagem);
   const custoPorCategoria = b.categorias
     .map((item) => ({
       nome: item.nome,
@@ -777,10 +779,28 @@ export function FechamentoBalancoReferencia({
                 <h2>Indicadores de viagem e combustível</h2>
               </div>
               <div className="fb-exec-indicadores">
-                <div className="fb-exec-indicador">
-                  <span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span>
-                  <strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong>
-                  <small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small>
+                <div className="fb-exec-indicador fb-viagem-indicador">
+                  <button type="button" className="fb-viagem-toggle" aria-expanded={viagensExpandidas} aria-controls="fb-viagem-categorias" onClick={() => setViagensExpandidas(v => !v)}>
+                    <span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span>
+                    {viagensExpandidas ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
+                    <strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong>
+                    <small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small>
+                    <small className="fb-viagem-link">{viagensExpandidas ? "Recolher categorias" : "Ver médias por categoria"}</small>
+                  </button>
+                  {viagensExpandidas && <div id="fb-viagem-categorias" className="fb-viagem-detalhes">
+                    <h3>Média por categoria</h3>
+                    {mediasViagem.categorias.length > 0 ? <>
+                      <div className="fb-viagem-linhas">
+                        {mediasViagem.categorias.map(c => <div key={c.nome} className="fb-viagem-linha">
+                          <span>{c.nome}</span><b>{money(c.mediaCentavos)}</b>
+                          <div className="fb-viagem-barra" aria-hidden><i style={{width: `${Math.max(0, Math.min(100, c.mediaCentavos / Math.max(1,...mediasViagem.categorias.map(x=>x.mediaCentavos)) * 100))}%`}} /></div>
+                        </div>)}
+                      </div>
+                      <small>{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto.</small>
+                      <small>Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>
+                    </> : <small>{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
+                    {mediasViagem.semDetalhamento > 0 && <small role="status">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
+                  </div>}
                 </div>
                 <div className="fb-exec-indicador">
                   <span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span>

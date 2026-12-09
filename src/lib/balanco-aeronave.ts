@@ -34,7 +34,7 @@ export function voosDoCotistaComFallback(
   return voosFonte.filter((voo) => meses.has(String(voo.data ?? "").slice(0, 7)));
 }
 type Voo = VooBalanco & { percentualAtribuido?: number; compartilhado?: boolean; minutosTotal?: number | null; minutosVoo?: number | null };
-type Viagem = { id: string; data: string; numero: string | null; rota: string | null; clienteId: string | null; socioId: string | null; valorCentavos: number | null };
+type Viagem = { id: string; data: string; numero: string | null; rota: string | null; clienteId: string | null; socioId: string | null; valorCentavos: number | null; categoriasCentavos?: Record<string, number> | null };
 export type BalancoOperacional = {
   versao: 1; aeronaveId: string; inicio: string | null; fim: string | null;
   fontes: { voos: boolean; abastecimentos: boolean; viagens: boolean; cotistas: boolean };
@@ -318,6 +318,7 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
       destinos: [...destinos].map(([nome, visitas]) => ({ nome, visitas })).sort((a, b) => b.visitas - a.visitas || a.nome.localeCompare(b.nome)),
       custoHora: dividir(custo.total, h), mediaViagem: dividir(gastoViagem, fonteViagens ? relatorios.length : null),
       numeroViagens: fonteViagens ? relatorios.length : null,
+      relatoriosViagem: relatorios,
       consumoHora: dividir(somarMedida(lista, (v) => medidaAtribuida(v, v.consumoEstimadoLitros), fonteVoos), h),
       acerto: acertos.get(p.id) ?? null,
       lancamentos: [...(linhasCotista.get(p.id)?.values() ?? [])].sort((a, b) => a.data.localeCompare(b.data)),
@@ -342,6 +343,7 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
     categorias: [...categorias].map(([nome, c]) => ({ nome, ...c, emprestimo: emprestimosPorCategoria.get(nome)??0 })).sort((a, b) => b.total - a.total),
     custoHora: dividir(total.total, totalHoras),
     mediaViagem: dividir(totalViagens, fonteViagens ? viagens.length : null), totalViagens, viagens: fonteViagens ? viagens.length : null,
+    relatoriosViagem: viagens,
     consumoHora: dividir(consumo, totalHoras), abastecidoHora: dividir(litros, totalHoras), consumo, litros,
     projecao, entradasHolding, compensacoes, fonteVoos, fonteViagens, diferencasRateio, voosSemVinculo,
     aeronave: [...new Set((d.lancamentos ?? []).map((l) => l.aeronaveNome).filter(Boolean))].join(" / ") || "Aeronave",

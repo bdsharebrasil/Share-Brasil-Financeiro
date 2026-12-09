@@ -12,6 +12,7 @@
   box-sizing: border-box;
   min-width: 0;
   max-width: 100%;
+  overflow-x: hidden;
   background: var(--pv-bg);
   color: var(--pv-text);
   border: 1px solid var(--pv-line);
@@ -125,7 +126,7 @@
 
 @media (max-width: 640px) {
   .pv {
-    padding: 14px;
+    padding: 12px;
     border-radius: 12px;
   }
 

@@ -160,6 +160,7 @@ export default function PreparacaoVoo({
   const [conflito, setConflito] = useState<any>(null);
   const [combustivel, setCombustivel] = useState<any>(null);
   const [novoFornecedor, setNovoFornecedor] = useState<any>(null);
+  const [novoCadastro, setNovoCadastro] = useState<{tipo:'HOTEL'|'HANGAR'; servicoId:string; nome:string; cidade:string; icao:string; telefone:string; email:string; endereco:string} | null>(null);
   const [todos, setTodos] = useState(false);
   const [mostrarPendencias, setMostrarPendencias] = useState(abrirPendenciasInicial);
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
@@ -436,6 +437,7 @@ export default function PreparacaoVoo({
   function item(id: string, patch: any) {
     alterar((d) => {
       d.itens[id] = { ...d.itens[id], ...patch };
+      if (id === 'reservas' && patch.estado === 'NAO_APLICAVEL') for (const e of d.escalas) for (const s of e.servicos) if (s.tipo === 'HOTEL') s.estado = 'NAO_APLICAVEL';
     });
   }
 
@@ -444,7 +446,7 @@ export default function PreparacaoVoo({
     alterar((d) => {
       for (const secao of registro?.secoes || []) {
         for (const checklistItem of secao.itens || []) {
-          if (checklistItem.id === 'abastecimento') continue;
+          if (checklistItem.id === 'abastecimento' || d.itens[checklistItem.id]?.estado === 'NAO_APLICAVEL') continue;
           if (checklistItem.tipo === 'oleo' && !String(d.nivel_oleo || '').trim()) continue;
           d.itens[checklistItem.id] = {
             ...d.itens[checklistItem.id],
@@ -535,12 +537,12 @@ export default function PreparacaoVoo({
     );
   }
 
-  function selecionar(s: any, id: string) {
+  function selecionar(s: any, id: string, lista = opcoes) {
     if (!id) return;
     const hotel = s.tipo === 'HOTEL';
     const x = hotel
-      ? opcoes.hoteis.find((itemH: any) => itemH.id === id)
-      : opcoes.fornecedores.find((itemF: any) => `${itemF.origem}:${itemF.id}` === id);
+      ? lista.hoteis.find((itemH: any) => itemH.id === id)
+      : lista.fornecedores.find((itemF: any) => `${itemF.origem}:${itemF.id}` === id);
     if (!x) return;
     const dadosCopiados: any = {
       nome: x.nome,
@@ -579,8 +581,9 @@ export default function PreparacaoVoo({
       }
     }
     alterar((d) => {
-      const esc = d.escalas.find((e: any) => e.id === eAtual.id);
-      const serv = esc.servicos.find((v: any) => v.id === s.id);
+      const esc = d.escalas.find((e: any) => e.servicos.some((v: any) => v.id === s.id));
+      const serv = esc?.servicos.find((v: any) => v.id === s.id);
+      if (!serv) return;
       if (serv.cadastro_id !== x.id && serv.estado === 'CONCLUIDO') serv.estado = 'EM_ANDAMENTO';
       serv.cadastro_id = x.id;
       serv.origem = hotel ? 'hotel' : x.origem;
@@ -601,6 +604,36 @@ export default function PreparacaoVoo({
         }
       }
     });
+  }
+
+  async function cadastrarHotelHangar() {
+    const cadastro = novoCadastro;
+    if (!cadastro?.nome.trim() || readonly || ocupado || offline) return;
+    await acao('cadastro', async () => {
+      const comum = { nome: cadastro.nome.trim(), cidade: cadastro.cidade.trim(), telefone: cadastro.telefone.trim(), email: cadastro.email.trim(), endereco: cadastro.endereco.trim() };
+      const salvo = await api.json(cadastro.tipo === 'HOTEL' ? '/api/sharebrasil/hoteis' : '/api/sharebrasil/contatos',
+        cadastro.tipo === 'HOTEL' ? comum : { ...comum, empresa: comum.nome, categoria: 'HANGAR', categoria_tipo: 'HANGAR', codigo_icao: cadastro.icao.trim().toUpperCase() });
+      const atualizadas = await api.json(`${root}/opcoes`);
+      setOpcoes(atualizadas);
+      const serv = ref.current?.escalas.flatMap((e: any) => e.servicos).find((v: any) => v.id === cadastro.servicoId);
+      if (serv) selecionar(serv, cadastro.tipo === 'HOTEL' ? String(salvo.id) : `agenda:${salvo.id}`, atualizadas);
+      setNovoCadastro(null);
+      setAviso('Cadastro criado e selecionado no checklist.');
+    });
+  }
+
+  function formularioCadastro(tipo: 'HOTEL'|'HANGAR') {
+    if (!novoCadastro || novoCadastro.tipo !== tipo) return null;
+    return <div className="space-y-3 rounded-xl border border-border bg-card p-3">
+      <h5 className="text-sm font-bold">{tipo === 'HOTEL' ? 'Cadastrar hotel' : 'Cadastrar hangar / FBO'}</h5>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {(['nome','cidade','telefone','email','endereco', ...(tipo === 'HANGAR' ? ['icao'] : [])] as const).map(k => {
+          const chave = k as 'nome'|'cidade'|'telefone'|'email'|'endereco'|'icao';
+          return campo(({nome:'Nome *',cidade:'Cidade',telefone:'Telefone',email:'E-mail',endereco:'Endereço',icao:'ICAO'})[chave], novoCadastro[chave], v => setNovoCadastro(atual => atual ? {...atual,[chave]:v} : null));
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2"><Button type="button" disabled={!!ocupado || readonly || offline || !novoCadastro.nome.trim()} onClick={()=>void cadastrarHotelHangar()}>Salvar cadastro</Button><Button type="button" variant="outline" disabled={!!ocupado} onClick={()=>setNovoCadastro(null)}>Cancelar</Button></div>
+    </div>;
   }
 
   async function cadastrarFornecedor() {
@@ -790,7 +823,7 @@ export default function PreparacaoVoo({
       }),
     ...dados.escalas.flatMap((e: any, idx: number) =>
       e.servicos
-        .filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !servicoOpcionalNaoSolicitado(s) && !resolvido(s))
+        .filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !(s.tipo === 'HOTEL' && dados.itens.reservas?.estado === 'NAO_APLICAVEL') && !servicoOpcionalNaoSolicitado(s) && !resolvido(s))
         .map((s: any) => ({
           etapa: `${papelAerodromo(e, idx, dados.escalas.length)} · ${e.icao || e.cidade || 'Aeródromo'}`,
           item: registro.tipos_servico.find((t: any) => t.id === s.tipo)?.nome || s.tipo,
@@ -803,7 +836,7 @@ export default function PreparacaoVoo({
       e.servicos
         .filter(
           (s: any) =>
-            s.tipo === 'HOTEL' &&
+            s.tipo === 'HOTEL' && dados.itens.reservas?.estado !== 'NAO_APLICAVEL' &&
             s.estado === 'CONCLUIDO' &&
             !['INCLUIDO', 'A_PARTE', 'NAO_OFERECE'].includes(s.dados.cafe_estado),
         )
@@ -1322,7 +1355,7 @@ export default function PreparacaoVoo({
                       </span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {hotelServico.dados?.nome
+                      {dados.itens.reservas?.estado === 'NAO_APLICAVEL' || hotelServico.estado === 'NAO_APLICAVEL' ? 'Sem reserva de hotel para este voo' : hotelServico.dados?.nome
                         ? `${hotelServico.dados.nome} · Café: ${CAFES[hotelServico.dados.cafe_estado] || 'A confirmar'}`
                         : 'Selecione o hotel e envie a reserva ou anexe comprovante'}
                     </p>
@@ -1344,7 +1377,7 @@ export default function PreparacaoVoo({
                     })}
                   </div>
 
-                  {(() => {
+                  {dados.itens.reservas?.estado !== 'NAO_APLICAVEL' && hotelServico.estado !== 'NAO_APLICAVEL' && (() => {
                     const hotelItems: ComboboxItem[] = opcoes.hoteis.map((h: any) => ({
                       id: String(h.id),
                       label: String(h.nome || 'Hotel'),
@@ -1379,7 +1412,7 @@ export default function PreparacaoVoo({
                                 Buscar em todas as cidades
                               </label>
                             </div>
-                            <SearchableCombobox
+                            <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><SearchableCombobox
                               items={itensHotel}
                               value={String(hotelServico.cadastro_id || '')}
                               onChange={(id) => selecionar(hotelServico, id)}
@@ -1390,7 +1423,8 @@ export default function PreparacaoVoo({
                                 `${it.label} ${it.descricao || ''}`.toLocaleLowerCase().includes(q.toLocaleLowerCase())
                               }
                               disabled={readonly}
-                            />
+                            /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hotel" title="Cadastrar hotel" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HOTEL',servicoId:hotelServico.id,nome:'',cidade:eHotel.cidade||'',icao:eHotel.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
+                            {formularioCadastro('HOTEL')}
                           </Field>
                         </div>
 
@@ -1638,7 +1672,7 @@ export default function PreparacaoVoo({
                       <FieldLabel className="text-xs font-semibold text-muted-foreground">
                         Cadastro de hangar / FBO
                       </FieldLabel>
-                      <SearchableCombobox
+                      <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><SearchableCombobox
                         items={opcoes.fornecedores
                           .filter(
                             (x: any) =>
@@ -1656,7 +1690,8 @@ export default function PreparacaoVoo({
                         placeholder="Selecione o cadastro do aeródromo"
                         searchPlaceholder="Buscar por fornecedor ou ICAO"
                         disabled={readonly}
-                      />
+                      /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hangar" title="Cadastrar hangar" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HANGAR',servicoId:hangarServico.id,nome:'',cidade:eAtual.cidade||'',icao:eAtual.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
+                      {formularioCadastro('HANGAR')}
                     </Field>
                     {campo('Cidade do aeródromo', eAtual.cidade, (v) =>
                       alterar((d) => {

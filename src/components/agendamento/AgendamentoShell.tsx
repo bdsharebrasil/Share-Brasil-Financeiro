@@ -41,7 +41,6 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, aoSelecionar
             {detalhe ? <ArrowLeft size={18} aria-hidden /> : <X size={18} aria-hidden />}
           </button>
           <div className="min-w-0">
-            {title && <span className="text-xs text-muted-foreground">{areas.find(a => a.id === area)?.label}</span>}
             <h1 className="break-words text-lg font-bold tracking-tight sm:text-2xl">{title || areas.find(a => a.id === area)?.label}</h1>
           </div>
         </div>

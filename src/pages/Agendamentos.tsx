@@ -615,6 +615,9 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   );
 
   const operacaoSelecionada = selecionada ? agendamentos.find((item) => item.id === (selecionada.solicitacao_origem_id || selecionada.id)) || selecionada : null;
+  const trechosOperacaoSelecionada = operacaoSelecionada
+    ? 1 + agendaCompleta.filter((item) => item.solicitacao_origem_id === operacaoSelecionada.id).length
+    : 0;
   const pendentes = agendamentos.filter((item) => item.status === "pendente").length;
   const abrirHorarios = (item: SolicitacaoVooInterna) => abrirSolicitacao(item, "horarios");
   const opcoesTripulacao = (painel?.tripulacao || []).map((t) => ({ id: t.id, label: t.nome_completo }));
@@ -623,7 +626,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     <div className="min-w-0 bg-background text-foreground">
       <AgendamentoShell
         area={areaAtual}
-        title={selecionada ? (acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : "Voo " + (selecionada.numero_voo || "sem número")) : undefined}
+        title={selecionada ? (acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : `Operação ${operacaoSelecionada?.numero_voo || "sem número"} · ${trechosOperacaoSelecionada} ${trechosOperacaoSelecionada === 1 ? "trecho" : "trechos"}`) : undefined}
         detalhe={Boolean(selecionada)}
         pendentes={pendentes}
         aoSelecionar={selecionarArea}

@@ -32,6 +32,7 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 type Campo = CampoFolha
 type Linha = {
   userId: string
+  campoSelecionado?: Campo
   nome: string
   valores: Record<Campo, string>
   contaId: string
@@ -66,8 +67,8 @@ const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julh
 const valoresVazios = (): Record<Campo, string> => ({ salario: '', ferias: '', decimo1: '', decimo2: '', beneficio: '', horasVoo: '', extra: '', rescisao: '', adiantamento: '' })
 const centavosParaTexto = (valor: number) => (valor / 100).toFixed(2)
 
-function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[]): Linha {
-  const itens = pagamentos.filter((pagamento) => pagamento.user_id === colaborador.id && pagamento.status !== 'CANCELADO')
+function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[], campoSelecionado?: Campo): Linha {
+  const itens = pagamentos.filter((pagamento) => pagamento.user_id === colaborador.id && pagamento.status !== 'CANCELADO' && (!campoSelecionado || pagamento.rotulo === MAPA_CAMPOS[campoSelecionado].rotulo))
   const valores = valoresVazios()
   for (const pagamento of itens) {
     const campo = CAMPOS.find((key) => MAPA_CAMPOS[key].rotulo === pagamento.rotulo)
@@ -100,6 +101,7 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
   }
   return {
     userId: colaborador.id,
+    campoSelecionado,
     nome: colaborador.nome_exibicao || colaborador.nome_completo,
     valores,
     contaId: referencia?.conta_pagamento_id || '',
@@ -108,7 +110,7 @@ function montarLinha(colaborador: ColaboradorGestao, pagamentos: PagamentoFolha[
     observacoes: referencia?.observacoes || '',
     holeriteUrl: itens.find((item) => item.holerite_url)?.holerite_url ?? null,
     comprovantes,
-    rotuloComprovante: 'SALARIO',
+    rotuloComprovante: campoSelecionado ? MAPA_CAMPOS[campoSelecionado].rotulo : 'SALARIO',
     status: itens.some((item) => item.status === 'PAGO') ? 'PAGO' : referencia?.status ?? null,
     registrado: itens.length > 0,
     dirty: false,
@@ -130,6 +132,7 @@ export function PagamentoSalarioTab() {
   const [colaboradores, setColaboradores] = useState<ColaboradorGestao[]>([])
   const [contas, setContas] = useState<ContaBancaria[]>([])
   const [linhas, setLinhas] = useState<Linha[]>([])
+  const [campoSelecionado, setCampoSelecionado] = useState<Campo>('salario')
   const [mes, setMes] = useState(String(competenciaPreferida?.mes || dataAtual.getMonth() + 1).padStart(2, '0'))
   const [ano, setAno] = useState(String(competenciaPreferida?.ano || dataAtual.getFullYear()))
   const [carregandoBase, setCarregandoBase] = useState(true)
@@ -182,7 +185,7 @@ export function PagamentoSalarioTab() {
       setAno(String(destino.ano)); setMes(String(destino.mes).padStart(2, '0'))
       setCompetenciasSalvas(folha.competencias || [])
       setPodeMarcarPago(folha.pode_marcar_pago === true)
-      setLinhas(colaboradores.map(pessoa => montarLinha(pessoa, folha.pagamentos)).sort((a,b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR')))
+      setLinhas(colaboradores.map(pessoa => montarLinha(pessoa, folha.pagamentos, campoSelecionado)).sort((a,b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR')))
     })().catch(cause => { if (ativo) toast.error(userFacingMessage(cause, 'Não foi possível carregar a folha.')) })
       .finally(() => { if (ativo) setCarregando(false) })
     return () => { ativo = false }
@@ -204,16 +207,17 @@ export function PagamentoSalarioTab() {
       : linha))
   }
 
-  const carregarPeriodo = async () => {
-    if (linhas.some(l => l.dirty)) return toast.info('Salve as alterações antes de recarregar a competência.')
+  const carregarPeriodo = async (campo = campoSelecionado, descartar = false) => {
+    if (!descartar && linhas.some(l => l.dirty)) return toast.info('Salve as alterações antes de recarregar a competência.')
     if (!ano || !mes) return toast.error('Selecione mês e ano.')
     setCarregando(true)
     try {
       const { pagamentos, pode_marcar_pago, competencias } = await buscarPagamentosFolha(Number(ano), Number(mes))
       setCompetenciasSalvas(competencias || [])
       setPodeMarcarPago(pode_marcar_pago === true)
-      const novasLinhas = colaboradores.map((colaborador) => montarLinha(colaborador, pagamentos))
+      const novasLinhas = colaboradores.map((colaborador) => montarLinha(colaborador, pagamentos, campo))
       novasLinhas.sort((a, b) => Number(b.registrado) - Number(a.registrado) || a.nome.localeCompare(b.nome, 'pt-BR'))
+      setCampoSelecionado(campo)
       setLinhas(novasLinhas)
       setExpandido(null)
     } catch (cause) {
@@ -234,7 +238,8 @@ export function PagamentoSalarioTab() {
     if (linha.holeriteDados && !linha.campoHolerite) {
       toast.error('Selecione em qual campo aplicar o líquido do holerite.'); return false
     }
-    const itens = CAMPOS.map((campo) => ({
+    const campos = linha.campoSelecionado ? [linha.campoSelecionado] : CAMPOS
+    const itens = campos.map((campo) => ({
       rotulo: MAPA_CAMPOS[campo].rotulo,
       tipo_pagamento: MAPA_CAMPOS[campo].tipo,
       valor_centavos: parseReaisToCentavos(linha.valores[campo]),
@@ -274,9 +279,9 @@ export function PagamentoSalarioTab() {
         idempotency_key: chave,
         status_pagamento: registrarPago ? 'PAGO' : 'PENDENTE',
         holerite_dados: linha.holeriteDados,
-      })
+      }, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined)
       const colaborador = colaboradores.find((pessoa) => pessoa.id === userId)
-      if (colaborador) patch(userId, { ...montarLinha(colaborador, resposta.pagamentos), ...(importacao && linha.jaPago ? { jaPago: true, dirty: true, dataPagamento: linha.dataPagamento } : {}) })
+      if (colaborador) patch(userId, { ...montarLinha(colaborador, resposta.pagamentos, linha.campoSelecionado), ...(importacao && linha.jaPago ? { jaPago: true, dirty: true, dataPagamento: linha.dataPagamento } : {}) })
       setCompetenciasSalvas(atuais => [{ ano: anoRegistro, mes: mesRegistro, total: 1, holerites: linha.holeriteUrl ? 1 : 0 }, ...atuais.filter(c => c.ano !== anoRegistro || c.mes !== mesRegistro)])
       if (!silencioso) toast.success(`Pagamentos de ${linha.nome} registrados.`)
       return true
@@ -300,9 +305,9 @@ export function PagamentoSalarioTab() {
     if (!window.confirm(`Excluir os pagamentos de ${linha.nome} em ${mes}/${ano}?`)) return
     patch(linha.userId, { loading: true })
     try {
-      await excluirPagamentosFolhaColaborador(linha.userId, Number(ano), Number(mes))
+      await excluirPagamentosFolhaColaborador(linha.userId, Number(ano), Number(mes), linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined)
       const colaborador = colaboradores.find((pessoa) => pessoa.id === linha.userId)
-      if (colaborador) patch(linha.userId, montarLinha(colaborador, []))
+      if (colaborador) patch(linha.userId, montarLinha(colaborador, [], linha.campoSelecionado))
       setExpandido(null)
       toast.success(`Pagamentos de ${linha.nome} excluídos.`)
     } catch (cause) {
@@ -327,24 +332,29 @@ export function PagamentoSalarioTab() {
       if (tipo === 'holerite' && leituraAutomatica) {
         const resposta = await lerHoleriteArquivo(arquivo, linha.userId)
         leitura = resposta.leitura
+        if (linha.campoSelecionado) {
+          const identificado = campoDoHolerite(leitura)
+          const decimoSemParcela = leitura.tipoPagamento === 'DECIMO_TERCEIRO' && !identificado && ['decimo1','decimo2'].includes(linha.campoSelecionado)
+          if (identificado !== linha.campoSelecionado && !decimoSemParcela) throw new Error('O tipo do holerite não corresponde ao pagamento selecionado. Escolha o tipo correto antes de importar.')
+        }
         anoDestino = leitura.ano
         mesDestino = leitura.mes
         if (anoDestino !== Number(ano) || mesDestino !== Number(mes)) {
           if (linhas.some(item=>item.dirty)) throw new Error('Salve as alterações da competência atual antes de importar um holerite de outro mês.')
           const destino = await buscarPagamentosFolha(anoDestino, mesDestino)
-          novasLinhas = colaboradores.map(pessoa=>montarLinha(pessoa,destino.pagamentos))
+          novasLinhas = colaboradores.map(pessoa=>montarLinha(pessoa,destino.pagamentos,linha.campoSelecionado))
           linhaDestino = novasLinhas.find(item=>item.userId===linha.userId) || linha
         }
         if (linhaDestino.status === 'PAGO') throw new Error('O pagamento desta competência já foi realizado e não pode ser alterado.')
       }
-      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino)
-      const campo = leitura ? campoDoHolerite(leitura) : null
+      const { url } = await enviarAnexoPagamentoFolha(arquivo, tipo, linha.userId, anoDestino, mesDestino, linha.campoSelecionado ? MAPA_CAMPOS[linha.campoSelecionado].rotulo : undefined)
+      const campo = leitura ? linha.campoSelecionado || campoDoHolerite(leitura) : null
       const atualizada: Linha = {
         ...linhaDestino,
         ...(tipo === 'holerite'
           ? { holeriteUrl: url }
           : { comprovantes: [...linhaDestino.comprovantes, { rotulo: linhaDestino.rotuloComprovante, url }] }),
-        ...(leitura ? { holeriteDados: {...leitura,rotuloPagamento:campo ? MAPA_CAMPOS[campo].rotulo : null}, campoHolerite: campo,
+        ...(leitura ? { holeriteDados: {...leitura,rotuloPagamento:campo ? MAPA_CAMPOS[campo].rotulo : null, ...(campo === 'decimo1' ? { parcelaDecimoTerceiro: 'PRIMEIRA' as const } : campo === 'decimo2' ? { parcelaDecimoTerceiro: 'SEGUNDA' as const } : {})}, campoHolerite: campo,
           valores: preencherLiquidoHolerite(linhaDestino.valores, leitura, campo),
         } : tipo === 'holerite' ? {holeriteDados:null,campoHolerite:null} : {}), dirty: true, loading: false,
       }
@@ -379,10 +389,10 @@ export function PagamentoSalarioTab() {
   return <Card className="border-border/80">
     <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
       <div>
-        <CardTitle className="text-base">Registrar pagamentos de salários</CardTitle>
+        <CardTitle className="text-base">Pagamentos da folha</CardTitle>
         <p className="mt-1 text-xs text-muted-foreground">Anexe o holerite para preencher os dados, rubricas e líquido automaticamente. Registre como pendente ou já pago.</p>
       </div>
-      {linhas.some(l=>l.dirty) && <Button variant="ghost" onClick={()=>void carregarPeriodo()} disabled={carregando || linhas.some(l=>l.loading)} className="text-xs">Descartar alterações</Button>}
+      {linhas.some(l=>l.dirty) && <Button variant="ghost" onClick={()=>void carregarPeriodo(campoSelecionado, true)} disabled={carregando || linhas.some(l=>l.loading)} className="text-xs">Descartar alterações</Button>}
       {linhas.length > 0 && <Button onClick={salvarAlteracoes} disabled={carregando || linhas.some(l=>l.loading) || !linhas.some((linha) => linha.dirty)} className="gap-2">
         <Save size={15} /> Salvar alterações
       </Button>}
@@ -404,6 +414,13 @@ export function PagamentoSalarioTab() {
             <SelectContent>{anos.map((valor) => <SelectItem key={valor} value={valor}>{valor}</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        <div className="w-full space-y-1.5 sm:flex-1">
+          <Label>Tipo de pagamento / holerite</Label>
+          <Select value={campoSelecionado} disabled={carregandoBase || carregando || linhas.some(l=>l.loading || l.dirty)} onValueChange={valor=>void carregarPeriodo(valor as Campo)}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>{CAMPOS.map(campo=><SelectItem key={campo} value={campo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
         <Button onClick={() => void carregarPeriodo()} disabled={carregandoBase || carregando || linhas.some(l=>l.loading) || !colaboradores.length} className="w-full gap-2 sm:w-auto">
           {carregandoBase || carregando ? <Loader2 size={15} className="animate-spin" /> : <Calendar size={15} />}
           Carregar competência
@@ -412,7 +429,7 @@ export function PagamentoSalarioTab() {
       {carregandoBase && <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" /> Carregando colaboradores e contas...</div>}
       {!carregandoBase && linhas.length > 0 && <>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary/5 px-4 py-3 text-sm">
-          <span className="font-semibold">{MESES[Number(mes) - 1]} / {ano}</span>
+          <span className="font-semibold">{MESES[Number(mes) - 1]} / {ano} · {MAPA_CAMPOS[campoSelecionado].label}</span>
           <span className="text-muted-foreground">{comPagamento} de {linhas.length} colaboradores com pagamentos · totais exibidos em BRL</span>
         </div>
         <div className="space-y-2">
@@ -438,14 +455,14 @@ export function PagamentoSalarioTab() {
                 </div>
                 {linha.holeriteDados && <>
                   <HoleriteImportado dados={linha.holeriteDados} />
-                  <div className="space-y-1.5"><Label className="text-xs">Aplicar o líquido em</Label><Select value={linha.campoHolerite || '__selecionar__'} disabled={bloqueado || linhas.some(l=>l.loading)} onValueChange={value=>{
+                  {!linha.campoSelecionado && <div className="space-y-1.5"><Label className="text-xs">Aplicar o líquido em</Label><Select value={linha.campoHolerite || '__selecionar__'} disabled={bloqueado || linhas.some(l=>l.loading)} onValueChange={value=>{
                     if (value==='__selecionar__') return
                     const campo=value as Campo
                     patch(linha.userId,{campoHolerite:campo,holeriteDados:{...linha.holeriteDados!,rotuloPagamento:MAPA_CAMPOS[campo].rotulo},dirty:true,valores:{...linha.valores,...(linha.campoHolerite ? {[linha.campoHolerite]:''} : {}),[campo]:centavosParaTexto(linha.holeriteDados!.totalLiquidoCentavos)}})
-                  }}><SelectTrigger><SelectValue placeholder="Selecione o destino do líquido"/></SelectTrigger><SelectContent><SelectItem value="__selecionar__">Selecione o destino</SelectItem>{CAMPOS.map(campo=><SelectItem key={campo} value={campo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent></Select></div>
+                  }}><SelectTrigger><SelectValue placeholder="Selecione o destino do líquido"/></SelectTrigger><SelectContent><SelectItem value="__selecionar__">Selecione o destino</SelectItem>{CAMPOS.map(campo=><SelectItem key={campo} value={campo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent></Select></div>}
                 </>}
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {CAMPOS.map((campo) => <div key={campo} className="space-y-1.5">
+                  {(linha.campoSelecionado ? [linha.campoSelecionado] : CAMPOS).map((campo) => <div key={campo} className="space-y-1.5">
                     <Label htmlFor={`${linha.userId}-${campo}`} className="text-xs">{MAPA_CAMPOS[campo].label} (R$)</Label>
                     <Input id={`${linha.userId}-${campo}`} type="text" inputMode="decimal" autoComplete="off" placeholder="0,00" value={linha.valores[campo]} disabled={bloqueado || linhas.some(l=>l.loading)} onChange={(event) => patchValor(linha.userId, campo, event.target.value)} />
                   </div>)}
@@ -497,7 +514,7 @@ export function PagamentoSalarioTab() {
                         <Label className="text-[11px]">Pagamento relacionado</Label>
                         <Select value={linha.rotuloComprovante} disabled={bloqueado || linhas.some(l=>l.loading)} onValueChange={value=>patch(linha.userId,{rotuloComprovante:value as RotuloPagamento})}>
                           <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{CAMPOS.map(campo=><SelectItem key={campo} value={MAPA_CAMPOS[campo].rotulo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent>
+                          <SelectContent>{(linha.campoSelecionado ? [linha.campoSelecionado] : CAMPOS).map(campo=><SelectItem key={campo} value={MAPA_CAMPOS[campo].rotulo}>{MAPA_CAMPOS[campo].label}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                       <label className="cursor-pointer">
@@ -524,7 +541,7 @@ export function PagamentoSalarioTab() {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <span className="text-sm font-semibold">Total: {formatCentavos(totalCentavos(linha))}</span>
                   <div className="flex gap-2">
-                    {linha.registrado && <Button type="button" variant="destructive" disabled={linhas.some(l=>l.loading) || bloqueado} onClick={() => void excluir(linha)} className="gap-2"><Trash2 size={14} /> Excluir competência</Button>}
+                    {linha.registrado && <Button type="button" variant="destructive" disabled={linhas.some(l=>l.loading) || bloqueado} onClick={() => void excluir(linha)} className="gap-2"><Trash2 size={14} /> Excluir pagamento</Button>}
                     <Button type="button" disabled={linhas.some(l=>l.loading) || bloqueado || !linha.dirty} onClick={() => void salvar(linha.userId)} className="gap-2">
                       {linha.loading ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                       {linha.jaPago ? 'Registrar como pago' : 'Salvar pendente'}

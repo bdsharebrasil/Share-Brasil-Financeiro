@@ -204,8 +204,11 @@ function rotuloMes(mes: string) {
   const nome = nomeMes(mes);
   return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} ${mes.slice(0, 4)}`;
 }
+function ehEspelhoFolha(linha: LinhaConta) {
+  return String(linha.raw.lancamentoId ?? linha.id).startsWith("folha:");
+}
 function podeBaixar(linha: LinhaConta) {
-  return (linha.caixa !== "HOLDING" || Boolean((linha.raw as ContaAPagar).movimentoHoldingId)) && linha.situacao !== "PAGO" && linha.situacao !== "CANCELADO";
+  return !ehEspelhoFolha(linha) && (linha.caixa !== "HOLDING" || Boolean((linha.raw as ContaAPagar).movimentoHoldingId)) && linha.situacao !== "PAGO" && linha.situacao !== "CANCELADO";
 }
 function ehLancamentoDireto(conta: ContaAPagar) {
   return conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
@@ -1017,7 +1020,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const expansao = useMemo(() => new Set(expandidos), [expandidos]);
   const selecionadosVisiveis = filtrados.filter((linha) => selecao.has(linha.id));
   const baixaveisSelecionados = selecionadosVisiveis.filter(podeBaixar);
-  const excluiveisSelecionados = selecionadosVisiveis.flatMap((linha) => linha.raw.lancamentoId && linha.caixa !== "HOLDING" ? [{ linha, lancamentoId: linha.raw.lancamentoId }] : []);
+  const excluiveisSelecionados = selecionadosVisiveis.flatMap((linha) => !ehEspelhoFolha(linha) && linha.raw.lancamentoId && linha.caixa !== "HOLDING" ? [{ linha, lancamentoId: linha.raw.lancamentoId }] : []);
   const progressoBaixa = loteBaixa && loteBaixa.total > 1 ? `Lançamento ${loteBaixa.total - loteBaixa.fila.length} de ${loteBaixa.total}` : undefined;
   const totalListado = filtrados.reduce((soma, linha) => soma + linha.valor, 0);
   const paginas = porPagina === 0 ? 1 : Math.max(1, Math.ceil(filtrados.length / porPagina));
@@ -1169,6 +1172,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     setContaFiltro(null); setDocFiltro(null); setModoData("EMISSAO");
   }
   function excluirLinha(linha: LinhaConta) {
+    if (ehEspelhoFolha(linha)) return;
     const lancamentoId = linha.raw.lancamentoId;
     if (!lancamentoId) return;
     setMenuLinhaId(null);
@@ -1220,6 +1224,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   }
 
   function editarLinha(linha: LinhaConta) {
+    if (ehEspelhoFolha(linha)) return;
     const movimento = movimentoDaLinha(linha);
     if (movimento) { setMenuLinhaId(null); setMovimentoEditando(movimento); return; }
     const raw = linha.raw as unknown as Record<string, unknown>;
@@ -1630,9 +1635,10 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                         <DropdownMenu open={menuLinhaId === linha.id} onOpenChange={(aberto) => setMenuLinhaId(aberto ? linha.id : null)} modal={false}>
                           <DropdownMenuTrigger asChild><button type="button" className="erp-botao-menu" aria-label={`Ações de ${linha.descricao}`}><MoreVertical size={14} aria-hidden="true" /></button></DropdownMenuTrigger>
                           <DropdownMenuContent align="start" onClick={(e) => e.stopPropagation()}>
-                            <DropdownMenuItem onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
+                            <DropdownMenuItem disabled={ehEspelhoFolha(linha)} onSelect={() => editarLinha(linha)}><Pencil size={14} /> Editar</DropdownMenuItem>
+                            {ehEspelhoFolha(linha) && <DropdownMenuItem disabled>Gerencie na Folha de Pagamento</DropdownMenuItem>}
                             <DropdownMenuItem disabled={!podeBaixar(linha)} onSelect={() => setContaBaixa(linha)}>Dar baixa</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" disabled={!linha.raw.lancamentoId} onSelect={() => excluirLinha(linha)}>Excluir</DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive" disabled={ehEspelhoFolha(linha) || !linha.raw.lancamentoId} onSelect={() => excluirLinha(linha)}>Excluir</DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
                       </div></td>

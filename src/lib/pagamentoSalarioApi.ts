@@ -59,15 +59,16 @@ export function buscarPagamentosFolha(ano: number, mes: number) {
   return colaboradorRequest<{ pagamentos: PagamentoFolha[]; pode_marcar_pago?: boolean; competencias?: CompetenciaFolha[] }>(`/api/financeiro/pagamentos-folha?${query}`)
 }
 
-export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload) {
+export function registrarPagamentoFolha(payload: RegistrarPagamentoPayload, rotulo?: RotuloPagamento) {
   return colaboradorRequest<{ ok: boolean; pagamentos: PagamentoFolha[] }>(
-    '/api/financeiro/pagamentos-folha',
+    '/api/financeiro/pagamentos-folha' + (rotulo ? '?' + new URLSearchParams({ rotulo }) : ''),
     { method: 'POST', body: JSON.stringify(payload) },
   )
 }
 
-export function excluirPagamentosFolhaColaborador(userId: string, ano: number, mes: number) {
+export function excluirPagamentosFolhaColaborador(userId: string, ano: number, mes: number, rotulo?: RotuloPagamento) {
   const query = new URLSearchParams({ user_id: userId, ano: String(ano), mes: String(mes) })
+  if (rotulo) query.set('rotulo', rotulo)
   return colaboradorRequest<{ ok: boolean }>(`/api/financeiro/pagamentos-folha?${query}`, { method: 'DELETE' })
 }
 
@@ -77,6 +78,7 @@ export function enviarAnexoPagamentoFolha(
   userId: string,
   ano: number,
   mes: number,
+  rotulo?: RotuloPagamento,
 ) {
   const body = new FormData()
   body.append('arquivo', arquivo, arquivo.name)
@@ -84,6 +86,7 @@ export function enviarAnexoPagamentoFolha(
   body.append('user_id', userId)
   body.append('ano', String(ano))
   body.append('mes', String(mes))
+  if (rotulo) body.append('rotulo', rotulo)
   return colaboradorRequest<{ url: string }>('/api/financeiro/pagamentos-folha/anexos', { method: 'POST', body })
 }
 

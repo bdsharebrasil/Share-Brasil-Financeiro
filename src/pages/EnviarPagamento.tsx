@@ -1072,10 +1072,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     if (!numeroVoo || !form.aeronave_id) return;
     try {
       const resposta = await buscarCotistasAeronave(form.aeronave_id);
-      const cotistasVoo = resposta.cotistas;
-      setCotistas(cotistasVoo);
-      const cotistaIds = cotistasVoo.map((cotista) => cotista.id);
-      setForm((atual) => ({ ...atual, cotista_ids: cotistaIds, rateio_linhas: rateioProporcional(cotistaIds, cotistasVoo) }));
+      setCotistas(resposta.cotistas);
     } catch {
       setErro("Não foi possível carregar os cotistas da aeronave.");
     }

@@ -917,6 +917,7 @@ html:not(.dark) .app-main-scroll .fb .fb-ledger .cotista-grid-table thead th { b
 .fb .cotista-grid-table .cotista-row[data-expanded="true"], .fb .cotista-grid-table .cotista-row[data-selected="true"] { background: var(--app-selected); }
 .fb .cotista-grid-table .cotista-row td, .fb .cotista-grid-table .cotista-row:hover td { background-color: inherit; }
 .fb .cotista-sort-btn .cotista-th-title > span { color: var(--erp-section-text); }
+html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th.fb-rotulo-escuro .cotista-th-title > span { color: rgba(0, 0, 0, 1); }
 .fb .cotista-sort-btn .cotista-th-title > small, .fb .cotista-th-inner .fb-acao-icone { color: var(--app-info); }
 .fb .cotista-sort-btn[data-active="true"] > svg { color: var(--app-info); }
 .fb .fb-lancamento-detalhes-celula { background: var(--fb-soft); }

@@ -36,6 +36,7 @@ import {
 
 import {
   buscarJornadaVoo,
+  encerrarJornadaVoo,
   buscarPlanosVoo,
   buscarRotaerOperacao,
   buscarHistoricoRastreio,
@@ -46,10 +47,12 @@ import {
   type VooEmOperacao,
 } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
-import { userFacingMessage } from "@/lib/errors";
+import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
+import { Button } from "@/components/ui/button";
+import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
 import PesoBalanceamentoFicha from "./PesoBalanceamentoFicha";
@@ -68,6 +71,7 @@ import {
   proximoAgenda,
   planoAgenda,
   listarPernasOperacao,
+  permissoesEncerramentoAgenda,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
@@ -234,6 +238,10 @@ function useDadosFichaOperacional({
   const podeHorarios = permiteJornada && !encerrado && (item.solicitacao_origem_id
     ? pernaVinculada || (Boolean(planejada) && acoes.checklistConcluido)
     : acoes.mostrarJornada || Boolean(jornadaAtual));
+  const permissoesEncerramento = permissoesEncerramentoAgenda(jornadaAtual, operacao);
+  const consultaConfirmada = permiteJornada && !consultaJornada.isFetching && !consultaJornada.isError;
+  const podeEncerrarJornada = !encerrado && consultaConfirmada && permissoesEncerramento.jornada;
+  const podeEncerrarOperacao = consultaConfirmada && permissoesEncerramento.operacao;
   const passo = proximoPassoAgendamento({
     status: item.status,
     encerrado,
@@ -241,7 +249,7 @@ function useDadosFichaOperacional({
     podeHorarios,
     mostraChecklist: acoes.mostrarChecklist,
     checklistIniciado: Boolean(item.checklist_status || progressoChecklist || item.checklist_itens_respondidos),
-    podeFinalizar: !item.solicitacao_origem_id && acoes.podeFinalizar && (!jornadaAtual || jornadaAtual.status === "encerrada"),
+    podeFinalizar: !historicoAgenda(operacao) && Boolean(jornadaAtual && jornadaAtual.status === "encerrada"),
     temPlanejamento: operacao.pernas_planejadas?.some(p => p.status === "PLANEJADA"),
     pernaAnteriorEmCurso: Boolean(jornadaAtual && jornadaAtual.status !== "encerrada" &&
       (!ultimaPerna?.horario_pouso || !ultimaPerna.horario_corte)),
@@ -414,6 +422,8 @@ function useDadosFichaOperacional({
     vinculoValido,
     permiteJornada,
     podeHorarios,
+    podeEncerrarJornada,
+    podeEncerrarOperacao,
     planoAprovado,
     consultaJornada,
     consultaHistorico,
@@ -512,7 +522,7 @@ function CabecalhoFichaVoo({
 
   const acoesFicha = (
     <div className="agenda-ficha-acoes flex flex-wrap items-end gap-2">
-      {dados.passo.rotulo !== "Registrar acionamento" && (
+      {dados.passo.rotulo !== "Registrar acionamento" && dados.passo.rotulo !== "Encerrar jornada" && dados.passo.acao !== "finalizar" && (
         <BotaoAcaoPrincipal
           item={item}
           dados={dados}
@@ -879,6 +889,8 @@ function ConteudoAbaJornada({
   aoAbrirAgendamento,
   aoFecharHorarios,
   aoAbrirPlanejamento,
+  aoFinalizar,
+  processando,
 }: {
   dados: DadosFicha;
   operacao: SolicitacaoVooInterna;
@@ -890,17 +902,62 @@ function ConteudoAbaJornada({
   aoAbrirAgendamento: (id: string) => void;
   aoFecharHorarios: () => void;
   aoAbrirPlanejamento: (id: string) => void;
+  aoFinalizar: (v: SolicitacaoVooInterna) => void;
+  processando: boolean;
 }) {
   const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios, planejada } = dados;
+  const [confirmacao, setConfirmacao] = useState<"encerrar" | "excedente" | null>(null);
+  const [encerrando, setEncerrando] = useState(false);
+  const [erroEncerramento, setErroEncerramento] = useState("");
+  const [avisoExcedente, setAvisoExcedente] = useState("");
+  const encerrar = async (confirmarExcedente = false) => {
+    if (encerrando || !dados.podeEncerrarJornada) return;
+    const jornada = consultaJornada.data;
+    const perna = jornada?.pernas.at(-1);
+    if (!jornada || !perna?.horario_pouso || !perna.horario_corte) return;
+    setEncerrando(true);
+    setErroEncerramento("");
+    try {
+      await encerrarJornadaVoo(jornada.id, { horario_pouso: perna.horario_pouso, horario_corte: perna.horario_corte, ...(confirmarExcedente ? { confirmar_excedente: true } : {}) });
+      setConfirmacao(null);
+      aoFecharHorarios();
+      await aoAtualizar();
+    } catch (e) {
+      if (!confirmarExcedente && errorCode(e)?.startsWith("limite_jornada")) {
+        setAvisoExcedente(errorTechnicalDetails(e) || "Um tripulante ultrapassa o limite configurado. Deseja registrar mesmo assim?");
+        setConfirmacao("excedente");
+      } else {
+        setConfirmacao(null);
+        setErroEncerramento(userFacingMessage(e, "Não foi possível encerrar a jornada."));
+      }
+    } finally { setEncerrando(false); }
+  };
 
   return (
     <div className="space-y-3">
-      {permiteJornada && (encerrado || podeHorarios) && (
-        <button type="button" className={botaoAgenda} onClick={aoAbrirHorarios}>
-          <Clock3 size={15} aria-hidden />
-          {horariosAbertos ? "Fechar horários e jornada" : encerrado ? "Ver histórico completo" : "Horários e jornada"}
-        </button>
-      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {permiteJornada && (encerrado || podeHorarios) && (
+          <button type="button" className={botaoAgenda} onClick={aoAbrirHorarios}>
+            <Clock3 size={15} aria-hidden />
+            {horariosAbertos ? "Fechar horários e jornada" : encerrado ? "Ver histórico completo" : "Horários e jornada"}
+          </button>
+        )}
+        {dados.podeEncerrarJornada && <button type="button" className={botaoAgenda} disabled={encerrando || processando} onClick={() => { setErroEncerramento(""); setConfirmacao("encerrar"); }}><Flag size={15} aria-hidden /> Encerrar jornada</button>}
+        {dados.podeEncerrarOperacao && <button type="button" className={botaoAgenda} disabled={encerrando || processando} onClick={() => aoFinalizar(operacao)}><Check size={15} aria-hidden /> Encerrar operação</button>}
+      </div>
+      {erroEncerramento && <p role="alert" className="text-sm text-destructive">{erroEncerramento}</p>}
+      <Dialog open={confirmacao !== null} onOpenChange={aberto => { if (!aberto && !encerrando) setConfirmacao(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{confirmacao === "excedente" ? "Confirmar excedente de jornada?" : "Deseja encerrar essa jornada?"}</DialogTitle>
+            <DialogDescription className={confirmacao === "excedente" ? undefined : "sr-only"}>{confirmacao === "excedente" ? avisoExcedente : "Confirme o encerramento com os horários já registrados."}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={encerrando} onClick={() => setConfirmacao(null)}>Cancelar</Button>
+            <Button type="button" disabled={encerrando} onClick={() => void encerrar(confirmacao === "excedente")}>{encerrando ? "Encerrando…" : "Confirmar"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {consultaJornada.isError ? (
         <p role="alert" className="text-sm text-[color:var(--app-warning)]">
@@ -1060,14 +1117,12 @@ function ConteudoAbaPerna({
       <div className="agenda-preparacao-acoes flex flex-wrap items-start gap-2 lg:mx-[19px] lg:gap-[62px]">
         {acoes.mostrarChecklist && (
           <div className="agenda-preparacao-checklist min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-1 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-[5px] lg:p-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <AnimatedBadge size="sm" status="warning" showIcon={false}>{pendenciasChecklist} pendências</AnimatedBadge>}</div>
             <div className="agenda-preparacao-etapas grid w-full min-w-0 grid-cols-2 gap-2">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
-              const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
               return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto w-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
                 <Icon size={14} className="shrink-0" aria-hidden /><span className="min-w-0 flex-1 break-words">{etapa.label.replace(/^\d+\. /, "")}</span>
-                {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
               </MotionButton>;
             })}
             </div>
@@ -1463,6 +1518,8 @@ function FichaOperacionalAtiva({
               horariosAbertos={horariosAbertos}
               aoAbrirHorarios={() => setHorariosAbertos((abertos) => !abertos)}
               aoAtualizar={atualizarTudo}
+              aoFinalizar={aoFinalizar}
+              processando={processando}
               aoAbrirAgendamento={(id) => {
                 const encontrado = itens.find((x) => x.id === id);
                 if (encontrado) aoAbrir(encontrado);

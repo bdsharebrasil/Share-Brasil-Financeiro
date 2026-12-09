@@ -1,3 +1,5 @@
+import { StatusAgenda } from "./ListaAgendaOperacional";
+import { statusOperacionalAgenda } from "./agendaOperacionalModel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -225,9 +227,9 @@ export function CalendarioAgendamento({
 
   const voosEscalados = useMemo(() => {
     const aprovados = todosVoos.filter((voo) => {
-      const status = String(voo.status || "").toLowerCase();
+      const status = statusOperacionalAgenda(voo);
       const temTripulacao = Boolean(voo.piloto_id || voo.piloto_nome || voo.copiloto_id || voo.copiloto_nome);
-      return ["aprovada", "aprovado", "confirmada", "confirmado", "escalada", "escalado", "em_voo", "em_rota", "decolado"].includes(status) && temTripulacao;
+      return ["aprovada", "aprovado", "confirmada", "confirmado", "escalada", "escalado", "acionado", "em_solo", "em_voo", "em_rota", "decolado"].includes(status) && temTripulacao;
     });
     const futurosOuHoje = aprovados.filter((voo) => (voo.data_fim || voo.data_agendada).slice(0, 10) >= hoje);
     const base = futurosOuHoje.length ? futurosOuHoje : aprovados;
@@ -348,9 +350,7 @@ export function CalendarioAgendamento({
                           {equipe.map((tripulante) => tripulante.nome.split(/\s+/)[0]).filter(Boolean).join(" · ")}
                         </span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[8px] font-semibold text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300">
-                        Escalado
-                      </span>
+                      <StatusAgenda item={flight} />
                     </div>
                   </button>
                 );
@@ -545,7 +545,6 @@ export function CalendarioAgendamento({
               <>
               <div className="agenda-voos-mobile">
                 {voosDoPeriodo.map(flight => {
-                  const { rotulo, tom } = rotuloStatusAgenda(flight.status);
                   const raiz = todosVoos.find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
                   const ativo = vooNaoEncerradoAgenda(flight);
                   return <article key={flight.id} className="agenda-voo-mobile">
@@ -553,7 +552,7 @@ export function CalendarioAgendamento({
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
                       <span className="agenda-voo-mobile-rota"><span><strong>{flight.origem || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}</small></span><LinhaRotaTracejada /><span><strong>{flight.destino || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_pouso)}</small></span></span>
-                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
+                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} /></span>
                     </button>
                     {ativo && <div className="agenda-voo-mobile-acoes">
                       {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
@@ -577,12 +576,6 @@ export function CalendarioAgendamento({
                 </thead>
                 <tbody className="divide-y divide-border/70">
                   {voosDoPeriodo.map((flight) => {
-                    const { rotulo, tom } = rotuloStatusAgenda(flight.status);
-                    const statusLinha = ["encerrada", "concluida"].includes(flight.status) ? "Concluído" : rotulo;
-                    const badgeStatus =
-                      tom === "verde" || ["encerrada", "concluida"].includes(flight.status)
-                        ? "border-emerald-600/60 bg-emerald-500/20 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
-                        : CLASSE_TOM_STATUS[tom];
                     const operacaoRaiz = todosVoos.find(
                       (item) => item.id === (flight.solicitacao_origem_id || flight.id),
                     ) ?? flight;
@@ -644,9 +637,7 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-2.5">
-                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[9px] font-semibold ${badgeStatus}`}>
-                            {statusLinha}
-                          </span>
+                          <StatusAgenda item={flight} />
                         </td>
 
                         <td className="px-3.5 py-2.5 text-right">
@@ -784,14 +775,14 @@ export function CalendarioAgendamento({
                       </div>
                       <div className="mt-1 space-y-1">
                         {eventos.slice(0, 3).map((item) => {
-                          const { tom } = rotuloStatusAgenda(item.status);
+                          const { tom } = rotuloStatusAgenda(statusOperacionalAgenda(item));
                           const continuacao = item.data_agendada.slice(0, 10) !== chave;
                           return (
                             <button
                               key={item.id}
                               type="button"
                               onClick={() => aoAbrir(item)}
-                              title={`${item.numero_voo || "Voo sem número"} · ${item.origem} → ${item.destino} · ${rotuloStatusAgenda(item.status).rotulo}`}
+                              title={`${item.numero_voo || "Voo sem número"} · ${item.origem} → ${item.destino} · ${rotuloStatusAgenda(statusOperacionalAgenda(item)).rotulo}`}
                               className={`w-full truncate rounded border px-1.5 py-0.5 text-left font-mono text-[11px] leading-snug hover:brightness-95 ${CLASSE_TOM_STATUS[tom]}`}
                             >
                               {continuacao ? "↳ " : `${formatarHora(item.horario_previsto_agendamento)} `}
@@ -845,7 +836,6 @@ export function CalendarioAgendamento({
             <div className="mt-3 max-h-[50vh] space-y-1.5 overflow-y-auto">
               {diaAberto &&
                 (eventosPorDia.get(diaAberto) || []).map((v) => {
-                  const { rotulo, tom } = rotuloStatusAgenda(v.status);
                   return (
                     <button
                       key={v.id}
@@ -864,9 +854,7 @@ export function CalendarioAgendamento({
                           {v.socio_nome || v.cliente_razao_social || "Cotista"} · {formatarHora(v.horario_previsto_agendamento)} UTC
                         </span>
                       </div>
-                      <span className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-bold ${CLASSE_TOM_STATUS[tom]}`}>
-                        {rotulo}
-                      </span>
+                      <StatusAgenda item={v} />
                     </button>
                   );
                 })}

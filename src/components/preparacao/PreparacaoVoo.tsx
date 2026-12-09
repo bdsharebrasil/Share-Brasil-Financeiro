@@ -1,3 +1,4 @@
+import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
@@ -1134,16 +1135,7 @@ export default function PreparacaoVoo({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-bold text-foreground">Preparação e Check pré-voo</h3>
-            <span
-              className={cn(
-                'inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold',
-                pendencias > 0
-                  ? 'border-amber-500/35 bg-amber-500/10 text-amber-800 dark:text-amber-300'
-                  : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-              )}
-            >
-              {statusPreparacao}
-            </span>
+            <AnimatedBadge size="sm" status={pendencias > 0 ? "warning" : registro.finalizado_em ? "success" : "info"} contentKey={statusPreparacao}>{statusPreparacao}</AnimatedBadge>
           </div>
           <p className="text-xs text-muted-foreground" role="status">
             {offline
@@ -1157,7 +1149,7 @@ export default function PreparacaoVoo({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
+          {!abaUnica && <Button
             type="button"
             variant="outline"
             onClick={() => void briefing()}
@@ -1166,7 +1158,7 @@ export default function PreparacaoVoo({
           >
             {ocupado === 'pdf' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
             Briefing PDF
-          </Button>
+          </Button>}
           <Button
             type="button"
             variant="outline"

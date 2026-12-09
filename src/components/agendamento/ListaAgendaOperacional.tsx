@@ -3,24 +3,26 @@ import { useState, lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { buscarHistoricoRastreio, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
-import { emVooAgenda, horaAgenda, statusNormalizado } from "./agendaOperacionalModel";
+import { emVooAgenda, horaAgenda, statusOperacionalAgenda } from "./agendaOperacionalModel";
+import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { operacaoAbertaAgenda } from "./agendamentoFluxo";
 import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 
 export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
-  const status = statusNormalizado(item.status);
-  const [rotulo, cor] = emVooAgenda(item) ? ["Em voo", "info"] :
-    operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
+  const status = statusOperacionalAgenda(item);
+  const [rotulo, cor]: [string, AnimatedBadgeStatus] = emVooAgenda(item) ? ["Em voo", "info"] :
     status === "em_solo" ? ["Em solo", "info"] :
+    status === "acionado" ? ["Acionado", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
-    status === "aprovada" ? [item.piloto_id ? "Escalado" : "Aprovado", "success"] :
+    operacaoAbertaAgenda(item) ? ["Em operação", "info"] :
+    ["aprovada", "aprovado", "confirmada", "confirmado", "escalada", "escalado"].includes(status) ? [item.piloto_id || item.piloto_nome || item.copiloto_id || item.copiloto_nome ? "Escalado" : "Aprovado", "success"] :
     status === "concluida" || status === "encerrada" ? ["Encerrado", "neutral"] :
     status === "reprovada" ? ["Recusado", "danger"] :
     status === "cancelada" ? ["Cancelado", "danger"] :
     [status.replace(/_/g, " ").replace(/^./, (letra) => letra.toUpperCase()), "neutral"];
-  return <span className="agenda-status" data-tone={cor}>{rotulo}</span>;
+  return <AnimatedBadge size="sm" status={cor} contentKey={rotulo}>{rotulo}</AnimatedBadge>;
 }
 
 export function IndicadoresAgenda({ valores }: { valores: { rotulo: string; valor: string | number }[] }) {

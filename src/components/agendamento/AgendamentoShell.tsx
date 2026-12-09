@@ -61,9 +61,9 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
   };
 
   return (
-    <div className="agenda-shell">
+    <div className="agenda-shell" data-agenda-detalhe={detalhe ? "true" : "false"}>
       <header ref={cabecalho} className="agenda-header">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="agenda-header-identidade flex min-w-0 items-center gap-2.5">
           <button type="button" aria-label={detalhe ? "Voltar para a lista" : "Fechar agendamento"}
             onClick={detalhe ? aoVoltar : aoFechar} className="agenda-control agenda-back">
             {detalhe ? <ArrowLeft size={18} aria-hidden /> : <X size={18} aria-hidden />}
@@ -73,7 +73,7 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
             <h1 className="break-words text-lg font-bold tracking-tight sm:text-2xl">{title || areas.find(a => a.id === area)?.label}</h1>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="agenda-header-acoes flex flex-wrap items-center gap-2">
           {area === "agenda" && !detalhe && (
             <button type="button" className={botaoAgenda} onClick={aoNovoAgendamento}>
               <CalendarPlus size={16} aria-hidden />

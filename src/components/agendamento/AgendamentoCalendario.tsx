@@ -10,7 +10,7 @@ import {
 } from "@/lib/colaborador-api";
 import {
   CLASSE_TOM_STATUS,
-  vooEmAbertoAgenda,
+  vooNaoEncerradoAgenda,
   vooVisivelNoPeriodo,
   vooVisivelForaDoPeriodo,
   ordenarPorDataHorario,
@@ -210,7 +210,7 @@ export function CalendarioAgendamento({
     PERIODOS.forEach((periodo) => {
       const [de, ate] = intervaloDoPeriodo(periodo);
       const filtrados = periodo === "Todos"
-        ? todosVoos.filter(vooEmAbertoAgenda)
+        ? todosVoos.filter(vooNaoEncerradoAgenda)
         : todosVoos.filter((voo) => vooVisivelNoPeriodo(voo, de, ate));
       resultado[periodo] = ordenarPorDataHorario(filtrados);
     });
@@ -279,7 +279,7 @@ export function CalendarioAgendamento({
             </div>
             <button
               type="button"
-              onClick={() => setPeriodoFiltro("Todos")}
+              onClick={() => { setPeriodoFiltro("Todos"); requestAnimationFrame(() => document.getElementById("agenda-voos-programados")?.scrollIntoView({ block: "start", behavior: "auto" })); }}
               className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[10px] font-semibold text-sky-600 transition-colors hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
             >
               Ver todos <ArrowRight size={12} aria-hidden />
@@ -363,7 +363,7 @@ export function CalendarioAgendamento({
         </section>
       )}
 
-      <section className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+      <section id="agenda-voos-programados" className="agenda-programados overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
         {modoExibicao === "lista-periodos" ? (
           <div className="border-b border-border px-3.5 py-3 sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -378,12 +378,12 @@ export function CalendarioAgendamento({
                       : periodoFiltro === "Semana"
                         ? "nesta semana"
                         : periodoFiltro === "Todos"
-                          ? "no período"
+                          ? "em aberto"
                           : "nos próximos dias"}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="agenda-periodo-toolbar flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   aria-label={mostrarBusca ? "Fechar busca" : "Buscar voos"}
@@ -400,7 +400,7 @@ export function CalendarioAgendamento({
                 <div
                   role="group"
                   aria-label="Período dos voos"
-                  className="flex items-center gap-0.5 rounded-full border border-border bg-muted/60 p-0.5"
+                  className="agenda-periodos flex items-center gap-0.5 rounded-full border border-border bg-muted/60 p-0.5"
                 >
                   {PERIODOS_VISIVEIS.map((periodo) => {
                     const ativo = periodoFiltro === periodo;
@@ -539,7 +539,27 @@ export function CalendarioAgendamento({
         {modoExibicao === "lista-periodos" && (
           <div className="overflow-x-auto">
             {voosDoPeriodo.length ? (
-              <table className="w-full min-w-[620px] border-collapse text-left">
+              <>
+              <div className="agenda-voos-mobile">
+                {voosDoPeriodo.map(flight => {
+                  const { rotulo, tom } = rotuloStatusAgenda(flight.status);
+                  const raiz = todosVoos.find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
+                  const ativo = vooNaoEncerradoAgenda(flight);
+                  return <article key={flight.id} className="agenda-voo-mobile">
+                    <button type="button" className="agenda-voo-mobile-main" onClick={() => aoAbrir(flight)}>
+                      <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
+                      <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
+                      <span className="agenda-voo-mobile-rota"><span><strong>{flight.origem || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}</small></span><LinhaRotaTracejada /><span><strong>{flight.destino || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_pouso)}</small></span></span>
+                      <span className="agenda-voo-mobile-meta"><span>{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
+                    </button>
+                    {ativo && <div className="agenda-voo-mobile-acoes">
+                      {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
+                      <MenuOpcoesAgenda aoNovaPerna={() => aoNovoTrecho(raiz)} aoRegistrarHorarios={flight.status === "aprovada" && flight.piloto_id ? () => aoHorarios(flight) : undefined} aoVerVoo={() => aoAbrir(flight)} />
+                    </div>}
+                  </article>;
+                })}
+              </div>
+              <table className="agenda-voos-desktop w-full min-w-[620px] border-collapse text-left">
                 <thead className="bg-slate-800 text-[9px] font-semibold uppercase tracking-wider text-slate-200 dark:bg-slate-950/90 dark:text-slate-300">
                   <tr>
                     <th className="px-3.5 py-2.5 font-semibold">Voo</th>
@@ -643,6 +663,7 @@ export function CalendarioAgendamento({
                   })}
                 </tbody>
               </table>
+              </>
             ) : (
               <div className="flex flex-col items-center justify-center p-10 text-center">
                 <CalendarDays size={28} className="text-muted-foreground/40" />

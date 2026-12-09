@@ -140,6 +140,11 @@ export function operacaoAbertaAgenda(item: SolicitacaoVooInterna): boolean {
   );
 }
 
+/** Todos: qualquer solicitação ainda ativa, independente de data, checklist ou jornada. */
+export function vooNaoEncerradoAgenda(item: Pick<SolicitacaoVooInterna, "status">): boolean {
+  return !["encerrada", "encerrado", "concluida", "concluido", "concluída", "concluído", "cancelada", "cancelado", "reprovada", "reprovado", "rejeitada", "rejeitado", "excluida", "excluido", "excluída", "excluído"].includes(normalizarStatusAgenda(item.status));
+}
+
 export function vooEmAbertoAgenda(item: SolicitacaoVooInterna): boolean {
   return operacaoAbertaAgenda(item) || precisaConcluirChecklist(item);
 }

@@ -71,3 +71,20 @@ export function calcularIndicadoresViagemCombustivel(
   };
   return { viagens: resumo("viagens"), combustivel: resumo("combustivel") };
 }
+
+/** Estatística dos relatórios, independente do custo financeiro rateado. A média
+ * inclui todos os relatórios com detalhamento válido, inclusive os sem gasto na categoria. */
+export function calcularMediasCategoriasViagem(relatorios: readonly {id: string; categoriasCentavos?: Record<string, number> | null}[]) {
+  const unicos = new Map(relatorios.map(r => [r.id, r]));
+  const validos = [...unicos.values()].filter(r => r.categoriasCentavos != null &&
+    Object.values(r.categoriasCentavos).every(v => typeof v === "number" && Number.isFinite(v)));
+  const totais = new Map<string, number>();
+  for (const r of validos) for (const [categoria, valor] of Object.entries(r.categoriasCentavos ?? {})) {
+    totais.set(categoria, (totais.get(categoria) ?? 0) + valor);
+  }
+  return {
+    quantidade: validos.length, semDetalhamento: unicos.size - validos.length,
+    categorias: [...totais].map(([nome, totalCentavos]) => ({ nome, totalCentavos, mediaCentavos: Math.round(totalCentavos / validos.length) }))
+      .sort((a,b) => b.mediaCentavos - a.mediaCentavos || a.nome.localeCompare(b.nome,"pt-BR")),
+  };
+}

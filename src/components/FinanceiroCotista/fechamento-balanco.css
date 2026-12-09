@@ -1102,3 +1102,19 @@ html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--a
 @media(max-width: 540px) {
   .fb #fb-panel-balanco .fb-card { padding: 10px; }
 }
+
+/* Expansão do indicador: utiliza exclusivamente tokens do fechamento. */
+.fb .fb-viagem-indicador { padding: 0; gap: 0; }
+.fb .fb-viagem-toggle { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; width: 100%; min-width: 0; padding: 14px; border: 0; border-radius: inherit; background: transparent; color: var(--app-text); text-align: left; cursor: pointer; }
+.fb .fb-viagem-toggle > strong, .fb .fb-viagem-toggle > small { grid-column: 1 / -1; }
+.fb .fb-viagem-toggle > svg { color: var(--app-info); }
+.fb .fb-viagem-toggle:focus-visible { outline: 2px solid var(--app-info); outline-offset: -3px; }
+.fb .fb-viagem-toggle .fb-viagem-link { color: var(--app-info); font-weight: 650; }
+.fb .fb-viagem-detalhes { display: grid; gap: 10px; border-top: 1px solid var(--app-line); padding: 14px; min-width: 0; }
+.fb .fb-viagem-detalhes h3 { font-size: var(--app-font-small); font-weight: 700; color: var(--app-text); }
+.fb .fb-viagem-linhas { display: grid; gap: 10px; }
+.fb .fb-viagem-linha { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; align-items: center; }
+.fb .fb-viagem-linha span { color: var(--app-text); overflow-wrap: anywhere; }
+.fb .fb-viagem-linha b { color: var(--app-text); font-size: var(--app-font-small); font-variant-numeric: tabular-nums; }
+.fb .fb-viagem-barra { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--app-line); overflow: hidden; }
+.fb .fb-viagem-barra i { display: block; height: 100%; border-radius: inherit; background: var(--app-info); }

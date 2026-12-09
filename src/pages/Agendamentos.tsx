@@ -19,6 +19,7 @@ import {
   criarAgendamento,
   definirDisponibilidadeTripulacao,
   reprovarSolicitacaoVoo,
+  excluirAgendamento,
   finalizarAgendamento,
   type AlertaCredencialComandante,
   type AlteracoesAgendamentoConfirmacao,
@@ -465,6 +466,22 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     }
   };
 
+  const excluirVoo = async (item: SolicitacaoVooInterna) => {
+    setProcessando(true);
+    try {
+      await excluirAgendamento(item.id);
+      setSelecionada(null);
+      setAcaoFicha(null);
+      setMensagensConfirmacaoId(null);
+      toast({ title: "Voo excluído", description: "O agendamento foi removido definitivamente." });
+      await carregar(true);
+    } catch (error) {
+      notificarErroAgendamento("Não foi possível excluir o voo", error, "Tente novamente.");
+      throw error;
+    } finally {
+      setProcessando(false);
+    }
+  };
 
   const atualizarSelecionada = async (alvo: SolicitacaoVooInterna, dados: AtualizacaoAgendamento): Promise<boolean> => {
     if (!alvo?.id) return false;
@@ -607,6 +624,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       motivo={motivo}
       processando={processando}
       aoAtualizar={(dados) => atualizarSelecionada(item, dados)}
+      aoExcluir={() => excluirVoo(item)}
       aoFechar={voltarTelaAnterior}
       aoPiloto={setPilotoId}
       aoCopiloto={setCopilotoId}

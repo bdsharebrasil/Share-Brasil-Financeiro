@@ -305,7 +305,7 @@ export function CalendarioAgendamento({
                     key={flight.id}
                     type="button"
                     onClick={() => aoAbrir(flight)}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-left shadow-2xs transition-all hover:border-sky-500/50 hover:bg-accent/30"
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-[rgba(62,111,206,0.93)] bg-card px-3 py-2.5 text-left shadow-2xs transition-all hover:border-sky-500/50 hover:bg-accent/30"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 text-[9px] font-semibold">
@@ -369,7 +369,7 @@ export function CalendarioAgendamento({
         </section>
       )}
 
-      <section id="agenda-voos-programados" className="agenda-programados overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+      <section id="agenda-voos-programados" className="agenda-programados overflow-hidden rounded-xl border border-[rgba(78,92,117,0.77)] bg-card shadow-2xs">
         {modoExibicao === "lista-periodos" ? (
           <div className="border-b border-border px-3.5 py-3 sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">

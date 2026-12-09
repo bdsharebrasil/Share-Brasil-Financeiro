@@ -17,7 +17,8 @@ import {
 } from "@/lib/colaborador-api";
 import { useToast } from "@/hooks/use-toast";
 import { conflitosDoTripulante, montarBlocos } from "@/lib/escala-tempo";
-import { pendenciasParaAprovar } from "@/components/agendamento/agendamentoFluxo";
+import { pendenciasParaAprovar, podeExcluirAgendamento } from "@/components/agendamento/agendamentoFluxo";
+import { DeleteButton } from "@/components/motion/delete-button";
 import { ajustarPeriodoAoAlterarDataSaida } from "@/lib/agendamento-periodo";
 import { montarPatchAgendamento, podeEditarAgendamento } from "./agendamentoEdicao";
 
@@ -132,6 +133,7 @@ export function DetalhesSolicitacao({
   motivo,
   processando,
   aoAtualizar,
+  aoExcluir,
   aoFechar,
   aoPiloto,
   aoCopiloto,
@@ -159,6 +161,7 @@ export function DetalhesSolicitacao({
   motivo: string;
   processando: boolean;
   aoAtualizar: (dados: AtualizacaoAgendamento) => Promise<boolean | void>;
+  aoExcluir: () => Promise<void>;
   aoFechar: () => void;
   aoPiloto: (valor: string) => void;
   aoCopiloto: (valor: string) => void;
@@ -335,6 +338,7 @@ export function DetalhesSolicitacao({
   const statusPendente = !somenteLeitura && String(selecionada.status || "").trim().toLowerCase() === "pendente";
   const podeConfirmar = statusPendente && !selecionada.numero_voo;
   const podeEditar = podeEditarAgendamento(somenteLeitura);
+  const podeExcluir = !somenteLeitura && podeExcluirAgendamento(selecionada);
   const statusOperacional = String(selecionada.status || "").trim().toLowerCase();
   const rotuloStatus: Record<string, string> = {
     aprovada: "Confirmado", acionado: "Acionado", decolado: "Decolado",
@@ -388,6 +392,19 @@ export function DetalhesSolicitacao({
                   <Pencil size={12} />
                   {editandoAgendamento ? "Cancelar" : "Editar"}
                 </Button>
+              )}
+              {podeExcluir && (
+                <DeleteButton
+                  disabled={processando}
+                  onDelete={aoExcluir}
+                  labels={{
+                    delete: "Excluir voo",
+                    confirm: "Confirmar exclusão",
+                    cancel: "Cancelar",
+                    deleting: "Excluindo",
+                    deleted: "Excluído",
+                  }}
+                />
               )}
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${

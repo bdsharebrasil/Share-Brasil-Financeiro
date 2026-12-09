@@ -551,8 +551,8 @@ function CabecalhoFichaVoo({
           <div className="agenda-ficha-mobile-rota"><strong>{item.origem || "—"}</strong><Plane size={14} aria-hidden /><strong>{item.destino || "—"}</strong><span>{item.matricula_registro || aeronave?.matricula_registro || "—"}</span></div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <StatusAgenda item={item} />
+        <div className="my-[1px] flex items-center gap-[3px] py-0 text-[10px] leading-[16.5px]">
+          <StatusAgenda item={item} ocultarJornadaEncerrada />
           <button
             type="button"
             aria-expanded={fichaAberta}
@@ -1129,7 +1129,7 @@ function ConteudoAbaPerna({
           </div>
         )}
 
-        <div className="agenda-preparacao-documentos !flex min-w-0 flex-nowrap items-center gap-2">
+        <div className="agenda-preparacao-documentos !flex mx-[9px] min-w-0 flex-nowrap items-center !gap-[13px]">
           {aoAbrirPlano && !encerrado && (
             <button
               type="button"

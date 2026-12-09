@@ -61,13 +61,13 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
   font-weight: 600;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
-html:not(.dark) [data-erp-button][data-variant="default"] {
+html:not(.dark) [data-erp-button][data-variant="default"].bg-primary {
   background-color: var(--app-action);
   color: var(--app-action-text);
   border-color: var(--app-action-line);
   box-shadow: var(--app-raise-btn);
 }
-html:not(.dark) [data-erp-button][data-variant="default"]:hover:not(:disabled) {
+html:not(.dark) [data-erp-button][data-variant="default"].bg-primary:hover:not(:disabled) {
   background-color: var(--app-action-hover);
   border-color: var(--app-action-line-hover);
 }

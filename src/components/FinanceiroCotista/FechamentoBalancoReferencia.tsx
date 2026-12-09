@@ -703,7 +703,6 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          {!participante && <div className="fb-card px-4 py-3 flex flex-wrap gap-x-8 gap-y-2 text-sm"><span>Gastos sem empréstimo: <strong>{money(b.total.total-b.totalEmprestimos)}</strong></span><span>Adicional de empréstimos: <strong>{money(b.totalEmprestimos)}</strong></span><span>Total da aeronave: <strong>{money(b.total.total)}</strong></span></div>}
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
               <div className="fb-card-head">
@@ -810,14 +809,14 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           </div>
-          <section className="fb-card fb-card-sem-recuo">
+          <section className="fb-card fb-card-sem-recuo -mx-1">
             <div className="fb-card-head">
               <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
-              <span className="fb-tag">{custoPorCategoria.length} categorias</span>
+              <span className="fb-tag !px-4 mx-[11px]">{custoPorCategoria.length} categorias</span>
             </div>
             {custoPorCategoria.length ? (
-              <div className="fb-scroll fb-scroll-bounded">
-                <table>
+              <div className="fb-scroll fb-scroll-bounded px-0 mx-0">
+                <table className="px-1 mx-0">
                   <thead>
                     <tr>
                       <th>Categoria</th>
@@ -861,7 +860,7 @@ export function FechamentoBalancoReferencia({
             )}
           </section>
           <section className="fb-card fb-exec-card fb-card-recuo-minimo">
-            <div className="fb-card-head">
+            <div className="fb-card-head mr-[13px]">
               <h2>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"

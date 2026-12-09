@@ -119,7 +119,7 @@ const FORM_INICIAL: FormContrato = {
 };
 
 /** Padrões visuais compartilhados (mesmo sistema do DashboardGestorResumo). */
-const PAINEL = "rounded-xl border border-border bg-card shadow-sm";
+const PAINEL = "rounded-xl border border-border bg-card shadow-sm painel-gestor-relevo";
 const SELECT = "h-9 w-full rounded-md border border-input bg-background px-3 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const CAMPO = "h-9 text-xs";
 const FOCO = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";

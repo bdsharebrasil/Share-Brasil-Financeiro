@@ -2702,3 +2702,87 @@ thead th.db-cabecalho {
   border-right-color: hsl(var(--table-line) / .4);
   border-bottom: 1px solid hsl(var(--table-line) / .5);
 }
+
+/* Painéis com o acabamento do Dashboard Gestor. Um único padrão de superfície
+ * para os módulos selecionados; não altera tabelas, diálogos, etapas ou badges.
+ * As variantes semânticas (alerta, sucesso, seleção) mantêm suas cores. */
+:root {
+  --gestor-painel-fundo: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--muted) / .6));
+  --gestor-painel-relevo: inset 0 1px 0 rgba(255,255,255,.8), 0 18px 32px -14px rgba(15,23,42,.4), 0 2px 6px rgba(15,23,42,.08);
+  --gestor-painel-borda: hsl(var(--border) / .8);
+  --gestor-painel-raio: 1rem;
+}
+.dark {
+  --gestor-painel-fundo: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--background)));
+  --gestor-painel-relevo: inset 0 1px 0 rgba(255,255,255,.06), 0 18px 32px -14px rgba(0,0,0,.75);
+}
+@media screen {
+  /* A referência original usa o mesmo acabamento nos dois temas. */
+  html .painel-gestor-referencia {
+    background-image: var(--gestor-painel-fundo);
+    border-color: var(--gestor-painel-borda);
+    border-radius: var(--gestor-painel-raio);
+    box-shadow: var(--gestor-painel-relevo);
+  }
+  /* Nos demais módulos, somente o light recebe o novo acabamento.
+     O dark, a geometria e os estados de seleção existentes são preservados. */
+  html:not(.dark) main[data-painel-gestor="true"] :is(
+    .painel-gestor-relevo,
+    .agenda-panel:not(button),
+    .agenda-flight,
+    .financeiro-profissional .financeiro-panel,
+    .financeiro-profissional .financeiro-header,
+    .financeiro-profissional .financeiro-kpi,
+    .financeiro-profissional .erp-financeiro,
+    .financeiro-profissional .fb-card,
+    .financeiro-profissional .fb-kpi,
+    .financeiro-profissional .bcp-panel,
+    .financeiro-profissional .bcp-kpi,
+    .documentos-despesas-cabecalho,
+    .documentos-despesas-painel,
+    .documentos-despesas-opcao,
+    .documentos-despesas [data-erp-card],
+    .ct-painel
+  ):not([aria-pressed="true"], [aria-selected="true"], [data-state="active"], .is-active, .is-selected, .hero-panel, .financeiro-kpi--primary) {
+    background-color: hsl(var(--card));
+    background-image: var(--gestor-painel-fundo);
+    border-color: var(--gestor-painel-borda);
+    border-radius: var(--gestor-painel-raio);
+    box-shadow: var(--gestor-painel-relevo);
+  }
+  /* Cabeçalhos dos painéis claros como Fluxo de caixa e Precisa da sua atenção.
+     Não atingem thead, botões, abas, campos ou etapas de formulário. */
+  html:not(.dark) main[data-painel-gestor="true"] :is(
+    .agenda-header,
+    .agenda-panel > .agenda-secao-titulo,
+    .financeiro-profissional .financeiro-panel-header,
+    .financeiro-profissional .fb-card-header,
+    .documentos-despesas [data-erp-card-header]
+  ) {
+    background-color: transparent;
+    background-image: none;
+    color: var(--app-text);
+    border-bottom-color: var(--gestor-painel-borda);
+    box-shadow: none;
+  }
+  html:not(.dark) main[data-painel-gestor="true"] :is(
+    .agenda-header,
+    .agenda-panel > .agenda-secao-titulo,
+    .financeiro-profissional .financeiro-panel-header,
+    .financeiro-profissional .fb-card-header,
+    .documentos-despesas [data-erp-card-header]
+  ) :is(h1,h2,h3,h4,h5,h6,[data-erp-card-title]) { color: var(--app-text); }
+  html:not(.dark) main[data-painel-gestor="true"] :is(
+    .agenda-header,
+    .agenda-panel > .agenda-secao-titulo,
+    .financeiro-profissional .financeiro-panel-header,
+    .financeiro-profissional .fb-card-header,
+    .documentos-despesas [data-erp-card-header]
+  ) [data-erp-card-description] { color: var(--app-muted); }
+  @media (hover: hover) and (pointer: fine) {
+    html:not(.dark) main[data-painel-gestor="true"] button:is(.painel-gestor-relevo,.agenda-flight,.documentos-despesas-opcao):not(:disabled):hover {
+      border-color: hsl(var(--primary) / .65);
+      box-shadow: var(--app-elevation-lift);
+    }
+  }
+}

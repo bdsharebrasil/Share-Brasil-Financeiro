@@ -198,7 +198,7 @@ export function CrewCard({
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex min-h-[210px] flex-col rounded-2xl border border-border/70 bg-card/80 p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+      className="group relative flex min-h-[210px] flex-col painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
     >
       <div className="flex items-start justify-between">
         <Avatar className="h-14 w-14 rounded-xl border border-border/70 bg-muted/40">
@@ -331,7 +331,7 @@ export function CrewProfile({
       {error && <TransientNotice status="error"><Notice error>{error}</Notice></TransientNotice>}
       {ok && <TransientNotice status="success"><Notice>{ok}</Notice></TransientNotice>}
 
-      <section className="rounded-2xl border border-border/70 bg-card/80 shadow-sm">
+      <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 shadow-sm">
         <div className="flex flex-wrap items-center gap-4 border-b border-border/60 p-5">
           <Avatar className="h-16 w-16 rounded-2xl border border-border/70 bg-muted/40">
             <AvatarImage
@@ -393,7 +393,7 @@ export function CrewProfile({
       </section>
 
       {tab === "perfil" && (
-        <section className="rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
+        <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
           <h2 className="text-base font-extrabold">Dados pessoais</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <InfoField
@@ -762,7 +762,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
       {error && <TransientNotice status="error"><Notice error>{error}</Notice></TransientNotice>}
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card/75 p-8 text-xs text-muted-foreground shadow-sm">
+        <div className="painel-gestor-relevo rounded-2xl border border-border bg-card/75 p-8 text-xs text-muted-foreground shadow-sm">
           Carregando aeronaves voadas...
         </div>
       ) : aeronave ? (
@@ -776,7 +776,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
             <ArrowLeft size={14} /> Voltar para aeronaves
           </Button>
 
-          <section className="rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm">
+          <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -798,7 +798,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
             </div>
           </section>
 
-          <div className="rounded-2xl border border-border/70 bg-card/80 shadow-sm">
+          <div className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 shadow-sm">
             <div className="grid grid-cols-2 gap-1 border-b border-border/60 p-2">
               {["PIC", "SIC"].map((role) => (
                 <button
@@ -863,7 +863,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
                 key={aircraftKey}
                 type="button"
                 onClick={() => setAeronaveSelecionada(aircraftKey)}
-                className="group flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card/80 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+                className="group flex items-center justify-between gap-3 painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
               >
                 <span className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -1001,7 +1001,7 @@ function HabilitacoesTab({
   const cma = habilitations.find(isCma);
   const outrasHabilitacoes = habilitations.filter((item) => !isCma(item));
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
+    <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2"><Award size={16} className="text-primary" /><div><h2 className="text-base font-extrabold">Habilitações</h2><p className="mt-0.5 text-[11px] text-muted-foreground">Licenças, habilitações e CMA do tripulante.</p></div></div>
         <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary">{habilitations.length}</span><Button type="button" variant="outline" onClick={() => setFormOpen((open) => open === "habilitacao" ? null : "habilitacao")} className="h-9 gap-2 text-xs"><Plus size={14} /> Nova habilitação</Button><Button type="button" variant="outline" onClick={() => setFormOpen((open) => open === "cma" ? null : "cma")} className="h-9 gap-2 text-xs"><Plus size={14} /> Novo CMA</Button></div>
@@ -1047,7 +1047,7 @@ function EscalaTripulanteTab({ crew }: { crew: TripulanteGestao }) {
   }, [crew.id]);
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
+    <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-5 shadow-sm">
       <div className="flex items-center gap-2">
         <CalendarDays size={16} className="text-primary" />
         <div>

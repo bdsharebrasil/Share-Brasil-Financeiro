@@ -7,7 +7,7 @@ import { buscarGestaoTripulacao, type AeronaveTripulacao, type FreelancerTripula
 import { CrewCard, CrewProfile, situacaoHabilitacoes } from "@/components/dashboard/operacoes/GestaoTripulacaoCards";
 import GestaoTripulacaoExternos from "@/components/GestaoTripulacaoExternos";
 
-const card = "rounded-xl border border-border bg-card/75 shadow-sm";
+const card = "rounded-xl border border-border bg-card/75 shadow-sm painel-gestor-relevo";
 
 function isActive(status: string | null) { return (status || "ativo").toLowerCase() === "ativo"; }
 

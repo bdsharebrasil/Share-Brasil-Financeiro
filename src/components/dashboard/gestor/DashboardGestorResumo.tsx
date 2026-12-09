@@ -555,7 +555,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       ) : (
         /* ------------------------------ Visão geral ------------------------------ */
         <>
-          <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card painel-gestor-referencia" aria-busy={carregando}>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Fluxo de caixa</h2>
@@ -583,7 +583,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
           </section>
 
           <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]" aria-busy={carregando}>
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card painel-gestor-referencia" aria-busy={carregando}>
               <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Precisa da sua atenção</h2>
               </div>
@@ -594,7 +594,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
               </div>
             </section>
 
-            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]">
+            <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card painel-gestor-referencia">
               <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Acesso rápido</h2>
               </div>

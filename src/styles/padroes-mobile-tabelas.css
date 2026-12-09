@@ -1,9 +1,9 @@
 /* Os cabeçalhos usam os mesmos tokens do Financeiro Share. */
 html body table:not(:where([role="grid"], [role="grid"] *, [data-theme-table="off"], [data-theme-table="off"] *, .rdp *)) > thead > tr > :is(th, td) {
-  background-color: var(--erp-section-head) !important;
-  color: var(--erp-section-text) !important;
+  background-color: var(--erp-table-head) !important;
+  color: var(--erp-table-text) !important;
   border-color: var(--erp-stroke);
-  font-size: 0.75rem;
+  font-size: var(--app-font-small);
   font-weight: 600;
   letter-spacing: 0.01em;
 }

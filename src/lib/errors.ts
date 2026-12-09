@@ -48,6 +48,10 @@ export function httpError(
       ?.match(/^[a-z][a-z0-9_]*(?=$|[\s:|])/)?.[0];
   // Mensagens de elegibilidade conhecidas são texto de negócio, não detalhes técnicos arbitrários.
   const mensagensCredenciais: Record<string,string> = {
+    relatorio_voo_ja_finalizado: "O relatório deste voo já foi finalizado ou enviado. Não é possível incluir uma nova despesa automaticamente.",
+    categoria_share_obrigatoria: "A categoria RELATORIO DE VIAGEM não está disponível no Caixa Share.",
+    adiantamento_share_voo_incompativel: "O voo selecionado não é compatível com o cotista ou não está disponível.",
+    adiantamento_share_voo_exige_cotista_do_voo_e_valor_integral: "Informe o valor integral da despesa para o cotista do voo.",
     reserva_duplicada_cotista: "Já existe uma reserva para este cotista e aeronave no período. Abra a operação existente para adicionar novas pernas.",
     cma_vencido_ou_nao_cadastrado: "O CMA do comandante está vencido ou não foi cadastrado. Atualize o cadastro ou selecione outro comandante.",
     habilitacao_mlte_necessaria: "O comandante precisa possuir habilitação MLTE com validade cadastrada.",

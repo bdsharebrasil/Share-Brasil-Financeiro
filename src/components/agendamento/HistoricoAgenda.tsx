@@ -43,7 +43,6 @@ function HorarioComparado({ previsto, real }: { previsto?: string | null; real?:
   return <span className="inline-flex flex-wrap items-center gap-1 tabular-nums">
     {previsto && <span className="text-muted-foreground">previsto {horaAgenda(previsto)} →</span>}
     <strong>{horaAgenda(real)}</strong>
-    {real && <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">tempo real</span>}
   </span>;
 }
 function tripulacaoDoGrupo(linhas: LinhaHistorico[], cadastro: TripulanteAgendamento[]) {

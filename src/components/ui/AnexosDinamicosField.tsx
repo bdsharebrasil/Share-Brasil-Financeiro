@@ -1,6 +1,7 @@
 import { FileUpload, rotulosUploadPtBr, type FileUploadItem } from "@/components/motion/file-upload";
 import { useCallback, useEffect, useRef } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { DeleteButton } from "@/components/motion/delete-button";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -80,11 +81,12 @@ export default function AnexosDinamicosField({
   return <div className={cn("w-full min-w-0 space-y-2", className)}>
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><div className="min-w-0"><span className="text-[10px] font-bold uppercase tracking-[.1em] text-muted-foreground">{heading}</span></div>{anexos.length < maxAttachments && <Button type="button" variant="outline" size="sm" onClick={addLinha} className="h-8 shrink-0 gap-1.5 rounded-lg px-3 text-xs"><Plus className="h-3.5 w-3.5" /> Adicionar arquivo</Button>}</div>
     {!anexos.length && <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">Nenhum arquivo adicionado.</div>}
-    <div className="w-full min-w-0 space-y-2">{anexos.map((a) => <div key={a.id} className="w-full min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card/50 p-3 shadow-sm sm:p-3"><div className={cn("grid w-full min-w-0 grid-cols-1 items-stretch gap-3", filaAnimada ? "sm:grid-cols-2" : cotistas.length > 0 ? "sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)_auto]" : "sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]")}>
+    <div className="w-full min-w-0 space-y-2">{anexos.map((a) => <div key={a.id} className="w-full min-w-0 overflow-hidden rounded-xl border border-border/60 bg-card/50 p-3 shadow-sm sm:p-3"><div className={cn("grid w-full min-w-0 grid-cols-1 items-stretch gap-3", filaAnimada ? (cotistas.length > 0 ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]" : "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]") : cotistas.length > 0 ? "sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.35fr)_auto]" : "sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]")}>
       <div className="min-w-0 w-full"><SearchableCombobox items={tiposDisponiveis} value={a.tipo} onChange={(id) => updateLinha(a.id, { tipo: (id as AnexoTipoId) || tipoPadrao })} placeholder="Tipo..." searchPlaceholder="Buscar tipo..." className="h-10 w-full text-sm lg:h-9" /></div>
       {cotistas.length > 0 && <div className="w-full min-w-0"><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas da aeronave" }, ...cotistas]} value={a.cotista_id || "__todos__"} onChange={(id) => updateLinha(a.id, { cotista_id: id && id !== "__todos__" ? id : undefined })} placeholder="Todos os cotistas..." searchPlaceholder="Buscar cotista..." className="h-10 w-full text-sm lg:h-9" /></div>}
       <input value={a.numero} onChange={(e) => updateLinha(a.id, { numero: e.target.value })} placeholder="Nº do documento (opcional)" className="h-10 w-full min-w-0 rounded-lg border border-border bg-background/50 px-3 text-sm outline-none focus:border-primary/60 lg:h-9" />
-      <div className={cn("w-full min-w-0", filaAnimada && "sm:col-span-2")}>{filaAnimada ? (
+      {filaAnimada && <div className="flex items-center justify-end"><DeleteButton disabled={a.uploading} onDelete={() => removeLinha(a.id)} labels={{ delete: "Excluir anexo", confirm: "Confirmar exclusão", cancel: "Cancelar", deleting: "Excluindo", deleted: "Excluído" }} className="shrink-0" /></div>}
+      <div className={cn("w-full min-w-0", filaAnimada && "sm:col-span-full")}>{filaAnimada ? (
         <>
           <FileUpload
             value={itemUpload(a)}
@@ -95,6 +97,8 @@ export default function AnexosDinamicosField({
             description="PDF, JPG, PNG ou WEBP"
             browseLabel="Escolher"
             labels={rotulosUploadPtBr}
+            className="space-y-2"
+            classNames={{ dropzone: "rounded-xl", item: "rounded-xl" }}
             onFilesAdded={(_, [file]) => { if (file) void handleFile(a.id, file); }}
             onRetry={() => { if (a.file) void handleFile(a.id, a.file); }}
             onRemove={() => {
@@ -105,7 +109,7 @@ export default function AnexosDinamicosField({
           {a.url && !a.file && <a href={a.url} target="_blank" rel="noopener noreferrer" className="block px-1 py-2 text-xs text-primary underline">Abrir documento vinculado</a>}
         </>
       ) : <AnexosDinamicos file={a.file} onFileChange={(file) => void handleFile(a.id, file)} uploading={Boolean(a.uploading)} existingUrl={a.url} onView={onView} label="Arquivo" compact className="w-full min-w-0" accept={accept} maxSizeMb={maxSizeMb} />}</div>
-      <div className="flex min-w-0 items-end justify-end sm:pb-0.5"><Button type="button" variant="ghost" size="icon" disabled={a.uploading} onClick={() => removeLinha(a.id)} className="h-8 w-8 shrink-0 text-rose-500" title="Remover linha" aria-label="Remover anexo"><Trash2 className="h-4 w-4" /></Button></div>
+      {!filaAnimada && <div className="flex min-w-0 items-end justify-end sm:pb-0.5"><Button type="button" variant="ghost" size="icon" disabled={a.uploading} onClick={() => removeLinha(a.id)} className="h-8 w-8 shrink-0 text-rose-500" title="Remover linha" aria-label="Remover anexo"><Trash2 className="h-4 w-4" /></Button></div>}
     </div></div>)}</div>
   </div>;
 }

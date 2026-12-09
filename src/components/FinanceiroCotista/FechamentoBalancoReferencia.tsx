@@ -703,229 +703,226 @@ export function FechamentoBalancoReferencia({
         >
           {!participante && <div className="fb-card px-4 py-3 flex flex-wrap gap-x-8 gap-y-2 text-sm"><span>Gastos sem empréstimo: <strong>{money(b.total.total-b.totalEmprestimos)}</strong></span><span>Adicional de empréstimos: <strong>{money(b.totalEmprestimos)}</strong></span><span>Total da aeronave: <strong>{money(b.total.total)}</strong></span></div>}
           <div className="fb-grid fb-g2 fb-analysis">
-            <section className="fb-card">
-              <div className="fb-card-head">
-                <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
-                <span className="fb-tag">{custoPorCategoria.length} categorias</span>
-              </div>
-              {custoPorCategoria.length ? (
-                <div className="fb-scroll fb-scroll-bounded">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Categoria</th>
-                        {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
-                        <th className="fb-num">{participante ? "Valor atribuído" : "Valor total"}</th>
-                        <th className="fb-num">%</th>
-                        <th aria-label="Participação"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {custoPorCategoria.map((item) => {
-                        const pct = total.total ? (item.valor / total.total) * 100 : 0;
-                        return (
-                          <tr key={item.nome}>
-                            <td>{item.nome}</td>
-                            {!participante && <><td className="fb-num">{money(item.valor-item.emprestimo)}</td><td className="fb-num">{money(item.emprestimo)}</td></>}
-                            <td className="fb-num">{money(item.valor)}</td>
-                            <td className="fb-num">{fmt(pct, 1)}%</td>
-                            <td>
-                              <div className="fb-bar">
-                                <i style={{ width: `${Math.min(100, pct)}%` }} />
-                              </div>
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <section className="fb-card">
+                <div className="fb-card-head">
+                  <h2>{participante ? "Evolução do custo mensal" : "Evolução da aeronave"}</h2>
+                </div>
+                <div className="fb-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={seriesCusto} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
+                      <CartesianGrid stroke="var(--fb-border)" strokeDasharray="3 4" vertical={false} />
+                      <XAxis dataKey="nome" tick={{ fontSize: 11, fill: "var(--fb-muted)" }} />
+                      <YAxis
+                        tickFormatter={(value) => fmt(value / 100, 0)}
+                        width={58}
+                        tick={{ fontSize: 10.5, fill: "var(--fb-muted)" }}
+                      />
+                      <Tooltip formatter={(value) => money(Number(value))} contentStyle={tooltipEstilo} />
+                      <Bar
+                        dataKey="fixos"
+                        name="Fixos"
+
+                        fill={CORES.fixos}
+                        isAnimationActive={false}
+                      />
+                      <Bar
+                        dataKey="variaveis"
+                        name="Variáveis"
+
+                        fill={CORES.variaveis}
+                        isAnimationActive={false}
+                      />
+                      <Bar
+                        dataKey="extras"
+                        name="Extras"
+
+                        fill={CORES.extras}
+                        isAnimationActive={false}
+                      />
+                      <Bar
+                        dataKey="naoClassificados"
+                        name="Sem natureza"
+
+                        fill={CORES.naoClassificados}
+                        isAnimationActive={false}
+                      />
+                      {!participante && <Bar dataKey="emprestimos" name="Empréstimos" fill="var(--fb-muted)" isAnimationActive={false}/>}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="fb-legend">
+                  <span>
+                    <i style={{ background: CORES.fixos }} />
+                    Fixos: <b>{money(seriesCusto.reduce((s,m)=>s+m.fixos,0))}</b>
+                  </span>
+                  <span>
+                    <i style={{ background: CORES.variaveis }} />
+                    Variáveis: <b>{money(seriesCusto.reduce((s,m)=>s+m.variaveis,0))}</b>
+                  </span>
+                  <span>
+                    <i style={{ background: CORES.extras }} />
+                    Extras: <b>{money(seriesCusto.reduce((s,m)=>s+m.extras,0))}</b>
+                  </span>
+                  {!participante && <span><i style={{background:"var(--fb-muted)"}}/>Empréstimos: <b>{money(b.totalEmprestimos)}</b></span>}
+                  {custoNaoClassificado > 0 && (
+                    <span>
+                      <i style={{ background: CORES.naoClassificados }} />
+                      Sem natureza: <b>{money(seriesCusto.reduce((s,m)=>s+m.naoClassificados,0))}</b>
+                    </span>
+                  )}
+                </div>
+              </section>
+              <section className="fb-card">
+                <div className="fb-card-head">
+                  <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
+                  <span className="fb-tag">{custoPorCategoria.length} categorias</span>
+                </div>
+                {custoPorCategoria.length ? (
+                  <div className="fb-scroll fb-scroll-bounded">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Categoria</th>
+                          {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
+                          <th className="fb-num">{participante ? "Valor atribuído" : "Valor total"}</th>
+                          <th className="fb-num">%</th>
+                          <th aria-label="Participação"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {custoPorCategoria.map((item) => {
+                          const pct = total.total ? (item.valor / total.total) * 100 : 0;
+                          return (
+                            <tr key={item.nome}>
+                              <td>{item.nome}</td>
+                              {!participante && <><td className="fb-num">{money(item.valor-item.emprestimo)}</td><td className="fb-num">{money(item.emprestimo)}</td></>}
+                              <td className="fb-num">{money(item.valor)}</td>
+                              <td className="fb-num">{fmt(pct, 1)}%</td>
+                              <td>
+                                <div className="fb-bar">
+                                  <i style={{ width: `${Math.min(100, pct)}%` }} />
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td>Total geral</td>
+                          {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
+                          <td className="fb-num">{money(total.total)}</td>
+                          <td className="fb-num">100%</td>
+                          <td />
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                ) : (
+                  <Vazio>Não há despesas classificadas no período.</Vazio>
+                )}
+              </section>
+              <section className="fb-card fb-exec-card">
+                <div className="fb-card-head">
+                  <h2>
+                    {subMes === "custos"
+                      ? "Detalhamento mensal de custos"
+                      : "Utilização e médias operacionais por mês"}
+                  </h2>
+                  <div className="fb-subtabs" role="group" aria-label="Alternar visão mensal">
+                    <button
+                      type="button"
+                      aria-pressed={subMes === "custos"}
+                      onClick={() => setSubMes("custos")}
+                    >
+                      Custos
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={subMes === "uso"}
+                      onClick={() => setSubMes("uso")}
+                    >
+                      Utilização
+                    </button>
+                  </div>
+                </div>
+
+                {subMes === "custos" ? (
+                  <div className="fb-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Mês</th>
+                          <th className="fb-num">Fixos</th>
+                          <th className="fb-num">Variáveis</th>
+                          <th className="fb-num">Extras</th>
+                          <th className="fb-num">Sem natureza</th>
+                          {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
+                          <th className="fb-num">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {meses.map((mes) => (
+                          <tr key={mes.mes}>
+                            <td className="font-medium capitalize">{mes.nome}</td>
+                            <td className="fb-num">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
+                            <td className="fb-num">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
+                            <td className="fb-num">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
+                            <td className="fb-num">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
+                            {!participante && <><td className="fb-num">{money(mes.total-(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0))}</td><td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td></>}
+                            <td className="fb-num">
+                              <b>{money(mes.total)}</b>
                             </td>
                           </tr>
-                        );
-                      })}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td>Total geral</td>
-                        {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
-                        <td className="fb-num">{money(total.total)}</td>
-                        <td className="fb-num">100%</td>
-                        <td />
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              ) : (
-                <Vazio>Não há despesas classificadas no período.</Vazio>
-              )}
-            </section>
-
-            <section className="fb-card">
-              <div className="fb-card-head">
-                <h2>{participante ? "Evolução do custo mensal" : "Evolução da aeronave"}</h2>
-              </div>
-              <div className="fb-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={seriesCusto} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="var(--fb-border)" strokeDasharray="3 4" vertical={false} />
-                    <XAxis dataKey="nome" tick={{ fontSize: 11, fill: "var(--fb-muted)" }} />
-                    <YAxis
-                      tickFormatter={(value) => fmt(value / 100, 0)}
-                      width={58}
-                      tick={{ fontSize: 10.5, fill: "var(--fb-muted)" }}
-                    />
-                    <Tooltip formatter={(value) => money(Number(value))} contentStyle={tooltipEstilo} />
-                    <Bar
-                      dataKey="fixos"
-                      name="Fixos"
-
-                      fill={CORES.fixos}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="variaveis"
-                      name="Variáveis"
-
-                      fill={CORES.variaveis}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="extras"
-                      name="Extras"
-
-                      fill={CORES.extras}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="naoClassificados"
-                      name="Sem natureza"
-
-                      fill={CORES.naoClassificados}
-                      isAnimationActive={false}
-                    />
-                    {!participante && <Bar dataKey="emprestimos" name="Empréstimos" fill="var(--fb-muted)" isAnimationActive={false}/>}
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="fb-legend">
-                <span>
-                  <i style={{ background: CORES.fixos }} />
-                  Fixos: <b>{money(seriesCusto.reduce((s,m)=>s+m.fixos,0))}</b>
-                </span>
-                <span>
-                  <i style={{ background: CORES.variaveis }} />
-                  Variáveis: <b>{money(seriesCusto.reduce((s,m)=>s+m.variaveis,0))}</b>
-                </span>
-                <span>
-                  <i style={{ background: CORES.extras }} />
-                  Extras: <b>{money(seriesCusto.reduce((s,m)=>s+m.extras,0))}</b>
-                </span>
-                {!participante && <span><i style={{background:"var(--fb-muted)"}}/>Empréstimos: <b>{money(b.totalEmprestimos)}</b></span>}
-                {custoNaoClassificado > 0 && (
-                  <span>
-                    <i style={{ background: CORES.naoClassificados }} />
-                    Sem natureza: <b>{money(seriesCusto.reduce((s,m)=>s+m.naoClassificados,0))}</b>
-                  </span>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <td>Total do período</td>
+                          <td className="fb-num">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
+                          <td className="fb-num">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
+                          <td className="fb-num">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
+                          <td className="fb-num">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
+                          {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
+                          <td className="fb-num">{money(total.total)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="fb-scroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Mês</th>
+                          <th className="fb-num">Etapas</th>
+                          <th className="fb-num">H. voo</th>
+                          <th className="fb-num">H. totais atribuídas</th>
+                          <th className="fb-num">Distância (NM)</th>
+                          <th className="fb-num">Dias com voo</th>
+                          <th className="fb-num">Custo/h</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {meses.map((mes) => (
+                          <tr key={mes.mes}>
+                            <td className="font-medium capitalize">{mes.nome}</td>
+                            <td className="fb-num">{fmt(mes.voos, 0)}</td>
+                            <td className="fb-num">{horas(mes.horasVoo)}</td>
+                            <td className="fb-num">{horas(mes.horas)}</td>
+                            <td className="fb-num">{fmt(mes.distanciaNm)}</td>
+                            <td className="fb-num">{fmt(mes.diasVoo, 0)}</td>
+                            <td className="fb-num">{money(mes.custoHora)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-              </div>
-            </section>
-          </div>
-
-          <div className="fb-grid fb-g2 fb-exec-cards">
-            <section className="fb-card fb-exec-card">
-              <div className="fb-card-head">
-                <h2>
-                  {subMes === "custos"
-                    ? "Detalhamento mensal de custos"
-                    : "Utilização e médias operacionais por mês"}
-                </h2>
-                <div className="fb-subtabs" role="group" aria-label="Alternar visão mensal">
-                  <button
-                    type="button"
-                    aria-pressed={subMes === "custos"}
-                    onClick={() => setSubMes("custos")}
-                  >
-                    Custos
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={subMes === "uso"}
-                    onClick={() => setSubMes("uso")}
-                  >
-                    Utilização
-                  </button>
-                </div>
-              </div>
-
-              {subMes === "custos" ? (
-                <div className="fb-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Mês</th>
-                        <th className="fb-num">Fixos</th>
-                        <th className="fb-num">Variáveis</th>
-                        <th className="fb-num">Extras</th>
-                        <th className="fb-num">Sem natureza</th>
-                        {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
-                        <th className="fb-num">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {meses.map((mes) => (
-                        <tr key={mes.mes}>
-                          <td className="font-medium capitalize">{mes.nome}</td>
-                          <td className="fb-num">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
-                          <td className="fb-num">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
-                          <td className="fb-num">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
-                          <td className="fb-num">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
-                          {!participante && <><td className="fb-num">{money(mes.total-(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0))}</td><td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td></>}
-                          <td className="fb-num">
-                            <b>{money(mes.total)}</b>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr>
-                        <td>Total do período</td>
-                        <td className="fb-num">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
-                        <td className="fb-num">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
-                        <td className="fb-num">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
-                        <td className="fb-num">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
-                        {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
-                        <td className="fb-num">{money(total.total)}</td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
-              ) : (
-                <div className="fb-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Mês</th>
-                        <th className="fb-num">Etapas</th>
-                        <th className="fb-num">H. voo</th>
-                        <th className="fb-num">H. totais atribuídas</th>
-                        <th className="fb-num">Distância (NM)</th>
-                        <th className="fb-num">Dias com voo</th>
-                        <th className="fb-num">Custo/h</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {meses.map((mes) => (
-                        <tr key={mes.mes}>
-                          <td className="font-medium capitalize">{mes.nome}</td>
-                          <td className="fb-num">{fmt(mes.voos, 0)}</td>
-                          <td className="fb-num">{horas(mes.horasVoo)}</td>
-                          <td className="fb-num">{horas(mes.horas)}</td>
-                          <td className="fb-num">{fmt(mes.distanciaNm)}</td>
-                          <td className="fb-num">{fmt(mes.diasVoo, 0)}</td>
-                          <td className="fb-num">{money(mes.custoHora)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-
-            <section className="fb-card fb-exec-card">
+              </section>
+            </div>
+            <section className="fb-card fb-exec-card self-start">
               <div className="fb-card-head">
                 <h2>Indicadores de viagem e combustível</h2>
               </div>
@@ -943,28 +940,6 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           </div>
-
-          <details className="fb-methodology">
-            <summary>Notas metodológicas e critérios de apuração</summary>
-            <ul className="fb-methodology-list">
-              <li>
-                <strong>Classificação de custos:</strong> a natureza cadastrada na despesa tem
-                prioridade. Quando ausente, aplicam-se regras pela categoria e descrição, mantendo a
-                forma de rateio independente.
-              </li>
-              <li>
-                <strong>Horas e utilização:</strong> tempo total considera acionamento até corte; H.
-                voo considera decolagem até pouso. Usa os horários quando disponíveis e, na
-                ausência deles, o tempo registrado. Etapas e dias incluem operações compartilhadas,
-                com horas e distâncias atribuídas proporcionalmente.
-              </li>
-              <li>
-                <strong>Saldo líquido:</strong> usa a mesma apuração detalhada de rateios e
-                pagamentos pessoais confirmados da aba <em>Acerto de contas</em>; não representa uma
-                nova cobrança.
-              </li>
-            </ul>
-          </details>
         </section>
       )}
 

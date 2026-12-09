@@ -2649,7 +2649,7 @@ thead .db-col-fixa { z-index: 12; background-color: var(--erp-section-head); }
 tbody tr:nth-child(even) > .db-col-fixa {
   background-image: linear-gradient(var(--erp-row-even), var(--erp-row-even));
 }
-tfoot .db-col-fixa { background-color: var(--app-soft); }
+tfoot .db-col-fixa { z-index: 12; background-color: var(--app-soft); }
 .db-col-fixa-fim { box-shadow: 2px 0 0 hsl(var(--table-line)); }
 @media (hover: hover) and (pointer: fine) {
   tbody tr:hover > .db-col-fixa {

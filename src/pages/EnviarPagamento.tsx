@@ -588,8 +588,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   useEffect(() => { void carregar(); void carregarOpcoes(); }, [carregar, carregarOpcoes]);
+  const historicoAnteriorRef = useRef(historico);
   useEffect(() => {
-    if (!historico) return;
+    if (!historico) {
+      historicoAnteriorRef.current = false;
+      return;
+    }
+    if (!historicoAnteriorRef.current) void carregar();
+    historicoAnteriorRef.current = true;
     const atualizarVisivel = () => { if (document.visibilityState === "visible") void carregar(); };
     const intervalo = window.setInterval(atualizarVisivel, 30_000);
     document.addEventListener("visibilitychange", atualizarVisivel);

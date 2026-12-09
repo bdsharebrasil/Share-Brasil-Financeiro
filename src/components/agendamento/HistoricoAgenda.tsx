@@ -12,7 +12,7 @@ import { cardAgenda } from "./AgendamentoShell";
 import { agruparHistoricoAgenda, dataAgenda, duracaoAgenda, horaAgenda, instanteAgenda, planoAgenda, historicoAgenda } from "./agendaOperacionalModel";
 
 const TAMANHO_PAGINA = 25;
-const colunas = ["Voo", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
+const colunas = ["Voo", "Data", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
 
 type AbaHistorico = "mes" | "cotistas";
 export type NavegacaoHistorico = { aba: AbaHistorico; cotista: string | null };
@@ -87,13 +87,14 @@ function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHisto
       {lista.slice(atual*TAMANHO_PAGINA,(atual+1)*TAMANHO_PAGINA).map(g=>{
         const primeira=g[0], equipe=tripulacaoDoGrupo(g,cadastro);
         return <tbody key={primeira.operacao}>
-          <tr className="agenda-registro-grupo"><th colSpan={8} scope="rowgroup">{dataAgenda(primeira.data)} · Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
+          <tr className="agenda-registro-grupo"><th colSpan={9} scope="rowgroup">{dataAgenda(primeira.data)} · Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
           {g.map((l,i)=>{
             const a=instanteAgenda(l.data,l.partida),b=instanteAgenda(l.data,l.chegada);
             const tempo=a!=null&&b!=null&&b>=a?Math.round((b-a)/60000):null;
             const status=l.jornada?(l.minutosJornada!=null?"Concluído":"Jornada ativa"):(l.item?.status||"Sem registro");
             return <tr key={l.id} className="agenda-registro-linha">
-              <td data-rotulo="Voo">{l.item?<button className="font-semibold text-primary" onClick={()=>aoAbrir(l.item!)}>{l.numero}</button>:l.numero}<small className="block text-muted-foreground">{dataAgenda(l.data)}</small></td>
+              <td data-rotulo="Voo">{l.item?<button className="font-semibold text-primary" onClick={()=>aoAbrir(l.item!)}>{l.numero}</button>:l.numero}</td>
+              <td data-rotulo="Data">{dataAgenda(l.data)}</td>
               <td data-rotulo="Rota" className="font-semibold">{l.origem} → {l.destino}</td>
               <td data-rotulo="Decolagem"><HorarioComparado data={l.data} previsto={l.partidaPrevista} real={l.partida}/></td>
               <td data-rotulo="Pouso"><HorarioComparado data={l.data} previsto={l.chegadaPrevista} real={l.chegada}/></td>

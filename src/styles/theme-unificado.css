@@ -325,6 +325,83 @@
   --app-hatch: repeating-linear-gradient(135deg, hsl(var(--input) / .55) 0 1px, transparent 1px 7px);
 }
 
+/* Configurações financeiras: contraste elevado no modo claro, sem alterar o dark. */
+html:not(.dark) .finance-config-panel {
+  border-color: #64748b;
+  background: #ffffff;
+  box-shadow: 0 4px 14px hsl(222 35% 18% / .17);
+}
+html:not(.dark) .finance-config-panel-header {
+  border-bottom-color: #173f78;
+  background: #173f78;
+  color: #ffffff;
+}
+html:not(.dark) .finance-config-panel-header .text-muted-foreground,
+html:not(.dark) .finance-config-panel-header .rounded-lg.border {
+  color: #ffffff;
+}
+html:not(.dark) .finance-config-panel-header .rounded-lg.border {
+  border-color: hsl(0 0% 100% / .55);
+}
+html:not(.dark) .finance-config-panel-header button[data-erp-button][data-variant="outline"] {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #10263a;
+  box-shadow: none;
+}
+html:not(.dark) .finance-config-panel-header button[data-erp-button][data-variant="outline"]:hover:not(:disabled) {
+  border-color: #dbeafe;
+  background: #dbeafe;
+  color: #10263a;
+}
+html:not(.dark) .finance-config-group {
+  border-color: #73859c;
+  background: #edf2f8;
+  box-shadow: 0 2px 6px hsl(222 35% 18% / .10);
+}
+html:not(.dark) .finance-config-group-header {
+  border: 0;
+  background: #24558c;
+  color: #ffffff;
+}
+html:not(.dark) .finance-config-group-header h3,
+html:not(.dark) .finance-config-group-header span {
+  color: #ffffff;
+}
+html:not(.dark) .finance-config-group h4 {
+  color: #173f78;
+}
+html:not(.dark) .finance-config-row {
+  border-color: #8393a8;
+  background: #ffffff;
+  box-shadow: 0 1px 3px hsl(222 35% 18% / .12);
+  color: #101c2e;
+}
+html:not(.dark) .finance-config-row .text-muted-foreground {
+  color: #38475a;
+}
+html:not(.dark) .finance-config-client-heading {
+  border: 0;
+  background: #24558c;
+}
+html:not(.dark) .finance-config-client-heading .finance-config-row {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+html:not(.dark) .finance-config-client-heading .finance-config-row .text-muted-foreground {
+  color: #e5edf7;
+}
+html:not(.dark) .finance-config-group--client > div > div {
+  border-color: #9aa9bb;
+  background: #ffffff;
+  color: #101c2e;
+}
+html:not(.dark) .finance-config-group--client > div > div > :first-child {
+  color: #173f78;
+}
+
 /* 04. BASE E TIPOGRAFIA */
 *,
 *::before,

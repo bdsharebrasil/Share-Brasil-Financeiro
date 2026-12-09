@@ -2,7 +2,7 @@ import type { JornadaVoo, PlanoVooSalvo, SolicitacaoVooInterna } from "@/lib/col
 import { operacaoNaData } from "../../lib/agendamentos-hoje";
 
 export type FiltroAgenda = "todos" | "dia" | "confirmados" | "pendentes";
-export const statusNormalizado = (status: string) => String(status || "").trim().toLowerCase().replace(/\s+/g, "_");
+export const statusNormalizado = (status: string | null | undefined) => String(status || "").trim().toLowerCase().replace(/\s+/g, "_");
 const ENCERRADOS = ["encerrada", "concluida"];
 export const historicoAgenda = (item: SolicitacaoVooInterna) => ["encerrada", "concluida", "cancelada", "reprovada"].includes(statusNormalizado(item.status));
 /** Status operacional compartilhado pelos cards, tabela e ficha. */

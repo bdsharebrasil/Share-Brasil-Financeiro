@@ -25,6 +25,14 @@ jobs:
         verificacao: [type-check, lint, test, build, browser]
     steps:
       - uses: actions/checkout@v4
+      - name: Obter backend público para teste de contrato
+        if: matrix.verificacao == 'test'
+        uses: actions/checkout@v4
+        with:
+          repository: bdsharebrasil/backend-share
+          ref: main
+          path: .ci/backend
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.4'
@@ -39,6 +47,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Executar validação
         if: matrix.verificacao != 'browser'
+        env:
+          BACKEND_SOURCE_DIR: ${{ github.workspace }}/.ci/backend
         run: pnpm run ${{ matrix.verificacao }}
       - name: Testar navegador
         if: matrix.verificacao == 'browser'

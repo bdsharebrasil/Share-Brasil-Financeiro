@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { filtrarAgenda, agruparHistoricoAgenda, proximoAgenda, emVooAgenda, horaAgenda, instanteAgenda, duracaoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
-import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo } from "../src/components/agendamento/agendamentoFluxo.ts";
+import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo, vooNaoEncerradoAgenda } from "../src/components/agendamento/agendamentoFluxo.ts";
 
 const voo = (id, overrides = {}) => ({
   id, status: "aprovada", aeronave_id: "a1", cliente_id: "c1", cliente_razao_social: "Cliente A",
@@ -52,8 +52,10 @@ test("agenda abre no calendário em lista e mantém operações abertas fora do 
     data_agendada: "2026-11-20",
     data_fim: "2026-11-20",
   });
-  assert.equal(vooVisivelNoPeriodo(emOperacao, "2026-12-09", "2026-12-09"), true);
-  assert.equal(vooVisivelNoPeriodo(checklistPendente, "2026-12-09", "2026-12-09"), true);
+  assert.equal(vooVisivelNoPeriodo(emOperacao, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooVisivelNoPeriodo(emOperacao, "2026-11-20", "2026-11-20"), true);
+  assert.equal(vooVisivelNoPeriodo(checklistPendente, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooVisivelNoPeriodo(checklistPendente, "2026-11-20", "2026-11-20"), true);
   assert.equal(vooVisivelNoPeriodo(checklistConcluido, "2026-12-09", "2026-12-09"), false);
   assert.equal(vooVisivelNoPeriodo(vooAntigo, "2026-12-09", "2026-12-09"), false);
   assert.equal(vooVisivelForaDoPeriodo(emOperacao, "2026-12-09", "2026-12-09"), true);
@@ -77,7 +79,10 @@ test("agenda abre no calendário em lista e mantém operações abertas fora do 
   assert.match(calendario, /<th[^>]*>Partida<\/th>/);
   assert.match(calendario, /<th[^>]*>Chegada<\/th>/);
   assert.match(calendario, /Operações abertas fora do período/);
-  assert.match(calendario, /periodo === "Todos"/);
+  assert.match(calendario, /periodo === "Em aberto"/);
+  assert.match(calendario, /todosVoos\.filter\(vooNaoEncerradoAgenda\)/);
+  assert.equal(vooNaoEncerradoAgenda(checklistConcluido), true);
+  assert.equal(vooNaoEncerradoAgenda(vooAntigo), false);
   assert.doesNotMatch(calendario, /Lista operacional/);
   assert.ok(calendario.indexOf('aria-label={mostrarBusca ? "Fechar busca"') < calendario.indexOf('aria-label="Período dos voos"'));
   assert.match(calendario, /<MenuOpcoesAgenda/);
@@ -95,11 +100,12 @@ test("próximo agendamento usa a aeronave e ordem temporal, sem incluir pendênc
   const futuroSemHora=voo("amanha",{data_agendada:"2026-11-28",data_fim:"2026-11-28",horario_previsto_agendamento:null});
   assert.equal(proximoAgenda(voo("sem-hora",{horario_previsto_agendamento:null}),[seguinte,futuroSemHora])?.id,"amanha");
 });
-test("histórico agrupa pelo ID real de cliente e vínculo do sócio", () => {
+test("histórico agrupa clientes e sócios por suas identidades, sem misturar cotistas", () => {
   const grupos = agruparHistoricoAgenda([voo("a",{status:"concluida"}),voo("b",{status:"encerrada",cliente_id:null,socio_id:"s1"}),voo("c",{status:"cancelada",cliente_id:"c2",cliente_razao_social:"Cliente A"}),voo("ativo")],[{id:"c1",nome:"Cliente A"},{id:"c2",nome:"Cliente A"}],[{id:"s1",cliente_id:"c1"}]);
-  assert.deepEqual(grupos.find(([id])=>id==="cliente:c1")[1].reservas.map(reserva=>reserva.solicitacao.id),["a","b"]);
+  assert.deepEqual(grupos.find(([id])=>id==="cliente:c1")[1].reservas.map(reserva=>reserva.solicitacao.id),["a"]);
+  assert.deepEqual(grupos.find(([id])=>id==="socio:s1")[1].reservas.map(reserva=>reserva.solicitacao.id),["b"]);
   assert.equal(grupos.find(([id])=>id==="cliente:c2")[1].reservas.length,1);
-  assert.equal(grupos.length,2);
+  assert.equal(grupos.length,3);
 });
 test("histórico reúne os agendamentos da reserva sob a solicitação original", () => {
   const grupos = agruparHistoricoAgenda([
@@ -119,7 +125,8 @@ test("histórico apresenta cada cliente como uma pasta em grade responsiva", asy
   assert.match(tela, /grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4/);
   assert.match(tela, /<Folder size=\{24\}/);
   assert.match(tela, /Voltar às pastas/);
-  assert.match(tela, /agendamentos\.filter\(item => item\.id !== solicitacao\.id && historicoAgenda\(item\)\)/);
+  assert.match(tela, /pasta\?\.reservas\.flatMap\(r => r\.agendamentos\)/);
+  assert.match(tela, /historicoAgenda\(item\)\s*&&\s*!cobertos\.has\(item\.id\)/);
 });
 test("UTC e duração sem dados permanecem explícitos", () => {
   assert.equal(horaAgenda("2026-11-27T14:00:00-03:00"),"17:00Z");

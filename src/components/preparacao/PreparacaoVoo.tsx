@@ -732,6 +732,23 @@ export default function PreparacaoVoo({
     });
   }
 
+  async function briefing() {
+    if (busy.current || offline || conflitando.current || downloadAtivo.current || !atual.current) return;
+    if (dirty.current && !(await salvar())) return;
+    busy.current = true;
+    setOcupado('pdf');
+    setErro('');
+    try {
+      const emitido = await api.json(`${root}/emitir`, { versao: atual.current.versao });
+      await baixar(`${root}/pdf?versao=${emitido.versao}`, `briefing-v${emitido.versao}.pdf`);
+    } catch (e) {
+      if (vivo.current) setErro(mensagemErro(e));
+    } finally {
+      busy.current = false;
+      if (vivo.current) setOcupado('');
+    }
+  }
+
   async function baixar(path: string, nome: string) {
     if (downloadAtivo.current) return;
     downloadAtivo.current = path;

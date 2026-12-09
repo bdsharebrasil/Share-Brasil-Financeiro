@@ -27,7 +27,7 @@ test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
   assert.ok(blocoAbas, "lista principal de abas não encontrada");
   assert.deepEqual(
     [...blocoAbas.matchAll(/nome: "([^"]+)"/g)].map(([, nome]) => nome),
-    ["Balanço", "Acerto de contas", "Lançamentos", "Diário de bordo", "Seu período em voo"],
+    ["Balanço", "Acerto entre cotistas", "Lançamentos", "Diário de bordo", "Seu período em voo"],
   );
   assert.match(referencia, /<TabsTrigger value="resumo-voo">Resumo do período/);
   assert.match(referencia, /<TabsTrigger value="custo-hora">Custo por hora/);
@@ -43,8 +43,8 @@ test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
 test("BALANÇO COTISTA abre direto o fechamento, sem navegação de módulos externos", async () => {
   const dashboardFinanceiro = await readFile(new URL("../src/pages/DashboardFinanceiro.tsx", import.meta.url), "utf8");
   assert.match(dashboardFinanceiro, /label="BALANÇO COTISTA"/);
-  assert.match(dashboardFinanceiro, /<FinanceiroCotista modoFechamento aoVoltarDashboard=/);
-  assert.match(financeiro, /export default function FinanceiroCotista\(\{ modoFechamento = false, aoVoltarDashboard \}/);
+  assert.match(dashboardFinanceiro, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
+  assert.match(financeiro, /export default function FinanceiroCotista\(\{ modoFechamento = false,[^}]*aoVoltarDashboard \}/);
   assert.match(financeiro, /setPaginaAberta\(modoFechamento\)/);
   assert.match(financeiro, /aeronaveSelecionada && paginaAberta && !modoFechamento/);
   assert.match(financeiro, /modoFechamento \? \[\{[\s\S]*?id: "fechamento-balanco"/);
@@ -67,12 +67,12 @@ test("Gráficos e Fechamento usam o mesmo resumo de acerto baseado no ledger det
   assert.match(referencia, /resultado=\{acerto\}/);
   assert.match(acertoHelper, /calcularBalancoMensal\(/);
   assert.match(acertoHelper, /fontes\.pagamentos/);
-  assert.match(acertoHelper, /"2000-01-01"/);
-  assert.match(acertoResumo, /compensacao\.deId/);
-  assert.match(acertoResumo, /compensacao\.paraId/);
-  assert.match(acertoResumo, /QUEM PAGA/);
-  assert.match(acertoResumo, /QUEM RECEBE/);
-  assert.match(acertoResumo, /Nenhum pagamento pessoal confirmado/);
+  assert.match(acertoHelper, /const inicio = .*primeiroMes\.slice\(5\).*01/);
+  assert.match(acertoResumo, /item\.deId/);
+  assert.match(acertoResumo, /item\.paraId/);
+  assert.match(acertoResumo, /Quem paga/i);
+  assert.match(acertoResumo, /Quem recebe/i);
+  assert.match(acertoResumo, /Nenhuma transferência identificada/);
   assert.doesNotMatch(referencia, /const compensacoes = \(b\?\.compensacoes/);
 });
 
@@ -104,7 +104,7 @@ test("tabela de lançamentos resolve fornecedor, pagador e valor e permite abrir
   assert.match(referencia, /renderizarOrdenacao\("tipoRateio", "Tipo Rateio"\)/);
   assert.match(referencia, /nomeFornecedorLancamento\(origem, fornecedores\)/);
   assert.match(referencia, /nomePagadoresDoLancamento\(origem, cotistas\)/);
-  assert.match(referencia, /valorPagoLancamento\(origem\)/);
+  assert.match(referencia, /formatarCentavos\(origem\.valorTotalCentavos \?\? origem\.valorCentavos\)/);
   assert.match(referencia, /aria-expanded=\{expandido\}/);
   assert.match(referencia, /documentosDoLancamento\(lancamento, cotistas\)/);
   assert.match(referencia, /origem\.baixaDireta[\s\S]*?<DropdownMenuItem onSelect=\{\(\) => setAlvoBaixa\(origem\)\}>Dar baixa/);

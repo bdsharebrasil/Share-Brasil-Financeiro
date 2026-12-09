@@ -5,15 +5,16 @@ test("ficha consulta o estado persistido do item plano_voo e omite os cards", as
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
   const estado = await readFile(new URL("../src/components/agendamento/estadoPlanoPreparacao.ts",import.meta.url),"utf8");
   assert.match(estado,/itens\?\.plano_voo\?\.estado === "CONCLUIDO"/);
-  assert.match(ficha,/planoAprovado &&/);
+  assert.match(ficha,/const planoAprovado =\s*Boolean\(plano\) &&\s*!consultaPreparacao\.isError &&\s*planoConferidoNaPreparacao\(consultaPreparacao\.data\)/);
+  assert.match(ficha,/planoAprovado\s*\?\s*"Plano conferido no checklist"/);
   assert.doesNotMatch(ficha,/Combustível do plano/);
-  assert.match(ficha,/<JornadaVoo incorporadoNaFicha/);
+  assert.match(ficha,/<JornadaVoo\s+incorporadoNaFicha/);
 });
 test("histórico preserva o retorno às pastas", async () => {
   const historico = await readFile(new URL("../src/components/agendamento/HistoricoAgenda.tsx",import.meta.url),"utf8");
   const pagina = await readFile(new URL("../src/pages/Agendamentos.tsx",import.meta.url),"utf8");
   assert.match(historico,/Voltar às pastas/);
-  assert.match(pagina,/<HistoricoAgenda itens=\{agendaCompleta\}/);
+  assert.match(pagina,/<HistoricoAgenda\b[^>]*itens=\{agendaCompleta\}/);
 });
 test("ficha de voo apresenta a navegação como etapas circulares", async () => {
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
@@ -52,7 +53,9 @@ test("horários e jornada ficam na aba de pernas, fora da preparação", async (
 });
 test("cartas de alta e baixa não usam mapas genéricos como substituto", async () => {
   const mapa = await readFile(new URL("../src/components/agendamento/MapaAgendaCamadas.tsx",import.meta.url),"utf8");
-  assert.match(mapa,/VITE_MAPA_ENRC_ALTA_TILES/);
-  assert.match(mapa,/VITE_MAPA_ENRC_BAIXA_TILES/);
-  assert.match(mapa,/if \(!cartaDisponivel\(modo\)\) return \{ version: 8, sources: \{\}/);
+  const carta = mapa.slice(mapa.indexOf('if (modo === "alta" || modo === "baixa")'), mapa.indexOf('if (modo === "terrestre")'));
+  assert.ok(mapa.includes('/api/cartas/enrc/${modo}/{z}/{x}/{y}'));
+  assert.match(carta,/sources:\s*\{\s*carta: raster\(TILES_ENRC\(modo\)/);
+  assert.doesNotMatch(carta,/OpenStreetMap|arcgisonline/i);
+  assert.match(mapa,/Não foi possível carregar a carta/);
 });

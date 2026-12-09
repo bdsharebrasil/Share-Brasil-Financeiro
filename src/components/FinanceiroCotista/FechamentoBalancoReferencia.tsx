@@ -648,21 +648,6 @@ export function FechamentoBalancoReferencia({
           </button>
         </div>
       </header>
-      {aba === "lancamentos" && (
-        <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
-          <div className="cotista-ledger-kpis fb-lancamentos-kpis">
-            <div className="cotista-kpi-item">
-              <span>Lançamentos</span>
-              <strong>{lancamentosFiltrados.length}</strong>
-            </div>
-            <div className="cotista-kpi-item">
-              <span>Total listado</span>
-              <strong>{formatarCentavos(totalListado)}</strong>
-            </div>
-          </div>
-        </div>
-      )}
-
       {b.voosSemVinculo.length > 0 && (
         <p className="fb-warning-banner" role="status">
           <strong>Atenção:</strong> {b.voosSemVinculo.length} voo(s) sem titular identificado entram
@@ -693,6 +678,21 @@ export function FechamentoBalancoReferencia({
           </SlidingTabsList>
         </SlidingTabs>
       </div>
+
+      {aba === "lancamentos" && (
+        <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
+          <div className="cotista-ledger-kpis fb-lancamentos-kpis">
+            <div className="cotista-kpi-item">
+              <span>Lançamentos</span>
+              <strong>{lancamentosFiltrados.length}</strong>
+            </div>
+            <div className="cotista-kpi-item">
+              <span>Total listado</span>
+              <strong>{formatarCentavos(totalListado)}</strong>
+            </div>
+          </div>
+        </div>
+      )}
 
       {aba === "balanco" && (
         <section

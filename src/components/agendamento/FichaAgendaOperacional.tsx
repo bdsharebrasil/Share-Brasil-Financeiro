@@ -67,6 +67,7 @@ import {
   historicoAgenda,
   proximoAgenda,
   planoAgenda,
+  listarPernasOperacao,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
@@ -350,28 +351,21 @@ function useDadosFichaOperacional({
       )
     : [];
 
+  // A ficha pertence à operação, não apenas ao dia do primeiro agendamento.
+  const pernas = listarPernasOperacao(jornadas);
   const dataItem = item.data_agendada.slice(0, 10);
-  const jornadasDia = encerrado
-    ? jornadas
-    : jornadas.filter(
-        (j) =>
-          j.data?.slice(0, 10) === dataItem ||
-          (!planejada && item.jornada_id === j.id)
-      );
-
-  const pernas = jornadasDia
-    .flatMap((j) =>
-      (j.pernas || []).map((p) => ({ ...p, jornada: j.numero_jornada }))
-    )
-    .filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i)
-    .sort((a, b) => a.jornada - b.jornada || a.numero - b.numero);
-
+  const pernasDoDia = pernas.filter(p =>
+    p.dataJornada?.slice(0, 10) === dataItem ||
+    p.horario_ac?.slice(0, 10) === dataItem ||
+    p.jornada_id === item.jornada_id && Boolean(item.jornada_id)
+  );
+  const idsRegistrados = new Set(pernas.map(p => p.id));
   const futuros = (operacao.pernas_planejadas || []).filter(
-    (p) => p.status === "PLANEJADA"
+    (p) => p.status === "PLANEJADA" && !idsRegistrados.has(p.id)
   );
 
   // --- Horários reais desta perna ---
-  const correspondentes = pernas.filter(
+  const correspondentes = pernasDoDia.filter(
     (p) => p.origem === item.origem && p.destino === item.destino
   );
   const pernaReal = !item.solicitacao_origem_id
@@ -919,13 +913,14 @@ function ConteudoAbaJornada({
         <p className="text-sm text-muted-foreground">Ainda não há pernas registradas nesta jornada.</p>
       )}
 
-      {pernas.length > 0 && <ul className="ml-2 space-y-2 border-l border-border pl-4" aria-label="Pernas registradas">
+      {pernas.length > 0 && <h3 className="text-sm font-semibold">Pernas registradas ({pernas.length})</h3>}
+       {pernas.length > 0 && <ul className="ml-2 space-y-2 border-l border-border pl-4" aria-label="Pernas registradas">
         {pernas.map(p => (
           <li key={p.id} className={`${subcardAgenda} relative space-y-2 p-3`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
               <span className="absolute -left-[22px] top-4 size-2.5 rounded-full border-2 border-background bg-primary" aria-hidden />
               <div>
-                <span className="block text-xs font-medium text-muted-foreground">Jornada {p.jornada} · Trecho {p.numero}</span>
+                <span className="block text-xs font-medium text-muted-foreground">Jornada {p.jornada} · Trecho {p.numero} · {dataAgenda(p.dataJornada)}</span>
                 <strong className="block text-base">{p.origem} → {p.destino}</strong>
               </div>
               <span className="text-xs text-muted-foreground">{calcularDuracaoReal(p.horario_dep, p.horario_pouso)}</span>
@@ -941,7 +936,7 @@ function ConteudoAbaJornada({
       </ul>}
 
       {futuros.length > 0 && <section aria-label="Próximos voos da operação" className="space-y-2">
-        <h3 className="text-sm font-semibold">Próximos voos da operação</h3>
+        <h3 className="text-sm font-semibold">Próximos voos da operação ({futuros.length})</h3>
         {futuros.map(p => <button key={p.id} type="button"
           className={`${subcardAgenda} flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted/40`}
           onClick={() => aoAbrirPlanejamento(p.id)}>
@@ -1064,15 +1059,15 @@ function ConteudoAbaPerna({
       {/* Barra de ações secundárias da perna */}
       <div className="agenda-preparacao-acoes flex flex-wrap items-start gap-2 lg:mx-[19px] lg:gap-[62px]">
         {acoes.mostrarChecklist && (
-          <div className="w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-1 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-[5px] lg:p-0">
-            <div className="mb-3 flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="agenda-preparacao-checklist min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-1 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-[5px] lg:p-0">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
+            <div className="agenda-preparacao-etapas grid w-full min-w-0 grid-cols-2 gap-2">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
               const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
-              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
-                <Icon size={14} aria-hidden />{etapa.label.replace(/^\d+\. /, "")}
-                {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
+              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto w-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
+                <Icon size={14} className="shrink-0" aria-hidden /><span className="min-w-0 flex-1 break-words">{etapa.label.replace(/^\d+\. /, "")}</span>
+                {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 shrink-0 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
               </MotionButton>;
             })}
             </div>
@@ -1080,7 +1075,7 @@ function ConteudoAbaPerna({
         )}
 
         {((aoAbrirPlano && !encerrado) || acoes.mostrarChecklist) && (
-          <div className="flex flex-col items-start gap-2">
+          <div className="agenda-preparacao-documentos flex min-w-0 flex-col items-start gap-2">
             {aoAbrirPlano && !encerrado && (
               <button
                 type="button"
@@ -1319,7 +1314,11 @@ function FichaOperacionalAtiva({
     {
       id: "jornada",
       label: "Pernas da jornada",
-      descricao: `${dados.pernas.length} registrada(s)`,
+      descricao: dados.consultaJornada.isError
+        ? "Consulta indisponível"
+        : dados.consultaJornada.isLoading
+          ? "Carregando…"
+          : `${dados.pernas.length} reg. · ${dados.futuros.length} plan.`,
     },
     {
       id: "proximo",
@@ -1422,7 +1421,7 @@ function FichaOperacionalAtiva({
                     }`}>
                       {aba.label}
                     </strong>
-                    <span className="mt-0.5 hidden truncate text-[length:var(--app-font-caption)] text-muted-foreground sm:block">
+                    <span className="mt-0.5 block break-words text-[length:var(--app-font-caption)] leading-tight text-muted-foreground">
                       {aba.descricao}
                     </span>
                   </span>

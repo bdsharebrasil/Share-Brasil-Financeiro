@@ -1,4 +1,4 @@
-import type { PlanoVooSalvo, SolicitacaoVooInterna } from "@/lib/colaborador-api";
+import type { JornadaVoo, PlanoVooSalvo, SolicitacaoVooInterna } from "@/lib/colaborador-api";
 import { operacaoNaData } from "../../lib/agendamentos-hoje";
 
 export type FiltroAgenda = "todos" | "dia" | "confirmados" | "pendentes";
@@ -34,22 +34,34 @@ export function filtrarAgenda(itens: SolicitacaoVooInterna[], filtro: FiltroAgen
     (filtro === "pendentes" && statusNormalizado(item.status) === "pendente")))
     .sort((a,b) => Number(operacaoNaData(b, hoje)) - Number(operacaoNaData(a, hoje)) || a.data_agendada.localeCompare(b.data_agendada) || (horaAgenda(a.horario_previsto_agendamento) === "—" ? "99:99" : horaAgenda(a.horario_previsto_agendamento)).localeCompare(horaAgenda(b.horario_previsto_agendamento) === "—" ? "99:99" : horaAgenda(b.horario_previsto_agendamento)) || a.id.localeCompare(b.id));
 }
+/** Pernas reais de todas as jornadas da mesma operação, sem duplicar PIC/SIC ou histórico. */
+export function listarPernasOperacao(jornadas: JornadaVoo[]) {
+  return jornadas
+    .flatMap(j => (j.pernas || []).map(p => ({ ...p, jornada: j.numero_jornada, dataJornada: j.data })))
+    .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
+    .sort((a, b) => a.jornada - b.jornada || a.numero - b.numero);
+}
+
 export function proximoAgenda(item: SolicitacaoVooInterna, itens: SolicitacaoVooInterna[]) {
   const inicio = instanteAgenda(item.data_agendada, item.horario_previsto_agendamento);
   if (!item.aeronave_id || !item.data_agendada) return null;
   const dia = item.data_agendada.slice(0,10);
   const operacao = item.solicitacao_origem_id || item.id;
-  const candidatos = itens.filter(v => v.id !== item.id && v.aeronave_id === item.aeronave_id && statusNormalizado(v.status) === "aprovada")
+  const posteriorNaOperacao = (v: SolicitacaoVooInterna) =>
+    v.solicitacao_origem_id === operacao && (!item.solicitacao_origem_id ||
+      (v.criado_em ?? "").localeCompare(item.criado_em ?? "") > 0 ||
+      (v.criado_em === item.criado_em && v.id > item.id));
+  const candidatos = itens.filter(v => v.id !== item.id && v.aeronave_id === item.aeronave_id &&
+      v.id !== item.solicitacao_origem_id && statusNormalizado(v.status) === "aprovada" && Boolean(v.data_agendada))
     .map(v => ({ voo: v, inicio: instanteAgenda(v.data_agendada, v.horario_previsto_agendamento), dia: v.data_agendada.slice(0,10) }))
     .filter(v => {
       if (v.dia !== dia) return v.dia > dia;
-      if (v.inicio != null && inicio != null) return v.inicio > inicio;
-      if (v.voo.solicitacao_origem_id !== operacao) return false;
-      if (!item.solicitacao_origem_id) return true;
-      return (v.voo.criado_em ?? "").localeCompare(item.criado_em ?? "") > 0 ||
-        (v.voo.criado_em === item.criado_em && v.voo.id > item.id);
+      if (v.inicio != null && inicio != null && v.inicio !== inicio) return v.inicio > inicio;
+      // Um horário opcional ou igual não elimina uma próxima etapa confirmada da operação.
+      return posteriorNaOperacao(v.voo);
     })
-    .sort((a,b) => a.dia.localeCompare(b.dia) || (a.inicio ?? Infinity) - (b.inicio ?? Infinity) || a.voo.id.localeCompare(b.voo.id));
+    .sort((a,b) => a.dia.localeCompare(b.dia) || (a.inicio ?? Infinity) - (b.inicio ?? Infinity) ||
+      (a.voo.criado_em ?? "").localeCompare(b.voo.criado_em ?? "") || a.voo.id.localeCompare(b.voo.id));
   return candidatos[0]?.voo ?? null;
 }
 export type ReservaHistoricoAgenda = {

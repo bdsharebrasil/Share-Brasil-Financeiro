@@ -328,9 +328,14 @@ html:not(.dark) .briefing-horarios td:nth-child(2) { font-weight: 600; }
   .agenda-ficha-expandir > span { display: none; }
   .agenda-ficha-acoes:empty { display: none; }
   .agenda-ficha-acoes > button { max-width: 100%; }
-  .agenda-preparacao-acoes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; gap: 6px; }
-  .agenda-preparacao-acoes > .agenda-control { white-space: normal; width: 100%; padding-inline: 6px; }
-  .agenda-preparacao-acoes > .agenda-control:last-child { grid-column: 1 / -1; }
+  .agenda-preparacao-acoes { display: grid; grid-template-columns: minmax(0,1fr); align-items: stretch; gap: 10px; min-width: 0; }
+  .agenda-preparacao-checklist { min-width: 0; width: 100%; }
+  .agenda-preparacao-etapas, .agenda-preparacao-documentos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr)); gap: 8px; width: 100%; min-width: 0; align-items: stretch; }
+  .agenda-preparacao-etapas > button, .agenda-preparacao-acoes .agenda-control { min-width: 0; width: 100%; max-width: 100%; white-space: normal; overflow-wrap: anywhere; min-height: 44px; height: auto; padding: 8px; }
+  .agenda-preparacao-etapas > button { text-align: left; }
+  .agenda-preparacao-documentos > [role="alert"] { grid-column: 1 / -1; }
+  .agenda-ficha-tabs .agenda-step-button { min-width: 0; border: 0; }
+  .agenda-ficha-tabs .agenda-step-button > span:last-child { width: 100%; overflow-wrap: anywhere; }
   .agenda-ficha-tabs .agenda-step-button > span:first-child { width: 28px; height: 28px; }
   .agenda-ficha-tabs .agenda-step-button strong { font-size: var(--app-font-caption); }
 }

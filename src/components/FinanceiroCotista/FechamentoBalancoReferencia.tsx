@@ -1005,7 +1005,7 @@ export function FechamentoBalancoReferencia({
                 <thead>
                   <tr>
                     <th scope="col" className="cotista-sticky-left" aria-label="Detalhes e ações" />
-                    <th scope="col" className="fb-rotulo-escuro">
+                    <th scope="col">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
                           <select value={tipoData} aria-label="Tipo de data" onChange={(event) => setTipoData(event.target.value as TipoData)}>
@@ -1015,9 +1015,9 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}
                     </th>
-                    <th scope="col" className="fb-rotulo-escuro">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>
-                    <th scope="col" className="fb-rotulo-escuro">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>
-                    <th scope="col" className="fb-rotulo-escuro">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>
+                    <th scope="col">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>
+                    <th scope="col">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>
+                    <th scope="col">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>
                     <th scope="col">
                       {renderizarOrdenacao("categoria", "Categoria", undefined,
                         <FiltroColuna rotulo="Filtrar por categoria" ativo={Boolean(categoria)}>

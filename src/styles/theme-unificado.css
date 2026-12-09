@@ -2638,3 +2638,24 @@ html:not(.dark) .diario-ref table :is(thead, thead th) {
 html:not(.dark) .diario-ref table td.font-mono {
   font-family: var(--app-font-mono) !important;
 }
+
+/* Diário de bordo: colunas Ref., Data, De e Para fixas à esquerda */
+.db-col-fixa {
+  position: sticky;
+  z-index: 5;
+  background-color: var(--app-surface);
+}
+thead .db-col-fixa { z-index: 12; background-color: var(--erp-section-head); }
+tbody tr:nth-child(even) > .db-col-fixa {
+  background-image: linear-gradient(var(--erp-row-even), var(--erp-row-even));
+}
+tfoot .db-col-fixa { background-color: var(--app-soft); }
+.db-col-fixa-fim { box-shadow: 2px 0 0 hsl(var(--table-line)); }
+@media (hover: hover) and (pointer: fine) {
+  tbody tr:hover > .db-col-fixa {
+    background-image: linear-gradient(var(--erp-row-hover), var(--erp-row-hover));
+  }
+}
+@media print {
+  .db-col-fixa { position: static; box-shadow: none; }
+}

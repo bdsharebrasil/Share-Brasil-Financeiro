@@ -21,6 +21,7 @@ const duration = (value: number | string | null | undefined) => {
   return `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
 };
 const date = (value?: string | null) => value ? new Date(`${value.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "—";
+const dataCurta = (value?: string | null) => value ? `${value.slice(8, 10)}/${value.slice(5, 7)}` : "—";
 const time = (value?: string | null) => value ? value.slice(0, 5) : "—";
 const tabelaDiarioStorageKey = (usuarioId: string) => `share-brasil:diario-bordo:tabela:${usuarioId}`;
 const chaveDetalheDiario = (aeronaveId: string, periodo: { ano: number; mes: number }) => `${aeronaveId}:${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
@@ -522,10 +523,10 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
   const exibidos = aba === "emprestimos" ? lancamentos.filter((entry) => Boolean(entry.voo_emprestado)) : aba === "discrepancias" ? lancamentos.filter((entry) => entry.discrepancias?.trim() || entry.acoes_corretivas?.trim()) : lancamentos;
   const botaoCelula = <button type="button" onClick={() => setModoCelula(modoCelula === "tvoo" ? "ttotal" : "tvoo")} aria-pressed={modoCelula === "tvoo"} title="Alternar entre Célula Tempo Total e Célula Tempo Voo" className={`${modoCelula === "tvoo" ? "badge-violet" : "badge-info"} cursor-pointer whitespace-nowrap`}>{modoCelula === "tvoo" ? "Célula TVOO" : "Célula"} ⇄</button>;
   const colunas = useMemo(() => [
-    { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
-    { key: "data", label: "DATA", width: 106, render: (entry: DiarioLancamento) => date(entry.data_registro) },
-    { key: "de", label: "DE", width: 54, render: (entry: DiarioLancamento) => entry.aerodromo_partida },
-    { key: "para", label: "PARA", width: 54, render: (entry: DiarioLancamento) => entry.aerodromo_chegada },
+    { key: "ref", label: "", width: 52, minimo: 52, fixa: true, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
+    { key: "data", label: "DATA", width: 72, minimo: 64, fixa: true, render: (entry: DiarioLancamento) => dataCurta(entry.data_registro) },
+    { key: "de", label: "DE", width: 76, minimo: 68, fixa: true, render: (entry: DiarioLancamento) => entry.aerodromo_partida },
+    { key: "para", label: "PARA", width: 76, minimo: 68, fixa: true, render: (entry: DiarioLancamento) => entry.aerodromo_chegada },
     { key: "ac", label: "AC", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_ac) },
     { key: "dep", label: "DEP", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_dep) },
     { key: "pou", label: "POU", width: 64, render: (entry: DiarioLancamento) => time(entry.tempo_pou) },
@@ -548,14 +549,15 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     : !["ref", "data", "de", "para", "tvoo"].includes(key));
   const totais = exibidos.reduce((acc, entry) => ({ voo: acc.voo + Math.round(Number(entry.tempo_voo || 0) * 60), total: acc.total + Math.round(Number(entry.tempo_total || 0) * 60), pousos: acc.pousos + Number(entry.pousos_total || 0), abast: acc.abast + Number(entry.litros_combustivel_abastecido || 0), fuel: acc.fuel + Number(entry.litros_combustivel_inicio_voo || 0) }), { voo: 0, total: 0, pousos: 0, abast: 0, fuel: 0 });
   const largurasPadrao = useMemo(() => Object.fromEntries(colunas.map((coluna) => [coluna.key, coluna.width])), [colunas]);
+  const ultimaFixa = colunas.filter((coluna) => coluna.fixa).at(-1)?.key;
   const [largurasColunas, setLargurasColunas] = useState<Record<string, number>>(largurasPadrao);
   const [largurasCarregadas, setLargurasCarregadas] = useState(false);
   useEffect(() => {
     setLargurasCarregadas(false);
     if (!usuarioId) return;
     try {
-      const salvo = JSON.parse(window.localStorage.getItem(tabelaDiarioStorageKey(usuarioId)) || "null") as { larguras?: Record<string, number> } | null;
-      const larguras = salvo?.larguras || {};
+      const salvo = JSON.parse(window.localStorage.getItem(tabelaDiarioStorageKey(usuarioId)) || "null") as { larguras?: Record<string, number>; versaoLarguras?: number } | null;
+      const larguras = salvo?.versaoLarguras === 2 ? salvo.larguras || {} : {};
       setLargurasColunas(Object.fromEntries(colunas.map((coluna) => [coluna.key, typeof larguras[coluna.key] === "number" ? Math.max(44, larguras[coluna.key]) : coluna.width])));
     } catch {
       setLargurasColunas(largurasPadrao);
@@ -567,7 +569,7 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     try {
       const chave = tabelaDiarioStorageKey(usuarioId);
       const salvo = JSON.parse(window.localStorage.getItem(chave) || "null") as PreferenciasTabelaDiario & { larguras?: Record<string, number> } | null;
-      window.localStorage.setItem(chave, JSON.stringify({ ...salvo, larguras: largurasColunas }));
+      window.localStorage.setItem(chave, JSON.stringify({ ...salvo, larguras: largurasColunas, versaoLarguras: 2 }));
     } catch {
       // Preferências locais são opcionais.
     }

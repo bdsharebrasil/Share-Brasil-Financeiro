@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowDownLeft, ArrowUpRight, History, PieChart, Users } from "lucide-react";
+import { ArrowRight, History, PieChart, Users } from "lucide-react";
 import type { DiarioLancamento } from "@/lib/colaborador-api";
 
 const hm = (value: number) => {
@@ -7,27 +7,31 @@ const hm = (value: number) => {
   return `${value < 0 ? "-" : ""}${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-type Saldo = { nome: string; emprestou: number; tomou: number };
+const dataCurta = (valor: string) => {
+  const [, mes, dia] = valor.slice(0, 10).split("-");
+  return dia && mes ? `${dia}/${mes}` : valor;
+};
+
+type Emprestador = { nome: string; horas: number; voos: number };
 
 export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], horasEmprestadas = { horas_total: 0, quantidade: 0 } }: { lancamentos: DiarioLancamento[]; horasCotistas?: Array<{ cotista_id: string | null; cotista_nome: string; horas_voo: number }>; horasEmprestadas?: { horas_total: number; quantidade: number } }) {
   const emprestimos = useMemo(() => lancamentos.filter((entry) => Boolean(entry.voo_emprestado)), [lancamentos]);
 
-  const saldos = useMemo(() => {
-    const mapa = new Map<string, Saldo>();
-    const somar = (nome: string, campo: "emprestou" | "tomou", horas: number) => {
-      const atual = mapa.get(nome) || { nome, emprestou: 0, tomou: 0 };
-      atual[campo] += horas;
-      mapa.set(nome, atual);
-    };
+  const emprestadores = useMemo(() => {
+    const mapa = new Map<string, Emprestador>();
     for (const entry of emprestimos) {
-      const horas = Number(entry.tempo_voo || 0);
-      const emprestador = entry.socio_nome || entry.cliente_nome || "Não informado";
-      const tomador = entry.socio_tomador_nome || entry.cliente_tomador_nome || "Não informado";
-      somar(emprestador, "emprestou", horas);
-      somar(tomador, "tomou", horas);
+      const nome = entry.socio_nome || entry.cliente_nome || "Não informado";
+      const atual = mapa.get(nome) || { nome, horas: 0, voos: 0 };
+      atual.horas += Number(entry.tempo_voo || 0);
+      atual.voos += 1;
+      mapa.set(nome, atual);
     }
-    return [...mapa.values()].sort((a, b) => (b.emprestou - b.tomou) - (a.emprestou - a.tomou));
+    return [...mapa.values()].sort((a, b) => b.horas - a.horas);
   }, [emprestimos]);
+
+  const totalEmprestado = emprestadores.reduce((total, item) => total + item.horas, 0);
+  const totalHorasEmprestadas = horasEmprestadas.horas_total || totalEmprestado;
+  const quantidadeEmprestimos = horasEmprestadas.quantidade || emprestimos.length;
 
   const totalCotistas = horasCotistas.reduce((total, item) => total + Number(item.horas_voo || 0), 0);
 
@@ -39,33 +43,61 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
             <span className="rounded-xl bg-amber-300/10 p-2 text-[var(--app-warning)]"><History size={16} /></span>
             <div>
               <h2 className="text-sm font-bold text-foreground">Banco de horas · voos emprestados</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{horasEmprestadas.quantidade || emprestimos.length} empréstimo(s) · {hm(horasEmprestadas.horas_total || emprestimos.reduce((t, e) => t + Number(e.tempo_voo || 0), 0))} h no mês</p>
+              <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{quantidadeEmprestimos} empréstimo(s) · {hm(totalHorasEmprestadas)} h no mês</p>
             </div>
           </div>
         </div>
-        {!saldos.length ? (
+        {!emprestimos.length ? (
           <p className="px-4 py-8 text-center text-xs text-muted-foreground sm:px-5 sm:py-6">Nenhum voo emprestado registrado nesta competência.</p>
         ) : (
-          <div className="divide-y divide-border">
-            {saldos.map((saldo) => {
-              const balanco = saldo.emprestou - saldo.tomou;
-              const positivo = balanco >= 0;
-              return (
-                <div key={saldo.nome} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl border ${positivo ? "border-emerald-400/25 bg-emerald-400/10 text-[var(--app-success)]" : "border-amber-400/25 bg-amber-400/10 text-[var(--app-warning)]"}`}>
-                      {positivo ? <ArrowUpRight size={16} /> : <ArrowDownLeft size={16} />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-foreground">{saldo.nome}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground dark:text-slate-400">Emprestou {hm(saldo.emprestou)} · Tomou {hm(saldo.tomou)}</p>
+          <>
+            <div className="space-y-3 border-b border-border p-4 sm:p-5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Horas usadas por quem emprestou</p>
+              {emprestadores.map((item) => {
+                const percentual = totalEmprestado > 0 ? (item.horas / totalEmprestado) * 100 : 0;
+                return (
+                  <div key={item.nome}>
+                    <div className="mb-1.5 flex items-center justify-between gap-3">
+                      <span className="truncate text-xs font-semibold text-foreground">{item.nome}</span>
+                      <span className="shrink-0 font-mono text-sm font-extrabold text-[var(--app-warning)]">{hm(item.horas)} <span className="text-[11px] font-semibold text-muted-foreground">· {item.voos} voo(s)</span></span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-secondary">
+                      <div className="h-full rounded-full bg-[var(--app-warning)] transition-all" style={{ width: `${Math.min(100, percentual)}%` }} />
                     </div>
                   </div>
-                  <span className={`font-mono text-sm font-extrabold ${positivo ? "text-[var(--app-success)]" : "text-[var(--app-warning)]"}`}>{hm(balanco)}</span>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+            <div>
+              <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:px-5">Voos emprestados</p>
+              <div className="divide-y divide-border">
+                {emprestimos.map((entry) => {
+                  const emprestador = entry.socio_nome || entry.cliente_nome || "Não informado";
+                  const tomador = entry.socio_tomador_nome || entry.cliente_tomador_nome || "Não informado";
+                  return (
+                    <div key={entry.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 sm:px-5">
+                      <div className="text-right font-mono">
+                        <p className="text-xs font-bold text-foreground">{dataCurta(entry.data_registro)}</p>
+                        <p className="text-[11px] text-muted-foreground">{entry.numero_voo || `#${entry.numero_sequencial}`}</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-foreground">{entry.trecho || `${entry.aerodromo_partida} → ${entry.aerodromo_chegada}`}</p>
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground dark:text-slate-400">
+                          <span className="min-w-0 truncate">{emprestador}</span>
+                          <ArrowRight size={11} className="shrink-0" />
+                          <span className="min-w-0 truncate">{tomador}</span>
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="block font-mono text-sm font-extrabold text-[var(--app-warning)]">{hm(Number(entry.tempo_voo || 0))}</span>
+                        <span className="text-[10px] uppercase tracking-wide text-muted-foreground">voo</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
         )}
       </div>
 

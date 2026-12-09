@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Download, Globe2, LogOut, Mail, Menu, Trash2, UserRound, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, type Tema } from "@/types/navegacao";
@@ -8,6 +8,7 @@ import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { supabase } from "@/lib/supabase";
 import { NotificationBell } from "@/components/motion/notification-bell";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
+import { useDismiss } from "@/lib/hooks/use-dismiss";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 
@@ -132,9 +133,26 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
   const [notificacoes, setNotificacoes] = useState<NotificacaoInterna[]>([]);
   const [notificacoesAbertas, setNotificacoesAbertas] = useState(false);
   const [perfilAberto, setPerfilAberto] = useState(false);
+  const [atividadeMenus, setAtividadeMenus] = useState(0);
+  const notificacoesRef = useRef<HTMLDivElement>(null);
+  const perfilRef = useRef<HTMLDivElement>(null);
   const [pontoAtivo, setPontoAtivo] = useState(
     () => window.localStorage.getItem(PONTO_ATIVO_STORAGE) === "1",
   );
+
+  useDismiss(notificacoesAbertas, () => setNotificacoesAbertas(false), notificacoesRef);
+  useDismiss(perfilAberto, () => setPerfilAberto(false), perfilRef);
+
+  useEffect(() => {
+    if (!notificacoesAbertas && !perfilAberto) return;
+    const timer = window.setTimeout(() => {
+      setNotificacoesAbertas(false);
+      setPerfilAberto(false);
+    }, 30_000);
+    return () => window.clearTimeout(timer);
+  }, [notificacoesAbertas, perfilAberto, atividadeMenus]);
+
+  const registrarAtividadeMenu = () => setAtividadeMenus((atividade) => atividade + 1);
 
   useEffect(() => {
     const timer = window.setInterval(() => setHorario(new Date()), 1_000);
@@ -364,7 +382,13 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
           <span className="text-primary/70">UTC</span>
         </div>
         <WeatherTophead tema={tema} />
-        <div className="relative shrink-0">
+        <div
+          ref={notificacoesRef}
+          className="relative shrink-0"
+          onPointerDownCapture={registrarAtividadeMenu}
+          onKeyDownCapture={registrarAtividadeMenu}
+          onFocusCapture={registrarAtividadeMenu}
+        >
           <NotificationBell
             count={notificacoes.filter((item) => !item.lido).length}
             max={99}
@@ -469,7 +493,13 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
             </section>
           )}
         </div>
-        <div className="relative ml-1">
+        <div
+          ref={perfilRef}
+          className="relative ml-1"
+          onPointerDownCapture={registrarAtividadeMenu}
+          onKeyDownCapture={registrarAtividadeMenu}
+          onFocusCapture={registrarAtividadeMenu}
+        >
           <button
             type="button"
             onClick={() => setPerfilAberto((aberto) => !aberto)}

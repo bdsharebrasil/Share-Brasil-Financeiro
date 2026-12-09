@@ -84,7 +84,7 @@ export interface NotaSaidaPayload {
 	descricao_servico: string;
 	status: StatusDocumentoSaida;
 	arquivo_pdf_url: string | null;
-	idempotency_key?: string;
+	idempotency_key: string;
 	data_pagamento?: string;
 	conta_bancaria_id?: string;
 	forma_pagamento?: string | null;
@@ -92,6 +92,7 @@ export interface NotaSaidaPayload {
 	saida_pagamento?: 'DGA_BRADESCO' | 'CONTA_COTISTA';
 }
 export interface ReciboSaidaPayload {
+	idempotency_key: string;
 	cotista_aeronave_id: string;
 	aeronave_id: string;
 	categoria_receita_id: string;
@@ -151,4 +152,36 @@ export function darBaixaNotaOuReciboSaida(id: string, payload: BaixaDocumentoSai
 	}
 	return request<{ ok: boolean }>(`/api/financeiro/${payload.origem === "nf_saida" ? "notas-saida" : "recibos-saida"}/${encodeURIComponent(id)}/dar-baixa`, { method: "POST", body: JSON.stringify(payload) });
 }
-export function enviarAnexoDocumentoSaida(arquivo: Blob, nome = "anexo", options: { origem?: "nota_fiscal_saida" | "recibo_saida" | "lancamento"; documentoId?: string } = {}) { const body = new FormData(); body.append("arquivo", arquivo, nome); body.append("origem", options.origem || "nota_fiscal_saida"); if (options.documentoId) body.append("documento_id", options.documentoId); return request<{ id: string | null; url: string }>("/api/financeiro/notas-saida/anexos", { method: "POST", body }); }
+const uploadKeys = new WeakMap<Blob, Map<string, string>>();
+
+export function enviarAnexoDocumentoSaida(
+	arquivo: Blob,
+	nome = "anexo",
+	options: {
+		origem?: "nota_fiscal_saida" | "recibo_saida" | "lancamento";
+		documentoId?: string;
+		idempotencyKey?: string;
+	} = {},
+) {
+	const origem = options.origem || "nota_fiscal_saida";
+	const scope = `${origem}:${options.documentoId || ""}`;
+	let keysForBlob = uploadKeys.get(arquivo);
+	if (!keysForBlob) {
+		keysForBlob = new Map();
+		uploadKeys.set(arquivo, keysForBlob);
+	}
+	const key = options.idempotencyKey || keysForBlob.get(scope) || crypto.randomUUID();
+	keysForBlob.set(scope, key);
+
+	const body = new FormData();
+	body.append("arquivo", arquivo, nome);
+	body.append("origem", origem);
+	body.append("idempotency_key", key);
+	if (options.documentoId) body.append("documento_id", options.documentoId);
+	return request<{ id: string | null; url: string }>("/api/financeiro/notas-saida/anexos", { method: "POST", body })
+		.then((resposta) => {
+			keysForBlob?.delete(scope);
+			if (keysForBlob?.size === 0) uploadKeys.delete(arquivo);
+			return resposta;
+		});
+}

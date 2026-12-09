@@ -164,6 +164,7 @@ export default function PontoProfissional({
   }, [contexto, mes, aba]);
 
   useEffect(() => {
+    const sequenciaRef = sequencia;
     void carregar();
     const evento = () => {
       if (document.visibilityState === "visible") void carregar();
@@ -173,7 +174,7 @@ export default function PontoProfissional({
     document.addEventListener("visibilitychange", evento);
     return () => {
       clearInterval(timer);
-      sequencia.current++;
+      sequenciaRef.current++;
       window.removeEventListener("ponto:atualizado", evento);
       document.removeEventListener("visibilitychange", evento);
     };

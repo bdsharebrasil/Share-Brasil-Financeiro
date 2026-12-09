@@ -34,13 +34,12 @@ import { TransientNotice } from "@/components/ui/transient-notice";
  *  fluxo (emissão de NF/recibo), não este diálogo de lançamento manual.
  *
  * ----------------------------------------------------------------------------
- * CONTRATO DE API ESPERADO (a implementar no Worker Hono / lib do frontend)
- * Os nomes abaixo são sugestões — ajuste para o padrão real do seu backend-share.
- * Todas as funções recebem/retornam valores em centavos (inteiros).
+ * As operações usam os endpoints financeiros de cliente e movimentos holding.
+ * Valores financeiros são enviados em centavos (inteiros).
  * ----------------------------------------------------------------------------
  */
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CircleAlert, HandCoins, Landmark, Plus, Users, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -57,8 +56,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { criarLancamentoEconomico } from "@/lib/financeiro-share-api";
+import { criarLancamentoEconomico, criarMovimentoHolding } from "@/lib/financeiro-share-api";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
+import { allocateCentavos } from "@/lib/money";
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -95,16 +95,12 @@ function parseValorReais(value: string): number {
   return Number.isFinite(num) ? Math.round(num * 100) : Number.NaN;
 }
 
-function centavosPorPercentual(totalCentavos: number, percentual: number): number {
-  return Math.round((totalCentavos * percentual) / 100);
-}
-
 // ---------------------------------------------------------------------------
-// Funções de API — TODO: substituir pelas chamadas reais ao backend-share (D1)
-// Mantidas aqui como stubs tipados para deixar o contrato explícito.
+// Adaptadores do contrato de tela para o endpoint de lançamentos econômicos.
 // ---------------------------------------------------------------------------
 
 async function criarLancamentoClienteReembolsavel(payload: {
+  idempotencyKey: string;
   aeronaveId: string;
   descricao: string;
   categoriaId: string;
@@ -118,11 +114,13 @@ async function criarLancamentoClienteReembolsavel(payload: {
   pagoPorCotistaAeronaveId?: string; // se um só cotista adiantou por todos
 }): Promise<void> {
   await criarLancamentoEconomico({
-    fluxo: "SAIDA", data: payload.dataEmissao, descricao: payload.descricao,
+    idempotency_key: payload.idempotencyKey,
+    fluxo: "SAIDA", data_emissao: payload.dataEmissao, descricao: payload.descricao,
     categoria_id: payload.categoriaId, categoria_nome: payload.categoriaNome,
     grupo_categoria: payload.grupoCategoria, aeronave_id: payload.aeronaveId,
     valor_centavos: payload.valorTotalCentavos, reembolsavel: true,
     pago_diretamente: false, cotista_aeronave_id: payload.rateios[0]?.cotistaAeronaveId,
+    conta_bancaria_id: payload.contaBancariaId,
     rateios: payload.rateios.map((line) => ({
       cotista_id: line.cotistaAeronaveId, percentual: line.percentual,
       valor_centavos: line.valorRateadoCentavos,
@@ -132,6 +130,7 @@ async function criarLancamentoClienteReembolsavel(payload: {
 }
 
 async function criarRateioClienteDireto(payload: {
+  idempotencyKey: string;
   aeronaveId: string;
   cotistaAeronaveId: string;
   categoriaId: string;
@@ -142,7 +141,8 @@ async function criarRateioClienteDireto(payload: {
   observacoes?: string;
 }): Promise<void> {
   await criarLancamentoEconomico({
-    fluxo: "SAIDA", data: payload.dataEmissao, data_emissao: payload.dataEmissao, descricao: payload.descricaoDespesa,
+    idempotency_key: payload.idempotencyKey,
+    fluxo: "SAIDA", data_emissao: payload.dataEmissao, descricao: payload.descricaoDespesa,
     categoria_id: payload.categoriaId, categoria_nome: payload.categoriaNome,
     aeronave_id: payload.aeronaveId, cotista_aeronave_id: payload.cotistaAeronaveId,
     valor_centavos: payload.valorTotalCentavos, pago_diretamente: true,
@@ -153,6 +153,7 @@ async function criarRateioClienteDireto(payload: {
 }
 
 async function criarMovimentoHoldingAporte(payload: {
+  idempotencyKey: string;
   holdingId: string;
   socioId: string;
   aeronaveId: string;
@@ -161,15 +162,23 @@ async function criarMovimentoHoldingAporte(payload: {
   contaBancariaId?: string;
   observacoes?: string;
 }): Promise<void> {
-  await criarLancamentoEconomico({
-    fluxo: "ENTRADA", data: payload.data, descricao: "Aporte na holding",
-    holding_id: payload.holdingId, socio_id: payload.socioId,
-    aeronave_id: payload.aeronaveId, valor_centavos: payload.valorCentavos,
-    pago_diretamente: true, observacoes: payload.observacoes,
+  await criarMovimentoHolding({
+    idempotency_key: payload.idempotencyKey,
+    fluxo: "APORTE",
+    data_emissao: payload.data,
+    data_vencimento: payload.data,
+    descricao: "Aporte na holding",
+    holding_id: payload.holdingId,
+    socio_id: payload.socioId,
+    aeronave_id: payload.aeronaveId,
+    valor_centavos: payload.valorCentavos,
+    conta_bancaria_id: payload.contaBancariaId,
+    observacoes: payload.observacoes,
   });
 }
 
 async function criarDespesaHoldingContaConjunta(payload: {
+  idempotencyKey: string;
   holdingId: string;
   aeronaveId: string;
   descricao: string;
@@ -181,11 +190,19 @@ async function criarDespesaHoldingContaConjunta(payload: {
   observacoes?: string;
   rateios: { socioId: string; percentual: number; valorRateadoCentavos: number }[];
 }): Promise<void> {
-  await criarLancamentoEconomico({
-    fluxo: "SAIDA", data: payload.data, descricao: payload.descricao,
-    holding_id: payload.holdingId, socio_id: payload.rateios[0]?.socioId,
-    aeronave_id: payload.aeronaveId, categoria_id: payload.categoriaId,
-    categoria_nome: payload.categoriaNome, valor_centavos: payload.valorTotalCentavos,
+  await criarMovimentoHolding({
+    idempotency_key: payload.idempotencyKey,
+    fluxo: "SAIDA",
+    data_emissao: payload.data,
+    data_vencimento: payload.data,
+    descricao: payload.descricao,
+    holding_id: payload.holdingId,
+    socio_id: payload.rateios[0]?.socioId,
+    aeronave_id: payload.aeronaveId,
+    categoria_id: payload.categoriaId,
+    categoria_nome: payload.categoriaNome,
+    valor_centavos: payload.valorTotalCentavos,
+    conta_bancaria_id: payload.contaBancariaId,
     pago_diretamente: false,
     rateios: payload.rateios.map((line) => ({ socio_id: line.socioId, percentual: line.percentual, valor_centavos: line.valorRateadoCentavos })),
     observacoes: payload.observacoes,
@@ -193,6 +210,7 @@ async function criarDespesaHoldingContaConjunta(payload: {
 }
 
 async function criarDespesaHoldingPagoDireto(payload: {
+  idempotencyKey: string;
   holdingId: string;
   aeronaveId: string;
   socioPagadorId: string;
@@ -203,12 +221,21 @@ async function criarDespesaHoldingPagoDireto(payload: {
   descricaoDespesa: string;
   observacoes?: string;
 }): Promise<void> {
-  await criarLancamentoEconomico({
-    fluxo: "SAIDA", data: payload.dataEmissao, data_emissao: payload.dataEmissao, descricao: payload.descricaoDespesa,
-    holding_id: payload.holdingId, socio_id: payload.socioPagadorId,
-    aeronave_id: payload.aeronaveId, categoria_id: payload.categoriaId,
-    categoria_nome: payload.categoriaNome, valor_centavos: payload.valorTotalCentavos,
-    pago_diretamente: true, tipo_rateio: "EXTRA", periodicidade: "ÚNICO",
+  await criarMovimentoHolding({
+    idempotency_key: payload.idempotencyKey,
+    fluxo: "SAIDA",
+    data_emissao: payload.dataEmissao,
+    data_vencimento: payload.dataEmissao,
+    descricao: payload.descricaoDespesa,
+    holding_id: payload.holdingId,
+    socio_id: payload.socioPagadorId,
+    aeronave_id: payload.aeronaveId,
+    categoria_id: payload.categoriaId,
+    categoria_nome: payload.categoriaNome,
+    valor_centavos: payload.valorTotalCentavos,
+    pago_diretamente: true,
+    tipo_rateio: "EXTRA",
+    periodicidade: "ÚNICO",
     rateios: [{ socio_id: payload.socioPagadorId, percentual: 100, valor_centavos: payload.valorTotalCentavos }],
     observacoes: payload.observacoes,
   });
@@ -326,6 +353,7 @@ function FormularioCliente({
   const [rateios, setRateios] = useState<RateioDraft[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     const pct = cotistas.length ? (100 / cotistas.length).toFixed(4) : "100";
@@ -337,6 +365,7 @@ function FormularioCliente({
   const categorias = opcoes?.categoriasCliente ?? [];
   const totalPercentual = rateios.reduce((s, r) => s + (Number(r.percentual) || 0), 0);
   const valorCentavos = parseValorReais(valor);
+  const valoresRateioCentavos = allocateCentavos(valorCentavos, rateios.map((r) => Number(r.percentual) || 0));
 
   const salvar = async () => {
     setErro(null);
@@ -350,6 +379,7 @@ function FormularioCliente({
       if (tipo === "DIRETO") {
         if (!cotistaDiretoId) throw new Error("Selecione o cotista que pagou.");
         await criarRateioClienteDireto({
+          idempotencyKey: idempotencyKeyRef.current ??= crypto.randomUUID(),
           aeronaveId,
           cotistaAeronaveId: cotistaDiretoId,
           categoriaId: categoria.id,
@@ -360,10 +390,14 @@ function FormularioCliente({
           observacoes: observacoes.trim() || undefined,
         });
       } else {
+        if (rateios.some((r) => !Number.isFinite(Number(r.percentual)) || Number(r.percentual) < 0)) {
+          throw new Error("Os percentuais do rateio devem ser números não negativos.");
+        }
         if (Math.abs(totalPercentual - 100) > 0.0001) {
           throw new Error(`Rateio deve somar 100%. Atual: ${totalPercentual.toFixed(4)}%`);
         }
         await criarLancamentoClienteReembolsavel({
+          idempotencyKey: idempotencyKeyRef.current ??= crypto.randomUUID(),
           aeronaveId,
           descricao: descricao.trim(),
           categoriaId: categoria.id,
@@ -373,15 +407,16 @@ function FormularioCliente({
           dataEmissao: data,
           observacoes: observacoes.trim() || undefined,
           pagoPorCotistaAeronaveId: pagoPorId || undefined,
-          rateios: rateios.map((r) => ({
+          rateios: rateios.map((r, index) => ({
             cotistaAeronaveId: r.cotistaId,
             percentual: Number(r.percentual),
-            valorRateadoCentavos: centavosPorPercentual(valorCentavos, Number(r.percentual)),
+            valorRateadoCentavos: valoresRateioCentavos[index],
           })),
         });
       }
       toast.success("Lançamento do cliente registrado.");
       await aoSalvar();
+      idempotencyKeyRef.current = null;
     } catch (e) {
       setErro(userFacingMessage(e, "Erro ao registrar lançamento."));
     } finally {
@@ -489,7 +524,7 @@ function FormularioCliente({
               ))}
               {Number.isInteger(valorCentavos) && valorCentavos > 0 && (
                 <p className="pt-1 text-[9px] text-muted-foreground">
-                  {rateios.map((r) => `${r.nome}: R$ ${(centavosPorPercentual(valorCentavos, Number(r.percentual) || 0) / 100).toFixed(2)}`).join(" · ")}
+                  {rateios.map((r, index) => `${r.nome}: R$ ${(valoresRateioCentavos[index] / 100).toFixed(2)}`).join(" · ")}
                 </p>
               )}
             </div>
@@ -538,6 +573,7 @@ function FormularioHolding({
   const [rateios, setRateios] = useState<RateioDraft[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     setRateios(socios.map((s) => ({ cotistaId: s.socio_id ?? s.id, nome: s.nome, percentual: String(s.percentual_sociedade) })));
@@ -547,6 +583,7 @@ function FormularioHolding({
   const categorias = opcoes?.categoriasHold ?? [];
   const totalPercentual = rateios.reduce((s, r) => s + (Number(r.percentual) || 0), 0);
   const valorCentavos = parseValorReais(valor);
+  const valoresRateioCentavos = allocateCentavos(valorCentavos, rateios.map((r) => Number(r.percentual) || 0));
 
   const salvar = async () => {
     setErro(null);
@@ -557,6 +594,7 @@ function FormularioHolding({
       if (tipo === "APORTE") {
         if (!socioId) throw new Error("Selecione o sócio que fez o aporte.");
         await criarMovimentoHoldingAporte({
+          idempotencyKey: idempotencyKeyRef.current ??= crypto.randomUUID(),
           holdingId,
           socioId,
           aeronaveId,
@@ -572,6 +610,7 @@ function FormularioHolding({
         if (tipo === "DESPESA_BOLSO") {
           if (!socioId) throw new Error("Selecione o sócio que pagou.");
           await criarDespesaHoldingPagoDireto({
+            idempotencyKey: idempotencyKeyRef.current ??= crypto.randomUUID(),
             holdingId,
             aeronaveId,
             socioPagadorId: socioId,
@@ -583,10 +622,14 @@ function FormularioHolding({
             observacoes: observacoes.trim() || undefined,
           });
         } else {
+          if (rateios.some((r) => !Number.isFinite(Number(r.percentual)) || Number(r.percentual) < 0)) {
+            throw new Error("Os percentuais do rateio devem ser números não negativos.");
+          }
           if (Math.abs(totalPercentual - 100) > 0.0001) {
             throw new Error(`Rateio deve somar 100%. Atual: ${totalPercentual.toFixed(4)}%`);
           }
           await criarDespesaHoldingContaConjunta({
+            idempotencyKey: idempotencyKeyRef.current ??= crypto.randomUUID(),
             holdingId,
             aeronaveId,
             descricao: descricao.trim(),
@@ -595,16 +638,17 @@ function FormularioHolding({
             valorTotalCentavos: valorCentavos,
             data,
             observacoes: observacoes.trim() || undefined,
-            rateios: rateios.map((r) => ({
+            rateios: rateios.map((r, index) => ({
               socioId: r.cotistaId,
               percentual: Number(r.percentual),
-              valorRateadoCentavos: centavosPorPercentual(valorCentavos, Number(r.percentual)),
+              valorRateadoCentavos: valoresRateioCentavos[index],
             })),
           });
         }
       }
       toast.success("Lançamento do holding registrado.");
       await aoSalvar();
+      idempotencyKeyRef.current = null;
     } catch (e) {
       setErro(userFacingMessage(e, "Erro ao registrar lançamento."));
     } finally {

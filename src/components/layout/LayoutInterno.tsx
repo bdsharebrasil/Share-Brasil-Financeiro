@@ -53,6 +53,51 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 
 const departamentosAcessoRestrito = new Set(["servicos_gerais", "colaborador_servicos_gerais"]);
 
+const normalizarPapel = (valor: unknown) =>
+  String(valor ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+
+const extrairListaPapeis = (entrada: unknown): string[] => {
+  if (!entrada) return [];
+  if (Array.isArray(entrada)) {
+    return entrada.flatMap((item) => extrairListaPapeis(item));
+  }
+  if (typeof entrada === "object") {
+    const obj = entrada as Record<string, unknown>;
+    return [
+      obj.funcao,
+      obj.nome,
+      obj.role,
+      obj.tipo_user,
+      obj.perfil,
+      obj.cargo,
+      obj.codigo,
+      obj.slug,
+    ]
+      .map(normalizarPapel)
+      .filter(Boolean);
+  }
+  if (typeof entrada === "string") {
+    const normalizado = normalizarPapel(entrada);
+    return normalizado ? [normalizado] : [];
+  }
+  return [];
+};
+
+const flagVerdadeira = (valor: unknown) =>
+  valor === true || valor === 1 || valor === "1" || String(valor ?? "").trim().toLowerCase() === "true";
+
+const possuiAlgumPapel = (papeis: string[], exatos: Set<string>, tokens: Set<string>) =>
+  papeis.some((papel) => {
+    if (exatos.has(papel)) return true;
+    return papel.split("_").some((token) => tokens.has(token));
+  });
+
 export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: string }) {
   const [navegacaoInicial] = useState(() => restaurarNavegacao(menusPorAmbiente, window.sessionStorage));
   const navegacaoFinanceiroShareLegada = navegacaoInicial.ambiente === "financeiro" && navegacaoInicial.menuAtivo === "financeiro-share";
@@ -126,51 +171,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   useEffect(() => { if (salaReuniaoDireta) { setAmbiente("share-brasil"); setMenuAtivo("sala-reuniao"); } }, [salaReuniaoDireta]);
   useEffect(() => { resetarRolagem(); }, [ambiente, menuAtivo, resetarRolagem]);
   const perfilResolvidoRef = useRef(false);
-  const normalizarPapel = (valor: unknown) =>
-    String(valor ?? "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-
-  const extrairListaPapeis = (entrada: unknown): string[] => {
-    if (!entrada) return [];
-    if (Array.isArray(entrada)) {
-      return entrada.flatMap((item) => extrairListaPapeis(item));
-    }
-    if (typeof entrada === "object") {
-      const obj = entrada as Record<string, unknown>;
-      return [
-        obj.funcao,
-        obj.nome,
-        obj.role,
-        obj.tipo_user,
-        obj.perfil,
-        obj.cargo,
-        obj.codigo,
-        obj.slug,
-      ]
-        .map(normalizarPapel)
-        .filter(Boolean);
-    }
-    if (typeof entrada === "string") {
-      const normalizado = normalizarPapel(entrada);
-      return normalizado ? [normalizado] : [];
-    }
-    return [];
-  };
-
-  const flagVerdadeira = (valor: unknown) =>
-    valor === true || valor === 1 || valor === "1" || String(valor ?? "").trim().toLowerCase() === "true";
-
-  const possuiAlgumPapel = (papeis: string[], exatos: Set<string>, tokens: Set<string>) =>
-    papeis.some((papel) => {
-      if (exatos.has(papel)) return true;
-      return papel.split("_").some((token) => tokens.has(token));
-    });
-
   const carregarIdentidade = useCallback(async () => {
     const revisaoPonto = ++revisaoPermissaoPonto.current;
     setPodeGerirPonto(false);

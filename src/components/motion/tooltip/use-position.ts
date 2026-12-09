@@ -310,6 +310,7 @@ export function useTooltipPosition({
   useLayoutEffect(() => {
     const floating = floatingRef.current;
     if (!open || !anchor || !floating) return;
+    const versionRef = version;
     const stop = autoUpdate(anchor, floating, schedule);
     const onScroll = () => {
       // A stationary pointer no longer describes the same chart point after scrolling.
@@ -319,16 +320,19 @@ export function useTooltipPosition({
     return () => {
       stop();
       window.removeEventListener("scroll", onScroll, true);
-      version.current++;
+      versionRef.current++;
       if (frame.current !== null) cancelAnimationFrame(frame.current);
       frame.current = null;
     };
   }, [open, anchor, floatingRef, followCursor, onDismiss, schedule, cursor]);
 
   useLayoutEffect(
-    () => () => {
-      version.current++;
+    () => {
+      const versionRef = version;
+      return () => {
+      versionRef.current++;
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      };
     },
     [],
   );

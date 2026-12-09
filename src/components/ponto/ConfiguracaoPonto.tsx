@@ -1,5 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -83,15 +83,15 @@ export default function ConfiguracaoPonto({
   const [parametros, setParametros] = useState<
     Record<string, string | number | boolean>
   >({});
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     const d = await carregarConfiguracaoPonto();
     setDados(d);
     setParametros((p) => (Object.keys(p).length ? p : d.referencia_regras));
     setCiclo((c) => (c.length ? c : d.modelos["12X36"]));
-  };
+  }, []);
   useEffect(() => {
     void carregar().catch(aoErro);
-  }, []);
+  }, [aoErro, carregar]);
   const salvar = async (
     tipo: "regras" | "escalas" | "vinculos" | "feriados",
     body: unknown,

@@ -1,7 +1,7 @@
 import "@/styles/documentos-despesas.css";
 import { userFacingMessage } from "@/lib/errors";
 import { podeRetornarRelatorioRascunho } from "@/lib/relatorio-viagem-rascunho";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   CheckCircle2,
@@ -331,7 +331,7 @@ export default function RelatorioDespesaViagem({
     [anexoVisualizado],
   );
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     setCarregando(true);
     try {
       const [options, reports] = await Promise.all([
@@ -349,12 +349,6 @@ export default function RelatorioDespesaViagem({
       });
       const lista = Array.isArray(reports?.relatorios) ? reports.relatorios : [];
       setRelatorios(lista);
-      const relatorioNotificado = window.sessionStorage.getItem("share:relatorio-notificacao");
-      if (relatorioNotificado) {
-        window.sessionStorage.removeItem("share:relatorio-notificacao");
-        const item = lista.find((relatorio) => relatorio.id === relatorioNotificado);
-        if (item) void abrirRelatorio(item);
-      }
     } catch (error) {
       setMensagem({
         tipo: "erro",
@@ -364,10 +358,10 @@ export default function RelatorioDespesaViagem({
     } finally {
       setCarregando(false);
     }
-  };
+  }, []);
   useEffect(() => {
     void carregar();
-  }, []);
+  }, [carregar]);
   const total = useMemo(
     () => despesas.reduce((soma, item) => soma + (Number(item.valor) || 0), 0),
     [despesas],
@@ -456,7 +450,7 @@ export default function RelatorioDespesaViagem({
     setMensagem(null);
     setAba("editor");
   };
-  const abrirRelatorio = async (item: Relatorio) => {
+  const abrirRelatorio = useCallback(async (item: Relatorio) => {
     setMensagem(null);
     try {
       const resposta = await buscarRelatorioDespesaViagem(item.id);
@@ -508,7 +502,15 @@ export default function RelatorioDespesaViagem({
       ) || [novaDespesa()],
     );
     setAba("editor");
-  };
+  }, []);
+  useEffect(() => {
+    const relatorioNotificado = window.sessionStorage.getItem("share:relatorio-notificacao");
+    if (!relatorioNotificado) return;
+    const item = relatorios.find((relatorio) => relatorio.id === relatorioNotificado);
+    if (!item) return;
+    window.sessionStorage.removeItem("share:relatorio-notificacao");
+    void abrirRelatorio(item);
+  }, [abrirRelatorio, relatorios]);
   const totaisPorPagador = useMemo(
     () =>
       despesas.reduce(

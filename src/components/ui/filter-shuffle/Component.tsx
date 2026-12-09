@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/ui/Button';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { DURATION, EASING_POINTS } from '@/engine/tokens';
@@ -6,10 +6,10 @@ export interface FilterItem { id:string; category:string; title:string; content?
 export function FilterGrid({items,categories,label='Resource library'}:{items:FilterItem[];categories:string[];label?:string}){
  const reduced=useReducedMotion();
  const [active,setActive]=useState<string[]>([]),id=useId();
- const visible=items.filter(item=>!active.length||active.includes(item.category));
+ const visible=useMemo(()=>items.filter(item=>!active.length||active.includes(item.category)),[items,active]);
  const region=useRef<HTMLElement>(null),focusedItem=useRef<string|null>(null);
  const visibleKeys=visible.map(item=>item.id).join('\0');
- useLayoutEffect(()=>{if(focusedItem.current&&!visible.some(item=>item.id===focusedItem.current)&&document.activeElement===document.body){region.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();focusedItem.current=null;}},[visibleKeys]);
+ useLayoutEffect(()=>{if(focusedItem.current&&!visible.some(item=>item.id===focusedItem.current)&&document.activeElement===document.body){region.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();focusedItem.current=null;}},[visible,visibleKeys]);
  return <section ref={region} onFocusCapture={event=>{focusedItem.current=(event.target as HTMLElement).closest<HTMLElement>('[data-item]')?.dataset.item??null;}} data-testid="filter-shuffle-widget" className="w-full max-w-2xl text-ink">
   <h3 className="mb-1 text-lg font-semibold">{label}</h3><p id={id} className="mb-4 text-sm text-muted">Select one or more categories. Matching either category includes a resource.</p>
   <div role="group" aria-label="Filter resources" aria-describedby={id} className="flex flex-wrap gap-2">

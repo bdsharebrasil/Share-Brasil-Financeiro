@@ -24,11 +24,11 @@ test('criar saída e entrada preserva periodicidade no corpo enviado ao kernel',
       '@/lib/money':{},
     })
     for(const periodicidade of ['ÚNICO','EVENTUAL','MENSAL','BIMESTRAL','TRIMESTRAL','SEMESTRAL','ANUAL','A CADA 50 H','A CADA 100 H']){
-      await api.criarDespesa({descricao:'Despesa teste',valor_total:120,periodicidade,data_emissao:'2026-12-04'})
+      await api.criarDespesa({idempotency_key:'idempotencia-periodicidade',descricao:'Despesa teste',valor_centavos:12000,periodicidade,data_emissao:'2026-12-04'})
       const ultima=chamadas.at(-1);assert.ok(ultima.url.endsWith('/lancamentos/despesa'))
       assert.equal(ultima.body.periodicidade,periodicidade);assert.equal(ultima.body.valorCentavos,12000)
     }
-    await api.emitirReceita({descricao:'Receita teste',valor_total:120,periodicidade:'MENSAL'})
+    await api.emitirReceita({idempotency_key:'idempotencia-receita-periodica',descricao:'Receita teste',valor_centavos:12000,data_emissao:'2026-12-04',periodicidade:'MENSAL'})
     assert.equal(chamadas.at(-1).body.periodicidade,'MENSAL')
     assert.ok(chamadas.at(-1).url.endsWith('/lancamentos/receita'))
   }finally{globalThis.fetch=original}

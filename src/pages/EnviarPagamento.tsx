@@ -5,7 +5,7 @@ import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento
 import { anexosSelecionadosDoCotista, compartilharAnexos, cotistasDoEnvio, selecionouTodosCotistas } from "@/components/envio-pagamento/email-cotista";
 import "@/components/envio-pagamento/envio-pagamento.css";
 import { SeletorCotistaEmail } from "@/components/envio-pagamento/SeletorCotistaEmail";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, HandCoins, History, Info, Mail, Plus, Send, Users, WalletCards } from "lucide-react";
 import { toast } from "sonner";
@@ -72,6 +72,49 @@ type OpcaoEnvio = {
 };
 type ArquivoPersistidoEmail = { key: string; url: string; filename: string; content_type: string; cotista_id?: string };
 type RateioDuplicado = { id: string; tabela: string; data_vencimento?: string | null; categoria_nome?: string | null; valor_total_centavos?: number; documento_url?: string | null; numero_nf?: string | null; numero_recibo?: string | null; numero_boleto?: string | null; numero_demonstrativo?: string | null; numero_voo?: string | null; url_nf?: string | null; url_recibo?: string | null; url_boleto?: string | null; url_demonstrativo?: string | null; url_doc?: string | null };
+type FonteAnexo = {
+  id: string;
+  numero_recibo?: string | null;
+  numero_relatorio?: string | null;
+  numero_voo?: string | null;
+  trecho?: string | null;
+  data?: string | null;
+  cotista_nome?: string | null;
+  matricula_registro?: string | null;
+  anexo_id?: string | null;
+  arquivo_url?: string | null;
+  quantidade_anexos?: number | null;
+  nome_arquivo?: string | null;
+  comanda_url?: string | null;
+  nota_url?: string | null;
+  boleto_url?: string | null;
+  numero_comanda?: string | null;
+  numero_nf?: string | null;
+};
+type DadosRascunhoEnvio = {
+  form?: Formulario;
+  envioId?: string | null;
+  enviosPorCotista?: Record<string, string>;
+  cotistasEmail?: CotistaAeronave[];
+  anexosCompartilhados?: boolean;
+  anexosEnvioEmail?: AnexoLinha[];
+  vincularAeronave?: boolean | null;
+  modoNumeroVooCliente?: "com_voo" | "sem_voo" | null;
+  modoConclusao?: "programar" | "programar_email";
+  origemDespesa?: OrigemDespesaEnvio | "";
+  vincularDespesaExistente?: boolean;
+  envioConvertido?: boolean;
+  assunto?: string;
+  corpoEmail?: string;
+  destinatario?: string;
+  nomeDestinatario?: string;
+  anexosSelecionados?: string[];
+  anexosPorCotista?: Record<string, string[]>;
+  arquivosPersistidos?: ArquivoPersistidoEmail[];
+  emailsPorCotista?: Record<string, string>;
+  rascunhosEmailPorCotista?: Record<string, { assunto: string; mensagem: string }>;
+  statusEmailCotista?: Record<string, string>;
+};
 
 function anexoAplicaAoCotista(anexo: AnexoLinha, cotistaId: string) {
   return !anexo.cotista_id || anexo.cotista_id === cotistaId;
@@ -177,7 +220,7 @@ function dataBr(valor?: string | null) {
   return valor ? new Date(`${valor.slice(0, 10)}T00:00:00`).toLocaleDateString("pt-BR") : "—";
 }
 
-function quantidadeAnexosFonte(item: any, origem: "recibos" | "relatorios" | "abastecimentos") {
+function quantidadeAnexosFonte(item: FonteAnexo, origem: "recibos" | "relatorios" | "abastecimentos") {
   const quantidadeInformada = Number(item.quantidade_anexos || 0);
   if (quantidadeInformada > 0) return quantidadeInformada;
   if (origem === "abastecimentos") return [item.comanda_url, item.nota_url, item.boleto_url].filter(Boolean).length;
@@ -305,7 +348,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const filaSalvamento = useRef<Promise<void>>(Promise.resolve());
   const rascunhosExcluidosRef = useRef(new Set<string>());
 
-  const carregarOpcoes = async () => {
+  const carregarOpcoes = useCallback(async () => {
     try {
       const [dadosFinanceiros, fontes, recibos] = await Promise.all([buscarOpcoesEnvioPagamento(), buscarOpcoesAnexosEnvioPagamento(), buscarOpcoesRecibos()]);
       setDadosOpcoes(dadosFinanceiros);
@@ -314,9 +357,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     } catch {
       setErro("Não foi possível carregar as opções financeiras.");
     }
-  };
+  }, []);
 
-  const carregarCotistas = async (aeronaveId: string) => {
+  const carregarCotistas = useCallback(async (aeronaveId: string) => {
     if (!aeronaveId) {
       setCotistas([]);
       return;
@@ -327,9 +370,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     } catch {
       setErro("Não foi possível carregar os cotistas da aeronave.");
     }
-  };
+  }, []);
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     setCarregando(true);
     setErroHistorico("");
     try {
@@ -345,7 +388,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     } finally {
       setCarregando(false);
     }
-  };
+  }, [apenasCaixaShare]);
 
   const garantirIdentidadeRascunho = () => {
     const id = rascunhoId || crypto.randomUUID();
@@ -542,14 +585,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     }
   };
 
-  useEffect(() => { void carregar(); void carregarOpcoes(); }, []);
+  useEffect(() => { void carregar(); void carregarOpcoes(); }, [carregar, carregarOpcoes]);
   useEffect(() => {
     if (!historico) return;
     const atualizarVisivel = () => { if (document.visibilityState === "visible") void carregar(); };
     const intervalo = window.setInterval(atualizarVisivel, 30_000);
     document.addEventListener("visibilitychange", atualizarVisivel);
     return () => { window.clearInterval(intervalo); document.removeEventListener("visibilitychange", atualizarVisivel); };
-  }, [historico]);
+  }, [carregar, historico]);
 
   const salvarAoSairRef = useRef<() => void>(() => undefined);
   salvarAoSairRef.current = () => {
@@ -558,7 +601,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
   useEffect(() => () => salvarAoSairRef.current(), []);
 
-  useEffect(() => { void carregarCotistas(form.aeronave_id); }, [form.aeronave_id]);
+  useEffect(() => { void carregarCotistas(form.aeronave_id); }, [carregarCotistas, form.aeronave_id]);
 
   const selecionada = opcoes.find((opcao) => opcao.tipo === tipo) ?? null;
   const valorInformado = converterValor(form.valor);
@@ -570,7 +613,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const categoriaShareSelecionada = dadosOpcoes.categorias.find((categoria) => categoria.id === form.categoria_id);
   const subcategorias = [categoriaSelecionada?.subcategoria_1, categoriaSelecionada?.subcategoria_2, categoriaSelecionada?.subcategoria_3, categoriaSelecionada?.subcategoria_4].filter((item): item is string => Boolean(item));
   const anexosEncontrados = useMemo(() => {
-    const registros: any[] = origemAnexo === "recibos"
+    const registros: FonteAnexo[] = origemAnexo === "recibos"
       ? fontesAnexos.recibos
       : origemAnexo === "relatorios"
         ? fontesAnexos.relatorios
@@ -656,10 +699,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     if (!nome || salvandoFornecedor) return;
     setSalvandoFornecedor(true);
     try {
-      const resposta: Record<string, any> = tipoFornecedor === "agenda"
+      const resposta = tipoFornecedor === "agenda"
         ? await criarContatoShare({ nome, razao_social: nome, categoria_tipo: "FORNECEDOR" })
         : await criarFornecedorCombustivel(nome);
-      const item = resposta.item || resposta;
+      const itemBruto = "item" in resposta ? resposta.item : resposta;
+      const item = typeof itemBruto === "object" && itemBruto !== null && !Array.isArray(itemBruto)
+        ? itemBruto as Record<string, unknown>
+        : {};
       const id = String(item.id ?? "");
       const nomeFornecedor = String(item.apelido || item.nome_completo || item.nome_fornecedor || item.nome || nome);
       setForm((atual) => ({ ...atual, fornecedor_id: id, fornecedor: nomeFornecedor }));
@@ -704,8 +750,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     setRestaurandoRascunho(true);
     try {
       const { rascunho, destinatarios } = await buscarRascunhoEnvioPagamento(resumo.id);
-      const dados = JSON.parse(rascunho.dados_json || "{}") as Record<string, any>;
-      const formSalvo = dados.form as Formulario;
+      const dados = JSON.parse(rascunho.dados_json || "{}") as DadosRascunhoEnvio;
+      const formSalvo = dados.form;
       if (!formSalvo) throw new Error("O formulário salvo está incompleto.");
       const envioId = String(dados.envioId || rascunho.envio_id || "") || null;
       const idsPorCotista = (dados.enviosPorCotista || {}) as Record<string, string>;
@@ -723,12 +769,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         if (envioId && !envioSalvo) throw new Error("A solicitação vinculada ao rascunho não foi encontrada.");
       }
       const idsSelecionados = new Set<string>(formSalvo.cotista_ids || []);
-      const cotistasSalvos = (dados.cotistasEmail || []).filter((cotista: CotistaAeronave) => !idsSelecionados.size || idsSelecionados.has(cotista.id));
+      const cotistasSalvos = (dados.cotistasEmail || []).filter((cotista) => !idsSelecionados.size || idsSelecionados.has(cotista.id));
       const cotistasDaAeronave = formSalvo.aeronave_id
         ? (await buscarCotistasAeronave(formSalvo.aeronave_id).catch(() => null))?.cotistas
         : undefined;
       const compartilhar = dados.anexosCompartilhados ?? Boolean(cotistasDaAeronave && selecionouTodosCotistas(cotistasDaAeronave, [...idsSelecionados]));
-      const anexosSalvos: AnexoLinha[] = (dados.anexosEnvioEmail || []).map((anexo: AnexoLinha) => ({ ...anexo, file: null, uploading: false }));
+      const anexosSalvos: AnexoLinha[] = (dados.anexosEnvioEmail || []).map((anexo) => ({ ...anexo, file: null, uploading: false }));
       setTipo(rascunho.tipo_envio);
       setEtapa(rascunho.etapa_atual);
       setForm({ ...formSalvo, anexos: (formSalvo.anexos || []).map((anexo) => ({ ...anexo, file: null, uploading: false })) });
@@ -753,7 +799,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       setCotistas(cotistasDaAeronave ?? cotistasSalvos);
       setEmailsPorCotista(dados.emailsPorCotista || {});
       setRascunhosEmailPorCotista(dados.rascunhosEmailPorCotista || {});
-      const statusRestaurados: Record<string, string> = { ...dados.statusEmailCotista, ...Object.fromEntries(destinatarios.map((destinatario: DestinatarioRascunhoEnvio) => [destinatario.cotista_id, destinatario.status])) };
+      const statusRestaurados: Record<string, string> = { ...dados.statusEmailCotista, ...Object.fromEntries(destinatarios.map((destinatario) => [destinatario.cotista_id, destinatario.status])) };
       emailsConfirmadosRef.current.set(rascunho.id, Object.fromEntries(Object.entries(statusRestaurados).filter(([, status]) => status === "ENVIADO")));
       if (dados.envioConvertido || String(envioSalvo?.status).toUpperCase() === "CONVERTIDO") enviosConvertidosRef.current.add(rascunho.id);
       if (rascunho.status === "CONCLUIDO") rascunhosFinalizadosRef.current.add(rascunho.id);
@@ -1264,21 +1310,22 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     setSucessoEmail("");
   };
 
-  const selecionarFonteAnexo = (fonte: any) => {
+  const selecionarFonteAnexo = (fonte: FonteAnexo) => {
     const cotistaIdPadrao = cotistasSelecionados.length === 1 ? cotistasSelecionados[0].id : undefined;
     const novos: AnexoLinha[] = origemAnexo === "recibos"
       ? (fonte.anexo_id && fonte.arquivo_url ? [{ id: `recibo:${fonte.anexo_id}`, tipo: "recibo", numero: fonte.numero_recibo || "", url: fonte.arquivo_url, file: null, cotista_id: cotistaIdPadrao }] : [])
       : origemAnexo === "relatorios"
         ? (fonte.anexo_id && fonte.arquivo_url ? [{ id: `relatorio_pdf:${fonte.anexo_id}`, tipo: "demonstrativo", numero: fonte.numero_relatorio || "", url: fonte.arquivo_url, file: null, cotista_id: cotistaIdPadrao }] : [])
         : (["comanda", "nota", "boleto"] as const)
-          .filter((chave) => fonte[`${chave}_url`])
+          .filter((chave) => Boolean(chave === "comanda" ? fonte.comanda_url : chave === "nota" ? fonte.nota_url : fonte.boleto_url))
           .map((chave) => {
             const tipoAnexo = (chave === "nota" ? "nf" : chave) as AnexoLinha["tipo"];
+            const url = chave === "comanda" ? fonte.comanda_url : chave === "nota" ? fonte.nota_url : fonte.boleto_url;
             return {
               id: `abastecimento:${fonte.id}:${chave}`,
               tipo: tipoAnexo,
               numero: chave === "nota" ? fonte.numero_nf || "" : fonte.numero_comanda || fonte.numero_nf || "",
-              url: fonte[`${chave}_url`],
+              url: url ?? "",
               file: null,
               cotista_id: cotistaIdPadrao,
             } as AnexoLinha;
@@ -1617,7 +1664,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
             <SearchableCombobox key={origemAnexo} items={[{ id: "recibos", label: "RECIBOS" }, { id: "relatorios", label: "RELATORIO DE VIAGEM" }, { id: "abastecimentos", label: "ABASTECIMENTOS" }]} value={origemAnexo} onChange={(id) => { setOrigemAnexo(id as typeof origemAnexo); setBuscaAnexo(""); }} placeholder="Escolha a origem do arquivo" searchPlaceholder="Buscar origem" />
             <Input value={buscaAnexo} onChange={(event) => setBuscaAnexo(event.target.value)} placeholder={origemAnexo === "abastecimentos" ? "Buscar por voo, trecho, cotista, data ou documento" : origemAnexo === "relatorios" ? "Buscar por número do voo ou número do relatório" : "Buscar por número do recibo"} className="campo" />
             <div key={origemAnexo} className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
-              {anexosEncontrados.map((item: any) => {
+              {anexosEncontrados.map((item) => {
                 const texto = origemAnexo === "abastecimentos" ? `ABASTECIMENTO VOO ${item.numero_voo || "—"} TRECHO ${item.trecho || "—"} ${dataBr(item.data)} - ${item.cotista_nome || "Cotista não informado"}` : origemAnexo === "relatorios" ? `RELATORIO DESPESA DE VIAGEM VOO ${item.numero_voo || "—"} ${item.numero_relatorio || "—"} ${item.matricula_registro || ""}` : `RECIBO ${item.numero_recibo || "—"}`;
                 const quantidade = quantidadeAnexosFonte(item, origemAnexo);
                 const temAnexo = quantidade > 0;

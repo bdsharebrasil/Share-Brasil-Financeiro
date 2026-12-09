@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, ExternalLink, FileText, GraduationCap, Plus, Trash2, Upload, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { buscarMateriaisCentro, buscarPerfilColaborador, carregarMaterialCentro, criarMaterialCentro, excluirMaterialCentro, type MaterialTreinamento } from "@/lib/colaborador-api";
@@ -25,8 +25,8 @@ export default function CentroMateriais({ categoria }: { categoria: "TUTORIAL" |
   const heading = categoria === "TUTORIAL" ? "Tutorial" : "Treinamento";
   const Icon = categoria === "TUTORIAL" ? BookOpen : GraduationCap;
 
-  const load = async () => { setLoading(true); setError(""); try { const [materials, profile] = await Promise.all([buscarMateriaisCentro(categoria), buscarPerfilColaborador()]); setItems(materials); setIsManager(managerRole(profile.funcoes)); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível carregar os materiais.")); } finally { setLoading(false); } };
-  useEffect(() => { void load(); }, [categoria]);
+  const load = useCallback(async () => { setLoading(true); setError(""); try { const [materials, profile] = await Promise.all([buscarMateriaisCentro(categoria), buscarPerfilColaborador()]); setItems(materials); setIsManager(managerRole(profile.funcoes)); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível carregar os materiais.")); } finally { setLoading(false); } }, [categoria]);
+  useEffect(() => { void load(); }, [load]);
   const grouped = useMemo(() => items.reduce<Record<string, MaterialTreinamento[]>>((acc, item) => { const key = item.tema || "Materiais gerais"; (acc[key] ||= []).push(item); return acc; }, {}), [items]);
   const reset = () => { setTitle(""); setDescription(""); setTheme(""); setVideoUrl(""); setHtml(""); setFile(null); setFormOpen(false); };
   const submit = async (event: React.FormEvent) => { event.preventDefault(); if (!title.trim()) return; setBusy(true); setError(""); const body = new FormData(); body.append("titulo", title); body.append("descricao", description); body.append("tema", theme); body.append("video_url", videoUrl); body.append("conteudo_html", html); if (file) body.append("arquivo", file); try { await criarMaterialCentro(body); setNotice("Material publicado com sucesso."); reset(); await load(); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível publicar o material.")); } finally { setBusy(false); } };

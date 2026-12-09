@@ -79,7 +79,7 @@ export function DeleteButton({
   useLayoutEffect(() => {
     const next = faceRef.current?.offsetWidth;
     if (next) setWidth((current) => (current === next ? current : next));
-  });
+  }, [phase, t]);
 
   // Focus follows the step a press swapped in, so keyboard users never lose
   // their place: the cross (the safe choice) when asked, the bin after.

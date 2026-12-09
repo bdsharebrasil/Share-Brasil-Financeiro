@@ -287,7 +287,7 @@ export function criarSenha(payload: Partial<SenhaEmpresa>) { return colaboradorR
 export function atualizarSenha(id: string, payload: Partial<SenhaEmpresa>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/senhas/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirSenha(id: string) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/senhas/${id}`, { method: "DELETE" }); }
 export function buscarContatosShare() { return colaboradorRequest<ContatoAgenda[]>("/api/sharebrasil/contatos"); }
-export function criarContatoShare(payload: Partial<ContatoAgenda>) { return colaboradorRequest<Record<string, any>>("/api/sharebrasil/contatos", { method: "POST", body: JSON.stringify(payload) }); }
+export function criarContatoShare(payload: Partial<ContatoAgenda>) { return colaboradorRequest<Record<string, unknown>>("/api/sharebrasil/contatos", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarContatoShare(id: string, payload: Partial<ContatoAgenda>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/contatos/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirContatoShare(id: string) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/contatos/${id}`, { method: "DELETE" }); }
 export function buscarClientesShare() { return colaboradorRequest<{ clientes: ClienteShare[]; holdings?: ClienteShare[]; socios: ClienteShare[]; vinculos: ClienteShare[]; documentos: ClienteShare[]; documentos_socios?: ClienteShare[]; aeronaves: ClienteShare[] }>("/api/sharebrasil/clientes"); }
@@ -1572,7 +1572,7 @@ export function adicionarPernaJornada(id: string, payload: NovaPernaJornadaPaylo
 export function atualizarPernaJornada(jornadaId: string, pernaId: string, payload: Record<string, unknown>) { return colaboradorRequest<{ id: string; status: string; status_agendamento?: string; diario_bordo?: ResultadoDiarioJornada }>(`/api/interno/jornadas/${jornadaId}/pernas/${pernaId}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirPernaJornada(jornadaId: string, pernaId: string) { return colaboradorRequest<{ success: boolean; id: string }>(`/api/interno/jornadas/${encodeURIComponent(jornadaId)}/pernas/${encodeURIComponent(pernaId)}`, { method: "DELETE" }); }
 
-export type RelatorioDespesaViagem = Record<string, any> & {
+export type RelatorioDespesaViagem = {
   reembolso_caixa_share?: 0 | 1 | null;
   id: string;
   reembolso_sync_status?: "pendente" | "processando" | "falhou" | "concluido" | null;
@@ -1581,9 +1581,11 @@ export type RelatorioDespesaViagem = Record<string, any> & {
   cliente_id: string | null;
   cliente_nome?: string | null;
   socio_nome?: string | null;
+  holding_nome?: string | null;
   socio_id: string | null;
   aeronave_id: string | null;
   aeronave_matricula?: string | null;
+  matricula_aeronave?: string | null;
   rota: string | null;
   data_inicio: string;
   data_fim: string;
@@ -1595,6 +1597,23 @@ export type RelatorioDespesaViagem = Record<string, any> & {
   nome_tripulante: string | null;
   tripulante_id_2: string | null;
   nome_tripulante_2: string | null;
+  atualizado_em?: string | null;
+  observacoes?: string | null;
+  reembolso_holding?: boolean;
+  token_aprovacao_tripulante_1?: string | null;
+  token_aprovacao_tripulante_2?: string | null;
+  status_aprovacao_tripulante?: string | null;
+  status_aprovacao_tripulante_2?: string | null;
+  enviado_para_tripulante_em?: string | null;
+  enviado_para_tripulante_2_em?: string | null;
+  aprovado_tripulante_1_em?: string | null;
+  aprovado_tripulante_2_em?: string | null;
+  aprovado_tripulante_em?: string | null;
+  motivo_reprovacao_tripulante_1?: string | null;
+  motivo_reprovacao_tripulante_2?: string | null;
+  observacoes_aprovacao_tripulante?: string | null;
+  observacoes_aprovacao_tripulante_2?: string | null;
+  anexos_rejeicao?: string | Array<{ id: string; nome_arquivo?: string }> | null;
   anexos?: RelatorioDespesaViagemAnexo[];
   pdf_url?: string | null;
   pdf_path?: string | null;
@@ -1649,7 +1668,7 @@ export function sincronizarReembolsoRelatorio(id: string) {
   return colaboradorRequest<{ relatorio: RelatorioDespesaViagem }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/sincronizar-reembolso`, { method: "POST" });
 }
 export function buscarProgramacaoReembolsoRelatorio(id: string) { return colaboradorRequest<{ descricao: string; valor: number; fornecedor: string; grupo_categoria_id: string; subcategoria: string; aeronave_id: string; aeronave_matricula: string | null; cliente_id: string | null; socio_id: string | null; data_vencimento_reembolso: string | null; periodicidade: Periodicidade; tipo_rateio: string; pdf_url: string | null; pdf_path: string | null }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/programacao-reembolso`); }
-export function enviarDespesaAoCliente(id: string, payload: { data_vencimento: string; periodicidade?: Periodicidade; tipo_rateio?: string; rateio_exclusivo?: boolean; bases_rateio?: Record<string, number> }) { return colaboradorRequest<{ success: boolean; status: string; message: string; relatorio?: Record<string, any> }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/enviar-cliente`, { method: "POST", body: JSON.stringify(payload) }); }
+export function enviarDespesaAoCliente(id: string, payload: { data_vencimento: string; periodicidade?: Periodicidade; tipo_rateio?: string; rateio_exclusivo?: boolean; bases_rateio?: Record<string, number> }) { return colaboradorRequest<{ success: boolean; status: string; message: string; relatorio?: RelatorioDespesaViagem }>(`/api/financeiro/relatorios-despesa-viagem/${encodeURIComponent(id)}/enviar-cliente`, { method: "POST", body: JSON.stringify(payload) }); }
 
 // ─── Emissão de recibos (cliente reembolsável / caixa cliente / colaborador) ────────────────
 export type ClienteRecibo = { id: string; razao_social: string; cnpj: string | null; endereco: string | null; cidade: string | null; uf: string | null; holding: number | boolean | null; status: string | null; codigo_cliente?: string | null };
@@ -1846,7 +1865,36 @@ export function buscarRecibo(id: string) { return colaboradorRequest<{ recibo: R
 export function criarRecibo(payload: CriarReciboPayload) {
   return colaboradorRequest<{ recibo: Recibo; lancamento_id: string | null; rateio_ids: string[]; rateio_linhas: RateioLinhaEnvio[] }>("/api/financeiro/recibos", { method: "POST", body: JSON.stringify(payload) });
 }
-export type LeituraDemonstrativoResponse = { sucesso: boolean; persistido: false; tipo: string; dados_extraidos: Record<string, any> };
+export type DemonstrativoReciboItem = {
+  data: string;
+  hora?: string | null;
+  operacao?: string | null;
+  origem?: string | null;
+  destino?: string | null;
+  matricula?: string | null;
+  numero_voo?: string | null;
+  solicitacao_id?: string | null;
+  valor: number;
+};
+export type DemonstrativoReciboLido = {
+  tipo: "INFRAERO" | "DECEA";
+  tipo_detectado?: "INFRAERO" | "DECEA" | null;
+  numero_documento: string | null;
+  competencia: string | null;
+  data_faturamento: string | null;
+  aeronave_matricula: string | null;
+  cliente_nome: string | null;
+  valor_total: number | null;
+  itens: DemonstrativoReciboItem[];
+  rateio_por_perna?: Array<DemonstrativoReciboItem & { responsavel: string }>;
+  _meta?: { soma_itens?: number | null; precisa_revisao_manual?: boolean };
+};
+export type LeituraDemonstrativoResponse = {
+  sucesso: boolean;
+  persistido: false;
+  tipo: string;
+  dados_extraidos: DemonstrativoReciboLido;
+};
 export function lerDemonstrativoRecibo(payload: { imageBase64: string; mimeType: string; tipo: string }) {
   return colaboradorRequest<LeituraDemonstrativoResponse>("/api/financeiro/recibos/leitura-demonstrativo", { method: "POST", body: JSON.stringify(payload) });
 }
@@ -1883,10 +1931,24 @@ export function reativarRecibo(id: string, justificativa: string) {
 }
 export function atualizarStatusRecibo(id: string, status: StatusRecibo) { return colaboradorRequest<{ ok: boolean; status: StatusRecibo }>(`/api/financeiro/recibos/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); }
 export type LinhaProgramacaoRecibo = { cotista_id: string; percentual_uso: number; socio_id?: string | null };
-export type ProgramacaoReciboPayload = { aeronave_id: string; fornecedor_id?: string | null; fornecedor_nome?: string | null; periodicidade?: Periodicidade | null; data_vencimento: string; categoria_id?: string | null; categoria_nome?: string | null; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; tipo_rateio: "FIXO" | "VARIAVEL_POR_VOO" | "VARIAVEL_POR_HORA" | "VARIAVEL_POR_USO" | "EXTRA"; observacoes?: string | null; boleto_url?: string | null; linhas: LinhaProgramacaoRecibo[] };
+export type ProgramacaoReciboPayload = { idempotency_key: string; aeronave_id: string; fornecedor_id?: string | null; fornecedor_nome?: string | null; periodicidade?: Periodicidade | null; data_vencimento: string; categoria_id?: string | null; categoria_nome?: string | null; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; tipo_rateio: "FIXO" | "VARIAVEL_POR_VOO" | "VARIAVEL_POR_HORA" | "VARIAVEL_POR_USO" | "EXTRA"; observacoes?: string | null; boleto_url?: string | null; linhas: LinhaProgramacaoRecibo[] };
 export function programarContaAPagarRecibo(id: string, payload: ProgramacaoReciboPayload) { return colaboradorRequest<{ ok: boolean; conta_pagar_id: string; rateio_ids: string[] }>(`/api/financeiro/recibos/${encodeURIComponent(id)}/programar-contas-apagar`, { method: "POST", body: JSON.stringify(payload) }); }
-export function enviarDespesaRateioRecibo(id: string, payload?: { aeronave_id?: string | null; fornecedor_id?: string | null; fornecedor_nome?: string | null; periodicidade?: Periodicidade | null; data_vencimento?: string | null; observacoes?: string | null; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; rateio_linhas?: RateioLinhaEnvio[] }) { return colaboradorRequest<{ ok: boolean; recibo_id: string; lancamento_id: string | null; rateio_ids: string[]; idempotent?: boolean }>(`/api/financeiro/recibos/${encodeURIComponent(id)}/enviar-despesa-rateio`, { method: "POST", body: JSON.stringify(payload || {}) }); }
-export function enviarAnexoRecibo(arquivo: File, reciboId?: string) { const body = new FormData(); body.append("arquivo", arquivo); if (reciboId) body.append("recibo_id", reciboId); return colaboradorRequest<{ id: string; url: string; nome_arquivo: string; tipo_arquivo: string; tamanho_arquivo: number }>("/api/financeiro/recibos/anexos", { method: "POST", body }); }
+export type EnviarDespesaRateioReciboPayload = { idempotency_key: string; aeronave_id?: string | null; fornecedor_id?: string | null; fornecedor_nome?: string | null; periodicidade?: Periodicidade | null; data_vencimento?: string | null; observacoes?: string | null; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; rateio_linhas?: RateioLinhaEnvio[] };
+export function enviarDespesaRateioRecibo(id: string, payload: EnviarDespesaRateioReciboPayload) { return colaboradorRequest<{ ok: boolean; recibo_id: string; lancamento_id: string | null; rateio_ids: string[]; idempotent?: boolean }>(`/api/financeiro/recibos/${encodeURIComponent(id)}/enviar-despesa-rateio`, { method: "POST", body: JSON.stringify(payload) }); }
+const reciboAnexoKeys = new WeakMap<File, string>();
+export function enviarAnexoRecibo(arquivo: File, reciboId?: string, idempotencyKey?: string) {
+  const key = idempotencyKey || reciboAnexoKeys.get(arquivo) || crypto.randomUUID();
+  reciboAnexoKeys.set(arquivo, key);
+  const body = new FormData();
+  body.append("arquivo", arquivo);
+  body.append("idempotency_key", key);
+  if (reciboId) body.append("recibo_id", reciboId);
+  return colaboradorRequest<{ id: string; url: string; nome_arquivo: string; tipo_arquivo: string; tamanho_arquivo: number }>("/api/financeiro/recibos/anexos", { method: "POST", body })
+    .then((resposta) => {
+      reciboAnexoKeys.delete(arquivo);
+      return resposta;
+    });
+}
 export function enviarPdfRecibo(id: string, arquivo: File) { const body = new FormData(); body.append("arquivo", arquivo, arquivo.name); return colaboradorRequest<{ anexo_id: string; pdf_url: string }>(`/api/financeiro/recibos/${encodeURIComponent(id)}/pdf`, { method: "POST", body }); }
 export function enviarDemonstrativoRecibo(arquivo: File, reciboId?: string) { const body = new FormData(); body.append("arquivo", arquivo, arquivo.name); if (reciboId) body.append("recibo_id", reciboId); return colaboradorRequest<{ id: string; recibo_id: string | null; caminho_arquivo: string; url: string; nome_arquivo: string; tipo_arquivo: string; tamanho_arquivo: number }>("/api/financeiro/recibos/demonstrativo", { method: "POST", body }); }
 export type ContatoEmail = {

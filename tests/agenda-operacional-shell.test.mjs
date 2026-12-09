@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { filtrarAgenda, agruparHistoricoAgenda, proximoAgenda, emVooAgenda, horaAgenda, instanteAgenda, duracaoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
+import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo } from "../src/components/agendamento/agendamentoFluxo.ts";
 
 const voo = (id, overrides = {}) => ({
   id, status: "aprovada", aeronave_id: "a1", cliente_id: "c1", cliente_razao_social: "Cliente A",
@@ -15,6 +16,75 @@ test("lista inicial não mistura histórico com agenda e filtros respeitam statu
   assert.deepEqual(filtrarAgenda(itens,"confirmados","2026-11-27").map(v=>v.id),["c","f"]);
   assert.deepEqual(filtrarAgenda(itens,"pendentes","2026-11-27").map(v=>v.id),["p"]);
   assert.equal(emVooAgenda(voo("h",{status:"encerrada",perna_atual_status:"em_voo"})),false);
+});
+test("agenda abre no calendário em lista e mantém operações abertas fora do período", async () => {
+  const emOperacao = voo("op", {
+    status: "em_voo",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  const checklistPendente = voo("checklist", {
+    status: "aprovada",
+    checklist_status: "rascunho",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  const checklistConcluido = voo("checklist-concluido", {
+    status: "aprovada",
+    checklist_status: "concluido",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  const vooAntigo = voo("antigo", {
+    status: "encerrada",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  const vooComPernaAtiva = voo("perna-ativa", {
+    status: "pendente",
+    perna_atual_status: "em_solo",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  const vooEncerradoComStatusDesatualizado = voo("encerrado-perna-ativa", {
+    status: "encerrada",
+    perna_atual_status: "em_solo",
+    data_agendada: "2026-11-20",
+    data_fim: "2026-11-20",
+  });
+  assert.equal(vooVisivelNoPeriodo(emOperacao, "2026-12-09", "2026-12-09"), true);
+  assert.equal(vooVisivelNoPeriodo(checklistPendente, "2026-12-09", "2026-12-09"), true);
+  assert.equal(vooVisivelNoPeriodo(checklistConcluido, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooVisivelNoPeriodo(vooAntigo, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooVisivelForaDoPeriodo(emOperacao, "2026-12-09", "2026-12-09"), true);
+  assert.equal(vooVisivelForaDoPeriodo(checklistPendente, "2026-12-09", "2026-12-09"), true);
+  assert.equal(vooVisivelForaDoPeriodo(checklistConcluido, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooVisivelForaDoPeriodo(vooAntigo, "2026-12-09", "2026-12-09"), false);
+  assert.equal(vooEmAbertoAgenda(emOperacao), true);
+  assert.equal(vooEmAbertoAgenda(checklistPendente), true);
+  assert.equal(vooEmAbertoAgenda(checklistConcluido), false);
+  assert.equal(vooEmAbertoAgenda(vooAntigo), false);
+  assert.equal(vooEmAbertoAgenda(vooComPernaAtiva), true);
+  assert.equal(vooEmAbertoAgenda(vooEncerradoComStatusDesatualizado), false);
+
+  const pagina = await readFile(new URL("../src/pages/Agendamentos.tsx", import.meta.url), "utf8");
+  const calendario = await readFile(new URL("../src/components/agendamento/AgendamentoCalendario.tsx", import.meta.url), "utf8");
+  const shell = await readFile(new URL("../src/components/agendamento/AgendamentoShell.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(pagina, /visualizacaoAgenda|<ListaAgenda\b/);
+  assert.match(calendario, /useState<"lista-periodos" \| "grade-calendario">\("lista-periodos"\)/);
+  assert.match(calendario, /Aprovados e escalados/);
+  assert.match(calendario, /Tripulação definida e confirmada/);
+  assert.match(calendario, /<th[^>]*>Partida<\/th>/);
+  assert.match(calendario, /<th[^>]*>Chegada<\/th>/);
+  assert.match(calendario, /Operações abertas fora do período/);
+  assert.match(calendario, /periodo === "Todos"/);
+  assert.doesNotMatch(calendario, /Lista operacional/);
+  assert.ok(calendario.indexOf('aria-label={mostrarBusca ? "Fechar busca"') < calendario.indexOf('aria-label="Período dos voos"'));
+  assert.match(calendario, /<MenuOpcoesAgenda/);
+  assert.doesNotMatch(calendario, /Detalhes/);
+  assert.match(shell, /area === "agenda" && !detalhe/);
+  assert.match(shell, /Novo agendamento/);
+  assert.doesNotMatch(pagina, /Visualização da agenda de voos/);
 });
 test("próximo agendamento usa a aeronave e ordem temporal, sem incluir pendências ou voo anterior", () => {
   const atual = voo("atual");
@@ -45,13 +115,11 @@ test("histórico reúne os agendamentos da reserva sob a solicitação original"
   assert.deepEqual(reservas[0].agendamentos.map(item=>item.id),["reserva","perna-1","perna-2"]);
 });
 test("histórico apresenta cada cliente como uma pasta em grade responsiva", async () => {
-  const tela = await readFile(new URL("../src/components/agendamento/ListaAgendaOperacional.tsx", import.meta.url), "utf8");
-  assert.match(tela, /grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4/);
-  assert.match(tela, /<Folder size=\{36\}/);
-  assert.match(tela, /Abrir pasta de \$\{g\.nome\}/);
-  assert.match(tela, /reserva\.agendamentos\.filter\(item => item\.id !== reserva\.solicitacao\.id\)/);
-  const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx", import.meta.url), "utf8");
-  assert.match(ficha, /const jornadasDia = encerrado \? jornadas : jornadas\.filter/);
+  const tela = await readFile(new URL("../src/components/agendamento/HistoricoAgenda.tsx", import.meta.url), "utf8");
+  assert.match(tela, /grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4/);
+  assert.match(tela, /<Folder size=\{24\}/);
+  assert.match(tela, /Voltar às pastas/);
+  assert.match(tela, /agendamentos\.filter\(item => item\.id !== solicitacao\.id && historicoAgenda\(item\)\)/);
 });
 test("UTC e duração sem dados permanecem explícitos", () => {
   assert.equal(horaAgenda("2026-11-27T14:00:00-03:00"),"17:00Z");

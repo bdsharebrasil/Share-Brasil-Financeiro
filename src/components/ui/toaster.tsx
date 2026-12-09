@@ -35,6 +35,7 @@ function legacyAction(action: ReactNode, dismiss: () => void): ReactNode {
 
 export function Toaster() {
   const legacy = useToast();
+  const { toasts: legacyToasts, dismiss: dismissLegacy } = legacy;
   const sonner = useSonner();
   const [paused, setPaused] = useState(false);
   const clocks = useRef(new Map<string, {
@@ -43,17 +44,17 @@ export function Toaster() {
     createdAt: number;
   }>());
   const sources = useMemo<Source[]>(() => [
-    ...legacy.toasts.filter((item) => item.open !== false).map((item) => ({
+    ...legacyToasts.filter((item) => item.open !== false).map((item) => ({
       id: `legacy-${item.id}`,
       raw: item,
       toast: {
         id: `legacy-${item.id}`,
         title: item.title || "Aviso",
-        description: <>{item.description}{item.action && <div className="mt-2">{legacyAction(item.action, () => legacy.dismiss(item.id))}</div>}</>,
+        description: <>{item.description}{item.action && <div className="mt-2">{legacyAction(item.action, () => dismissLegacy(item.id))}</div>}</>,
         status: item.variant === "destructive" ? "error" as const : "info" as const,
         duration: item.duration,
       },
-      dismiss: () => legacy.dismiss(item.id),
+      dismiss: () => dismissLegacy(item.id),
     })),
     ...sonner.toasts.map((item) => {
       const dismiss = (automatic: boolean) => {
@@ -83,17 +84,18 @@ export function Toaster() {
         dismiss,
       };
     }),
-  ], [legacy.toasts, sonner.toasts]);
+  ], [legacyToasts, dismissLegacy, sonner.toasts]);
 
   useEffect(() => {
+    const clocksRef = clocks.current;
     const active = new Set(sources.map((source) => source.id));
-    for (const id of clocks.current.keys()) {
-      if (!active.has(id)) clocks.current.delete(id);
+    for (const id of clocksRef.keys()) {
+      if (!active.has(id)) clocksRef.delete(id);
     }
     const now = Date.now();
     const timers: Array<ReturnType<typeof setTimeout>> = [];
     for (const source of sources) {
-      let clock = clocks.current.get(source.id);
+      let clock = clocksRef.get(source.id);
       if (!clock || clock.raw !== source.raw) {
         const requested = source.toast.duration;
         clock = {
@@ -101,7 +103,7 @@ export function Toaster() {
           remaining: requested && Number.isFinite(requested) && requested > 0 ? Math.min(requested, 8000) : 4200,
           createdAt: now,
         };
-        clocks.current.set(source.id, clock);
+        clocksRef.set(source.id, clock);
       }
       if (!paused) timers.push(setTimeout(() => source.dismiss(true), clock.remaining));
     }
@@ -109,7 +111,7 @@ export function Toaster() {
       timers.forEach(clearTimeout);
       if (!paused) {
         const elapsed = Date.now() - now;
-        clocks.current.forEach((clock) => { clock.remaining = Math.max(0, clock.remaining - elapsed); });
+        clocksRef.forEach((clock) => { clock.remaining = Math.max(0, clock.remaining - elapsed); });
       }
     };
   }, [sources, paused]);

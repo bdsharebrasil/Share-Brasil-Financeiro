@@ -410,6 +410,7 @@ export function NovoLancamentoShareDialog({
 
     if (!descricao.trim()) return toast.error("INFORME A DESCRIÇÃO DO LANÇAMENTO.");
     if (!categoria) return toast.error("SELECIONE A CATEGORIA DO CAIXA SHARE.");
+    if (!dataEmissao) return toast.error("INFORME A DATA DE EMISSÃO.");
     const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
     const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
     if (tipoCategoria && !tiposDoFluxo.includes(tipoCategoria)) {
@@ -440,6 +441,7 @@ export function NovoLancamentoShareDialog({
         categoria_nome: formatarTextoUi(categoria.nome),
         grupo_categoria: formatarTextoUi(categoria.grupo) || null,
         valor_total: valorNumerico,
+        valor_centavos: Math.round(valorNumerico * 100),
         data: emissaoFinal,
         data_emissao: emissaoFinal,
         prazo: vencimentoFinal,
@@ -480,8 +482,35 @@ export function NovoLancamentoShareDialog({
             ...(urlComprovante ? { comprovante_url: urlComprovante } : {}),
           })
         : fluxo === "entrada" && classificacaoEntrada(categoria) === "OUTRAS ENTRADAS"
-          ? await criarEntradaAvulsa(payload, chaveEntrada.current)
-          : await (fluxo === "entrada" ? emitirReceita : criarDespesa)(payload);
+          ? await criarEntradaAvulsa({
+              idempotency_key: chaveEntrada.current,
+              descricao: payload.descricao,
+              categoria_id: payload.categoria_id,
+              valor_centavos: payload.valor_centavos,
+              data_emissao: payload.data_emissao || "",
+              data_vencimento: payload.data_vencimento,
+              fornecedor_nome: payload.fornecedor_nome,
+              observacoes: payload.observacoes,
+              numero_doc: payload.numero_doc,
+              periodicidade: payload.periodicidade,
+            })
+          : await (fluxo === "entrada" ? emitirReceita : criarDespesa)({
+              idempotency_key: chaveEntrada.current,
+              descricao: payload.descricao,
+              valor_centavos: payload.valor_centavos,
+              data_emissao: payload.data_emissao || "",
+              data_vencimento: payload.data_vencimento,
+              tipo_caixa: "SHARE",
+              categoria_id: payload.categoria_id,
+              categoria_nome: payload.categoria_nome,
+              grupo_categoria: payload.grupo_categoria,
+              categoria_cliente_id: payload.categoria_cliente_id,
+              fornecedor_id: payload.fornecedor_id,
+              fornecedor_nome: payload.fornecedor_nome,
+              numero_doc: payload.numero_doc,
+              periodicidade: payload.periodicidade,
+              observacoes: payload.observacoes,
+            });
 
       if (!editando && arquivoComprovante) {
         try {
@@ -495,7 +524,9 @@ export function NovoLancamentoShareDialog({
         }
       }
 
-      const documentosComArquivo = anexosDocumentos.filter((anexo) => anexo.file && anexo.url);
+      const documentosComArquivo = anexosDocumentos.filter(
+        (anexo): anexo is AnexoLinha & { file: File; url: string } => Boolean(anexo.file && anexo.url),
+      );
       for (const anexo of documentosComArquivo) {
         try {
           await anexarDocumentoLancamento(lancamento.id, {
@@ -503,7 +534,7 @@ export function NovoLancamentoShareDialog({
             url: anexo.url!,
             tipo: anexo.tipo,
             numero: anexo.numero.trim() || undefined,
-          });
+          }, anexo.file);
         } catch {
           errosUpload.push(`DOCUMENTO: ${anexoTipoLabel(anexo.tipo)}`);
         }

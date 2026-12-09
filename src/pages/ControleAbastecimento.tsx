@@ -79,7 +79,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
   const [mesAberto, setMesAberto] = useState<string | null>(null);
   const initialRecordOpened = useRef(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [op, list] = await Promise.all([buscarAbastecimentoOpcoes(), buscarAbastecimentos(filters)]);
@@ -97,9 +97,9 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
     if (!formOpen || !form.aeronave_id) {

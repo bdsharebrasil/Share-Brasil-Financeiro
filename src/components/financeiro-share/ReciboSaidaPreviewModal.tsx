@@ -6,12 +6,13 @@ import { formatBRL } from "@/lib/format";
 import { gerarReciboPdf } from "@/lib/reciboPdf";
 import logoShare from "@/assets/share-signature-logo.png";
 import assinaturaRecibo from "@/assets/assinatura-para-recibo.png";
+import type { NormalizedReceiptPdfData } from "@/hooks/useReceiptPdfGenerator";
 
 function dataExtenso(data: string) {
   return new Date(`${data}T00:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
 }
 
-export function ReciboSaidaPreviewModal({ open, data, saving, savedUrl, onClose, onConfirm, onSendEmail, onError }: { open: boolean; data: any; saving: boolean; savedUrl: string | null; onClose: () => void; onConfirm: (blob: Blob) => void | Promise<void>; onSendEmail?: () => void; onError?: (error: unknown) => void }) {
+export function ReciboSaidaPreviewModal({ open, data, saving, savedUrl, onClose, onConfirm, onSendEmail, onError }: { open: boolean; data: NormalizedReceiptPdfData | null; saving: boolean; savedUrl: string | null; onClose: () => void; onConfirm: (blob: Blob) => void | Promise<void>; onSendEmail?: () => void; onError?: (error: unknown) => void }) {
   const [creating, setCreating] = useState(false);
   const [generationError, setGenerationError] = useState<string | null>(null);
   if (!open || !data) return null;

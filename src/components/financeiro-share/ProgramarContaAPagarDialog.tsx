@@ -1,7 +1,7 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Building2, CalendarDays, Fuel, Plus, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -81,6 +81,7 @@ const formatarMoeda = (centavos: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
 
 export type RateioDiretoPayload = {
+  idempotency_key: string;
   aeronave_id: string;
   fornecedor_id?: string | null;
   fornecedor_nome?: string | null;
@@ -159,6 +160,14 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
   const [cadastroFornecedor, setCadastroFornecedor] = useState<CadastroFornecedorDraft>(() => cadastroFornecedorInicial());
   const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
   const [erroCadastroFornecedor, setErroCadastroFornecedor] = useState("");
+  const idempotencyKeyRef = useRef<{ reciboId: string; key: string } | null>(null);
+
+  const chaveIdempotenciaParaRecibo = (reciboId: string) => {
+    if (idempotencyKeyRef.current?.reciboId !== reciboId) {
+      idempotencyKeyRef.current = { reciboId, key: crypto.randomUUID() };
+    }
+    return idempotencyKeyRef.current.key;
+  };
 
   const categoriaSelecionada = categorias.find((item) => item.id === categoriaId);
   const fornecedoresDisponiveis = fornecedores;
@@ -190,8 +199,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     if (!open || !recibo) return;
     setAeronaveId(recibo.aeronave_id || "");
     setDataVencimento(recibo.data_vencimento || hoje());
-    const categoriaInicial = recibo.categoria_id || recibo.categoria_movimentacao_id || "";
-    setCategoriaId(categorias.some((categoria) => categoria.id === categoriaInicial) ? categoriaInicial : "");
+    setCategoriaId("");
     setFornecedorId("");
     setFornecedorNome("");
     setSubcategoria("");
@@ -204,7 +212,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     setCotistas([]);
     setPercentuais({});
     // A lista de categorias pode ser recarregada sem reiniciar os cotistas.
-  }, [open, reciboId]);
+  }, [open, recibo, reciboId]);
 
   // Categorias podem chegar depois da abertura. Não apaga o rateio carregado.
   useEffect(() => {
@@ -385,6 +393,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         return;
       }
 
+      const idempotencyKey = chaveIdempotenciaParaRecibo(recibo.id);
       if (rateioDireto) {
         const valoresRateados = allocateCentavos(Number(recibo.valor || 0), selecionados.map((cotista) => Number(percentuais[cotista.id])));
         const rateioLinhas = selecionados.map((cotista, index) => ({
@@ -395,6 +404,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
           valor_centavos: valoresRateados[index],
         }));
         const payload: RateioDiretoPayload = {
+          idempotency_key: idempotencyKey,
           aeronave_id: aeronaveId,
           data_vencimento: dataVencimento,
           categoria_id: categoriaId || recibo.categoria_id || recibo.categoria_movimentacao_id || null,
@@ -417,8 +427,9 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
           setErro("Selecione uma categoria de cliente válida antes de programar a conta.");
           return;
         }
-        const boletoSalvo = boleto ? await enviarAnexoRecibo(boleto, recibo.id) : null;
+        const boletoSalvo = boleto ? await enviarAnexoRecibo(boleto, recibo.id, `${idempotencyKey}:boleto`) : null;
         await programarContaAPagarRecibo(recibo.id, {
+          idempotency_key: idempotencyKey,
           aeronave_id: aeronaveId,
           data_vencimento: dataVencimento,
           categoria_id: categoriaId || recibo.categoria_id || recibo.categoria_movimentacao_id || null,
@@ -434,6 +445,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         });
       }
       onSaved();
+      idempotencyKeyRef.current = null;
       onOpenChange(false);
     } catch (cause) {
       setErro(userFacingMessage(cause, rateioDireto ? "Não foi possível enviar a despesa para o rateio." : "Não foi possível programar a conta a pagar."));

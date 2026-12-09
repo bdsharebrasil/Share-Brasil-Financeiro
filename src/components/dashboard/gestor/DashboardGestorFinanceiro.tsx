@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@/lib/errors";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronRight, CircleAlert, Landmark, Plus, RefreshCw, Scale, WalletCards, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CabecalhoSecao, CartaoKpi, EstadoVazio, EtiquetaStatus, HeroDashboard } from "@/components/dashboard/ComponentesDashboard";
 import { buscarBalancoEconomico, buscarOpcoesLancamento, criarLancamentoEconomico, formatarCentavos, formatarData, formatarMoeda, type BalancoEconomico, type LancamentoEconomico, type OpcoesLancamento } from "@/lib/financeiro-share-api";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
+import { allocateCentavos } from "@/lib/money";
 
 function hoje() {
   return new Date().toISOString().slice(0, 10);
@@ -185,6 +186,7 @@ function NovoLancamentoDialog({ aberto, aoFechar, opcoes, aoCriar }: NovoLancame
   const [reembolsavel, setReembolsavel] = useState(false);
   const [observacoes, setObservacoes] = useState("");
   const [rateios, setRateios] = useState<RateioDraft[]>([{ cotista: "", percentual: "100" }]);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!aberto) return;
@@ -214,23 +216,30 @@ function NovoLancamentoDialog({ aberto, aoFechar, opcoes, aoCriar }: NovoLancame
 
     setSalvando(true);
     try {
+      const valoresRateio = allocateCentavos(valorCentavos, percentuais);
       await criarLancamentoEconomico({
-        data,
+        idempotency_key: idempotencyKeyRef.current ??= crypto.randomUUID(),
+        data_emissao: data,
         descricao: descricao.trim(),
-        categoria: categoria.nome,
-        grupoCategoria: categoria.grupo || undefined,
+        categoria_id: categoria.id,
+        categoria_nome: categoria.nome,
+        grupo_categoria: categoria.grupo || undefined,
         fluxo,
-        valorCentavos,
-        pagoPor: pagador,
-        caixa,
+        valor_centavos: valorCentavos,
+        pago_por: pagador,
+        tipo_caixa: caixa === "COTISTA" ? "CLIENTE" : caixa,
         reembolsavel,
-        status: "PAGO",
         observacoes: observacoes.trim() || undefined,
-        rateios: rateios.map((rateio) => ({ cotista: rateio.cotista, percentual: Number(rateio.percentual) })),
+        rateios: rateios.map((rateio, index) => ({
+          cotista_id: rateio.cotista,
+          percentual: Number(rateio.percentual),
+          valor_centavos: valoresRateio[index],
+        })),
       });
       toast.success("Lançamento financeiro registrado com sucesso.");
       setDescricao(""); setValor(""); setObservacoes("");
       await aoCriar();
+      idempotencyKeyRef.current = null;
     } catch (error) {
       setErro(userFacingMessage(error, "Não foi possível registrar o lançamento."));
     } finally {

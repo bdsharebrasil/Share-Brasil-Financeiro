@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Cropper from "react-easy-crop";
 import { CheckCircle2, FileText, KeyRound, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -141,7 +141,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     navegar("/login", { replace: true });
   };
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     setCarregando(true);
     try {
       const response = await buscarPerfilColaborador();
@@ -154,9 +154,9 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     } finally {
       setCarregando(false);
     }
-  };
+  }, [toast]);
 
-  useEffect(() => { void carregar(); }, []);
+  useEffect(() => { void carregar(); }, [carregar]);
 
   useEffect(() => () => {
     if (fotoOrigemUrlRef.current) URL.revokeObjectURL(fotoOrigemUrlRef.current);

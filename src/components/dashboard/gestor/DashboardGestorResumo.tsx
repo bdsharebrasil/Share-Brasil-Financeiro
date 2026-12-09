@@ -245,6 +245,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
     queryFn: buscarResumoPagamentosHolding,
     refetchOnWindowFocus: true,
   });
+  const refetchPagamentosHolding = pagamentosHolding.refetch;
 
   const lancamentos = useMemo(
     () => [...linhasDeContasAPagar(contasPagar.contas), ...linhasDeContasAReceber(contasReceber.contas)],
@@ -257,7 +258,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
   };
 
   const carregar = useCallback(async (silencioso = false) => {
-    void pagamentosHolding.refetch();
+    void refetchPagamentosHolding();
     if (silencioso) setAtualizando(true);
     else setCarregando(true);
     setErro(null);
@@ -274,7 +275,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
       setCarregando(false);
       setAtualizando(false);
     }
-  }, [pagamentosHolding.refetch]);
+  }, [refetchPagamentosHolding]);
 
   useEffect(() => {
     void carregar();

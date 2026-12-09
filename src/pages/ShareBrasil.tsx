@@ -5,7 +5,7 @@ import { DeleteButton } from "@/components/motion/delete-button";
 import { NotificationStack } from "@/components/motion/notification-stack";
 import { StatusIcon } from "@/components/motion/status-icon";
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
   Briefcase,
@@ -259,13 +259,13 @@ export function PontoShareBrasil() {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const load = () => {
+  const load = useCallback(() => {
     setLoading(true);
     void buscarPonto(month)
       .then(setData)
       .catch((e) => setError(userFacingMessage(e, "Não foi possível carregar os registros de ponto.")))
       .finally(() => setLoading(false));
-  };
+  }, [month]);
   useEffect(() => {
     load();
     const refresh = () => {
@@ -279,7 +279,7 @@ export function PontoShareBrasil() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [month]);
+  }, [load]);
   const todayEntry = Array.isArray(data?.lancamentos)
     ? data.lancamentos.find(
         (item) => String(item.data_entrada).slice(0, 10) === today,
@@ -2162,7 +2162,7 @@ export function TarefasShareBrasil() {
       );
     }
   };
-  const refreshCalendar = async () => {
+  const refreshCalendar = useCallback(async () => {
     try {
       const [cats, reminders] = await Promise.all([
         buscarCategoriasCalendario(),
@@ -2175,7 +2175,7 @@ export function TarefasShareBrasil() {
         userFacingMessage(e, "Não foi possível carregar o calendário."),
       );
     }
-  };
+  }, [month]);
   useEffect(() => {
     void refreshTasks();
     void buscarUsuariosTarefas()
@@ -2184,7 +2184,7 @@ export function TarefasShareBrasil() {
   }, []);
   useEffect(() => {
     void refreshCalendar();
-  }, [month]);
+  }, [refreshCalendar]);
   const createTask = async () => {
     if (!formType) return;
     if (!taskForm.titulo.trim()) return setError("Informe o título da tarefa.");

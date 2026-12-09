@@ -39,7 +39,7 @@ export function DespesasAcertosCotistas({dashboard,mesesSelecionados}:Props) {
   const nome=(id:string)=>nomes.get(id)||'Cotista sem cadastro';
   const semRateio=(d.lancamentos??[]).filter(l=>meses.includes(l.data.slice(0,7))&&l.fluxo==='SAIDA'&&l.tipo==='lancamentos'&&!l.rateios?.length&&!['CANCELADO','ESTORNO'].includes(l.status??''));
   const totalSemRateio=semRateio.reduce((s,l)=>s+l.valorCentavos,0);
-  const clientes=b?.saldos.filter(s=>s.dominio==='CLIENTES')??[];
+  const clientes=useMemo(()=>b?.saldos.filter(s=>s.dominio==='CLIENTES')??[],[b?.saldos]);
   const pendente=b?.despesas.reduce((s,r)=>s+r.pendenteCentavos,0)??0;
   const acerto=b?.compensacoes.reduce((s,c)=>s+c.valorCentavos,0)??0;
   const simulacao=useMemo(()=>{
@@ -48,7 +48,7 @@ export function DespesasAcertosCotistas({dashboard,mesesSelecionados}:Props) {
     const entradas=clientes.map(c=>({id:c.id,peso:Number((pesos[c.id]??'').replace(',','.'))}));
     if(entradas.some(p=>!Number.isFinite(p.peso)||p.peso<0)||Math.abs(entradas.reduce((s,p)=>s+p.peso,0)-100)>0.000001) return {dados:null,erro:'Informe os percentuais da nova despesa, somando 100%.'};
     try{return {dados:simularProximaDespesa(b,parser(valor),entradas),erro:null}}catch(e){return {dados:null,erro:userFacingMessage(e,'Não foi possível simular o equilíbrio da próxima despesa.')}}
-  },[b,valor,pesos,totalSemRateio]); // clientes deriva de b.
+  },[b,clientes,valor,pesos,totalSemRateio]);
   const filtradas=(b?.despesas??[]).filter(r=>(!busca||`${r.descricao} ${r.categoria} ${r.chave}`.toLocaleLowerCase('pt-BR').includes(busca.toLocaleLowerCase('pt-BR')))&&(!pessoa||r.rateios.some(p=>p.participanteId===pessoa)||r.pagamentos.some(p=>p.pagadorId===pessoa))&&(!situacao||(situacao==='pendente'?r.pendenteCentavos>0:situacao==='excesso'?r.excessoCentavos>0:r.pendenteCentavos===0&&r.excessoCentavos===0)));
   const paginas=Math.max(1,Math.ceil(filtradas.length/20));const atual=Math.min(pagina,paginas);
   const ranking=[...clientes].sort((a,b)=>b.devidoCentavos-a.devidoCentavos);

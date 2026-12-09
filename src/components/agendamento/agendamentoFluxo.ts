@@ -1,4 +1,5 @@
 import type { SolicitacaoVooInterna } from "@/lib/colaborador-api";
+import { precisaConcluirChecklist } from "./agendamentoCardFlow";
 
 /**
  * Regras de fluxo da tela de Agendamentos, em um só lugar e sem React,
@@ -126,6 +127,37 @@ export function vooTocaIntervalo(item: Pick<SolicitacaoVooInterna, "data_agendad
   const inicio = String(item.data_agendada || "").slice(0, 10);
   const fim = String(item.data_fim || item.data_agendada || "").slice(0, 10);
   return Boolean(inicio && inicio <= ate && fim >= de);
+}
+
+export function operacaoAbertaAgenda(item: SolicitacaoVooInterna): boolean {
+  const status = normalizarStatusAgenda(item.status);
+  if (["cancelada", "encerrada", "concluida", "reprovada"].includes(status)) return false;
+  const statusOperacional = normalizarStatusAgenda(item.perna_atual_status || item.status);
+  return !item.solicitacao_origem_id && (
+    status === "aprovada" && Number(item.jornadas_abertas || 0) > 0 ||
+    ["acionado", "decolado", "em_rota", "em_voo", "em_solo", "pousado"].includes(statusOperacional) &&
+      (!item.perna_atual_horario_corte || Number(item.jornadas_abertas || 0) > 0)
+  );
+}
+
+export function vooEmAbertoAgenda(item: SolicitacaoVooInterna): boolean {
+  return operacaoAbertaAgenda(item) || precisaConcluirChecklist(item);
+}
+
+export function vooVisivelNoPeriodo(
+  item: SolicitacaoVooInterna,
+  de: string,
+  ate: string,
+): boolean {
+  return vooTocaIntervalo(item, de, ate) || vooEmAbertoAgenda(item);
+}
+
+export function vooVisivelForaDoPeriodo(
+  item: SolicitacaoVooInterna,
+  de: string,
+  ate: string,
+): boolean {
+  return !vooTocaIntervalo(item, de, ate) && vooEmAbertoAgenda(item);
 }
 
 /** Excluir só faz sentido antes de a operação começar; depois disso, o caminho é encerrar. */

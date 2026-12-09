@@ -9,7 +9,7 @@ import {
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 test.after(() => vite.close());
-const [{ supabase }, { criarDespesa, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita, criarEntradaAvulsa }] = await Promise.all([
+const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita, criarEntradaAvulsa }] = await Promise.all([
   vite.ssrLoadModule("/src/lib/supabase.ts"),
   vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
 ]);
@@ -57,8 +57,18 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
     return Response.json({ id: "gravado", status: "PAGO", valor_centavos: 240566 });
   });
 
-  await criarDespesa({ valor: "2.405,66", descricao: "Combustível", data_emissao: "2026-12-01" });
-  await emitirReceita({ valor: "2.405,66", descricao: "Reembolso", data_emissao: "2026-12-01" });
+  await criarDespesa({
+    idempotency_key: "despesa-idempotencia",
+    valor_centavos: 240566,
+    descricao: "Combustível",
+    data_emissao: "2026-12-01",
+  });
+  await emitirReceita({
+    idempotency_key: "receita-idempotencia",
+    valor_centavos: 240566,
+    descricao: "Reembolso",
+    data_emissao: "2026-12-01",
+  });
   await darBaixaRecebimentoShare("receita/1", {
     dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
     formaPagamento: "PIX", comprovantePagamentoUrl: "/recibo.pdf", pagoPor: "CLIENTE",
@@ -71,8 +81,10 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
   assert.equal(chamadas[0].url.endsWith("/api/financeiro/lancamentos/despesa"), true);
   assert.equal(chamadas[0].method, "POST");
   assert.equal(chamadas[0].body.valorCentavos, 240566);
+  assert.equal(chamadas[0].body.idempotency_key, "despesa-idempotencia");
   assert.equal(chamadas[1].url.endsWith("/api/financeiro/lancamentos/receita"), true);
   assert.equal(chamadas[1].body.valorCentavos, 240566);
+  assert.equal(chamadas[1].body.idempotency_key, "receita-idempotencia");
   assert.equal(chamadas[2].url.endsWith("/api/financeiro/lancamentos/receita%2F1/recebimento-share"), true);
   assert.deepEqual(chamadas[2].body, {
     data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/recibo.pdf",
@@ -89,11 +101,81 @@ test("entrada avulsa usa endpoint próprio e não carrega vínculos do cliente",
  const chamadas=[];
  t.mock.method(supabase.auth,"getSession",async()=>({data:{session:{access_token:"teste"}},error:null}));
  t.mock.method(globalThis,"fetch",async(url,init={})=>{chamadas.push({url:String(url),body:JSON.parse(String(init.body))});return Response.json({id:"avulsa",status:"EM_ABERTO",valor_centavos:350});});
- await criarEntradaAvulsa({valor_total:3.5,descricao:"Tarifa boleto",categoria_id:"tarifa",data_emissao:"2026-12-08",cotista_id:"cotista",rateios:[{valor_centavos:350}]},"11111111-1111-4111-8111-111111111111");
+ await criarEntradaAvulsa({idempotency_key:"11111111-1111-4111-8111-111111111111",valor_centavos:350,descricao:"Tarifa boleto",categoria_id:"tarifa",data_emissao:"2026-12-08"});
  assert.ok(chamadas[0].url.endsWith("/lancamentos/entrada-avulsa"));
  assert.equal(chamadas[0].body.valor_centavos,350);
  assert.equal(chamadas[0].body.cotista_id,undefined);
  assert.equal(chamadas[0].body.rateios,undefined);
  const linha=linhasDeContasAReceber([{...baseConta,id:"avulsa",origemTipo:"ENTRADA_AVULSA",grupoCategoria:"OUTRAS ENTRADAS",categoriaNome:"TARIFA DE BOLETO",tipoCaixa:"SHARE",valor:3.5}])[0];
  assert.equal(linha.fluxo,"ENTRADA");assert.equal(linha.natureza,"OUTRAS ENTRADAS");assert.equal(linha.caixa,"SHARE");
+});
+
+test("anexo de lançamento reutiliza a chave de idempotência por arquivo e lançamento", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ id: "anexo-1" });
+  });
+
+  const arquivo = new File(["arquivo"], "recibo.pdf", { type: "application/pdf" });
+  const documento = { nome: "Recibo", url: "/recibo.pdf", tipo: "recibo" };
+  await anexarDocumentoLancamento("lancamento-1", documento, arquivo);
+  await anexarDocumentoLancamento("lancamento-1", documento, arquivo);
+  await anexarDocumentoLancamento("lancamento-2", documento, arquivo);
+
+  assert.equal(chamadas[0].body.idempotency_key, chamadas[1].body.idempotency_key);
+  assert.notEqual(chamadas[0].body.idempotency_key, chamadas[2].body.idempotency_key);
+});
+
+test("payload econômico envia o contrato financeiro estrito para a API", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ id: "despesa-1" });
+  });
+
+  await criarLancamentoEconomico({
+    idempotency_key: "idempotencia-1",
+    fluxo: "SAIDA",
+    data_emissao: "2026-12-08",
+    descricao: "Combustível",
+    categoria_id: "combustivel",
+    categoria_nome: "Combustível",
+    valor_centavos: 12550,
+  });
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/lancamentos/despesa"));
+  assert.equal(chamadas[0].body.data_emissao, "2026-12-08");
+  assert.equal(chamadas[0].body.valor_centavos, 12550);
+  assert.equal(chamadas[0].body.categoria_nome, "Combustível");
+  assert.equal(chamadas[0].body.idempotency_key, "idempotencia-1");
+  assert.equal("valorCentavos" in chamadas[0].body, false);
+  assert.equal("idempotencyKey" in chamadas[0].body, false);
+});
+
+test("movimentos de holding usam endpoint e contrato próprios", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ id: "movimento-holding-1" });
+  });
+
+  await criarMovimentoHolding({
+    idempotency_key: "idempotencia-holding",
+    holding_id: "holding-1",
+    socio_id: "socio-1",
+    fluxo: "APORTE",
+    descricao: "Aporte na holding",
+    data_emissao: "2026-12-08",
+    valor_centavos: 50000,
+  });
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/movimentos-holding"));
+  assert.equal(chamadas[0].body.holding_id, "holding-1");
+  assert.equal(chamadas[0].body.fluxo, "APORTE");
+  assert.equal(chamadas[0].body.valor_centavos, 50000);
+  assert.equal(chamadas[0].body.idempotency_key, "idempotencia-holding");
 });

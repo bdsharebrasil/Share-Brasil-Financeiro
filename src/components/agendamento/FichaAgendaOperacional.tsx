@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import MapLibre, {
   Source,
@@ -28,8 +28,7 @@ import {
   ChevronRight,
   FileText,
   Trash2,
-  CheckCircle2,
-  Circle,
+  Check,
   ChevronDown,
   Flag,
 } from "lucide-react";
@@ -257,12 +256,12 @@ function useDadosFichaOperacional({
     retry: 1,
   });
 
-  const planoAprovado =
-    !consultaPreparacao.isError &&
-    planoConferidoNaPreparacao(consultaPreparacao.data);
-
   // --- Coordenadas e rastreio ---
   const plano = planoAgenda(consultaPlanos.data || [], item);
+  const planoAprovado =
+    Boolean(plano) &&
+    !consultaPreparacao.isError &&
+    planoConferidoNaPreparacao(consultaPreparacao.data);
   const coordenadasSalvas = plano?.payload?.coordenadas || {};
   const vivo = voosAoVivo.find((v) => v.id === item.id)
     ?? voosAoVivo.find((v) => v.id === operacao.id && (!item.solicitacao_origem_id || v.trilha_id === item.id));
@@ -484,7 +483,6 @@ function CabecalhoFichaVoo({
   item,
   aeronave,
   dados,
-  acaoAtiva,
   processando,
   aoFinalizar,
   aoAbrirPlanejamentos,
@@ -494,7 +492,6 @@ function CabecalhoFichaVoo({
   item: SolicitacaoVooInterna;
   aeronave?: AeronaveAgendamento;
   dados: DadosFicha;
-  acaoAtiva: AcaoPerna;
   processando: boolean;
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlanejamentos: () => void;
@@ -599,44 +596,24 @@ function CabecalhoFichaVoo({
               />
             </dl>
 
-            {dados.planoAprovado && (
-              <div
-                className="agenda-status"
-                data-tone="success"
-                title="Conferência interna registrada no checklist; não representa autorização ATC"
-              >
-                <CheckCircle2 size={14} />
-                Plano de voo aprovado
-              </div>
-            )}
           </div>
         </div>
       )}
       <div className="flex flex-wrap items-end gap-2">
-        <BotaoAcaoPrincipal
-          item={item}
-          dados={dados}
-          processando={processando}
-          aoFinalizar={aoFinalizar}
-          aoAbrirPlanejamentos={aoAbrirPlanejamentos}
-          aoAbrirAcao={aoAbrirAcao}
-        />
+        {dados.passo.rotulo !== "Registrar acionamento" && (
+          <BotaoAcaoPrincipal
+            item={item}
+            dados={dados}
+            processando={processando}
+            aoFinalizar={aoFinalizar}
+            aoAbrirPlanejamentos={aoAbrirPlanejamentos}
+            aoAbrirAcao={aoAbrirAcao}
+          />
+        )}
 
         {aoNovoAgendamento && <button type="button" className="agenda-control" onClick={aoNovoAgendamento}>
           <CalendarPlus size={15} aria-hidden /> Novo agendamento
         </button>}
-
-        {acaoAtiva !== "dados" && !dados.encerrado && (
-          <button
-            type="button"
-            className="agenda-control"
-            onClick={() => aoAbrirAcao("dados")}
-          >
-            <FileText size={13} />
-            Ver detalhes do voo
-            <ChevronRight size={13} />
-          </button>
-        )}
       </div>
     </section>
   );
@@ -874,21 +851,35 @@ function ConteudoAbaMapa({
 
 function ConteudoAbaJornada({
   dados,
+  operacao,
+  itens,
+  voosAoVivo,
+  horariosAbertos,
   aoAbrirHorarios,
+  aoAtualizar,
+  aoAbrirAgendamento,
+  aoFecharHorarios,
   aoAbrirPlanejamento,
 }: {
   dados: DadosFicha;
+  operacao: SolicitacaoVooInterna;
+  itens: SolicitacaoVooInterna[];
+  voosAoVivo: VooEmOperacao[];
+  horariosAbertos: boolean;
   aoAbrirHorarios: () => void;
+  aoAtualizar: () => Promise<void>;
+  aoAbrirAgendamento: (id: string) => void;
+  aoFecharHorarios: () => void;
   aoAbrirPlanejamento: (id: string) => void;
 }) {
-  const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios } = dados;
+  const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios, planejada } = dados;
 
   return (
     <div className="space-y-3">
       {permiteJornada && (encerrado || podeHorarios) && (
         <button type="button" className={botaoAgenda} onClick={aoAbrirHorarios}>
           <Clock3 size={15} aria-hidden />
-          {encerrado ? "Ver histórico completo" : "Abrir horários e jornada"}
+          {horariosAbertos ? "Fechar horários e jornada" : encerrado ? "Ver histórico completo" : "Horários e jornada"}
         </button>
       )}
 
@@ -935,37 +926,43 @@ function ConteudoAbaJornada({
           <ChevronRight size={15} className="shrink-0" aria-hidden />
         </button>)}
       </section>}
+
+      {horariosAbertos && (podeHorarios || (encerrado && permiteJornada)) && (
+        <JornadaVoo
+          incorporadoNaFicha
+          item={operacao}
+          agendamentoSelecionado={planejada}
+          modo={encerrado ? "historico" : "atualizar"}
+          permitirMapa={false}
+          voosEmOperacao={voosAoVivo}
+          aoAbrirAgendamento={aoAbrirAgendamento}
+          aoAtualizarAgendamento={aoAtualizar}
+          aoFechar={aoFecharHorarios}
+        />
+      )}
     </div>
   );
 }
 
 function ConteudoAbaPerna({
   item,
-  operacao,
-  itens,
-  voosAoVivo,
   detalhes,
   dados,
   acao,
   aoMudarAcao,
   aoAtualizarProgresso,
   aoAtualizarTudo,
-  aoAbrir,
   aoAbrirPlano,
   aoExcluir,
   aoNovaPerna,
 }: {
   item: SolicitacaoVooInterna;
-  operacao: SolicitacaoVooInterna;
-  itens: SolicitacaoVooInterna[];
-  voosAoVivo: VooEmOperacao[];
   detalhes: ReactNode;
   dados: DadosFicha;
   acao: AcaoPerna;
   aoMudarAcao: (nova: AcaoPerna) => void;
   aoAtualizarProgresso: (valor: number) => void;
   aoAtualizarTudo: () => Promise<void>;
-  aoAbrir: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlano?: (id: string) => void;
   aoExcluir: (v: SolicitacaoVooInterna) => void;
   aoNovaPerna?: () => void;
@@ -973,42 +970,11 @@ function ConteudoAbaPerna({
   const {
     acoes,
     encerrado,
-    podeHorarios,
-    permiteJornada,
     planoAprovado,
-    chegadaEstimada,
-    depReal,
-    pouReal,
-    planejada,
   } = dados;
-  const jornadaAtual = dados.consultaJornada.data;
-  const jornadaAberta = podeHorarios && Boolean(jornadaAtual) && jornadaAtual?.status !== "encerrada";
 
   return (
     <div className="space-y-3">
-      {/* Resumo rápido de horários e aeronave */}
-      <div className="grid gap-2 sm:grid-cols-3">
-        <div className={`${subcardAgenda} p-3`}>
-          <p className="text-xs text-muted-foreground">Janela prevista (UTC)</p>
-          <strong className="text-sm">
-            {horaAgenda(item.horario_previsto_agendamento)} →{" "}
-            {horaAgenda(chegadaEstimada)}
-          </strong>
-        </div>
-
-        <div className={`${subcardAgenda} p-3`}>
-          <p className="text-xs text-muted-foreground">Horários reais (UTC)</p>
-          <strong className="text-sm">
-            {horaAgenda(depReal)} → {horaAgenda(pouReal)}
-          </strong>
-        </div>
-
-        <div className={`${subcardAgenda} p-3`}>
-          <p className="text-xs text-muted-foreground">Aeronave alocada</p>
-          <strong className="text-sm">{item.matricula_registro || "—"}</strong>
-        </div>
-      </div>
-
       {/* Barra de ações secundárias da perna */}
       <div className="flex flex-wrap items-center gap-2">
         {acoes.mostrarChecklist && (
@@ -1019,17 +985,6 @@ function ConteudoAbaPerna({
             onClick={() => aoMudarAcao("checklist")}
           >
             Checklist
-          </button>
-        )}
-
-        {(podeHorarios || (encerrado && permiteJornada)) && (
-          <button
-            type="button"
-            className="agenda-control"
-            aria-pressed={acao === "horarios"}
-            onClick={() => aoMudarAcao("horarios")}
-          >
-            Horários e jornada
           </button>
         )}
 
@@ -1062,8 +1017,6 @@ function ConteudoAbaPerna({
 
         <MenuOpcoesAgenda
           aoNovaPerna={aoNovaPerna}
-          aoAtualizarHorarios={dados.podeHorarios && dados.passo.acao !== "horarios" ? () => aoMudarAcao("horarios") : undefined}
-          aoEncerrarJornada={jornadaAberta ? () => aoMudarAcao("horarios") : undefined}
           aoVerVoo={() => aoMudarAcao("dados")}
         />
 
@@ -1086,23 +1039,6 @@ function ConteudoAbaPerna({
           aoEditarAgendamento={() => aoMudarAcao("dados")}
           aoAtualizarProgresso={aoAtualizarProgresso}
           aoConcluir={aoAtualizarTudo}
-        />
-      )}
-
-      {acao === "horarios" && (podeHorarios || (encerrado && permiteJornada)) && (
-        <JornadaVoo
-          incorporadoNaFicha
-          item={operacao}
-          agendamentoSelecionado={planejada}
-          modo={encerrado ? "historico" : "atualizar"}
-          permitirMapa={false}
-          voosEmOperacao={voosAoVivo}
-          aoAbrirAgendamento={(id) => {
-            const encontrado = itens.find((x) => x.id === id);
-            if (encontrado) aoAbrir(encontrado);
-          }}
-          aoAtualizarAgendamento={aoAtualizarTudo}
-          aoFechar={() => aoMudarAcao(null)}
         />
       )}
 
@@ -1191,6 +1127,7 @@ function FichaOperacionalAtiva({
 }: FichaAgendaOperacionalProps) {
   const [tab, setTab] = useState<AbaId>("perna");
   const [acaoEscolhida, setAcao] = useState<AcaoPerna>(acaoInicial ?? null);
+  const [horariosAbertos, setHorariosAbertos] = useState(false);
   const statusAnterior = useRef(item.status);
   const conteudoRef = useRef<HTMLDivElement>(null);
   const focarConteudo = useRef(false);
@@ -1211,19 +1148,44 @@ function FichaOperacionalAtiva({
     abaAtiva: tab,
   });
 
-  const precisaChecklist = acaoEscolhida === "horarios" && !dados.podeHorarios && dados.acoes.mostrarChecklist && !dados.acoes.checklistConcluido && !dados.consultaJornada.isLoading;
+  const checklistBloqueiaHorarios =
+    !dados.podeHorarios &&
+    dados.acoes.mostrarChecklist &&
+    !dados.acoes.checklistConcluido &&
+    !dados.consultaJornada.isLoading;
+  const precisaChecklist = acaoEscolhida === "horarios" && checklistBloqueiaHorarios;
   const acao = precisaChecklist ? "checklist" : acaoEscolhida ?? (dados.passo.acao === "dados" ? "dados" :
     dados.passo.acao === "checklist" || dados.consultaJornada.isLoading ? null : "horarios");
+
+  useEffect(() => {
+    if (acaoInicial !== "horarios") return;
+    if (checklistBloqueiaHorarios) {
+      setTab("perna");
+      setHorariosAbertos(false);
+    } else {
+      setTab("jornada");
+      setAcao(null);
+      setHorariosAbertos(true);
+    }
+  }, [acaoInicial, checklistBloqueiaHorarios]);
 
   useEffect(() => {
     if (statusAnterior.current === "pendente" && item.status !== "pendente") setAcao(null);
     statusAnterior.current = item.status;
   }, [item.status]);
 
-  const abrirAcaoNaPerna = (novaAcao: AcaoPerna) => {
-    setTab("perna");
-    setAcao(novaAcao);
-    if (tab === "perna" && novaAcao === acao) {
+  const abrirAcaoFicha = (novaAcao: AcaoPerna) => {
+    const checklistBloqueia = novaAcao === "horarios" && checklistBloqueiaHorarios;
+    const abaDestino = novaAcao === "horarios" && !checklistBloqueia
+      ? "jornada"
+      : "perna";
+    setTab(abaDestino);
+    setAcao(novaAcao === "horarios" && !checklistBloqueia ? null : novaAcao);
+    setHorariosAbertos(novaAcao === "horarios" && !checklistBloqueia);
+    const jaAberto = novaAcao === "horarios"
+      ? horariosAbertos === !checklistBloqueia && acaoEscolhida === (checklistBloqueia ? "horarios" : null)
+      : acaoEscolhida === novaAcao;
+    if (tab === abaDestino && jaAberto) {
       conteudoRef.current?.focus();
       conteudoRef.current?.scrollIntoView({ block: "start", behavior: reduzirMovimento ? "instant" : "smooth" });
     } else {
@@ -1256,7 +1218,7 @@ function FichaOperacionalAtiva({
   const abas: { id: AbaId; label: string; descricao: string }[] = [
     {
       id: "perna",
-      label: "Preparação e horários",
+      label: "Preparação",
       descricao: dados.passo.etapa,
     },
     {
@@ -1297,6 +1259,7 @@ function FichaOperacionalAtiva({
     event.preventDefault();
     setTab(abas[novo].id);
     setAcao(null);
+    setHorariosAbertos(false);
     requestAnimationFrame(() =>
       document.getElementById(`agenda-tab-${tabId}-${abas[novo].id}`)?.focus()
     );
@@ -1309,7 +1272,6 @@ function FichaOperacionalAtiva({
         item={item}
         aeronave={aeronave}
         dados={dados}
-        acaoAtiva={acao}
         processando={processando}
         aoFinalizar={aoFinalizar}
         aoAbrirPlanejamentos={() => {
@@ -1317,72 +1279,62 @@ function FichaOperacionalAtiva({
           setAcao(null);
           focarConteudo.current = true;
         }}
-        aoAbrirAcao={abrirAcaoNaPerna}
+        aoAbrirAcao={abrirAcaoFicha}
         aoNovoAgendamento={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
       />
 
       {/* 2. Painel operacional dividido em abas */}
       <section className={`${cardAgenda} min-w-0 p-3 sm:p-4`}>
         <div className="border-b border-border pb-3">
-          <LayoutGroup id={`agenda-tabs-${tabId}`}>
-            <nav
-              role="tablist"
-              className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
-              aria-label="Detalhes operacionais"
-            >
-              {abas.map((aba) => {
-                const selecionada = tab === aba.id;
-                return (
-                  <button
-                    type="button"
-                    key={aba.id}
-                    id={`agenda-tab-${tabId}-${aba.id}`}
-                    role="tab"
-                    aria-selected={selecionada}
-                    aria-controls={`agenda-panel-${tabId}`}
-                    tabIndex={selecionada ? 0 : -1}
-                    onKeyDown={moverFocoAbas}
-                    onClick={() => {
-                      setTab(aba.id);
-                      setAcao(null);
-                    }}
-                    className={`agenda-control agenda-detail-tab relative overflow-hidden ${
-                      selecionada ? "border-primary/50 bg-primary/5" : ""
-                    }`}
-                  >
-                    <span className="relative z-10 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-current">
-                      {selecionada ? (
-                        <CheckCircle2 size={15} />
-                      ) : (
-                        <Circle size={12} />
-                      )}
+          <nav
+            role="tablist"
+            className="relative grid grid-cols-4 gap-1"
+            aria-label="Detalhes operacionais"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[12.5%] right-[12.5%] top-4 h-px bg-border"
+            />
+            {abas.map((aba, indice) => {
+              const selecionada = tab === aba.id;
+              return (
+                <button
+                  type="button"
+                  key={aba.id}
+                  id={`agenda-tab-${tabId}-${aba.id}`}
+                  role="tab"
+                  aria-selected={selecionada}
+                  aria-controls={`agenda-panel-${tabId}`}
+                  tabIndex={selecionada ? 0 : -1}
+                  onKeyDown={moverFocoAbas}
+                  onClick={() => {
+                    setTab(aba.id);
+                    setAcao(null);
+                    setHorariosAbertos(false);
+                  }}
+                  className="group agenda-step-button relative z-10 flex min-w-0 flex-col items-center gap-1.5 rounded-lg px-0.5 pb-1 text-center outline-none focus-visible:outline-none"
+                >
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 transition-colors ${
+                    selecionada
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground group-hover:border-primary/60 group-hover:text-primary"
+                  } group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2`}>
+                    {selecionada ? <Check size={15} aria-hidden /> : <span className="text-xs font-semibold">{indice + 1}</span>}
+                  </span>
+                  <span className="min-w-0 max-w-full">
+                    <strong className={`block break-words text-[9px] leading-tight sm:text-xs ${
+                      selecionada ? "text-primary" : "text-foreground"
+                    }`}>
+                      {aba.label}
+                    </strong>
+                    <span className="mt-0.5 hidden truncate text-[10px] text-muted-foreground sm:block">
+                      {aba.descricao}
                     </span>
-
-                    <span className="relative z-10 min-w-0 text-left">
-                      <strong className="block text-xs">{aba.label}</strong>
-                      <span className="block truncate text-[11px]">
-                        {aba.descricao}
-                      </span>
-                    </span>
-
-                    {selecionada && (
-                      <motion.span
-                        aria-hidden="true"
-                        layoutId={`agenda-tab-indicator-${tabId}`}
-                        transition={{
-                          layout: {
-                            duration: reduzirMovimento ? 0 : 0.22,
-                            ease: "easeInOut",
-                          },
-                        }}
-                        className="pointer-events-none absolute inset-0 rounded-lg bg-primary/10"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          </LayoutGroup>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
 
         {/* Conteúdo da aba ativa */}
@@ -1398,16 +1350,12 @@ function FichaOperacionalAtiva({
           {tab === "perna" && (
             <ConteudoAbaPerna
               item={item}
-              operacao={operacao}
-              itens={itens}
-              voosAoVivo={voosAoVivo}
               detalhes={detalhes}
               dados={dados}
               acao={acao}
               aoMudarAcao={setAcao}
               aoAtualizarProgresso={setProgresso}
               aoAtualizarTudo={atualizarTudo}
-              aoAbrir={aoAbrir}
               aoAbrirPlano={aoAbrirPlano}
               aoExcluir={aoExcluir}
               aoNovaPerna={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
@@ -1417,7 +1365,17 @@ function FichaOperacionalAtiva({
           {tab === "jornada" && (
             <ConteudoAbaJornada
               dados={dados}
-              aoAbrirHorarios={() => abrirAcaoNaPerna("horarios")}
+              operacao={operacao}
+              itens={itens}
+              voosAoVivo={voosAoVivo}
+              horariosAbertos={horariosAbertos}
+              aoAbrirHorarios={() => setHorariosAbertos((abertos) => !abertos)}
+              aoAtualizar={atualizarTudo}
+              aoAbrirAgendamento={(id) => {
+                const encontrado = itens.find((x) => x.id === id);
+                if (encontrado) aoAbrir(encontrado);
+              }}
+              aoFecharHorarios={() => setHorariosAbertos(false)}
               aoAbrirPlanejamento={(id) => {
                 const planejamento = itens.find(v => v.id === id);
                 if (planejamento) aoAbrir(planejamento);

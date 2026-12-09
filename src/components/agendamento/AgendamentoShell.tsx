@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, CalendarDays, History, Radio, Timer, Users, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, History, Radio, Timer, Users, X } from "lucide-react";
 import { DockFinanceiroMac } from "@/components/ui/DockFinanceiroMac";
 
 const areas = [
@@ -42,7 +42,7 @@ function Cronometro({ jornada }: { jornada?: JornadaAtiva }) {
   );
 }
 
-export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoSelecionar, aoVoltar, aoFechar, children }: {
+export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoSelecionar, aoVoltar, aoFechar, aoNovoAgendamento, children }: {
   area: AreaAgendamento;
   title?: string;
   detalhe: boolean;
@@ -51,6 +51,7 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
   aoSelecionar: (area: AreaAgendamento) => void;
   aoVoltar: () => void;
   aoFechar: () => void;
+  aoNovoAgendamento: () => void;
   children: ReactNode;
 }) {
   const cabecalho = useRef<HTMLElement>(null);
@@ -72,7 +73,15 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
             <h1 className="break-words text-lg font-bold tracking-tight sm:text-2xl">{title || areas.find(a => a.id === area)?.label}</h1>
           </div>
         </div>
-        <Cronometro jornada={jornada} />
+        <div className="flex flex-wrap items-center gap-2">
+          {area === "agenda" && !detalhe && (
+            <button type="button" className={botaoAgenda} onClick={aoNovoAgendamento}>
+              <CalendarPlus size={16} aria-hidden />
+              Novo agendamento
+            </button>
+          )}
+          <Cronometro jornada={jornada} />
+        </div>
       </header>
       <div className="agenda-content">{children}</div>
       <DockFinanceiroMac variante="operacoes" ariaLabel="Agendamento de voos" itens={areas.map(destino => ({

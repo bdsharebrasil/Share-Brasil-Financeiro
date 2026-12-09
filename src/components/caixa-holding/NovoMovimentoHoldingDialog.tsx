@@ -17,7 +17,8 @@ import { parseReaisToCentavos } from "@/lib/money";
 type Props = { aberto: boolean; aoFechar: () => void; aoSalvar: () => Promise<void> };
 type Holding = { id: string; nome: string; conta_bancaria?: string | null };
 const hoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const FLUXOS = ["SAIDA", "ENTRADA", "APORTE", "ESTORNO", "REEMBOLSO"];
+const FLUXOS = ["SAIDA", "ENTRADA", "APORTE", "ESTORNO", "REEMBOLSO"] as const;
+type FluxoHolding = (typeof FLUXOS)[number];
 const LABEL_CLASS = "text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground";
 const INPUT_CLASS = "h-10 rounded-xl border-input bg-background text-xs font-semibold tracking-wide text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-primary/20";
 const SELECT_CLASS = "h-10 rounded-xl border-input bg-background text-xs font-semibold tracking-wide text-foreground focus:ring-primary/20";
@@ -43,7 +44,7 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   const [data, setData] = useState(hoje);
   const [vencimento, setVencimento] = useState(hoje);
   const [descricao, setDescricao] = useState("");
-  const [fluxo, setFluxo] = useState("SAIDA");
+  const [fluxo, setFluxo] = useState<FluxoHolding>("SAIDA");
   const [valor, setValor] = useState("");
   const [categoria, setCategoria] = useState("");
   const [fornecedor, setFornecedor] = useState("");
@@ -134,7 +135,10 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-fluxo" className={LABEL_CLASS}>TIPO DE MOVIMENTO *</Label>
-                <Select value={fluxo} onValueChange={setFluxo} disabled={salvando}>
+                <Select value={fluxo} onValueChange={(value) => {
+                  const fluxoValido = FLUXOS.find((opcao) => opcao === value);
+                  if (fluxoValido) setFluxo(fluxoValido);
+                }} disabled={salvando}>
                   <SelectTrigger id="novo-holding-fluxo" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {FLUXOS.map(tipo => (

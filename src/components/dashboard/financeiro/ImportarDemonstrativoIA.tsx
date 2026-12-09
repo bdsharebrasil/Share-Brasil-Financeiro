@@ -12,6 +12,8 @@ import {
   buscarDetalhesDiario,
   buscarNumerosVooAeronave,
   type CotistaRecibo,
+  type DemonstrativoReciboItem as ItemDemonstrativo,
+  type DemonstrativoReciboLido as DemonstrativoLido,
   type DiarioLancamento,
   type NumeroVooOpcao,
   type OpcoesRecibos,
@@ -20,34 +22,6 @@ import {
 import { gerarReciboPdf } from "@/lib/reciboPdf";
 import { demonstrativoPdfFile } from "@/lib/demonstrativoPdf";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
-
-type TipoDemonstrativo = "INFRAERO" | "DECEA";
-
-type ItemDemonstrativo = {
-  data: string;
-  hora?: string | null;
-  operacao?: string | null;
-  origem?: string | null;
-  destino?: string | null;
-  matricula?: string | null;
-  numero_voo?: string | null;
-  solicitacao_id?: string | null;
-  valor: number;
-};
-
-type DemonstrativoLido = {
-  tipo: TipoDemonstrativo;
-  tipo_detectado?: TipoDemonstrativo | null;
-  numero_documento: string | null;
-  competencia: string | null;
-  data_faturamento: string | null;
-  aeronave_matricula: string | null;
-  cliente_nome: string | null;
-  valor_total: number | null;
-  itens: ItemDemonstrativo[];
-  rateio_por_perna?: Array<ItemDemonstrativo & { responsavel: string }>;
-  _meta?: { soma_itens?: number | null; precisa_revisao_manual?: boolean };
-};
 
 type LinhaRateio = ItemDemonstrativo & {
   cotistaId: string;
@@ -58,6 +32,7 @@ type LinhaRateio = ItemDemonstrativo & {
   confianca?: "alta" | "media" | "baixa";
   observacao?: string | null;
 };
+type TipoDemonstrativo = DemonstrativoLido["tipo"];
 
 type DestinoRecibo = Pick<CotistaRecibo, "id" | "nome" | "cnpj" | "cpf" | "endereco" | "cidade" | "uf"> & { holding_id?: string };
 
@@ -354,7 +329,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
     try {
       const body = await arquivoParaBase64(arquivo);
       const resposta = await lerDemonstrativoRecibo({ ...body, tipo });
-      const resultado = resposta.dados_extraidos as DemonstrativoLido;
+      const resultado: DemonstrativoLido = resposta.dados_extraidos;
       if (!resultado) throw new Error("A rota de leitura não retornou dados.");
       resultado.itens = Array.isArray(resultado.itens) ? resultado.itens : [];
 

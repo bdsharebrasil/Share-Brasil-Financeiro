@@ -20,6 +20,7 @@ import {
   type ReembolsoColaborador,
   type SolicitacaoPagamento,
   type MovimentoHoldingPendente,
+  type CategoriaCaixaShare,
 } from "@/lib/financeiro-share-api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
 import { ModalContaAPagar } from "./ModalContaAPagar";
@@ -284,7 +285,7 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
   const [menuColunasAberto, setMenuColunasAberto] = useState(false);
   const [contasParaPagamento, setContasParaPagamento] = useState<ContaBancaria[]>(contasBancarias);
   const [matriculasAeronaves, setMatriculasAeronaves] = useState<Record<string, string>>({});
-  const [opcoes, setOpcoes] = useState<{ categorias: any[]; fornecedores: Array<{ id: string; nome: string; cidade?: string | null; origem: string }> }>({ categorias: [], fornecedores: [] });
+  const [opcoes, setOpcoes] = useState<{ categorias: CategoriaCaixaShare[]; fornecedores: Array<{ id: string; nome: string; cidade?: string | null; origem: string }> }>({ categorias: [], fornecedores: [] });
   const [lancamentoEditando, setLancamentoEditando] = useState<LancamentoEdicao | null>(null);
   const tabelaRef = useRef<HTMLDivElement>(null);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("nf-solicitacoes-zoom");

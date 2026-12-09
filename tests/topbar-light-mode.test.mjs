@@ -29,3 +29,12 @@ test("menus do TopHead em light mode usam fundo escuro e texto com contraste", (
   assert.match(css, /html:not\(\.dark\) \.app-topbar \.menu-cabecalho\s*\{[^}]*--menu-hover-bg:\s*#263746;[^}]*--menu-hover-fg:\s*#f8fafc;/s);
   assert.match(css, /html:not\(\.dark\) \.app-topbar \.menu-cabecalho\[aria-pressed="true"\]\s*\{[^}]*background-color:\s*#173247;[^}]*color:\s*#f8fafc;/s);
 });
+
+test("menus do avatar e notificações fecham fora, com Esc e após inatividade", () => {
+  assert.match(topBar, /useDismiss\(notificacoesAbertas,[\s\S]*?notificacoesRef\)/);
+  assert.match(topBar, /useDismiss\(perfilAberto,[\s\S]*?perfilRef\)/);
+  assert.match(topBar, /}, 30_000\)/);
+  assert.match(topBar, /onPointerDownCapture=\{registrarAtividadeMenu\}/);
+  assert.match(topBar, /onKeyDownCapture=\{registrarAtividadeMenu\}/);
+  assert.match(topBar, /onFocusCapture=\{registrarAtividadeMenu\}/);
+});

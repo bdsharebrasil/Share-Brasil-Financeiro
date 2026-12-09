@@ -16,7 +16,7 @@ const dados = {
   ],
 };
 
-test("card e modal somam apenas novembro das aeronaves ativas", () => {
+test("resumo soma apenas novembro das aeronaves ativas", () => {
   const resumo = consolidarHorasVoadas(dados, 2026, 11);
   assert.equal(resumo.totalMes.minutos, 70);
   assert.equal(formatarHorasVoadas(resumo.totalMes.minutos), "1h 10m");
@@ -37,12 +37,13 @@ test("mês sem diário mostra zero em vez de 1 hora fictícia", () => {
   assert.ok(resumo.porAeronave.every((item) => item.minutos === 0));
 });
 
-test("visualizações usam dados reais comuns, sem fallback de agendamentos", async () => {
+test("aba de horas usa a consulta real e o resumo compartilhado", async () => {
   const pagina = await readFile(new URL("../src/pages/Agendamentos.tsx", import.meta.url), "utf8");
-  const painel = await readFile(new URL("../src/components/agendamento/DetalhamentoHorasVoadas.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /buscarHorasVoadasOperacionais\(anoHoras\)/);
-  assert.match(pagina, /<DetalhamentoHorasVoadas dados=\{dadosHoras\}/);
-  assert.match(painel, /consolidarHorasVoadas\(dados, ano, mes\)/);
+  const painel = await readFile(new URL("../src/components/agendamento/HorasAgenda.tsx", import.meta.url), "utf8");
+  assert.match(pagina, /import HorasAgenda from "@\/components\/agendamento\/HorasAgenda"/);
+  assert.match(pagina, /<HorasAgenda\s*\/>/);
+  assert.match(painel, /buscarHorasVoadasOperacionais\(ano\)/);
+  assert.match(painel, /consolidarHorasVoadas\(frota\.data \?\? null, ano, mes\)/);
   assert.match(painel, /formatarHorasVoadas\(resumo\.totalMes\.minutos\)/);
   assert.match(painel, /resumo\.porAeronave/);
   assert.doesNotMatch(painel, /return 75|\|\| 60|\|\| 2480|baseVoos/);

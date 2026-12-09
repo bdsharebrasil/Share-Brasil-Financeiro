@@ -2,6 +2,7 @@ import { TOTAL_ITENS_CHECKLIST } from "./checklistStructure";
 
 type AgendamentoOperacional = {
   status: string;
+  perna_atual_status?: string | null;
   preparacao_pendencias?: number | null;
   checklist_status?: string | null;
   checklist_itens_respondidos?: number | string | null;
@@ -15,6 +16,13 @@ const normalizarStatus = (status: string) => String(status || "").trim().toLower
 
 export function statusPermiteChecklist(status: string): boolean {
   return STATUS_OPERACIONAIS.has(normalizarStatus(status));
+}
+
+export function precisaConcluirChecklist(item: AgendamentoOperacional): boolean {
+  const statusRaiz = normalizarStatus(item.status);
+  if (["cancelada", "encerrada", "concluida", "reprovada"].includes(statusRaiz)) return false;
+  return statusPermiteChecklist(item.perna_atual_status || item.status) &&
+    String(item.checklist_status || "").trim().toLowerCase() !== "concluido";
 }
 
 export function statusPermiteAbrirJornada(status: string): boolean {

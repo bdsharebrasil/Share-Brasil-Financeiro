@@ -348,8 +348,9 @@ export function EnviarEmailClienteDialog({
       setCarregando(false);
     });
 
+    const sessaoRef = sessao;
     return () => {
-      ++sessao.current;
+      ++sessaoRef.current;
       if (temporizador.current !== null) clearTimeout(temporizador.current);
     };
   }, [open]);

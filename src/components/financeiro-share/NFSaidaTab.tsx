@@ -98,6 +98,13 @@ interface FormState {
   arquivo_pdf_url: string;
 }
 
+type ReciboPreviewPayload = {
+  descricaoServico: string;
+  dataVencimentoFinal: string;
+  categoriaDespesaId: string;
+  categoriaDespesaSubcategoria: string | null;
+};
+
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const emptyForm: FormState = {
   numero: "", cotista_aeronave_id: "", cliente_nome: "", cliente_cnpj: "", cliente_endereco: "", cliente_cidade: "", cliente_uf: "",
@@ -392,7 +399,7 @@ export default function NFSaidaTab() {
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailsEnviados, setEmailsEnviados] = useState<Set<string>>(new Set());
   // prévia do recibo de saída (gerar PDF → salvar → enviar por e-mail)
-  const [reciboPreview, setReciboPreview] = useState<{ pdfData: any; payload: any } | null>(null);
+  const [reciboPreview, setReciboPreview] = useState<{ pdfData: Awaited<ReturnType<typeof normalizeReceiptForPdf>>; payload: ReciboPreviewPayload } | null>(null);
   const [reciboSavedUrl, setReciboSavedUrl] = useState<string | null>(null);
   const [pdfViewer, setPdfViewer] = useState<{ url: string; title: string } | null>(null);
   const [pdfDownloading, setPdfDownloading] = useState(false);
@@ -498,7 +505,7 @@ export default function NFSaidaTab() {
           .filter((nota) => Boolean(nota.email_enviado_em) || nfsComEmailNoLancamento.has(nota.id) || (nota.contas_areceber_id && contasPorId.has(nota.contas_areceber_id)))
           .map((nota) => `${nota.origem}:${nota.id}`),
       ]));
-    } catch (e: any) {
+    } catch (e: unknown) {
       setToast({ type: "err", text: userFacingMessage(e, "Não foi possível carregar as notas.") });
       setLoadError(userFacingMessage(e, "Não foi possível carregar os documentos."));
     } finally {
@@ -517,7 +524,7 @@ export default function NFSaidaTab() {
         setCategoriasReceita(opcoes.categoriasReceita || []);
         setDespesaOptions(buildDespesaOptions(opcoes.categoriasDespesa || []));
         setContasBancarias(opcoes.contasBancarias || []);
-      } catch (e: any) {
+      } catch (e: unknown) {
         setToast({ type: "err", text: userFacingMessage(e, "Não foi possível carregar as opções do formulário.") });
       }
     };
@@ -562,7 +569,7 @@ export default function NFSaidaTab() {
       (option.subcategoria ?? "") === (form.categoria_despesa_subcategoria ?? "")
     );
     return match?.optionId ?? "";
-  }, [despesaOptions, form.categoria_despesa_id, form.categoria_despesa_subcategoria]);
+  }, [despesaOptions, editingId, form.categoria_despesa_id, form.categoria_despesa_subcategoria]);
 
   const openNew = () => { setPagamentoInicial({ ...emptyBaixaForm, data_pagamento: todayLocal() }); notaIdempotencyKey.current = null; receiptCreated.current = null; setForm({ ...emptyForm, data_criacao: todayLocal() }); setEditingId(null); setDocumentType("nota"); setShowForm(true); };
   const openNewReceipt = () => { notaIdempotencyKey.current = null; receiptCreated.current = null; setForm({ ...emptyForm, data_criacao: todayLocal() }); setEditingId(null); setDocumentType("recibo"); setShowForm(true); };
@@ -614,7 +621,7 @@ export default function NFSaidaTab() {
       const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
       setForm((current) => ({ ...current, arquivo_pdf_url: url }));
       setToast({ type: "ok", text: "Arquivo enviado com sucesso." });
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o arquivo.") });
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o arquivo.") });
     } finally { setUploading(false); }
   };
 
@@ -626,7 +633,7 @@ export default function NFSaidaTab() {
     try {
       const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
       setPagamentoInicial(current => ({ ...current, comprovante_url: url }));
-    } catch (error: any) { setToast({ type: "err", text: userFacingMessage(error, "Não foi possível enviar o comprovante.") }); }
+    } catch (error: unknown) { setToast({ type: "err", text: userFacingMessage(error, "Não foi possível enviar o comprovante.") }); }
     finally { setComprovanteUploading(false); }
   };
 
@@ -668,7 +675,6 @@ export default function NFSaidaTab() {
         setReciboPreview({
           pdfData,
           payload: {
-            numero: "",
             descricaoServico,
             dataVencimentoFinal,
             categoriaDespesaId: despesaSelecionada?.categoriaId || form.categoria_despesa_id,
@@ -725,7 +731,7 @@ export default function NFSaidaTab() {
         avisarAtualizacaoFinanceiro();
       }
       closeForm();
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar a nota.") });
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar a nota.") });
     } finally { mutationLock.current = false; setSaving(false); }
   };
 
@@ -741,7 +747,8 @@ export default function NFSaidaTab() {
         throw new Error("Não foi possível obter o PDF do recibo para salvar.");
       }
 
-      const { recibo } = receiptCreated.current ? { recibo: receiptCreated.current } : await nfSaidaApi.criarReciboSaida({ cotista_aeronave_id: form.cotista_aeronave_id, aeronave_id: form.aircraft_id, categoria_receita_id: form.categoria_receita_id, categoria_receita_nome: form.categoria, categoria_despesa_id: categoriaDespesaId, categoria_despesa_subcategoria: categoriaDespesaSubcategoria, data_emissao: form.data_criacao, data_vencimento: dataVencimentoFinal, valor_total: Number(form.valor) || 0, descricao_servico: descricaoServico, status: form.status });
+      const idempotencyKey = notaIdempotencyKey.current ??= crypto.randomUUID();
+      const { recibo } = receiptCreated.current ? { recibo: receiptCreated.current } : await nfSaidaApi.criarReciboSaida({ idempotency_key: idempotencyKey, cotista_aeronave_id: form.cotista_aeronave_id, aeronave_id: form.aircraft_id, categoria_receita_id: form.categoria_receita_id, categoria_receita_nome: form.categoria, categoria_despesa_id: categoriaDespesaId, categoria_despesa_subcategoria: categoriaDespesaSubcategoria, data_emissao: form.data_criacao, data_vencimento: dataVencimentoFinal, valor_total: Number(form.valor) || 0, descricao_servico: descricaoServico, status: form.status });
       if (!recibo?.id) throw new Error("O servidor não confirmou a criação do recibo de saída.");
       receiptCreated.current = recibo;
       const numeroRecibo = String(recibo.numero_recibo || "");
@@ -761,12 +768,12 @@ export default function NFSaidaTab() {
         emissorNome: "SHARE BRASIL SERVICOS AEROPORTUARIOS",
         emissorDocumento: "CNPJ: 30.898.549/0001-06",
       });
-      const { url: reciboUrl } = await nfSaidaApi.enviarAnexoDocumentoSaida(pdfOficial, `${numeroRecibo}.pdf`, { origem: "recibo_saida", documentoId: recibo.id });
+      const { url: reciboUrl } = await nfSaidaApi.enviarAnexoDocumentoSaida(pdfOficial, `${numeroRecibo}.pdf`, { origem: "recibo_saida", documentoId: recibo.id, idempotencyKey: `${idempotencyKey}:pdf` });
       if (!reciboUrl) throw new Error("O PDF foi gerado, mas o servidor não retornou o endereço do arquivo.");
       const atualizado = await nfSaidaApi.atualizarReciboSaida(recibo.id, { pdf_url: reciboUrl });
       setReciboSavedUrl(reciboUrl); setEmailTarget(mapRecibo(atualizado.recibo)); avisarAtualizacaoFinanceiro();
       setToast({ type: "ok", text: `Recibo ${numeroRecibo} salvo com PDF e lançamentos financeiros gerados.` }); fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar o recibo.") }); }
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível salvar o recibo.") }); }
     finally { mutationLock.current = false; setSaving(false); }
   };
   const closeReciboPreview = () => {
@@ -788,7 +795,7 @@ export default function NFSaidaTab() {
       await nfSaidaApi.excluirNotaOuReciboSaida(deleteId, target?.origem === "recibo_saida" ? "recibo_saida" : "nf_saida");
       setToast({ type: "ok", text: target?.origem === "recibo_saida" ? "Recibo de saída excluído." : "Nota fiscal excluída." });
       setDeleteId(null); fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível excluir o documento.") });
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível excluir o documento.") });
     } finally { mutationLock.current = false; setDeleting(false); }
   };
 
@@ -801,10 +808,11 @@ export default function NFSaidaTab() {
   const uploadComprovante = async (file: File) => {
     setBaixaUploading(true); setToast(null);
     try {
-      const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file);
+      const idempotencyKey = baixaIdempotencyKey.current ??= crypto.randomUUID();
+      const { url } = await nfSaidaApi.enviarAnexoDocumentoSaida(file, file.name, { idempotencyKey: `${idempotencyKey}:comprovante` });
       setBaixaForm((current) => ({ ...current, comprovante_url: url }));
       setToast({ type: "ok", text: "Comprovante enviado." });
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o comprovante.") });
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível enviar o comprovante.") });
     } finally { setBaixaUploading(false); }
   };
 
@@ -844,7 +852,7 @@ export default function NFSaidaTab() {
       closeBaixa();
       avisarAtualizacaoFinanceiro();
       fetchNotas();
-    } catch (e: any) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível registrar a baixa.") });
+    } catch (e: unknown) { setToast({ type: "err", text: userFacingMessage(e, "Não foi possível registrar a baixa.") });
     } finally { mutationLock.current = false; setBaixaSaving(false); }
   };
 

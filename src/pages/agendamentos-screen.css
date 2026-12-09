@@ -121,17 +121,16 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
   padding: 0;
 }
 
-.agenda-detail-tab {
-  min-width: 0;
-  justify-content: flex-start;
-  text-align: left;
-  white-space: normal;
-}
-
 .agenda-tab {
   border-color: transparent;
   background: transparent;
   color: var(--app-muted);
+}
+
+.agenda-shell button.agenda-step-button[aria-selected="true"] {
+  border: 0;
+  box-shadow: none;
+  background-color: transparent;
 }
 
 .agenda-control:is([aria-current="page"], [aria-pressed="true"]) {
@@ -238,46 +237,7 @@ html:not(.dark) .agenda-secao-titulo {
 }
 html:not(.dark) .agenda-secao-titulo :is(h2, h3) { color: inherit; }
 
-.agenda-linha-voo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 10px 13px;
-  border-top: 1px solid var(--erp-stroke);
-}
-
-html:not(.dark) .agenda-linha-voo {
-  overflow: hidden;
-  margin-inline: 6px;
-  padding-inline: 17px;
-  border: 1px outset rgba(13, 70, 143, 1);
-  border-radius: 12px;
-}
-
-.agenda-linha-detalhes {
-  display: grid;
-  flex: 1 1 430px;
-  grid-template-columns: minmax(0, 1.4fr) minmax(max-content, 1.2fr) 48px minmax(70px, 1fr) 16px;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  text-align: left;
-}
-
-.agenda-linha-detalhes:hover { color: var(--app-info); }
-.agenda-linha-acoes { display: flex; flex-wrap: wrap; justify-content: end; gap: 6px; margin-left: auto; }
-.agenda-trecho-vinculado { margin-left: 16px; border-left: 2px solid var(--erp-stroke); }
 .agenda-vazio { padding: 12px 13px; border-top: 1px solid var(--erp-stroke); font-size: 13px; color: var(--app-muted); }
-
-@media (max-width: 480px) {
-  .agenda-linha-detalhes { grid-template-columns: 1fr auto auto; }
-  .agenda-linha-detalhes > :first-child { grid-column: 1 / 3; }
-  .agenda-linha-detalhes > :nth-child(2) { grid-row: 2; }
-  .agenda-linha-detalhes > :nth-child(3) { grid-row: 2; }
-  .agenda-linha-detalhes > :nth-child(4) { grid-column: 3; grid-row: 1 / 3; }
-  .agenda-linha-chevron { display: none; }
-}
 
 .briefing-voo { max-width: 1050px; margin-inline: auto; }
 .briefing-cabecalho, .briefing-secao { display: grid; gap: 12px; padding: clamp(12px, 2vw, 22px); }

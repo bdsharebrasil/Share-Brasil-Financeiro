@@ -22,6 +22,7 @@ test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificad
  assert.match(dialog,/setFornecedorId\(""\);\s*setFornecedor\(cadastrado\?\.nome/);
  assert.match(dialog,/allowFreeText clearable wrapSelectedLabel wrapItemLabels/);
  const avulsa=api.split('export async function criarEntradaAvulsa(')[1].split('\n}')[0];
- assert.match(avulsa,/fornecedor_nome:payload\.fornecedor_nome/);
+ assert.match(dialog,/criarEntradaAvulsa\(\{\s*idempotency_key: chaveEntrada\.current,[\s\S]*?fornecedor_nome: payload\.fornecedor_nome/);
+ assert.match(avulsa,/body:\s*JSON\.stringify\(payload\)/);
  assert.doesNotMatch(avulsa,/cotista_id:|socio_id:|cliente_id:|rateios:/);
 });

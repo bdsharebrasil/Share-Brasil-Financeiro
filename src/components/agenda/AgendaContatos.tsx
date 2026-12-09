@@ -365,7 +365,11 @@ export function AgendaContatos() {
     catch (e) { if (id === requestId.current) setErro(userFacingMessage(e, "Não foi possível carregar a agenda.")); }
     finally { if (id === requestId.current) setCarregando(false); }
   }, []);
-  useEffect(() => { void carregar(); return () => { requestId.current++; }; }, [carregar]);
+  useEffect(() => {
+    const requestIdRef = requestId;
+    void carregar();
+    return () => { requestIdRef.current++; };
+  }, [carregar]);
   const visiveis = useMemo(() => {
     const termo = normalizar(busca);
     return contatos.filter((item) => [item.nome, item.empresa, item.razao_social, item.categoria, item.email, item.telefone, item.cnpj, item.cidade]

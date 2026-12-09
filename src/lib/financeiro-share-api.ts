@@ -282,9 +282,34 @@ function textoPreenchido(valor: unknown): string | null {
   return texto || null;
 }
 
-function tipoDocumentoDaConta(row: any): TipoDocumento | null {
+type RegistroApi = Record<string, unknown>;
+
+function ehRegistroApi(valor: unknown): valor is RegistroApi {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+function registroApi(valor: unknown): RegistroApi {
+  if (!ehRegistroApi(valor)) throw new Error("resposta_financeira_invalida");
+  return valor;
+}
+
+function textoApi(valor: unknown): string | null {
+  return valor == null ? null : String(valor);
+}
+
+function textoDaLinha(row: RegistroApi, ...chaves: string[]): string | null {
+  for (const chave of chaves) {
+    const valor = textoApi(row[chave]);
+    if (valor !== null && valor !== "") return valor;
+  }
+  return null;
+}
+
+function tipoDocumentoDaConta(row: RegistroApi): TipoDocumento | null {
   const tipoInformado = textoPreenchido(row.tipoDocumento ?? row.tipo_documento);
-  if (tipoInformado) return tipoInformado as TipoDocumento;
+  if (tipoInformado && PREFIXOS_TIPO_DOCUMENTO.some(([, tipo]) => tipo === tipoInformado)) {
+    return tipoInformado as TipoDocumento;
+  }
   if (textoPreenchido(row.numero_nf ?? row.numeroNf)) return "NOTA FISCAL";
   if (textoPreenchido(row.numero_recibo ?? row.numeroRecibo)) return "RECIBO";
   if (textoPreenchido(row.numero_boleto ?? row.numeroBoleto)) return "BOLETO";
@@ -293,7 +318,7 @@ function tipoDocumentoDaConta(row: any): TipoDocumento | null {
   return PREFIXOS_TIPO_DOCUMENTO.find(([prefixo]) => numeroDoc.startsWith(prefixo))?.[1] ?? null;
 }
 
-function numerosDocumentoDaConta(row: any): string[] {
+function numerosDocumentoDaConta(row: RegistroApi): string[] {
   return [
     row.numero_nf ?? row.numeroNf,
     row.numero_recibo ?? row.numeroRecibo,
@@ -309,93 +334,95 @@ function grupoCategoriaDaLinha(row: Record<string, unknown>): string | null {
     ?? textoPreenchido(row.grupo);
 }
 
-function normalizarContaFinanceira<T extends ContaAPagar | ContaAReceber>(row: any): T {
-
+function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaAReceber {
+  const rateios = Array.isArray(row.rateios) ? row.rateios.filter(ehRegistroApi) : [];
   return {
 
     ...row,
 
     id: String(row.id ?? ""),
 
-    dataEmissao: row.dataEmissao ?? row.lancamento_data_emissao ?? row.data_emissao ?? row.data ?? null,
+    dataEmissao: textoDaLinha(row, "dataEmissao", "lancamento_data_emissao", "data_emissao", "data"),
 
-    dataVencimento: row.dataVencimento ?? row.data_vencimento ?? "",
+    dataVencimento: textoDaLinha(row, "dataVencimento", "data_vencimento") ?? "",
 
-    periodicidade: row.periodicidade ?? row.lancamento_periodicidade ?? null,
+    periodicidade: (row.periodicidade ?? row.lancamento_periodicidade ?? null) as Periodicidade | null,
 
     valor: Number(row.valor ?? Number(row.valor_centavos ?? 0) / 100),
 
-    categoriaId: row.categoriaId ?? row.categoria_share_id ?? row.categoria_id ?? null,
+    categoriaId: textoDaLinha(row, "categoriaId", "categoria_share_id", "categoria_id"),
 
-    categoriaNome: row.categoriaNome ?? row.categoria_nome ?? null,
+    categoriaNome: textoDaLinha(row, "categoriaNome", "categoria_nome"),
 
     grupoCategoria: grupoCategoriaDaLinha(row),
 
-    descricao: row.descricao ?? null,
+    descricao: textoApi(row.descricao),
 
-    criadoPor: row.criadoPor ?? row.criado_por ?? null,
+    criadoPor: textoDaLinha(row, "criadoPor", "criado_por"),
 
-    aeronaveId: row.aeronaveId ?? row.aeronave_id ?? null,
+    aeronaveId: textoDaLinha(row, "aeronaveId", "aeronave_id"),
 
-    aeronaveMatricula: row.aeronaveMatricula ?? row.aeronave_matricula ?? null,
+    aeronaveMatricula: textoDaLinha(row, "aeronaveMatricula", "aeronave_matricula"),
 
-    fornecedor: row.fornecedor ?? row.fornecedor_nome ?? null,
+    fornecedor: textoDaLinha(row, "fornecedor", "fornecedor_nome"),
 
-    colaboradorId: row.colaboradorId ?? row.colaborador_id ?? null,
+    colaboradorId: textoDaLinha(row, "colaboradorId", "colaborador_id"),
 
-    colaboradorNome: row.colaboradorNome ?? row.colaborador_nome ?? null,
+    colaboradorNome: textoDaLinha(row, "colaboradorNome", "colaborador_nome"),
 
-    fornecedorId: row.fornecedorId ?? row.fornecedor_id ?? row.fornecedores_favoritos_id ?? null,
+    fornecedorId: textoDaLinha(row, "fornecedorId", "fornecedor_id", "fornecedores_favoritos_id"),
 
-    cotistaId: row.cotistaId ?? row.cotista_id ?? null,
+    cotistaId: textoDaLinha(row, "cotistaId", "cotista_id"),
 
-    cotistaNome: row.cotistaNome ?? row.cotista_nome ?? null,
+    cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome"),
 
     reembolsavel: flagFinanceira(row.reembolsavel),
 
     reembolsoQuitado: flagFinanceira(row.reembolsoQuitado ?? row.reembolso_quitado),
 
-    cotista: row.cotista ?? row.cotistaNome ?? row.cotista_nome ?? (Array.isArray(row.rateios) ? row.rateios.map((rateio: { cotista_nome?: string | null }) => rateio.cotista_nome).filter(Boolean).join(", ") || null : null),
+    cotista: (textoDaLinha(row, "cotista", "cotistaNome", "cotista_nome")
+      ?? rateios.map((rateio) => textoDaLinha(rateio, "cotista_nome")).filter((nome): nome is string => nome !== null).join(", "))
+      || null,
 
-    holdingId: row.holdingId ?? row.holding_id ?? null,
+    holdingId: textoDaLinha(row, "holdingId", "holding_id"),
 
-    holdingNome: row.holdingNome ?? row.holding_nome ?? null,
+    holdingNome: textoDaLinha(row, "holdingNome", "holding_nome"),
 
-    boletoUrl: row.boletoUrl ?? row.boleto_url ?? null,
+    boletoUrl: textoDaLinha(row, "boletoUrl", "boleto_url"),
 
-    nfUrl: row.nfUrl ?? row.nf_url ?? null,
+    nfUrl: textoDaLinha(row, "nfUrl", "nf_url"),
 
-    nfSaidaId: row.nfSaidaId ?? row.nf_saida_id ?? null,
+    nfSaidaId: textoDaLinha(row, "nfSaidaId", "nf_saida_id"),
 
-    dataPagamento: row.dataPagamento ?? row.data_pagamento ?? null,
+    dataPagamento: textoDaLinha(row, "dataPagamento", "data_pagamento"),
 
-    bancoPagamento: row.bancoPagamento ?? row.banco_pagamento ?? null,
+    bancoPagamento: textoDaLinha(row, "bancoPagamento", "banco_pagamento"),
 
-    contaBancariaId: row.contaBancariaId ?? row.conta_bancaria_id ?? null,
+    contaBancariaId: textoDaLinha(row, "contaBancariaId", "conta_bancaria_id"),
 
-    tipoCaixa: row.tipoCaixa ?? row.tipo_caixa ?? (row.movimentos_id ? "HOLDING" : null),
+    tipoCaixa: textoDaLinha(row, "tipoCaixa", "tipo_caixa") ?? (row.movimentos_id ? "HOLDING" : null),
 
-    movimentoHoldingId: row.movimentoHoldingId ?? row.movimentos_id ?? null,
+    movimentoHoldingId: textoDaLinha(row, "movimentoHoldingId", "movimentos_id"),
 
-    comprovantePagamentoUrl: row.comprovantePagamentoUrl ?? row.comprovante_pagamento_url ?? null,
+    comprovantePagamentoUrl: textoDaLinha(row, "comprovantePagamentoUrl", "comprovante_pagamento_url"),
 
-    dataRecebimento: row.dataRecebimento ?? row.data_recebimento ?? null,
+    dataRecebimento: textoDaLinha(row, "dataRecebimento", "data_recebimento"),
 
-    email_enviado_em: row.email_enviado_em ?? null,
+    email_enviado_em: textoApi(row.email_enviado_em),
 
-    bancoRecebimento: row.bancoRecebimento ?? row.banco_recebimento ?? null,
+    bancoRecebimento: textoDaLinha(row, "bancoRecebimento", "banco_recebimento"),
 
-    comprovanteRecebimentoUrl: row.comprovanteRecebimentoUrl ?? row.comprovante_recebimento_url ?? null,
+    comprovanteRecebimentoUrl: textoDaLinha(row, "comprovanteRecebimentoUrl", "comprovante_recebimento_url"),
 
-    documento: row.documento ?? row.numero_nf ?? row.numero_recibo ?? row.numero_doc ?? row.numero_demonstrativo ?? null,
+    documento: textoDaLinha(row, "documento", "numero_nf", "numero_recibo", "numero_doc", "numero_demonstrativo"),
 
-    numeroDoc: row.numeroDoc ?? row.numero_doc ?? null,
+    numeroDoc: textoDaLinha(row, "numeroDoc", "numero_doc"),
 
-    numeroNf: row.numeroNf ?? row.numero_nf ?? null,
+    numeroNf: textoDaLinha(row, "numeroNf", "numero_nf"),
 
-    numeroRecibo: row.numeroRecibo ?? row.numero_recibo ?? null,
+    numeroRecibo: textoDaLinha(row, "numeroRecibo", "numero_recibo"),
 
-    numeroDemonstrativo: row.numeroDemonstrativo ?? row.numero_demonstrativo ?? null,
+    numeroDemonstrativo: textoDaLinha(row, "numeroDemonstrativo", "numero_demonstrativo"),
 
     tipoDocumento: tipoDocumentoDaConta(row),
 
@@ -403,36 +430,37 @@ function normalizarContaFinanceira<T extends ContaAPagar | ContaAReceber>(row: a
 
     anexos_json: row.anexos ?? row.anexos_json ?? null,
 
-    documentoUrl: resolverUrlDocumento(row.documentoUrl || row.relatorio_pdf_url || row.url_doc || row.url_demonstrativo || row.url_nf || row.url_recibo || row.url_boleto),
+    documentoUrl: resolverUrlDocumento(textoDaLinha(row, "documentoUrl", "relatorio_pdf_url", "url_doc", "url_demonstrativo", "url_nf", "url_recibo", "url_boleto")),
 
-    url_demonstrativo: resolverUrlDocumento(row.url_demonstrativo || row.urlDemonstrativo),
+    url_demonstrativo: resolverUrlDocumento(textoDaLinha(row, "url_demonstrativo", "urlDemonstrativo")),
 
-    url_nf: resolverUrlDocumento(row.url_nf || row.urlNf),
+    url_nf: resolverUrlDocumento(textoDaLinha(row, "url_nf", "urlNf")),
 
-    url_recibo: resolverUrlDocumento(row.url_recibo || row.urlRecibo),
+    url_recibo: resolverUrlDocumento(textoDaLinha(row, "url_recibo", "urlRecibo")),
 
-    url_boleto: resolverUrlDocumento(row.url_boleto || row.urlBoleto),
+    url_boleto: resolverUrlDocumento(textoDaLinha(row, "url_boleto", "urlBoleto")),
 
-    url_doc: resolverUrlDocumento(row.url_doc || row.urlDoc),
+    url_doc: resolverUrlDocumento(textoDaLinha(row, "url_doc", "urlDoc")),
 
-    lancamentoId: row.lancamentoId ?? row.lancamento_id ?? row.lancamentos_id ?? null,
+    lancamentoId: textoDaLinha(row, "lancamentoId", "lancamento_id", "lancamentos_id"),
 
     status: String(row.status ?? "EM_ABERTO").toUpperCase(),
 
-    criadoEm: row.criadoEm ?? row.criado_em ?? "",
+    criadoEm: textoDaLinha(row, "criadoEm", "criado_em") ?? "",
 
-    atualizadoEm: row.atualizadoEm ?? row.atualizado_em ?? "",
+    atualizadoEm: textoDaLinha(row, "atualizadoEm", "atualizado_em") ?? "",
 
-  } as T;
+  } as ContaAPagar & ContaAReceber;
 
 }
 
-function normalizarLancamentoCaixa(row: any): Lancamento {
-  const anexos = (() => {
+function normalizarLancamentoCaixa(row: RegistroApi): Lancamento {
+  const anexos: unknown[] = (() => {
     const valor = row.anexos ?? row.anexos_json;
     if (Array.isArray(valor)) return valor;
     try {
-      return valor ? JSON.parse(String(valor)) : [];
+      const parsed: unknown = valor ? JSON.parse(String(valor)) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -443,49 +471,42 @@ function normalizarLancamentoCaixa(row: any): Lancamento {
 
   return {
     id: String(row.id ?? ""),
-    aeronaveId: row.aeronaveId ?? row.aeronave_id ?? null,
-    cotistaId: row.cotistaId ?? row.cotista_aeronave_id ?? row.cotista_id ?? null,
-    cotistaNome: row.cotistaNome ?? row.cotista_nome ?? null,
-    cotista: row.cotista ?? row.cotista_nome ?? null,
-    colaboradorId: row.colaboradorId ?? row.colaborador_id ?? null,
-    colaboradorNome: row.colaboradorNome ?? row.colaborador_nome ?? null,
+    aeronaveId: textoDaLinha(row, "aeronaveId", "aeronave_id"),
+    cotistaId: textoDaLinha(row, "cotistaId", "cotista_aeronave_id", "cotista_id"),
+    cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome"),
+    cotista: textoDaLinha(row, "cotista", "cotista_nome"),
+    colaboradorId: textoDaLinha(row, "colaboradorId", "colaborador_id"),
+    colaboradorNome: textoDaLinha(row, "colaboradorNome", "colaborador_nome"),
 
     data: String(dataBruta).slice(0, 10),
-    dataPagamento: row.dataPagamento ?? row.data_pagamento ?? null,
-    comprovanteUrl: row.comprovanteUrl ?? row.comprovante_url ?? row.comprovantePagamentoUrl ?? row.comprovante_pagamento_url ?? null,
-    dataRecebimento: row.dataRecebimento ?? row.data_recebimento ?? null,
+    dataPagamento: textoDaLinha(row, "dataPagamento", "data_pagamento"),
+    comprovanteUrl: textoDaLinha(row, "comprovanteUrl", "comprovante_url", "comprovantePagamentoUrl", "comprovante_pagamento_url"),
+    dataRecebimento: textoDaLinha(row, "dataRecebimento", "data_recebimento"),
     descricao: String(row.descricao ?? ""),
-    documento:
-      row.documento ??
-      row.numero_doc ??
-      row.numero_nf ??
-      row.numero_recibo ??
-      row.numero_demonstrativo ??
-      null,
-    numeroDoc: row.numeroDoc ?? row.numero_doc ?? null,
-    numeroNf: row.numeroNf ?? row.numero_nf ?? null,
-    numeroRecibo: row.numeroRecibo ?? row.numero_recibo ?? null,
-    numeroDemonstrativo: row.numeroDemonstrativo ?? row.numero_demonstrativo ?? null,
-    documentoUrl: row.documentoUrl ?? row.url_doc ?? null,
-    url_demonstrativo: row.url_demonstrativo ?? null,
-    url_nf: row.url_nf ?? null,
-    url_recibo: row.url_recibo ?? null,
-    url_boleto: row.url_boleto ?? null,
-    url_doc: row.url_doc ?? null,
+    documento: textoDaLinha(row, "documento", "numero_doc", "numero_nf", "numero_recibo", "numero_demonstrativo"),
+    numeroDoc: textoDaLinha(row, "numeroDoc", "numero_doc"),
+    numeroNf: textoDaLinha(row, "numeroNf", "numero_nf"),
+    numeroRecibo: textoDaLinha(row, "numeroRecibo", "numero_recibo"),
+    numeroDemonstrativo: textoDaLinha(row, "numeroDemonstrativo", "numero_demonstrativo"),
+    documentoUrl: textoDaLinha(row, "documentoUrl", "url_doc"),
+    url_demonstrativo: textoDaLinha(row, "url_demonstrativo"),
+    url_nf: textoDaLinha(row, "url_nf"),
+    url_recibo: textoDaLinha(row, "url_recibo"),
+    url_boleto: textoDaLinha(row, "url_boleto"),
+    url_doc: textoDaLinha(row, "url_doc"),
 
-    fornecedor: row.fornecedor ?? row.fornecedor_nome ?? null,
-    fornecedorId:
-      row.fornecedorId ?? row.fornecedor_id ?? row.fornecedores_favoritos_id ?? null,
+    fornecedor: textoDaLinha(row, "fornecedor", "fornecedor_nome"),
+    fornecedorId: textoDaLinha(row, "fornecedorId", "fornecedor_id", "fornecedores_favoritos_id"),
 
-    categoria: String(row.categoria ?? row.categoria_nome ?? "SEM CATEGORIA"),
-    categoriaId: row.categoriaId ?? row.categoria_share_id ?? row.categoria_id ?? null,
-    categoriaClienteId: row.categoriaClienteId ?? row.categoria_cliente_id ?? null,
+    categoria: textoDaLinha(row, "categoria", "categoria_nome") ?? "SEM CATEGORIA",
+    categoriaId: textoDaLinha(row, "categoriaId", "categoria_share_id", "categoria_id"),
+    categoriaClienteId: textoDaLinha(row, "categoriaClienteId", "categoria_cliente_id"),
 
     grupoCategoria: grupoCategoriaDaLinha(row) ?? "",
-    tipo: row.tipo ?? row.tipo_despesa ?? null,
+    tipo: textoDaLinha(row, "tipo", "tipo_despesa"),
 
     prazo: prazoBruto ? String(prazoBruto).slice(0, 10) : null,
-    periodicidade: row.periodicidade ?? null,
+    periodicidade: (row.periodicidade ?? null) as Periodicidade | null,
     fluxoOriginal: String(row.fluxo ?? ""),
     fluxo: ["ENTRADA", "RECEITA"].includes(String(row.fluxo ?? "").trim().toUpperCase())
       ? "ENTRADA"
@@ -502,13 +523,8 @@ function normalizarLancamentoCaixa(row: any): Lancamento {
     String(row.caixa ?? row.tipo_caixa ?? "SHARE").toUpperCase() === "HOLDING"
       ? String(row.caixa ?? row.tipo_caixa ?? "SHARE").toUpperCase()
       : "SHARE") as "CLIENTE" | "HOLDING" | "SHARE",
-    contaBancariaId: row.contaBancariaId ?? row.conta_bancaria_id ?? null,
-    contaBancaria:
-      row.contaBancaria ??
-      row.conta_bancaria_nome ??
-      row.nome_conta_bancaria ??
-      row.banco_pagamento_nome ??
-      null,
+    contaBancariaId: textoDaLinha(row, "contaBancariaId", "conta_bancaria_id"),
+    contaBancaria: textoDaLinha(row, "contaBancaria", "conta_bancaria_nome", "nome_conta_bancaria", "banco_pagamento_nome"),
 
     pagoDiretamente: flagFinanceira(row.pagoDiretamente ?? row.pago_diretamente),
     reembolsavel: flagFinanceira(row.reembolsavel),
@@ -516,20 +532,20 @@ function normalizarLancamentoCaixa(row: any): Lancamento {
     reembolsoQuitado: flagFinanceira(row.reembolsoQuitado ?? row.reembolso_quitado),
     status: String(row.status ?? "EM_ABERTO").toUpperCase() as Lancamento["status"],
 
-    observacoes: row.observacoes ?? null,
-    criadoPor: row.criadoPor ?? row.criado_por ?? null,
+    observacoes: textoApi(row.observacoes),
+    criadoPor: textoDaLinha(row, "criadoPor", "criado_por"),
 
     criadoEm: String(row.criadoEm ?? row.criado_em ?? ""),
     atualizadoEm: String(row.atualizadoEm ?? row.atualizado_em ?? ""),
 
     anexos: anexos
-      .filter((item: any) => item && item.url)
-      .map((item: any) => ({
+      .filter((item): item is RegistroApi => typeof item === "object" && item !== null && "url" in item && Boolean(item.url))
+      .map((item) => ({
         id: String(item.id ?? crypto.randomUUID()),
         nome: String(item.nome ?? "Documento"),
         url: String(item.url),
-        tipo: item.tipo ?? null,
-        numero: item.numero ?? null,
+        tipo: textoPreenchido(item.tipo),
+        numero: textoPreenchido(item.numero),
       })),
   };
 }
@@ -552,7 +568,7 @@ export async function buscarCaixaEmpresa(filtros: FiltrosCaixaEmpresa = {}): Pro
 
   const resposta = await financeiroRequest<{ lancamentos?: unknown[] }>(`/api/financeiro/lancamentos${paraQueryString({ caixa: filtros.caixa || "SHARE", inicio: periodo.inicio, fim: periodo.fim })}`);
 
-  return (resposta.lancamentos ?? []).map(normalizarLancamentoCaixa).filter((item) =>
+  return (resposta.lancamentos ?? []).map((item) => normalizarLancamentoCaixa(registroApi(item))).filter((item) =>
 
     (!filtros.fluxo || item.fluxo === filtros.fluxo) && (!filtros.status || item.status === filtros.status) && (!filtros.categoriaId || item.categoriaId === filtros.categoriaId));
 
@@ -628,86 +644,51 @@ export async function buscarSolicitacoesCompraFinanceiras(): Promise<Solicitacao
   return resposta.solicitacoes ?? [];
 }
 
-function valorCentavosDoPayload(payload: Record<string, unknown>): number {
-
-  const centavosInformados = payload.valorCentavos ?? payload.valor_centavos;
-
-  if (centavosInformados !== undefined && centavosInformados !== null && centavosInformados !== "") {
-
-    const centavos = Number(centavosInformados);
-
-    if (Number.isFinite(centavos)) return Math.round(centavos);
-
-  }
-
-  const bruto = payload.valor_total ?? payload.valor ?? 0;
-
-  const valor = typeof bruto === "number" ? bruto : Number(String(bruto).replace(/\./g, "").replace(",", "."));
-
-  return Math.round((Number.isFinite(valor) ? valor : 0) * 100);
-
-}
+export type CriarLancamentoKernelInput = {
+  idempotency_key: string;
+  descricao: string;
+  valor_centavos: number;
+  data_emissao: string;
+  data_vencimento?: string | null;
+  reference_id?: string;
+  descricao_servico?: string;
+  aeronave_id?: string | null;
+  cotista_aeronave_id?: string | null;
+  cotista_id?: string | null;
+  socio_id?: string | null;
+  holding_id?: string | null;
+  categoria_id?: string | null;
+  categoria_nome?: string | null;
+  grupo_categoria?: string | null;
+  categoria_cliente_id?: string | null;
+  fornecedor_id?: string | null;
+  fornecedor?: string | null;
+  fornecedor_nome?: string | null;
+  tipo_caixa?: string;
+  forma_pagamento?: string | null;
+  conta_bancaria_id?: string | null;
+  observacoes?: string | null;
+  numero_doc?: string | null;
+  numero_voo?: string | null;
+  subcategoria_1?: string | null;
+  subcategoria_2?: string | null;
+  subcategoria_3?: string | null;
+  subcategoria_4?: string | null;
+  pago_diretamente?: boolean;
+  pago_por?: string | null;
+  rateio_linhas?: Array<{ cotista_id?: string; socio_id?: string | null; percentual: number; valor_centavos: number }>;
+  rateios?: Array<{ cotista_id?: string; socio_id?: string | null; percentual: number; valor_centavos: number; pago_por?: string | null }>;
+  tipo_rateio?: string;
+  periodicidade?: string | null;
+  reembolsavel?: boolean;
+  colaborador_id?: string | null;
+  motivo?: string | null;
+};
 
 async function criarLancamentoPeloKernel(
-  payload: Record<string, unknown>,
+  payload: CriarLancamentoKernelInput,
   fluxo: "SAIDA" | "ENTRADA",
 ): Promise<Lancamento> {
-  const data = String(payload.data_emissao ?? payload.data ?? new Date().toISOString().slice(0, 10));
-  const valorCentavos = valorCentavosDoPayload(payload);
-
-  const camposPermitidos = new Set([
-    "idempotency_key",
-    "idempotencyKey",
-    "reference_id",
-    "valor_centavos",
-    "valorCentavos",
-    "descricao",
-    "descricao_servico",
-    "fluxo",
-    "data",
-    "data_emissao",
-    "data_vencimento",
-    "vencimento",
-    "aeronave_id",
-    "cotista_aeronave_id",
-    "cotista_id",
-    "socio_id",
-    "holding_id",
-    "categoria_id",
-    "categoria_nome",
-    "categoria",
-    "grupo_categoria",
-    "categoria_cliente_id",
-    "fornecedor_id",
-    "fornecedor",
-    "fornecedor_nome",
-    "tipo_caixa",
-    "forma_pagamento",
-    "conta_bancaria_id",
-    "observacoes",
-    "numero_doc",
-    "numero_voo",
-    "subcategoria_1",
-    "subcategoria_2",
-    "subcategoria_3",
-    "subcategoria_4",
-    "pago_diretamente",
-    "pagoDiretamente",
-    "pago_por",
-    "rateio_linhas",
-    "rateios",
-    "tipo_rateio",
-    "periodicidade",
-    "reembolsavel",
-    "colaborador_id",
-    "motivo",
-    "valor",
-  ]);
-
-  const contrato = Object.fromEntries(
-    Object.entries(payload).filter(([campo]) => camposPermitidos.has(campo)),
-  );
-
   const resposta = await financeiroRequest<unknown>(
     fluxo === "ENTRADA"
       ? "/api/financeiro/lancamentos/receita"
@@ -715,23 +696,26 @@ async function criarLancamentoPeloKernel(
     {
       method: "POST",
       body: JSON.stringify({
-        ...contrato,
+        ...payload,
         fluxo,
-        valorCentavos,
-        data,
-        data_emissao: payload.data_emissao ?? data,
-        idempotencyKey:
-          payload.idempotencyKey ?? `ui:${fluxo}:${data}:${payload.descricao ?? ""}:${valorCentavos}`,
+        valorCentavos: payload.valor_centavos,
+        data: payload.data_emissao,
+        data_emissao: payload.data_emissao,
+        idempotencyKey: payload.idempotency_key,
       }),
     },
   );
 
-  return normalizarLancamentoCaixa(resposta);
+  return normalizarLancamentoCaixa(registroApi(resposta));
 }
 
-export function criarDespesa(payload: Record<string, unknown>): Promise<Lancamento> { return criarLancamentoPeloKernel(payload, "SAIDA"); }
+export function criarDespesa(payload: CriarLancamentoKernelInput): Promise<Lancamento> {
+  return criarLancamentoPeloKernel(payload, "SAIDA");
+}
 
-export function emitirReceita(payload: Record<string, unknown>): Promise<Lancamento> { return criarLancamentoPeloKernel(payload, "ENTRADA"); }
+export function emitirReceita(payload: CriarLancamentoKernelInput): Promise<Lancamento> {
+  return criarLancamentoPeloKernel(payload, "ENTRADA");
+}
 
 export type PagadorEntradaShare = { id: string; nome: string; tipo: "CLIENTE" | "SOCIO_HOLDING" };
 export async function buscarPagadoresEntradaShare(): Promise<PagadorEntradaShare[]> {
@@ -739,20 +723,30 @@ export async function buscarPagadoresEntradaShare(): Promise<PagadorEntradaShare
   return resposta.pagadores ?? [];
 }
 
-export async function criarEntradaAvulsa(payload:Record<string,unknown>, chave:string):Promise<Lancamento> {
-  const resposta=await financeiroRequest<unknown>("/api/financeiro/lancamentos/entrada-avulsa",{
-    method:"POST",body:JSON.stringify({
-      idempotency_key:chave, descricao:payload.descricao, categoria_id:payload.categoria_id,
-      valor_centavos:valorCentavosDoPayload(payload), data_emissao:payload.data_emissao, data_vencimento:payload.data_vencimento,
-      fornecedor_nome:payload.fornecedor_nome, observacoes:payload.observacoes, numero_doc:payload.numero_doc, periodicidade:payload.periodicidade,
-    })
+export type CriarEntradaAvulsaInput = {
+  idempotency_key: string;
+  descricao: string;
+  categoria_id: string;
+  valor_centavos: number;
+  data_emissao: string;
+  data_vencimento?: string | null;
+  fornecedor_nome?: string | null;
+  observacoes?: string | null;
+  numero_doc?: string | null;
+  periodicidade?: string | null;
+};
+
+export async function criarEntradaAvulsa(payload: CriarEntradaAvulsaInput): Promise<Lancamento> {
+  const resposta = await financeiroRequest<unknown>("/api/financeiro/lancamentos/entrada-avulsa", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
-  return normalizarLancamentoCaixa(resposta);
+  return normalizarLancamentoCaixa(registroApi(resposta));
 }
 
 export async function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Promise<ContaAPagar[]> {
   const contas = await financeiroRequest<unknown[]>(`/api/financeiro/contas-apagar${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, fornecedorId: filtros.fornecedorId, incluirReembolsos: filtros.incluirReembolsos ? "true" : undefined })}`);
-  return contas.map((conta) => normalizarContaFinanceira<ContaAPagar>(conta));
+  return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
 export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; observacoes?: string }): Promise<ContaAPagar> {
@@ -765,7 +759,7 @@ export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: st
 
   });
 
-  return normalizarContaFinanceira<ContaAPagar>(resposta);
+  return normalizarContaFinanceira(resposta);
 
 }
 
@@ -788,7 +782,7 @@ export function darBaixaRecebimentoShare(id: string, dados: { dataPagamento: str
 
 export async function buscarContasAReceber(filtros: FiltrosContasAReceber & { movimentoHoldingId?: string } = {}): Promise<ContaAReceber[]> {
   const contas = await financeiroRequest<ContaAReceber[]>(`/api/financeiro/contas-areceber${paraQueryString({ status: filtros.status, vencidasAte: filtros.vencidasAte, cotistaId: filtros.cotistaId, movimentoHoldingId: filtros.movimentoHoldingId })}`);
-  return contas.map((conta) => normalizarContaFinanceira<ContaAReceber>(conta));
+  return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
 export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento?: string; bancoRecebimento?: string; formaPagamento?: string; comprovanteRecebimentoUrl?: string; pagamentos: Array<{ idempotency_key?: string; data_pagamento?: string; conta_bancaria_id?: string; comprovante_url?: string | null; forma_pagamento?: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; saida_pagamento?: "DGA_BRADESCO" | "CONTA_COTISTA"; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }> }): Promise<ContaAReceber> {
@@ -801,7 +795,7 @@ export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento
 
   });
 
-  return normalizarContaFinanceira<ContaAReceber>(resposta);
+  return normalizarContaFinanceira(resposta);
 
 }
 
@@ -834,9 +828,17 @@ export async function criarFornecedorFinanceiro(dados: {
 
 export async function buscarCategoriasShare(): Promise<CategoriaMovimentacaoShare[]> {
 
-  const resposta = await financeiroRequest<{ categorias?: any[] }>("/api/financeiro/share/opcoes");
+  const resposta = await financeiroRequest<{ categorias?: RegistroApi[] }>("/api/financeiro/share/opcoes");
 
-  return (resposta.categorias ?? []).map((categoria) => ({ id: String(categoria.id), nome: String(categoria.nome ?? categoria.descricao ?? ""), tipo: categoria.tipo ?? null, reembolsavel: Boolean(categoria.reembolsavel), grupoCategoria: categoria.grupoCategoria ?? categoria.grupo_categoria ?? categoria.grupo ?? null, tipoDespesa: categoria.tipoDespesa ?? categoria.tipo_despesa ?? categoria.classificacao ?? null, categoriaClienteId: categoria.categoriaClienteId ?? categoria.categoria_cliente_id ?? null }));
+  return (resposta.categorias ?? []).map((categoria) => ({
+    id: String(categoria.id ?? ""),
+    nome: String(categoria.nome ?? categoria.descricao ?? ""),
+    tipo: textoPreenchido(categoria.tipo),
+    reembolsavel: flagFinanceira(categoria.reembolsavel),
+    grupoCategoria: textoPreenchido(categoria.grupoCategoria ?? categoria.grupo_categoria ?? categoria.grupo),
+    tipoDespesa: textoPreenchido(categoria.tipoDespesa ?? categoria.tipo_despesa ?? categoria.classificacao),
+    categoriaClienteId: textoPreenchido(categoria.categoriaClienteId ?? categoria.categoria_cliente_id),
+  }));
 
 }
 
@@ -1279,7 +1281,7 @@ export type MediasCotista = {
 export type MediasCotistaMensais = MediasCotista & { mes: string };
 
 type CotistaOperacionalBalanco = { id: string; nome: string; clienteId: string | null; socioId: string | null; holdingId: string | null; percentualSociedade: number | null };
-type VooOperacionalBalanco = { id: string; data: string; numero: string | null; numeroSequencial: number | null; trecho: string | null; tempoDep: string | null; tempoPou: string | null; clienteId: string | null; socioId: string | null; horas: number | null; horasVoo: number | null; pousos: number | null; origem: string | null; destino: string | null; consumoEstimadoLitros: number | null; emprestado: boolean; clienteTomadorId: string | null; socioTomadorId: string | null; natureza: string | null; minutosTotal?: number | null; minutosVoo?: number | null; distanciaNm?: number | null };
+type VooOperacionalBalanco = { id: string; data: string; numero: string | null; numeroSequencial: number | null; trecho: string | null; tempoDep: string | null; tempoPou: string | null; clienteId: string | null; socioId: string | null; horas: number | null; horasVoo: number | null; pousos: number | null; origem: string | null; destino: string | null; consumoEstimadoLitros: number | null; emprestado: boolean; clienteTomadorId: string | null; socioTomadorId: string | null; natureza: string | null; minutosTotal?: number | null; minutosVoo?: number | null; distanciaNm?: number | null; comandante?: string | null; copiloto?: string | null };
 type ViagemOperacionalBalanco = { id: string; data: string; numero: string | null; rota: string | null; clienteId: string | null; socioId: string | null; valorCentavos: number | null };
 export type BalancoOperacionalCotista = {
   versao: 1; aeronaveId: string; inicio: string | null; fim: string | null;
@@ -1335,6 +1337,68 @@ export type DashboardCotista = BalancoEconomico & {
 
   ranking_cotistas: RankingCotista[];
 
+};
+
+export type CriarLancamentoEconomicoInput = {
+  idempotency_key: string;
+  fluxo: "ENTRADA" | "SAIDA";
+  data_emissao: string;
+  descricao: string;
+  valor_centavos: number;
+  categoria_id?: string;
+  categoria_nome?: string;
+  conta_bancaria_id?: string;
+  grupo_categoria?: string;
+  pago_por?: string;
+  tipo_caixa?: "SHARE" | "CLIENTE" | "HOLDING";
+  tipo_rateio?: string;
+  periodicidade?: string;
+  aeronave_id?: string | null;
+  cotista_aeronave_id?: string | null;
+  holding_id?: string | null;
+  socio_id?: string | null;
+  reembolsavel?: boolean;
+  pago_diretamente?: boolean;
+  observacoes?: string | null;
+  fornecedor_id?: string | null;
+  fornecedor_nome?: string | null;
+  rateios?: Array<{
+    cotista_id?: string;
+    socio_id?: string;
+    percentual: number;
+    valor_centavos: number;
+    pago_por?: string;
+  }>;
+};
+
+export type CriarMovimentoHoldingInput = {
+  idempotency_key: string;
+  holding_id: string;
+  socio_id?: string;
+  aeronave_id?: string;
+  data_emissao: string;
+  data_vencimento?: string;
+  descricao: string;
+  fluxo: "SAIDA" | "ENTRADA" | "APORTE" | "ESTORNO" | "REEMBOLSO";
+  valor_centavos: number;
+  categoria_id?: string | null;
+  categoria_nome?: string | null;
+  grupo_categoria?: string;
+  tipo_rateio?: string;
+  periodicidade?: string;
+  tipo_caixa?: string;
+  fornecedor_id?: string;
+  fornecedor_nome?: string | null;
+  pago_diretamente?: boolean;
+  conta_bancaria_id?: string;
+  observacoes?: string | null;
+  rateios?: Array<{
+    cotista_id?: string;
+    socio_id?: string;
+    percentual: number;
+    valor_centavos: number;
+  }>;
+  modo_lancamento?: string;
 };
 
 export type OpcoesLancamento = {
@@ -1719,9 +1783,9 @@ export function darBaixaMovimentoHolding(id: string, dados: { dataPagamento: str
 
 }
 
-export function criarMovimentoHolding(dados: Record<string, unknown>) {
+export function criarMovimentoHolding(dados: CriarMovimentoHoldingInput): Promise<{ id: string }> {
 
-  return financeiroRequest<Record<string, unknown>>("/api/financeiro/movimentos-holding", {
+  return financeiroRequest<{ id: string }>("/api/financeiro/movimentos-holding", {
 
     method: "POST",
 
@@ -2012,60 +2076,12 @@ export async function buscarLancamentosEconomicos(inicio?: string, fim?: string)
 
 }
 
-export async function criarLancamentoEconomico(dados: Record<string, unknown>) {
-
-  const fluxo = String(dados.fluxo || "SAIDA").toUpperCase() === "ENTRADA" ? "ENTRADA" : "SAIDA";
-
-  const contrato: Record<string, unknown> = { ...dados, fluxo };
-
-  contrato.grupo_categoria ??= dados.grupoCategoria;
-
-  contrato.pago_por ??= dados.pagoPor;
-
-  const caixa = String(dados.tipo_caixa ?? dados.caixa ?? "").toUpperCase();
-
-  if (caixa) contrato.tipo_caixa = caixa === "COTISTA" ? "CLIENTE" : caixa;
-
-  delete contrato.grupoCategoria;
-
-  delete contrato.pagoPor;
-
-  delete contrato.caixa;
-
-  delete contrato.status;
-
-  if (Array.isArray(dados.rateios)) {
-
-    contrato.rateios = dados.rateios.map((linha) => {
-
-      if (!linha || typeof linha !== "object") return linha;
-
-      const item = linha as Record<string, unknown>;
-
-      const { cotista, cotistaAeronaveId, pagoPor, ...campos } = item;
-
-      return {
-
-        ...campos,
-
-        cotista_id: item.cotista_id ?? cotista ?? cotistaAeronaveId,
-
-        pago_por: item.pago_por ?? pagoPor,
-
-      };
-
-    });
-
-  }
-
-  return (await financeiroRequest(`/api/financeiro/lancamentos/${fluxo === "ENTRADA" ? "receita" : "despesa"}`, {
-
+export async function criarLancamentoEconomico(dados: CriarLancamentoEconomicoInput) {
+  const endpoint = dados.fluxo === "ENTRADA" ? "receita" : "despesa";
+  return financeiroRequest<{ id: string }>(`/api/financeiro/lancamentos/${endpoint}`, {
     method: "POST",
-
-    body: JSON.stringify(contrato),
-
-  })) as { id: string };
-
+    body: JSON.stringify(dados),
+  });
 }
 
 export function parseValorReais(valor: string): number {
@@ -2178,7 +2194,13 @@ export async function editarLancamento(
     "valor_total" in payload ||
     "valor" in payload
   ) {
-    const centavos = valorCentavosDoPayload(payload);
+    const valor = payload.valor_centavos ?? payload.valorCentavos ?? payload.valor_total ?? payload.valor;
+    if (typeof valor !== "number" && typeof valor !== "string") {
+      throw new TypeError("O valor do lançamento deve ser numérico.");
+    }
+    const centavos = "valor_centavos" in payload || "valorCentavos" in payload
+      ? Math.round(Number(valor))
+      : parseReaisToCentavos(valor);
     payload.valor_centavos = centavos;
     payload.valorCentavos = centavos;
     payload.valor_total = centavos / 100;
@@ -2220,7 +2242,7 @@ export async function editarLancamento(
       ? resposta.lancamento
       : resposta;
 
-  return normalizarLancamentoCaixa(bruto);
+  return normalizarLancamentoCaixa(registroApi(bruto));
 }
 
 export function darBaixaLancamento(id: string, dados: { dataPagamento?: string; valorPagoRealCentavos?: number; pagoPor?: string | null; contaBancariaId?: string | null; comprovanteUrl?: string | null } = {}) {
@@ -2259,10 +2281,28 @@ export function agendarContaAPagar(id: string, dados: { observacoes?: string } =
 
 }
 
-export function anexarDocumentoLancamento(id: string, dados: { nome: string; url: string; tipo?: string; numero?: string }) {
+const chavesAnexoLancamento = new WeakMap<File, Map<string, string>>();
 
-  return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/anexos`, { method: "POST", body: JSON.stringify(dados) });
+export function anexarDocumentoLancamento(
+  id: string,
+  dados: { nome: string; url: string; tipo?: string; numero?: string },
+  arquivo: File,
+) {
+  let chavesPorLancamento = chavesAnexoLancamento.get(arquivo);
+  if (!chavesPorLancamento) {
+    chavesPorLancamento = new Map();
+    chavesAnexoLancamento.set(arquivo, chavesPorLancamento);
+  }
+  const idempotencyKey = chavesPorLancamento.get(id) ?? crypto.randomUUID();
+  chavesPorLancamento.set(id, idempotencyKey);
 
+  return financeiroRequest<Record<string, unknown>>(
+    `/api/financeiro/lancamentos/${encodeURIComponent(id)}/anexos`,
+    {
+      method: "POST",
+      body: JSON.stringify({ ...dados, idempotency_key: idempotencyKey }),
+    },
+  );
 }
 
 export function gerarReembolso(dados: Record<string, unknown>) {

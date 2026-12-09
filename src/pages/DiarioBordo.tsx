@@ -185,7 +185,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     const detalhesAtivos = selected && detailsContext.current === chaveDetalheDiario(selected.id, period) ? details : null;
     for (const item of detalhesAtivos?.meses_disponiveis || []) values.set(`${item.ano}-${item.mes}`, { ano: item.ano, mes: item.mes });
     return [...values.values()].sort((a, b) => b.ano - a.ano || b.mes - a.mes);
-  }, [details?.meses_disponiveis, selected, period, now]);
+  }, [details, selected, period, now]);
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };

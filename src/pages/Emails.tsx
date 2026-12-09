@@ -1,6 +1,6 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Archive,
   ArrowLeft,
@@ -187,7 +187,7 @@ export default function Emails(_props: {
     url: string;
   } | null>(null);
 
-  const carregarPasta = async (pasta: PastaMensagem = pastaAtiva) => {
+  const carregarPasta = useCallback(async (pasta: PastaMensagem = pastaAtiva) => {
     try {
       const pastaCentral = pasta === "arquivo" ? "arquivadas" : pasta === "favoritas" ? "inbox" : pasta;
       const central = await buscarMensagensCentralEmail(pastaCentral, caixaEmailAtiva || undefined, buscaGeral);
@@ -219,9 +219,9 @@ export default function Emails(_props: {
       }
       setErro(userFacingMessage(cause, "Não foi possível carregar as mensagens."));
     }
-  };
+  }, [buscaGeral, caixaEmailAtiva, caixasEmail, pastaAtiva]);
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
     try {
@@ -272,16 +272,16 @@ export default function Emails(_props: {
     } finally {
       setCarregando(false);
     }
-  };
+  }, [caixaEmailAtiva, pastaAtiva]);
 
   useEffect(() => {
     void carregar();
-  }, [pastaAtiva]);
+  }, [carregar]);
 
   useEffect(() => {
     if (!caixaEmailAtiva) return;
     void carregarPasta(pastaAtiva);
-  }, [caixaEmailAtiva, pastaAtiva]);
+  }, [caixaEmailAtiva, carregarPasta, pastaAtiva]);
 
   useEffect(() => {
     if (configAberta !== "bancarios" && !modoCriacao) return;

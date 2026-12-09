@@ -98,6 +98,7 @@ import {
   formatarCentavos,
   formatarData,
   editarLancamento,
+  editarMovimentoHolding,
   excluirLancamento,
 } from "@/lib/financeiro-share-api";
 import type {
@@ -548,6 +549,7 @@ export function NovoLancamentoCotistaDialog({
 
   const inicializado = useRef<string | null>(null);
   const salvandoRef = useRef(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (aberto && modo === "HOLDING" && categoriasHolding.length && !categoriasHolding.some((categoria) => categoria.id === categoriaId)) {
@@ -602,6 +604,7 @@ export function NovoLancamentoCotistaDialog({
     cotistasHolding,
     holdingsAeronave,
     possuiCliente,
+    categoriasHolding,
   ]);
 
   const alterarModo = (proximo: "CLIENTE" | "HOLDING") => {
@@ -687,60 +690,57 @@ export function NovoLancamentoCotistaDialog({
     salvandoRef.current = true;
     setSalvando(true);
     try {
-      const payload: Record<string, unknown> = {
-        modo_lancamento: modo,
-        data,
-        descricao: descricao.trim(),
-        categoria_id: modo === "HOLDING" ? categoriaHolding?.id : categoria?.id,
-        categoria_nome: modo === "HOLDING" ? categoriaHolding?.label : categoria?.nome,
-        grupo_categoria: modo === "HOLDING" ? undefined : categoria?.grupo || undefined,
-        tipo_rateio: "EXTRA",
-        periodicidade,
-        valor_centavos: valorCentavos,
-        observacoes: observacoes.trim() || undefined,
-        aeronave_id: aeronaveId || undefined,
-
-        ...(modo === "CLIENTE" && {
-          fluxo: fluxoCliente,
-          cotista_aeronave_id: pagoPorCotista,
-          pago_diretamente: pagoDiretamenteCliente,
-          rateios: rateios.map((r, i) => ({
-            cotista_id: r.cotista,
-            percentual: percentualNumerico(r.percentual),
-            valor_centavos: valorPreviewRateios?.[i],
-          })),
-        }),
-
-        ...(modo === "HOLDING" && {
-          holding_id: holdingId,
-          fluxo: tipoMovimentoHold === "APORTE" ? "APORTE" : "SAIDA",
-          tipo_caixa: "HOLD",
-          fornecedor_id: fornecedorId || undefined,
-          fornecedor_nome: fornecedoresHolding.find((f) => f.id === fornecedorId)?.label || undefined,
-          data_emissao: data,
-          idempotency_key: crypto.randomUUID(),
-          pago_diretamente: pagoDiretamenteHold,
-          socio_id: cotistasAeronave.find((item) => item.id === rateios[0]?.cotista)?.socio_id || undefined,
-          rateios:
-            tipoMovimentoHold === "DESPESA"
-              ? rateios.map((r, i) => {
-                  const cotista = cotistasAeronave.find(
-                    (item) => item.id === r.cotista,
-                  );
-                  return {
-                    cotista_id: r.cotista,
-                    socio_id: cotista?.socio_id || undefined,
-                    percentual: percentualNumerico(r.percentual),
-                    valor_centavos: valorPreviewRateios?.[i],
-                  };
-                })
-              : [],
-        }),
-      };
-
+      const idempotencyKey = idempotencyKeyRef.current ??= crypto.randomUUID();
       const criado = modo === "HOLDING"
-        ? await criarMovimentoHolding(payload)
-        : await criarLancamentoEconomico(payload);
+        ? await criarMovimentoHolding({
+            idempotency_key: idempotencyKey,
+            holding_id: holdingId,
+            socio_id: cotistasAeronave.find((item) => item.id === rateios[0]?.cotista)?.socio_id || undefined,
+            aeronave_id: aeronaveId || undefined,
+            data_emissao: data,
+            data_vencimento: data,
+            descricao: descricao.trim(),
+            fluxo: tipoMovimentoHold === "APORTE" ? "APORTE" : "SAIDA",
+            valor_centavos: valorCentavos,
+            categoria_id: categoriaHolding?.id ?? null,
+            categoria_nome: categoriaHolding?.label ?? null,
+            tipo_rateio: "EXTRA",
+            periodicidade,
+            tipo_caixa: "HOLD",
+            fornecedor_id: fornecedorId || undefined,
+            fornecedor_nome: fornecedoresHolding.find((f) => f.id === fornecedorId)?.label || undefined,
+            pago_diretamente: pagoDiretamenteHold,
+            observacoes: observacoes.trim() || undefined,
+            rateios: tipoMovimentoHold === "DESPESA"
+              ? rateios.map((r, i) => ({
+                  cotista_id: r.cotista,
+                  socio_id: cotistasAeronave.find((item) => item.id === r.cotista)?.socio_id || undefined,
+                  percentual: percentualNumerico(r.percentual),
+                  valor_centavos: valorPreviewRateios?.[i] ?? 0,
+                }))
+              : [],
+          })
+        : await criarLancamentoEconomico({
+                idempotency_key: idempotencyKey,
+                fluxo: fluxoCliente,
+                data_emissao: data,
+                descricao: descricao.trim(),
+                categoria_id: categoria?.id,
+                categoria_nome: categoria?.nome,
+                grupo_categoria: categoria?.grupo || undefined,
+                tipo_rateio: "EXTRA",
+                periodicidade,
+                valor_centavos: valorCentavos,
+                observacoes: observacoes.trim() || undefined,
+                aeronave_id: aeronaveId || undefined,
+                cotista_aeronave_id: pagoPorCotista,
+                pago_diretamente: pagoDiretamenteCliente,
+                rateios: rateios.map((r, i) => ({
+                  cotista_id: r.cotista,
+                  percentual: percentualNumerico(r.percentual),
+                  valor_centavos: valorPreviewRateios?.[i] ?? 0,
+                })),
+          });
       const lancamentoId = String(criado?.id ?? "").trim();
       if (!lancamentoId) throw new Error("O lançamento foi criado sem retornar um identificador para anexar os arquivos.");
 
@@ -763,7 +763,7 @@ export function NovoLancamentoCotistaDialog({
         };
         if (Object.keys(camposArquivos).length) {
           try {
-            await editarLancamento(lancamentoId, camposArquivos);
+            await editarMovimentoHolding(lancamentoId, camposArquivos);
           } catch {
             falhasUpload.push("gravação dos documentos/comprovante");
           }
@@ -776,6 +776,7 @@ export function NovoLancamentoCotistaDialog({
       }
       aoFechar();
       await aoCriar();
+      idempotencyKeyRef.current = null;
     } catch (error) {
       setErroLocal(
         userFacingMessage(error, "Erro ao registrar lançamento."),

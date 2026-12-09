@@ -1,7 +1,7 @@
 import { errorCode, userFacingMessage } from "@/lib/errors";
 import "@/pages/agendamentos-screen.css";
 import { AgendamentoShell, cardAgenda, type AreaAgendamento } from "@/components/agendamento/AgendamentoShell";
-import { ListaAgenda, AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
+import { AoVivoAgenda } from "@/components/agendamento/ListaAgendaOperacional";
 import FichaAgendaOperacional from "@/components/agendamento/FichaAgendaOperacional";
 import { historicoAgenda, statusNormalizado } from "@/components/agendamento/agendaOperacionalModel";
 import { CalendarioAgendamento, type VisaoEscala } from "@/components/agendamento/AgendamentoCalendario";
@@ -98,6 +98,7 @@ function horarioUtc(data: string, hora?: string) {
   const instante = new Date(`${data}T${hora}:00Z`);
   return Number.isFinite(instante.getTime()) ? instante.toISOString() : undefined;
 }
+
 function itensTitulares(opcoes: OpcoesAgendamentoResponse) {
   return [
     ...opcoes.clientes.map((item) => ({ id: `cliente:${item.id}`, label: `${item.nome}${item.codigo_cliente ? ` · ${item.codigo_cliente}` : ""}` })),
@@ -113,7 +114,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [alvoEscala, setAlvoEscala] = useState<SolicitacaoVooInterna | null>(null);
   const [proximoTrecho, setProximoTrecho] = useState<SolicitacaoVooInterna | null>(null);
   const [navegacaoHistorico, setNavegacaoHistorico] = useState<NavegacaoHistorico>({ aba: "mes", cotista: null });
-  const [visualizacaoAgenda, setVisualizacaoAgenda] = useState<"calendario" | "lista">("lista");
   const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [visaoCalendario, setVisaoCalendario] = useState<VisaoEscala>("semanal");
@@ -143,6 +143,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [fichaAutoItem, setFichaAutoItem] = useState<SolicitacaoVooInterna | null>(null);
   const [novaDisponibilidade, setNovaDisponibilidade] = useState({ tripulante_id: "", data_inicio: dataIso(new Date()), data_fim: dataIso(new Date()), status: "aviso" as "aviso" | "ferias" | "folga" | "atestado_medico" | "treinamento" | "acompanhando_manutencao" | "disponivel", observacoes: "" });
   const carregamentoAtual = useRef(0);
+
   const carregar = useCallback(async (silencioso = false) => {
     const idCarregamento = ++carregamentoAtual.current;
     if (!silencioso) setCarregando(true);
@@ -161,7 +162,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       });
       setSelecionada((atual) => {
         if (!atual) return atual;
-        return agendamentosAtualizados.find(item => item.id === atual.id) ?? null;
+        return agendamentosAtualizados.find((item) => item.id === atual.id) ?? null;
       });
       setOpcoes({
         ...opcoesAtuais,
@@ -172,7 +173,9 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       });
     } catch (error) {
       setErro(userFacingMessage(error, "Não foi possível carregar o módulo de agendamento."));
-    } finally { if (idCarregamento === carregamentoAtual.current) setCarregando(false); }
+    } finally {
+      if (idCarregamento === carregamentoAtual.current) setCarregando(false);
+    }
   }, []);
 
   useEffect(() => { void carregar(); }, [carregar]);
@@ -195,7 +198,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   }, []);
 
   const agendaCompleta = useMemo(() => normalizarAgendamentos(painel?.agendamentos), [painel?.agendamentos]);
-  const agendamentos = useMemo(() => agendaCompleta.filter(item => !item.solicitacao_origem_id), [agendaCompleta]);
+  const agendamentos = useMemo(() => agendaCompleta.filter((item) => !item.solicitacao_origem_id), [agendaCompleta]);
   const confirmadosCalendario = useMemo(
     () => agendaCompleta.filter((item) => item.status !== "pendente" && !["cancelada", "reprovada", "excluida"].includes(item.status)),
     [agendaCompleta],
@@ -247,14 +250,19 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   };
 
   const notificarAgendamentoSalvo = (titulo: string, descricao: string, alertas?: AlertaCredencialComandante[]) => {
-    const aviso = alertas?.map(item => item.detail).filter(Boolean).join(" ");
+    const aviso = alertas?.map((item) => item.detail).filter(Boolean).join(" ");
     toast({ title: aviso ? titulo + " — atenção às credenciais" : titulo, description: aviso ? descricao + " " + aviso : descricao, ...(aviso ? { duration: 18000 } : {}) });
   };
+
   const notificarErroAgendamento = (titulo: string, error: unknown, fallback: string) => {
     const codigo = errorCode(error);
     const credencial = codigo === "habilitacao_mlte_vencida" || codigo === "habilitacao_mlte_necessaria" || codigo === "cma_vencido_ou_nao_cadastrado";
-    toast({ title: credencial ? (codigo === "cma_vencido_ou_nao_cadastrado" ? "CMA do comandante irregular" : "Habilitação do comandante irregular") : titulo,
-      description: codigo === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, fallback), variant: "destructive", ...(credencial ? {duration:18000} : {}) });
+    toast({
+      title: credencial ? (codigo === "cma_vencido_ou_nao_cadastrado" ? "CMA do comandante irregular" : "Habilitação do comandante irregular") : titulo,
+      description: codigo === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, fallback),
+      variant: "destructive",
+      ...(credencial ? { duration: 18000 } : {}),
+    });
   };
 
   const aprovar = async (alteracoes: AlteracoesAgendamentoConfirmacao) => {
@@ -282,7 +290,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       notificarAgendamentoSalvo("Solicitação aprovada", `Número de voo gerado: ${resposta.numero_voo}.`, resposta.alertas);
       setMensagensConfirmacaoId(selecionada.id);
       setAcaoFicha(null);
-      setSelecionada((atual) => atual?.id === resposta.solicitacao_id ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual);
+      setSelecionada((atual) => (atual?.id === resposta.solicitacao_id ? { ...atual, status: "aprovada", numero_voo: resposta.numero_voo } : atual));
       await carregar(true);
     } catch (error) {
       notificarErroAgendamento("Não foi possível aprovar", error, "Tente novamente.");
@@ -417,7 +425,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       });
       setMostrarNovo(false);
       selecionarArea("agenda");
-      setVisualizacaoAgenda("lista");
       setNovo({ aeronave_id: "", origem: "", destino: "", data_agendada: hojeUtc(), data_fim: hojeUtc(), horario_previsto_agendamento: "", numero_passageiros: 1, passageiros: [""], piloto_id: "", copiloto_id: "", observacoes: "" });
       await carregar(true);
     } catch (error) {
@@ -443,12 +450,17 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
       await finalizarAgendamento(item.id);
       if (selecionada?.id === item.id) setSelecionada(null);
       setAgendamentoParaFinalizar(null);
-      toast({ title: 'Agendamento finalizado', description: 'A operação foi concluída e saiu do cronograma.' });
+      toast({ title: "Agendamento finalizado", description: "A operação foi concluída e saiu do cronograma." });
       await carregar(true);
     } catch (error) {
-      toast({ title: 'Não foi possível finalizar', description: errorCode(error) === "agendamentos_pendentes"
-        ? "Conclua ou cancele os próximos agendamentos antes de encerrar a operação."
-        : userFacingMessage(error, 'Encerre todas as jornadas antes de finalizar.'), variant: 'destructive' });
+      toast({
+        title: "Não foi possível finalizar",
+        description:
+          errorCode(error) === "agendamentos_pendentes"
+            ? "Conclua ou cancele os próximos agendamentos antes de encerrar a operação."
+            : userFacingMessage(error, "Encerre todas as jornadas antes de finalizar."),
+        variant: "destructive",
+      });
     } finally {
       setProcessando(false);
     }
@@ -580,8 +592,8 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const abrirExtrato = (tripulante: TripulanteAgendamento, inicio: string, fim: string) => {
     setExtrato({ tripulante, inicio, fim, carregando: true, erro: null, jornadas: [] });
     void buscarExtratoJornadaTripulante(tripulante.id, inicio, fim)
-      .then((resposta) => setExtrato((atual) => atual && atual.tripulante.id === tripulante.id ? { ...atual, carregando: false, jornadas: resposta.jornadas || [] } : atual))
-      .catch((falha) => setExtrato((atual) => atual ? { ...atual, carregando: false, erro: userFacingMessage(falha, "Não foi possível carregar o extrato.") } : atual));
+      .then((resposta) => setExtrato((atual) => (atual && atual.tripulante.id === tripulante.id ? { ...atual, carregando: false, jornadas: resposta.jornadas || [] } : atual)))
+      .catch((falha) => setExtrato((atual) => (atual ? { ...atual, carregando: false, erro: userFacingMessage(falha, "Não foi possível carregar o extrato.") } : atual)));
   };
 
   const abrirCriacaoEscala = () => {
@@ -595,6 +607,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     setAcaoFicha(null);
     setMensagensConfirmacaoId(null);
   };
+
   const renderizarDetalhes = (item: SolicitacaoVooInterna, somenteLeitura = false) => (
     <DetalhesSolicitacao
       key={item.id}
@@ -621,64 +634,101 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     />
   );
 
-  const operacaoSelecionada = selecionada ? agendamentos.find(item => item.id === (selecionada.solicitacao_origem_id || selecionada.id)) || selecionada : null;
-  const jornadaAtiva = agendamentos.filter(item => item.jornada_ativa_inicio && !historicoAgenda(item))
+  const operacaoSelecionada = selecionada ? agendamentos.find((item) => item.id === (selecionada.solicitacao_origem_id || selecionada.id)) || selecionada : null;
+  const jornadaAtiva = agendamentos
+    .filter((item) => item.jornada_ativa_inicio && !historicoAgenda(item))
     .sort((a, b) => String(b.jornada_ativa_inicio).localeCompare(String(a.jornada_ativa_inicio)))[0];
-  const pendentes = agendamentos.filter(item => item.status === "pendente").length;
+  const pendentes = agendamentos.filter((item) => item.status === "pendente").length;
   const abrirHorarios = (item: SolicitacaoVooInterna) => abrirSolicitacao(item, "horarios");
-  const opcoesTripulacao = (painel?.tripulacao || []).map(t => ({ id: t.id, label: t.nome_completo }));
+  const opcoesTripulacao = (painel?.tripulacao || []).map((t) => ({ id: t.id, label: t.nome_completo }));
 
   return (
-    <div className="min-w-0">
-      <AgendamentoShell area={areaAtual}
-        title={selecionada ? acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : "Voo " + (selecionada.numero_voo || "sem número") : undefined}
-        detalhe={Boolean(selecionada)} pendentes={pendentes}
-        jornada={jornadaAtiva?.jornada_ativa_inicio ? {
-          inicio: jornadaAtiva.jornada_ativa_inicio,
-          rotulo: jornadaAtiva.numero_voo ? "Jornada " + jornadaAtiva.numero_voo : "Jornada ativa",
-          aoAbrir: () => { setAreaAtual("agenda"); abrirHorarios(jornadaAtiva); },
-        } : undefined}
-        aoSelecionar={selecionarArea} aoVoltar={voltarTelaAnterior}
-        aoFechar={() => { if (aoFechar) aoFechar(); else selecionarArea("agenda"); }}>
-        {erro && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200">{erro}<button type="button" className="underline" onClick={() => void carregar()}>Tentar novamente</button></div>}
+    <div className="min-w-0 bg-background text-foreground">
+      <AgendamentoShell
+        area={areaAtual}
+        title={selecionada ? (acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : "Voo " + (selecionada.numero_voo || "sem número")) : undefined}
+        detalhe={Boolean(selecionada)}
+        pendentes={pendentes}
+        jornada={
+          jornadaAtiva?.jornada_ativa_inicio
+            ? {
+                inicio: jornadaAtiva.jornada_ativa_inicio,
+                rotulo: jornadaAtiva.numero_voo ? "Jornada " + jornadaAtiva.numero_voo : "Jornada ativa",
+                aoAbrir: () => {
+                  setAreaAtual("agenda");
+                  abrirHorarios(jornadaAtiva);
+                },
+              }
+            : undefined
+        }
+        aoSelecionar={selecionarArea}
+        aoVoltar={voltarTelaAnterior}
+        aoFechar={() => {
+          if (aoFechar) aoFechar();
+          else selecionarArea("agenda");
+        }}
+        aoNovoAgendamento={() => abrirNovoAgendamento()}
+      >
+        {erro && (
+          <div
+            role="alert"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300"
+          >
+            <span>{erro}</span>
+            <button type="button" className="font-semibold underline" onClick={() => void carregar()}>
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
         {selecionada && acaoFicha === "aprovar" && selecionada.status === "pendente" ? (
           renderizarDetalhes(selecionada)
         ) : selecionada && operacaoSelecionada ? (
-          <FichaAgendaOperacional key={selecionada.id + (acaoFicha || "")} acaoInicial={mensagensConfirmacaoId === selecionada.id ? "dados" : acaoFicha === "horarios" ? "horarios" : undefined}
-            aoNovoAgendamento={() => setProximoTrecho(operacaoSelecionada)} item={selecionada} operacao={operacaoSelecionada} aeronave={painel?.aeronaves.find(a => a.id === selecionada.aeronave_id)} itens={agendaCompleta} voosAoVivo={voosAoVivo} erroAoVivo={erroAoVivo}
-            detalhes={renderizarDetalhes(selecionada, historicoAgenda(selecionada))} processando={processando} aoAbrir={abrirSolicitacao} aoAbrirPlano={aoAbrirPlano} aoAtualizar={() => carregar(true)} aoFinalizar={finalizar} aoExcluir={excluir} />
+          <FichaAgendaOperacional
+            key={selecionada.id + (acaoFicha || "")}
+            acaoInicial={mensagensConfirmacaoId === selecionada.id ? "dados" : acaoFicha === "horarios" ? "horarios" : undefined}
+            aoNovoAgendamento={() => setProximoTrecho(operacaoSelecionada)}
+            item={selecionada}
+            operacao={operacaoSelecionada}
+            aeronave={painel?.aeronaves.find((a) => a.id === selecionada.aeronave_id)}
+            itens={agendaCompleta}
+            voosAoVivo={voosAoVivo}
+            erroAoVivo={erroAoVivo}
+            detalhes={renderizarDetalhes(selecionada, historicoAgenda(selecionada))}
+            processando={processando}
+            aoAbrir={abrirSolicitacao}
+            aoAbrirPlano={aoAbrirPlano}
+            aoAtualizar={() => carregar(true)}
+            aoFinalizar={finalizar}
+            aoExcluir={excluir}
+          />
         ) : areaAtual === "agenda" ? (
           <div className="space-y-3">
-            <div className="flex justify-end">
-              <div role="group" aria-label="Visualização da agenda de voos" className="inline-flex rounded-lg border border-border bg-secondary/60 p-1">
-                <button type="button" aria-pressed={visualizacaoAgenda === "calendario"} onClick={() => setVisualizacaoAgenda("calendario")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${visualizacaoAgenda === "calendario" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Calendário</button>
-                <button type="button" aria-pressed={visualizacaoAgenda === "lista"} onClick={() => setVisualizacaoAgenda("lista")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${visualizacaoAgenda === "lista" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>Lista operacional</button>
-              </div>
-            </div>
-            {visualizacaoAgenda === "calendario" ? (
-              <CalendarioAgendamento
-                mes={mesCalendario}
-                semana={semanaCalendario}
-                dias={diasVisiveisCalendario}
-                visao={visaoCalendario}
-                confirmados={confirmadosCalendario}
-                pendentes={pendentesCalendario}
-                aeronaves={painel?.aeronaves || []}
-                buscaVoo={buscaCalendario}
-                aoMudarBuscaVoo={setBuscaCalendario}
-                aoNavegarParaData={navegarParaDataCalendario}
-                aoMudarMes={mudarMesCalendario}
-                aoMudarSemana={mudarSemanaCalendario}
-                aoMudarVisao={mudarVisaoCalendario}
-                aoAbrir={abrirSolicitacao}
-                aoNovoAgendamento={abrirNovoAgendamento}
-              />
-            ) : (
-              <ListaAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} aoNovo={() => abrirNovoAgendamento()} carregando={carregando}
-                aoAprovar={item => abrirSolicitacao(item, "aprovar")} aoRecusar={item => { setMotivo(""); setRecusa(item); }}
-                aoEscalar={item => { setPilotoId(item.piloto_id || ""); setCopilotoId(item.copiloto_id || ""); setAlvoEscala(item); }}
-                aoHorarios={abrirHorarios} aoNovoTrecho={setProximoTrecho} />
-            )}
+            <CalendarioAgendamento
+              mes={mesCalendario}
+              semana={semanaCalendario}
+              dias={diasVisiveisCalendario}
+              visao={visaoCalendario}
+              confirmados={confirmadosCalendario}
+              pendentes={pendentesCalendario}
+              aeronaves={painel?.aeronaves || []}
+              tripulantes={painel?.tripulacao || []}
+              aoEscalar={(item) => {
+                setPilotoId(item.piloto_id || "");
+                setCopilotoId(item.copiloto_id || "");
+                setAlvoEscala(item);
+              }}
+              aoHorarios={abrirHorarios}
+              aoNovoTrecho={setProximoTrecho}
+              buscaVoo={buscaCalendario}
+              aoMudarBuscaVoo={setBuscaCalendario}
+              aoNavegarParaData={navegarParaDataCalendario}
+              aoMudarMes={mudarMesCalendario}
+              aoMudarSemana={mudarSemanaCalendario}
+              aoMudarVisao={mudarVisaoCalendario}
+              aoAbrir={abrirSolicitacao}
+              aoNovoAgendamento={abrirNovoAgendamento}
+            />
           </div>
         ) : areaAtual === "historico" ? (
           <HistoricoAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} opcoes={opcoes} navegacao={navegacaoHistorico} aoNavegar={setNavegacaoHistorico} />
@@ -687,52 +737,97 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
         ) : areaAtual === "horas" ? (
           <HorasAgenda />
         ) : (
-          <section className={cardAgenda + " p-3 sm:p-4"}><EscalaCalendario tripulacao={painel?.tripulacao || []} escala={painel?.escala || []} disponibilidades={painel?.disponibilidades || []} aoCriarEscala={abrirCriacaoEscala} emVoo={agendaCompleta.filter(item => ["decolado", "em_voo", "em_rota"].includes(statusNormalizado(item.status)) && !item.perna_atual_horario_pouso).flatMap(item => [item.piloto_id, item.copiloto_id]).filter((id): id is string => Boolean(id))} aoAbrirVoo={(id) => { const item = agendaCompleta.find(a => a.id === id); if (item) abrirSolicitacao(item); }} aoAbrirExtrato={abrirExtrato} /></section>
+          <section className={cardAgenda + " p-3 sm:p-4"}>
+            <EscalaCalendario
+              tripulacao={painel?.tripulacao || []}
+              escala={painel?.escala || []}
+              disponibilidades={painel?.disponibilidades || []}
+              aoCriarEscala={abrirCriacaoEscala}
+              emVoo={agendaCompleta
+                .filter((item) => ["decolado", "em_voo", "em_rota"].includes(statusNormalizado(item.status)) && !item.perna_atual_horario_pouso)
+                .flatMap((item) => [item.piloto_id, item.copiloto_id])
+                .filter((id): id is string => Boolean(id))}
+              aoAbrirVoo={(id) => {
+                const item = agendaCompleta.find((a) => a.id === id);
+                if (item) abrirSolicitacao(item);
+              }}
+              aoAbrirExtrato={abrirExtrato}
+            />
+          </section>
         )}
       </AgendamentoShell>
 
-      <Dialog open={Boolean(recusa)} onOpenChange={aberto => { if (!aberto && !processando) setRecusa(null); }}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
+      <Dialog open={Boolean(recusa)} onOpenChange={(aberto) => { if (!aberto && !processando) setRecusa(null); }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md border-border bg-card text-foreground">
           <DialogHeader>
             <DialogTitle>Recusar solicitação</DialogTitle>
             <DialogDescription>{recusa?.origem} → {recusa?.destino}</DialogDescription>
           </DialogHeader>
           <label htmlFor="agenda-motivo-recusa" className="text-sm font-medium">Motivo da recusa</label>
-          <textarea id="agenda-motivo-recusa" className="min-h-24 rounded-md border border-border bg-background p-2 text-sm"
-            value={motivo} onChange={event => setMotivo(event.target.value)} />
-          <DialogFooter><Button type="button" variant="destructive" disabled={processando || !motivo.trim()}
-            onClick={() => { if (recusa) void reprovar(recusa); }}>Confirmar recusa</Button></DialogFooter>
+          <textarea
+            id="agenda-motivo-recusa"
+            className="min-h-24 rounded-md border border-border bg-background p-2 text-sm text-foreground"
+            value={motivo}
+            onChange={(event) => setMotivo(event.target.value)}
+          />
+          <DialogFooter>
+            <Button type="button" variant="destructive" disabled={processando || !motivo.trim()} onClick={() => { if (recusa) void reprovar(recusa); }}>
+              Confirmar recusa
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(alvoEscala)} onOpenChange={aberto => { if (!aberto && !processando) setAlvoEscala(null); }}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md">
-          <DialogHeader><DialogTitle>Escalar tripulação</DialogTitle><DialogDescription>{alvoEscala?.numero_voo} · {alvoEscala?.origem} → {alvoEscala?.destino}</DialogDescription></DialogHeader>
+      <Dialog open={Boolean(alvoEscala)} onOpenChange={(aberto) => { if (!aberto && !processando) setAlvoEscala(null); }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-md border-border bg-card text-foreground">
+          <DialogHeader>
+            <DialogTitle>Escalar tripulação</DialogTitle>
+            <DialogDescription>{alvoEscala?.numero_voo} · {alvoEscala?.origem} → {alvoEscala?.destino}</DialogDescription>
+          </DialogHeader>
           <div className="space-y-2">
-            <SearchableCombobox items={opcoesTripulacao} value={pilotoId} onChange={id => { setPilotoId(id); if (id === copilotoId) setCopilotoId(""); }} placeholder="Selecionar comandante" />
-            <SearchableCombobox items={opcoesTripulacao.filter(t => t.id !== pilotoId)} value={copilotoId} onChange={setCopilotoId} placeholder="Selecionar copiloto (opcional)" />
+            <SearchableCombobox items={opcoesTripulacao} value={pilotoId} onChange={(id) => { setPilotoId(id); if (id === copilotoId) setCopilotoId(""); }} placeholder="Selecionar comandante" />
+            <SearchableCombobox items={opcoesTripulacao.filter((t) => t.id !== pilotoId)} value={copilotoId} onChange={setCopilotoId} placeholder="Selecionar copiloto (opcional)" />
           </div>
-          <DialogFooter><Button type="button" disabled={processando || !pilotoId} onClick={async () => {
-            if (alvoEscala && await atualizarSelecionada(alvoEscala, { piloto_id: pilotoId, copiloto_id: copilotoId || undefined })) setAlvoEscala(null);
-          }}>Salvar escala</Button></DialogFooter>
+          <DialogFooter>
+            <Button
+              type="button"
+              disabled={processando || !pilotoId}
+              onClick={async () => {
+                if (alvoEscala && (await atualizarSelecionada(alvoEscala, { piloto_id: pilotoId, copiloto_id: copilotoId || undefined }))) setAlvoEscala(null);
+              }}
+              className="bg-sky-600 text-white hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+            >
+              Salvar escala
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(proximoTrecho)} onOpenChange={aberto => { if (!aberto) setProximoTrecho(null); }}>
-        <DialogContent data-operacoes-folha="" className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
+      <Dialog open={Boolean(proximoTrecho)} onOpenChange={(aberto) => { if (!aberto) setProximoTrecho(null); }}>
+        <DialogContent data-operacoes-folha="" className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto border-border bg-card text-foreground">
           <DialogHeader>
             <DialogTitle>Novo agendamento</DialogTitle>
             <DialogDescription>Operação {proximoTrecho?.numero_voo || "em andamento"}</DialogDescription>
           </DialogHeader>
-          {proximoTrecho && <JornadaVoo item={proximoTrecho} modo="planejar" incorporadoNaFicha
-            aoFechar={() => setProximoTrecho(null)} aoAtualizarAgendamento={async () => { await carregar(true); setProximoTrecho(null); }}
-            aoAbrirAgendamento={id => window.sessionStorage.setItem(AGENDAMENTO_ABRIR_SESSAO_KEY, id)} />}
+          {proximoTrecho && (
+            <JornadaVoo
+              item={proximoTrecho}
+              modo="planejar"
+              incorporadoNaFicha
+              aoFechar={() => setProximoTrecho(null)}
+              aoAtualizarAgendamento={async () => {
+                await carregar(true);
+                setProximoTrecho(null);
+              }}
+              aoAbrirAgendamento={(id) => window.sessionStorage.setItem(AGENDAMENTO_ABRIR_SESSAO_KEY, id)}
+            />
+          )}
         </DialogContent>
       </Dialog>
 
       {/* Novo Agendamento */}
       <Dialog open={mostrarNovo} onOpenChange={(aberto) => { if (!aberto && !processando) setMostrarNovo(false); }}>
-        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto p-0">
+        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-5xl overflow-y-auto border-border bg-card p-0 text-foreground">
           <DialogTitle className="sr-only">Novo agendamento</DialogTitle>
           <DialogDescription className="sr-only">Cadastre um novo agendamento de voo</DialogDescription>
           <FormularioAgendamento emDialogo novo={novo} opcoes={opcoes} titulares={titulares} aerodromos={aerodromos} aerodromosCarregando={aerodromosCarregando} tripulacao={painel?.tripulacao || []} atualizando={processando} atualizar={atualizarNovo} aoCancelar={() => setMostrarNovo(false)} aoEnviar={criarNovo} />
@@ -741,7 +836,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
       {/* Disponibilidade na Escala */}
       <Dialog open={mostrarDisponibilidade} onOpenChange={(aberto) => { if (!aberto && !processando) setMostrarDisponibilidade(false); }}>
-        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto p-0">
+        <DialogContent data-operacoes-folha="" className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl overflow-y-auto border-border bg-card p-0 text-foreground">
           <DialogTitle className="sr-only">Criar escala</DialogTitle>
           <DialogDescription className="sr-only">Marque a disponibilidade de um tripulante</DialogDescription>
           <FormularioDisponibilidade emDialogo dados={novaDisponibilidade} tripulacao={painel?.tripulacao || []} atualizando={processando} aoCancelar={() => setMostrarDisponibilidade(false)} aoEnviar={salvarDisponibilidade} aoAlterar={(campo, valor) => setNovaDisponibilidade((atual) => ({ ...atual, [campo]: valor }))} />
@@ -750,7 +845,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
 
       {/* Extrato de Jornadas */}
       <Dialog open={!!extrato} onOpenChange={(aberto) => { if (!aberto) setExtrato(null); }}>
-        <DialogContent data-operacoes-folha="" className="max-h-[88dvh] max-w-3xl overflow-y-auto">
+        <DialogContent data-operacoes-folha="" className="max-h-[88dvh] max-w-3xl overflow-y-auto border-border bg-card text-foreground">
           <DialogHeader>
             <DialogTitle>Extrato de jornadas: {extrato?.tripulante.nome_completo}</DialogTitle>
             <DialogDescription>{extrato ? `${extrato.inicio.split("-").reverse().join("/")} a ${extrato.fim.split("-").reverse().join("/")} · horários em UTC` : ""}</DialogDescription>
@@ -758,15 +853,39 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           {extrato?.carregando && <p className="py-6 text-center text-xs text-muted-foreground">Carregando extrato...</p>}
           {extrato?.erro && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-300">{extrato.erro}</p>}
           {extrato && !extrato.carregando && !extrato.erro && (extrato.jornadas.length ? (
-            <div className="overflow-x-auto"><table className="w-full text-left text-xs">
-              <thead className="text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="p-2">Data</th><th className="p-2">Voo</th><th className="p-2">Rota</th><th className="p-2">Função</th><th className="p-2">AC</th><th className="p-2">POU</th><th className="p-2">COR</th><th className="p-2">Jornada</th></tr></thead>
-              <tbody>{extrato.jornadas.map((j) => <tr key={j.id} className="border-t border-border">
-                <td className="p-2 font-mono">{j.data?.slice(0, 10).split("-").reverse().join("/")}</td><td className="p-2 font-mono">{j.numero_voo || "—"}</td><td className="p-2 font-mono">{j.origem || "—"} → {j.destino || "—"}</td><td className="p-2">{j.funcao_tripulante}</td>
-                <td className="p-2 font-mono">{horaUtcCurta(j.horario_acionamento) || "--:--"}</td><td className="p-2 font-mono">{horaUtcCurta(j.horario_pouso) || "--:--"}</td><td className="p-2 font-mono">{horaUtcCurta(j.horario_corte) || "--:--"}</td>
-                <td className="p-2 font-mono">{j.minutos_reais != null ? `${Math.floor(j.minutos_reais / 60)}h${String(j.minutos_reais % 60).padStart(2, "0")}` : "—"}</td>
-              </tr>)}</tbody>
-            </table></div>
-          ) : <p className="py-6 text-center text-xs text-muted-foreground">Nenhuma jornada registrada neste período.</p>)}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="p-2">Data</th>
+                    <th className="p-2">Voo</th>
+                    <th className="p-2">Rota</th>
+                    <th className="p-2">Função</th>
+                    <th className="p-2">AC</th>
+                    <th className="p-2">POU</th>
+                    <th className="p-2">COR</th>
+                    <th className="p-2">Jornada</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {extrato.jornadas.map((j) => (
+                    <tr key={j.id} className="border-t border-border">
+                      <td className="p-2 font-mono">{j.data?.slice(0, 10).split("-").reverse().join("/")}</td>
+                      <td className="p-2 font-mono">{j.numero_voo || "—"}</td>
+                      <td className="p-2 font-mono">{j.origem || "—"} → {j.destino || "—"}</td>
+                      <td className="p-2">{j.funcao_tripulante}</td>
+                      <td className="p-2 font-mono">{horaUtcCurta(j.horario_acionamento) || "--:--"}</td>
+                      <td className="p-2 font-mono">{horaUtcCurta(j.horario_pouso) || "--:--"}</td>
+                      <td className="p-2 font-mono">{horaUtcCurta(j.horario_corte) || "--:--"}</td>
+                      <td className="p-2 font-mono">{j.minutos_reais != null ? `${Math.floor(j.minutos_reais / 60)}h${String(j.minutos_reais % 60).padStart(2, "0")}` : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="py-6 text-center text-xs text-muted-foreground">Nenhuma jornada registrada neste período.</p>
+          ))}
         </DialogContent>
       </Dialog>
 
@@ -777,7 +896,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           if (!aberto && !processando) setAgendamentoParaFinalizar(null);
         }}
       >
-        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
+        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card text-foreground sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">
               Finalizar agendamento {agendamentoParaFinalizar?.numero_voo || "sem número"}?
@@ -787,10 +906,10 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={() => setAgendamentoParaFinalizar(null)} disabled={processando} className="w-full rounded-xl text-xs font-semibold sm:w-auto">
+            <Button type="button" variant="outline" onClick={() => setAgendamentoParaFinalizar(null)} disabled={processando} className="w-full rounded-xl border-border text-xs font-semibold sm:w-auto">
               Cancelar
             </Button>
-            <Button type="button" onClick={() => void executarFinalizacao()} disabled={processando} className="w-full rounded-xl text-xs font-semibold sm:w-auto">
+            <Button type="button" onClick={() => void executarFinalizacao()} disabled={processando} className="w-full rounded-xl bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto">
               {processando ? "Finalizando..." : "Finalizar operação"}
             </Button>
           </DialogFooter>
@@ -804,7 +923,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           if (!aberto && !excluindo) setAgendamentoParaExcluir(null);
         }}
       >
-        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card sm:max-w-md">
+        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card text-foreground sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-foreground">Remover solicitação da lista?</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

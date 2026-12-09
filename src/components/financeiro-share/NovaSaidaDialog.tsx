@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Layers, Plane, Plus, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -118,6 +118,7 @@ export function NovaSaidaDialog({
   const cliente = tipo === "CLIENTE";
   const botaoCliente = cliente ? BORDA_CLIENTE : "";
   const [salvando, setSalvando] = useState(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
   const [pago, setPago] = useState(false);
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
@@ -279,6 +280,7 @@ export function NovaSaidaDialog({
 
     if (!descricao.trim()) return toast.error("Informe a descrição do lançamento.");
     if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) return toast.error("Informe um valor válido.");
+    if (!dataEmissao) return toast.error("Informe a data de emissão.");
     if (cliente && !categoriaShare) return toast.error("Selecione a categoria Share.");
     if (cliente && !categoriaCliente) return toast.error("Selecione a categoria do cliente.");
     if (!categoriaPayload) return toast.error("Selecione a categoria.");
@@ -316,16 +318,14 @@ export function NovaSaidaDialog({
         : {};
 
       const lancamento = await criarDespesa({
+        idempotency_key: idempotencyKeyRef.current ??= crypto.randomUUID(),
         descricao: formatarTextoUi(descricao),
         tipo_caixa: "SHARE",
         ...categoriaPayload,
-        valor_total: valorNumerico,
-        data: dataEmissao || null,
-        data_emissao: dataEmissao || null,
-        prazo: dataVencimento || null,
+        valor_centavos: valorCentavos,
+        data_emissao: dataEmissao,
         data_vencimento: dataVencimento || null,
         fornecedor_id: fornecedorId || null,
-        fornecedor: fornecedorFinal,
         fornecedor_nome: fornecedorFinal,
         periodicidade,
         observacoes: formatarTextoUi(observacoes) || null,
@@ -333,7 +333,7 @@ export function NovaSaidaDialog({
       });
 
       const errosUpload: string[] = [];
-      const documentos = anexos.filter((anexo): anexo is AnexoLinha & { url: string } => Boolean(anexo.url));
+      const documentos = anexos.filter((anexo): anexo is AnexoLinha & { url: string; file: File } => Boolean(anexo.url && anexo.file));
       for (const anexo of documentos) {
         try {
           await anexarDocumentoLancamento(lancamento.id, {
@@ -341,7 +341,7 @@ export function NovaSaidaDialog({
             url: anexo.url,
             tipo: anexo.tipo,
             numero: anexo.numero.trim() || undefined,
-          });
+          }, anexo.file);
         } catch {
           errosUpload.push(anexoTipoLabel(anexo.tipo));
         }
@@ -380,6 +380,7 @@ export function NovaSaidaDialog({
       }
 
       aoCriar(lancamento);
+      idempotencyKeyRef.current = null;
       aoFechar();
     } catch (erro) {
       toast.error(userFacingMessage(erro, "Não foi possível salvar o lançamento."));

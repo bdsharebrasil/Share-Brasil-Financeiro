@@ -338,7 +338,7 @@ export function usePlanoVoo() {
       if (ativo) setCoordenadas(atual => ({ ...novas, ...atual }));
     })();
     return () => { ativo = false; };
-  }, [icaosDeInteresse, revisaoPlano]);
+  }, [coordenadas, icaosDeInteresse, revisaoPlano]);
 
   useEffect(() => {
     if (!idAeronave) return;

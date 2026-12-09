@@ -1331,7 +1331,7 @@ export function LancamentosDespesaCotista({
                 url: enviado.url,
                 tipo: anexo.tipo,
                 numero: anexo.numero.trim() || undefined,
-              });
+              }, arquivo);
               setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, url: enviado.url, file: null, uploading: false } : linha));
             } catch (error) {
               setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, uploading: false } : linha));

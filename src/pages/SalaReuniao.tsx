@@ -71,7 +71,7 @@ export default function SalaReuniao() {
 
   const send = useCallback((payload: Record<string, unknown>) => { if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(payload)); }, []);
   const drawAction = useCallback((action: BoardAction) => { const context = canvas.current?.getContext("2d"); if (!context) return; const width = canvas.current?.width || 640; const height = canvas.current?.height || 360; if (action.kind === "clear") { context.clearRect(0, 0, width, height); return; } if (action.kind === "path") { if (action.points.length < 2) return; context.strokeStyle = action.color; context.lineWidth = action.width; context.lineCap = "round"; context.beginPath(); action.points.forEach((point, index) => { const x = point.x * width; const y = point.y * height; if (index === 0) context.moveTo(x, y); else context.lineTo(x, y); }); context.stroke(); return; } if (action.kind === "text") { context.fillStyle = action.color; context.font = `600 ${action.size}px Inter, sans-serif`; context.fillText(action.text, action.x * width, action.y * height); return; } const image = new Image(); image.onload = () => context.drawImage(image, action.x * width, action.y * height, action.width * width, action.height * height); image.src = action.dataUrl; }, []);
-  const closePeer = (id: string) => { peers.current[id]?.close(); delete peers.current[id]; setRemoteStreams((current) => { const next = { ...current }; delete next[id]; return next; }); };
+  const closePeer = useCallback((id: string) => { peers.current[id]?.close(); delete peers.current[id]; setRemoteStreams((current) => { const next = { ...current }; delete next[id]; return next; }); }, []);
   const ensurePeer = useCallback((remote: Participant) => {
     if (peers.current[remote.id]) return peers.current[remote.id];
     const peer = new RTCPeerConnection({ iceServers: iceServersRef.current });
@@ -82,10 +82,10 @@ export default function SalaReuniao() {
     peer.ontrack = (event) => { setRemoteStreams((current) => { const stream = event.streams[0] || current[remote.id] || new MediaStream(); if (!stream.getTracks().some((track) => track.id === event.track.id)) stream.addTrack(event.track); return { ...current, [remote.id]: stream }; }); };
     peer.onconnectionstatechange = () => { if (["failed", "closed", "disconnected"].includes(peer.connectionState)) closePeer(remote.id); };
     return peer;
-  }, [send]);
+  }, [closePeer, send]);
   const offerPeer = useCallback(async (remote: Participant) => { const peer = ensurePeer(remote); const offer = await peer.createOffer(); await peer.setLocalDescription(offer); send({ type: "offer", to: remote.id, description: offer }); }, [ensurePeer, send]);
 
-  const join = async (selected: SalaTreinamento) => {
+  const join = useCallback(async (selected: SalaTreinamento) => {
     setError(""); setMediaNotice(""); setRoom(selected); setIsHost(selected.criado_por === myUserId.current); setSharedScreens([]); setMessages([]); setParticipants([]); participantMap.current = {};
     try {
       const [{ data: { session } }, ice] = await Promise.all([supabase.auth.getSession(), buscarIceServersCentro()]);
@@ -107,7 +107,7 @@ export default function SalaReuniao() {
       socket.onclose = () => setConnected(false);
       socket.onerror = () => setError("A conexão da sala foi interrompida.");
       socket.onmessage = async (event) => { const data = JSON.parse(event.data) as Signal;
-        if (data.type === "room_state" || data.type === "participant_joined") { const list = data.participants || (data.participant ? [data.participant] : []); list.filter((participant) => participant.id !== myId.current).forEach((participant) => { participantMap.current[participant.id] = participant; if (!participants.some((current) => current.id === participant.id)) setParticipants((current) => current.some((item) => item.id === participant.id) ? current : [...current, participant]); if (myId.current < participant.id && data.type !== "room_state") void offerPeer(participant); }); if (data.type === "room_state") { (data.whiteboard || []).forEach((action) => drawAction(action as BoardAction)); for (const participant of list) if (participant.id !== myId.current && myId.current < participant.id) void offerPeer(participant); } return; }
+        if (data.type === "room_state" || data.type === "participant_joined") { const list = data.participants || (data.participant ? [data.participant] : []); list.filter((participant) => participant.id !== myId.current).forEach((participant) => { participantMap.current[participant.id] = participant; setParticipants((current) => current.some((item) => item.id === participant.id) ? current : [...current, participant]); if (myId.current < participant.id && data.type !== "room_state") void offerPeer(participant); }); if (data.type === "room_state") { (data.whiteboard || []).forEach((action) => drawAction(action as BoardAction)); for (const participant of list) if (participant.id !== myId.current && myId.current < participant.id) void offerPeer(participant); } return; }
         if (data.type === "participant_left" && data.participantId) { setParticipants((current) => current.filter((participant) => participant.id !== data.participantId)); closePeer(data.participantId); return; }
         if (data.type === "chat" && data.text) { setMessages((current) => [...current, { name: data.fromName || "Participante", text: data.text! }]); return; }
         if (data.type === "screen_state" && data.from) { setSharedScreens((current) => data.active ? (current.includes(data.from!) ? current : [...current, data.from!]) : current.filter((id) => id !== data.from)); return; }
@@ -118,12 +118,12 @@ export default function SalaReuniao() {
         if (data.type === "ice" && data.candidate) await peer.addIceCandidate(data.candidate).catch(() => undefined);
       };
     } catch (cause) { setRoom(null); setError(userFacingMessage(cause, "Não foi possível entrar na sala.")); }
-  };
-  useEffect(() => { const targetRoomId = new URLSearchParams(window.location.search).get("sala_reuniao"); if (targetRoomId && rooms.length && !room) { const selected = rooms.find((item) => item.id === targetRoomId); if (selected) void join(selected); } }, [rooms, room]);
+  }, [closePeer, drawAction, ensurePeer, offerPeer, requestLocalMedia, send]);
+  useEffect(() => { const targetRoomId = new URLSearchParams(window.location.search).get("sala_reuniao"); if (targetRoomId && rooms.length && !room) { const selected = rooms.find((item) => item.id === targetRoomId); if (selected) void join(selected); } }, [join, rooms, room]);
   useEffect(() => { const video = localVideo.current; const stream = localStream.current; if (!video || !stream) return; video.srcObject = stream; void video.play().catch(() => undefined); }, [room, localReady]);
   useEffect(() => { const video = localScreenVideo.current; const stream = screenStream.current; if (!video || !stream) return; video.srcObject = stream; void video.play().catch(() => undefined); }, [sharing]);
-  const leave = () => { ws.current?.close(); ws.current = null; Object.keys(peers.current).forEach(closePeer); localStream.current?.getTracks().forEach((track) => track.stop()); screenStream.current?.getTracks().forEach((track) => track.stop()); localStream.current = null; setLocalReady(false); setRoom(null); setConnected(false); setParticipants([]); setRemoteStreams({}); setIsHost(false); setSharedScreens([]); void loadRooms(); };
-  useEffect(() => () => leave(), []);
+  const leave = useCallback(() => { ws.current?.close(); ws.current = null; Object.keys(peers.current).forEach(closePeer); localStream.current?.getTracks().forEach((track) => track.stop()); screenStream.current?.getTracks().forEach((track) => track.stop()); localStream.current = null; setLocalReady(false); setRoom(null); setConnected(false); setParticipants([]); setRemoteStreams({}); setIsHost(false); setSharedScreens([]); void loadRooms(); }, [closePeer, loadRooms]);
+  useEffect(() => () => leave(), [leave]);
   const createRoom = async (event: React.FormEvent) => { event.preventDefault(); setCreating(true); try { const created = await criarSalaTreinamento({ titulo: title, descricao: description }); setTitle(""); setDescription(""); await loadRooms(); await join(created); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível criar a sala.")); } finally { setCreating(false); } };
   const deleteRoom = async (selected: SalaTreinamento) => { if (selected.status !== "ENCERRADA" || !window.confirm(`Excluir a sala encerrada "${selected.titulo}"?`)) return; try { await excluirSalaTreinamento(selected.id); await loadRooms(); } catch (cause) { setError(userFacingMessage(cause, "Não foi possível excluir a sala.")); } };
   const replacePeerTrack = (peer: RTCPeerConnection, kind: "audio" | "video", track: MediaStreamTrack | null) => { const sender = peer.getSenders().find((candidate) => candidate.track?.kind === kind) || peer.getTransceivers().find((transceiver) => transceiver.receiver.track.kind === kind)?.sender; if (sender) void sender.replaceTrack(track); };

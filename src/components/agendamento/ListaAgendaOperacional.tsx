@@ -10,11 +10,11 @@ import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 
-export function StatusAgenda({ item, trecho = false }: { item: SolicitacaoVooInterna; trecho?: boolean }) {
-  const status = trecho ? statusLinhaAgenda(item) : statusOperacionalAgenda(item);
+export function StatusAgenda({ item, trecho = false, operacao }: { item: SolicitacaoVooInterna; trecho?: boolean; operacao?: SolicitacaoVooInterna }) {
+  const status = trecho ? statusLinhaAgenda(item, operacao ?? item) : statusOperacionalAgenda(item);
   const jornadaEncerrada = !item.solicitacao_origem_id && Number(item.jornadas_encerradas || 0) > 0 && Number(item.jornadas_abertas || 0) === 0;
-  const [rotulo, cor]: [string, AnimatedBadgeStatus] = status === "trecho_encerrado" ? ["Trecho encerrado", "success"] :
-    status === "em_solo" && jornadaEncerrada ? ["Jornada encerrada", "success"] :
+  const [rotulo, cor]: [string, AnimatedBadgeStatus] = status === "jornada_encerrada" || status === "em_solo" && jornadaEncerrada ? ["Jornada encerrada", "success"] :
+    status === "trecho_encerrado" ? ["Jornada encerrada", "success"] :
     emVooAgenda(item) ? ["Em voo", "info"] :
     status === "em_solo" ? ["Em solo", "info"] :
     status === "acionado" ? ["Acionado", "info"] :

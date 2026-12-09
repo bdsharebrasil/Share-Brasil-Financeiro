@@ -556,7 +556,7 @@ export function CalendarioAgendamento({
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
                       <span className="agenda-voo-mobile-rota"><span><strong>{trecho.origem || "—"}</strong><small>{formatarHora(trecho.dep)}</small></span><LinhaRotaTracejada /><span><strong>{trecho.destino || "—"}</strong><small>{formatarHora(trecho.pouso)}</small></span></span>
-                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} trecho /></span>
+                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} trecho operacao={raiz} /></span>
                     </button>
                     {ativo && <div className="agenda-voo-mobile-acoes">
                       {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
@@ -642,7 +642,7 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-2.5">
-                          <StatusAgenda item={flight} trecho />
+                          <StatusAgenda item={flight} trecho operacao={operacaoRaiz} />
                         </td>
 
                         <td className="px-3.5 py-2.5 text-right">

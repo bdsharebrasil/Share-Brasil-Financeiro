@@ -3,6 +3,7 @@ import { operacaoNaData } from "../../lib/agendamentos-hoje";
 
 export type FiltroAgenda = "todos" | "dia" | "confirmados" | "pendentes";
 export const statusNormalizado = (status: string) => String(status || "").trim().toLowerCase().replace(/\s+/g, "_");
+const ENCERRADOS = ["encerrada", "concluida"];
 export const historicoAgenda = (item: SolicitacaoVooInterna) => ["encerrada", "concluida", "cancelada", "reprovada"].includes(statusNormalizado(item.status));
 /** Status operacional compartilhado pelos cards, tabela e ficha. */
 export function statusOperacionalAgenda(item: SolicitacaoVooInterna): string {
@@ -135,8 +136,22 @@ export function trechoExibidoAgenda(item: SolicitacaoVooInterna) {
     pouso: original ? item.trecho_agendado_pouso : item.perna_atual_horario_pouso,
   };
 }
-export function statusLinhaAgenda(item: SolicitacaoVooInterna) {
-  if (historicoAgenda(item)) return statusOperacionalAgenda(item);
-  if (item.trecho_agendado_status === "concluida") return "trecho_encerrado";
-  return statusOperacionalAgenda(item);
+export function statusLinhaAgenda(item: SolicitacaoVooInterna, operacao: SolicitacaoVooInterna = item) {
+  const statusItem = statusOperacionalAgenda(item);
+  const statusOperacao = statusOperacionalAgenda(operacao);
+  const raizNormalizada = statusNormalizado(operacao.status);
+  if (["cancelada", "reprovada"].includes(raizNormalizada)) return statusOperacao;
+  if (ENCERRADOS.includes(raizNormalizada)) return statusOperacao;
+  if (["cancelada", "reprovada"].includes(statusItem)) return statusItem;
+
+  const jornadasEncerradas = Number(operacao.jornadas_encerradas ?? item.jornadas_encerradas ?? 0);
+  const jornadasAbertas = Number(operacao.jornadas_abertas ?? item.jornadas_abertas ?? 0);
+  if (
+    ENCERRADOS.includes(statusNormalizado(item.status)) ||
+    ENCERRADOS.includes(statusNormalizado(item.jornada_status)) ||
+    statusNormalizado(item.trecho_agendado_status) === "concluida" ||
+    (jornadasEncerradas > 0 && jornadasAbertas === 0)
+  ) return "jornada_encerrada";
+
+  return statusItem;
 }

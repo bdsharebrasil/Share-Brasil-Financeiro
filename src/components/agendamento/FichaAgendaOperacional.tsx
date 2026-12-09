@@ -516,6 +516,25 @@ function CabecalhoFichaVoo({
     ? `#${item.numero_voo.replace(/^#/, "")}`
     : "sem número";
 
+  const acoesFicha = (
+    <div className="agenda-ficha-acoes flex flex-wrap items-end gap-2">
+      {dados.passo.rotulo !== "Registrar acionamento" && (
+        <BotaoAcaoPrincipal
+          item={item}
+          dados={dados}
+          processando={processando}
+          aoFinalizar={aoFinalizar}
+          aoAbrirPlanejamentos={aoAbrirPlanejamentos}
+          aoAbrirAcao={aoAbrirAcao}
+        />
+      )}
+
+      {dados.acoes.checklistConcluido && !dados.encerrado && (
+        <PesoBalanceamentoFicha item={item} rotuloBotao="Peso e balanceamento" />
+      )}
+    </div>
+  );
+
   return (
     <section className={`${cardAgenda} agenda-ficha-resumo flex flex-col gap-3 p-3 sm:p-4`}>
       {/* Topo: identificação do voo + status + botão recolher */}
@@ -554,42 +573,6 @@ function CabecalhoFichaVoo({
           className="grid gap-3"
         >
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:items-start">
-            <div
-              className={`${subcardAgenda} flex min-h-20 items-center gap-3 px-3 py-2`}
-            >
-              {aeronave?.url_imagem && !fotoFalhou ? (
-                <img
-                  src={aeronave.url_imagem}
-                  alt=""
-                  className="h-16 w-28 shrink-0 object-contain"
-                  onError={() => setFotoFalhou(true)}
-                />
-              ) : (
-                <Plane
-                  size={37}
-                  className="mx-3 shrink-0 text-[color:var(--app-info)]"
-                />
-              )}
-
-              <div className="min-w-0">
-                <strong className="block text-base">
-                  {item.matricula_registro ||
-                    aeronave?.matricula_registro ||
-                    "Sem aeronave"}
-                </strong>
-              </div>
-            </div>
-
-            {!dados.vinculoValido && !dados.encerrado && (
-              <p
-                role="alert"
-                className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200 sm:col-span-2"
-              >
-                O vínculo com a operação original não está disponível. Confira o
-                agendamento antes de iniciar horários.
-              </p>
-            )}
-
             <dl className="flex-1 overflow-hidden rounded-xl border border-border">
               <div className="flex items-center justify-between gap-3 bg-secondary/60 px-3 py-2 text-xs font-bold text-foreground">
                 <dt>Campo</dt>
@@ -614,25 +597,49 @@ function CabecalhoFichaVoo({
               />
             </dl>
 
+            <div className="flex min-w-0 flex-col gap-3">
+              <div
+                className={`${subcardAgenda} flex min-h-20 items-center gap-3 px-3 py-2`}
+              >
+                {aeronave?.url_imagem && !fotoFalhou ? (
+                  <img
+                    src={aeronave.url_imagem}
+                    alt=""
+                    className="h-16 w-28 shrink-0 object-contain"
+                    onError={() => setFotoFalhou(true)}
+                  />
+                ) : (
+                  <Plane
+                    size={37}
+                    className="mx-3 shrink-0 text-[color:var(--app-info)]"
+                  />
+                )}
+
+                <div className="min-w-0">
+                  <strong className="block text-base">
+                    {item.matricula_registro ||
+                      aeronave?.matricula_registro ||
+                      "Sem aeronave"}
+                  </strong>
+                </div>
+              </div>
+
+              {!dados.vinculoValido && !dados.encerrado && (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-200"
+                >
+                  O vínculo com a operação original não está disponível. Confira o
+                  agendamento antes de iniciar horários.
+                </p>
+              )}
+
+              {acoesFicha}
+            </div>
           </div>
         </div>
       )}
-      <div className="agenda-ficha-acoes flex flex-wrap items-end gap-2">
-        {dados.passo.rotulo !== "Registrar acionamento" && (
-          <BotaoAcaoPrincipal
-            item={item}
-            dados={dados}
-            processando={processando}
-            aoFinalizar={aoFinalizar}
-            aoAbrirPlanejamentos={aoAbrirPlanejamentos}
-            aoAbrirAcao={aoAbrirAcao}
-          />
-        )}
-
-        {dados.acoes.checklistConcluido && !dados.encerrado && (
-          <PesoBalanceamentoFicha item={item} rotuloBotao="Peso e balanceamento" />
-        )}
-      </div>
+      {!fichaAberta && acoesFicha}
     </section>
   );
 }

@@ -291,7 +291,9 @@ export function CalendarioAgendamento({
           {voosEscalados.length ? (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {voosEscalados.map((flight) => {
-                const trecho = trechoExibidoAgenda(flight);
+                const trecho = flight.perna_atual_horario_dep && !flight.perna_atual_horario_corte
+                  ? { origem: flight.perna_atual_origem || flight.origem, destino: flight.perna_atual_destino || flight.destino, dep: flight.perna_atual_horario_dep, pouso: flight.perna_atual_horario_pouso }
+                  : trechoExibidoAgenda(flight);
                 const pilotoNome = nomeTripulante(flight.piloto_id, flight.piloto_nome);
                 const copilotoNome = nomeTripulante(flight.copiloto_id, flight.copiloto_nome);
                 const equipe = [
@@ -351,7 +353,7 @@ export function CalendarioAgendamento({
                           {equipe.map((tripulante) => tripulante.nome.split(/\s+/)[0]).filter(Boolean).join(" · ")}
                         </span>
                       </div>
-                      <StatusAgenda item={flight} trecho />
+                      <StatusAgenda item={flight} />
                     </div>
                   </button>
                 );

@@ -9,7 +9,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { Button as MotionButton } from "@/components/motion/button";
 import { useQuery } from "@tanstack/react-query";
 import MapLibre, {
   Source,
@@ -968,6 +970,8 @@ function ConteudoAbaPerna({
   } = dados;
   const [etapaChecklist, setEtapaChecklist] = useState("coordenacao");
   const [checklistDialogOpen, setChecklistDialogOpen] = useState(false);
+  const mobile = useIsMobile();
+  const reduceMotion = useReducedMotion();
   const resumoChecklist = dados.consultaPreparacao.data?.resumo;
   const pendenciasChecklist = resumoChecklist?.linhas
     ? resumoChecklist.linhas.filter((l) => !["CONCLUIDO", "NAO_APLICAVEL"].includes(l.estado ?? "") &&
@@ -986,16 +990,18 @@ function ConteudoAbaPerna({
       {/* Barra de ações secundárias da perna */}
       <div className="agenda-preparacao-acoes flex flex-wrap items-center gap-2">
         {acoes.mostrarChecklist && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/5 p-1.5">
-            <span className="px-2 text-xs font-bold text-amber-800 dark:text-amber-300">Checklist</span>
+          <div className="w-full rounded-2xl bg-card p-3 shadow-sm">
+            <div className="mb-3 flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
               const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
-              return <button key={etapa.id} type="button" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-background" onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); setChecklistDialogOpen(true); }}>
+              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className="min-h-12 h-auto justify-start gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold whitespace-normal" onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
                 <Icon size={14} aria-hidden />{etapa.label.replace(/^\d+\. /, "")}
                 {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
-              </button>;
+              </MotionButton>;
             })}
+            </div>
           </div>
         )}
 
@@ -1023,15 +1029,19 @@ function ConteudoAbaPerna({
 
       {/* Conteúdo expandido da ação selecionada */}
       {acao === "checklist" && acoes.mostrarChecklist && (
-        <Dialog open={checklistDialogOpen} onOpenChange={setChecklistDialogOpen}>
-          <DialogContent className="max-w-6xl">
-            <DialogHeader>
-              <DialogTitle>Checklist do voo</DialogTitle>
-              <DialogDescription>Selecione uma opção em cada pergunta e salve individualmente.</DialogDescription>
+        mobile ? <Dialog open={checklistDialogOpen} onOpenChange={setChecklistDialogOpen}>
+          <DialogContent className="agenda-checklist-mobile !fixed !inset-0 !m-0 !h-[100dvh] !max-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !border-0 !bg-background !p-0 flex flex-col overflow-hidden">
+            <DialogHeader className="shrink-0 border-b border-border bg-card px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] pr-14 text-left">
+              <DialogTitle className="text-lg font-bold">Checklist do voo</DialogTitle>
+              <DialogDescription>{etapasChecklist.find(e => e.id === etapaChecklist)?.label}</DialogDescription>
             </DialogHeader>
-            <ChecklistPreVoo item={item} abaInicial={etapaChecklist} abaUnica aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
+              <ChecklistPreVoo item={item} abaInicial={etapaChecklist} abaUnica aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
+            </div>
           </DialogContent>
-        </Dialog>
+        </Dialog> : <motion.section data-checklist-inline initial={reduceMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="min-w-0 rounded-2xl bg-card p-4 shadow-sm">
+          <ChecklistPreVoo item={item} abaInicial={etapaChecklist} abaUnica aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
+        </motion.section>
       )}
 
       {acao === "dados" && detalhes}

@@ -910,7 +910,7 @@ html:not(.dark) .fb .fb-scroll {
 html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--app-info); }
 .fb .fb-ledger .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); }
 .fb .fb-ledger .cotista-grid-table thead th.is-cotista-col { background: var(--erp-section-head); }
-html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th.is-cotista-col { color: var(--erp-section-text); }
+html:not(.dark) .app-main-scroll .fb .fb-ledger .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); }
 .fb .cotista-grid-table .cotista-row { background: var(--fb-card); }
 .fb .cotista-grid-table .cotista-row:nth-of-type(even) { background: var(--erp-row-even); }
 .fb .cotista-grid-table .cotista-row:hover { background: var(--erp-row-hover); }

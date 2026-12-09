@@ -1129,30 +1129,27 @@ function ConteudoAbaPerna({
           </div>
         )}
 
-        {((aoAbrirPlano && !encerrado) || acoes.mostrarChecklist) && (
-          <div className="agenda-preparacao-documentos flex min-w-0 flex-col items-start gap-2">
-            {aoAbrirPlano && !encerrado && (
-              <button
-                type="button"
-                className="agenda-control lg:!px-[18px] lg:!gap-2 lg:!border-[#4a90e2]"
-                onClick={() => aoAbrirPlano(item.id)}
-              >
-                <FileText size={13} className="mr-1 inline" />
-                {planoAprovado ? "Abrir plano de voo" : "Preparar plano de voo"}
-              </button>
-            )}
-            {acoes.mostrarChecklist && <BotaoBriefingPreparacao item={item} />}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="agenda-control lg:!px-[27px] lg:!border-[#4a4a4a]"
-          aria-pressed={acao === "dados"}
-          onClick={() => aoMudarAcao("dados")}
-        >
-          Dados do voo
-        </button>
+        <div className="agenda-preparacao-documentos !flex min-w-0 flex-nowrap items-center gap-2">
+          {aoAbrirPlano && !encerrado && (
+            <button
+              type="button"
+              className="agenda-control lg:!px-[18px] lg:!gap-2 lg:!border-[#4a90e2]"
+              onClick={() => aoAbrirPlano(item.id)}
+            >
+              <FileText size={13} className="mr-1 inline" />
+              {planoAprovado ? "Abrir plano de voo" : "Preparar plano de voo"}
+            </button>
+          )}
+          {acoes.mostrarChecklist && <BotaoBriefingPreparacao item={item} />}
+          <button
+            type="button"
+            className="agenda-control lg:!px-[27px] lg:!border-[#4a4a4a]"
+            aria-pressed={acao === "dados"}
+            onClick={() => aoMudarAcao("dados")}
+          >
+            Dados do voo
+          </button>
+        </div>
 
       </div>
 

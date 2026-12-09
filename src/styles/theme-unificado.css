@@ -2583,3 +2583,58 @@ html:not(.dark) button.aero-card { border-color: rgba(142, 144, 150, 1); }
   .ct-pdf-barra { flex-direction: column; align-items: flex-start; }
   .ct-pdf-previa iframe { height: 72vh; min-height: 480px; }
 }
+
+/* 16. DIÁRIO DE BORDO — modo claro: visual de referência (indicadores em relevo/poço, cabeçalho de tabela claro, números monoespaçados). */
+html:not(.dark) .diario-ref {
+  --app-line: hsl(220 16% 80%);
+  --app-info-soft: #e6efff;
+  --app-info-line: #a9c6fb;
+  --app-info-solid: #2f6fed;
+  --app-solid-fg: #ffffff;
+  --app-font-size: .875rem;
+  --app-font-small: .8125rem;
+  --app-font-caption: .75rem;
+  --app-card-radius: 1.125rem;
+  --app-control-radius: .75rem;
+  --app-chip-radius: .625rem;
+  --app-control-height: 38px;
+  --app-gap: .875rem;
+  --app-elevation:
+    inset 0 1px 0 var(--app-hl),
+    0 1px 2px hsl(222 35% 18% / .08),
+    0 4px 10px -2px hsl(222 35% 18% / .10),
+    0 14px 30px -10px hsl(222 35% 18% / .16);
+  --app-elevation-lift:
+    inset 0 1px 0 var(--app-hl),
+    0 2px 4px hsl(222 35% 18% / .10),
+    0 10px 20px -4px hsl(222 35% 18% / .16),
+    0 24px 44px -14px hsl(222 35% 18% / .22);
+  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .12), inset 0 0 0 1px hsl(222 25% 40% / .06);
+  --erp-panel-shadow: var(--app-elevation);
+  --erp-section-head: hsl(var(--table-head));
+  --erp-section-text: hsl(var(--table-head-fg));
+}
+
+html:not(.dark) .diario-ref .app-stat {
+  box-shadow: var(--app-inset);
+}
+
+html:not(.dark) .diario-ref button.app-stat {
+  border-color: var(--app-line);
+  box-shadow: var(--app-raise-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html:not(.dark) .diario-ref button.app-stat:hover {
+    box-shadow: var(--app-elevation);
+  }
+}
+
+html:not(.dark) .diario-ref table :is(thead, thead th) {
+  background-color: var(--erp-section-head);
+  color: var(--erp-section-text);
+}
+
+html:not(.dark) .diario-ref table td.font-mono {
+  font-family: var(--app-font-mono) !important;
+}

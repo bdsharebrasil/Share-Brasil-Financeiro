@@ -610,7 +610,7 @@ function CabecalhoFichaVoo({
                   <img
                     src={aeronave.url_imagem}
                     alt=""
-                    className="-my-[73px] h-16 w-28 shrink-0 object-contain"
+                    className="-my-[73px] h-16 w-28 shrink-0 rounded-[6px] object-cover"
                     onError={() => setFotoFalhou(true)}
                   />
                 ) : (
@@ -621,7 +621,7 @@ function CabecalhoFichaVoo({
                 )}
 
                 <div className="min-w-0">
-                  <strong className="block text-base">
+                  <strong className="block text-center text-base">
                     {item.matricula_registro ||
                       aeronave?.matricula_registro ||
                       "Sem aeronave"}

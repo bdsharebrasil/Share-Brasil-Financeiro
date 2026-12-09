@@ -1133,7 +1133,7 @@ export default function PreparacaoVoo({
   return (
     <section className="pv space-y-5" data-escuro={escuro}>
       {/* Cabeçalho compacto de status da preparação */}
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 border-b border-border pt-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-bold text-foreground">Preparação e Check pré-voo</h3>
@@ -1268,12 +1268,12 @@ export default function PreparacaoVoo({
 
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <div className="flex justify-center">
+          <div className="-my-[29px] flex justify-center">
             <ExpandableTabs
               value={etapaSelecionada?.id ?? null}
               onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
               labels={{ label: "Etapas do checklist da aeronave" }}
-              classNames={{ root: "border-0" }}
+              classNames={{ root: "border-0", panel: "pt-0" }}
               items={secoesAeronave.map((s: any) => ({
                 id: s.id,
                 label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',

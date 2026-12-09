@@ -978,9 +978,6 @@ function ConteudoAbaJornada({
           const j = jornadas.find(reg => reg && (reg.id === p.jornada_id || reg.numero_jornada === p.jornada && reg.data === p.dataJornada));
           const candidato = itens.filter(v => (v.id === operacao.id || v.solicitacao_origem_id === operacao.id) && v.origem === p.origem && v.destino === p.destino && v.data_agendada.slice(0,10) === p.dataJornada.slice(0,10));
           const agendado = itens.find(v => v.id === p.id) || (candidato.length === 1 ? candidato[0] : undefined);
-          const partidaPrevista = instanteAgenda(p.dataJornada, agendado?.horario_previsto_agendamento);
-          const partidaReal = instanteAgenda(p.dataJornada, p.horario_dep);
-          const desvio = partidaPrevista != null && partidaReal != null ? Math.round((partidaReal-partidaPrevista)/60000) : null;
           return <li key={p.id} className={`${subcardAgenda} relative space-y-3 p-3 sm:p-4`}>
             <span className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-background bg-primary" aria-hidden />
             <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="block text-sm font-bold text-foreground">Voo {agendado?.numero_voo || operacao.numero_voo || "—"} · Trecho {p.numero}</strong><span className="text-xs text-muted-foreground">Jornada {p.jornada} · {dataAgenda(p.dataJornada)}</span></div><span className="agenda-status" data-tone={p.horario_corte?"success":p.horario_dep?"info":"neutral"}>{p.horario_corte?"Concluído":p.horario_pouso?"Pousado":p.horario_dep?"Em voo":p.horario_ac?"Acionado":"Programado"}</span></div>
@@ -990,9 +987,7 @@ function ConteudoAbaJornada({
               <div className="shrink-0 text-right"><strong className="block text-lg font-bold tabular-nums">{horaAgenda(p.horario_pouso)}</strong><span className="text-xs font-semibold text-muted-foreground">{p.destino}</span></div>
             </div>
             <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm sm:grid-cols-4">
-              <div><dt className="text-xs text-muted-foreground">Decolagem (prev. → real)</dt><dd className="flex flex-wrap items-center gap-1 tabular-nums">{agendado?.horario_previsto_agendamento && <span className="text-muted-foreground">{horaAgenda(agendado.horario_previsto_agendamento)} →</span>}<strong>{horaAgenda(p.horario_dep)}</strong>{desvio != null && desvio !== 0 && <span className={`rounded px-1 text-xs font-semibold ${desvio<0?"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":"bg-muted text-foreground"}`}>{desvio>0?"+":""}{desvio}</span>}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Tempo de voo</dt><dd className="font-semibold">{calcularDuracaoReal(p.horario_dep, p.horario_pouso)}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Acionamento / Corte</dt><dd className="font-semibold tabular-nums">{horaAgenda(p.horario_ac)} / {horaAgenda(p.horario_corte)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Jornada</dt><dd className="font-semibold">{j?.status === "encerrada" ? duracaoAgenda(j.minutos_jornada) : j ? "Em curso" : "—"}</dd></div>
               <div className="col-span-2"><dt className="text-xs text-muted-foreground">Tripulação</dt><dd className="font-medium">{[agendado?.piloto_nome || operacao.piloto_nome, agendado?.copiloto_nome || operacao.copiloto_nome].filter(Boolean).join(" · ") || "—"}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Passageiros</dt><dd className="font-semibold">{p.numero_passageiros}</dd></div>

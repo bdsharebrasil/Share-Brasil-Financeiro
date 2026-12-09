@@ -87,6 +87,8 @@ export interface BloomMenuProps {
   labels?: Partial<BloomMenuMessages>;
   /** Classes merged onto the root element. */
   className?: string;
+  /** Anchor the menu at the left edge when the trigger is near the viewport edge. */
+  align?: "center" | "start";
 }
 
 export function BloomMenu({
@@ -94,6 +96,7 @@ export function BloomMenu({
   onSelect,
   labels,
   className,
+  align = "center",
 }: BloomMenuProps) {
   const t = useMessages("bloomMenu", bloomMenuMessages, labels);
   const [open, setOpen] = useState(false);
@@ -174,7 +177,7 @@ export function BloomMenu({
           doesn't change mid-animation), so its -translate centering never drifts
           the way a content-sized wrapper would. Both states share its center, so
           the morph grows from the middle outward in every direction. */}
-      <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 grid h-[300px] w-[min(86vw,420px)] -translate-x-1/2 -translate-y-1/2 place-items-center [&>*]:pointer-events-auto">
+      <div className={cn("pointer-events-none absolute top-1/2 z-30 grid h-[300px] w-[min(86vw,420px)] -translate-y-1/2 items-center [&>*]:pointer-events-auto", align === "start" ? "left-0 justify-items-start" : "left-1/2 -translate-x-1/2 justify-items-center")}>
         {/* popLayout pulls the exiting trigger out of grid flow at once, so the
             grid never briefly holds two rows and shoves the panel off-center */}
         <AnimatePresence initial={false} mode="popLayout">

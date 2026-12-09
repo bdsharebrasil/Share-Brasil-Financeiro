@@ -29,6 +29,7 @@ import {
   Check,
   ChevronDown,
   Flag,
+  Users, Fuel, ClipboardList,
 } from "lucide-react";
 
 import {
@@ -43,6 +44,7 @@ import {
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
+import { BloomMenu } from "@/components/motion/bloom-menu";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
 import PesoBalanceamentoFicha from "./PesoBalanceamentoFicha";
@@ -961,20 +963,23 @@ function ConteudoAbaPerna({
     encerrado,
     planoAprovado,
   } = dados;
+  const [etapaChecklist, setEtapaChecklist] = useState("coordenacao");
+  const etapasChecklist = [
+    { label: "1. Coordenação e solo", icon: Users, id: "coordenacao" },
+    { label: "2. Aeronave", icon: Plane, id: "aeronave" },
+    { label: "3. Abastecimento destino", icon: Fuel, id: "combustivel" },
+    ...((dados.consultaPreparacao.data?.resumo?.pendencias ?? 0) > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo" }] : []),
+  ];
 
   return (
     <div className="space-y-3">
       {/* Barra de ações secundárias da perna */}
       <div className="flex flex-wrap items-center gap-2">
         {acoes.mostrarChecklist && (
-          <button
-            type="button"
-            className="agenda-control"
-            aria-pressed={acao === "checklist"}
-            onClick={() => aoMudarAcao("checklist")}
-          >
-            Checklist
-          </button>
+          <BloomMenu align="start" labels={{ create: "Checklist", close: "Fechar etapas" }} items={etapasChecklist} onSelect={(label) => {
+            const etapa = etapasChecklist.find((x) => x.label === label);
+            if (etapa) { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); }
+          }} />
         )}
 
         {aoAbrirPlano && !encerrado && (
@@ -1003,7 +1008,7 @@ function ConteudoAbaPerna({
       {acao === "checklist" && acoes.mostrarChecklist && (
         <ChecklistPreVoo
           item={item}
-          aoEditarAgendamento={() => aoMudarAcao("dados")}
+          abaInicial={etapaChecklist}
           aoAtualizarProgresso={aoAtualizarProgresso}
           aoConcluir={aoAtualizarTudo}
         />

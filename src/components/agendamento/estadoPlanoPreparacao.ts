@@ -1,6 +1,6 @@
 import { colaboradorRequest } from "@/lib/colaborador-api";
 
-export type EstadoPlanoPreparacao = { dados?: { itens?: { plano_voo?: { estado?: string } } } };
+export type EstadoPlanoPreparacao = { resumo?: { pendencias?: number }; dados?: { itens?: { plano_voo?: { estado?: string } } } };
 export function planoConferidoNaPreparacao(registro?: EstadoPlanoPreparacao | null) {
   return registro?.dados?.itens?.plano_voo?.estado === "CONCLUIDO";
 }

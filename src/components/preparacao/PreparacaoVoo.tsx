@@ -1,7 +1,8 @@
 import { DownloadStatus } from "@/components/ui/download-status";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { ExpandableTabs } from "@/components/motion/expandable-tabs";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowUpDown,
@@ -20,7 +21,6 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -119,7 +119,7 @@ function normalizarAbaInicial(aba?: string): AbaPreparacao {
   if (aba === 'tripulacao' || aba === 'coordenacao') return 'coordenacao';
   if (aba === 'combustivel') return 'combustivel';
   if (aba === 'resumo') return 'resumo';
-  return 'aeronave';
+  return aba === 'aeronave' ? 'aeronave' : 'coordenacao';
 }
 
 export default function PreparacaoVoo({
@@ -128,8 +128,7 @@ export default function PreparacaoVoo({
   aoSalvar,
   aoProgresso,
   escuro = false,
-  abaInicial = 'aeronave',
-  painelAeronave,
+  abaInicial = 'coordenacao',
   abrirPendenciasInicial = false,
 }: {
   vooId: string;
@@ -138,7 +137,6 @@ export default function PreparacaoVoo({
   aoProgresso?: (n: number) => void;
   escuro?: boolean;
   abaInicial?: string;
-  painelAeronave?: ReactNode;
   abrirPendenciasInicial?: boolean;
 }) {
   const root = `/api/interno/agendamento/${encodeURIComponent(vooId)}/preparacao`;
@@ -284,6 +282,13 @@ export default function PreparacaoVoo({
   }, [carregar]);
 
   useEffect(() => {
+    const proxima = normalizarAbaInicial(abaInicial);
+    setAba(proxima);
+    setMostrarPendencias(proxima === 'resumo');
+    setCombustivel(null);
+  }, [abaInicial]);
+
+  useEffect(() => {
     if (!abrirPendenciasInicial) return;
     setAba('resumo');
     setMostrarPendencias(true);
@@ -413,7 +418,9 @@ export default function PreparacaoVoo({
   }
 
   const readonly = offline || Boolean(registro?.somente_leitura) || Boolean(ocupado && ocupado !== 'salvar');
-  const eAtual = dados?.escalas?.find((e: any) => e.id === escala) || dados?.escalas?.[0];
+  const eOrigem = dados?.escalas?.find((e: any) => e.id === dados?.trechos?.[0]?.origem_escala_id) || dados?.escalas?.[0];
+  const destinos = (dados?.escalas || []).filter((e: any) => e.id !== eOrigem?.id && dados?.trechos?.some((t: any) => t.destino_escala_id === e.id));
+  const eAtual = aba === 'combustivel' ? destinos.find((e: any) => e.id === escala) || destinos[0] : dados?.escalas?.find((e: any) => e.id === escala) || dados?.escalas?.[0];
   const eHotel = dados?.trechos?.[0]?.destino_escala_id
     ? dados.escalas.find((e: any) => e.id === dados.trechos[0].destino_escala_id)
     : dados?.escalas?.[dados.escalas.length - 1];
@@ -713,6 +720,8 @@ export default function PreparacaoVoo({
   }
 
   async function registrarCombustivel() {
+    const local = combustivel?.escala_id;
+    if (!local || !dados?.escalas?.some((e: any) => e.id === local)) return;
     if (
       combustivel.arquivo &&
       (!combustivel.arquivo.size ||
@@ -725,7 +734,7 @@ export default function PreparacaoVoo({
     await acao('combustivel', async () => {
       const r = await api.json(`${root}/abastecimento-realizado`, {
         ...combustivel,
-        escala_id: eAtual.id,
+        escala_id: local,
       });
       if (combustivel.arquivo) {
         const f = new FormData();
@@ -735,6 +744,13 @@ export default function PreparacaoVoo({
       }
       const novo = await api.json(root);
       aplicar(novo);
+      const salvo = clone(novo.dados);
+      if (local === eOrigem?.id) salvo.itens.abastecimento = { ...salvo.itens.abastecimento, estado: 'CONCLUIDO', observacao: '' };
+      const serv = salvo.escalas.find((e: any) => e.id === local)?.servicos.find((s: any) => s.tipo === 'COMBUSTIVEL');
+      if (serv) serv.estado = 'CONCLUIDO';
+      const atualizado = await api.json(root, { versao: novo.versao, dados: salvo });
+      aplicar({ ...novo, ...atualizado });
+      aoSalvar?.();
       setCombustivel(null);
       setAviso(r.repetido ? 'Este abastecimento já está registrado.' : 'Abastecimento realizado registrado.');
     });
@@ -760,10 +776,11 @@ export default function PreparacaoVoo({
   const etapaSelecionada = secoesAeronave.find((s: any) => s.id === etapaId) || secoesAeronave[0] || null;
   const secoesTripulacao = (registro.secoes || []).filter((s: any) => s.segmento === 'tripulacao');
 
+  const servicoOpcionalNaoSolicitado = (s: any) => s.tipo === 'COMBUSTIVEL' && s.estado === 'PENDENTE' && !s.cadastro_id && !s.observacao?.trim() && !s.dados?.nome_fornecedor;
   const respostas = [
     ...Object.values(dados.itens),
     ...dados.escalas.flatMap((e: any) =>
-      e.servicos.filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo)),
+      e.servicos.filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !servicoOpcionalNaoSolicitado(s)),
     ),
   ] as any[];
 
@@ -781,7 +798,7 @@ export default function PreparacaoVoo({
       }),
     ...dados.escalas.flatMap((e: any, idx: number) =>
       e.servicos
-        .filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !resolvido(s))
+        .filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !servicoOpcionalNaoSolicitado(s) && !resolvido(s))
         .map((s: any) => ({
           etapa: `${papelAerodromo(e, idx, dados.escalas.length)} · ${e.icao || e.cidade || 'Aeródromo'}`,
           item: registro.tipos_servico.find((t: any) => t.id === s.tipo)?.nome || s.tipo,
@@ -817,7 +834,7 @@ export default function PreparacaoVoo({
 
   const marcarEtapaConcluida = (itens: any[]) =>
     alterar((d) => {
-      for (const i of itens) d.itens[i.id] = { ...d.itens[i.id], estado: 'CONCLUIDO' };
+      for (const i of itens) if (i.id !== 'abastecimento') d.itens[i.id] = { ...d.itens[i.id], estado: 'CONCLUIDO' };
     });
 
   const itensOrdenados = (sec: any) => {
@@ -885,14 +902,15 @@ export default function PreparacaoVoo({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {dados.escalas.map((esc: any, idx: number) => {
+          {(aba === 'combustivel' ? destinos : dados.escalas).map((esc: any) => {
+            const idx = dados.escalas.findIndex((e: any) => e.id === esc.id);
             const ativa = esc.id === eAtual?.id;
             const papel = papelAerodromo(esc, idx, dados.escalas.length);
             return (
               <button
                 key={esc.id}
                 type="button"
-                onClick={() => setEscala(esc.id)}
+                onClick={() => { setEscala(esc.id); setCombustivel(null); }}
                 aria-pressed={ativa}
                 className={cn(
                   'inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors',
@@ -920,6 +938,165 @@ export default function PreparacaoVoo({
     });
   };
 
+  const marcarSemAbastecimento = (local: any) => alterar((d) => {
+    const observacao = `Não houve abastecimento em ${local.icao || 'neste local'}.`;
+    if (local.id === eOrigem?.id) d.itens.abastecimento = { ...d.itens.abastecimento, estado: 'NAO_APLICAVEL', observacao };
+    const s = d.escalas.find((e: any) => e.id === local.id)?.servicos.find((x: any) => x.tipo === 'COMBUSTIVEL');
+    if (s) Object.assign(s, { estado: 'NAO_APLICAVEL', observacao });
+    setCombustivel(null);
+  });
+
+  const renderAbastecimento = (local: any) => {
+    if (!local) return null;
+    const abastecimentosLocal = (registro.abastecimentos || []).filter((a: any) => a.escala_id === local.id || (!a.escala_id && a.local === local.icao));
+    return (
+          <div className="space-y-4 rounded-xl border border-border bg-secondary/20 p-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h4 className="text-sm font-bold text-foreground">Abastecimento realizado</h4>
+                <p className="text-xs text-muted-foreground">
+                  Lance os litros, comanda e nota fiscal após o reabastecimento.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => marcarSemAbastecimento(local)}
+                  disabled={readonly || abastecimentosLocal.length > 0}
+                  className="h-9 text-xs"
+                >
+                  Não aplicado
+                </Button>
+                {!readonly &&
+                  combustivel?.escala_id !== local.id &&
+                  abastecimentosLocal.length === 0 && (
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        setCombustivel({
+                          escala_id: local.id,
+                          data: hoje(),
+                          tipo_combustivel: 'Jet A-1',
+                          litros: '',
+                          valor_unitario: '',
+                          desconto: '0',
+                          numero_comanda: '',
+                          numero_nf: '',
+                          fornecedor_id: local?.servicos?.find((s: any) => s.tipo === 'COMBUSTIVEL')?.cadastro_id || '',
+                        })
+                      }
+                      className="h-9 gap-1.5 text-xs"
+                    >
+                      <Plus size={14} />
+                      Registrar abastecimento
+                    </Button>
+                  )}
+              </div>
+            </div>
+
+            {abastecimentosLocal.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {abastecimentosLocal.map((a: any) => (
+                  <div key={a.id} className="flex items-center justify-between rounded-lg border border-border bg-card p-3 text-xs">
+                    <div>
+                      <strong className="font-mono text-foreground">{a.local}</strong>
+                      <span className="ml-2 text-muted-foreground">{dataBR(a.data)}</span>
+                    </div>
+                    <span className="font-mono font-bold text-foreground">
+                      {a.litros} L · R$ {a.valor_unitario}/L
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {combustivel?.escala_id === local.id && (
+              <div className="space-y-4 rounded-xl border border-border bg-card p-4">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {campo('Data', combustivel.data, (v) => setCombustivel({ ...combustivel, data: v }), 'date')}
+                  {campo('Combustível', combustivel.tipo_combustivel, (v) =>
+                    setCombustivel({ ...combustivel, tipo_combustivel: v }),
+                  )}
+                  <Field className="gap-1.5">
+                    <FieldLabel className="text-xs font-semibold text-muted-foreground">Fornecedor</FieldLabel>
+                    <Select
+                      value={combustivel.fornecedor_id || '__NONE__'}
+                      onValueChange={(v) => setCombustivel({ ...combustivel, fornecedor_id: v === '__NONE__' ? '' : v })}
+                    >
+                      <SelectTrigger aria-label="Fornecedor" className="h-11 rounded-lg text-sm sm:h-10 sm:text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__NONE__">Selecione</SelectItem>
+                        {opcoes.fornecedores
+                          .filter((f: any) => f.categoria === 'COMBUSTIVEL' && Boolean(f.id))
+                          .map((f: any) => (
+                            <SelectItem key={f.origem + f.id} value={String(f.id)}>
+                              {f.nome} · {f.codigo_icao}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  {(['litros', 'valor_unitario', 'desconto', 'numero_comanda', 'numero_nf'] as const).map((k) =>
+                    campo(
+                      {
+                        litros: 'Litros abastecidos',
+                        valor_unitario: 'Valor por litro',
+                        desconto: 'Desconto',
+                        numero_comanda: 'Comanda',
+                        numero_nf: 'Nota fiscal',
+                      }[k],
+                      combustivel[k],
+                      (v) => setCombustivel({ ...combustivel, [k]: v }),
+                      ['litros', 'valor_unitario', 'desconto'].includes(k) ? 'number' : 'text',
+                    ),
+                  )}
+                  <Field className="gap-1.5">
+                    <FieldLabel className="text-xs font-semibold text-muted-foreground">Comprovante</FieldLabel>
+                    <Input
+                      type="file"
+                      accept="application/pdf,image/jpeg,image/png,image/webp"
+                      onChange={(e) => setCombustivel({ ...combustivel, arquivo: e.target.files?.[0] })}
+                      className="h-11 rounded-lg text-xs sm:h-10"
+                    />
+                  </Field>
+                </div>
+
+                {opcoes.ultimo_diario && (
+                  <label className="flex items-center gap-2 text-xs text-foreground">
+                    <input
+                      type="checkbox"
+                      checked={!!combustivel.lancamento_diario_id}
+                      onChange={(e) =>
+                        setCombustivel({
+                          ...combustivel,
+                          lancamento_diario_id: e.target.checked ? opcoes.ultimo_diario.id : '',
+                        })
+                      }
+                      className="h-4 w-4 accent-primary"
+                    />
+                    Vincular ao último trecho do diário: {opcoes.ultimo_diario.origem} → {opcoes.ultimo_diario.destino} (
+                    {opcoes.ultimo_diario.data})
+                  </label>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" disabled={!!ocupado} onClick={() => void registrarCombustivel()} className="h-10 text-xs">
+                    Salvar abastecimento realizado
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setCombustivel(null)} className="h-10 text-xs">
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+
+    );
+  };
+
   const renderItemChecklist = (i: any) => {
     const rec = dados.itens[i.id] || { estado: 'PENDENTE', observacao: '' };
     const temObs = Boolean(rec.observacao?.trim());
@@ -942,7 +1119,7 @@ export default function PreparacaoVoo({
         <div className="flex items-center gap-2 px-3 py-2 sm:px-3.5">
           <button
             type="button"
-            disabled={readonly}
+            disabled={readonly || i.id === 'abastecimento'}
             aria-label={concluido ? `Reabrir ${i.label}` : `Marcar ${i.label} como feito`}
             aria-pressed={concluido}
             onClick={() => item(i.id, { estado: concluido ? 'PENDENTE' : 'CONCLUIDO' })}
@@ -1005,7 +1182,7 @@ export default function PreparacaoVoo({
         {aberto && (
           <div className="space-y-3 border-t border-border bg-secondary/15 px-3.5 py-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              {botoesEstadoRapido(rec.estado, (estado) => item(i.id, { estado }))}
+              {i.id !== 'abastecimento' && botoesEstadoRapido(rec.estado, (estado) => item(i.id, { estado }))}
               {rec.responsavel && (
                 <span className="text-xs text-muted-foreground tabular-nums">
                   {rec.responsavel} · {momento(rec.atualizado_em)}
@@ -1013,6 +1190,7 @@ export default function PreparacaoVoo({
               )}
             </div>
 
+            {i.id === 'abastecimento' && renderAbastecimento(eOrigem)}
             {i.tipo === 'oleo' && (
               <div className="max-w-sm">
                 {campo('Nível de óleo LH / RH', dados.nivel_oleo, (v) =>
@@ -1038,13 +1216,6 @@ export default function PreparacaoVoo({
       </div>
     );
   };
-
-  const tabs: Array<{ id: AbaPreparacao; label: string; icon: typeof Plane }> = [
-    { id: 'aeronave', label: 'Checklist aeronave', icon: Plane },
-    { id: 'coordenacao', label: 'Coordenação & solo', icon: Users },
-    { id: 'combustivel', label: 'Abastecimento', icon: Fuel },
-    { id: 'resumo', label: 'Briefing & pendências', icon: ClipboardList },
-  ];
 
   return (
     <section className="pv space-y-5" data-escuro={escuro}>
@@ -1146,63 +1317,30 @@ export default function PreparacaoVoo({
         setAba(proxima);
         if (proxima === "resumo" && pendencias > 0) setMostrarPendencias(true);
       }} className="min-w-0">
-        <TabsList aria-label="Etapas da preparação" className="grid h-auto w-full grid-cols-2 gap-2 bg-transparent p-0 lg:grid-cols-4">
-          {tabs.map(({ id, label, icon: Icon }, indice) => (
-            <TabsTrigger key={id} value={id} className="min-h-16 min-w-0 justify-start gap-2 whitespace-normal rounded-xl border border-border bg-card p-2.5 text-left data-[state=active]:border-primary data-[state=active]:bg-primary/10">
-              <Icon size={17} className="shrink-0 text-primary" aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-xs text-muted-foreground">Etapa {indice + 1}</span>
-                <span className="block text-sm font-semibold text-foreground">{label}</span>
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <p className="text-sm font-semibold text-foreground">{({ coordenacao: '1. Coordenação e solo', aeronave: '2. Checklist da aeronave', combustivel: '3. Abastecimento no destino (opcional)', resumo: '4. Pendências' })[aba]}</p>
 
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <Tabs value={etapaSelecionada?.id ?? ""} onValueChange={(id) => {
-            setEtapaId(id);
-            setReordenandoEtapa(false);
-          }}>
-          <TabsList className="grid h-auto w-full gap-2 bg-transparent p-0 sm:grid-cols-3" aria-label="Etapas do checklist da aeronave">
-            {secoesAeronave.map((s: any) => {
-              const ativos = s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length;
-              const completa = ativos === s.itens.length && s.itens.length > 0;
-              return (
-                <TabsTrigger
-                  key={s.id}
-                  value={s.id}
-                  className={cn(
-                    'flex min-h-[54px] items-center justify-between gap-2 rounded-xl border p-3 text-left transition-colors',
-                    'border-border bg-card whitespace-normal hover:bg-secondary/60 data-[state=active]:border-primary data-[state=active]:bg-primary/10',
-                  )}
-                >
-                  <div className="min-w-0">
-                    <span className="block truncate text-xs font-bold text-foreground">{s.titulo}</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      {ativos}/{s.itens.length} itens resolvidos
-                    </span>
-                  </div>
-                  <span
-                    className={cn(
-                      'shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold',
-                      completa
-                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                        : 'bg-card text-foreground border border-border',
-                    )}
-                  >
-                    {completa ? 'OK' : `${s.itens.length - ativos} pend.`}
-                  </span>
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
+          <ExpandableTabs
+            value={etapaSelecionada?.id ?? null}
+            onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
+            labels={{ label: "Etapas do checklist da aeronave" }}
+            items={secoesAeronave.map((s: any) => ({
+              id: s.id,
+              label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
+              icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
+              content: <div className="w-[min(64vw,300px)] p-2 text-xs text-foreground">
+                <strong>{s.titulo}</strong>
+                <p className="text-muted-foreground">{s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length}/{s.itens.length} itens resolvidos</p>
+              </div>,
+            }))}
+          />
 
           {etapaSelecionada && (() => {
             const idsEtapa = etapaSelecionada.itens.map((x: any) => x.id);
             const todosAbertosEtapa = idsEtapa.length > 0 && idsEtapa.every((id: string) => Boolean(itensAbertos[id]));
             return (
-              <TabsContent value={etapaSelecionada.id} className="mt-3 space-y-3 rounded-xl border border-border bg-card p-3.5 sm:p-4">
+              <section className="mt-3 space-y-3 rounded-xl border border-border bg-card p-3.5 sm:p-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h4 className="text-sm font-bold text-foreground">{etapaSelecionada.titulo}</h4>
@@ -1261,12 +1399,9 @@ export default function PreparacaoVoo({
                     {itensOrdenados(etapaSelecionada).map((i: any) => renderItemChecklist(i))}
                   </div>
                 )}
-              </TabsContent>
+              </section>
             );
           })()}
-
-          </Tabs>
-          {registro.finalizado_em && painelAeronave}
         </div>
         </TabsContent>
 
@@ -1941,156 +2076,7 @@ export default function PreparacaoVoo({
             </article>
           )}
 
-          {/* Registro do abastecimento efetivamente realizado */}
-          <div className="space-y-4 rounded-xl border border-border bg-secondary/20 p-4">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h4 className="text-sm font-bold text-foreground">Abastecimento realizado</h4>
-                <p className="text-xs text-muted-foreground">
-                  Lance os litros, comanda e nota fiscal após o reabastecimento.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={readonly}
-                  onClick={() =>
-                    item('abastecimento', {
-                      estado: 'NAO_APLICAVEL',
-                      observacao: `Não gerou abastecimento em ${eAtual?.icao || 'neste local'}.`,
-                    })
-                  }
-                  className="h-9 text-xs"
-                >
-                  Não gerou abastecimento neste local
-                </Button>
-                {!readonly &&
-                  !combustivel &&
-                  !registro.abastecimentos?.some(
-                    (a: any) => a.escala_id === eAtual?.id || (!a.escala_id && a.local === eAtual?.icao),
-                  ) && (
-                    <Button
-                      type="button"
-                      onClick={() =>
-                        setCombustivel({
-                          data: hoje(),
-                          tipo_combustivel: 'Jet A-1',
-                          litros: '',
-                          valor_unitario: '',
-                          desconto: '0',
-                          numero_comanda: '',
-                          numero_nf: '',
-                          fornecedor_id: combustivelServico?.cadastro_id || '',
-                        })
-                      }
-                      className="h-9 gap-1.5 text-xs"
-                    >
-                      <Plus size={14} />
-                      Registrar abastecimento
-                    </Button>
-                  )}
-              </div>
-            </div>
-
-            {registro.abastecimentos?.length > 0 && (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {registro.abastecimentos.map((a: any) => (
-                  <div key={a.id} className="flex items-center justify-between rounded-lg border border-border bg-card p-3 text-xs">
-                    <div>
-                      <strong className="font-mono text-foreground">{a.local}</strong>
-                      <span className="ml-2 text-muted-foreground">{dataBR(a.data)}</span>
-                    </div>
-                    <span className="font-mono font-bold text-foreground">
-                      {a.litros} L · R$ {a.valor_unitario}/L
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {combustivel && (
-              <div className="space-y-4 rounded-xl border border-border bg-card p-4">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {campo('Data', combustivel.data, (v) => setCombustivel({ ...combustivel, data: v }), 'date')}
-                  {campo('Combustível', combustivel.tipo_combustivel, (v) =>
-                    setCombustivel({ ...combustivel, tipo_combustivel: v }),
-                  )}
-                  <Field className="gap-1.5">
-                    <FieldLabel className="text-xs font-semibold text-muted-foreground">Fornecedor</FieldLabel>
-                    <Select
-                      value={combustivel.fornecedor_id || '__NONE__'}
-                      onValueChange={(v) => setCombustivel({ ...combustivel, fornecedor_id: v === '__NONE__' ? '' : v })}
-                    >
-                      <SelectTrigger aria-label="Fornecedor" className="h-11 rounded-lg text-sm sm:h-10 sm:text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__NONE__">Selecione</SelectItem>
-                        {opcoes.fornecedores
-                          .filter((f: any) => f.categoria === 'COMBUSTIVEL' && Boolean(f.id))
-                          .map((f: any) => (
-                            <SelectItem key={f.origem + f.id} value={String(f.id)}>
-                              {f.nome} · {f.codigo_icao}
-                            </SelectItem>
-                          ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  {(['litros', 'valor_unitario', 'desconto', 'numero_comanda', 'numero_nf'] as const).map((k) =>
-                    campo(
-                      {
-                        litros: 'Litros abastecidos',
-                        valor_unitario: 'Valor por litro',
-                        desconto: 'Desconto',
-                        numero_comanda: 'Comanda',
-                        numero_nf: 'Nota fiscal',
-                      }[k],
-                      combustivel[k],
-                      (v) => setCombustivel({ ...combustivel, [k]: v }),
-                      ['litros', 'valor_unitario', 'desconto'].includes(k) ? 'number' : 'text',
-                    ),
-                  )}
-                  <Field className="gap-1.5">
-                    <FieldLabel className="text-xs font-semibold text-muted-foreground">Comprovante</FieldLabel>
-                    <Input
-                      type="file"
-                      accept="application/pdf,image/jpeg,image/png,image/webp"
-                      onChange={(e) => setCombustivel({ ...combustivel, arquivo: e.target.files?.[0] })}
-                      className="h-11 rounded-lg text-xs sm:h-10"
-                    />
-                  </Field>
-                </div>
-
-                {opcoes.ultimo_diario && (
-                  <label className="flex items-center gap-2 text-xs text-foreground">
-                    <input
-                      type="checkbox"
-                      checked={!!combustivel.lancamento_diario_id}
-                      onChange={(e) =>
-                        setCombustivel({
-                          ...combustivel,
-                          lancamento_diario_id: e.target.checked ? opcoes.ultimo_diario.id : '',
-                        })
-                      }
-                      className="h-4 w-4 accent-primary"
-                    />
-                    Vincular ao último trecho do diário: {opcoes.ultimo_diario.origem} → {opcoes.ultimo_diario.destino} (
-                    {opcoes.ultimo_diario.data})
-                  </label>
-                )}
-
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" disabled={!!ocupado} onClick={() => void registrarCombustivel()} className="h-10 text-xs">
-                    Salvar abastecimento realizado
-                  </Button>
-                  <Button type="button" variant="outline" onClick={() => setCombustivel(null)} className="h-10 text-xs">
-                    Cancelar
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+          {eAtual ? renderAbastecimento(eAtual) : <p className="text-sm text-muted-foreground">Nenhum destino disponível.</p>}
         </div>
         </TabsContent>
 
@@ -2246,7 +2232,7 @@ export default function PreparacaoVoo({
       </Field>
 
       {/* Lista interativa de pendências (quando expandida pelo rodapé) */}
-      {mostrarPendencias && (
+      {mostrarPendencias && pendencias > 0 && (
         <section
           ref={pendenciasRef}
           className="space-y-3 rounded-xl border border-border bg-secondary/25 p-4"
@@ -2275,7 +2261,8 @@ export default function PreparacaoVoo({
                       <span className="text-xs text-muted-foreground">{p.etapa}</span>
                     </div>
                   </div>
-                  {(p.tipo === 'item' || p.tipo === 'servico') && (
+                  {p.tipo === 'item' && p.id === 'abastecimento' && renderAbastecimento(eOrigem)}
+                  {(p.tipo === 'servico' || (p.tipo === 'item' && p.id !== 'abastecimento')) && (
                     <div className="grid gap-2 sm:grid-cols-[auto_1fr_auto] sm:items-start">
                       {situacao(p.tipo === 'item' ? dados.itens[p.id] : servicoPorId(p.id), (estado) =>
                         atualizarPendencia(p, { estado }),
@@ -2348,7 +2335,7 @@ export default function PreparacaoVoo({
       {/* Rodapé fixo/acessível com botão primário claro */}
       <footer className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 border-t border-border bg-card/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:pb-0">
         <div className="flex flex-wrap items-center gap-3">
-          <button
+          {pendencias > 0 && <button
             type="button"
             aria-expanded={mostrarPendencias}
             onClick={() => {
@@ -2358,7 +2345,7 @@ export default function PreparacaoVoo({
             className="text-xs font-semibold text-primary hover:underline"
           >
             {pendencias} pendência(s) · {mostrarPendencias ? 'Ocultar detalhes' : 'Revisar pendências'}
-          </button>
+          </button>}
           <button
             type="button"
             onClick={() =>

@@ -11,22 +11,10 @@ import { Clock3, Globe, MapPin, Shuffle } from "lucide-react";
  * - Renderiza dentro de `.bcp` (herda as variáveis --bcp-*).
  */
 
-const NM_EM_KM = 1.852;
-const CIRCUNFERENCIA_TERRA_KM = 40075;
+import { calcularInformativosVoo, NM_EM_KM, CIRCUNFERENCIA_TERRA_KM, formatar, formatarHoras } from "@/lib/informativos-voo-cotista";
+
 const SAO_PAULO_RIO_KM = 360;
-
 type Unidade = "km" | "nm";
-
-type VooLido = {
-  chave: string;
-  origem: string;
-  destino: string;
-  trecho: string;
-  distanciaNm: number;
-  horas: number;
-  horasNoturnas: number;
-  pousos: number;
-};
 
 type Props = {
   voos: unknown[];
@@ -37,62 +25,6 @@ type Props = {
   /** Aeródromos (ICAO) que não devem entrar no ranking de destinos, ex.: a base. */
   ignorarAerodromos?: string[];
 };
-
-const numero = (valor: unknown) => {
-  const convertido =
-    typeof valor === "string" ? Number(valor.replace(",", ".")) : Number(valor);
-  return Number.isFinite(convertido) ? convertido : 0;
-};
-
-const texto = (valor: unknown) =>
-  typeof valor === "string" ? valor.trim() : "";
-
-function escolher(registro: Record<string, unknown>, ...chaves: string[]) {
-  for (const chave of chaves) {
-    const valor = registro[chave];
-    if (valor !== undefined && valor !== null && valor !== "") return valor;
-  }
-  return undefined;
-}
-
-/** Único ponto de acoplamento com o formato dos dados. */
-function lerVoo(bruto: unknown, indice: number): VooLido | null {
-  if (!bruto || typeof bruto !== "object") return null;
-  const v = bruto as Record<string, unknown>;
-  return {
-    chave: String(escolher(v, "id") ?? `voo-${indice}`),
-    origem: texto(
-      escolher(v, "aerodromoPartida", "aerodromo_partida", "origem", "partida"),
-    ).toUpperCase(),
-    destino: texto(
-      escolher(v, "aerodromoChegada", "aerodromo_chegada", "destino", "chegada"),
-    ).toUpperCase(),
-    trecho: texto(escolher(v, "trecho")),
-    distanciaNm: numero(escolher(v, "distanciaNm", "distancia_nm", "distancia")),
-    horas: numero(
-      escolher(v, "tempoVoo", "tempo_voo", "tempoTotal", "tempo_total", "horas"),
-    ),
-    horasNoturnas: numero(escolher(v, "horasNoturnas", "horas_noturnas")),
-    pousos: numero(escolher(v, "pousos", "pousosTotal", "pousos_total")),
-  };
-}
-
-const formatar = (valor: number, casas = 0) =>
-  valor.toLocaleString("pt-BR", {
-    minimumFractionDigits: casas,
-    maximumFractionDigits: casas,
-  });
-
-function formatarHoras(decimal: number) {
-  const total = Math.max(0, decimal);
-  let h = Math.floor(total);
-  let m = Math.round((total - h) * 60);
-  if (m === 60) {
-    h += 1;
-    m = 0;
-  }
-  return h > 0 ? `${h}h ${String(m).padStart(2, "0")}min` : `${m}min`;
-}
 
 function useContagem(alvo: number, duracao = 900) {
   const [valor, setValor] = useState(0);
@@ -147,60 +79,7 @@ export function CuriosidadesVooCotista({
   const [indiceFato, setIndiceFato] = useState(0);
   const chaveIgnorados = ignorarAerodromos.join("|");
 
-  const dados = useMemo(() => {
-    const lidos = voos
-      .map(lerVoo)
-      .filter((voo): voo is VooLido => voo !== null);
-    const ignorados = new Set(
-      chaveIgnorados ? chaveIgnorados.split("|").map((s) => s.toUpperCase()) : [],
-    );
-
-    // O trecho já vem como "CUIABÁ x USINAS ITAMARATI": aproveitamos para dar nome ao ICAO.
-    const nomes = new Map<string, string>();
-    for (const voo of lidos) {
-      const partes = voo.trecho.split(/\s+x\s+/i);
-      if (partes.length === 2) {
-        if (voo.origem && !nomes.has(voo.origem)) nomes.set(voo.origem, partes[0]);
-        if (voo.destino && !nomes.has(voo.destino)) nomes.set(voo.destino, partes[1]);
-      }
-    }
-
-    const visitas = new Map<string, number>();
-    for (const voo of lidos) {
-      if (!voo.destino || ignorados.has(voo.destino)) continue;
-      visitas.set(voo.destino, (visitas.get(voo.destino) ?? 0) + 1);
-    }
-    const destinos = [...visitas.entries()]
-      .map(([icao, quantidade]) => ({
-        icao,
-        nome: nomes.get(icao) ?? "",
-        quantidade,
-      }))
-      .sort(
-        (a, b) => b.quantidade - a.quantidade || a.icao.localeCompare(b.icao),
-      )
-      .slice(0, 5);
-
-    const distanciaNm = lidos.reduce((s, v) => s + v.distanciaNm, 0);
-    const horasVoo = lidos.reduce((s, v) => s + v.horas, 0);
-    const horasNoturnas = lidos.reduce((s, v) => s + v.horasNoturnas, 0);
-    const pousos = lidos.reduce((s, v) => s + v.pousos, 0);
-    const maisLongo = lidos.reduce<VooLido | null>(
-      (maior, voo) =>
-        voo.distanciaNm > (maior?.distanciaNm ?? 0) ? voo : maior,
-      null,
-    );
-
-    return {
-      quantidade: lidos.length,
-      destinos,
-      distanciaNm,
-      horasVoo,
-      horasNoturnas,
-      pousos,
-      maisLongo,
-    };
-  }, [voos, chaveIgnorados]);
+  const dados = useMemo(() => calcularInformativosVoo(voos, chaveIgnorados.split("|")), [voos, chaveIgnorados]);
 
   const horasExibidas = horas ?? dados.horasVoo;
   const distanciaKm = dados.distanciaNm * NM_EM_KM;
@@ -336,7 +215,7 @@ export function CuriosidadesVooCotista({
               )}
             </>
           ) : (
-            <p className="bcp-cur-legenda">Sem destinos registrados no período.</p>
+            <p className="bcp-cur-legenda">Sem destinos fora da base registrados no período.</p>
           )}
         </article>
       </div>

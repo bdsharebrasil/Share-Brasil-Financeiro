@@ -1089,6 +1089,8 @@ html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--a
 .fb #fb-panel-balanco .fb-card-head { margin-bottom: 10px; }
 .fb #fb-panel-balanco .fb-card-head h2 { color: var(--app-text); font-size: 14px; font-weight: 650; }
 .fb #fb-panel-balanco .fb-tag { background: var(--app-soft); color: var(--app-text); }
+.fb #fb-panel-balanco .fb-card.fb-card-sem-recuo { padding-inline: 0; }
+.fb #fb-panel-balanco .fb-card.fb-card-recuo-minimo { padding-inline: 2px; }
 .fb #fb-panel-balanco .fb-scroll { border: 0; border-radius: 0; }
 .fb #fb-panel-balanco .fb-scroll :is(th,td) { padding: 8px 9px; border-color: var(--app-line); }
 .fb #fb-panel-balanco .fb-scroll thead th { background: var(--app-soft); color: var(--app-text); }

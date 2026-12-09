@@ -11,7 +11,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: "npx vite --host 127.0.0.1 --port 4174 --strictPort",
+    command: "pnpm exec vite --host 127.0.0.1 --port 4174 --strictPort",
     url: "http://127.0.0.1:4174/tests/browser/fixtures/workflows.html?view=keyboard",
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

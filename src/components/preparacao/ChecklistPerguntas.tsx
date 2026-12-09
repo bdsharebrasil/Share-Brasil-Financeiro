@@ -2,8 +2,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button } from "@/components/motion/button";
-import { Check, CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, Circle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const ROTULOS_CHECKLIST = {
@@ -16,6 +15,43 @@ export const ROTULOS_CHECKLIST = {
   submit: "Salvar etapa",
   customPlaceholder: "Observação ou motivo (opcional)",
 };
+
+function BotaoSetaCircular() {
+  return (
+    <div className="relative mr-1 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-black dark:bg-white">
+      <div className="absolute left-[-0.05em] top-[0.55em] grid h-full w-full place-content-center transition-all duration-200 group-hover:-translate-y-5 group-hover:translate-x-4">
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 15 15"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="h-4 w-4 fill-white dark:fill-black"
+        >
+          <path
+            d="M3.64645 11.3536C3.45118 11.1583 3.45118 10.8417 3.64645 10.6465L10.2929 4L6 4C5.72386 4 5.5 3.77614 5.5 3.5C5.5 3.22386 5.72386 3 6 3L11.5 3C11.6326 3 11.7598 3.05268 11.8536 3.14645C11.9473 3.24022 12 3.36739 12 3.5L12 9.00001C12 9.27615 11.7761 9.50001 11.5 9.50001C11.2239 9.50001 11 9.27615 11 9.00001V4.70711L4.35355 11.3536C4.15829 11.5488 3.84171 11.5488 3.64645 11.3536Z"
+            fillRule="evenodd"
+            clipRule="evenodd"
+          />
+        </svg>
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 15 15"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          className="mb-1 h-4 w-4 -translate-x-4 fill-white dark:fill-black"
+        >
+          <path
+            d="M3.64645 11.3536C3.45118 11.1583 3.45118 10.8417 3.64645 10.6465L10.2929 4L6 4C5.72386 4 5.5 3.77614 5.5 3.5C5.5 3.22386 5.72386 3 6 3L11.5 3C11.6326 3 11.7598 3.05268 11.8536 3.14645C11.9473 3.24022 12 3.36739 12 3.5L12 9.00001C12 9.27615 11.7761 9.50001 11.5 9.50001C11.2239 9.50001 11 9.27615 11 9.00001V4.70711L4.35355 11.3536C4.15829 11.5488 3.84171 11.5488 3.64645 11.3536Z"
+            fillRule="evenodd"
+            clipRule="evenodd"
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 export function ChecklistPerguntas({
   questions,
@@ -39,11 +75,6 @@ export function ChecklistPerguntas({
   const salvandoRef = useRef(false);
 
   if (!questions.length) return null;
-
-  const respondidas = questions.filter(
-    (q) => answers[q.id]?.selected?.length || (q.canContinue && !q.options?.length),
-  ).length;
-  const percentual = Math.round((respondidas / questions.length) * 100);
 
   const salvarPergunta = async (question: ApprovalCardQuestion) => {
     if (
@@ -75,42 +106,40 @@ export function ChecklistPerguntas({
   };
 
   return (
-    <section className="min-w-0 space-y-4" data-checklist-grid>
-      <div className="rounded-2xl border border-border/70 bg-card/90 p-3.5 shadow-sm sm:p-4">
-        <div className="mb-2 flex items-center justify-between gap-3 text-xs font-semibold text-foreground sm:text-sm">
-          <span>Progresso do checklist</span>
-          <span className="inline-flex items-center gap-1.5 tabular-nums text-primary">
-            <span>
-              {respondidas}/{questions.length}
-            </span>
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold">
-              {percentual}%
-            </span>
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-label="Respostas registradas"
-          aria-valuenow={respondidas}
-          aria-valuemin={0}
-          aria-valuemax={questions.length}
-          className="h-2 overflow-hidden rounded-full bg-muted"
-        >
-          <motion.div
-            initial={false}
-            animate={{ width: `${percentual}%` }}
-            transition={{ duration: reduce ? 0 : 0.25 }}
-            className="h-full rounded-full bg-primary"
-          />
-        </div>
-      </div>
-
+    <section className="min-w-0 space-y-3" data-checklist-grid>
       <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
         {questions.map((question) => {
           const answer = answers[question.id] || { selected: [] };
           const selected = answer.selected?.[0];
-          const concluida = Boolean(selected || (question.canContinue && !question.options?.length));
           const isAberta = aberta === question.id;
+
+          // Cores por status:
+          // - Amarelo: para fazer (sem seleção)
+          // - Laranja: iniciou mas não concluiu (EM_ANDAMENTO / PENDENTE)
+          // - Azul: salvou/finalizou mas tem pendência ou N/A (NAO_APLICAVEL ou observação)
+          // - Verde: concluído (CONCLUIDO)
+          const estadoCor =
+            selected === "CONCLUIDO" || (!question.options?.length && question.canContinue)
+              ? "verde"
+              : selected === "NAO_APLICAVEL" || (selected && answer.custom?.trim())
+                ? "azul"
+                : selected === "EM_ANDAMENTO" || selected === "PENDENTE"
+                  ? "laranja"
+                  : "amarelo";
+
+          const cardBorder = {
+            verde: "border-emerald-500/40 bg-emerald-500/[0.03]",
+            azul: "border-blue-500/40 bg-blue-500/[0.03]",
+            laranja: "border-orange-500/45 bg-orange-500/[0.03]",
+            amarelo: "border-amber-400/50 bg-amber-400/[0.03]",
+          }[estadoCor];
+
+          const badgeStyle = {
+            verde: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+            azul: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+            laranja: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+            amarelo: "bg-amber-400/20 text-amber-800 dark:text-amber-300",
+          }[estadoCor];
 
           return (
             <Accordion
@@ -120,26 +149,26 @@ export function ChecklistPerguntas({
               value={isAberta ? question.id : ""}
               onValueChange={(value) => setAberta(value || undefined)}
               className={cn(
-                "min-w-0 rounded-2xl border bg-card px-3.5 shadow-sm transition-colors sm:px-4",
-                isAberta
-                  ? "border-primary/40 ring-1 ring-primary/15"
-                  : concluida
-                    ? "border-emerald-500/30 bg-emerald-500/[0.02]"
-                    : "border-border/70 hover:border-border",
+                "min-w-0 rounded-2xl border bg-card px-3.5 shadow-sm transition-all duration-200 sm:px-4",
+                isAberta ? "border-primary/50 ring-2 ring-primary/15" : cardBorder,
               )}
             >
               <AccordionItem value={question.id} className="border-0">
                 <AccordionTrigger className="gap-2.5 py-3.5 text-sm font-semibold no-underline hover:no-underline">
                   <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-                    {concluida ? (
+                    {estadoCor === "verde" ? (
                       <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+                    ) : estadoCor === "azul" ? (
+                      <CheckCircle2 className="size-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden />
+                    ) : estadoCor === "laranja" ? (
+                      <Clock className="size-4 shrink-0 text-orange-500" aria-hidden />
                     ) : (
-                      <Circle className="size-4 shrink-0 text-amber-500/80" aria-hidden />
+                      <Circle className="size-4 shrink-0 text-amber-500" aria-hidden />
                     )}
                     <span className="min-w-0 flex-1 break-words leading-snug">{question.title}</span>
                   </span>
                   {selected && (
-                    <span className="max-w-[42%] shrink-0 truncate rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary">
+                    <span className={cn("max-w-[42%] shrink-0 truncate rounded-full px-2.5 py-1 text-[11px] font-semibold", badgeStyle)}>
                       {question.options?.find((o) => o.value === selected)?.label || selected}
                     </span>
                   )}
@@ -147,9 +176,10 @@ export function ChecklistPerguntas({
                 <AccordionContent className="pb-4 pt-1">
                   <AnimatePresence initial={false}>
                     <motion.div
-                      initial={reduce ? false : { opacity: 0, y: -6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
+                      initial={reduce ? false : { opacity: 0, y: -8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 360, damping: 26 }}
                       className="min-w-0 space-y-3"
                     >
                       {question.description && (
@@ -207,21 +237,15 @@ export function ChecklistPerguntas({
                           className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
                         />
                       )}
-                      <Button
+                      <button
                         type="button"
-                        size="sm"
-                        className="h-11 w-full rounded-xl text-sm font-semibold"
                         disabled={readonly || !(question.canContinue ?? Boolean(selected)) || Boolean(salvando)}
                         onClick={() => void salvarPergunta(question)}
+                        className="group flex h-11 w-full items-center justify-between rounded-full border border-border bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {salvando === question.id ? (
-                          "Salvando…"
-                        ) : (
-                          <>
-                            <Check size={16} /> Salvar resposta
-                          </>
-                        )}
-                      </Button>
+                        <span className="pl-2">{salvando === question.id ? "Salvando…" : "Salvar resposta"}</span>
+                        <BotaoSetaCircular />
+                      </button>
                     </motion.div>
                   </AnimatePresence>
                 </AccordionContent>

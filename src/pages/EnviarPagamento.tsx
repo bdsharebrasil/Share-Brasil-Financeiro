@@ -44,6 +44,7 @@ type Formulario = {
   email_solicitado: boolean;
   aeronave_id: string;
   numero_voo: string;
+  solicitacao_relatorio_id?: string;
   centro_custo: string;
   subcategoria_1: string;
   subcategoria_2: string;
@@ -157,6 +158,7 @@ const inicial: Formulario = {
   email_solicitado: false,
   aeronave_id: "",
   numero_voo: "",
+  solicitacao_relatorio_id: "",
   centro_custo: "",
   subcategoria_1: "",
   subcategoria_2: "",
@@ -507,7 +509,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   const concluirProgramacaoSemEmail = async () => {
-    if (!envioRecemCriado || envioRecemCriado.tipo !== "cliente" || salvando || envioConvertido) return;
+    if (!envioRecemCriado || (envioRecemCriado.tipo !== "cliente" && !envioRecemCriado.solicitacao_relatorio_id) || salvando || envioConvertido) return;
     setSalvando(true);
     setErro("");
     setMensagem("");
@@ -536,7 +538,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   const abrirEnvioEmailPendente = async () => {
-    if (!envioRecemCriado || envioRecemCriado.tipo === "share" || salvando || enviandoEmail) return;
+    if (!envioRecemCriado || envioRecemCriado.tipo === "share" || envioRecemCriado.solicitacao_relatorio_id || salvando || enviandoEmail) return;
     setSalvando(true);
     setErro("");
     try {
@@ -608,6 +610,24 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const valorCentavos = parseReaisToCentavos(form.valor);
   const uploadsPendentes = form.anexos.some((anexo) => anexo.uploading);
   const exigeCliente = tipo !== null && tipo !== "share";
+  const vinculoRelatorio = tipo === "reembolso" && Boolean(form.solicitacao_relatorio_id);
+  const vooRelatorio = dadosOpcoes.voos.find(v => v.numero_voo === form.numero_voo && v.aeronave_id === form.aeronave_id);
+  const cotistaRelatorio = vooRelatorio?.solicitacao_relatorio_id && vooRelatorio.cliente_id && !vooRelatorio.socio_id
+    ? cotistas.find(c => !c.eh_holding && c.cliente_id === vooRelatorio.cliente_id) : undefined;
+  const marcarRelatorio = (marcado: boolean) => {
+    if (marcado && (!cotistaRelatorio || !vooRelatorio?.solicitacao_relatorio_id)) return;
+    setModoConclusao("programar");
+    setVincularDespesaExistente(false);
+    setOrigemDespesa("");
+    setDespesasOrigem([]);
+    setForm(atual => ({ ...atual, solicitacao_relatorio_id: marcado ? vooRelatorio?.solicitacao_relatorio_id || "" : "",
+      cotista_ids: marcado && cotistaRelatorio ? [cotistaRelatorio.id] : atual.cotista_ids,
+      rateio_linhas: marcado && cotistaRelatorio ? [{ cotista_id: cotistaRelatorio.id, percentual: "100" }] : atual.rateio_linhas,
+      tipo_rateio: marcado ? "FIXO" : atual.tipo_rateio, categoria_id: "", categoria_nome: "",
+      subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "",
+      anexos: atual.anexos.map(a => ({ ...a, cotista_id: marcado ? cotistaRelatorio?.id : a.cotista_id })),
+    }));
+  };
   const cotistasSelecionados = cotistas.filter((c) => form.cotista_ids.includes(c.id));
   const categoriaSelecionada = dadosOpcoes.categorias_cliente.find((categoria) => categoria.id === form.categoria_id);
   const categoriaShareSelecionada = dadosOpcoes.categorias.find((categoria) => categoria.id === form.categoria_id);
@@ -663,6 +683,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const validarRateio = () => {
     if (!exigeCliente) return true;
     if (!form.aeronave_id) return false;
+    if (vinculoRelatorio && (!cotistaRelatorio || form.solicitacao_relatorio_id !== vooRelatorio?.solicitacao_relatorio_id || form.cotista_ids.length !== 1 || form.cotista_ids[0] !== cotistaRelatorio.id)) return false;
     const idsValidos = new Set(cotistas.map((cotista) => cotista.id));
     const linhas = montarRateioLinhas();
     const percentuaisInformados = form.rateio_linhas.map((linha) => Number(linha.percentual));
@@ -856,6 +877,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   };
 
   const retomarEnvioHistorico = async (envio: EnvioPagamento, abrirEmail = false) => {
+    if (envio.solicitacao_relatorio_id && abrirEmail) { toast.info("O reembolso será enviado pelo relatório de viagem."); return; }
     if (envioEmRestauracaoId) return;
     setEnvioEmRestauracaoId(envio.id);
     try {
@@ -905,6 +927,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         categoria_nome: String(envio.categoria_nome || ""),
         aeronave_id: String(envio.aeronave_id || ""),
         numero_voo: String(envio.numero_voo || ""),
+        solicitacao_relatorio_id: envio.solicitacao_relatorio_id || "",
         centro_custo: String(envio.centro_custo || ""),
         subcategoria_1: String(registro.subcategoria_1 || ""),
         subcategoria_2: String(registro.subcategoria_2 || ""),
@@ -1027,14 +1050,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
     setDespesasOrigem([]);
     setCotistas([]);
     setModoNumeroVooCliente(null);
-    setForm((atual) => ({ ...atual, aeronave_id: aeronaveId, numero_voo: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
+    setForm((atual) => ({ ...atual, aeronave_id: aeronaveId, numero_voo: "", solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
   };
 
   const selecionarModoNumeroVooCliente = (modo: "com_voo" | "sem_voo") => {
     setModoNumeroVooCliente(modo);
     setOrigemDespesa("");
     setDespesasOrigem([]);
-    setForm((atual) => ({ ...atual, numero_voo: "", cotista_ids: [], rateio_linhas: [], anexos: [] }));
+    setForm((atual) => ({ ...atual, numero_voo: "", solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], anexos: [] }));
     if (modo === "sem_voo" && form.aeronave_id) void carregarCotistas(form.aeronave_id);
     else setCotistas([]);
   };
@@ -1042,7 +1065,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
   const selecionarVooCliente = async (numeroVoo: string) => {
     setOrigemDespesa("");
     setDespesasOrigem([]);
-    setForm((atual) => ({ ...atual, numero_voo: numeroVoo, cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
+    setForm((atual) => ({ ...atual, numero_voo: numeroVoo, solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
     if (!numeroVoo || !form.aeronave_id) return;
     try {
       const resposta = await buscarCotistasAeronave(form.aeronave_id);
@@ -1097,7 +1120,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       const modoVooValido = (tipo !== "cliente" && tipo !== "reembolso") || Boolean(modoNumeroVooCliente);
       return (tipo !== "share" || vincularAeronave !== null) && dadosDeRateioValidos && valorDiretoValido && modoVooValido;
     }
-    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(form.categoria_id) && (tipo === "share" ? Boolean(form.vencimento) : true));
+    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(form.categoria_id) && (tipo === "share" || vinculoRelatorio ? Boolean(form.vencimento) : true));
     // Etapa final: revalida valor, rateio e vínculo dos anexos com os cotistas
     return valorInformado > 0 && validarRateio();
   };
@@ -1122,6 +1145,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
 
   const enviar = async () => {
     if (envioRecemCriado) {
+      if (envioRecemCriado.solicitacao_relatorio_id) { await concluirProgramacaoSemEmail(); return; }
       if (envioRecemCriado.tipo === "share") {
         toast.info("Esta solicitação já foi registrada e permanece pendente de aprovação. Nenhum novo envio foi criado.");
         return;
@@ -1168,6 +1192,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         tipo, descricao: form.descricao, valor_centavos: valorCentavos, data_despesa: form.data_despesa, data_vencimento: form.vencimento,
         cliente_id: "", socio_id: "", aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_aeronave_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo || null,
+        solicitacao_relatorio_id: vinculoRelatorio ? form.solicitacao_relatorio_id : null,
+        observacoes: form.observacoes,
         fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id,
         categoria_id: form.categoria_id, categoria_cliente_id: tipo === "cliente" ? form.categoria_id : undefined, categoria_nome: form.categoria_nome, tipo_caixa: tipo === "cliente" ? "CLIENTE" : "SHARE", gera_rateio: exigeCliente, pago_diretamente: false,
         grupo_categoria: form.grupo_categoria, tipo_despesa: form.tipo_despesa,
@@ -1215,7 +1241,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
         }
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
-      if (modoConclusao === "programar" && tipo === "cliente") {
+      if ((modoConclusao === "programar" && tipo === "cliente") || vinculoRelatorio) {
         for (const cotista of cotistasParaCriar) {
           const envio = criados[cotista.id];
           if (!envio) continue;
@@ -1226,9 +1252,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       }
       confirmarDuplicidadeRef.current = false;
       const registro = registros[0];
-      setMensagem(exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
+      setMensagem(vinculoRelatorio ? "Pagamento programado. A despesa será incluída no relatório após a baixa." : exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
 
-      if (exigeCliente && modoConclusao === "programar_email") {
+      if (exigeCliente && modoConclusao === "programar_email" && !vinculoRelatorio) {
         const documentosEmail = todosCotistasSelecionados ? compartilharAnexos(form.anexos) : form.anexos;
         const cotistasParaEmail = cotistasParaCriar.filter(cotista => tipo !== "cliente" || documentosEmail.some(anexo => anexoAplicaAoCotista(anexo, cotista.id)));
         setAnexosCompartilhados(todosCotistasSelecionados);
@@ -1504,14 +1530,19 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       <Campo label="Aeronave" obrigatorio><SearchableCombobox items={dadosOpcoes.aeronaves.map((a) => ({ id: a.id, label: `${a.matricula_registro} · ${a.modelo}` }))} value={form.aeronave_id} onChange={selecionarAeronaveCliente} placeholder="Selecione a aeronave" searchPlaceholder="Buscar matrícula ou modelo" emptyMessage="Nenhuma aeronave encontrada." /></Campo>
                       <Campo label="Vínculo com voo" obrigatorio><div className="flex flex-wrap gap-2">{([ ["com_voo", "Com número de voo"], ["sem_voo", "Sem número de voo"] ] as const).map(([modo, titulo]) => <button key={modo} type="button" aria-pressed={modoNumeroVooCliente === modo} onClick={() => selecionarModoNumeroVooCliente(modo)} className={`rounded-sm border px-3 py-2 text-[11px] font-bold transition-colors ${modoNumeroVooCliente === modo ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:border-primary/50"}`}>{titulo}</button>)}</div></Campo>
                       {modoNumeroVooCliente === "com_voo" && <Campo label="Número do voo" obrigatorio><SearchableCombobox items={dadosOpcoes.voos.filter((voo) => voo.aeronave_id === form.aeronave_id).map((voo) => { const aeronave = dadosOpcoes.aeronaves.find((item) => item.id === voo.aeronave_id); const rota = [voo.origem, voo.destino].filter(Boolean).join(" → "); const data = dataBr(voo.ultima_data); return { id: voo.numero_voo, label: [voo.numero_voo, aeronave?.matricula_registro, rota, data !== "—" ? data : ""].filter(Boolean).join("  ") }; })} value={form.numero_voo} onChange={selecionarVooCliente} placeholder="Selecione o voo" searchPlaceholder="Buscar número do voo, rota ou data" emptyMessage="Nenhum voo para esta aeronave." disabled={!form.aeronave_id} /></Campo>}
-                      {modoNumeroVooCliente === "com_voo" && form.numero_voo && <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione cotistas (adicione ou remova)" searchPlaceholder="Buscar cotista" disabled={!form.aeronave_id || !cotistas.length} emptyMessage="Nenhum cotista vinculado a esta aeronave." /></Campo>}
+                      {tipo === "reembolso" && modoNumeroVooCliente === "com_voo" && form.numero_voo && <label className="sm:col-span-2 flex items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm">
+                        <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={vinculoRelatorio} disabled={!cotistaRelatorio} onChange={e => marcarRelatorio(e.target.checked)} />
+                        <span><strong className="block">Incluir no relatório de despesa de viagem</strong><span className="text-xs text-muted-foreground">{cotistaRelatorio ? "A Share paga agora. O reembolso será cobrado somente no relatório do voo." : "Disponível quando o voo possui cotista identificado, fora de holding."}</span></span>
+                      </label>}
+                      {vinculoRelatorio && <p className="sm:col-span-2 text-xs text-muted-foreground">Cotista do voo: {cotistaRelatorio?.nome} · Valor integral, sem cobrança avulsa.</p>}
+                      {modoNumeroVooCliente === "com_voo" && form.numero_voo && !vinculoRelatorio && <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione cotistas (adicione ou remova)" searchPlaceholder="Buscar cotista" disabled={!form.aeronave_id || !cotistas.length} emptyMessage="Nenhum cotista vinculado a esta aeronave." /></Campo>}
                       {modoNumeroVooCliente === "sem_voo" && <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione um cotista ou todos" searchPlaceholder="Buscar cotista" disabled={!form.aeronave_id || !cotistas.length} emptyMessage="Nenhum cotista vinculado a esta aeronave." /></Campo>}
                     </> : <>
                       <Campo label="Número do voo" rotuloClassName="px-[6px]"><SearchableCombobox items={dadosOpcoes.voos.map((voo) => ({ id: voo.numero_voo, label: voo.numero_voo }))} value={form.numero_voo} onChange={(id) => selecionarVoo(id)} placeholder="Selecione ou busque o voo" searchPlaceholder="Buscar número do voo" emptyMessage="Nenhum voo encontrado em solicitações de reserva." allowFreeText /></Campo>
                       <Campo label="Aeronave" obrigatorio><SearchableCombobox items={dadosOpcoes.aeronaves.map((a) => ({ id: a.id, label: `${a.matricula_registro} · ${a.modelo}` }))} value={form.aeronave_id} onChange={(id) => { setForm((f) => ({ ...f, aeronave_id: id, cotista_ids: [], rateio_linhas: [] })); }} placeholder="Selecione a aeronave" searchPlaceholder="Buscar matrícula ou modelo" emptyMessage="Nenhuma aeronave encontrada." /></Campo>
                       <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione cotistas (adicione mais de um)" searchPlaceholder="Buscar cotista" emptyMessage="Nenhum cotista vinculado a esta aeronave." disabled={!form.aeronave_id} /></Campo>
                     </>}
-                    {form.cotista_ids.length > 0 && <>
+                    {form.cotista_ids.length > 0 && !vinculoRelatorio && <>
                       <label className="sm:col-span-2 flex min-h-9 cursor-pointer items-center gap-2 text-[11px] font-semibold text-foreground">
                         <input type="checkbox" checked={vincularDespesaExistente} onChange={(event) => { const marcado = event.target.checked; setVincularDespesaExistente(marcado); if (!marcado) { setOrigemDespesa(""); setDespesasOrigem([]); } }} className="h-4 w-4 accent-primary" />
                         Deseja vincular uma despesa existente?
@@ -1520,8 +1551,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       {vincularDespesaExistente && origemDespesa && <Campo label="Despesa encontrada" className="sm:col-span-2"><SearchableCombobox items={despesasOrigem.map((item) => ({ id: item.id, label: [item.descricao || item.numero_recibo || item.numero_relatorio || origemDespesa, item.numero_voo ? `Voo ${item.numero_voo}` : "", item.data_despesa ? dataBr(item.data_despesa) : "", item.valor != null ? formatarValor(Number(item.valor)) : "", item.fornecedor].filter(Boolean).join(" · ") }))} value="" onChange={selecionarDespesaOrigem} placeholder={carregandoOrigem ? "Buscando despesas…" : "Selecione uma despesa para preencher o formulário"} searchPlaceholder="Buscar por descrição, data ou valor" emptyMessage="Nenhuma despesa encontrada para esta aeronave." disabled={carregandoOrigem || !despesasOrigem.length} /></Campo>}
                     </>}
                     {(tipo === "cliente" || tipo === "reembolso") && <Campo label="Valor da despesa" obrigatorio><input type="text" inputMode="decimal" value={form.valor} onChange={(e) => alterar("valor", e.target.value)} placeholder="0,00" className="campo font-mono" /></Campo>}
-                    {tipo !== "share" && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = id as Formulario["tipo_rateio"]; setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas, tipoRateio) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
-                    {tipo !== "share" && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{form.tipo_rateio === "FIXO" && form.cotista_ids.length > 1 && form.cotista_ids.length !== cotistas.length && <p className="mt-1 text-right text-[10px] text-amber-600">Rateio fixo exige todos os cotistas e seus percentuais de sociedade.</p>}{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
+                    {tipo !== "share" && !vinculoRelatorio && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = id as Formulario["tipo_rateio"]; setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas, tipoRateio) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
+                    {tipo !== "share" && !vinculoRelatorio && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{form.tipo_rateio === "FIXO" && form.cotista_ids.length > 1 && form.cotista_ids.length !== cotistas.length && <p className="mt-1 text-right text-[10px] text-amber-600">Rateio fixo exige todos os cotistas e seus percentuais de sociedade.</p>}{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
                   </>}
                 </div>
               )}
@@ -1541,11 +1572,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                   {tipo === "share" && <Campo label="Valor da despesa" obrigatorio><input type="text" inputMode="decimal" value={form.valor} onChange={(e) => alterar("valor", e.target.value)} placeholder="0,00" className="campo font-mono" /></Campo>}
                   <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
                   <Campo label="Data de emissão" obrigatorio><InputCalendario type="date" value={form.data_despesa} onChange={(e) => alterar("data_despesa", e.target.value)} className="campo" /></Campo>
-                  <Campo label="Vencimento" obrigatorio={tipo === "share"}><InputCalendario type="date" value={form.vencimento} onChange={(e) => alterar("vencimento", e.target.value)} className="campo" /></Campo>
+                  <Campo label="Vencimento" obrigatorio={tipo === "share" || vinculoRelatorio}><InputCalendario type="date" value={form.vencimento} onChange={(e) => alterar("vencimento", e.target.value)} className="campo" /></Campo>
                   </div>
                   <Campo label="Fornecedor"><div className="flex items-center gap-2"><SearchableCombobox items={fornecedoresItems} value={fornecedorSelecionadoId} onChange={(id, label) => { const fornecedor = fornecedores.find((item) => item.id === id); setForm((atual) => ({ ...atual, fornecedor_id: fornecedor ? id.slice(fornecedor.origem.length + 1) : "", fornecedor: label })); }} placeholder="Selecione ou digite o fornecedor" searchPlaceholder="Buscar fornecedor" emptyMessage="Nenhum fornecedor correspondente encontrado." allowFreeText />{Boolean(form.fornecedor.trim()) && !form.fornecedor_id && <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-sm" onClick={() => setDialogoFornecedor(true)} aria-label="Adicionar fornecedor ao cadastro" title="Adicionar fornecedor ao cadastro">{salvandoFornecedor ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}</Button>}</div></Campo>
                   {tipo === "cliente" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, centro_custo: "", subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
-                  {tipo === "reembolso" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
+                  {vinculoRelatorio && <Campo label="Categoria da despesa Share" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias.filter(c => String(c.tipo || "").toUpperCase() === "SAIDA").map(c => ({ id: c.id, label: [c.grupo_categoria, c.nome].filter(Boolean).join(" · ") }))} value={form.categoria_id} onChange={(id) => { const categoria = dadosOpcoes.categorias.find(c => c.id === id); setForm(atual => ({ ...atual, categoria_id: id, categoria_nome: categoria?.nome || "", grupo_categoria: (categoria?.grupo_categoria || "DESPESAS REEMBOLSÁVEIS") as Categoria })); }} placeholder="Selecione a categoria Share" /></Campo>}
+                  {tipo === "reembolso" && !vinculoRelatorio && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
                   {tipo === "share" && <><Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias.map((c) => ({ id: c.id, label: c.grupo_categoria ? `${c.grupo_categoria} · ${c.nome}` : c.nome }))} value={form.categoria_id} onChange={(id) => { const categoria = dadosOpcoes.categorias.find((item) => item.id === id); setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: categoria?.nome || "", grupo_categoria: (categoria?.grupo_categoria || "DESPESAS EMPRESA") as Categoria })); }} placeholder="Selecione a categoria" searchPlaceholder="Buscar categoria" emptyMessage="Nenhuma categoria Share encontrada." /></Campo><Campo label="Colaborador a reembolsar"><SearchableCombobox items={perfisColaboradores.map((perfil) => ({ id: perfil.id.replace(/^perfil:/, ""), label: `${perfil.nome}${perfil.email ? ` · ${perfil.email}` : ""}` }))} value={form.colaborador_id} onChange={(id) => alterar("colaborador_id", id)} placeholder="Opcional — selecione um colaborador" searchPlaceholder="Buscar colaborador" emptyMessage="Nenhum perfil encontrado." clearable /></Campo>{form.colaborador_id && <p className="text-xs text-muted-foreground sm:col-span-2">O colaborador ficará associado à despesa e ao respectivo pagamento.</p>}</>}
                   {tipo !== "share" && subcategorias.length > 0 && <Campo label="Subcategoria"><SearchableCombobox items={subcategorias.map((subcategoria) => ({ id: subcategoria, label: subcategoria }))} value={[form.subcategoria_1, form.subcategoria_2, form.subcategoria_3, form.subcategoria_4].find(Boolean) || ""} onChange={(id) => { const nivel = (["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const).find((campo) => categoriaSelecionada?.[campo] === id); setForm((atual) => ({ ...atual, subcategoria_1: nivel === "subcategoria_1" ? id : "", subcategoria_2: nivel === "subcategoria_2" ? id : "", subcategoria_3: nivel === "subcategoria_3" ? id : "", subcategoria_4: nivel === "subcategoria_4" ? id : "" })); }} placeholder="Selecione a subcategoria" searchPlaceholder="Buscar subcategoria" /></Campo>}
                   {tipo !== "share" && <Campo label="Periodicidade"><SearchableCombobox items={opcoesPeriodicidadeEnvio} value={form.periodicidade} onChange={(id) => alterar("periodicidade", id as Periodicidade)} placeholder="Selecione a periodicidade" searchPlaceholder="Buscar periodicidade" /></Campo>}
@@ -1563,18 +1595,19 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       <Resumo label="Descrição" valor={form.descricao} />
                       <Resumo label="Natureza" valor={selecionada.titulo} />
                       <Resumo label="Pagador" valor={selecionada.pagador} />
-                      <Resumo label="Destino" valor={selecionada.destino} />
+                      <Resumo label="Destino" valor={vinculoRelatorio ? "Caixa Share → relatório do voo" : selecionada.destino} />
                       <Resumo label="Categoria" valor={form.grupo_categoria} />
                       <Resumo label="Data de emissão" valor={dataBr(form.data_despesa)} />
                       <Resumo label="Vencimento" valor={dataBr(form.vencimento)} />
                       <Resumo label="Periodicidade" valor={form.periodicidade.toUpperCase()} />
                       <Resumo label="Anexos" valor={`${anexos.length} documento(s)`} />
-                      <Resumo label="Rateio" valor={exigeCliente ? `${cotistasSelecionados.length} cotista(s)${cotistasSelecionados.some((c) => c.eh_holding) ? " · holding identificado" : ""}` : "Não se aplica"} />
+                      <Resumo label="Rateio" valor={vinculoRelatorio ? "No fechamento do relatório" : exigeCliente ? `${cotistasSelecionados.length} cotista(s)${cotistasSelecionados.some((c) => c.eh_holding) ? " · holding identificado" : ""}` : "Não se aplica"} />
                       {tipo === "cliente" && <Resumo label="Status do pagamento" valor="Pendente — em aberto para todos até a baixa" />}
                       {tipo === "reembolso" && <Resumo label="Pagamento direto" valor="Não — Share antecipou" />}
                     </div>
                   </div>
-                  {exigeCliente && <fieldset className="envio-bloco space-y-2 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4">
+                  {vinculoRelatorio && <p className="rounded-lg border border-border bg-card p-3 text-sm">Será programada uma única despesa Share. Após a baixa, o relatório do voo receberá o lançamento automaticamente. Nenhum e-mail de cobrança avulsa será enviado.</p>}
+                  {exigeCliente && !vinculoRelatorio && <fieldset className="envio-bloco space-y-2 rounded-xl border border-border/70 bg-background/30 p-3 sm:p-4">
                     <legend className="px-1 text-[11px] font-semibold">Após programar</legend>
                     <label className="flex cursor-pointer items-start gap-2 text-[11px]">
                       <input type="radio" name="modo-conclusao-envio" value="programar" checked={modoConclusao === "programar"} onChange={() => setModoConclusao("programar")} className="mt-0.5 accent-primary" />
@@ -1609,13 +1642,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
             envioConvertido && rascunhoConcluido ? (
               <p role="status" className="text-xs font-semibold text-emerald-600">Programação concluída · E-mail {todosEmailsConfirmados ? "enviado" : "não enviado"}</p>
             ) : <div className="flex flex-wrap justify-end gap-2">
-                {envioRecemCriado.tipo === "cliente" && <Button type="button" variant="outline" onClick={() => void concluirProgramacaoSemEmail()} disabled={salvando || enviandoEmail || envioConvertido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
+                {(envioRecemCriado.tipo === "cliente" || envioRecemCriado.solicitacao_relatorio_id) && <Button type="button" variant="outline" onClick={() => void concluirProgramacaoSemEmail()} disabled={salvando || enviandoEmail || envioConvertido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
                   {salvando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
                   {envioConvertido ? "Programação concluída" : "Concluir somente programação"}
                 </Button>}
-                <Button type="button" onClick={() => { if (todosEmailsConfirmados) { void concluirEnvioCotista(); return; } void abrirEnvioEmailPendente(); }} disabled={salvando || enviandoEmail || rascunhoConcluido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
+                {!envioRecemCriado.solicitacao_relatorio_id && <Button type="button" onClick={() => { if (todosEmailsConfirmados) { void concluirEnvioCotista(); return; } void abrirEnvioEmailPendente(); }} disabled={salvando || enviandoEmail || rascunhoConcluido} className="h-10 gap-2 rounded-lg px-4 text-xs font-semibold">
                   <Mail size={15} /> {rascunhoConcluido ? "Envio concluído" : enviandoEmail ? "Concluindo registro…" : todosEmailsConfirmados ? "Concluir registro do envio" : "Enviar e-mail"}
-                </Button>
+                </Button>}
               </div>
           ) : !envioRecemCriado || envioRecemCriado.tipo === "share" ? (
             <Button type="button" onClick={enviar} disabled={salvando || uploadsPendentes || envioRecemCriado?.tipo === "share"} className="h-10 gap-2 rounded-lg px-5 text-xs font-semibold">{salvando ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} {envioRecemCriado?.tipo === "share" ? "Aguardando aprovação" : envioRecemCriado ? "Enviar e-mail" : tipo === "share" ? "Criar lançamento" : "Programar pagamento"}</Button>

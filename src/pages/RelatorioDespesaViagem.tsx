@@ -22,7 +22,7 @@ import {
   X,
   Users,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -260,6 +260,13 @@ function statusClass(status?: string) {
       : status === "aguardando_aprovacao"
         ? "border-amber-400/30 bg-amber-400/10 text-amber-800 dark:text-amber-200"
         : "border-border bg-secondary/50 text-muted-foreground";
+}
+function statusBadgeStatus(status?: string): AnimatedBadgeStatus {
+  if (status === "aprovado") return "success";
+  if (status === "ajuste_necessario") return "danger";
+  if (status === "ajuste_concluido") return "info";
+  if (status === "aguardando_aprovacao") return "warning";
+  return "neutral";
 }
 function mensagemErroRelatorio(texto: string) {
   const codigo = texto.split(" — ", 1)[0].trim();
@@ -1183,9 +1190,9 @@ export default function RelatorioDespesaViagem({
       {mensagem && <Feedback {...mensagem} onFechar={() => setMensagem(null)} />}
       {relatorio && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/70 px-4 py-3">
-          <Badge className={statusClass(relatorio.status)}>
+          <AnimatedBadge size="sm" status={statusBadgeStatus(relatorio.status)} className={statusClass(relatorio.status)}>
             {statusLabel(relatorio.status)}
-          </Badge>
+          </AnimatedBadge>
           <span className="min-w-0 text-xs text-muted-foreground">
             Última atualização: {dataBr(relatorio.atualizado_em)}
           </span>
@@ -2071,9 +2078,9 @@ function ListaRelatorios({
               <p className="font-mono text-sm font-bold">
                 {item.numero_relatorio || "Sem número"}
               </p>
-              <Badge className={statusClass(item.status)}>
+              <AnimatedBadge size="sm" status={statusBadgeStatus(item.status)} className={statusClass(item.status)}>
                 {statusLabel(item.status)}
-              </Badge>
+              </AnimatedBadge>
             </div>
             <p className="mt-1 truncate text-xs text-muted-foreground">
               {[
@@ -2290,7 +2297,9 @@ function AprovacaoLinha({
           </p>
         )}
       </div>
-      <Badge
+      <AnimatedBadge
+        size="sm"
+        status={aprovado ? "success" : reprovado ? "danger" : "neutral"}
         className={
           aprovado
             ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300"
@@ -2306,7 +2315,7 @@ function AprovacaoLinha({
           : reprovado
             ? "Não aprovado"
             : "Pendente"}
-      </Badge>
+      </AnimatedBadge>
       {!naoAplicavel && <span className="relative inline-flex w-full sm:w-auto">
         <Button
           type="button"

@@ -449,10 +449,10 @@ type DadosFicha = ReturnType<typeof useDadosFichaOperacional>;
 // 3. SUBCOMPONENTES DE INTERFACE
 // ============================================================================
 
-function CampoInfo({ nome, valor }: { nome: string; valor: ReactNode }) {
+function CampoInfo({ nome, valor, destaque = false }: { nome: string; valor: ReactNode; destaque?: boolean }) {
   return (
-    <div className="flex min-w-0 items-start justify-between gap-3 border-b border-slate-100 py-2 text-xs last:border-0 dark:border-slate-800/80">
-      <dt className="shrink-0 text-muted-foreground">{nome}</dt>
+    <div className={`flex min-w-0 items-start justify-between gap-3 border-b border-slate-100 px-3 py-2 text-xs last:border-0 dark:border-slate-800/80 ${destaque ? "bg-secondary/60 font-bold" : ""}`}>
+      <dt className={`shrink-0 ${destaque ? "text-foreground" : "text-muted-foreground"}`}>{nome}</dt>
       <dd className="break-words text-right font-semibold">{valor || "—"}</dd>
     </div>
   );
@@ -590,7 +590,11 @@ function CabecalhoFichaVoo({
               </p>
             )}
 
-            <dl className="flex-1">
+            <dl className="flex-1 overflow-hidden rounded-xl border border-border">
+              <div className="flex items-center justify-between gap-3 bg-secondary/60 px-3 py-2 text-xs font-bold text-foreground">
+                <dt>Campo</dt>
+                <dd>Valor</dd>
+              </div>
               <CampoInfo nome="Origem" valor={item.origem} />
               <CampoInfo nome="Destino" valor={item.destino} />
               <CampoInfo
@@ -606,6 +610,7 @@ function CabecalhoFichaVoo({
               <CampoInfo
                 nome="Duração (prev.)"
                 valor={duracaoAgenda(dados.minutosEstimados)}
+                destaque
               />
             </dl>
 

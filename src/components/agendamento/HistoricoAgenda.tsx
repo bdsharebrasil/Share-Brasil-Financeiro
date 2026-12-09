@@ -87,7 +87,7 @@ function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHisto
       {lista.slice(atual*TAMANHO_PAGINA,(atual+1)*TAMANHO_PAGINA).map(g=>{
         const primeira=g[0], equipe=tripulacaoDoGrupo(g,cadastro);
         return <tbody key={primeira.operacao}>
-          <tr className="agenda-registro-grupo"><th colSpan={9} scope="rowgroup">{dataAgenda(primeira.data)} · Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
+          <tr className="agenda-registro-grupo"><th colSpan={9} scope="rowgroup">Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
           {g.map((l,i)=>{
             const a=instanteAgenda(l.data,l.partida),b=instanteAgenda(l.data,l.chegada);
             const tempo=a!=null&&b!=null&&b>=a?Math.round((b-a)/60000):null;

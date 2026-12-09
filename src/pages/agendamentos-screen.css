@@ -17,13 +17,6 @@
   background: var(--app-surface);
 }
 
-.agenda-cronometro {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 11px;
-}
-
 html:not(.dark) .agenda-shell {
   border-radius: 19px;
   overflow: hidden;
@@ -39,21 +32,14 @@ html:not(.dark) .agenda-control.agenda-back {
   border-color: rgba(105, 112, 128, 1);
 }
 
-html:not(.dark) .agenda-cronometro {
-  color: rgba(216, 221, 231, 1);
-}
-
-/* A jornada ativa permanece sólida e contrastante também no modo claro. */
-html:not(.dark) .agenda-control.agenda-primary,
-html:not(.dark) .agenda-control.agenda-cronometro {
+html:not(.dark) .agenda-control.agenda-primary {
   border-color: var(--app-action-line);
   background: var(--app-action);
   color: var(--app-action-text);
   box-shadow: var(--app-raise-btn);
 }
 
-html:not(.dark) .agenda-control.agenda-primary:hover,
-html:not(.dark) .agenda-control.agenda-cronometro:hover {
+html:not(.dark) .agenda-control.agenda-primary:hover {
   border-color: var(--app-action-line-hover);
   background: var(--app-action-hover);
   color: var(--app-action-text);
@@ -313,7 +299,6 @@ html:not(.dark) .briefing-horarios td:nth-child(2) { font-weight: 600; }
   .agenda-header-identidade h1 { font-size: 16px; line-height: 1.25; }
   .agenda-header-identidade > div > span { display: none; }
   .agenda-header-acoes { gap: 4px; }
-  html:not(.dark) .agenda-cronometro, .agenda-shell .agenda-cronometro { color: var(--app-muted); font-size: 10px; }
   .agenda-shell .agenda-back { background: transparent; border: 0; color: var(--app-text); min-width: 44px; }
   .agenda-content { min-height: 0; padding: 12px 8px calc(108px + env(safe-area-inset-bottom)); }
   .agenda-shell .agenda-panel, html:not(.dark) .agenda-shell .agenda-panel, html:not(.dark) .agenda-shell .agenda-inset { border-color: var(--erp-stroke); border-radius: 14px; }

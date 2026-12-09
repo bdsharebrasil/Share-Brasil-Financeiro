@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { ArrowLeft, CalendarDays, CalendarPlus, History, Radio, Timer, Users, X } from "lucide-react";
 import { DockFinanceiroMac } from "@/components/ui/DockFinanceiroMac";
 
@@ -15,39 +15,11 @@ export const cardAgenda = "agenda-panel";
 export const subcardAgenda = "agenda-inset";
 export const botaoAgenda = "agenda-control agenda-primary";
 
-type JornadaAtiva = { inicio: string; rotulo: string; aoAbrir: () => void };
-
-function Cronometro({ jornada }: { jornada?: JornadaAtiva }) {
-  const [agora, setAgora] = useState(Date.now);
-  const inicio = jornada?.inicio;
-  useEffect(() => {
-    if (!inicio) return;
-    setAgora(Date.now());
-    const timer = window.setInterval(() => setAgora(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [inicio]);
-  const data = inicio?.replace(" ", "T");
-  const desde = data ? Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(data) ? data : data + "Z") : NaN;
-  const segundos = Math.max(0, Math.floor((agora - desde) / 1000));
-  const tempo = Number.isFinite(segundos)
-    ? [Math.floor(segundos / 3600), Math.floor(segundos / 60) % 60, segundos % 60].map(n => String(n).padStart(2, "0")).join(":")
-    : "—";
-  return jornada ? (
-    <button className="agenda-control agenda-cronometro" onClick={jornada.aoAbrir} type="button">
-      <Timer size={17} aria-hidden />
-      <span>{jornada.rotulo}<strong className="block tabular-nums">{tempo}</strong></span>
-    </button>
-  ) : (
-    <span className="agenda-cronometro text-muted-foreground"><Timer size={16} aria-hidden /> Sem jornada ativa</span>
-  );
-}
-
-export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoSelecionar, aoVoltar, aoFechar, aoNovoAgendamento, children }: {
+export function AgendamentoShell({ area, title, detalhe, pendentes, aoSelecionar, aoVoltar, aoFechar, aoNovoAgendamento, children }: {
   area: AreaAgendamento;
   title?: string;
   detalhe: boolean;
   pendentes: number;
-  jornada?: JornadaAtiva;
   aoSelecionar: (area: AreaAgendamento) => void;
   aoVoltar: () => void;
   aoFechar: () => void;
@@ -69,7 +41,6 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
             {detalhe ? <ArrowLeft size={18} aria-hidden /> : <X size={18} aria-hidden />}
           </button>
           <div className="min-w-0">
-            {title && <span className="text-xs text-muted-foreground">{areas.find(a => a.id === area)?.label}</span>}
             <h1 className="break-words text-lg font-bold tracking-tight sm:text-2xl">{title || areas.find(a => a.id === area)?.label}</h1>
           </div>
         </div>
@@ -80,7 +51,6 @@ export function AgendamentoShell({ area, title, detalhe, pendentes, jornada, aoS
               Novo agendamento
             </button>
           )}
-          <Cronometro jornada={jornada} />
         </div>
       </header>
       <div className="agenda-content">{children}</div>

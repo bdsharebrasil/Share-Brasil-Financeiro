@@ -29,7 +29,7 @@ import {
   Check,
   ChevronDown,
   Flag,
-  Users, Fuel, ClipboardList,
+  Users, Fuel, ClipboardList, CalendarPlus,
 } from "lucide-react";
 
 import {
@@ -102,6 +102,7 @@ export interface FichaAgendaOperacionalProps {
   aoAbrirPlano?: (id: string) => void;
   aoAtualizar: () => Promise<void>;
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
+  aoAgendarProximaEtapa: () => void;
 }
 
 function extrairCoord(valor: any): Coord | null {
@@ -1042,16 +1043,28 @@ function ConteudoAbaProximoVoo({
   proximo,
   tempoSoloMin,
   aoAbrir,
+  aoAgendarProximaEtapa,
 }: {
   proximo?: SolicitacaoVooInterna | null;
   tempoSoloMin: number | null;
   aoAbrir: (v: SolicitacaoVooInterna) => void;
+  aoAgendarProximaEtapa: () => void;
 }) {
+  const botaoAgendarEtapa = (
+    <button type="button" className={botaoAgenda} onClick={aoAgendarProximaEtapa}>
+      <CalendarPlus size={15} aria-hidden />
+      Agendar próxima etapa
+    </button>
+  );
+
   if (!proximo) {
     return (
-      <p className="py-3 text-sm text-muted-foreground">
-        Nenhum próximo agendamento confirmado identificado para esta aeronave.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+        <p className="text-sm text-muted-foreground">
+          Nenhum próximo agendamento confirmado identificado para esta aeronave.
+        </p>
+        {botaoAgendarEtapa}
+      </div>
     );
   }
 
@@ -1076,14 +1089,17 @@ function ConteudoAbaProximoVoo({
         </p>
       </div>
 
-      <button
-        type="button"
-        className={botaoAgenda}
-        onClick={() => aoAbrir(proximo)}
-      >
-        Abrir próximo voo
-        <ChevronRight size={15} />
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {botaoAgendarEtapa}
+        <button
+          type="button"
+          className={botaoAgenda}
+          onClick={() => aoAbrir(proximo)}
+        >
+          Abrir próximo voo
+          <ChevronRight size={15} />
+        </button>
+      </div>
     </div>
   );
 }
@@ -1113,6 +1129,7 @@ function FichaOperacionalAtiva({
   aoAbrirPlano,
   aoAtualizar,
   aoFinalizar,
+  aoAgendarProximaEtapa,
 }: FichaAgendaOperacionalProps) {
   const [tab, setTab] = useState<AbaId>("perna");
   const [acaoEscolhida, setAcao] = useState<AcaoPerna>(acaoInicial ?? null);
@@ -1374,6 +1391,7 @@ function FichaOperacionalAtiva({
               proximo={dados.proximo}
               tempoSoloMin={dados.tempoSoloMin}
               aoAbrir={aoAbrir}
+              aoAgendarProximaEtapa={aoAgendarProximaEtapa}
             />
           )}
 

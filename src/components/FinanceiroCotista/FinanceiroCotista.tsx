@@ -1810,6 +1810,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           )}
           {!modoFechamento && botaoTodasAeronaves}
           <div className="cotista-contexto-acoes flex flex-wrap items-center gap-2">
+            {modoFechamento && botaoTodasAeronaves}
             <SearchableCombobox
               id="cotista-aeronave-selecao"
               items={aeronaves.map((aeronave) => ({ id: aeronave.id, label: aeronave.matricula_registro, descricao: aeronave.modelo }))}
@@ -1823,7 +1824,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               icon={<Plane size={14} aria-hidden />}
               className="h-9 w-56 rounded-[11px] overflow-hidden !border-[rgba(79,124,179,1)]"
             />
-            {modoFechamento && botaoTodasAeronaves}
           </div>
         </div>
       )}

@@ -12,7 +12,7 @@ import { cardAgenda } from "./AgendamentoShell";
 import { agruparHistoricoAgenda, dataAgenda, duracaoAgenda, horaAgenda, instanteAgenda, planoAgenda, historicoAgenda } from "./agendaOperacionalModel";
 
 const TAMANHO_PAGINA = 25;
-const colunas = ["Voo", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
+const colunas = ["Voo", "Data", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
 
 type AbaHistorico = "mes" | "cotistas";
 export type NavegacaoHistorico = { aba: AbaHistorico; cotista: string | null };
@@ -39,13 +39,10 @@ export default function HistoricoAgenda({ itens, aoAbrir, cadastro, opcoes, nave
 }
 
 type LinhaHistorico = { id: string; operacao: string; data: string; numero: string; origem: string; destino: string; partidaPrevista?: string | null; partida?: string | null; chegadaPrevista?: string | null; chegada?: string | null; minutosJornada?: number | null; jornada?: string; item?: SolicitacaoVooInterna };
-function HorarioComparado({ data, previsto, real }: { data: string; previsto?: string | null; real?: string | null }) {
-  const a = instanteAgenda(data, previsto), b = instanteAgenda(data, real);
-  const delta = a != null && b != null ? Math.round((b-a)/60000) : null;
+function HorarioComparado({ previsto, real }: { previsto?: string | null; real?: string | null }) {
   return <span className="inline-flex flex-wrap items-center gap-1 tabular-nums">
-    {previsto && <span className="text-muted-foreground">{horaAgenda(previsto)} →</span>}
+    {previsto && <span className="text-muted-foreground">previsto {horaAgenda(previsto)} →</span>}
     <strong>{horaAgenda(real)}</strong>
-    {delta != null && <span className={`rounded px-1 text-[10px] ${delta>15?"bg-amber-500/10 text-amber-700 dark:text-amber-300":"bg-muted text-muted-foreground"}`}>{delta>0?"+":""}{delta}</span>}
   </span>;
 }
 function tripulacaoDoGrupo(linhas: LinhaHistorico[], cadastro: TripulanteAgendamento[]) {
@@ -87,16 +84,17 @@ function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHisto
       {lista.slice(atual*TAMANHO_PAGINA,(atual+1)*TAMANHO_PAGINA).map(g=>{
         const primeira=g[0], equipe=tripulacaoDoGrupo(g,cadastro);
         return <tbody key={primeira.operacao}>
-          <tr className="agenda-registro-grupo"><th colSpan={8} scope="rowgroup">{dataAgenda(primeira.data)} · Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
+          <tr className="agenda-registro-grupo"><th colSpan={9} scope="rowgroup">Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
           {g.map((l,i)=>{
             const a=instanteAgenda(l.data,l.partida),b=instanteAgenda(l.data,l.chegada);
             const tempo=a!=null&&b!=null&&b>=a?Math.round((b-a)/60000):null;
             const status=l.jornada?(l.minutosJornada!=null?"Concluído":"Jornada ativa"):(l.item?.status||"Sem registro");
             return <tr key={l.id} className="agenda-registro-linha">
-              <td data-rotulo="Voo">{l.item?<button className="font-semibold text-primary" onClick={()=>aoAbrir(l.item!)}>{l.numero}</button>:l.numero}<small className="block text-muted-foreground">{dataAgenda(l.data)}</small></td>
+              <td data-rotulo="Voo">{l.item?<button className="font-semibold text-primary" onClick={()=>aoAbrir(l.item!)}>{l.numero}</button>:l.numero}</td>
+              <td data-rotulo="Data">{dataAgenda(l.data)}</td>
               <td data-rotulo="Rota" className="font-semibold">{l.origem} → {l.destino}</td>
-              <td data-rotulo="Decolagem"><HorarioComparado data={l.data} previsto={l.partidaPrevista} real={l.partida}/></td>
-              <td data-rotulo="Pouso"><HorarioComparado data={l.data} previsto={l.chegadaPrevista} real={l.chegada}/></td>
+              <td data-rotulo="Decolagem"><HorarioComparado previsto={l.partidaPrevista} real={l.partida}/></td>
+              <td data-rotulo="Pouso"><HorarioComparado previsto={l.chegadaPrevista} real={l.chegada}/></td>
               <td data-rotulo="Tempo de voo" className="font-semibold">{duracaoAgenda(tempo)}</td>
               <td data-rotulo="Tripulação">{i===0?equipe.join(" · ")||"—":"—"}</td>
               <td data-rotulo="Jornada">{l.jornada&&g.slice(0,i).some(x=>x.jornada===l.jornada)?"—":duracaoAgenda(l.minutosJornada)}</td>

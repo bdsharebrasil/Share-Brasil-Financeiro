@@ -81,7 +81,7 @@ export function CuriosidadesVooCotista({
 
   const dados = useMemo(() => calcularInformativosVoo(voos, chaveIgnorados.split("|")), [voos, chaveIgnorados]);
 
-  const horasExibidas = horas ?? dados.horasVoo;
+  const horasExibidas = dados.quantidade ? dados.horasVoo : (horas ?? 0);
   const distanciaKm = dados.distanciaNm * NM_EM_KM;
   const distanciaNaUnidade = unidade === "km" ? distanciaKm : dados.distanciaNm;
   const fracaoTerra = distanciaKm / CIRCUNFERENCIA_TERRA_KM;
@@ -192,6 +192,7 @@ export function CuriosidadesVooCotista({
         <article className="bcp-cur-card">
           <span className="bcp-cur-icone"><MapPin size={16} aria-hidden="true" /></span>
           <p className="bcp-cur-rotulo">Destino mais visitado</p>
+          {!chaveIgnorados.trim() && <p className="bcp-cur-legenda">Base não cadastrada; ranking sem exclusão.</p>}
           {campeao ? (
             <>
               <strong className="bcp-cur-destino">{campeao.nome || campeao.icao}</strong>
@@ -215,7 +216,7 @@ export function CuriosidadesVooCotista({
               )}
             </>
           ) : (
-            <p className="bcp-cur-legenda">Sem destinos fora da base registrados no período.</p>
+            <p className="bcp-cur-legenda">{chaveIgnorados ? "Sem destinos fora da base registrados no período." : "Sem destinos registrados no período."}</p>
           )}
         </article>
       </div>

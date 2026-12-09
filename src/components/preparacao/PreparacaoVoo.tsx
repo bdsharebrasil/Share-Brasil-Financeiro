@@ -1,5 +1,5 @@
 import { DownloadStatus } from "@/components/ui/download-status";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
 import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
 import { ExpandableTabs } from "@/components/motion/expandable-tabs";
@@ -1225,23 +1225,45 @@ export default function PreparacaoVoo({
         </div></TransientNotice>
       )}
 
-      <Tabs value={aba} onValueChange={(value) => {
+      <Tabs sound variant="pill" value={aba} onValueChange={(value) => {
         const proxima = normalizarAbaInicial(value);
         setAba(proxima);
         if (proxima === "resumo" && pendencias > 0) setMostrarPendencias(true);
       }} className="min-w-0">
-        {!abaUnica && <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
-          {([
-            ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length],
-            ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0)],
-            ['combustivel', 'Abastecimento', dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL' && !resolvido(s) && !servicoOpcionalNaoSolicitado(s)).length],
-            ['resumo', 'Pendências', pendencias],
-          ] as const).map(([id, label, faltam]) => (
-            <TabsTrigger key={id} value={id} className="gap-1.5 py-2 text-[11px]">
-              {label}{faltam > 0 && faltam < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--app-info-solid)] px-1 text-[10px] font-bold text-[color:var(--app-solid-fg)]">{faltam}</span>}
-            </TabsTrigger>
-          ))}
-        </TabsList>}
+        {!abaUnica && (
+          <div className="mb-4 flex justify-center">
+            <div className="w-full max-w-2xl rounded-2xl border border-border/80 bg-card p-2 shadow-sm">
+              <TabsList className="mx-auto flex w-full flex-wrap items-center justify-center gap-1.5">
+                {([
+                  ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length, coordenacaoItens.length],
+                  ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0), secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.length, 0) + 1],
+                  ['combustivel', 'Abastecimento', dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL' && !resolvido(s) && !servicoOpcionalNaoSolicitado(s)).length, Math.max(1, dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL').length)],
+                  ['resumo', 'Pendências', pendencias, Math.max(1, pendencias)],
+                ] as const).map(([id, label, faltam, total]) => {
+                  const corStatus =
+                    faltam === 0
+                      ? 'bg-emerald-500'
+                      : id === 'resumo'
+                        ? 'bg-blue-500'
+                        : faltam < total
+                          ? 'bg-orange-500'
+                          : 'bg-amber-400';
+                  return (
+                    <TabsTrigger key={id} value={id} className="gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold">
+                      <span className={cn("size-2 shrink-0 rounded-full", corStatus)} aria-hidden />
+                      <span>{label}</span>
+                      {faltam > 0 && faltam < 100 && (
+                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
+                          {faltam}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </div>
+          </div>
+        )}
         <p className="text-sm font-semibold text-foreground">{({ coordenacao: '1. Coordenação e solo', aeronave: '2. Checklist da aeronave', combustivel: '3. Abastecimento no destino (opcional)', resumo: '4. Pendências' })[aba]}</p>
 
         <TabsContent value="aeronave" className="mt-4 min-w-0">

@@ -1308,6 +1308,7 @@ function FichaOperacionalAtiva({
                   key={aba.id}
                   id={`agenda-tab-${tabId}-${aba.id}`}
                   role="tab"
+                  data-erp-step=""
                   aria-selected={selecionada}
                   aria-controls={`agenda-panel-${tabId}`}
                   tabIndex={selecionada ? 0 : -1}
@@ -1327,12 +1328,12 @@ function FichaOperacionalAtiva({
                     {selecionada ? <Check size={15} aria-hidden /> : <span className="text-xs font-semibold">{indice + 1}</span>}
                   </span>
                   <span className="min-w-0 max-w-full">
-                    <strong className={`block break-words text-[9px] leading-tight sm:text-xs ${
+                    <strong className={`block break-words text-[length:var(--app-font-caption)] leading-tight ${
                       selecionada ? "text-primary" : "text-foreground"
                     }`}>
                       {aba.label}
                     </strong>
-                    <span className="mt-0.5 hidden truncate text-[10px] text-muted-foreground sm:block">
+                    <span className="mt-0.5 hidden truncate text-[length:var(--app-font-caption)] text-muted-foreground sm:block">
                       {aba.descricao}
                     </span>
                   </span>

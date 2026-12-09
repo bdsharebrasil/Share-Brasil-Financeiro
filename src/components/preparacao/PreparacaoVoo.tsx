@@ -1272,6 +1272,7 @@ export default function PreparacaoVoo({
             value={etapaSelecionada?.id ?? null}
             onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
             labels={{ label: "Etapas do checklist da aeronave" }}
+            classNames={{ root: "fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 border-0" }}
             items={secoesAeronave.map((s: any) => ({
               id: s.id,
               label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',

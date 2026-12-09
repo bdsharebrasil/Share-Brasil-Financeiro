@@ -1043,6 +1043,26 @@ export function SenhasShareBrasil() {
   );
 }
 
+function normalizarCategoriaContato(value: string | null | undefined) {
+  const normalizada = (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleUpperCase("pt-BR");
+  return normalizada === "FORNECEDOR DE PECAS" ? "FORNECEDOR PECAS" : normalizada;
+}
+
+function contatoPertenceCategoria(contato: ContatoAgenda, categoriaFiltro: string) {
+  const categorias = [contato.categoria_tipo, contato.categoria]
+    .map(normalizarCategoriaContato)
+    .filter(Boolean);
+  if (categorias.includes("HANGAR")) return false;
+
+  const categoriaSelecionada = normalizarCategoriaContato(categoriaFiltro);
+  return !categoriaSelecionada || categorias.includes(categoriaSelecionada);
+}
+
 export function ContatosClientesShareBrasil() {
   const [tab, setTab] = useState<"contatos" | "abastecimentos" | "hangar" | "hoteis">(
     "contatos",
@@ -1136,11 +1156,7 @@ export function ContatosClientesShareBrasil() {
       : (a.nome_fornecedor || "").localeCompare(b.nome_fornecedor || "", "pt-BR"),
   );
   const visibleContacts = contacts
-    .filter((item) => {
-      const categoria = (item.categoria_tipo || item.categoria || "")
-        .toLocaleUpperCase("pt-BR");
-      return categoria !== "HANGAR" && (!contactCategory || categoria === contactCategory);
-    })
+    .filter((item) => contatoPertenceCategoria(item, contactCategory))
     .filter((item) =>
       [
         item.nome,
@@ -1373,7 +1389,7 @@ export function ContatosClientesShareBrasil() {
                   type="button"
                   onClick={() => setContactCategory(option.value)}
                   aria-pressed={contactCategory === option.value}
-                  className={`h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-[11px] font-bold ${contactCategory === option.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-white/[.06]"}`}
+                  className={`h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-[11px] font-bold ${contactCategory === option.value ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-secondary dark:text-slate-300 dark:hover:bg-white/[.06]"}`}
                 >
                   {option.label}
                 </button>
@@ -1451,7 +1467,7 @@ export function ContatosClientesShareBrasil() {
                             "Contato profissional"}
                         </p>
                         {(item.categoria || item.empresa) && (
-                          <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-sky-400/20 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
+                          <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100">
                             {(item.categoria || item.empresa)?.toLocaleUpperCase("pt-BR")}
                           </span>
                         )}
@@ -1535,7 +1551,7 @@ export function ContatosClientesShareBrasil() {
                           {item.empresa || item.razao_social || "Contato profissional"}
                         </p>
                         {(item.categoria || item.empresa) && (
-                          <span className="mt-2 inline-flex rounded-full border border-sky-400/20 bg-sky-500/10 px-2.5 py-0.5 text-[11px] font-medium text-sky-300">
+                          <span className="mt-2 inline-flex rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100">
                             {(item.categoria || item.empresa)?.toLocaleUpperCase("pt-BR")}
                           </span>
                         )}
@@ -1590,7 +1606,9 @@ export function ContatosClientesShareBrasil() {
             label={
               contactSearch
                 ? "Nenhum contato encontrado"
-                : "Nenhum contato cadastrado"
+                : contactCategory
+                  ? `Nenhum contato encontrado na categoria ${contactCategory}`
+                  : "Nenhum contato cadastrado"
             }
           />
         )}

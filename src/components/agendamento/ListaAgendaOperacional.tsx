@@ -3,16 +3,19 @@ import { useState, lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { buscarHistoricoRastreio, type SolicitacaoVooInterna, type VooEmOperacao } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
-import { emVooAgenda, horaAgenda, statusOperacionalAgenda } from "./agendaOperacionalModel";
+import { emVooAgenda, horaAgenda, statusOperacionalAgenda, statusLinhaAgenda } from "./agendaOperacionalModel";
 import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { operacaoAbertaAgenda } from "./agendamentoFluxo";
 import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 
-export function StatusAgenda({ item }: { item: SolicitacaoVooInterna }) {
-  const status = statusOperacionalAgenda(item);
-  const [rotulo, cor]: [string, AnimatedBadgeStatus] = emVooAgenda(item) ? ["Em voo", "info"] :
+export function StatusAgenda({ item, trecho = false }: { item: SolicitacaoVooInterna; trecho?: boolean }) {
+  const status = trecho ? statusLinhaAgenda(item) : statusOperacionalAgenda(item);
+  const jornadaEncerrada = !item.solicitacao_origem_id && Number(item.jornadas_encerradas || 0) > 0 && Number(item.jornadas_abertas || 0) === 0;
+  const [rotulo, cor]: [string, AnimatedBadgeStatus] = status === "trecho_encerrado" ? ["Trecho encerrado", "success"] :
+    status === "em_solo" && jornadaEncerrada ? ["Jornada encerrada", "success"] :
+    emVooAgenda(item) ? ["Em voo", "info"] :
     status === "em_solo" ? ["Em solo", "info"] :
     status === "acionado" ? ["Acionado", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :

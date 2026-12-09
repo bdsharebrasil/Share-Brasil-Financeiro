@@ -125,7 +125,7 @@ function HistoricoJornadas({ jornadas, ...acoes }: { jornadas: Jornada[]; aoSalv
 }
 function HistoricoDetalhe({ label, valor, icon }: { label: string; valor: string; icon?: ReactNode }) { return <div className="rounded-lg border border-border/70 bg-secondary/25 p-2.5"><div className="flex items-center gap-1 text-[11px] text-muted-foreground">{icon}{label}</div><p className="mt-1.5 truncate text-[11px] font-semibold">{valor}</p></div>; }
 
-export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgendamento, voosEmOperacao = [], aoFechar, aoAtualizarAgendamento, modo = "historico", permitirMapa = true, incorporadoNaFicha = false }: { incorporadoNaFicha?: boolean; item: SolicitacaoVooInterna; agendamentoSelecionado?: PernaPlanejada; aoAbrirAgendamento?: (id: string) => void; voosEmOperacao?: VooEmOperacao[]; aoFechar?: () => void; aoAtualizarAgendamento?: (status?: string) => void | Promise<void>; modo?: "historico" | "atualizar" | "planejar"; permitirMapa?: boolean }) {
+export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgendamento, voosEmOperacao = [], aoFechar, aoAtualizarAgendamento, modo = "historico", permitirMapa = true, incorporadoNaFicha = false, somenteLeituraForcada = false }: { somenteLeituraForcada?: boolean; incorporadoNaFicha?: boolean; item: SolicitacaoVooInterna; agendamentoSelecionado?: PernaPlanejada; aoAbrirAgendamento?: (id: string) => void; voosEmOperacao?: VooEmOperacao[]; aoFechar?: () => void; aoAtualizarAgendamento?: (status?: string) => void | Promise<void>; modo?: "historico" | "atualizar" | "planejar"; permitirMapa?: boolean }) {
   const [jornada, setJornada] = useState<Jornada | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -152,7 +152,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
   const [posCorte, setPosCorte] = useState<30 | 45>(30);
   const [perna, setPerna] = useState<PernaForm>({ ...pernaVazia(), origem: item.origem || "", destino: item.destino || "", numero_passageiros: String(item.numero_passageiros ?? 0) });
   const [limites, setLimites] = useState<LimitesJornada | null>(null);
-  const somenteLeitura = ["encerrada", "concluida"].includes(String(item.status || "").trim().toLowerCase());
+  const somenteLeitura = somenteLeituraForcada || ["encerrada", "concluida"].includes(String(item.status || "").trim().toLowerCase());
   const modoHistorico = modo === "historico";
   const [abaHistorico, setAbaHistorico] = useState<"mapa" | "jornada">("jornada");
   const nomesTripulantes = useMemo(() => new Map([[item.piloto_id || "", item.piloto_nome || ""], [item.copiloto_id || "", item.copiloto_nome || ""]]), [item.copiloto_id, item.copiloto_nome, item.piloto_id, item.piloto_nome]);

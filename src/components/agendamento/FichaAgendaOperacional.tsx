@@ -1249,9 +1249,25 @@ function ConteudoAbaProximoVoo({
 
 export default function FichaAgendaOperacional(props: FichaAgendaOperacionalProps) {
   if (historicoAgenda(props.item)) {
-    return <BriefingVooEncerrado item={props.item} operacao={props.operacao} itens={props.itens} />;
+    return <FichaHistoricoVoo {...props} />;
   }
   return <FichaOperacionalAtiva {...props} />;
+}
+
+function FichaHistoricoVoo({ item, operacao, itens, voosAoVivo }: FichaAgendaOperacionalProps) {
+  const [aba, setAba] = useState<"jornada" | "briefing">("jornada");
+  return <section className={cardAgenda + " space-y-3 p-3 sm:p-4"}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div><h2 className="text-lg font-bold">Histórico do voo {item.numero_voo || ""}</h2>
+      <p className="text-sm text-muted-foreground">{item.origem} → {item.destino} · {dataAgenda(item.data_agendada)}</p></div>
+      <StatusAgenda item={item} />
+    </div>
+    <nav className="flex flex-wrap gap-2" aria-label="Histórico do voo">
+      <Button type="button" variant={aba === "jornada" ? "default" : "outline"} onClick={()=>setAba("jornada")}>Histórico de jornadas</Button>
+      <Button type="button" variant={aba === "briefing" ? "default" : "outline"} onClick={()=>setAba("briefing")}>Briefing</Button>
+    </nav>
+    {aba === "jornada" ? <JornadaVoo item={operacao} modo="historico" somenteLeituraForcada incorporadoNaFicha voosEmOperacao={voosAoVivo} /> : <BriefingVooEncerrado item={item} operacao={operacao} itens={itens} />}
+  </section>;
 }
 
 function FichaOperacionalAtiva({

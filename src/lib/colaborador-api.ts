@@ -553,6 +553,12 @@ export type SolicitacaoVooInterna = {
   perna_atual_horario_corte?: string | null;
   horario_corte?: string | null;
   perna_atual_status?: string | null;
+  status_persistido?: string | null;
+  trecho_agendado_status?: string | null;
+  trecho_agendado_origem?: string | null;
+  trecho_agendado_destino?: string | null;
+  trecho_agendado_dep?: string | null;
+  trecho_agendado_pouso?: string | null;
   jornadas_encerradas?: number | string;
   jornadas_abertas?: number | string;
   jornada_ativa_inicio?: string | null;

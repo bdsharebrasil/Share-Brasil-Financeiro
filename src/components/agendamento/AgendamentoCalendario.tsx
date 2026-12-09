@@ -386,7 +386,7 @@ export function CalendarioAgendamento({
                 </p>
               </div>
 
-              <div className="agenda-periodo-toolbar flex flex-wrap items-center gap-1.5">
+              <div className="agenda-periodo-toolbar flex flex-wrap items-center justify-start gap-1.5 md:-my-[15px] md:mx-[42px] md:gap-[25px] md:py-[11px]">
                 <button
                   type="button"
                   aria-label={mostrarBusca ? "Fechar busca" : "Buscar voos"}
@@ -540,7 +540,7 @@ export function CalendarioAgendamento({
         )}
 
         {modoExibicao === "lista-periodos" && (
-          <div className="overflow-x-auto">
+          <div className="my-[9px] overflow-x-auto py-[2px]">
             {voosDoPeriodo.length ? (
               <>
               <div className="agenda-voos-mobile">
@@ -650,7 +650,7 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-2.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="-mx-px flex items-center justify-start gap-1.5 px-px">
                             {flight.status === "aprovada" && !flight.piloto_id && (
                               <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>
                                 Escalar

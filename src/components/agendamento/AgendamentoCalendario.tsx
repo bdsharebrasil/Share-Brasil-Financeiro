@@ -162,14 +162,11 @@ function dadosHorariosLinha(flight: SolicitacaoVooInterna) {
   return { dep, pouso, previsto: flight.horario_previsto_agendamento, duracao: inicio != null && fim != null && fim >= inicio ? (fim - inicio) / 60000 : null };
 }
 
-function HorarioComparadoAgenda({ data, previsto, real }: { data: string; previsto?: string | null; real?: string | null }) {
-  const a = instanteAgenda(data, previsto), b = instanteAgenda(data, real);
-  const desvio = a != null && b != null ? Math.round((b-a)/60000) : null;
+function HorarioComparadoAgenda({ previsto, real }: { previsto?: string | null; real?: string | null }) {
   return <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap tabular-nums">
     {previsto && <span className="text-muted-foreground">{horaAgenda(previsto)}{real ? " →" : " (prev.)"}</span>}
     {real && <strong className="text-foreground">{horaAgenda(real)}</strong>}
     {!previsto && !real && <span>—</span>}
-    {desvio != null && desvio !== 0 && <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${desvio < 0 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-muted text-foreground"}`}>{desvio > 0 ? "+" : ""}{desvio}</span>}
   </span>;
 }
 
@@ -629,8 +626,8 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-3"><span className="flex min-w-36 items-center gap-1 font-semibold"><span>{trecho.origem || "—"}</span><LinhaRotaTracejada compacto /><span>{trecho.destino || "—"}</span></span></td>
-                        <td className="px-3.5 py-3"><HorarioComparadoAgenda data={flight.data_agendada} previsto={horarios.previsto} real={horarios.dep} /></td>
-                        <td className="px-3.5 py-3 font-semibold tabular-nums"><HorarioComparadoAgenda data={flight.data_agendada} previsto={chegadaPrevista(flight)} real={horarios.pouso} /></td>
+                        <td className="px-3.5 py-3"><HorarioComparadoAgenda previsto={horarios.previsto} real={horarios.dep} /></td>
+                        <td className="px-3.5 py-3 font-semibold tabular-nums"><HorarioComparadoAgenda previsto={chegadaPrevista(flight)} real={horarios.pouso} /></td>
                         <td className="px-3.5 py-3 font-semibold whitespace-nowrap">{duracaoAgenda(horarios.duracao)}</td>
                         <td className="px-3.5 py-3"><span className="flex items-center gap-2"><span className="flex shrink-0 -space-x-1.5">{equipe.map((p, i) => <AvatarTripulanteMini key={p.id || i} id={p.id} nome={p.nome} tripulantes={tripulantes} />)}</span><span className="text-xs">{equipe.map(p => p.nome.trim().split(/\s+/).slice(-1)[0]).join(" · ") || "—"}</span></span></td>
                         <td className="px-3.5 py-3 text-xs whitespace-nowrap">{Number(operacaoRaiz.jornadas_abertas || 0) > 0 ? <span className="font-semibold text-primary">{operacaoRaiz.jornada_ativa_inicio ? formatarHora(operacaoRaiz.jornada_ativa_inicio) + " · " : ""}Em curso</span> : Number(operacaoRaiz.jornadas_encerradas || 0) > 0 ? "Encerrada" : "—"}</td>

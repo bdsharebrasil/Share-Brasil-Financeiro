@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { listarPernasOperacao, proximoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
+
+const voo = (id, extra = {}) => ({ id, aeronave_id: "a1", status: "aprovada", data_agendada: "2026-12-09", horario_previsto_agendamento: "12:00", criado_em: "2026-12-08T12:00:00Z", ...extra });
+
+test("lista pernas reais da operação em várias datas, sem duplicar registros do histórico", () => {
+  const j1 = { id: "j1", numero_jornada: 1, data: "2026-12-08", pernas: [{ id: "p1", numero: 1 }] };
+  const j2 = { id: "j2", numero_jornada: 2, data: "2026-12-09", pernas: [{ id: "p2", numero: 1 }, { id: "p3", numero: 2 }] };
+  assert.deepEqual(listarPernasOperacao([j2, j1, j2]).map(p => p.id), ["p1", "p2", "p3"]);
+});
+
+test("próximo voo inclui etapa confirmada da mesma operação com horário igual ou ausente", () => {
+  const raiz = voo("raiz");
+  const igual = voo("p1", { solicitacao_origem_id: raiz.id });
+  const semHorario = voo("p2", { solicitacao_origem_id: raiz.id, horario_previsto_agendamento: null, criado_em: "2026-12-09T10:00:00Z" });
+  assert.equal(proximoAgenda(raiz, [raiz, igual]).id, igual.id);
+  assert.equal(proximoAgenda(raiz, [raiz, semHorario]).id, semHorario.id);
+  assert.equal(proximoAgenda(igual, [raiz, igual, semHorario]).id, semHorario.id);
+});
+
+test("não confunde aeronaves, voos anteriores ou cancelados com o próximo agendamento", () => {
+  const raiz = voo("raiz");
+  const proximo = voo("p3", { horario_previsto_agendamento: "15:00" });
+  assert.equal(proximoAgenda(raiz, [raiz, voo("outro", { aeronave_id: "a2", horario_previsto_agendamento: "13:00" }), voo("cancelado", { status: "cancelada", horario_previsto_agendamento: "13:00" }), voo("antes", { horario_previsto_agendamento: "11:00" }), proximo]).id, proximo.id);
+});

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   aprovarSolicitacaoVoo,
   atualizarAgendamento,
@@ -107,6 +108,7 @@ function itensTitulares(opcoes: OpcoesAgendamentoResponse) {
 
 export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?: (id: string) => void; aoFechar?: () => void } = {}) {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [areaAtual, setAreaAtual] = useState<AreaAgendamento>("agenda");
   const [acaoFicha, setAcaoFicha] = useState<"aprovar" | "horarios" | null>(null);
   const [recusa, setRecusa] = useState<SolicitacaoVooInterna | null>(null);
@@ -784,6 +786,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
               aoFechar={() => setProximoTrecho(null)}
               aoAtualizarAgendamento={async () => {
                 await carregar(true);
+                await queryClient.invalidateQueries({ queryKey: ["agenda-shell-jornada", proximoTrecho.id] });
                 setProximoTrecho(null);
               }}
               aoAbrirAgendamento={(id) => window.sessionStorage.setItem(AGENDAMENTO_ABRIR_SESSAO_KEY, id)}

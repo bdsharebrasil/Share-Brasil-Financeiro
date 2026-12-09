@@ -48,6 +48,7 @@ export function httpError(
       ?.match(/^[a-z][a-z0-9_]*(?=$|[\s:|])/)?.[0];
   // Mensagens de elegibilidade conhecidas são texto de negócio, não detalhes técnicos arbitrários.
   const mensagensCredenciais: Record<string,string> = {
+    reserva_duplicada_cotista: "Já existe uma reserva para este cotista e aeronave no período. Abra a operação existente para adicionar novas pernas.",
     cma_vencido_ou_nao_cadastrado: "O CMA do comandante está vencido ou não foi cadastrado. Atualize o cadastro ou selecione outro comandante.",
     habilitacao_mlte_necessaria: "O comandante precisa possuir habilitação MLTE com validade cadastrada.",
     habilitacao_mlte_vencida: "A habilitação MLTE do comandante está fora do prazo de tolerância. Atualize o cadastro ou selecione outro comandante.",

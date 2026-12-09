@@ -2,13 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const ler = p => readFileSync(new URL(p, import.meta.url), "utf8");
-test("checklists usam ApprovalCard e persistem respostas no modelo existente", () => {
+test("checklists responsivos preservam respostas e avançam após salvar", () => {
  const f=ler("../src/components/preparacao/PreparacaoVoo.tsx");
  const c=ler("../src/components/preparacao/ChecklistPerguntas.tsx");
- assert.match(c, /if \(mobile\) return/);
- assert.match(c, /<ApprovalCard/);
+ assert.match(c, /<Accordion\b/);
+ assert.match(c, /ApprovalCardQuestion/);
  assert.match(c, /data-checklist-grid/);
- assert.match(c, /if \(await aoSalvar\(\)\) \{\s*setPasso\(destino\)/);
+ assert.match(c, /grid-cols-1[\s\S]*?md:grid-cols-2/);
+ assert.match(c, /if \(await aoSalvar\(\)\) \{[\s\S]*?setAberta\(proximaPendente\?\.id\)/);
+ assert.match(c, /onAnswersChange/);
  assert.match(f, /renderPerguntas\(itensOrdenados\(etapaSelecionada\), etapaSelecionada.id\)/);
  assert.match(f, /renderPerguntas\(coordenacaoItens, 'coordenacao'\)/);
  assert.match(f, /d\.itens\[i.id\] =/);

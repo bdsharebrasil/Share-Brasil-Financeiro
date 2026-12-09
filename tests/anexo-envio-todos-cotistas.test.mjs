@@ -25,12 +25,12 @@ test("selecionar todos cria payload individual por cotista preservando os mesmos
 test("modo somente programar não inicia o fluxo de e-mail", () => {
   assert.match(pagina, /Somente programar pagamento/);
   assert.match(pagina, /Programar e enviar por email/);
-  assert.match(pagina, /if \(exigeCliente && modoConclusao === "programar_email"\)/);
+  assert.match(pagina, /if \(exigeCliente && modoConclusao === "programar_email" && !vinculoRelatorio\)/);
   assert.match(pagina, /modoConclusao === "programar_email" && envioRecemCriado && envioRecemCriado\.tipo !== "share"/);
 });
 
 test("programação direta sem e-mail converte cotistas Holding em despesas abertas", () => {
-  assert.match(pagina, /if \(modoConclusao === "programar" && tipo === "cliente"\)[\s\S]*filter\(\(cotista\) => cotista\.eh_holding\)[\s\S]*await converterEnvio\(envio\)/);
+  assert.match(pagina, /if \(\(modoConclusao === "programar" && tipo === "cliente"\) \|\| vinculoRelatorio\) \{\s*for \(const cotista of cotistasParaCriar\)[\s\S]*?await converterEnvio\(envio\)/);
 });
 
 test("reabre e reenvia os mesmos anexos para todos sem perder números ou IDs", () => {

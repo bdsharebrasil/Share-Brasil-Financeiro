@@ -34,7 +34,7 @@ export function rateioDoCotista(
   cotista: CotistaAeronave,
   cotistas: CotistaAeronave[],
 ) {
-  if (lancamento.vooEmprestimo || lancamento.id.startsWith('emprestimo:')) return null;
+  if (lancamento.vooEmprestimo || lancamento.id?.startsWith('emprestimo:')) return null;
   const ids = [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids ?? [])];
   const rateios = rateiosComValoresProporcionais(lancamento);
   const porId = rateios.find((rateio) => rateio.cotistaId && ids.includes(rateio.cotistaId));

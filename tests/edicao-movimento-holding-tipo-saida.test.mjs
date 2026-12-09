@@ -29,7 +29,7 @@ test('a baixa aberta no caixa Share usa o caixa Share e contas Share', () => {
 });
 
 test('o caixa Holding permite pagamento direto na baixa e criação de movimentos', () => {
-  assert.match(source, /const permiteDireto = caixaConta === "HOLDING" && !entrada && !legado/);
+  assert.match(source, /const permiteDireto = !reembolsoTripulante && caixaConta === "HOLDING" && !entrada && !legado/);
   assert.match(novo, /criarMovimentoHolding\(/);
   assert.match(novo, /holding_id: holdingId/);
   assert.match(novo, /Criar lançamento/);

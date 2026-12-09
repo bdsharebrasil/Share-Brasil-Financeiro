@@ -32,11 +32,11 @@ test('extrato holding oferece estado vazio, contagem e paginação ajustável', 
   assert.match(page, /aria-label="Selecionar meses"/);
   assert.match(page, /aria-pressed=\{mesesSelecionados\.includes\(mesItem\)\}/);
   assert.match(page, /Todos os meses/);
-  assert.match(page, /Exibindo \$\{\(paginaAtual - 1\) \* porPagina \+ 1\}/);
+  assert.match(page, /Exibindo \$\{\(paginaAtual - 1\) \* tamanhoPagina \+ 1\}/);
   assert.match(page, /aria-label="Páginas do extrato"/);
   assert.match(page, /aria-label="Movimentos por página"/);
   assert.match(page, /\[10, 25, 50, 100\]/);
-  assert.match(page, /setPorPagina\(Number\(e\.target\.value\)\); setPagina\(1\)/);
+  assert.match(page, /setPorPagina\(e\.target\.value === "todos" \? "todos" : Number\(e\.target\.value\)\); setPagina\(1\)/);
 });
 
 test('mudanças visuais preservam ações específicas de movimentação holding', () => {

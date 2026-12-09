@@ -375,39 +375,51 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
       {tab === "fornecedores" ? (
         <FornecedorTab options={options} onSaved={() => void load()} onError={setError} />
       ) : (
-        <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(230px,280px)_minmax(0,1fr)] xl:items-start">
-          <aside className={`min-w-0 ${clienteSelecionado ? "hidden xl:block" : ""}`}>
-            <section className={`${card} p-3 xl:sticky xl:top-4`}>
-              <div className="px-1">
-                <h2 className="text-sm font-bold">Cotistas</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">Selecione para ver o histórico</p>
+        <div className="space-y-4">
+          <aside className={clienteSelecionado ? "hidden" : ""}>
+            <section className={`${card} p-4`}>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-bold">Pastas por cotista</h2>
+                  <p className="mt-1 text-[11px] text-muted-foreground">Abra uma pasta para consultar o histórico de abastecimentos.</p>
+                </div>
+                <Field className="w-full gap-1.5 sm:max-w-xs">
+                  <FieldLabel className="text-xs text-muted-foreground">Buscar cotista</FieldLabel>
+                  <div className="relative">
+                    <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome do cotista" className="pl-9" />
+                  </div>
+                </Field>
               </div>
-              <Field className="mt-3 gap-1.5">
-                <FieldLabel className="text-xs text-muted-foreground">Buscar cotista</FieldLabel>
-                <Input value={buscaCliente} onChange={(e) => setBuscaCliente(e.target.value)} placeholder="Nome do cotista" />
-              </Field>
-              <nav aria-label="Cotistas com abastecimentos" className="mt-3 max-h-[min(60vh,640px)] space-y-1 overflow-y-auto">
+              <nav aria-label="Pastas de abastecimento por cotista" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
                 {loading ? (
-                  Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton h-12 rounded-lg" />)
+                  Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton h-40 rounded-xl" />)
                 ) : cotistasFiltrados.length ? (
                   cotistasFiltrados.map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      aria-pressed={clienteSelecionado === item.id}
+                      aria-label={`Abrir pasta de abastecimentos de ${item.nome}`}
                       onClick={() => { setTabCliente("vinculados"); setMesAberto(null); setClienteSelecionado(item.id); }}
-                      className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors ${clienteSelecionado === item.id ? "border-primary/40 bg-primary/5 text-primary" : "border-transparent text-foreground hover:border-border hover:bg-secondary/60"}`}
+                      className={`${card} group flex min-h-40 w-full flex-col justify-between gap-4 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md`}
                     >
-                      <span className="min-w-0 truncate font-semibold">{item.nome}</span>
-                      <span className="shrink-0 rounded-md bg-secondary px-2 py-1 font-mono text-[10px] tabular-nums text-muted-foreground">{item.quantidade}</span>
+                      <span className="flex w-full items-start justify-between gap-3">
+                        <span className="grid h-14 w-14 shrink-0 place-content-center rounded-2xl bg-amber-500/15 text-amber-600 transition-colors group-hover:bg-amber-500/25 dark:text-amber-400"><FolderOpen size={30} /></span>
+                        <span className="shrink-0 rounded-full border border-border bg-secondary/60 px-2.5 py-1 font-mono text-[10px] font-bold tabular-nums text-muted-foreground">{item.quantidade}</span>
+                      </span>
+                      <span className="block min-w-0 w-full">
+                        <span className="block truncate text-sm font-bold text-foreground">{item.nome}</span>
+                        <span className="mt-1 block text-[11px] text-muted-foreground">{item.quantidade} registro{item.quantidade === 1 ? "" : "s"}</span>
+                      </span>
+                      <span className="flex w-full items-center gap-1.5 text-xs font-semibold text-primary">Abrir pasta <ChevronLeft size={13} className="rotate-180 transition-transform group-hover:translate-x-0.5" /></span>
                     </button>
                   ))
-                ) : <p className="px-2 py-6 text-center text-xs text-muted-foreground">Nenhum cotista encontrado.</p>}
+                ) : <div className="col-span-full"><EstadoVazio label="Nenhum cotista encontrado." /></div>}
               </nav>
             </section>
           </aside>
 
-          <main className={`min-w-0 space-y-4 ${!clienteSelecionado ? "hidden xl:block" : ""}`}>
+          <main className={`min-w-0 space-y-4 ${!clienteSelecionado ? "hidden" : ""}`}>
             {formOpen && (
               <AbastecimentoForm form={form} options={options} voos={voosDisponiveis} editing={editing} saving={saving} files={files} setFiles={setFiles} setField={setField} onClose={closeForm} onSave={() => void save()} />
             )}
@@ -418,7 +430,7 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
             ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onClick={() => { setClienteSelecionado(null); setMesAberto(null); setTabCliente("vinculados"); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline xl:hidden">
+                <button type="button" onClick={() => { setClienteSelecionado(null); setMesAberto(null); setTabCliente("vinculados"); }} className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
                   <ChevronLeft size={14} /> Voltar para cotistas
                 </button>
                 <Button type="button" onClick={() => { closeForm(); setFormOpen(true); }} className="h-9 gap-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold">

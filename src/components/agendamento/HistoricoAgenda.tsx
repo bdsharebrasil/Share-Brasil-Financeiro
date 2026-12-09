@@ -1,34 +1,28 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ChevronRight, Folder } from "lucide-react";
+import { ArrowLeft, Folder } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { useQuery } from "@tanstack/react-query";
 import {
   buscarHistoricoOperacionalAgenda, buscarPlanosVoo,
-  type EtapaHistoricoAgenda, type SolicitacaoVooInterna, type OpcoesAgendamentoResponse,
+  type SolicitacaoVooInterna, type OpcoesAgendamentoResponse, type TripulanteAgendamento,
 } from "@/lib/colaborador-api";
-import { IndicadoresAgenda } from "./ListaAgendaOperacional";
+import { identidadeTripulante } from "./tripulacaoAgenda";
 import { cardAgenda } from "./AgendamentoShell";
 import { agruparHistoricoAgenda, dataAgenda, duracaoAgenda, horaAgenda, instanteAgenda, planoAgenda, historicoAgenda } from "./agendaOperacionalModel";
 
-const TOLERANCIA_MINUTOS = 15;
 const TAMANHO_PAGINA = 25;
-const colunas = ["Voo / data", "Trecho", "Partida prevista", "Partida real", "Chegada prevista", "Chegada real", "Atraso"];
-
-function atrasoEtapa(etapa: EtapaHistoricoAgenda) {
-  const previsto = instanteAgenda(etapa.data, etapa.partida_prevista);
-  const real = instanteAgenda(etapa.data, etapa.partida_real);
-  return previsto == null || real == null ? null : Math.round((real - previsto) / 60_000);
-}
+const colunas = ["Voo", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
 
 type AbaHistorico = "mes" | "cotistas";
 export type NavegacaoHistorico = { aba: AbaHistorico; cotista: string | null };
 type ListaHistoricoProps = {
   itens: SolicitacaoVooInterna[];
   aoAbrir: (item: SolicitacaoVooInterna) => void;
+  cadastro: TripulanteAgendamento[];
 };
 
-export default function HistoricoAgenda({ itens, aoAbrir, opcoes, navegacao, aoNavegar }: ListaHistoricoProps & {
+export default function HistoricoAgenda({ itens, aoAbrir, cadastro, opcoes, navegacao, aoNavegar }: ListaHistoricoProps & {
   opcoes: Pick<OpcoesAgendamentoResponse, "clientes" | "socios">;
   navegacao: NavegacaoHistorico;
   aoNavegar: (navegacao: NavegacaoHistorico) => void;
@@ -38,99 +32,91 @@ export default function HistoricoAgenda({ itens, aoAbrir, opcoes, navegacao, aoN
       <TabsTrigger value="mes" className="flex-1 [html:not(.dark)_&[data-state=active]]:!text-white">Voos do mês</TabsTrigger>
       <TabsTrigger value="cotistas" className="flex-1 [html:not(.dark)_&[data-state=active]]:!text-white">Por cotista</TabsTrigger>
     </TabsList>
-    <TabsContent value="mes"><VoosDoMes itens={itens} aoAbrir={aoAbrir} /></TabsContent>
-    <TabsContent value="cotistas"><PastasCotistas itens={itens} aoAbrir={aoAbrir} opcoes={opcoes}
+    <TabsContent value="mes"><VoosDoMes itens={itens} aoAbrir={aoAbrir} cadastro={cadastro} /></TabsContent>
+    <TabsContent value="cotistas"><PastasCotistas itens={itens} aoAbrir={aoAbrir} cadastro={cadastro} opcoes={opcoes}
       cotista={navegacao.cotista} aoSelecionar={cotista => aoNavegar({ aba: "cotistas", cotista })} /></TabsContent>
   </Tabs>;
 }
 
-function VoosDoMes({ itens, aoAbrir }: ListaHistoricoProps) {
-  const hoje = hojeBrasilia();
-  const mes = hoje.slice(0, 7);
-  const tituloMes = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T12:00:00Z`));
-  const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(0);
-  const historico = useQuery({ queryKey: ["agenda-historico-operacional", mes], queryFn: () => buscarHistoricoOperacionalAgenda("mes-atual"), staleTime: 30_000 });
-  const { data: planos = [] } = useQuery({ queryKey: ["agenda-shell-planos"], queryFn: buscarPlanosVoo, staleTime: 30_000 });
-  const porId = useMemo(() => new Map(itens.map(item => [item.id, item])), [itens]);
-  const termo = busca.trim().toUpperCase();
-  const etapasDoMes = (historico.data?.etapas || []).filter(etapa => etapa.data.slice(0, 7) === mes);
-  const etapas = etapasDoMes.filter(etapa =>
-    !termo || [etapa.numero_voo, etapa.matricula_registro, etapa.origem, etapa.destino,
-      porId.get(etapa.operacao_id)?.cliente_razao_social, porId.get(etapa.operacao_id)?.socio_nome].some(valor => valor?.toUpperCase().includes(termo)));
-  const comEtapa = new Set(etapasDoMes.flatMap(e => [e.operacao_id, e.trecho_agendado_id]));
-  const outrosRegistros = itens.filter(item => historicoAgenda(item) && !comEtapa.has(item.id)
-    && item.data_agendada.slice(0, 7) === mes && item.data_agendada.slice(0, 10) <= hoje
-    && (!termo || [item.numero_voo, item.matricula_registro, item.origem, item.destino, item.cliente_razao_social, item.socio_nome].some(valor => valor?.toUpperCase().includes(termo))));
-  const atrasos = etapas.map(atrasoEtapa).filter((n): n is number => n !== null);
-  const jornadas = new Map(etapas.filter(e => e.minutos_jornada != null).map(e => [e.jornada_id, Number(e.minutos_jornada)]));
-  const atrasadas = atrasos.filter(n => n > 0);
-  const pontualidade = atrasos.length ? Math.round(100 * atrasos.filter(n => n <= TOLERANCIA_MINUTOS).length / atrasos.length) + "%" : "—";
-  const ultimaPagina = Math.max(0, Math.ceil(etapas.length / TAMANHO_PAGINA) - 1);
-  const paginaVisivel = Math.min(pagina, ultimaPagina);
-  const inicio = paginaVisivel * TAMANHO_PAGINA;
-
-  return <section className="space-y-3">
-    <div className="flex flex-wrap items-center gap-2">
-      <input className="agenda-control flex-1" type="search" aria-label="Buscar no histórico"
-        placeholder="Voo, matrícula, cliente ou aeródromo" value={busca} onChange={e => { setBusca(e.target.value); setPagina(0); }} />
-      <span className="px-1.5 text-sm font-medium capitalize text-muted-foreground">{tituloMes}</span>
-    </div>
-    {historico.isPending ? <p role="status" className="agenda-vazio">Carregando histórico…</p> : historico.isError
-      ? <p role="alert" className="agenda-vazio">Não foi possível carregar o histórico. <button className="underline" onClick={() => void historico.refetch()}>Tentar novamente</button></p>
-      : <>
-        <IndicadoresAgenda valores={[
-          { rotulo: "Etapas realizadas", valor: etapas.length },
-          { rotulo: "Pontualidade em até 15 min", valor: pontualidade },
-          { rotulo: "Atraso médio nas partidas atrasadas", valor: duracaoAgenda(atrasadas.length ? atrasadas.reduce((a, b) => a + b, 0) / atrasadas.length : null) },
-          { rotulo: "Jornada média encerrada", valor: duracaoAgenda(jornadas.size ? [...jornadas.values()].reduce((a, b) => a + b, 0) / jornadas.size : null) },
-        ]} />
-        <div className={cardAgenda}>
-          <h2 className="agenda-secao-titulo">Previsto × realizado <span className="text-xs font-normal text-muted-foreground">Horários UTC</span></h2>
-          {etapas.length === 0 ? <p className="agenda-vazio">Nenhuma etapa neste mês.</p> : <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs" aria-label="Horários previstos e realizados por etapa">
-              <thead className="border-y border-border text-muted-foreground"><tr>{colunas.map(c => <th className="whitespace-nowrap p-2.5" scope="col" key={c}>{c}</th>)}</tr></thead>
-              <tbody>{etapas.slice(inicio, inicio + TAMANHO_PAGINA).map(etapa => {
-                const item = porId.get(etapa.trecho_agendado_id || "") || porId.get(etapa.operacao_id);
-                const plano = item && planoAgenda(planos, { ...item, origem: etapa.origem, destino: etapa.destino, data_agendada: etapa.data });
-                const partida = instanteAgenda(etapa.data, etapa.partida_prevista);
-                const minutos = Number(plano?.payload?.minutos_voo);
-                const chegada = partida != null && Number.isFinite(minutos) && minutos > 0 ? new Date(partida + minutos * 60_000).toISOString() : null;
-                const atraso = atrasoEtapa(etapa);
-                return <tr key={etapa.id} className="border-b border-border last:border-b-0">
-                  <td className="whitespace-nowrap p-2.5">
-                    {item ? <button type="button" className="font-semibold underline underline-offset-2" onClick={() => aoAbrir(item)}>{etapa.numero_voo || "Abrir voo"}</button> : <strong>{etapa.numero_voo || "—"}</strong>}
-                    <span className="block text-muted-foreground">{[dataAgenda(etapa.data), etapa.matricula_registro].filter(Boolean).join(" · ")}</span>
-                  </td>
-                  <td className="whitespace-nowrap p-2.5 font-medium">{etapa.origem} → {etapa.destino}</td>
-                  {[etapa.partida_prevista, etapa.partida_real, chegada, etapa.chegada_real].map((hora, i) => <td key={i} className="whitespace-nowrap p-2.5 tabular-nums">{horaAgenda(hora)}</td>)}
-                  <td className="whitespace-nowrap p-2.5 tabular-nums">{atraso == null ? "—" : atraso > 0 ? "+" + atraso + " min" : "No horário"}</td>
-                </tr>;
-              })}</tbody>
-            </table>
-          </div>}
-          {ultimaPagina > 0 && <div className="flex items-center justify-end gap-2 border-t border-border p-2 text-xs">
-            <button type="button" className="agenda-control" disabled={!paginaVisivel} onClick={() => setPagina(paginaVisivel - 1)}>Anterior</button>
-            <span>{paginaVisivel + 1} / {ultimaPagina + 1}</span>
-            <button type="button" className="agenda-control" disabled={paginaVisivel >= ultimaPagina} onClick={() => setPagina(paginaVisivel + 1)}>Próxima</button>
-          </div>}
-        </div>
-        {outrosRegistros.length > 0 && <details className={cardAgenda}>
-          <summary className="cursor-pointer p-3 text-sm font-semibold">Encerrados sem etapa registrada ({outrosRegistros.length})</summary>
-          <ul>{outrosRegistros.map(item => <li key={item.id} className="border-t border-border">
-            <button type="button" className="flex w-full flex-wrap items-center justify-between gap-2 p-3 text-left text-sm hover:bg-muted/30" onClick={() => aoAbrir(item)}>
-              <strong>{item.numero_voo || item.socio_nome || item.cliente_razao_social || "Solicitação de voo"}</strong>
-              <span>{item.origem} → {item.destino}</span>
-              <span className="text-xs text-muted-foreground">{dataAgenda(item.data_agendada)}</span>
-            </button>
-          </li>)}</ul>
-        </details>}
-      </>}
+type LinhaHistorico = { id: string; operacao: string; data: string; numero: string; origem: string; destino: string; partidaPrevista?: string | null; partida?: string | null; chegadaPrevista?: string | null; chegada?: string | null; minutosJornada?: number | null; jornada?: string; item?: SolicitacaoVooInterna };
+function HorarioComparado({ data, previsto, real }: { data: string; previsto?: string | null; real?: string | null }) {
+  const a = instanteAgenda(data, previsto), b = instanteAgenda(data, real);
+  const delta = a != null && b != null ? Math.round((b-a)/60000) : null;
+  return <span className="inline-flex flex-wrap items-center gap-1 tabular-nums">
+    {previsto && <span className="text-muted-foreground">{horaAgenda(previsto)} →</span>}
+    <strong>{horaAgenda(real)}</strong>
+    {delta != null && <span className={`rounded px-1 text-[10px] ${delta>15?"bg-amber-500/10 text-amber-700 dark:text-amber-300":"bg-muted text-muted-foreground"}`}>{delta>0?"+":""}{delta}</span>}
+  </span>;
+}
+function tripulacaoDoGrupo(linhas: LinhaHistorico[], cadastro: TripulanteAgendamento[]) {
+  const porId = new Map(cadastro.map(t=>[t.id,t]));
+  const nomes = new Map<string,string>();
+  for(const l of linhas) for(const [id,nome] of [[l.item?.piloto_id,l.item?.piloto_nome],[l.item?.copiloto_id,l.item?.copiloto_nome]]) {
+    const t = id ? porId.get(id) : undefined;
+    const chave = t ? identidadeTripulante(t) : id ? "id:"+id : nome ? "nome:"+nome.trim().toLocaleLowerCase("pt-BR") : "";
+    if(chave && (nome || t?.nome_completo)) nomes.set(chave,nome || t!.nome_completo);
+  }
+  return [...nomes.values()];
+}
+function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHistoricoProps & { mesAtual?: boolean; titulo: string }) {
+  const [busca,setBusca] = useState("");
+  const [pagina,setPagina] = useState(0);
+  const hoje=hojeBrasilia(), mes=hoje.slice(0,7);
+  const historico=useQuery({queryKey:["agenda-historico-operacional",mesAtual?mes:365],queryFn:()=>buscarHistoricoOperacionalAgenda(mesAtual?"mes-atual":365),staleTime:30000});
+  const {data:planos=[]}=useQuery({queryKey:["agenda-shell-planos"],queryFn:buscarPlanosVoo,staleTime:30000});
+  const porId=new Map(itens.map(i=>[i.id,i]));
+  const operacoes=new Set(itens.map(i=>i.solicitacao_origem_id||i.id));
+  const etapas=(historico.data?.etapas||[]).filter(e=>operacoes.has(e.operacao_id)&&(!mesAtual||e.data.startsWith(mes)));
+  const cobertos=new Set(etapas.flatMap(e=>[e.operacao_id,e.trecho_agendado_id]));
+  const linhas: LinhaHistorico[]=etapas.map(e=>{
+    const item=porId.get(e.trecho_agendado_id||"")||porId.get(e.operacao_id);
+    const plano=item&&planoAgenda(planos,{...item,origem:e.origem,destino:e.destino,data_agendada:e.data});
+    const partida=instanteAgenda(e.data,e.partida_prevista), minutos=Number(plano?.payload?.minutos_voo);
+    return {id:e.id,operacao:e.operacao_id,data:e.data,numero:e.numero_voo||item?.numero_voo||"—",origem:e.origem,destino:e.destino,partidaPrevista:e.partida_prevista,partida:e.partida_real,chegada:e.chegada_real,chegadaPrevista:partida!=null&&minutos>0?new Date(partida+minutos*60000).toISOString():null,minutosJornada:e.minutos_jornada,jornada:e.jornada_id,item};
+  });
+  for(const item of itens) if(historicoAgenda(item)&&!cobertos.has(item.id)&&(!mesAtual||item.data_agendada.startsWith(mes))&&item.data_agendada.slice(0,10)<=hoje) linhas.push({id:item.id,operacao:item.solicitacao_origem_id||item.id,data:item.data_agendada,numero:item.numero_voo||"—",origem:item.origem,destino:item.destino,partidaPrevista:item.horario_previsto_agendamento,partida:item.perna_atual_horario_dep,chegada:item.perna_atual_horario_pouso,item});
+  const grupos=new Map<string,LinhaHistorico[]>();
+  for(const l of linhas){const g=grupos.get(l.operacao)||[];g.push(l);grupos.set(l.operacao,g);}
+  const termo=busca.trim().toLocaleUpperCase("pt-BR");
+  const lista=[...grupos.values()].filter(g=>!termo||g.some(l=>[l.numero,l.origem,l.destino,l.item?.matricula_registro,l.item?.cliente_razao_social,l.item?.socio_nome].some(v=>v?.toLocaleUpperCase("pt-BR").includes(termo)))).map(g=>g.sort((a,b)=>a.data.localeCompare(b.data)||(a.partida||a.partidaPrevista||"").localeCompare(b.partida||b.partidaPrevista||""))).sort((a,b)=>b[b.length-1].data.localeCompare(a[a.length-1].data));
+  const ultima=Math.max(0,Math.ceil(lista.length/TAMANHO_PAGINA)-1), atual=Math.min(pagina,ultima);
+  return <section className={cardAgenda+" agenda-registro"}>
+    <header className="flex flex-wrap items-center justify-between gap-2 p-3"><div><h2 className="text-sm font-bold">Registro de voos</h2><span className="text-xs text-muted-foreground">{titulo} · Horários UTC</span></div><input type="search" aria-label="Buscar no histórico" className="agenda-control max-w-full" placeholder="Filtrar voos" value={busca} onChange={e=>{setBusca(e.target.value);setPagina(0);}}/></header>
+    {historico.isPending?<p className="agenda-vazio" role="status">Carregando histórico…</p>:historico.isError?<p className="agenda-vazio" role="alert">Horários detalhados indisponíveis. <button className="underline" onClick={()=>void historico.refetch()}>Tentar novamente</button></p>:null}
+    <div className="overflow-x-auto"><table className="agenda-registro-tabela w-full text-left text-xs"><thead><tr>{colunas.map(c=><th key={c} scope="col">{c}</th>)}</tr></thead>
+      {lista.slice(atual*TAMANHO_PAGINA,(atual+1)*TAMANHO_PAGINA).map(g=>{
+        const primeira=g[0], equipe=tripulacaoDoGrupo(g,cadastro);
+        return <tbody key={primeira.operacao}>
+          <tr className="agenda-registro-grupo"><th colSpan={8} scope="rowgroup">{dataAgenda(primeira.data)} · Operação {primeira.numero} · {g.length} {g.length===1?"trecho":"trechos"}</th></tr>
+          {g.map((l,i)=>{
+            const a=instanteAgenda(l.data,l.partida),b=instanteAgenda(l.data,l.chegada);
+            const tempo=a!=null&&b!=null&&b>=a?Math.round((b-a)/60000):null;
+            const status=l.jornada?(l.minutosJornada!=null?"Concluído":"Jornada ativa"):(l.item?.status||"Sem registro");
+            return <tr key={l.id} className="agenda-registro-linha">
+              <td data-rotulo="Voo">{l.item?<button className="font-semibold text-primary" onClick={()=>aoAbrir(l.item!)}>{l.numero}</button>:l.numero}<small className="block text-muted-foreground">{dataAgenda(l.data)}</small></td>
+              <td data-rotulo="Rota" className="font-semibold">{l.origem} → {l.destino}</td>
+              <td data-rotulo="Decolagem"><HorarioComparado data={l.data} previsto={l.partidaPrevista} real={l.partida}/></td>
+              <td data-rotulo="Pouso"><HorarioComparado data={l.data} previsto={l.chegadaPrevista} real={l.chegada}/></td>
+              <td data-rotulo="Tempo de voo" className="font-semibold">{duracaoAgenda(tempo)}</td>
+              <td data-rotulo="Tripulação">{i===0?equipe.join(" · ")||"—":"—"}</td>
+              <td data-rotulo="Jornada">{l.jornada&&g.slice(0,i).some(x=>x.jornada===l.jornada)?"—":duracaoAgenda(l.minutosJornada)}</td>
+              <td data-rotulo="Status"><span className={`rounded-full px-2 py-1 text-[10px] ${status==="Concluído"?"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300":status==="Jornada ativa"?"bg-sky-500/10 text-sky-700 dark:text-sky-300":"bg-muted text-muted-foreground"}`}>{status}</span></td>
+            </tr>;
+          })}
+        </tbody>;
+      })}
+    </table></div>
+    {!lista.length&&!historico.isPending&&<p className="agenda-vazio">Nenhum voo encontrado.</p>}
+    {ultima>0&&<div className="flex justify-end items-center gap-2 p-2 text-xs"><button className="agenda-control" disabled={!atual} onClick={()=>setPagina(atual-1)}>Anterior</button>{atual+1} / {ultima+1}<button className="agenda-control" disabled={atual>=ultima} onClick={()=>setPagina(atual+1)}>Próxima</button></div>}
   </section>;
 }
+function VoosDoMes(props: ListaHistoricoProps) {
+  const mes=hojeBrasilia().slice(0,7);
+  const titulo=new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(mes+"-01T12:00:00Z"));
+  return <RegistroVoos {...props} mesAtual titulo={titulo}/>;
+}
 
-
-function PastasCotistas({ itens, aoAbrir, opcoes, cotista, aoSelecionar }: ListaHistoricoProps & {
+function PastasCotistas({ itens, aoAbrir, cadastro, opcoes, cotista, aoSelecionar }: ListaHistoricoProps & {
   opcoes: Pick<OpcoesAgendamentoResponse, "clientes" | "socios">;
   cotista: string | null;
   aoSelecionar: (id: string | null) => void;
@@ -145,22 +131,7 @@ function PastasCotistas({ itens, aoAbrir, opcoes, cotista, aoSelecionar }: Lista
       <button type="button" className="agenda-control" onClick={() => aoSelecionar(null)}><ArrowLeft size={15} aria-hidden /> Voltar às pastas</button>
       <h2 className="text-base font-semibold">{pasta.nome}</h2>
     </div>
-    <ul className="space-y-2">{pasta.reservas.map(({ id, solicitacao, agendamentos }) =>
-      <li key={id} className={cardAgenda}>
-        <button type="button" className="flex w-full items-center justify-between gap-2 p-3 text-left text-sm hover:bg-muted/30"
-          onClick={() => aoAbrir(solicitacao)}>
-          <span className="min-w-0">
-            <strong>{solicitacao.numero_voo || "Solicitação de voo"}</strong>
-            <span className="ml-2 text-muted-foreground">{dataAgenda(solicitacao.data_agendada)}</span>
-            <span className="block">{solicitacao.origem} → {solicitacao.destino}</span>
-          </span><ChevronRight size={16} aria-hidden className="shrink-0" />
-        </button>
-        {agendamentos.filter(item => item.id !== solicitacao.id && historicoAgenda(item)).map(item =>
-          <button type="button" key={item.id} className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-2.5 text-left text-sm hover:bg-muted/30"
-            onClick={() => aoAbrir(item)}>
-            <span>{item.origem} → {item.destino}</span><span className="text-xs text-muted-foreground">{dataAgenda(item.data_agendada)}</span>
-          </button>)}
-      </li>)}</ul>
+    <RegistroVoos itens={pasta.reservas.flatMap(r=>r.agendamentos)} aoAbrir={aoAbrir} cadastro={cadastro} titulo={pasta.nome}/>
   </section>;
 
   const lista = grupos.filter(([, grupo]) => !termo || grupo.nome.toLocaleLowerCase("pt-BR").includes(termo));

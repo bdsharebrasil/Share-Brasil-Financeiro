@@ -336,3 +336,17 @@ html:not(.dark) .briefing-horarios td:nth-child(2) { font-weight: 600; }
   .agenda-ficha-tabs .agenda-step-button > span:first-child { width: 28px; height: 28px; }
   .agenda-ficha-tabs .agenda-step-button strong { font-size: 10px; }
 }
+
+.agenda-registro-tabela th,.agenda-registro-tabela td { padding: 10px 12px; text-align:left; }
+.agenda-registro-tabela thead { color:var(--app-muted); font-size:10px; text-transform:uppercase; border-block:1px solid var(--erp-stroke); }
+.agenda-registro-grupo { background:var(--app-soft); color:var(--app-info); font-size:10px; text-transform:uppercase; letter-spacing:.04em; }
+.agenda-registro-linha { border-bottom:1px solid var(--erp-stroke); }
+@media(max-width:767px) {
+ .agenda-registro-tabela,.agenda-registro-tabela tbody { display:block; width:100%; }
+ .agenda-registro-tabela thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .agenda-registro-grupo { display:block; }
+ .agenda-registro-grupo th { display:block; }
+ .agenda-registro-linha { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:4px; }
+ .agenda-registro-linha td { padding:4px; min-width:0; overflow-wrap:anywhere; }
+ .agenda-registro-linha td::before { content:attr(data-rotulo); display:block; font-size:10px; color:var(--app-muted); }
+}

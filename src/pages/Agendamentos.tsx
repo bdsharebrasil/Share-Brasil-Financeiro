@@ -255,10 +255,10 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     const codigo = errorCode(error);
     const credencial = codigo === "habilitacao_mlte_vencida" || codigo === "habilitacao_mlte_necessaria" || codigo === "cma_vencido_ou_nao_cadastrado";
     toast({
-      title: credencial ? (codigo === "cma_vencido_ou_nao_cadastrado" ? "CMA do comandante irregular" : "Habilitação do comandante irregular") : titulo,
+      title: codigo === "reserva_duplicada_cotista" ? "Reserva já existente" : credencial ? (codigo === "cma_vencido_ou_nao_cadastrado" ? "CMA do comandante irregular" : "Habilitação do comandante irregular") : titulo,
       description: codigo === "conflito_escala" ? "A aeronave ou a tripulação já está reservada no período." : userFacingMessage(error, fallback),
       variant: "destructive",
-      ...(credencial ? { duration: 18000 } : {}),
+      ...(credencial || codigo === "reserva_duplicada_cotista" ? { duration: 18000 } : {}),
     });
   };
 

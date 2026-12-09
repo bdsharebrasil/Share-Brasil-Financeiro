@@ -299,7 +299,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
   });
 
   return (
-    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:justify-center gap-2 border-b border-border bg-sidebar dark:!bg-[#050c15] [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
+    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b border-border bg-sidebar dark:!bg-[#050c15] [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
       <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3 md:justify-center">
         <button
           type="button"
@@ -343,7 +343,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
           </button>
         ))}
       </div>
-      <div className="flex shrink-0 items-center justify-end gap-1 md:gap-[13px] md:mx-px md:px-3">
+      <div className="flex shrink-0 items-center justify-end justify-self-end gap-1 md:gap-[13px] md:mx-px md:px-3">
         <div
           className={cn(
             "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors [html:not(.dark)_&]:bg-[#1c2e4a] lg:flex lg:mx-px",

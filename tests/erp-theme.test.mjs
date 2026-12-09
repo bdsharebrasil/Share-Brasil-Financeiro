@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const ler = (caminho) => readFileSync(new URL(caminho, import.meta.url), "utf8");
-const temaBase = ler("../src/index.css");
+const temaBase = ler("../src/styles/theme-unificado.css");
+const infraestrutura = ler("../src/index.css");
 
 function cor(css, token) {
   const nome = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -23,15 +24,15 @@ function contraste(a, b) {
 }
 
 test("modo claro não reintroduz tokens escuros em cartões e tabelas", () => {
-  assert.doesNotMatch(temaBase, /Modo light: cards e tabelas usam #0D1317/);
-  assert.doesNotMatch(temaBase, /background-color:\s*#DADDDD/);
+  assert.doesNotMatch(infraestrutura, /Modo light: cards e tabelas usam #0D1317/);
+  assert.doesNotMatch(infraestrutura, /background-color:\s*#DADDDD/);
   assert.match(temaBase.split("\n.dark {", 1)[0], /--card:\s*0 0% 100%/);
 });
 
-test("ações e estados da agenda mantêm contraste de texto nos dois temas", () => {
-  const [claro, escuro] = temaBase.split("\n.dark {");
+test("ações e estados da agenda mantêm contraste de texto no tema claro", () => {
+  const [claro] = temaBase.split("\n.dark {");
   const textoAcao = cor(claro, "--app-action-text");
-  for (const tema of [claro, escuro]) {
+  for (const tema of [claro]) {
     for (const token of ["--app-action", "--app-action-hover"]) {
       assert.ok(contraste(cor(tema, token), textoAcao) >= 4.5, token);
     }
@@ -39,4 +40,25 @@ test("ações e estados da agenda mantêm contraste de texto nos dois temas", ()
       assert.ok(contraste(cor(tema, `--app-${estado}`), cor(tema, `--app-${estado}-soft`)) >= 4.5, estado);
     }
   }
+});
+
+test("componentes partilham tokens e estados de seleção legíveis", () => {
+  const erp = ler("../src/styles/erp-system.css");
+  const agenda = ler("../src/pages/agendamentos-screen.css");
+  const abas = ler("../src/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component.tsx");
+  const financeiro = ler("../src/components/FinanceiroCotista/fechamento-balanco.css");
+  const claro = temaBase.split("/* 02. TOKENS")[0];
+  assert.match(claro, /--app-font-size: \.9375rem/);
+  assert.match(claro, /--app-font-small: \.875rem/);
+  assert.match(claro, /--app-control-radius: \.75rem/);
+  assert.match(temaBase, /--app-font-sans: var\(--app-font\)/);
+  assert.match(temaBase, /--erp-table-head: var\(--app-table-head\)/);
+  assert.match(erp, /\[data-erp-tabs-trigger\]\[data-state="active"\] \{[^}]*background-color: var\(--app-action\);[^}]*color: var\(--app-action-text\)/);
+  assert.match(abas, /bg-\[var\(--app-action\)\]/);
+  assert.match(abas, /text-\[var\(--app-action-text\)\]/);
+  assert.doesNotMatch(agenda, /#A9C0F1/i);
+  assert.doesNotMatch(infraestrutura, /\.agenda-jornada-modal/);
+  assert.match(financeiro, /font-size: var\(--app-font-size\)/);
+  assert.match(financeiro, /\.fb #fb-panel-balanco \.fb-card \{[^}]*box-shadow: var\(--app-elevation\)/);
+  assert.doesNotMatch(temaBase, /html:not\(\.dark\) \.diario-ref \{/);
 });

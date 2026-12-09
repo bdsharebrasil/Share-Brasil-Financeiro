@@ -1006,8 +1006,9 @@ function ConteudoAbaJornada({
         {futuros.map(p => <button key={p.id} type="button"
           className={`${subcardAgenda} flex w-full items-center justify-between gap-3 p-3 text-left hover:bg-muted/40`}
           onClick={() => aoAbrirPlanejamento(p.id)}>
-          <span><strong className="block text-sm">{p.origem} → {p.destino}</strong>
-            <span className="text-xs text-muted-foreground">{dataAgenda(p.data_prevista)} · {horaAgenda(p.horario_previsto)}</span>
+          <span className="min-w-0 flex-1 space-y-2">
+            <span className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground"><span>{dataAgenda(p.data_prevista)} · Previsto</span><span>{p.numero_passageiros} pax</span></span>
+            <span className="flex items-center gap-3"><span className="shrink-0"><strong className="block text-base tabular-nums">{horaAgenda(p.horario_previsto)}</strong><span className="text-xs">{p.origem}</span></span><span className="relative flex flex-1 items-center text-primary" aria-hidden><span className="size-2 rounded-full bg-current"/><span className="flex-1 border-t-2 border-dotted border-current opacity-50"/><Plane size={16} className="absolute left-1/2 -translate-x-1/2 rotate-45 bg-card"/><span className="size-2 rounded-full bg-current"/></span><span className="shrink-0 text-right"><strong className="block text-base">—</strong><span className="text-xs">{p.destino}</span></span></span>
           </span>
           <ChevronRight size={15} className="shrink-0" aria-hidden />
         </button>)}
@@ -1145,7 +1146,7 @@ function ConteudoAbaPerna({
         )}
 
         {mobile ? <div className="w-full min-w-0 space-y-2">
-          <ExpandableActionBar defaultExpanded size="md" expandOnHover={false} expandOnFocus={false} activeId={acao === "dados" ? "dados" : undefined}
+          <ExpandableActionBar size="md" expandOnFocus={false} activeId={acao === "dados" ? "dados" : undefined}
             classNames={{root:"w-full",track:"w-full justify-around bg-card shadow-sm backdrop-blur-none",item:"min-h-11 min-w-11 px-2 text-foreground",activeItem:"bg-primary/10 text-primary"}}
             items={[
               ...(aoAbrirPlano && !encerrado ? [{id:"plano",label:"Plano de voo",icon:<FileText size={18} aria-hidden />,onClick:()=>aoAbrirPlano(item.id)}] : []),

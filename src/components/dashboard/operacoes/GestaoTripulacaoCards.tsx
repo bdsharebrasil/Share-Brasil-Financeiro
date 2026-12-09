@@ -227,7 +227,7 @@ export function CrewCard({
           <span className="font-bold text-foreground">{crew.canac || "—"}</span>
         </p>
       </div>
-      <div className="mt-[7px] flex flex-wrap items-center gap-2">
+      <div className="mt-4 mb-4 flex flex-wrap items-center gap-9">
         {crew.tipo_licenca && (
           <span className="text-[11px] font-semibold text-muted-foreground">
             {crew.tipo_licenca}
@@ -235,7 +235,7 @@ export function CrewCard({
         )}
         {fsRh && <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">FS/RH {fsRh}</span>}
       </div>
-      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+      <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/60 pt-1.5">
         <HabSituacaoBadge situacao={situacao} />
       </div>
     </button>

@@ -10,6 +10,7 @@ import {
   ArrowUpDown,
   Building2,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   ClipboardList,
@@ -436,6 +437,23 @@ export default function PreparacaoVoo({
     alterar((d) => {
       d.itens[id] = { ...d.itens[id], ...patch };
     });
+  }
+
+  async function marcarRespostasCompletas() {
+    if (readonly || ocupado || conflito || offline) return;
+    alterar((d) => {
+      for (const secao of registro?.secoes || []) {
+        for (const checklistItem of secao.itens || []) {
+          if (checklistItem.id === 'abastecimento') continue;
+          if (checklistItem.tipo === 'oleo' && !String(d.nivel_oleo || '').trim()) continue;
+          d.itens[checklistItem.id] = {
+            ...d.itens[checklistItem.id],
+            estado: 'CONCLUIDO',
+          };
+        }
+      }
+    });
+    await salvar(false);
   }
 
   function servico(id: string, patch: any, campos = false) {
@@ -1144,12 +1162,23 @@ export default function PreparacaoVoo({
           <Button
             type="button"
             variant="outline"
-            aria-label="Atualizar preparação"
-            onClick={() => void carregar()}
-            disabled={sujo || !!ocupado}
-            className="h-10 w-10 rounded-lg p-0"
+            onClick={() => void briefing()}
+            disabled={!!ocupado || !!conflito || offline}
+            className="h-10 gap-2 rounded-lg text-xs font-semibold"
           >
-            <RefreshCw size={15} />
+            {ocupado === 'pdf' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+            Briefing PDF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            aria-label="Marcar respostas como completas"
+            onClick={() => void marcarRespostasCompletas()}
+            disabled={readonly || sujo || !!ocupado || !!conflito || offline || resolvidosCheck >= totalItensCheck}
+            className="h-10 gap-2 rounded-lg px-3 text-xs font-semibold"
+          >
+            <CheckCheck size={15} />
+            <span>Marcar tudo como completo</span>
           </Button>
         </div>
       </header>

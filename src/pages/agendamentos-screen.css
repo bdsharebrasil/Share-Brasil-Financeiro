@@ -43,6 +43,22 @@ html:not(.dark) .agenda-cronometro {
   color: rgba(216, 221, 231, 1);
 }
 
+/* A jornada ativa permanece sólida e contrastante também no modo claro. */
+html:not(.dark) .agenda-control.agenda-primary,
+html:not(.dark) .agenda-control.agenda-cronometro {
+  border-color: var(--app-action-line);
+  background: var(--app-action);
+  color: var(--app-action-text);
+  box-shadow: var(--app-raise-btn);
+}
+
+html:not(.dark) .agenda-control.agenda-primary:hover,
+html:not(.dark) .agenda-control.agenda-cronometro:hover {
+  border-color: var(--app-action-line-hover);
+  background: var(--app-action-hover);
+  color: var(--app-action-text);
+}
+
 html:not(.dark) [role="group"][aria-label="Visualização da agenda de voos"] {
   background-color: rgba(182, 185, 192, 0.6);
   border-color: rgba(169, 192, 241, 1);
@@ -134,9 +150,10 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
 }
 
 .agenda-control:is([aria-current="page"], [aria-pressed="true"]) {
-  border-color: var(--app-info);
-  background: var(--app-info-soft);
-  color: var(--app-info);
+  border-color: var(--app-info-solid);
+  background: var(--app-info-solid);
+  color: var(--app-solid-fg);
+  box-shadow: var(--app-raise-soft);
 }
 
 .agenda-primary {

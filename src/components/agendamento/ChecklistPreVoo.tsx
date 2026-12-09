@@ -7,6 +7,6 @@ const transporte: TransportePreparacao = {
   enviar:(path,body)=>colaboradorRequest(path,{method:'POST',body}),
   identidade:async()=>{const {data}=await supabase.auth.getSession();return data.session?.user?.id||null;},
 };
-export default function ChecklistPreVoo({item,aoConcluir,aoAtualizarProgresso,abaInicial}:{item:SolicitacaoVooInterna;abaInicial?:string;aoConcluir?:()=>void|Promise<void>;aoAtualizarProgresso?:(n:number)=>void}){
-  return <PreparacaoVoo vooId={item.id} api={transporte} abaInicial={abaInicial} aoSalvar={aoConcluir} aoProgresso={aoAtualizarProgresso}/>;
+export default function ChecklistPreVoo({item,aoConcluir,aoAtualizarProgresso,abaInicial,abaUnica=false}:{item:SolicitacaoVooInterna;abaInicial?:string;abaUnica?:boolean;aoConcluir?:()=>void|Promise<void>;aoAtualizarProgresso?:(n:number)=>void}){
+  return <PreparacaoVoo vooId={item.id} api={transporte} abaInicial={abaInicial} abaUnica={abaUnica} aoSalvar={aoConcluir} aoProgresso={aoAtualizarProgresso}/>;
 }

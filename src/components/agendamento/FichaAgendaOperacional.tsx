@@ -1028,7 +1028,7 @@ function ConteudoAbaPerna({
               <DialogTitle>Checklist do voo</DialogTitle>
               <DialogDescription>Selecione uma opção em cada pergunta e salve individualmente.</DialogDescription>
             </DialogHeader>
-            <ChecklistPreVoo item={item} abaInicial={etapaChecklist} aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
+            <ChecklistPreVoo item={item} abaInicial={etapaChecklist} abaUnica aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
           </DialogContent>
         </Dialog>
       )}

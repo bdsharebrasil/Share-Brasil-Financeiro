@@ -211,6 +211,7 @@
 
   --app-action: #2a6fd0;
   --app-action-hover: #3b82e6;
+  --app-action-text: #ffffff;
   --app-action-line: #3b82e6;
   --app-action-line-hover: #5594f0;
   --app-cabecalho: hsl(var(--sidebar));
@@ -782,11 +783,11 @@ select.campo option {
   }
 }
 
-html:not(.dark) :is(.agenda-primary,
+html:not(.dark) :is(.agenda-primary:not(.agenda-cronometro),
   .agenda-control:is([aria-current="page"], [aria-pressed="true"]),
   .app-topbar .menu-cabecalho[aria-pressed="true"], .sb-toggle) {
-  background-color: var(--botao-claro);
-  border-color: var(--botao-claro);
+  background-color: var(--app-action);
+  border-color: var(--app-action-line);
   color: var(--app-action-text);
 }
 

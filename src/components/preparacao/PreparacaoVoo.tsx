@@ -131,6 +131,7 @@ export default function PreparacaoVoo({
   escuro = false,
   abaInicial = 'coordenacao',
   abrirPendenciasInicial = false,
+  abaUnica = false,
 }: {
   vooId: string;
   api: TransportePreparacao;
@@ -139,6 +140,7 @@ export default function PreparacaoVoo({
   escuro?: boolean;
   abaInicial?: string;
   abrirPendenciasInicial?: boolean;
+  abaUnica?: boolean;
 }) {
   const root = `/api/interno/agendamento/${encodeURIComponent(vooId)}/preparacao`;
   const [registro, setRegistro] = useState<any>(null);
@@ -1228,7 +1230,7 @@ export default function PreparacaoVoo({
         setAba(proxima);
         if (proxima === "resumo" && pendencias > 0) setMostrarPendencias(true);
       }} className="min-w-0">
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
+        {!abaUnica && <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
           {([
             ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length],
             ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0)],
@@ -1236,10 +1238,10 @@ export default function PreparacaoVoo({
             ['resumo', 'Pendências', pendencias],
           ] as const).map(([id, label, faltam]) => (
             <TabsTrigger key={id} value={id} className="gap-1.5 py-2 text-[11px]">
-              {label}{faltam > 0 && faltam < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-primary/15 px-1 text-[10px] font-bold text-primary">{faltam}</span>}
+              {label}{faltam > 0 && faltam < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--app-info-solid)] px-1 text-[10px] font-bold text-[color:var(--app-solid-fg)]">{faltam}</span>}
             </TabsTrigger>
           ))}
-        </TabsList>
+        </TabsList>}
         <p className="text-sm font-semibold text-foreground">{({ coordenacao: '1. Coordenação e solo', aeronave: '2. Checklist da aeronave', combustivel: '3. Abastecimento no destino (opcional)', resumo: '4. Pendências' })[aba]}</p>
 
         <TabsContent value="aeronave" className="mt-4 min-w-0">

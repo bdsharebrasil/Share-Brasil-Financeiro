@@ -53,3 +53,9 @@ test("operação só pode ser finalizada após encerrar jornada aberta", () => {
   assert.equal(encerrada.podeFinalizar, true);
   assert.equal(encerrada.jornadaLabel, "ENCERRAR OPERAÇÃO");
 });
+
+test("checklist usa amarelo para fazer, laranja para iniciado e azul para finalizado", () => {
+  assert.equal(obterAcoesAgendamento({ status: "aprovada" }, 0).corChecklist, "yellow");
+  assert.equal(obterAcoesAgendamento({ status: "aprovada", checklist_status: "em_andamento" }, 35).corChecklist, "orange");
+  assert.equal(obterAcoesAgendamento({ status: "aprovada", checklist_status: "concluido", preparacao_pendencias: 2 }, 100).corChecklist, "blue");
+});

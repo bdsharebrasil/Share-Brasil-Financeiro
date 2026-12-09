@@ -44,7 +44,7 @@ import {
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/components/motion/popover-morph";
 import ChecklistPreVoo from "./ChecklistPreVoo";
-import { BloomMenu } from "@/components/motion/bloom-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import JornadaVoo from "./JornadaVoo";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
 import PesoBalanceamentoFicha from "./PesoBalanceamentoFicha";
@@ -966,6 +966,7 @@ function ConteudoAbaPerna({
     planoAprovado,
   } = dados;
   const [etapaChecklist, setEtapaChecklist] = useState("coordenacao");
+  const [checklistDialogOpen, setChecklistDialogOpen] = useState(false);
   const resumoChecklist = dados.consultaPreparacao.data?.resumo;
   const pendenciasChecklist = resumoChecklist?.linhas
     ? resumoChecklist.linhas.filter((l) => !["CONCLUIDO", "NAO_APLICAVEL"].includes(l.estado ?? "") &&
@@ -984,10 +985,17 @@ function ConteudoAbaPerna({
       {/* Barra de ações secundárias da perna */}
       <div className="agenda-preparacao-acoes flex flex-wrap items-center gap-2">
         {acoes.mostrarChecklist && (
-          <BloomMenu align="start" labels={{ create: "Checklist", close: "Fechar etapas" }} items={etapasChecklist} onSelect={(label) => {
-            const etapa = etapasChecklist.find((x) => x.label === label);
-            if (etapa) { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); }
-          }} />
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/5 p-1.5">
+            <span className="px-2 text-xs font-bold text-amber-800 dark:text-amber-300">Checklist</span>
+            {etapasChecklist.map((etapa) => {
+              const Icon = etapa.icon;
+              const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;
+              return <button key={etapa.id} type="button" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-background" onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); setChecklistDialogOpen(true); }}>
+                <Icon size={14} aria-hidden />{etapa.label.replace(/^\d+\. /, "")}
+                {pendentes > 0 && pendentes < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white">{pendentes}</span>}
+              </button>;
+            })}
+          </div>
         )}
 
         {aoAbrirPlano && !encerrado && (
@@ -1014,12 +1022,15 @@ function ConteudoAbaPerna({
 
       {/* Conteúdo expandido da ação selecionada */}
       {acao === "checklist" && acoes.mostrarChecklist && (
-        <ChecklistPreVoo
-          item={item}
-          abaInicial={etapaChecklist}
-          aoAtualizarProgresso={aoAtualizarProgresso}
-          aoConcluir={aoAtualizarTudo}
-        />
+        <Dialog open={checklistDialogOpen} onOpenChange={setChecklistDialogOpen}>
+          <DialogContent className="max-w-6xl">
+            <DialogHeader>
+              <DialogTitle>Checklist do voo</DialogTitle>
+              <DialogDescription>Selecione uma opção em cada pergunta e salve individualmente.</DialogDescription>
+            </DialogHeader>
+            <ChecklistPreVoo item={item} abaInicial={etapaChecklist} aoAtualizarProgresso={aoAtualizarProgresso} aoConcluir={aoAtualizarTudo} />
+          </DialogContent>
+        </Dialog>
       )}
 
       {acao === "dados" && detalhes}

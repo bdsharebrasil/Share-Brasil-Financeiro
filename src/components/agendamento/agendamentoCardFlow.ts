@@ -52,11 +52,11 @@ export function obterAcoesAgendamento(item: AgendamentoOperacional, progressoChe
   const checklistConcluido = checklistStatus === "concluido";
   const checklistIniciado = Boolean(checklistStatus) || checklistAberto || progressoChecklist > 0;
   const jornadaExistente = Number(item.jornadas_abertas || 0) > 0 || Number(item.jornadas_encerradas || 0) > 0;
-  const corChecklist = Number(item.preparacao_pendencias || 0)>0 ? "yellow" : checklistConcluido || progressoChecklist === 100
-    ? "green"
-    : progressoChecklist === 0
-      ? "yellow"
-      : "red";
+  const corChecklist = checklistConcluido || progressoChecklist === 100
+    ? "blue"
+    : checklistIniciado
+      ? "orange"
+      : "yellow";
 
   const podeFinalizar = !historico && Number(item.jornadas_encerradas || 0) > 0 && Number(item.jornadas_abertas || 0) === 0;
 

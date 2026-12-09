@@ -402,11 +402,11 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
             className="size-8 rounded-lg border-transparent p-2 text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
           />
           {notificacoesAbertas && (
-            <section className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] md:absolute md:inset-x-auto md:right-0 md:top-[calc(100%+10px)] md:w-[390px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
-              <header className="flex items-center justify-between border-b border-border px-4 py-3">
+            <section className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] md:absolute md:inset-x-auto md:right-0 md:top-[calc(100%+10px)] md:w-[390px] overflow-hidden rounded-xl border border-slate-400 bg-slate-200 text-slate-900 shadow-[0_18px_45px_rgba(0,0,0,.35)] dark:border-border dark:bg-popover dark:text-popover-foreground">
+              <header className="flex items-center justify-between border-b border-slate-400 bg-slate-300/70 px-4 py-3 dark:border-border dark:bg-transparent">
                 <div>
                   <h2 className="text-sm font-bold">Notificações</h2>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[10px] text-slate-700 dark:text-muted-foreground">
                     {notificacoes.filter((item) => !item.lido).length} não
                     lida(s)
                   </p>
@@ -419,7 +419,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                         setNotificacoes([]),
                       )
                     }
-                    className="text-[10px] font-semibold text-rose-300 hover:text-rose-200"
+                    className="text-[10px] font-semibold text-rose-700 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
                   >
                     Limpar todas
                   </button>
@@ -427,14 +427,14 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
               </header>
               <div className="max-h-[min(65vh,460px)] overflow-y-auto">
                 {notificacoes.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-muted-foreground">
+                  <p className="p-6 text-center text-xs text-slate-700 dark:text-muted-foreground">
                     Você não tem notificações.
                   </p>
                 ) : (
                   notificacoes.map((item) => (
                     <article
                       key={item.id}
-                      className={`border-b border-border/60 p-3 ${item.lido ? "opacity-70" : "bg-primary/[.04]"}`}
+                      className={`border-b border-slate-400/70 p-3 dark:border-border/60 ${item.lido ? "opacity-80 dark:opacity-70" : "bg-slate-300/60 dark:bg-primary/[.04]"}`}
                     >
                       <button
                         type="button"
@@ -444,7 +444,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                         <p className="text-xs leading-relaxed">
                           {item.mensagem || "Notificação"}
                         </p>
-                        <p className="mt-1 text-[9px] text-muted-foreground">
+                        <p className="mt-1 text-[9px] text-slate-700 dark:text-muted-foreground">
                           {new Date(item.criado_em).toLocaleString("pt-BR")}
                           {item.relatorio_id ||
                           item.tarefa_titulo?.includes("[RELATORIO:")
@@ -481,7 +481,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                             )
                           }
                           aria-label="Excluir notificação"
-                          className="flex items-center gap-1 text-[10px] font-semibold text-rose-300"
+                          className="flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300"
                         >
                           <Trash2 size={12} /> Excluir
                         </button>

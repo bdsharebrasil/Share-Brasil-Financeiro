@@ -29,6 +29,8 @@ export function CabecalhoSecao({ icon, title, detail, action, tituloClassName, c
   );
 }
 
+export const cartaoDashboard = "min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-b from-card to-muted/60 shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_18px_32px_-14px_rgba(15,23,42,.4),0_2px_6px_rgba(15,23,42,.08)] dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_18px_32px_-14px_rgba(0,0,0,.75)]";
+
 export function HeroDashboard({ ambiente, title, subtitle, children }: { ambiente: Ambiente; title: string; subtitle?: string; children?: ReactNode }) {
   const heroImage = ambiente === "operacoes" ? aviationHeroOperacoes : aviationHero;
   return (

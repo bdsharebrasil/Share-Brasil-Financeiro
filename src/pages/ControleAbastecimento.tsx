@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
+import { AeronavePasta } from "@/components/ui/aeronavepasta";
 import { anexarArquivoAbastecimento, atualizarAbastecimento, baixarArquivoAbastecimento, buscarAbastecimentoOpcoes, buscarAbastecimentos, buscarNumerosVooAeronave, criarAbastecimento, criarFornecedorAbastecimento, atualizarFornecedorAbastecimento, excluirAbastecimento, type Abastecimento, type AbastecimentoOpcoes, type FornecedorCombustivel, type NumeroVooOpcao } from "@/lib/colaborador-api";
 
 const card = "rounded-xl border border-border bg-card shadow-sm";
@@ -396,23 +397,14 @@ export default function ControleAbastecimento({ aoVoltar, initialRecordId }: { a
                   Array.from({ length: 6 }).map((_, index) => <div key={index} className="skeleton h-40 rounded-xl" />)
                 ) : cotistasFiltrados.length ? (
                   cotistasFiltrados.map((item) => (
-                    <button
+                    <AeronavePasta
                       key={item.id}
-                      type="button"
-                      aria-label={`Abrir pasta de abastecimentos de ${item.nome}`}
+                      label={item.nome}
+                      count={item.quantidade}
+                      unidade={{ singular: "registro", plural: "registros" }}
+                      isOpen={clienteSelecionado === item.id}
                       onClick={() => { setTabCliente("vinculados"); setMesAberto(null); setClienteSelecionado(item.id); }}
-                      className={`${card} group flex min-h-40 w-full flex-col justify-between gap-4 p-4 text-left transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md`}
-                    >
-                      <span className="flex w-full items-start justify-between gap-3">
-                        <span className="grid h-14 w-14 shrink-0 place-content-center rounded-2xl bg-amber-500/15 text-amber-600 transition-colors group-hover:bg-amber-500/25 dark:text-amber-400"><FolderOpen size={30} /></span>
-                        <span className="shrink-0 rounded-full border border-border bg-secondary/60 px-2.5 py-1 font-mono text-[10px] font-bold tabular-nums text-muted-foreground">{item.quantidade}</span>
-                      </span>
-                      <span className="block min-w-0 w-full">
-                        <span className="block truncate text-sm font-bold text-foreground">{item.nome}</span>
-                        <span className="mt-1 block text-[11px] text-muted-foreground">{item.quantidade} registro{item.quantidade === 1 ? "" : "s"}</span>
-                      </span>
-                      <span className="flex w-full items-center gap-1.5 text-xs font-semibold text-primary">Abrir pasta <ChevronLeft size={13} className="rotate-180 transition-transform group-hover:translate-x-0.5" /></span>
-                    </button>
+                    />
                   ))
                 ) : <div className="col-span-full"><EstadoVazio label="Nenhum cotista encontrado." /></div>}
               </nav>

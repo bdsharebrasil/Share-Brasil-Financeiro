@@ -181,8 +181,10 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, restrito, aberta
           </AnimatedSidebarContent>
           <AnimatedSidebarFooter className="border-sidebar-border">
             <div className="flex min-w-0 items-center gap-3">
-              <img src={avatar} alt="" className="size-9 shrink-0 rounded-full object-cover" />
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{nome}</p><p className="truncate text-xs text-sidebar-foreground/60">{funcao}</p></div>
+              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#0b4a78] ring-2 ring-primary/10">
+                <img src={avatar} alt="Avatar do perfil" className="h-full w-full object-cover" />
+              </div>
+              <div className="min-w-0"><p className="truncate text-xs font-bold text-sidebar-foreground">{nome}</p><p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-primary">{funcao}</p></div>
             </div>
           </AnimatedSidebarFooter>
         </AnimatedSidebar>

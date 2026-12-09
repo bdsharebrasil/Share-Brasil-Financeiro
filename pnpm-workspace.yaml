@@ -1,4 +1,9 @@
+# Autorizações explícitas: não liberar scripts de dependências globalmente.
 allowBuilds:
-  '@swc/core': set this to true or false
-  core-js: set this to true or false
-  esbuild: set this to true or false
+  '@swc/core': true
+  esbuild: true
+  core-js: false
+
+permissions:
+  dotenv:
+    skills: false

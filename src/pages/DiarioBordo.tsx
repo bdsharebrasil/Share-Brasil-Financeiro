@@ -525,8 +525,8 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
   const colunas = useMemo(() => [
     { key: "ref", label: "", width: 52, className: "text-center text-primary", render: (entry: DiarioLancamento) => `#${entry.numero_sequencial}` },
     { key: "data", label: "DATA", width: 72, render: (entry: DiarioLancamento) => dataCurta(entry.data_registro) },
-    { key: "de", label: "DE", width: 76, render: (entry: DiarioLancamento) => entry.aerodromo_partida },
-    { key: "para", label: "PARA", width: 76, render: (entry: DiarioLancamento) => entry.aerodromo_chegada },
+    { key: "de", label: "DE", width: 76, minimo: 68, render: (entry: DiarioLancamento) => entry.aerodromo_partida },
+    { key: "para", label: "PARA", width: 76, minimo: 68, render: (entry: DiarioLancamento) => entry.aerodromo_chegada },
     { key: "ac", label: "AC", width: 68, render: (entry: DiarioLancamento) => time(entry.tempo_ac) },
     { key: "dep", label: "DEP", width: 68, render: (entry: DiarioLancamento) => time(entry.tempo_dep) },
     { key: "pou", label: "POU", width: 68, render: (entry: DiarioLancamento) => time(entry.tempo_pou) },
@@ -557,7 +557,7 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     try {
       const salvo = JSON.parse(window.localStorage.getItem(tabelaDiarioStorageKey(usuarioId)) || "null") as { larguras?: Record<string, number>; versaoLarguras?: number } | null;
       const larguras = salvo?.versaoLarguras === 2 ? salvo.larguras || {} : {};
-      setLargurasColunas(Object.fromEntries(colunas.map((coluna) => [coluna.key, typeof larguras[coluna.key] === "number" ? Math.max(44, larguras[coluna.key]) : coluna.width])));
+      setLargurasColunas(Object.fromEntries(colunas.map((coluna) => [coluna.key, typeof larguras[coluna.key] === "number" ? Math.max(coluna.minimo ?? 44, larguras[coluna.key]) : coluna.width])));
     } catch {
       setLargurasColunas(largurasPadrao);
     }
@@ -577,7 +577,8 @@ function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula, setMo
     event.preventDefault();
     event.stopPropagation();
     const inicioX = event.clientX;
-    const mover = (moveEvent: PointerEvent) => setLargurasColunas((current) => ({ ...current, [key]: Math.max(44, larguraAtual + moveEvent.clientX - inicioX) }));
+    const minimo = colunas.find((coluna) => coluna.key === key)?.minimo ?? 44;
+    const mover = (moveEvent: PointerEvent) => setLargurasColunas((current) => ({ ...current, [key]: Math.max(minimo, larguraAtual + moveEvent.clientX - inicioX) }));
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
     const finalizar = () => {

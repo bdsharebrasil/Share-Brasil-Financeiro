@@ -6,29 +6,29 @@
   --app-table-head: hsl(var(--table-head));
   --app-table-text: hsl(var(--table-head-fg));
 
-  /* Superfícies: canvas levemente azulado, cards brancos */
-  --background: 220 25% 93%;
-  --foreground: 222 47% 11%;
+  /* Superfícies: canvas azul-acinzentado mais definido, cartões brancos em alto contraste */
+  --background: 216 24% 88%;
+  --foreground: 222 48% 9%;
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
-  --card-border: 220 21% 76%;
-  --border: 220 20% 70%;
+  --card-foreground: 222 48% 9%;
+  --card-border: 218 20% 64%;
+  --border: 218 19% 60%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
-  --popover-border: 220 16% 76%;
+  --popover-foreground: 222 48% 9%;
+  --popover-border: 218 20% 60%;
 
   /* Cores de marca/ação */
   --primary: 218 88% 44%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 220 27% 87%;
-  --secondary-foreground: 222 47% 14%;
-  --muted: 220 25% 90%;
-  --muted-foreground: 220 22% 30%;
-  --accent: 218 100% 95%;
-  --accent-foreground: 218 88% 34%;
+  --secondary: 216 22% 81%;
+  --secondary-foreground: 222 42% 12%;
+  --muted: 216 22% 84%;
+  --muted-foreground: 220 25% 24%;
+  --accent: 214 85% 91%;
+  --accent-foreground: 218 88% 28%;
   --destructive: 354 78% 52%;
   --destructive-foreground: 0 0% 100%;
-  --input: 220 18% 53%;
+  --input: 218 20% 48%;
   --ring: 218 88% 52%;
 
   --sidebar: 222 50% 12%;
@@ -40,16 +40,16 @@
   --sidebar-accent-foreground: 215 51% 96%;
   --sidebar-ring: 217 100% 68%;
 
-  /* Tabelas: cabeçalho tintado e claro, linhas bem marcadas */
-  --table-head: 220 30% 87%;
-  --table-head-fg: 222 47% 14%;
+  /* Tabelas: cabeçalho azul acinzentado mais forte, texto escuro e linhas visíveis */
+  --table-head: 216 32% 79%;
+  --table-head-fg: 222 48% 10%;
 
   /* Cabeçalhos de tabela e de painel: faixa escura igual ao sidebar */
   --erp-section-head: hsl(var(--sidebar));
   --erp-section-text: hsl(var(--sidebar-foreground));
-  --table-row-alt: 220 32% 97%;
-  --table-row-hover: 218 88% 52% / 0.08;
-  --table-line: 220 20% 79%;
+  --table-row-alt: 216 24% 94%;
+  --table-row-hover: 218 88% 44% / 0.12;
+  --table-line: 218 20% 72%;
 
   /* Gráficos */
   --chart-1: 218 88% 48%;
@@ -69,16 +69,16 @@
   --app-selected: hsl(var(--primary) / .10);
   --app-selected-line: hsl(var(--primary) / .75);
   /* RELEVO — camadas: realce no topo + sombra de contato + sombra difusa */
-  --app-hl: hsl(0 0% 100% / .9);
-  --app-elevation: inset 0 1px 0 var(--app-hl), 0 1px 2px hsl(222 35% 18% / .12), 0 5px 12px -4px hsl(222 35% 18% / .17);
-  --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 3px 6px hsl(222 35% 18% / .12), 0 10px 20px -5px hsl(222 35% 18% / .20);
+  --app-hl: hsl(0 0% 100% / .96);
+  --app-elevation: inset 0 1px 0 var(--app-hl), 0 1px 3px hsl(222 35% 18% / .16), 0 7px 16px -4px hsl(222 35% 18% / .22);
+  --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 3px 7px hsl(222 35% 18% / .17), 0 12px 24px -5px hsl(222 35% 18% / .25);
   --app-elevation-card: var(--app-elevation);
   --app-elevation-popover:
     inset 0 1px 0 hsl(0 0% 100% / .8),
-    0 4px 8px hsl(222 35% 15% / .12),
-    0 18px 40px -8px hsl(222 35% 15% / .30);
-  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .12), inset 0 0 0 1px hsla(222, 25%, 40%, 0.171);
-  --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 2px hsl(222 35% 18% / .12), 0 3px 6px -2px hsl(222 35% 18% / .12);
+    0 5px 10px hsl(222 35% 15% / .16),
+    0 20px 44px -8px hsl(222 35% 15% / .34);
+  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .14), inset 0 0 0 1px hsl(222 25% 40% / .24);
+  --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 3px hsl(222 35% 18% / .16), 0 4px 8px -2px hsl(222 35% 18% / .16);
   --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .28), inset 0 -2px 0 hsl(0 0% 0% / .16), 0 1px 2px hsl(222 45% 12% / .35), 0 6px 12px -4px hsl(222 60% 25% / .38);
   --app-sheen: linear-gradient(180deg, hsl(0 0% 100% / .22), hsl(0 0% 100% / 0) 60%);
   --app-sheen-soft: linear-gradient(180deg, hsl(0 0% 100% / .28), hsl(0 0% 100% / 0));

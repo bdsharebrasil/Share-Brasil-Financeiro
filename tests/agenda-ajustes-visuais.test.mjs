@@ -5,9 +5,10 @@ test("ficha consulta o estado persistido do item plano_voo e omite os cards", as
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
   const estado = await readFile(new URL("../src/components/agendamento/estadoPlanoPreparacao.ts",import.meta.url),"utf8");
   assert.match(estado,/itens\?\.plano_voo\?\.estado === "CONCLUIDO"/);
-  assert.match(ficha,/planoAprovado &&/);
+  assert.match(ficha,/const planoAprovado =\s*Boolean\(plano\) &&\s*!consultaPreparacao\.isError &&\s*planoConferidoNaPreparacao\(consultaPreparacao\.data\)/);
+  assert.match(ficha,/planoAprovado\s*\?\s*"Plano conferido no checklist"/);
   assert.doesNotMatch(ficha,/Combustível do plano/);
-  assert.match(ficha,/<JornadaVoo incorporadoNaFicha/);
+  assert.match(ficha,/<JornadaVoo\s+incorporadoNaFicha/);
 });
 test("histórico preserva o retorno às pastas", async () => {
   const historico = await readFile(new URL("../src/components/agendamento/HistoricoAgenda.tsx",import.meta.url),"utf8");

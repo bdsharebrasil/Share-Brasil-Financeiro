@@ -75,13 +75,13 @@ test("sem fontes detalhadas não apresenta a matriz legada como resultado confi�
   assert.match(resultado.erro, /fonte detalhada/i);
 });
 
-test("resumo visual destaca o maior devedor e o simulador sem gravação", async () => {
+test("resumo apresenta transferências ordenadas e simulador sem persistência", async () => {
   const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
-  assert.match(componente, /PARA A PRÓXIMA DESPESA/);
-  assert.match(componente, /maiorDevedor/);
-  assert.match(componente, /Deve pagar/);
-  assert.match(componente, /Tem a receber/);
-  assert.match(componente, /SIMULADOR · NÃO GRAVA NADA/);
-  assert.match(componente, /Se \{item\.nome\} pagar/);
-  assert.match(componente, /não cria lançamento, rateio ou pagamento/);
+  assert.match(componente, /Quem deve a quem/);
+  assert.match(componente, /Quem paga/);
+  assert.match(componente, /Quem recebe/);
+  assert.match(componente, /Simular próxima despesa/i);
+  assert.match(componente, /Prévia sem gravar lançamentos ou pagamentos/);
+  assert.ok(componente.includes("z.valorCentavos - a.valorCentavos"));
+  assert.ok(componente.includes("simularProximaDespesa(balanco, valorCentavos, pesos)"));
 });

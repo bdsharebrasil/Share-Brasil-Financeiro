@@ -6,7 +6,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/components/ui/magnified-doc";
+} from "@/components/ui/tooltip";
 import {
   type MotionValue,
   motion,

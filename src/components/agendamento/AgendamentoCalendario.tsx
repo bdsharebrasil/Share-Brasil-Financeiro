@@ -138,7 +138,7 @@ function LinhaRotaTracejada({ compacto = false }: { compacto?: boolean }) {
   return <span aria-hidden="true" className={`relative flex min-w-10 flex-1 items-center justify-center text-primary ${compacto ? "mx-1" : "mx-2"}`}>
     <span className="size-2 shrink-0 rounded-full bg-current" />
     <span className="w-full border-t-2 border-dotted border-current opacity-45" />
-    <Plane size={16} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-card" />
+    <Plane size={16} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[rgba(255,255,255,0.08)]" />
     <span className="size-2 shrink-0 rounded-full bg-current" />
   </span>;
 }

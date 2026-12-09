@@ -1,3 +1,4 @@
+import { Plane } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { type TripulanteAgendamento, buscarHorasTripulantesAgenda, buscarHorasVoadasOperacionais, buscarInspecoes100hAgenda } from "@/lib/colaborador-api";
 import { consolidarHorasVoadas, formatarHorasVoadas } from "@/lib/horas-voadas-operacionais";
@@ -80,18 +81,32 @@ function HorasAeronaves() {
         { rotulo: "Ano", valor: formatarHorasVoadas(anual?.minutos || 0) },
         { rotulo: "Média por etapa no ano", valor: anual?.trechos ? formatarHorasVoadas(anual.minutos / anual.trechos) : "—" },
       ]} />}
-    <section className={cardAgenda}>
+    <section className="space-y-3">
+      <header><h2 className="text-base font-bold text-foreground">Horas por aeronave</h2><p className="text-sm text-muted-foreground">Utilização no mês e próxima inspeção programada</p></header>
       {inspecoes.isError && <p className="agenda-vazio" role="alert">Dados de revisão indisponíveis. <button className="underline" type="button" onClick={() => void inspecoes.refetch()}>Tentar novamente</button></p>}
       {frota.isSuccess && !resumo.porAeronave.length && <p className="agenda-vazio">Nenhuma aeronave ativa.</p>}
-      <ul>{resumo.porAeronave.map(a => {
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{resumo.porAeronave.map(a => {
         const revisao = revisoes.get(a.id);
         const restante = revisao?.minutos_restantes;
-        return <li key={a.id} className="grid grid-cols-2 gap-2 border-t border-border p-3 text-xs sm:grid-cols-4">
-          <div><strong className="text-sm">{a.matricula_registro}</strong></div>
-          <div><span className="block text-muted-foreground">No mês</span><strong>{formatarHorasVoadas(a.minutos)}</strong></div>
-          <div><span className="block text-muted-foreground">No ano</span><strong>{formatarHorasVoadas((frota.data?.dias || []).filter(d => d.aeronave_id === a.id && d.data.startsWith(String(ano))).reduce((n,d) => n + d.minutos, 0))}</strong></div>
-          <div><span className="block text-muted-foreground">Inspeção de 100h</span>
-            <strong>{restante == null ? inspecoes.isPending ? "Carregando…" : inspecoes.isError ? "Indisponível" : revisao ? "Sem leitura ou execução anterior" : "Sem inspeção cadastrada" : restante < 0 ? "Vencida há " + formatarHorasVoadas(-restante) : formatarHorasVoadas(restante) + " restantes"}</strong></div>
+        const conhecido = restante != null && Number.isFinite(restante);
+        const vencida = conhecido && restante <= 0;
+        const proxima = conhecido && restante > 0 && restante <= 20 * 60;
+        const percentual = conhecido ? Math.max(0, Math.min(100, (6000 - restante) / 60)) : null;
+        const totalAno = (frota.data?.dias || []).filter(d => d.aeronave_id === a.id && d.data.startsWith(String(ano))).reduce((n,d) => n + Math.max(0, Number(d.minutos) || 0), 0);
+        const rotulo = vencida ? "Inspeção vencida" : proxima ? "Inspeção próxima" : conhecido ? "Inspeção no prazo" : inspecoes.isPending ? "Consultando" : "Sem dados";
+        return <li key={a.id} className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 shadow-sm">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Plane size={21} aria-hidden /></span><div className="min-w-0"><strong className="block text-base font-bold text-foreground">{a.matricula_registro}</strong><span className="block truncate text-xs text-muted-foreground">{[a.fabricante, a.modelo].filter(Boolean).join(" ") || "Modelo não informado"}</span></div></div>
+            <span className="agenda-status shrink-0" data-tone={vencida?"danger":proxima?"warning":conhecido?"success":"neutral"}>{rotulo}</span>
+          </div>
+          <dl className="grid grid-cols-2 gap-3">
+            <div className="rounded-lg bg-muted/70 p-3"><dt className="text-xs font-semibold uppercase text-muted-foreground">No mês</dt><dd className="mt-1 text-lg font-bold tabular-nums text-foreground">{formatarHorasVoadas(a.minutos)}</dd></div>
+            <div className="rounded-lg bg-muted/70 p-3"><dt className="text-xs font-semibold uppercase text-muted-foreground">Em {ano}</dt><dd className="mt-1 text-lg font-bold tabular-nums text-foreground">{formatarHorasVoadas(totalAno)}</dd></div>
+          </dl>
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-1 text-xs"><span className="text-muted-foreground">Próxima inspeção (100h)</span><strong className="tabular-nums" style={{color:vencida?"var(--app-danger)":proxima?"var(--app-warning)":"var(--app-text)"}}>{conhecido ? restante < 0 ? "Vencida há " + formatarHorasVoadas(-restante) : restante === 0 ? "Vencimento atingido" : "em " + formatarHorasVoadas(restante) : inspecoes.isPending ? "Carregando…" : inspecoes.isError ? "Indisponível" : revisao ? "Sem leitura ou execução anterior" : "Sem inspeção cadastrada"}</strong></div>
+            {percentual !== null && <div role="meter" aria-label="Horas consumidas até a inspeção de 100h" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentual)} className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full" style={{width:percentual+"%",background:vencida?"var(--app-danger)":proxima?"var(--app-warning)":"var(--app-info)"}} /></div>}
+          </div>
         </li>;
       })}</ul>
     </section>

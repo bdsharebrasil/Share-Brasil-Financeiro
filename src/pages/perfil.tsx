@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Cropper from "react-easy-crop";
-import { CheckCircle2, FileText, KeyRound, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
+import { FileText, KeyRound, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,6 +23,7 @@ import {
   type PerfilColaboradorResponse,
 } from "@/lib/colaborador-api";
 import HoleritesPerfil from "@/components/HoleritesPerfil";
+import RelatorioPagamentosExtrato from "@/components/RelatorioPagamentosExtrato";
 
 type AbaPerfil = "dados" | "extrato" | "documentos" | "ferias";
 type Tema = "dark" | "light";
@@ -66,10 +67,6 @@ function formatarData(value: string | null) {
   if (!value) return "Não informado";
   const date = new Date(`${value.slice(0, 10)}T00:00:00`);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("pt-BR");
-}
-
-function formatarMoeda(value: number) {
-  return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
 }
 
 function PastaDocumento() {
@@ -346,7 +343,6 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   if (!dados) return <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Perfil indisponível.</div>;
 
   const { perfil } = dados;
-  const pagamentos = dados.pagamentos ?? [];
   const documentos = dados.documentos ?? [];
   const ferias = dados.ferias ?? [];
   const funcoes = dados.funcoes ?? [];
@@ -420,7 +416,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
           <button type="button" onClick={() => setAbaExtrato("movimentacoes")} aria-pressed={abaExtrato === "movimentacoes"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Movimentações</button>
           <button type="button" onClick={() => setAbaExtrato("holerites")} aria-pressed={abaExtrato === "holerites"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "holerites" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Holerites</button>
         </nav>
-        {abaExtrato === "holerites" ? <HoleritesPerfil /> : pagamentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum pagamento registrado.</div> : <div className="divide-y divide-border/70">{pagamentos.map((pagamento) => <div key={pagamento.id} className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><CheckCircle2 size={17} /></div><div className="min-w-0 flex-1"><p className="text-xs font-bold">{pagamento.descricao}</p><p className="mt-1 text-[11px] text-muted-foreground">Competência: {pagamento.competencia || "Não informada"} · Vencimento: {formatarData(pagamento.data_vencimento)}{pagamento.data_pagamento ? ` · Pagamento: ${formatarData(pagamento.data_pagamento)}` : ""}</p></div><div className="flex items-center gap-3 sm:flex-col sm:items-end"><strong className="font-mono text-sm">{formatarMoeda(pagamento.valor)}</strong><span className="text-[11px] font-bold uppercase text-primary">{textoStatus(pagamento.status)}</span></div></div>)}</div>}
+        {abaExtrato === "holerites" ? <HoleritesPerfil /> : <RelatorioPagamentosExtrato />}
       </section>}
 
       {aba === "documentos" && <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><section className="rounded-xl border border-border bg-card/75 p-5"><div className="mb-5 flex items-center gap-2"><Upload size={17} className="text-primary" /><div><h2 className="text-sm font-bold">Anexar documento</h2><p className="text-[11px] text-muted-foreground">PDF, JPG, PNG ou WEBP até 10 MB.</p></div></div><div className="space-y-4"><div className="space-y-2"><Label htmlFor="tipo-documento">Tipo do documento</Label><Select value={tipoDocumento} onValueChange={setTipoDocumento}><SelectTrigger id="tipo-documento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="RG">RG</SelectItem><SelectItem value="CPF">CPF</SelectItem><SelectItem value="CNH">CNH</SelectItem><SelectItem value="Comprovante de residência">Comprovante de residência</SelectItem><SelectItem value="Certidão">Certidão</SelectItem><SelectItem value="Outro">Outro</SelectItem></SelectContent></Select></div><label htmlFor="arquivo-documento" className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center hover:bg-primary/10"><FileText size={23} className="mb-2 text-primary" /><span className="text-xs font-bold">{enviandoDocumento ? "Enviando..." : "Clique para selecionar o arquivo"}</span><span className="mt-1 text-[11px] text-muted-foreground">O documento será enviado para análise</span><input id="arquivo-documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={anexarDocumento} disabled={enviandoDocumento} /></label></div></section><section className="overflow-hidden rounded-xl border border-border bg-card/75"><div className="border-b border-border px-5 py-4"><h2 className="text-sm font-bold">Meus documentos</h2><p className="mt-1 text-[11px] text-muted-foreground">Acompanhe os arquivos enviados.</p></div>{documentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum documento enviado.</div> : <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-4">{documentos.map((documento) => <div key={documento.id} className="flex min-w-0 flex-col items-center rounded-lg p-3 text-center"><PastaDocumento /><p className="mt-2 line-clamp-2 w-full break-words text-xs font-medium" title={documento.nome_arquivo}>{documento.nome_arquivo}</p><p className="mt-1 text-[10px] font-bold uppercase text-primary">{textoStatus(documento.status)}</p></div>)}</div>}</section></div>}

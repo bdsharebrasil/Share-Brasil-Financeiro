@@ -713,6 +713,29 @@ export type AbastecimentoPendenteFinanceiro = {
   cotista_nome: string | null;
 };
 
+export type PagamentoExtratoBancario = {
+  id: string;
+  tipo_pagamento: string;
+  colaborador_nome: string;
+  descricao: string | null;
+  data_pagamento: string | null;
+  valor: number;
+  banco_pagamento_nome: string | null;
+};
+
+export type RelatorioPagamentosExtrato = {
+  pagamentos: PagamentoExtratoBancario[];
+  resumo: {
+    quantidade: number;
+    total: number;
+    por_tipo: Array<{ tipo_pagamento: string; quantidade: number; total_centavos: number }>;
+  };
+};
+
+export function buscarPagamentosExtratoBancario() {
+  return colaboradorRequest<RelatorioPagamentosExtrato>("/api/financeiro/extrato-bancario/pagamentos");
+}
+
 export async function buscarMovimentacoesFinanceiras(): Promise<{ pastas: PastaMovimentacoesFinanceiras[]; abastecimentos_pendentes: AbastecimentoPendenteFinanceiro[] }> {
   const data = await colaboradorRequest<{ pastas?: PastaMovimentacoesFinanceiras[] | null; abastecimentos_pendentes?: AbastecimentoPendenteFinanceiro[] | null } | null>(
     "/api/financeiro/dashboard/financeiro/movimentacoes",

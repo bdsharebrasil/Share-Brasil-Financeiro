@@ -1275,7 +1275,7 @@ export default function PreparacaoVoo({
         )}
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <div role="tablist" aria-label="Etapas do checklist da aeronave" className="flex w-full flex-wrap gap-2">
+          <div role="tablist" aria-label="Etapas do checklist da aeronave" className="flex w-full flex-wrap items-start justify-center gap-2">
             {secoesAeronave.map((s: any) => {
               const ativa = etapaSelecionada?.id === s.id;
               const label = s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança';

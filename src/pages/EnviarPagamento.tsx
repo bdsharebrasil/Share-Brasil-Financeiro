@@ -1123,7 +1123,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
       const modoVooValido = (tipo !== "cliente" && tipo !== "reembolso") || Boolean(modoNumeroVooCliente);
       return (tipo !== "share" || vincularAeronave !== null) && dadosDeRateioValidos && valorDiretoValido && modoVooValido;
     }
-    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(form.categoria_id) && (tipo === "share" || vinculoRelatorio ? Boolean(form.vencimento) : true));
+    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id) && (tipo === "share" || vinculoRelatorio ? Boolean(form.vencimento) : true));
     // Etapa final: revalida valor, rateio e vínculo dos anexos com os cotistas
     return valorInformado > 0 && validarRateio();
   };
@@ -1599,7 +1599,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false }: { apenasCa
                       <Resumo label="Natureza" valor={selecionada.titulo} />
                       <Resumo label="Pagador" valor={selecionada.pagador} />
                       <Resumo label="Destino" valor={vinculoRelatorio ? "Caixa Share → relatório do voo" : selecionada.destino} />
-                      <Resumo label="Categoria" valor={form.grupo_categoria} />
+                      <Resumo label="Categoria" valor={vinculoRelatorio ? categoriaViagemShare?.nome || "RELATORIO DE VIAGEM" : form.grupo_categoria} />
                       <Resumo label="Data de emissão" valor={dataBr(form.data_despesa)} />
                       <Resumo label="Vencimento" valor={dataBr(form.vencimento)} />
                       <Resumo label="Periodicidade" valor={form.periodicidade.toUpperCase()} />

@@ -307,6 +307,9 @@ export function CalendarioAgendamento({
                         <span className="truncate font-mono text-sky-600 dark:text-sky-400">
                           {flight.numero_voo || "Voo a gerar"}
                         </span>
+                        <span className="inline-flex shrink-0 items-center rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                          {formatarData(flight.data_agendada)}
+                        </span>
                         <span className="truncate font-mono text-muted-foreground">
                           {flight.matricula_registro || "—"}
                         </span>
@@ -550,7 +553,7 @@ export function CalendarioAgendamento({
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
                       <span className="agenda-voo-mobile-rota"><span><strong>{flight.origem || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}</small></span><LinhaRotaTracejada /><span><strong>{flight.destino || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_pouso)}</small></span></span>
-                      <span className="agenda-voo-mobile-meta"><span>{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
+                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
                     </button>
                     {ativo && <div className="agenda-voo-mobile-acoes">
                       {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
@@ -601,7 +604,7 @@ export function CalendarioAgendamento({
                               <strong className="block font-mono text-[11px] font-semibold text-foreground">
                                 {flight.numero_voo || "Voo a gerar"}
                               </strong>
-                              <span className="block text-[9px] text-muted-foreground">
+                              <span className="mt-0.5 inline-flex items-center rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
                                 {formatarData(flight.data_agendada)}
                               </span>
                             </span>

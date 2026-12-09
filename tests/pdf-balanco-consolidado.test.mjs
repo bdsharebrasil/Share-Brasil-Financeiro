@@ -24,3 +24,21 @@ test("PDF consolidado utiliza o mesmo acerto da tela e documentos completos",asy
  assert.match(pdf,/Detalhamento mensal de custos/);
  assert.doesNotMatch(pdf,/\[0, 15, 30\]/);
 });
+
+test("balanço usa capa institucional e exporta exatamente o arquivo da prévia",async()=>{
+ const pdf=await readFile(new URL("../src/components/FinanceiroCotista/BalancoClientePdf.tsx",import.meta.url),"utf8");
+ const tela=await readFile(new URL("../src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx",import.meta.url),"utf8");
+ const previa=await readFile(new URL("../src/components/FinanceiroCotista/PreviaBalancoPdf.tsx",import.meta.url),"utf8");
+ const capa=pdf.slice(pdf.indexOf('style={STYLE.cover}'),pdf.indexOf('</Page>',pdf.indexOf('style={STYLE.cover}')));
+ assert.match(capa,/logoshare\.branco\.png/);
+ assert.match(capa,/BALANÇO FINANCEIRO/);
+ assert.match(capa,/AERONAVE/);
+ assert.doesNotMatch(capa,/LinearGradient|<Circle|<Path|C\.gold/);
+ assert.doesNotMatch(pdf,/#e5a823|#16a05a|#f0a500/i);
+ assert.match(tela,/setPreviaPdf\(\{ blob: arquivo, nome:/);
+ assert.match(tela,/Visualizar PDF/);
+ assert.match(previa,/arquivo\.blob\.arrayBuffer\(\)/);
+ assert.match(previa,/URL\.createObjectURL\(arquivo\.blob\)/);
+ assert.match(previa,/download=\{arquivo\.nome\}/);
+ assert.match(previa,/URL\.revokeObjectURL\(local\)/);
+});

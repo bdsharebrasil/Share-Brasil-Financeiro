@@ -20,7 +20,7 @@ html:not(.dark) :is(.app-shell, .conteudo-principal) {
 html:not(.dark) :is(.app-card, .financeiro-panel, .financeiro-kpi,
     .sb-panel, .sb-kpi, .fb-card, .fb-kpi, .cash-ledger-panel, .ac-card) {
   background-color: var(--erp-surface);
-  background-image: none;
+  background-image: var(--app-card-sheen);
 }
 
 :is(.financeiro-kpi, .financeiro-kpi--primary):hover {
@@ -40,13 +40,13 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
 
 /* Cards shadcn */
 [data-erp-card-title] {
-  font-size: 0.9375rem;
+  font-size: var(--app-font-title);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.015em;
 }
 [data-erp-card-description] {
-  font-size: 0.8125rem;
+  font-size: var(--app-font-small);
   line-height: 1.5;
 }
 [data-erp-card-header] {
@@ -55,12 +55,32 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
 
 /* Botões: raio moderno, peso consistente e transição seca */
 [data-erp-button] {
-  min-height: 32px;
+  min-height: var(--app-control-height);
   border-radius: var(--erp-control-radius);
-  font-size: 0.75rem;
+  font-size: var(--app-font-small);
   font-weight: 600;
-  box-shadow: none;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+html:not(.dark) [data-erp-button][data-variant="default"].bg-primary {
+  background-color: var(--app-action);
+  color: var(--app-action-text);
+  border-color: var(--app-action-line);
+  box-shadow: var(--app-raise-btn);
+}
+html:not(.dark) [data-erp-button][data-variant="default"].bg-primary:hover:not(:disabled) {
+  background-color: var(--app-action-hover);
+  border-color: var(--app-action-line-hover);
+}
+html:not(.dark) [data-erp-button][data-variant="outline"] {
+  background-color: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--erp-control-border);
+  box-shadow: var(--app-raise-soft);
+}
+html:not(.dark) [data-erp-button][data-variant="outline"]:hover:not(:disabled) {
+  background-color: var(--app-info-soft);
+  color: var(--app-info);
+  border-color: var(--app-info-line);
 }
 [data-erp-button]:focus-visible {
   outline: 2px solid hsl(var(--ring));
@@ -70,9 +90,9 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
 /* Formulários globais (inputs, selects e textareas shadcn + .campo legado) */
 [data-erp-field],
 .campo {
-  min-height: 32px;
+  min-height: var(--app-control-height);
   border-radius: var(--erp-control-radius);
-  font-size: 0.78125rem;
+  font-size: var(--app-font-small);
   line-height: 1.25rem;
   box-shadow: var(--app-inset);
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -125,12 +145,12 @@ html:not(.dark) .app-main-scroll :is(
   textarea,
   select
 ):not([class*="bg-transparent"]):not([data-erp-field]):not(.campo) {
-  min-height: 32px;
+  min-height: var(--app-control-height);
   border-radius: var(--erp-control-radius);
   background-color: var(--erp-control);
   border-color: var(--erp-control-border);
   color: hsl(var(--foreground));
-  font-size: 0.78125rem;
+  font-size: var(--app-font-small);
 }
 
 html:not(.dark) .app-main-scroll :is(
@@ -156,7 +176,7 @@ html:not(.dark) :where(main, [role="dialog"]) label {
   box-shadow: var(--app-elevation-popover);
 }
 [data-erp-dialog-title] {
-  font-size: 0.9375rem;
+  font-size: var(--app-font-title);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.015em;
@@ -173,7 +193,7 @@ html:not(.dark) :where(main, [role="dialog"]) label {
 /* Abas segmentadas (estilo SkyForce Quadro | Lista) */
 [data-erp-tabs-list] {
   height: auto;
-  min-height: 32px;
+  min-height: var(--app-control-height);
   padding: 3px;
   border-radius: 10px;
   gap: 3px;
@@ -185,14 +205,14 @@ html:not(.dark) [data-erp-tabs-list] {
 [data-erp-tabs-trigger] {
   border-radius: 7px;
   padding: 4px 10px;
-  font-size: 0.75rem;
+  font-size: var(--app-font-small);
   font-weight: 600;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 html:not(.dark) [data-erp-tabs-trigger][data-state="active"] {
-  background-color: var(--app-info-soft);
-  color: var(--app-info);
-  box-shadow: inset 0 -2px var(--app-info);
+  background-color: var(--app-action);
+  color: var(--app-action-text);
+  box-shadow: var(--app-raise-soft);
 }
 
 html:not(.dark) .atalho-card:not(:hover) {
@@ -228,7 +248,7 @@ html:not(.dark) .recados-card > :first-child :is(h2, p, button, svg) {
   color: var(--erp-section-text);
 }
 html:not(.dark) :is(.bg-card, .bg-card\/65, .bg-card\/75, .bg-card\/80, .atalho-card, .menu-cabecalho, .menu-dashboard, .aba-dashboard, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll):not(.border-0, .border-none, .border-transparent, .atalho-card, .hero-panel, .dashboard-card, .aero-card, .aero-grupo, [aria-selected="true"], [aria-current="page"], [data-state="active"]) {
-  border: 1px solid var(--paleta-gainsboro-85-2);
+  border: 1px solid var(--app-card-line);
 }
 html :is(.dashboard-card, .recados-card, .app-table-frame, .erp-tabela-container, .responsive-table,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .bcp-scroll, .cotista-table-viewport) {
@@ -249,30 +269,25 @@ html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) table thead,
 html:not(.dark) .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) thead {
-  background-color: var(--erp-section-head);
-  color: var(--erp-section-text);
+  background-color: var(--erp-table-head);
+  color: var(--erp-table-text);
 }
 
 html:not(.dark) :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) table thead th,
 html:not(.dark) .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) thead th {
-  background-color: var(--erp-section-head);
+  background-color: var(--erp-table-head);
   border-color: var(--erp-stroke);
-  color: var(--erp-section-text);
+  color: var(--erp-table-text);
 }
 
-html:not(.dark) .solicitacoes-voos-card table thead,
-html:not(.dark) .solicitacoes-voos-card table thead th {
-  background-color: var(--app-soft) !important;
-  color: var(--app-muted) !important;
-}
 
 html :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) table thead th,
 html .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) thead th {
-  font-size: 0.75rem;
+  font-size: var(--app-font-small);
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -296,14 +311,14 @@ html :is(.app-table-frame, .erp-tabela-container,
   .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll,
   .fb-scroll, .bcp-scroll, .responsive-table) table tbody td,
 html .app-main-scroll table:not([role="grid"]):not([class*="rdp"]) tbody td {
-  font-size: 0.8125rem;
+  font-size: var(--app-font-small);
 }
 
 /* Planilhas financeiras integradas */
 html:not(.dark) .erp-financeiro {
   --fin-surface: var(--erp-surface);
   --fin-soft: var(--erp-surface-soft);
-  --fin-header: var(--erp-section-head);
+  --fin-header: var(--erp-table-head);
   --fin-hover: var(--erp-row-hover);
   --fin-border: var(--erp-stroke);
   --fin-grid: var(--erp-stroke);
@@ -322,16 +337,16 @@ html:not(.dark) .erp-financeiro .erp-tabela-container {
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead,
 html:not(.dark) .erp-financeiro .erp-tabela thead th {
-  background-color: var(--erp-section-head);
-  color: var(--erp-section-text);
+  background-color: var(--erp-table-head);
+  color: var(--erp-table-text);
   border-color: var(--erp-stroke);
 }
 html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar,
 html:not(.dark) .erp-financeiro .erp-tabela th .erp-ordenar > svg {
-  color: var(--erp-section-text);
+  color: var(--erp-table-text);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger {
-  color: var(--erp-section-text);
+  color: var(--erp-table-text);
 }
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger:hover,
 html:not(.dark) .erp-financeiro .erp-tabela thead th .erp-status-filtro-trigger.erp-status-filtro-ativo {
@@ -390,10 +405,10 @@ html:not(.dark) .app-table-frame table tbody tr:hover {
 }
 
 .dark :is(.app-table-frame, .erp-tabela-container, .responsive-table) table thead {
-  background-color: var(--erp-section-head);
+  background-color: var(--erp-table-head);
 }
 .dark :is(.app-table-frame, .erp-tabela-container, .responsive-table) table thead th {
-  background-color: var(--erp-section-head);
+  background-color: var(--erp-table-head);
   border-color: hsl(var(--border));
   font-weight: 600;
 }

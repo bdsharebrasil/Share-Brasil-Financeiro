@@ -257,15 +257,7 @@
     .abastecimento-cartoes { display: none; }
   }
 
-  /* 8. AGENDA / JORNADA — fundos translúcidos viram superfícies sólidas */
-  .agenda-jornada-modal :is(
-    [class*="bg-background\/"], [class*="bg-secondary\/"], [class*="bg-primary\/"],
-    [class*="bg-sky-400\/"], [class*="bg-emerald-400\/"], [class*="bg-orange-400\/"], [class*="bg-red-400\/"]
-  ) { background-color: hsl(var(--muted)) !important; }
-  .agenda-jornada-modal [class*="bg-amber-400\/"] {
-    background-color: var(--app-warning-soft) !important;
-    color: var(--app-warning) !important;
-  }
+  /* Cores semânticas de agenda/jornada vêm dos tokens e dos componentes. */
 }
 
 /* 9. UTILITÁRIOS E ANIMAÇÕES */

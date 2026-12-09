@@ -1,3 +1,4 @@
+import { SendButton } from "@/components/motion/send-button";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -360,13 +361,14 @@ export default function Emails(_props: {
   };
 
   const enviar = async () => {
+    if (enviando) return false;
     if (!(tipoEnvio === "interno" ? destinatarioUsuarioId : destinatario.trim()) || !assunto.trim() || !mensagem.trim()) {
       setErro("Informe destinatário, assunto e mensagem.");
       setSucesso("");
-      return;
+      return false;
     }
 
-    if(tipoEnvio==="email"&&!remetenteExterno?.habilitado){setErro("Selecione um remetente autorizado.");return;}
+    if(tipoEnvio==="email"&&!remetenteExterno?.habilitado){setErro("Selecione um remetente autorizado.");return false;}
     setEnviando(true);
     setErro("");
     setSucesso("");
@@ -385,7 +387,8 @@ export default function Emails(_props: {
         if (!destinatarioUsuarioId) {
           setToast(null);
           setErro("Selecione um usuário destinatário.");
-          return;
+          setEnviando(false);
+          return false;
         }
         const usuarioDestino = usuarios.find((item) => item.id === destinatarioUsuarioId);
         const caixa = caixasEmail.find((item) => item.id === caixaEmailAtiva) || caixasEmail[0];
@@ -415,16 +418,14 @@ export default function Emails(_props: {
         message: tipoEnvio === "email" ? "Enviado" : "Mensagem enviada",
       });
       window.setTimeout(() => setToast(null), 1400);
-      limparFormulario();
-      setModoCriacao(false);
-      await carregar();
+      return true;
     } catch (cause) {
       setToast(null);
       setErro(
         userFacingMessage(cause, "Não foi possível enviar o e-mail."),
       );
-    } finally {
       setEnviando(false);
+      return false;
     }
   };
 
@@ -1175,19 +1176,13 @@ export default function Emails(_props: {
               >
                 <Trash2 size={15} /> Descartar
               </Button>
-              <Button
-                type="button"
-                onClick={() => void enviar()}
+              <SendButton
                 disabled={enviando}
-                className="min-w-28 gap-2"
-              >
-                {enviando ? (
-                  <Loader2 size={16} className="animate-spin" />
-                ) : (
-                  <Send size={16} />
-                )}
-                {enviando ? "Enviando..." : "Enviar"}
-              </Button>
+                onSend={enviar}
+                onComplete={() => { limparFormulario(); setModoCriacao(false); setEnviando(false); void carregar(); }}
+                labels={{ send: "Enviar", sending: "Enviando", sent: "Enviado" }}
+                className="min-w-28 justify-center"
+              />
             </div>
           </DialogFooter>
         </DialogContent>

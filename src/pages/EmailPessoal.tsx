@@ -1,3 +1,4 @@
+import { SendButton } from "@/components/motion/send-button";
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Inbox, Mail, MailOpen, Pencil, RefreshCw, Reply, Search, Send, Star, Trash2, Undo2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -105,15 +106,15 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
   setErroEnvio("");setMostrarCopias(false);setCompor(true);
  };
  const enviar=async()=>{
-  if(envioRef.current||!caixa?.enviar)return;
+  if(envioRef.current||!caixa?.enviar)return false;
   const para=enderecos(rascunho.para),cc=enderecos(rascunho.cc),bcc=enderecos(rascunho.bcc);
-  if(!para.length||![...para,...cc,...bcc].every(valido)||!rascunho.assunto.trim()||!rascunho.texto.trim()){setErroEnvio("Informe destinatários válidos, assunto e mensagem.");return;}
+  if(!para.length||![...para,...cc,...bcc].every(valido)||!rascunho.assunto.trim()||!rascunho.texto.trim()){setErroEnvio("Informe destinatários válidos, assunto e mensagem.");return false;}
   envioRef.current=true;setEnviando(true);setErroEnvio("");
   try{
    await enviarMeuEmail({para,cc,bcc,assunto:rascunho.assunto.trim(),texto:rascunho.texto.trim(),responder_id:rascunho.responder_id});
-   setRascunho(vazio());setCompor(false);mudarPasta("enviadas");atualizar();toast.success("E-mail enviado.");
-  }catch(e){setErroEnvio(mensagemErro(e,"Não foi possível enviar. Confira a configuração da caixa e tente novamente."));}
-  finally{envioRef.current=false;setEnviando(false);}
+   toast.success("E-mail enviado.");
+   return true;
+  }catch(e){setErroEnvio(mensagemErro(e,"Não foi possível enviar. Confira a configuração da caixa e tente novamente."));envioRef.current=false;setEnviando(false);return false;}
  };
  const campo=(k:keyof Rascunho,v:string)=>setRascunho(r=>({...r,[k]:v}));
  const nomePasta=pastas.find(p=>p.id===pasta)?.nome||"Caixa de entrada";
@@ -159,7 +160,7 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
       <label>Assunto<Input value={rascunho.assunto} onChange={e=>campo("assunto",e.target.value)} disabled={enviando}/></label>
       <label>Mensagem<Textarea rows={10} value={rascunho.texto} onChange={e=>campo("texto",e.target.value)} disabled={enviando} placeholder="Escreva seu e-mail…"/></label>
       {erroEnvio&&<p role="alert" className="text-sm text-destructive">{erroEnvio}</p>}
-     </div><DialogFooter><Button variant="ghost" disabled={enviando} onClick={()=>{setRascunho(vazio());setCompor(false)}}>Descartar</Button><Button disabled={enviando} onClick={()=>void enviar()}><Send size={16}/>{enviando?"Enviando…":"Enviar"}</Button></DialogFooter>
+     </div><DialogFooter><Button variant="ghost" disabled={enviando} onClick={()=>{setRascunho(vazio());setCompor(false)}}>Descartar</Button><SendButton disabled={enviando} onSend={enviar} onComplete={()=>{envioRef.current=false;setEnviando(false);setRascunho(vazio());setCompor(false);mudarPasta("enviadas");atualizar();}} labels={{send:"Enviar",sending:"Enviando",sent:"Enviado"}} /></DialogFooter>
     </DialogContent>
    </Dialog>
   </>}

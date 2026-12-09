@@ -2,7 +2,7 @@
 // beui.dev/micro-interactions/send-button
 
 import { AnimatePresence, type HTMLMotionProps, motion, type Transition, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TextMorph } from "@/components/motion/text-morph";
 import { EASE_IN, EASE_IN_OUT, EASE_OUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease";
 import { useMessages } from "@/lib/i18n";
@@ -25,6 +25,8 @@ export interface SendButtonProps
   extends Omit<HTMLMotionProps<"button">, "children" | "onChange"> {
   /** Runs the send. Return a promise to keep Sending up until it settles. */
   onSend?: () => unknown;
+  /** Called after the confirmed success animation, before returning to idle. */
+  onComplete?: () => void;
   /** Override any built-in string, e.g. for translation. */
   labels?: Partial<SendButtonMessages>;
   /** Play a swish as the plane leaves and a success chime once sent. Off by default; a `SoundProvider` can mute it app-wide. */
@@ -55,6 +57,8 @@ const DOTS = [0, 1, 2];
  */
 export function SendButton({
   onSend,
+  onComplete,
+  disabled,
   labels,
   sound = false,
   className,
@@ -66,27 +70,39 @@ export function SendButton({
   const playSent = useSound(successSound, { enabled: sound });
   const reduce = Boolean(useReducedMotion());
   const [phase, setPhase] = useState<Phase>("idle");
+  const busy = useRef(false);
+  const completion = useRef(onComplete);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(false);
+  useEffect(() => { completion.current = onComplete; }, [onComplete]);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; if (timer.current !== null) clearTimeout(timer.current); }; }, []);
   // Counts sends, so each one replays the contrail.
   const [flights, setFlights] = useState(0);
 
   useEffect(() => {
     if (phase !== "sent") return;
-    const id = setTimeout(() => setPhase("idle"), SENT_MS);
+    const id = setTimeout(() => { busy.current = false; setPhase("idle"); completion.current?.(); }, SENT_MS);
     return () => clearTimeout(id);
   }, [phase]);
 
   const send = async () => {
+    if (busy.current || disabled) return;
+    busy.current = true;
     setPhase("sending");
     setFlights((count) => count + 1);
     const started = Date.now();
     try {
-      await onSend?.();
+      const result = await onSend?.();
+      if (result === false) throw new Error("send_not_confirmed");
     } catch {
-      setPhase("idle");
+      busy.current = false;
+      if (mounted.current) setPhase("idle");
       return;
     }
     const wait = Math.max(0, SENDING_MS - (Date.now() - started));
-    setTimeout(() => {
+    if (!mounted.current) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
       playSent();
       setPhase("sent");
     }, wait);
@@ -98,12 +114,13 @@ export function SendButton({
   return (
     <motion.button
       type="button"
+      disabled={disabled || phase !== "idle"}
       aria-busy={phase === "sending" || undefined}
       whileTap={reduce || phase !== "idle" ? undefined : { scale: 0.95 }}
       transition={SPRING_PRESS}
       onClick={(event) => {
         onClick?.(event);
-        if (event.defaultPrevented || phase !== "idle") return;
+        if (event.defaultPrevented || phase !== "idle" || busy.current || disabled) return;
         playSend();
         void send();
       }}
@@ -115,6 +132,7 @@ export function SendButton({
         phase === "sent"
           ? "border-primary/30 bg-primary/10 text-primary"
           : "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
+        phase !== "idle" && "disabled:opacity-100",
         className,
       )}
       {...rest}

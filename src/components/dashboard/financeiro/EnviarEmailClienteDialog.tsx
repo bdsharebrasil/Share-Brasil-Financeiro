@@ -1,8 +1,9 @@
+import { SendButton } from "@/components/motion/send-button";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Building2, Check, ChevronDown, Eye, Mail, Paperclip, Pencil, Search, Send, X } from "lucide-react";
+import { AlertCircle, Building2, Check, ChevronDown, Eye, Mail, Paperclip, Pencil, Search, X } from "lucide-react";
 import {
   buscarCentralEmail, buscarContasBancariasEmail, enviarEmailCliente, buscarRemetentesEmail, type RemetenteEmailDisponivel,
   type ContaBancariaEmail, type ContatoEmail,
@@ -286,7 +287,6 @@ export function EnviarEmailClienteDialog({
   const corpoRef = useRef<HTMLDivElement>(null);
   const envioEmCurso = useRef(false);
   const sessao = useRef(0);
-  const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
   const recentes = useRef({ onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange });
   const rascunhoAtual = useRef<RascunhoEmailCliente>({ destinatario: "", assunto: "", mensagem: "" });
   recentes.current = { onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange };
@@ -351,7 +351,6 @@ export function EnviarEmailClienteDialog({
     const sessaoRef = sessao;
     return () => {
       ++sessaoRef.current;
-      if (temporizador.current !== null) clearTimeout(temporizador.current);
     };
   }, [open]);
 
@@ -456,30 +455,29 @@ export function EnviarEmailClienteDialog({
     }
   };
 
-  const enviar = async (evento: FormEvent<HTMLFormElement>) => {
-    evento.preventDefault();
-    if (envioEmCurso.current) return;
-    if (!remetenteEscolhido?.habilitado) { setErro("Selecione um remetente autorizado."); return; }
+  const enviar = async () => {
+    if (envioEmCurso.current) return false;
+    if (!remetenteEscolhido?.habilitado) { setErro("Selecione um remetente autorizado."); return false; }
     const destinatarios = normalizarEmails(destinatario);
     if (!destinatarios.length || !assunto.trim() || !mensagem.trim()) {
       setErro("Preencha os destinatários, o assunto e a mensagem.");
-      return;
+      return false;
     }
     const invalidos = destinatarios.filter((email) => !emailValido(email));
     if (invalidos.length) {
       setErro(`Revise os endereços de e-mail: ${invalidos.join(", ")}.`);
       setVisualizacao("editar");
       destinatarioRef.current?.focus();
-      return;
+      return false;
     }
     if (anexosSemId.length) {
       setErro("Existem documentos sem identificador de anexo. Corrija os anexos antes de enviar.");
-      return;
+      return false;
     }
 
     if (exigirAnexo && !anexos.length) {
       setErro("Selecione ao menos um documento deste cotista para enviar.");
-      return;
+      return false;
     }
     recentes.current.onDraftChange?.(rascunhoAtual.current);
     envioEmCurso.current = true;
@@ -498,21 +496,17 @@ export function EnviarEmailClienteDialog({
       });
       emailId = enviado.id;
     } catch (causa) {
-      if (atual !== sessao.current) return;
+      if (atual !== sessao.current) return false;
       envioEmCurso.current = false;
       setStatus("idle");
       setErro(userFacingMessage(causa, "Não foi possível enviar o e-mail. Tente novamente."));
-      return;
+      return false;
     }
-    if (atual !== sessao.current) return;
+    if (atual !== sessao.current) return false;
     setStatus("sent");
     // Falha no callback da tela pai não transforma um envio confirmado em erro.
-    temporizador.current = setTimeout(() => {
-      if (atual !== sessao.current) return;
-      envioEmCurso.current = false;
-      recentes.current.onOpenChange(false);
-    }, 1600);
     try { recentes.current.onSent?.(emailId); } catch { /* O e-mail já foi enviado. */ }
+    return true;
   };
 
   if (!open || typeof document === "undefined") return null;
@@ -523,7 +517,7 @@ export function EnviarEmailClienteDialog({
     <div className="ec-root" data-tema={tema}>
       <style>{CSS}</style>
       <div ref={dialogRef} className="ec-dialog" role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`} tabIndex={-1}>
-        <form className="ec-form" onSubmit={(evento) => void enviar(evento)} aria-busy={status === "sending"}>
+        <form className="ec-form" onSubmit={(evento) => { evento.preventDefault(); evento.currentTarget.querySelector<HTMLButtonElement>("[data-email-send]")?.click(); }} aria-busy={status === "sending"}>
           <header className="ec-header">
             <span className="ec-header-icon"><Mail size={20} aria-hidden="true" /></span>
             <div className="ec-header-text">
@@ -670,11 +664,14 @@ export function EnviarEmailClienteDialog({
             </p>
             <div className="ec-actions">
               <button type="button" className="ec-btn" onClick={fechar} disabled={bloqueado}>Cancelar</button>
-              <button type="submit" className="ec-btn ec-btn-primary" data-sent={status === "sent"} disabled={!podeEnviar}
-                style={status === "sent" ? { opacity: 1 } : undefined}>
-                {status === "sent" ? <Check size={16} aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
-                {status === "sending" ? "Enviando…" : status === "sent" ? "Enviado" : "Enviar e-mail"}
-              </button>
+              <SendButton
+                data-email-send=""
+                disabled={!podeEnviar}
+                onSend={enviar}
+                onComplete={() => { envioEmCurso.current = false; recentes.current.onOpenChange(false); }}
+                labels={{ send: "Enviar e-mail", sending: "Enviando", sent: "Enviado" }}
+                className="min-h-9 justify-center"
+              />
             </div>
           </footer>
         </form>

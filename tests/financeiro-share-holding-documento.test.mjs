@@ -1,11 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
 test('endpoint de solicitações holding seleciona os campos de documento da movimentação', async () => {
-  const backend = await read('../../backend/src/financeiroRoutes.ts');
+  const backend = process.env.BACKEND_SOURCE_DIR
+    ? await readFile(resolve(process.env.BACKEND_SOURCE_DIR, 'src/financeiroRoutes.ts'), 'utf8')
+    : await read('../../backend/src/financeiroRoutes.ts');
   const query = backend.slice(backend.indexOf('listar(db, `SELECT mh.id, mh.id AS movimento_holding_id'), backend.indexOf('FROM movimentos_holding mh', backend.indexOf('listar(db, `SELECT mh.id, mh.id AS movimento_holding_id')));
   for (const field of ['numero_doc', 'numero_nf', 'numero_recibo', 'numero_boleto', 'numero_demonstrativo', 'url_doc', 'url_nf', 'url_recibo', 'url_boleto', 'url_demonstrativo']) {
     assert.match(query, new RegExp(`mh\\.${field}\\b`), `a query deve incluir ${field}`);

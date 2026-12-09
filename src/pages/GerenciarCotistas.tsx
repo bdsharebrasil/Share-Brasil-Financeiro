@@ -793,7 +793,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         ))}
       </nav>
 
-      <section className="rounded-b-xl border border-t-0 border-[var(--gc)] bg-card p-6">
+      <section className="mt-0 rounded-b-xl border border-t-0 border-[var(--gc)] bg-card p-6">
         <div className="mb-5 flex items-start justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[var(--gc)]">

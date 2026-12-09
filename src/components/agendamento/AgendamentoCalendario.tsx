@@ -163,8 +163,8 @@ function dadosHorariosLinha(flight: SolicitacaoVooInterna) {
 }
 
 function HorarioComparadoAgenda({ previsto, real }: { previsto?: string | null; real?: string | null }) {
-  return <span className="inline-flex flex-wrap items-center gap-1.5 whitespace-nowrap tabular-nums">
-    {previsto && <span className="text-muted-foreground">{horaAgenda(previsto)}{real ? " →" : " (prev.)"}</span>}
+  return <span className="inline-flex flex-col items-start gap-0.5 whitespace-nowrap tabular-nums">
+    {previsto && <span className="text-muted-foreground">{horaAgenda(previsto)} (prev.)</span>}
     {real && <strong className="text-foreground">{horaAgenda(real)}</strong>}
     {!previsto && !real && <span>—</span>}
   </span>;

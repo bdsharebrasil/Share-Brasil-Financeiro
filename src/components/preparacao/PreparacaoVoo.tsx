@@ -1268,21 +1268,23 @@ export default function PreparacaoVoo({
 
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <ExpandableTabs
-            value={etapaSelecionada?.id ?? null}
-            onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
-            labels={{ label: "Etapas do checklist da aeronave" }}
-            classNames={{ root: "fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 border-0" }}
-            items={secoesAeronave.map((s: any) => ({
-              id: s.id,
-              label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
-              icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
-              content: <div className="w-[min(64vw,300px)] p-2 text-xs text-foreground">
-                <strong>{s.titulo}</strong>
-                <p className="text-muted-foreground">{s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length}/{s.itens.length} itens resolvidos</p>
-              </div>,
-            }))}
-          />
+          <div className="flex justify-center">
+            <ExpandableTabs
+              value={etapaSelecionada?.id ?? null}
+              onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
+              labels={{ label: "Etapas do checklist da aeronave" }}
+              classNames={{ root: "border-0" }}
+              items={secoesAeronave.map((s: any) => ({
+                id: s.id,
+                label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
+                icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
+                content: <div className="w-[min(64vw,300px)] p-2 text-xs text-foreground">
+                  <strong>{s.titulo}</strong>
+                  <p className="text-muted-foreground">{s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length}/{s.itens.length} itens resolvidos</p>
+                </div>,
+              }))}
+            />
+          </div>
 
           {etapaSelecionada && (
             <section className="space-y-3">

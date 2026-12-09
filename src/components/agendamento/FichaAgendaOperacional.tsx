@@ -603,13 +603,13 @@ function CabecalhoFichaVoo({
 
             <div className="flex min-w-0 flex-col gap-3">
               <div
-                className={`${subcardAgenda} flex min-h-20 items-center gap-3 px-3 py-2`}
+                className={`${subcardAgenda} my-1 flex min-h-20 items-center gap-3 !bg-[rgba(196,204,217,0.3)] px-3 py-0`}
               >
                 {aeronave?.url_imagem && !fotoFalhou ? (
                   <img
                     src={aeronave.url_imagem}
                     alt=""
-                    className="h-16 w-28 shrink-0 object-contain"
+                    className="-my-[73px] h-16 w-28 shrink-0 object-contain"
                     onError={() => setFotoFalhou(true)}
                   />
                 ) : (
@@ -1116,7 +1116,7 @@ function ConteudoAbaPerna({
       {/* Barra de ações secundárias da perna */}
       <div className="agenda-preparacao-acoes flex flex-wrap items-start gap-2 lg:mx-[19px] lg:gap-[62px]">
         {acoes.mostrarChecklist && (
-          <div className="agenda-preparacao-checklist min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-1 lg:flex lg:flex-col lg:items-start lg:justify-center lg:gap-[5px] lg:p-0">
+          <div className="agenda-preparacao-checklist min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0 lg:-mx-[22px] lg:my-[3px] lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-[6px] lg:px-[11px] lg:py-[1px] lg:text-left lg:text-[13px] lg:leading-[17.5px] lg:font-light">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <AnimatedBadge size="sm" status="warning" showIcon={false}>{pendenciasChecklist} pendências</AnimatedBadge>}</div>
             <div className="agenda-preparacao-etapas grid w-full min-w-0 grid-cols-2 gap-2">
             {etapasChecklist.map((etapa) => {

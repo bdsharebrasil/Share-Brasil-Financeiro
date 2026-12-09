@@ -128,14 +128,14 @@ export function ChecklistPerguntas({
                   : "amarelo";
 
           const cardBorder = {
-            verde: "border-emerald-500/40 bg-emerald-500/[0.03]",
+            verde: "border-[rgba(24,173,64,0.7)] bg-emerald-500/[0.03]",
             azul: "border-blue-500/40 bg-blue-500/[0.03]",
             laranja: "border-orange-500/45 bg-orange-500/[0.03]",
             amarelo: "border-amber-400/50 bg-amber-400/[0.03]",
           }[estadoCor];
 
           const badgeStyle = {
-            verde: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+            verde: "border border-[rgba(51,138,44,1)] bg-emerald-500/15 text-[rgba(17,163,121,1)] dark:text-emerald-300",
             azul: "bg-blue-500/15 text-blue-700 dark:text-blue-300",
             laranja: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
             amarelo: "bg-amber-400/20 text-amber-800 dark:text-amber-300",

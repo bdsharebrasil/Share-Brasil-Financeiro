@@ -1,5 +1,5 @@
 import { DownloadStatus } from "@/components/ui/download-status";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
 import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
 import { ExpandableTabs } from "@/components/motion/expandable-tabs";
@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
-  Download,
   FileText,
   Fuel,
   Paperclip,
@@ -702,24 +701,6 @@ export default function PreparacaoVoo({
     }
   }
 
-  async function briefing() {
-    if (busy.current) return;
-    if (dirty.current && !(await salvar())) return;
-    setOcupado('pdf');
-    busy.current = true;
-    try {
-      const r = await api.json(`${root}/emitir`, { versao: atual.current.versao });
-      await baixar(`${root}/pdf?versao=${r.versao}`, `briefing-${registro.voo.numero_voo || 'voo'}-v${r.versao}.pdf`);
-      const novo = await api.json(root);
-      aplicar(novo);
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      busy.current = false;
-      setOcupado('');
-    }
-  }
-
   async function registrarCombustivel() {
     const local = combustivel?.escala_id;
     if (!local || !dados?.escalas?.some((e: any) => e.id === local)) return;
@@ -1133,7 +1114,7 @@ export default function PreparacaoVoo({
   return (
     <section className="pv space-y-5" data-escuro={escuro}>
       {/* Cabeçalho compacto de status da preparação */}
-      <header className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-3 border-b border-border pt-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-bold text-foreground">Preparação e Check pré-voo</h3>
@@ -1160,16 +1141,6 @@ export default function PreparacaoVoo({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void briefing()}
-            disabled={!!ocupado || !!conflito || offline}
-            className="h-10 gap-2 rounded-lg text-xs font-semibold"
-          >
-            {ocupado === 'pdf' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-            Briefing PDF
-          </Button>
           <Button
             type="button"
             variant="outline"
@@ -1225,44 +1196,64 @@ export default function PreparacaoVoo({
         </div></TransientNotice>
       )}
 
-      <Tabs value={aba} onValueChange={(value) => {
+      <Tabs sound variant="pill" value={aba} onValueChange={(value) => {
         const proxima = normalizarAbaInicial(value);
         setAba(proxima);
         if (proxima === "resumo" && pendencias > 0) setMostrarPendencias(true);
       }} className="min-w-0">
-        {!abaUnica && <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
-          {([
-            ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length],
-            ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0)],
-            ['combustivel', 'Abastecimento', dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL' && !resolvido(s) && !servicoOpcionalNaoSolicitado(s)).length],
-            ['resumo', 'Pendências', pendencias],
-          ] as const).map(([id, label, faltam]) => (
-            <TabsTrigger key={id} value={id} className="gap-1.5 py-2 text-[11px]">
-              {label}{faltam > 0 && faltam < 100 && <span className="grid h-4 min-w-4 place-items-center rounded-full bg-[color:var(--app-info-solid)] px-1 text-[10px] font-bold text-[color:var(--app-solid-fg)]">{faltam}</span>}
-            </TabsTrigger>
-          ))}
-        </TabsList>}
-        <p className="text-sm font-semibold text-foreground">{({ coordenacao: '1. Coordenação e solo', aeronave: '2. Checklist da aeronave', combustivel: '3. Abastecimento no destino (opcional)', resumo: '4. Pendências' })[aba]}</p>
-
+        {!abaUnica && (
+          <div className="mb-4 flex justify-center">
+            <div className="w-full max-w-2xl rounded-2xl border border-border/80 bg-card p-2 shadow-sm">
+              <TabsList className="mx-auto flex w-full flex-wrap items-center justify-center gap-1.5">
+                {([
+                  ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length, coordenacaoItens.length],
+                  ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0), secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.length, 0) + 1],
+                  ['combustivel', 'Abastecimento', dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL' && !resolvido(s) && !servicoOpcionalNaoSolicitado(s)).length, Math.max(1, dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL').length)],
+                  ['resumo', 'Pendências', pendencias, Math.max(1, pendencias)],
+                ] as const).map(([id, label, faltam, total]) => {
+                  const corStatus =
+                    faltam === 0
+                      ? 'bg-emerald-500'
+                      : id === 'resumo'
+                        ? 'bg-blue-500'
+                        : faltam < total
+                          ? 'bg-orange-500'
+                          : 'bg-amber-400';
+                  return (
+                    <TabsTrigger key={id} value={id} className="gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold">
+                      <span className={cn("size-2 shrink-0 rounded-full", corStatus)} aria-hidden />
+                      <span>{label}</span>
+                      {faltam > 0 && faltam < 100 && (
+                        <span className="grid h-4 min-w-4 place-items-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
+                          {faltam}
+                        </span>
+                      )}
+                    </TabsTrigger>
+                  );
+                })}
+              </TabsList>
+            </div>
+          </div>
+        )}
         <TabsContent value="aeronave" className="mt-4 min-w-0">
         <div className="space-y-4">
-          <ExpandableTabs
-            value={etapaSelecionada?.id ?? null}
-            onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
-            labels={{ label: "Etapas do checklist da aeronave" }}
-            items={secoesAeronave.map((s: any) => ({
-              id: s.id,
-              label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
-              icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
-              content: <div className="w-[min(64vw,300px)] p-2 text-xs text-foreground">
-                <strong>{s.titulo}</strong>
-                <p className="text-muted-foreground">{s.itens.filter((i: any) => resolvido(dados.itens[i.id])).length}/{s.itens.length} itens resolvidos</p>
-              </div>,
-            }))}
-          />
+          <div className="-my-[29px] flex justify-center">
+            <ExpandableTabs
+              value={etapaSelecionada?.id ?? null}
+              onValueChange={(id) => { if (id) { setEtapaId(id); setReordenandoEtapa(false); } }}
+              labels={{ label: "Etapas do checklist da aeronave" }}
+              classNames={{ root: "border-0", panel: "pt-0" }}
+              items={secoesAeronave.map((s: any) => ({
+                id: s.id,
+                label: s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança',
+                icon: s.id === 'despachante' ? <Wrench size={16} /> : s.id === 'interno' ? <Plane size={16} /> : <ClipboardList size={16} />,
+                content: null,
+              }))}
+            />
+          </div>
 
           {etapaSelecionada && (
-            <section className="space-y-3">
+            <section className="!mt-[70px] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-foreground">{etapaSelecionada.titulo}</h4>
                 <Button type="button" variant="outline" size="sm" disabled={readonly} onClick={() => setReordenandoEtapa(v => !v)}>

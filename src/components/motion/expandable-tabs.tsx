@@ -1,12 +1,7 @@
 "use client";
 // beui.dev/components/blocks/expandable-tabs
 
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type Variants,
-} from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   useCallback,
   useEffect,
@@ -102,32 +97,6 @@ const ACTIVE_LEFT_PAD = 10;
 const ACTIVE_RIGHT_PAD = 16;
 const LABEL_GAP = 7;
 const PANEL_DOCK_GAP = 4;
-
-// Content is clipped above the dock so rows never pass through the icon bar.
-// It enters from slightly above instead of from the dock line.
-const CONTENT_VARIANTS: Variants = {
-  enter: { y: -8, scale: 0.98, opacity: 0, filter: "blur(4px)" },
-  center: { y: 0, scale: 1, opacity: 1, filter: "blur(0px)" },
-  exit: {
-    y: -6,
-    scale: 0.98,
-    opacity: 0,
-    filter: "blur(4px)",
-    transition: { duration: 0.08, ease: EASE_OUT },
-  },
-};
-
-const REDUCED_CONTENT_VARIANTS: Variants = {
-  enter: { opacity: 0, filter: "blur(0px)" },
-  center: { opacity: 1, filter: "blur(0px)" },
-  exit: {
-    opacity: 0,
-    filter: "blur(0px)",
-    transition: { duration: 0.08, ease: EASE_OUT },
-  },
-};
-
-const CONTENT_SPRING = { type: "spring", duration: 0.46, bounce: 0.08 } as const;
 
 function sameSize(a: Size | null | undefined, b: Size | null | undefined) {
   return a?.width === b?.width && a?.height === b?.height;
@@ -295,7 +264,7 @@ export function ExpandableTabs({
         transition={reduce ? { duration: 0 } : SHELL_SPRING}
         style={{ transformOrigin: "bottom center" }}
         className={cn(
-          "relative overflow-hidden rounded-[26px] border border-border bg-card",
+          "relative overflow-hidden rounded-[26px] border border-border bg-transparent pt-0 pb-0 -mt-[34px] -mb-[34px]",
           className,
           classNames?.root,
         )}
@@ -314,36 +283,6 @@ export function ExpandableTabs({
               {item.content}
             </div>
           ))}
-        </div>
-
-        <div
-          className={cn(
-            "absolute left-0 right-0 top-0 z-10 overflow-hidden px-2 pt-2",
-            classNames?.panel,
-          )}
-          style={{ bottom: BAR_H + PANEL_DOCK_GAP }}
-        >
-          <AnimatePresence mode="popLayout" initial={false}>
-            {active ? (
-              <motion.div
-                key={active.id}
-                variants={reduce ? REDUCED_CONTENT_VARIANTS : CONTENT_VARIANTS}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={
-                  reduce ? { duration: 0.15, ease: EASE_OUT } : CONTENT_SPRING
-                }
-                className="w-max"
-                style={{
-                  transformOrigin: "top center",
-                  willChange: "transform, opacity, filter",
-                }}
-              >
-                {active.content}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
         </div>
 
         <div

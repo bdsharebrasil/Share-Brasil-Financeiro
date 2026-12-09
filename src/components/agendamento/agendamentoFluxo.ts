@@ -76,11 +76,11 @@ export function rotuloStatusAgenda(status: string): { rotulo: string; tom: TomSt
 }
 
 export const CLASSE_TOM_STATUS: Record<TomStatus, string> = {
-  amarelo: "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300",
-  verde: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-  azul: "border-sky-500/40 bg-sky-500/10 text-sky-800 dark:text-sky-300",
-  vermelho: "border-red-500/40 bg-red-500/10 text-red-800 dark:text-red-300",
-  neutro: "border-border bg-secondary text-muted-foreground",
+  amarelo: "border-amber-600/60 bg-amber-500/20 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300",
+  verde: "border-emerald-600/60 bg-emerald-500/20 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
+  azul: "border-sky-600/60 bg-sky-500/20 text-sky-900 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300",
+  vermelho: "border-red-600/60 bg-red-500/20 text-red-900 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
+  neutro: "border-border bg-secondary text-slate-800 dark:text-muted-foreground",
 };
 
 /** Dias entre duas datas ISO (yyyy-mm-dd), sem depender do fuso do navegador. */

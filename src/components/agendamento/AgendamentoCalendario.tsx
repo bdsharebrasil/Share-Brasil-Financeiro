@@ -307,6 +307,9 @@ export function CalendarioAgendamento({
                         <span className="truncate font-mono text-sky-600 dark:text-sky-400">
                           {flight.numero_voo || "Voo a gerar"}
                         </span>
+                        <span className="inline-flex shrink-0 items-center rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                          {formatarData(flight.data_agendada)}
+                        </span>
                         <span className="truncate font-mono text-muted-foreground">
                           {flight.matricula_registro || "—"}
                         </span>
@@ -345,7 +348,7 @@ export function CalendarioAgendamento({
                           {equipe.map((tripulante) => tripulante.nome.split(/\s+/)[0]).filter(Boolean).join(" · ")}
                         </span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[8px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      <span className="shrink-0 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[8px] font-semibold text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-300">
                         Escalado
                       </span>
                     </div>
@@ -383,7 +386,7 @@ export function CalendarioAgendamento({
                 </p>
               </div>
 
-              <div className="agenda-periodo-toolbar flex flex-wrap items-center gap-1.5">
+              <div className="agenda-periodo-toolbar flex flex-wrap items-center justify-start gap-1.5 md:-my-[15px] md:mx-[42px] md:gap-[25px] md:py-[11px]">
                 <button
                   type="button"
                   aria-label={mostrarBusca ? "Fechar busca" : "Buscar voos"}
@@ -537,7 +540,7 @@ export function CalendarioAgendamento({
         )}
 
         {modoExibicao === "lista-periodos" && (
-          <div className="overflow-x-auto">
+          <div className="my-[9px] overflow-x-auto py-[2px]">
             {voosDoPeriodo.length ? (
               <>
               <div className="agenda-voos-mobile">
@@ -550,7 +553,7 @@ export function CalendarioAgendamento({
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
                       <span className="agenda-voo-mobile-rota"><span><strong>{flight.origem || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_dep || flight.horario_previsto_agendamento)}</small></span><LinhaRotaTracejada /><span><strong>{flight.destino || "—"}</strong><small>{formatarHora(flight.perna_atual_horario_pouso)}</small></span></span>
-                      <span className="agenda-voo-mobile-meta"><span>{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
+                      <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSE_TOM_STATUS[tom]}`}>{rotulo}</span></span>
                     </button>
                     {ativo && <div className="agenda-voo-mobile-acoes">
                       {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
@@ -559,10 +562,11 @@ export function CalendarioAgendamento({
                   </article>;
                 })}
               </div>
-              <table className="agenda-voos-desktop w-full min-w-[620px] border-collapse text-left">
+              <table className="agenda-voos-desktop w-full min-w-[700px] border-collapse text-left">
                 <thead className="bg-slate-800 text-[9px] font-semibold uppercase tracking-wider text-slate-200 dark:bg-slate-950/90 dark:text-slate-300">
                   <tr>
                     <th className="px-3.5 py-2.5 font-semibold">Voo</th>
+                    <th className="px-3.5 py-2.5 font-semibold">Data</th>
                     <th className="px-3.5 py-2.5 font-semibold">Partida</th>
                     <th className="px-2 py-2.5 font-semibold text-center" aria-hidden="true" />
                     <th className="px-3.5 py-2.5 font-semibold">Chegada</th>
@@ -577,7 +581,7 @@ export function CalendarioAgendamento({
                     const statusLinha = ["encerrada", "concluida"].includes(flight.status) ? "Concluído" : rotulo;
                     const badgeStatus =
                       tom === "verde" || ["encerrada", "concluida"].includes(flight.status)
-                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        ? "border-emerald-600/60 bg-emerald-500/20 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300"
                         : CLASSE_TOM_STATUS[tom];
                     const operacaoRaiz = todosVoos.find(
                       (item) => item.id === (flight.solicitacao_origem_id || flight.id),
@@ -601,11 +605,14 @@ export function CalendarioAgendamento({
                               <strong className="block font-mono text-[11px] font-semibold text-foreground">
                                 {flight.numero_voo || "Voo a gerar"}
                               </strong>
-                              <span className="block text-[9px] text-muted-foreground">
-                                {formatarData(flight.data_agendada)}
-                              </span>
                             </span>
                           </button>
+                        </td>
+
+                        <td className="px-3.5 py-2.5">
+                          <span className="inline-flex items-center rounded-md bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                            {formatarData(flight.data_agendada)}
+                          </span>
                         </td>
 
                         <td className="px-3.5 py-2.5">
@@ -643,7 +650,7 @@ export function CalendarioAgendamento({
                         </td>
 
                         <td className="px-3.5 py-2.5 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="-mx-px flex items-center justify-start gap-1.5 px-px">
                             {flight.status === "aprovada" && !flight.piloto_id && (
                               <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>
                                 Escalar

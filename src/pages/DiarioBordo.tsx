@@ -336,7 +336,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
       finally { setSaving(false); }
     };
     return (
-      <div className="app-page app-print-root route-enter" aria-busy={detailsLoading}>
+      <div className="app-page app-print-root diario-ref route-enter" aria-busy={detailsLoading}>
         <header className="app-page-header">
           <div className="app-row">
             <button type="button" onClick={backToList} className="btn no-print"><ArrowLeft size={12} /> Voltar</button>
@@ -443,7 +443,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   }
 
   return (
-    <div className="app-page route-enter">
+    <div className="app-page diario-ref route-enter">
       <div className="app-page-header">
         <div className="min-w-0"><h1 className="app-row !flex-nowrap"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie Diários de Bordo.</p></div>
         <div className="app-row">{aoVoltar && <Button type="button" variant="outline" onClick={aoVoltar} className="h-9 gap-1.5 text-sm"><ArrowLeft size={13} /> Voltar</Button>}{aoAbrirAerodromos && <Button type="button" variant="outline" onClick={aoAbrirAerodromos} className="h-9 px-3 text-sm">Aeródromos</Button>}</div>

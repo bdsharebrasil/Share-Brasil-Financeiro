@@ -30,7 +30,7 @@ export default function HorasAgenda({ cadastro }: { cadastro: TripulanteAgendame
 function HorasTripulantes({ cadastro }: { cadastro: TripulanteAgendamento[] }) {
   const hoje = hojeBrasilia();
   const tripulacao = useQuery({ queryKey: ["agenda-horas-tripulantes", hoje], queryFn: buscarHorasTripulantesAgenda, staleTime: 30_000 });
-  const ativos = selecionarTripulacaoAtiva(cadastro);
+  const ativos = [...selecionarTripulacaoAtiva(cadastro)].sort((a, b) => Number(a.origem === "freelancer") - Number(b.origem === "freelancer"));
   const totais = new Map((tripulacao.data?.tripulantes || []).map(t => [t.id, t]));
   return <section className={cardAgenda}>
     <header className="p-3 sm:p-4"><h2 className="text-sm font-bold">Horas por tripulante</h2><p className="text-xs text-muted-foreground">Referências de acompanhamento: 100h em 28 dias · 1.000h no ano civil</p></header>

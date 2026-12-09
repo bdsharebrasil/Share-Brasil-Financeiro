@@ -701,6 +701,6 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
         </Page>,
         <InformativosPage key={`${participante.id}-informativos`} balanco={balanco} participante={participante} aeronave={aeronave} periodo={periodoCurto} baseAeronave={baseAeronave} cotistas={cotistas} />,
       ];
-    })
+    })}
   </Document>;
 }

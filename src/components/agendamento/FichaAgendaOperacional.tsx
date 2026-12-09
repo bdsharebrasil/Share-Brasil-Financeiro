@@ -21,13 +21,11 @@ import type { FeatureCollection, LineString } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   Plane,
-  CalendarPlus,
   Clock3,
   Navigation,
   Play,
   ChevronRight,
   FileText,
-  Trash2,
   Check,
   ChevronDown,
   Flag,
@@ -65,7 +63,6 @@ import {
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
-import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 import {
   AvisoCartaAgenda,
   SeletorMapaAgenda,
@@ -92,7 +89,6 @@ type AcaoPerna = "checklist" | "horarios" | "dados" | null;
 export interface FichaAgendaOperacionalProps {
   item: SolicitacaoVooInterna;
   acaoInicial?: AcaoPerna;
-  aoNovoAgendamento?: () => void;
   operacao: SolicitacaoVooInterna;
   aeronave?: AeronaveAgendamento;
   itens: SolicitacaoVooInterna[];
@@ -104,7 +100,6 @@ export interface FichaAgendaOperacionalProps {
   aoAbrirPlano?: (id: string) => void;
   aoAtualizar: () => Promise<void>;
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
-  aoExcluir: (v: SolicitacaoVooInterna) => void;
 }
 
 function extrairCoord(valor: any): Coord | null {
@@ -487,7 +482,6 @@ function CabecalhoFichaVoo({
   aoFinalizar,
   aoAbrirPlanejamentos,
   aoAbrirAcao,
-  aoNovoAgendamento,
 }: {
   item: SolicitacaoVooInterna;
   aeronave?: AeronaveAgendamento;
@@ -496,7 +490,6 @@ function CabecalhoFichaVoo({
   aoFinalizar: (v: SolicitacaoVooInterna) => void;
   aoAbrirPlanejamentos: () => void;
   aoAbrirAcao: (acao: AcaoPerna) => void;
-  aoNovoAgendamento?: () => void;
 }) {
   const [fichaAberta, setFichaAberta] = useState(true);
   const [fotoFalhou, setFotoFalhou] = useState(false);
@@ -611,9 +604,9 @@ function CabecalhoFichaVoo({
           />
         )}
 
-        {aoNovoAgendamento && <button type="button" className="agenda-control" onClick={aoNovoAgendamento}>
-          <CalendarPlus size={15} aria-hidden /> Novo agendamento
-        </button>}
+        {dados.acoes.checklistConcluido && !dados.encerrado && (
+          <PesoBalanceamentoFicha item={item} rotuloBotao="Peso e balanceamento" />
+        )}
       </div>
     </section>
   );
@@ -953,8 +946,6 @@ function ConteudoAbaPerna({
   aoAtualizarProgresso,
   aoAtualizarTudo,
   aoAbrirPlano,
-  aoExcluir,
-  aoNovaPerna,
 }: {
   item: SolicitacaoVooInterna;
   detalhes: ReactNode;
@@ -964,8 +955,6 @@ function ConteudoAbaPerna({
   aoAtualizarProgresso: (valor: number) => void;
   aoAtualizarTudo: () => Promise<void>;
   aoAbrirPlano?: (id: string) => void;
-  aoExcluir: (v: SolicitacaoVooInterna) => void;
-  aoNovaPerna?: () => void;
 }) {
   const {
     acoes,
@@ -999,13 +988,6 @@ function ConteudoAbaPerna({
           </button>
         )}
 
-        {acoes.checklistConcluido && !encerrado && (
-          <PesoBalanceamentoFicha
-            item={item}
-            rotuloBotao="Peso e balanceamento"
-          />
-        )}
-
         <button
           type="button"
           className="agenda-control"
@@ -1015,21 +997,6 @@ function ConteudoAbaPerna({
           Dados do voo
         </button>
 
-        <MenuOpcoesAgenda
-          aoNovaPerna={aoNovaPerna}
-          aoVerVoo={() => aoMudarAcao("dados")}
-        />
-
-        {!encerrado && (
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 rounded-full px-3 py-2 text-xs text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-500/10"
-            onClick={() => aoExcluir(item)}
-          >
-            <Trash2 size={13} />
-            Remover
-          </button>
-        )}
       </div>
 
       {/* Conteúdo expandido da ação selecionada */}
@@ -1111,7 +1078,6 @@ export default function FichaAgendaOperacional(props: FichaAgendaOperacionalProp
 function FichaOperacionalAtiva({
   item,
   acaoInicial,
-  aoNovoAgendamento,
   operacao,
   aeronave,
   itens,
@@ -1123,7 +1089,6 @@ function FichaOperacionalAtiva({
   aoAbrirPlano,
   aoAtualizar,
   aoFinalizar,
-  aoExcluir,
 }: FichaAgendaOperacionalProps) {
   const [tab, setTab] = useState<AbaId>("perna");
   const [acaoEscolhida, setAcao] = useState<AcaoPerna>(acaoInicial ?? null);
@@ -1280,7 +1245,6 @@ function FichaOperacionalAtiva({
           focarConteudo.current = true;
         }}
         aoAbrirAcao={abrirAcaoFicha}
-        aoNovoAgendamento={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
       />
 
       {/* 2. Painel operacional dividido em abas */}
@@ -1357,8 +1321,6 @@ function FichaOperacionalAtiva({
               aoAtualizarProgresso={setProgresso}
               aoAtualizarTudo={atualizarTudo}
               aoAbrirPlano={aoAbrirPlano}
-              aoExcluir={aoExcluir}
-              aoNovaPerna={!dados.encerrado && dados.permiteJornada ? aoNovoAgendamento : undefined}
             />
           )}
 

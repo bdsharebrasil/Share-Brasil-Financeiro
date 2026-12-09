@@ -18,7 +18,6 @@ import {
   criarAgendamento,
   definirDisponibilidadeTripulacao,
   reprovarSolicitacaoVoo,
-  excluirAgendamento,
   finalizarAgendamento,
   type AlertaCredencialComandante,
   type AlteracoesAgendamentoConfirmacao,
@@ -135,10 +134,8 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [pilotoId, setPilotoId] = useState("");
   const [copilotoId, setCopilotoId] = useState("");
   const [motivo, setMotivo] = useState("");
-  const [agendamentoParaExcluir, setAgendamentoParaExcluir] = useState<SolicitacaoVooInterna | null>(null);
   const [agendamentoParaFinalizar, setAgendamentoParaFinalizar] = useState<SolicitacaoVooInterna | null>(null);
   const [mensagensConfirmacaoId, setMensagensConfirmacaoId] = useState<string | null>(null);
-  const [excluindo, setExcluindo] = useState(false);
   const [novo, setNovo] = useState<NovoAgendamento>({ aeronave_id: "", origem: "", destino: "", data_agendada: hojeUtc(), data_fim: hojeUtc(), horario_previsto_agendamento: "", numero_passageiros: 1, passageiros: [""], piloto_id: "", copiloto_id: "", observacoes: "" });
   const [fichaAutoItem, setFichaAutoItem] = useState<SolicitacaoVooInterna | null>(null);
   const [novaDisponibilidade, setNovaDisponibilidade] = useState({ tripulante_id: "", data_inicio: dataIso(new Date()), data_fim: dataIso(new Date()), status: "aviso" as "aviso" | "ferias" | "folga" | "atestado_medico" | "treinamento" | "acompanhando_manutencao" | "disponivel", observacoes: "" });
@@ -466,23 +463,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     }
   };
 
-  const excluir = (item: SolicitacaoVooInterna) => setAgendamentoParaExcluir(item);
-
-  const confirmarExclusao = async () => {
-    if (!agendamentoParaExcluir || excluindo) return;
-    setExcluindo(true);
-    try {
-      await excluirAgendamento(agendamentoParaExcluir.id);
-      if (selecionada?.id === agendamentoParaExcluir.id) setSelecionada(null);
-      setAgendamentoParaExcluir(null);
-      toast({ title: "Solicitação removida", description: "Ela saiu da lista; os registros operacionais vinculados foram preservados." });
-      await carregar(true);
-    } catch (error) {
-      toast({ title: "Não foi possível excluir", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });
-    } finally {
-      setExcluindo(false);
-    }
-  };
 
   const atualizarSelecionada = async (alvo: SolicitacaoVooInterna, dados: AtualizacaoAgendamento): Promise<boolean> => {
     if (!alvo?.id) return false;
@@ -687,7 +667,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
           <FichaAgendaOperacional
             key={selecionada.id + (acaoFicha || "")}
             acaoInicial={mensagensConfirmacaoId === selecionada.id ? "dados" : acaoFicha === "horarios" ? "horarios" : undefined}
-            aoNovoAgendamento={() => setProximoTrecho(operacaoSelecionada)}
             item={selecionada}
             operacao={operacaoSelecionada}
             aeronave={painel?.aeronaves.find((a) => a.id === selecionada.aeronave_id)}
@@ -700,7 +679,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             aoAbrirPlano={aoAbrirPlano}
             aoAtualizar={() => carregar(true)}
             aoFinalizar={finalizar}
-            aoExcluir={excluir}
           />
         ) : areaAtual === "agenda" ? (
           <div className="space-y-3">
@@ -911,42 +889,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             </Button>
             <Button type="button" onClick={() => void executarFinalizacao()} disabled={processando} className="w-full rounded-xl bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400 sm:w-auto">
               {processando ? "Finalizando..." : "Finalizar operação"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal Diálogo Exclusão */}
-      <Dialog
-        open={Boolean(agendamentoParaExcluir)}
-        onOpenChange={(aberto) => {
-          if (!aberto && !excluindo) setAgendamentoParaExcluir(null);
-        }}
-      >
-        <DialogContent data-operacoes-folha="" className="w-[calc(100%-2rem)] rounded-2xl border-border bg-card text-foreground sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold text-foreground">Remover solicitação da lista?</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Os registros operacionais vinculados serão preservados. A solicitação deixará de aparecer no agendamento.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col gap-2 sm:flex-row sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setAgendamentoParaExcluir(null)}
-              disabled={excluindo}
-              className="w-full rounded-xl border-border text-xs font-semibold sm:w-auto"
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void confirmarExclusao()}
-              disabled={excluindo}
-              className="w-full rounded-xl bg-red-600 text-xs font-semibold text-white hover:bg-red-700 sm:w-auto"
-            >
-              {excluindo ? "Removendo..." : "Remover solicitação"}
             </Button>
           </DialogFooter>
         </DialogContent>

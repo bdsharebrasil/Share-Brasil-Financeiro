@@ -76,11 +76,11 @@ export function rotuloStatusAgenda(status: string): { rotulo: string; tom: TomSt
 }
 
 export const CLASSE_TOM_STATUS: Record<TomStatus, string> = {
-  amarelo: "border-amber-600/60 bg-amber-500/20 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300",
-  verde: "border-emerald-600/60 bg-emerald-500/20 text-emerald-900 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
-  azul: "border-sky-600/60 bg-sky-500/20 text-sky-900 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300",
-  vermelho: "border-red-600/60 bg-red-500/20 text-red-900 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
-  neutro: "border-border bg-secondary text-slate-800 dark:text-muted-foreground",
+  amarelo: "border-amber-700 bg-amber-300 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-300",
+  verde: "border-emerald-700 bg-emerald-300 text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
+  azul: "border-sky-700 bg-sky-300 text-sky-950 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300",
+  vermelho: "border-red-700 bg-red-300 text-red-950 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
+  neutro: "border-slate-400 bg-slate-200 text-slate-900 dark:text-muted-foreground",
 };
 
 /** Dias entre duas datas ISO (yyyy-mm-dd), sem depender do fuso do navegador. */
@@ -149,12 +149,17 @@ export function vooEmAbertoAgenda(item: SolicitacaoVooInterna): boolean {
   return operacaoAbertaAgenda(item) || precisaConcluirChecklist(item);
 }
 
+const STATUS_FORA_DA_AGENDA = ["cancelada", "cancelado", "reprovada", "reprovado", "rejeitada", "rejeitado", "excluida", "excluido", "excluída", "excluído"];
+
+/** Abas por data mostram só voos que acontecem no intervalo; voos abertos de outros dias ficam em "Em aberto". */
 export function vooVisivelNoPeriodo(
   item: SolicitacaoVooInterna,
   de: string,
   ate: string,
 ): boolean {
-  return vooTocaIntervalo(item, de, ate) || vooEmAbertoAgenda(item);
+  const status = normalizarStatusAgenda(item.status);
+  if (STATUS_FORA_DA_AGENDA.includes(status)) return false;
+  return vooTocaIntervalo(item, de, ate);
 }
 
 export function vooVisivelForaDoPeriodo(

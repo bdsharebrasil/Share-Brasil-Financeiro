@@ -51,11 +51,11 @@ export interface AnimatedBadgeProps extends Omit<
 }
 
 const STATUS_CLASS: Record<AnimatedBadgeStatus, string> = {
-  neutral: "border-border bg-card text-muted-foreground",
-  info: "border-primary/30 bg-muted text-primary",
-  success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  warning: "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  danger: "border-destructive/30 bg-destructive/10 text-destructive",
+  neutral: "border-slate-400 bg-slate-200 text-slate-900 dark:border-border dark:bg-card dark:text-muted-foreground",
+  info: "border-sky-700 bg-sky-200 text-sky-950 dark:border-primary/30 dark:bg-muted dark:text-primary",
+  success: "border-emerald-700 bg-emerald-200 text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-400",
+  warning: "border-amber-700 bg-amber-200 text-amber-950 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-400",
+  danger: "border-red-700 bg-red-200 text-red-950 dark:border-destructive/30 dark:bg-destructive/10 dark:text-destructive",
   loading: "border-primary/30 bg-muted text-primary",
 };
 

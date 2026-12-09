@@ -47,9 +47,9 @@ type CalendarioAgendamentoProps = {
 };
 
 export type VisaoEscala = "semanal" | "mensal";
-type FiltroPeriodoAgenda = "Hoje" | "Amanhã" | "Próximos dias" | "Semana" | "Todos";
+type FiltroPeriodoAgenda = "Hoje" | "Amanhã" | "Próximos 7 dias" | "Esta semana" | "Em aberto";
 
-const PERIODOS: FiltroPeriodoAgenda[] = ["Hoje", "Amanhã", "Próximos dias", "Semana", "Todos"];
+const PERIODOS: FiltroPeriodoAgenda[] = ["Hoje", "Amanhã", "Próximos 7 dias", "Esta semana", "Em aberto"];
 const PERIODOS_VISIVEIS = PERIODOS;
 const nomesMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const nomesDias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -198,9 +198,9 @@ export function CalendarioAgendamento({
       ? [hoje, hoje]
       : periodo === "Amanhã"
         ? [amanha, amanha]
-        : periodo === "Próximos dias"
+        : periodo === "Próximos 7 dias"
           ? [amanha, em7dias]
-          : periodo === "Semana"
+          : periodo === "Esta semana"
             ? (() => {
                 const inicioSemana = somarDias(hoje, -((new Date(`${hoje}T00:00:00Z`).getUTCDay() + 6) % 7));
                 return [inicioSemana, somarDias(inicioSemana, 6)];
@@ -211,7 +211,7 @@ export function CalendarioAgendamento({
     const resultado = {} as Record<FiltroPeriodoAgenda, SolicitacaoVooInterna[]>;
     PERIODOS.forEach((periodo) => {
       const [de, ate] = intervaloDoPeriodo(periodo);
-      const filtrados = periodo === "Todos"
+      const filtrados = periodo === "Em aberto"
         ? todosVoos.filter(vooNaoEncerradoAgenda)
         : todosVoos.filter((voo) => vooVisivelNoPeriodo(voo, de, ate));
       resultado[periodo] = ordenarPorDataHorario(filtrados);
@@ -281,7 +281,7 @@ export function CalendarioAgendamento({
             </div>
             <button
               type="button"
-              onClick={() => { setPeriodoFiltro("Todos"); requestAnimationFrame(() => document.getElementById("agenda-voos-programados")?.scrollIntoView({ block: "start", behavior: "auto" })); }}
+              onClick={() => { setPeriodoFiltro("Em aberto"); requestAnimationFrame(() => document.getElementById("agenda-voos-programados")?.scrollIntoView({ block: "start", behavior: "auto" })); }}
               className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[10px] font-semibold text-sky-600 transition-colors hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
             >
               Ver todos <ArrowRight size={12} aria-hidden />
@@ -305,7 +305,7 @@ export function CalendarioAgendamento({
                     key={flight.id}
                     type="button"
                     onClick={() => aoAbrir(flight)}
-                    className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-card px-3 py-2.5 text-left shadow-2xs transition-all hover:border-sky-500/50 hover:bg-accent/30"
+                    className="flex min-w-0 flex-col justify-between rounded-xl border border-[rgba(62,111,206,0.93)] bg-card px-3 py-2.5 text-left shadow-2xs transition-all hover:border-sky-500/50 hover:bg-accent/30"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 text-[9px] font-semibold">
@@ -369,7 +369,7 @@ export function CalendarioAgendamento({
         </section>
       )}
 
-      <section id="agenda-voos-programados" className="agenda-programados overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
+      <section id="agenda-voos-programados" className="agenda-programados overflow-hidden rounded-xl border border-[rgba(78,92,117,0.77)] bg-card shadow-2xs">
         {modoExibicao === "lista-periodos" ? (
           <div className="border-b border-border px-3.5 py-3 sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -381,11 +381,11 @@ export function CalendarioAgendamento({
                     ? "para hoje"
                     : periodoFiltro === "Amanhã"
                       ? "para amanhã"
-                      : periodoFiltro === "Semana"
+                      : periodoFiltro === "Esta semana"
                         ? "nesta semana"
-                        : periodoFiltro === "Todos"
-                          ? "em aberto"
-                          : "nos próximos dias"}
+                        : periodoFiltro === "Em aberto"
+                          ? "em aberto, de qualquer data"
+                          : "nos próximos 7 dias"}
                 </p>
               </div>
 
@@ -418,8 +418,8 @@ export function CalendarioAgendamento({
                         onClick={() => setPeriodoFiltro(periodo)}
                         className={`h-6 whitespace-nowrap rounded-full px-2.5 text-[10px] transition-colors ${
                           ativo
-                            ? "bg-sky-600 font-semibold text-white shadow-2xs dark:bg-sky-500 dark:text-slate-950"
-                            : "text-muted-foreground hover:text-foreground"
+                            ? "bg-sky-700 font-bold text-white shadow-xs dark:bg-sky-500 dark:text-slate-950"
+                            : "font-medium text-slate-700 hover:text-slate-950 dark:font-normal dark:text-muted-foreground dark:hover:text-foreground"
                         }`}
                       >
                         {periodo}

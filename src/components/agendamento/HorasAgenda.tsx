@@ -49,7 +49,7 @@ function HorasTripulantes({ cadastro }: { cadastro: TripulanteAgendamento[] }) {
           <div><span className="block text-[10px] text-muted-foreground">7 DIAS</span><strong>{formatarHorasVoadas(semana)}</strong></div>
           <div><span className="block text-[10px] text-muted-foreground">28 DIAS</span><ReferenciaHoras minutos={mes} limite={100}/></div>
           <div><span className="block text-[10px] text-muted-foreground">ANO</span><ReferenciaHoras minutos={ano} limite={1000}/></div>
-          <span className={`justify-self-end rounded-full px-2 py-1 text-[10px] font-semibold ${fracao>=1?"bg-red-500/10 text-red-700 dark:text-red-300":fracao>=.9?"bg-amber-500/10 text-amber-700 dark:text-amber-300":"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"}`}>{fracao>=1?"Referência atingida":fracao>=.9?"Próximo da referência":"Regular"}</span>
+          <span className="agenda-status justify-self-end" data-tone={fracao>=1?"danger":fracao>=.9?"warning":"success"}>{fracao>=1?"Referência atingida":fracao>=.9?"Próximo da referência":"Regular"}</span>
         </li>;
       })}{!ativos.length && <li className="agenda-vazio">Nenhum tripulante ativo.</li>}</ul>}
   </section>;

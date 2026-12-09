@@ -10,7 +10,7 @@ import { botaoAgenda, cardAgenda } from "./AgendamentoShell";
 
 const MapaAoVivo = lazy(() => import("@/components/dashboard/operacoes/VooEmOperacaoMapa"));
 
-export function StatusAgenda({ item, trecho = false, operacao }: { item: SolicitacaoVooInterna; trecho?: boolean; operacao?: SolicitacaoVooInterna }) {
+export function StatusAgenda({ item, trecho = false, operacao, ocultarJornadaEncerrada = false }: { item: SolicitacaoVooInterna; trecho?: boolean; operacao?: SolicitacaoVooInterna; ocultarJornadaEncerrada?: boolean }) {
   const status = trecho ? statusLinhaAgenda(item, operacao ?? item) : statusOperacionalAgenda(item);
   const jornadaEncerrada = !item.solicitacao_origem_id && Number(item.jornadas_encerradas || 0) > 0 && Number(item.jornadas_abertas || 0) === 0;
   const [rotulo, cor]: [string, AnimatedBadgeStatus] = status === "jornada_encerrada" || status === "em_solo" && jornadaEncerrada ? ["Jornada encerrada", "success"] :
@@ -25,6 +25,7 @@ export function StatusAgenda({ item, trecho = false, operacao }: { item: Solicit
     status === "reprovada" ? ["Recusado", "danger"] :
     status === "cancelada" ? ["Cancelado", "danger"] :
     [status.replace(/_/g, " ").replace(/^./, (letra) => letra.toUpperCase()), "neutral"];
+  if (ocultarJornadaEncerrada && rotulo === "Jornada encerrada") return null;
   return <AnimatedBadge size="sm" status={cor} contentKey={rotulo}>{rotulo}</AnimatedBadge>;
 }
 

@@ -129,7 +129,6 @@ html:not(.dark) .agenda-shell button:is([aria-pressed="true"], [aria-selected="t
 
 .agenda-shell button.agenda-step-button[aria-selected="true"] {
   border: 0;
-  border-color: transparent;
   box-shadow: none;
   background-color: transparent;
 }

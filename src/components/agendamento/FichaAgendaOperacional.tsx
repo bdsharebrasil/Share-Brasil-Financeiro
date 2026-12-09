@@ -988,11 +988,11 @@ function ConteudoAbaPerna({
   return (
     <div className="space-y-3">
       {/* Barra de ações secundárias da perna */}
-      <div className="agenda-preparacao-acoes flex flex-wrap items-center gap-2">
+      <div className="agenda-preparacao-acoes flex flex-wrap items-start gap-2">
         {acoes.mostrarChecklist && (
-          <div className="w-full rounded-2xl bg-card p-3 shadow-sm">
+          <div className="w-full rounded-2xl bg-card p-3 shadow-sm lg:w-[420px] lg:shrink-0">
             <div className="mb-3 flex items-center justify-between gap-2"><span className="flex items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{pendenciasChecklist} pendências</span>}</div>
-            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
               const pendentes = etapa.id === "resumo" ? pendenciasChecklist : 0;

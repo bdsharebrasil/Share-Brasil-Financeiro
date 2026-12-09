@@ -615,18 +615,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   );
 
   const operacaoSelecionada = selecionada ? agendamentos.find((item) => item.id === (selecionada.solicitacao_origem_id || selecionada.id)) || selecionada : null;
-  const jornadaAtiva = agendamentos
-    .filter((item) => {
-      if (historicoAgenda(item)) return false;
-      const aberta = Number(item.jornadas_abertas || 0) > 0;
-      const faseEmSolo = String(item.status || '').toLowerCase().replace(/\s+/g, '_') === 'em_solo';
-      return Boolean(item.jornada_ativa_inicio) || aberta || faseEmSolo;
-    })
-    .sort((a, b) => {
-      const aInicio = a.jornada_ativa_inicio || a.criado_em || a.data_agendada || '';
-      const bInicio = b.jornada_ativa_inicio || b.criado_em || b.data_agendada || '';
-      return String(bInicio).localeCompare(String(aInicio));
-    })[0];
   const pendentes = agendamentos.filter((item) => item.status === "pendente").length;
   const abrirHorarios = (item: SolicitacaoVooInterna) => abrirSolicitacao(item, "horarios");
   const opcoesTripulacao = (painel?.tripulacao || []).map((t) => ({ id: t.id, label: t.nome_completo }));
@@ -638,18 +626,6 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
         title={selecionada ? (acaoFicha === "aprovar" && selecionada.status === "pendente" ? "Aprovar solicitação" : "Voo " + (selecionada.numero_voo || "sem número")) : undefined}
         detalhe={Boolean(selecionada)}
         pendentes={pendentes}
-        jornada={
-          (jornadaAtiva?.jornada_ativa_inicio || jornadaAtiva?.criado_em || jornadaAtiva?.data_agendada)
-            ? {
-                inicio: jornadaAtiva.jornada_ativa_inicio || jornadaAtiva.criado_em || jornadaAtiva.data_agendada,
-                rotulo: jornadaAtiva.numero_voo ? "Jornada " + jornadaAtiva.numero_voo : "Jornada ativa",
-                aoAbrir: () => {
-                  setAreaAtual("agenda");
-                  abrirHorarios(jornadaAtiva);
-                },
-              }
-            : undefined
-        }
         aoSelecionar={selecionarArea}
         aoVoltar={voltarTelaAnterior}
         aoFechar={() => {

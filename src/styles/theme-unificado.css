@@ -369,7 +369,7 @@ table * {
   font-family: var(--app-font) !important;
 }
 
-:where(button, a, input, select, textarea, [role="button"], [role="tab"]:not([data-erp-step]), summary):focus-visible {
+:where(button, a, input, select, textarea, [role="button"], [role="tab"], summary):focus-visible {
   outline: 2px solid var(--app-focus);
   outline-offset: 2px;
 }
@@ -773,7 +773,7 @@ select.campo option {
     color: hsl(var(--accent-foreground));
   }
 
-  :where(.app-main-scroll) :is([role="tab"]:not([data-erp-step]), [role="menuitem"], nav a, nav button,
+  :where(.app-main-scroll) :is([role="tab"]:not([data-erp-step]), [role="menuitem"], nav a, nav button:not([data-erp-step]),
     .menu-cabecalho, .agenda-control):hover:not(:where( :disabled, [aria-disabled="true"], [aria-selected="true"], [aria-current="page"],
       [aria-pressed="true"], [data-state="active"], .financeiro-primary-action,
       .cotista-btn-primary, .agenda-primary, .btn-primary)) {

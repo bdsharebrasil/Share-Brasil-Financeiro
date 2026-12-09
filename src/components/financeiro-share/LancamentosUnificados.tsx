@@ -1601,7 +1601,19 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             </tr></thead>
             <tbody>
               {carregando ? <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado"><Loader2 size={16} className="erp-girando" aria-hidden="true" />Carregando lançamentos...</td></tr>
-                : linhas.length ? linhas.map((linha) => {
+                : linhas.length ? (() => {
+                  const grupos = new Map<string, LinhaConta[]>();
+                  for (const item of linhas) {
+                    const grupo = grupoNormalizado(item) || "SEM GRUPO";
+                    const itens = grupos.get(grupo) ?? [];
+                    itens.push(item);
+                    grupos.set(grupo, itens);
+                  }
+                  return Array.from(grupos.entries()).flatMap(([grupo, itens]) => [
+                    <tr key={`grupo-categoria-${grupo}`} className="border-y border-primary/20 bg-primary/[.07]">
+                      <th colSpan={colunasExibidas.length + 1} scope="rowgroup" className="px-3 py-2 text-left text-[10px] font-black uppercase tracking-wider text-primary">{grupo} <span className="ml-1 font-medium text-muted-foreground">({itens.length})</span></th>
+                    </tr>,
+                    ...itens.map((linha) => {
                   const aberta = expansao.has(linha.id);
                   const indiceLinha = lancamentos.findIndex((item) => item.id === linha.id);
                   const detalheId = `${id}-detalhes-${indiceLinha}`;
@@ -1632,7 +1644,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                       </div>
                     </td></tr>}
                   </Fragment>;
-                }) : <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado">Nenhum lançamento encontrado para os filtros.</td></tr>}
+                    }),
+                  ]);
+                })() : <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado">Nenhum lançamento encontrado para os filtros.</td></tr>}
             </tbody>
             <tfoot><tr><td colSpan={colunasExibidas.length}>TOTAL LISTADO ({filtrados.length} {filtrados.length === 1 ? "item" : "itens"})</td>
               <td className="erp-total-rodape">{carregando ? "—" : formatarMoeda(totalListado)}</td></tr></tfoot>

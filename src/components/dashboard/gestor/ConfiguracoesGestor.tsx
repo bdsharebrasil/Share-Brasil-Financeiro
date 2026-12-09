@@ -15,6 +15,7 @@ const GRUPOS_CATEGORIA_SHARE = [
   { value: 'FOLHA DE PAGAMENTO', label: 'FOLHA DE PAGAMENTO' },
   { value: 'IMPOSTOS', label: 'IMPOSTOS' },
   { value: 'RECEITAS OPERACIONAIS', label: 'RECEITAS OPERACIONAIS' },
+  { value: 'OUTRAS ENTRADAS', label: 'OUTRAS ENTRADAS' },
   { value: 'REEMBOLSOS ENTRADAS', label: 'REEMBOLSOS ENTRADAS' },
 ];
 const TIPOS_DESPESA_SHARE = [{ value: 'FIXO', label: 'FIXO' }, { value: 'VARIAVEL', label: 'VARIÁVEL' }];

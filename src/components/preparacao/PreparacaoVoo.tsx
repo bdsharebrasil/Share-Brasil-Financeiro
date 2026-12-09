@@ -747,7 +747,7 @@ export default function PreparacaoVoo({
       const salvo = clone(novo.dados);
       if (local === eOrigem?.id) salvo.itens.abastecimento = { ...salvo.itens.abastecimento, estado: 'CONCLUIDO', observacao: '' };
       const serv = salvo.escalas.find((e: any) => e.id === local)?.servicos.find((s: any) => s.tipo === 'COMBUSTIVEL');
-      if (serv) serv.estado = 'CONCLUIDO';
+      if (serv) { serv.estado = 'CONCLUIDO'; serv.observacao = ''; }
       const atualizado = await api.json(root, { versao: novo.versao, dados: salvo });
       aplicar({ ...novo, ...atualizado });
       aoSalvar?.();
@@ -777,13 +777,6 @@ export default function PreparacaoVoo({
   const secoesTripulacao = (registro.secoes || []).filter((s: any) => s.segmento === 'tripulacao');
 
   const servicoOpcionalNaoSolicitado = (s: any) => s.tipo === 'COMBUSTIVEL' && s.estado === 'PENDENTE' && !s.cadastro_id && !s.observacao?.trim() && !s.dados?.nome_fornecedor;
-  const respostas = [
-    ...Object.values(dados.itens),
-    ...dados.escalas.flatMap((e: any) =>
-      e.servicos.filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo) && !servicoOpcionalNaoSolicitado(s)),
-    ),
-  ] as any[];
-
   const totalItensCheck = Object.keys(dados.itens || {}).length;
   const resolvidosCheck = Object.values(dados.itens || {}).filter((x: any) => resolvido(x)).length;
   const percentualCheck = totalItensCheck > 0 ? Math.round((resolvidosCheck / totalItensCheck) * 100) : 0;
@@ -946,6 +939,12 @@ export default function PreparacaoVoo({
     setCombustivel(null);
   });
 
+  const confirmarAbastecimentoExistente = (local: any) => alterar((d) => {
+    if (local.id === eOrigem?.id) d.itens.abastecimento = { ...d.itens.abastecimento, estado: 'CONCLUIDO', observacao: '' };
+    const s = d.escalas.find((e: any) => e.id === local.id)?.servicos.find((x: any) => x.tipo === 'COMBUSTIVEL');
+    if (s) Object.assign(s, { estado: 'CONCLUIDO', observacao: '' });
+  });
+
   const renderAbastecimento = (local: any) => {
     if (!local) return null;
     const abastecimentosLocal = (registro.abastecimentos || []).filter((a: any) => a.escala_id === local.id || (!a.escala_id && a.local === local.icao));
@@ -953,12 +952,16 @@ export default function PreparacaoVoo({
           <div className="space-y-4 rounded-xl border border-border bg-secondary/20 p-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h4 className="text-sm font-bold text-foreground">Abastecimento realizado</h4>
+                <h4 className="text-sm font-bold text-foreground">Abastecimento {local.id === eOrigem?.id ? "na origem" : "no destino"} · {local.icao}</h4>
                 <p className="text-xs text-muted-foreground">
                   Lance os litros, comanda e nota fiscal após o reabastecimento.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                {abastecimentosLocal.length > 0 && !readonly && (
+                  (local.id === eOrigem?.id && dados.itens.abastecimento?.estado !== 'CONCLUIDO') ||
+                  local.servicos?.find((s: any) => s.tipo === 'COMBUSTIVEL')?.estado !== 'CONCLUIDO'
+                ) && <Button type="button" variant="outline" onClick={() => confirmarAbastecimentoExistente(local)}>Confirmar registro existente</Button>}
                 <Button
                   type="button"
                   variant="outline"
@@ -2082,137 +2085,7 @@ export default function PreparacaoVoo({
 
       {/* BLOCO 4: BRIEFING & RESUMO COMPLETO */}
         <TabsContent value="resumo" className="mt-4 min-w-0">
-        <div className="space-y-4">
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {dados.trechos.map((t: any, i: number) => (
-              <div key={t.id} className="rounded-xl border border-border bg-secondary/30 p-3.5">
-                <strong className="block font-mono text-sm font-bold text-foreground">
-                  Trecho {i + 1}: {t.origem} → {t.destino}
-                </strong>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {dataBR(t.data) || 'Data a confirmar'} · {t.horario || 'Horário a confirmar'} ·{' '}
-                  {t.fuso || 'Fuso a confirmar'}
-                  {t.pernoite ? ' · Pernoite' : ''}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {respostas.filter((r) => !resolvido(r)).length > 0 && (
-            <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-medium text-amber-800 dark:text-amber-300">
-              <AlertCircle size={16} className="shrink-0" />
-              <span>Há itens pendentes. Você ainda pode concluir e eles ficarão detalhados no relatório do briefing.</span>
-            </div>
-          )}
-
-          {dados.escalas.map((e: any, idx: number) => (
-            <div key={e.id} className="space-y-2.5">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {papelAerodromo(e, idx, dados.escalas.length)} · {e.icao || 'Aeródromo'} {e.cidade ? `· ${e.cidade}` : ''}
-              </h4>
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                {e.servicos
-                  .filter((s: any) => !['PLANO_VOO', 'METEO_NOTAM', 'BALIZAMENTO'].includes(s.tipo))
-                  .map((s: any) => (
-                    <div key={s.id} className="space-y-2 rounded-xl border border-border bg-card p-3.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <strong className="text-foreground">
-                          {registro.tipos_servico.find((t: any) => t.id === s.tipo)?.nome}
-                          {s.dados.nome ? ` · ${s.dados.nome}` : ''}
-                        </strong>
-                        <span
-                          className={cn(
-                            'rounded-md border px-2 py-0.5 text-[11px] font-semibold',
-                            BADGE_ESTADO[s.estado] || BADGE_ESTADO.PENDENTE,
-                          )}
-                        >
-                          {ROTULOS[s.estado]}
-                        </span>
-                      </div>
-                      <p className="text-muted-foreground">
-                        {s.observacao || (!resolvido(s) ? 'Motivo não informado' : 'Sem observação')}
-                      </p>
-                      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                        {Object.entries({
-                          telefone: 'Telefone',
-                          email: 'E-mail',
-                          checkin: 'Check-in',
-                          checkout: 'Check-out',
-                          quartos: 'Quartos',
-                          hospedes: 'Hóspedes',
-                          valor_acordado: 'Valor acordado',
-                          nome_fornecedor: 'Fornecedor',
-                        })
-                          .filter(([k]) => s.dados[k])
-                          .map(([k, nome]) => (
-                            <div key={k} className="min-w-0">
-                              <dt className="text-muted-foreground">{nome}</dt>
-                              <dd className="truncate font-semibold text-foreground">
-                                {['checkin', 'checkout'].includes(k) ? dataBR(s.dados[k]) : s.dados[k]}
-                              </dd>
-                            </div>
-                          ))}
-                      </dl>
-                      {s.dados.telefone && (
-                        <a
-                          href={`tel:${s.dados.telefone.replace(/[^+\d]/g, '')}`}
-                          className="inline-flex items-center gap-1.5 font-semibold text-primary hover:underline"
-                        >
-                          <Phone size={13} />
-                          Ligar
-                        </a>
-                      )}
-                      {registro.anexos
-                        ?.filter((a: any) => a.servico_id === s.id)
-                        .map((a: any) => (
-                          <button
-                            key={a.id}
-                            type="button"
-                            disabled={offline || Boolean(downloadAtual)}
-                            onClick={() => void baixar(`${root}/anexos/${a.id}`, a.nome)}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary"
-                          >
-                            <DownloadStatus ativo={downloadAtual === `${root}/anexos/${a.id}`} rotulo={a.nome} />
-                          </button>
-                        ))}
-                    </div>
-                  ))}
-              </div>
-            </div>
-          ))}
-
-          <details className="rounded-xl border border-border bg-secondary/20 p-3.5">
-            <summary className="flex cursor-pointer items-center justify-between text-xs font-bold text-foreground">
-              <span>Conferência detalhada da aeronave e tripulação ({Object.keys(dados.itens).length} itens)</span>
-              <ChevronRight size={15} />
-            </summary>
-            <div className="mt-3 space-y-4">
-              {registro.secoes.map((sec: any) => (
-                <div key={sec.id} className="space-y-1.5">
-                  <h5 className="text-xs font-bold text-foreground">{sec.titulo}</h5>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
-                    {sec.itens.map((i: any) => (
-                      <div
-                        key={i.id}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs"
-                      >
-                        <span className="truncate font-medium text-foreground">{i.label}</span>
-                        <span
-                          className={cn(
-                            'shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-semibold',
-                            BADGE_ESTADO[dados.itens[i.id]?.estado] || BADGE_ESTADO.PENDENTE,
-                          )}
-                        >
-                          {ROTULOS[dados.itens[i.id]?.estado] || 'Pendente'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </details>
-        </div>
+          {pendencias > 0 && !mostrarPendencias && <Button type="button" variant="outline" onClick={() => setMostrarPendencias(true)}>Revisar pendências</Button>}
         </TabsContent>
 
       {/* Observações gerais da preparação */}

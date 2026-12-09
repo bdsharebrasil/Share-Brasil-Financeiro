@@ -964,11 +964,17 @@ function ConteudoAbaPerna({
     planoAprovado,
   } = dados;
   const [etapaChecklist, setEtapaChecklist] = useState("coordenacao");
+  const resumoChecklist = dados.consultaPreparacao.data?.resumo;
+  const pendenciasChecklist = resumoChecklist?.linhas
+    ? resumoChecklist.linhas.filter((l) => !["CONCLUIDO", "NAO_APLICAVEL"].includes(l.estado ?? "") &&
+      !["PLANO_VOO", "METEO_NOTAM", "BALIZAMENTO"].includes(l.tipo ?? "") &&
+      !(l.tipo === "COMBUSTIVEL" && l.estado === "PENDENTE" && !l.cadastro_id && !l.observacao?.trim() && !l.dados?.nome_fornecedor)).length
+    : resumoChecklist?.pendencias ?? 0;
   const etapasChecklist = [
     { label: "1. Coordenação e solo", icon: Users, id: "coordenacao" },
     { label: "2. Aeronave", icon: Plane, id: "aeronave" },
     { label: "3. Abastecimento destino", icon: Fuel, id: "combustivel" },
-    ...((dados.consultaPreparacao.data?.resumo?.pendencias ?? 0) > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo" }] : []),
+    ...(pendenciasChecklist > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo" }] : []),
   ];
 
   return (

@@ -40,7 +40,7 @@ function textoQuantidade(total: number) {
 }
 
 function classeCartao(ativo: boolean) {
-  return `rounded-lg border p-3 text-left transition-colors ${ativo ? "border-primary bg-primary/10" : "border-border/70 bg-secondary/25 hover:bg-secondary/60"}`;
+  return `dashboard-card min-w-0 rounded-xl border p-3.5 text-left shadow-sm transition-colors ${ativo ? "border-primary bg-primary/10 ring-1 ring-primary/30" : "border-border bg-card hover:bg-secondary/60"}`;
 }
 
 function classeChip(ativo: boolean) {
@@ -143,14 +143,14 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
 
       <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-4">
         <button type="button" aria-pressed={tipoSelecionado === null} onClick={() => setTipoSelecionado(null)} className={classeCartao(tipoSelecionado === null)}>
-          <p className="text-[11px] text-muted-foreground">Todos os pagamentos</p>
-          <p className="mt-1 font-mono text-sm font-bold text-primary">{formatarCentavos(resumo.centavos)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground">Todos os pagamentos</p>
+          <p className="mt-2 font-mono text-lg font-semibold tracking-[-.04em] text-primary">{formatarCentavos(resumo.centavos)}</p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">{textoQuantidade(resumo.quantidade)}</p>
         </button>
         {resumo.porTipo.map((item) => (
           <button key={item.tipo} type="button" aria-pressed={tipoSelecionado === item.tipo} onClick={() => setTipoSelecionado(item.tipo)} className={classeCartao(tipoSelecionado === item.tipo)}>
-            <p className="text-[11px] text-muted-foreground">{rotuloTipoPagamento(item.tipo)}</p>
-            <p className="mt-1 font-mono text-sm font-bold">{formatarCentavos(item.centavos)}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground">{rotuloTipoPagamento(item.tipo)}</p>
+            <p className="mt-2 font-mono text-lg font-semibold tracking-[-.04em]">{formatarCentavos(item.centavos)}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{textoQuantidade(item.quantidade)}</p>
           </button>
         ))}

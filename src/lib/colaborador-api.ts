@@ -483,6 +483,10 @@ export function enviarDocumentoPessoal(tipoDocumento: string, arquivo: File) {
   return colaboradorRequest<{ id: string; tipo_documento: string; nome_arquivo: string; status: string; arquivo_url: string }>("/api/colaborador/documentos", { method: "POST", body });
 }
 
+export function excluirDocumentoPessoal(documentoId: string) {
+  return colaboradorRequest<{ success: boolean }>(`/api/colaborador/documentos/${encodeURIComponent(documentoId)}`, { method: "DELETE" });
+}
+
 export function solicitarFerias(dataInicio: string, dataFim: string, observacoes: string) {
   return colaboradorRequest<SolicitacaoFerias>("/api/colaborador/ferias", {
     method: "POST",

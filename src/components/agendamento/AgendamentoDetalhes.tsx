@@ -112,6 +112,15 @@ function CampoLeitura({ rotulo, valor, mono = false }: { rotulo: string; valor: 
   );
 }
 
+function LinhaTabelaVoo({ rotulo, valor, mono = false }: { rotulo: string; valor: ReactNode; mono?: boolean }) {
+  return (
+    <div className="grid grid-cols-[1fr_auto] items-center gap-4 border-t border-border px-3 py-2.5">
+      <span className="text-muted-foreground">{rotulo}</span>
+      <span className={`text-right font-semibold text-foreground ${mono ? "font-mono" : ""}`}>{valor}</span>
+    </div>
+  );
+}
+
 export function DetalhesSolicitacao({
   acoes,
   mostrarMensagensConfirmacao,
@@ -607,19 +616,19 @@ export function DetalhesSolicitacao({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                <div className="col-span-2">
-                  <CampoLeitura
-                    rotulo="Titular"
-                    valor={`${titularNome}${selecionada.codigo_cliente ? ` · ${selecionada.codigo_cliente}` : ""}`}
-                  />
+              <div className="overflow-hidden rounded-xl border border-border text-xs">
+                <div className="grid grid-cols-[1fr_auto] gap-4 bg-secondary/60 px-3 py-2 font-bold text-foreground">
+                  <span>Campo</span>
+                  <span className="text-right">Valor</span>
                 </div>
-                <div className="col-span-2">
-                  <CampoLeitura rotulo="Aeronave" valor={aeronaveLabel} />
-                </div>
-                <CampoLeitura rotulo="Origem" valor={selecionada.origem || "—"} mono />
-                <CampoLeitura rotulo="Destino" valor={selecionada.destino || "—"} mono />
-                <CampoLeitura
+                <LinhaTabelaVoo
+                  rotulo="Titular"
+                  valor={`${titularNome}${selecionada.codigo_cliente ? ` · ${selecionada.codigo_cliente}` : ""}`}
+                />
+                <LinhaTabelaVoo rotulo="Aeronave" valor={aeronaveLabel} />
+                <LinhaTabelaVoo rotulo="Origem" valor={selecionada.origem || "—"} mono />
+                <LinhaTabelaVoo rotulo="Destino" valor={selecionada.destino || "—"} mono />
+                <LinhaTabelaVoo
                   rotulo="Período"
                   valor={
                     edicao.data_fim > edicao.data_agendada
@@ -627,7 +636,7 @@ export function DetalhesSolicitacao({
                       : formatarData(edicao.data_agendada)
                   }
                 />
-                <CampoLeitura
+                <LinhaTabelaVoo
                   rotulo="Previsto / Pax"
                   valor={`${horarioFormatado.utc}Z (${horarioFormatado.brasilia} BRT) · ${edicao.numero_passageiros} pax`}
                 />

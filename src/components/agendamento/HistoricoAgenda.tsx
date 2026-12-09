@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Folder } from "lucide-react";
+import { ArrowLeft, Folder, Plane } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hojeBrasilia } from "@/lib/agendamentos-hoje";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,7 @@ const TAMANHO_PAGINA = 25;
 const colunas = ["Voo", "Data", "Rota", "Decolagem", "Pouso", "Tempo de voo", "Tripulação", "Jornada", "Status"];
 
 type AbaHistorico = "mes" | "cotistas";
-export type NavegacaoHistorico = { aba: AbaHistorico; cotista: string | null };
+export type NavegacaoHistorico = { aba: AbaHistorico; cotista: string | null; aeronave: string | null };
 type ListaHistoricoProps = {
   itens: SolicitacaoVooInterna[];
   aoAbrir: (item: SolicitacaoVooInterna) => void;
@@ -34,7 +34,9 @@ export default function HistoricoAgenda({ itens, aoAbrir, cadastro, opcoes, nave
     </TabsList>
     <TabsContent value="mes"><VoosDoMes itens={itens} aoAbrir={aoAbrir} cadastro={cadastro} /></TabsContent>
     <TabsContent value="cotistas"><PastasCotistas itens={itens} aoAbrir={aoAbrir} cadastro={cadastro} opcoes={opcoes}
-      cotista={navegacao.cotista} aoSelecionar={cotista => aoNavegar({ aba: "cotistas", cotista })} /></TabsContent>
+      cotista={navegacao.cotista} aeronave={navegacao.aeronave}
+      aoSelecionar={cotista => aoNavegar({ aba: "cotistas", cotista, aeronave: null })}
+      aoSelecionarAeronave={aeronave => aoNavegar({ ...navegacao, aeronave })} /></TabsContent>
   </Tabs>;
 }
 
@@ -114,22 +116,53 @@ function VoosDoMes(props: ListaHistoricoProps) {
   return <RegistroVoos {...props} mesAtual titulo={titulo}/>;
 }
 
-function PastasCotistas({ itens, aoAbrir, cadastro, opcoes, cotista, aoSelecionar }: ListaHistoricoProps & {
+function aeronavesDaPasta(voos: SolicitacaoVooInterna[]) {
+  const porAeronave = new Map<string, { id: string; matricula: string; voos: SolicitacaoVooInterna[] }>();
+  for (const voo of voos) {
+    const id = voo.aeronave_id || "sem-aeronave";
+    const grupo = porAeronave.get(id) || { id, matricula: voo.matricula_registro || "Aeronave não identificada", voos: [] };
+    grupo.voos.push(voo);
+    porAeronave.set(id, grupo);
+  }
+  return [...porAeronave.values()].sort((a, b) => a.matricula.localeCompare(b.matricula, "pt-BR"));
+}
+
+function PastasCotistas({ itens, aoAbrir, cadastro, opcoes, cotista, aeronave: aeronaveAberta, aoSelecionar, aoSelecionarAeronave }: ListaHistoricoProps & {
   opcoes: Pick<OpcoesAgendamentoResponse, "clientes" | "socios">;
   cotista: string | null;
+  aeronave: string | null;
   aoSelecionar: (id: string | null) => void;
+  aoSelecionarAeronave: (id: string | null) => void;
 }) {
   const [busca, setBusca] = useState("");
   const grupos = useMemo(() => agruparHistoricoAgenda(itens, opcoes.clientes, opcoes.socios), [itens, opcoes.clientes, opcoes.socios]);
   const pasta = grupos.find(([id]) => id === cotista)?.[1];
+  const aeronaves = useMemo(() => aeronavesDaPasta(pasta?.reservas.flatMap(r => r.agendamentos) ?? []), [pasta]);
+  const aeronave = aeronaves.find(a => a.id === aeronaveAberta);
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
+
+  if (pasta && aeronave) return <section className="space-y-3">
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className="agenda-control" onClick={() => aoSelecionarAeronave(null)}><ArrowLeft size={15} aria-hidden /> Voltar às aeronaves</button>
+      <h2 className="text-base font-semibold">{pasta.nome} · {aeronave.matricula}</h2>
+    </div>
+    <RegistroVoos itens={aeronave.voos} aoAbrir={aoAbrir} cadastro={cadastro} titulo={`${pasta.nome} · ${aeronave.matricula}`}/>
+  </section>;
 
   if (pasta) return <section className="space-y-3">
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="agenda-control" onClick={() => aoSelecionar(null)}><ArrowLeft size={15} aria-hidden /> Voltar às pastas</button>
       <h2 className="text-base font-semibold">{pasta.nome}</h2>
     </div>
-    <RegistroVoos itens={pasta.reservas.flatMap(r=>r.agendamentos)} aoAbrir={aoAbrir} cadastro={cadastro} titulo={pasta.nome}/>
+    {aeronaves.length > 0 ? <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+      {aeronaves.map(a => <li key={a.id}>
+        <button type="button" className={cardAgenda + " agenda-flight flex h-full w-full flex-col items-start gap-2 p-3 text-left"} onClick={() => aoSelecionarAeronave(a.id)}>
+          <Plane size={24} className="text-primary" aria-hidden />
+          <strong className="break-words text-sm">{a.matricula}</strong>
+          <span className="text-xs text-muted-foreground">{a.voos.length} {a.voos.length === 1 ? "voo" : "voos"}</span>
+        </button>
+      </li>)}
+    </ul> : <p className="agenda-vazio">Nenhuma aeronave encontrada.</p>}
   </section>;
 
   const lista = grupos.filter(([, grupo]) => !termo || grupo.nome.toLocaleLowerCase("pt-BR").includes(termo));

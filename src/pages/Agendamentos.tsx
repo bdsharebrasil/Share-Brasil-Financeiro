@@ -112,7 +112,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
   const [recusa, setRecusa] = useState<SolicitacaoVooInterna | null>(null);
   const [alvoEscala, setAlvoEscala] = useState<SolicitacaoVooInterna | null>(null);
   const [proximoTrecho, setProximoTrecho] = useState<SolicitacaoVooInterna | null>(null);
-  const [navegacaoHistorico, setNavegacaoHistorico] = useState<NavegacaoHistorico>({ aba: "mes", cotista: null });
+  const [navegacaoHistorico, setNavegacaoHistorico] = useState<NavegacaoHistorico>({ aba: "mes", cotista: null, aeronave: null });
   const [mesCalendario, setMesCalendario] = useState(() => primeiroDiaMes(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [semanaCalendario, setSemanaCalendario] = useState(() => inicioSemana(new Date(`${hojeBrasilia()}T12:00:00`)));
   const [visaoCalendario, setVisaoCalendario] = useState<VisaoEscala>("semanal");

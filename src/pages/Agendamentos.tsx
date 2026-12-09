@@ -709,11 +709,11 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
             />
           </div>
         ) : areaAtual === "historico" ? (
-          <HistoricoAgenda itens={agendaCompleta} aoAbrir={abrirSolicitacao} opcoes={opcoes} navegacao={navegacaoHistorico} aoNavegar={setNavegacaoHistorico} />
+          <HistoricoAgenda cadastro={painel?.tripulacao || []} itens={agendaCompleta} aoAbrir={abrirSolicitacao} opcoes={opcoes} navegacao={navegacaoHistorico} aoNavegar={setNavegacaoHistorico} />
         ) : areaAtual === "ao-vivo" ? (
           <AoVivoAgenda voos={voosAoVivo} carregando={carregandoAoVivo} erro={erroAoVivo} atualizado={atualizadoAoVivo} itens={agendaCompleta} aoAbrir={abrirSolicitacao} />
         ) : areaAtual === "horas" ? (
-          <HorasAgenda />
+          <HorasAgenda cadastro={painel?.tripulacao || []} />
         ) : (
           <section className={cardAgenda + " p-3 sm:p-4"}>
             <EscalaCalendario

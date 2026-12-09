@@ -39,3 +39,11 @@
   .share-dock-button { transform: none !important; }
   .share-dock-tooltip, .share-dock-indicator { transition: none; }
 }
+
+/* Dock: base imóvel e neutra; somente a seleção recebe azul. */
+.share-dock-track { background: var(--app-surface); border-color: var(--app-line); backdrop-filter: none; }
+.share-dock-button[aria-pressed="false"] { background: var(--app-soft); color: var(--app-muted); border-color: transparent; box-shadow: none; }
+.share-dock-button[aria-pressed="true"] { background: var(--app-action); color: var(--app-action-text); border-color: var(--app-info-solid); box-shadow: 0 2px 8px color-mix(in srgb,var(--app-action) 28%,transparent); }
+.share-dock-indicator { background: var(--app-action); }
+.share-dock-mobile-label { color: var(--app-muted); }
+.share-dock-button[aria-pressed="true"] + .share-dock-mobile-label { color: var(--app-action); }

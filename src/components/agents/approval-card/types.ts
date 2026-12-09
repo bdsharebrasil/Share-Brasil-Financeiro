@@ -27,12 +27,18 @@ export interface ApprovalCardQuestion {
   title: ReactNode;
   /** Supporting text under the question. */
   description?: ReactNode;
+  /** Optional interactive fields rendered inside the active question. */
+  content?: ReactNode;
+  /** Explicit gate for advancing, e.g. a persisted external form. */
+  canContinue?: boolean;
   /** Choices shown as radios, or checkboxes when `multiple` is set. */
   options?: ApprovalCardOption[];
   /** Allows picking more than 1 option, shown as checkboxes. */
   multiple?: boolean;
   /** Set to false to stay on the step after a single choice is picked. */
   autoAdvance?: boolean;
+  /** Keep the selected option when editing a supplementary note. */
+  preserveSelectionOnCustom?: boolean;
   /** Adds a text field for a free-form answer. */
   allowCustom?: boolean;
   /** Placeholder of the free-form field. Default: "Add another response…" */

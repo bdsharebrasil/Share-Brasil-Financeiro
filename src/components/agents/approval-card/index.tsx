@@ -138,7 +138,7 @@ function QuestionOptions({
           <RadioGroup
             value={answer.selected[0] ?? ""}
             onValueChange={(value) => {
-              onChange({ selected: [value], custom: "" });
+              onChange({ selected: [value], custom: question.preserveSelectionOnCustom ? custom : "" });
               onSingleSelect?.();
             }}
             className="gap-0.5"
@@ -164,7 +164,7 @@ function QuestionOptions({
           placeholder={question.customPlaceholder ?? placeholder}
           onChange={(value) =>
             onChange({
-              selected: question.multiple ? answer.selected : [],
+              selected: question.multiple || question.preserveSelectionOnCustom ? answer.selected : [],
               custom: value,
             })
           }
@@ -300,6 +300,7 @@ export function ApprovalCard({
   };
 
   const continueQuestion = () => {
+    if (!question || !(question.canContinue ?? isAnswered(currentAnswer)) || busy) return;
     if (currentStep < questions.length - 1) {
       setStep(currentStep + 1);
       return;
@@ -312,6 +313,7 @@ export function ApprovalCard({
       !question ||
       question.multiple ||
       question.autoAdvance === false ||
+      question.canContinue === false ||
       currentStep >= questions.length - 1 ||
       busy
     ) {
@@ -447,6 +449,7 @@ export function ApprovalCard({
                       {question.description}
                     </p>
                   ) : null}
+                  {question.content && <div className="mt-3 min-w-0">{question.content}</div>}
                   <QuestionOptions
                     question={question}
                     answer={currentAnswer}
@@ -506,7 +509,7 @@ export function ApprovalCard({
                         ? t("submit")
                         : t("nextQuestion")
                     }
-                    disabled={busy || !isAnswered(currentAnswer)}
+                    disabled={busy || !(question?.canContinue ?? isAnswered(currentAnswer))}
                     onClick={continueQuestion}
                     className="ml-auto rounded-full"
                   >

@@ -1,5 +1,7 @@
 import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { ChecklistPerguntas } from "./ChecklistPerguntas";
+import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
 import { ExpandableTabs } from "@/components/motion/expandable-tabs";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -10,7 +12,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   ClipboardList,
   Download,
   FileText,
@@ -162,8 +163,6 @@ export default function PreparacaoVoo({
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
   const [hotelAberto, setHotelAberto] = useState(false);
   const [hangarAberto, setHangarAberto] = useState(false);
-  const [itensAbertos, setItensAbertos] = useState<Record<string, boolean>>({});
-  const [obsAbertas, setObsAbertas] = useState<Record<string, boolean>>({});
 
   const ref = useRef<any>(null);
   const atual = useRef<any>(null);
@@ -825,11 +824,6 @@ export default function PreparacaoVoo({
   const servicoPorId = (id: string) => dados.escalas.flatMap((e: any) => e.servicos).find((s: any) => s.id === id);
   const atualizarPendencia = (p: any, patch: any) => (p.tipo === 'item' ? item(p.id, patch) : servico(p.id, patch));
 
-  const marcarEtapaConcluida = (itens: any[]) =>
-    alterar((d) => {
-      for (const i of itens) if (i.id !== 'abastecimento') d.itens[i.id] = { ...d.itens[i.id], estado: 'CONCLUIDO' };
-    });
-
   const itensOrdenados = (sec: any) => {
     const ordem = dados.ordem_checklist?.[sec.id];
     if (!Array.isArray(ordem)) return sec.itens;
@@ -922,14 +916,6 @@ export default function PreparacaoVoo({
         </div>
       </div>
     ) : null;
-
-  const alternarGrupoItens = (ids: string[], expandir: boolean) => {
-    setItensAbertos((prev) => {
-      const proximo = { ...prev };
-      for (const id of ids) proximo[id] = expandir;
-      return proximo;
-    });
-  };
 
   const marcarSemAbastecimento = (local: any) => alterar((d) => {
     const observacao = `Não houve abastecimento em ${local.icao || 'neste local'}.`;
@@ -1100,124 +1086,46 @@ export default function PreparacaoVoo({
     );
   };
 
-  const renderItemChecklist = (i: any) => {
-    const rec = dados.itens[i.id] || { estado: 'PENDENTE', observacao: '' };
-    const temObs = Boolean(rec.observacao?.trim());
-    const aberto = Boolean(itensAbertos[i.id]);
-    const obsAberta = Boolean(obsAbertas[i.id] || temObs || aberto);
-    const concluido = rec.estado === 'CONCLUIDO';
-    const oleoPreenchido = Boolean(String(dados.nivel_oleo || '').trim());
-
-    return (
-      <div
-        key={i.id}
-        data-estado={rec.estado}
-        className={cn(
-          'overflow-hidden rounded-xl border transition-colors',
-          concluido
-            ? 'border-emerald-500/30 bg-emerald-500/[0.03]'
-            : 'border-border bg-card',
-        )}
-      >
-        <div className="flex items-center gap-2 px-3 py-2 sm:px-3.5">
-          <button
-            type="button"
-            disabled={readonly || i.id === 'abastecimento'}
-            aria-label={concluido ? `Reabrir ${i.label}` : `Marcar ${i.label} como feito`}
-            aria-pressed={concluido}
-            onClick={() => item(i.id, { estado: concluido ? 'PENDENTE' : 'CONCLUIDO' })}
-            className={cn(
-              'grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition-colors sm:h-8 sm:w-8',
-              concluido
-                ? 'border-emerald-600 bg-emerald-600 text-white'
-                : 'border-border bg-secondary/40 text-muted-foreground hover:border-primary/50 hover:text-primary',
-            )}
-          >
-            <Check size={15} className={concluido ? 'opacity-100' : 'opacity-35'} />
-          </button>
-
-          <button
-            type="button"
-            aria-expanded={aberto}
-            onClick={() => setItensAbertos((prev) => ({ ...prev, [i.id]: !aberto }))}
-            className="flex min-h-[40px] min-w-0 flex-1 items-center justify-between gap-2 text-left"
-          >
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span
-                  className={cn(
-                    'text-sm font-semibold leading-snug',
-                    concluido ? 'text-foreground/85' : 'text-foreground',
-                  )}
-                >
-                  {i.label}
-                </span>
-                {i.tipo === 'oleo' && (
-                  <span className="font-mono text-[11px] font-semibold text-primary">
-                    {oleoPreenchido ? `Óleo: ${dados.nivel_oleo}` : 'Informar nível LH/RH'}
-                  </span>
-                )}
-              </div>
-              {!aberto && temObs && (
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                  Obs.: {rec.observacao}
-                </p>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2">
-              <span
-                className={cn(
-                  'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold',
-                  BADGE_ESTADO[rec.estado] || BADGE_ESTADO.PENDENTE,
-                )}
-              >
-                {ROTULOS[rec.estado] || ROTULOS.PENDENTE}
-              </span>
-              <ChevronDown
-                size={16}
-                className={cn('text-muted-foreground transition-transform duration-150', aberto && 'rotate-180')}
-              />
-            </div>
-          </button>
-        </div>
-
-        {aberto && (
-          <div className="space-y-3 border-t border-border bg-secondary/15 px-3.5 py-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              {i.id !== 'abastecimento' && botoesEstadoRapido(rec.estado, (estado) => item(i.id, { estado }))}
-              {rec.responsavel && (
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {rec.responsavel} · {momento(rec.atualizado_em)}
-                </span>
-              )}
-            </div>
-
-            {i.id === 'abastecimento' && renderAbastecimento(eOrigem)}
-            {i.tipo === 'oleo' && (
-              <div className="max-w-sm">
-                {campo('Nível de óleo LH / RH', dados.nivel_oleo, (v) =>
-                  alterar((d) => {
-                    d.nivel_oleo = v;
-                  }),
-                )}
-              </div>
-            )}
-
-            {obsAberta && (
-              <Textarea
-                aria-label={`Observação: ${i.label}`}
-                placeholder="Observação ou motivo, se necessário"
-                value={rec.observacao || ''}
-                onChange={(e) => item(i.id, { observacao: e.target.value })}
-                disabled={readonly}
-                className="min-h-[56px] rounded-lg bg-card text-xs"
-              />
-            )}
-          </div>
-        )}
-      </div>
-    );
+  const renderPerguntas = (itens: any[], chave: string) => {
+    const options = [
+      { value: 'CONCLUIDO', label: 'Sim, conferido' },
+      { value: 'NAO_REALIZADO', label: 'Não realizado' },
+      { value: 'EM_ANDAMENTO', label: 'Em andamento' },
+      { value: 'NAO_APLICAVEL', label: 'Não se aplica' },
+      { value: 'PENDENTE', label: 'Deixar pendente' },
+    ];
+    const answers: ApprovalCardAnswers = Object.fromEntries(itens.map(i => {
+      const r = dados.itens[i.id];
+      return [i.id, { selected: r?.estado && r.estado !== 'PENDENTE' ? [r.estado] : r?.observacao ? ['PENDENTE'] : [], custom: r?.observacao || '' }];
+    }));
+    const questions: ApprovalCardQuestion[] = itens.map(i => {
+      const r = dados.itens[i.id];
+      const especial = i.id === 'abastecimento';
+      const oleo = i.tipo === 'oleo';
+      return {
+        id: i.id, title: i.label,
+        description: r?.responsavel ? `Última atualização: ${r.responsavel} · ${momento(r.atualizado_em)}` : undefined,
+        options: especial ? undefined : options.map(o => ({ ...o, disabled: readonly || (oleo && o.value === 'CONCLUIDO' && !String(dados.nivel_oleo || '').trim()) })),
+        allowCustom: !especial && !readonly,
+        preserveSelectionOnCustom: true,
+        autoAdvance: false,
+        canContinue: readonly || (especial ? resolvido(r) : Boolean(answers[i.id]?.selected.length || r?.observacao)),
+        content: i.id === 'abastecimento' ? renderAbastecimento(eOrigem) : oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, v => alterar(d => { d.nivel_oleo = v; })) : undefined,
+        
+      };
+    });
+    return <ChecklistPerguntas key={chave} questions={questions} answers={answers} readonly={readonly}
+      onAnswersChange={(next) => alterar(d => {
+        for (const i of itens) {
+          if (i.id === 'abastecimento') continue;
+          const a = next[i.id], anterior = answers[i.id];
+          if (!a || JSON.stringify(a) === JSON.stringify(anterior)) continue;
+          const estado = a.selected[0] || d.itens[i.id]?.estado || 'PENDENTE';
+          d.itens[i.id] = { ...d.itens[i.id], estado, observacao: a.custom || (estado === 'PENDENTE' ? 'Pendente de conferência' : '') };
+        }
+      })}
+      aoSalvar={async () => !dirty.current || Boolean(await salvar(false))}
+    />;
   };
 
   return (
@@ -1339,72 +1247,21 @@ export default function PreparacaoVoo({
             }))}
           />
 
-          {etapaSelecionada && (() => {
-            const idsEtapa = etapaSelecionada.itens.map((x: any) => x.id);
-            const todosAbertosEtapa = idsEtapa.length > 0 && idsEtapa.every((id: string) => Boolean(itensAbertos[id]));
-            return (
-              <section className="mt-3 space-y-3 rounded-xl border border-border bg-card p-3.5 sm:p-4">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h4 className="text-sm font-bold text-foreground">{etapaSelecionada.titulo}</h4>
-                    {etapaSelecionada.subtitulo && (
-                      <p className="text-xs text-muted-foreground">{etapaSelecionada.subtitulo}</p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!idsEtapa.length}
-                      onClick={() => alternarGrupoItens(idsEtapa, !todosAbertosEtapa)}
-                      className="h-9 gap-1.5 text-xs"
-                    >
-                      <ChevronDown size={14} className={cn('transition-transform', todosAbertosEtapa && 'rotate-180')} />
-                      {todosAbertosEtapa ? 'Recolher itens' : 'Expandir itens'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={readonly}
-                      onClick={() => setReordenandoEtapa((v) => !v)}
-                      className="h-9 gap-1.5 text-xs"
-                    >
-                      <ArrowUpDown size={14} />
-                      {reordenandoEtapa ? 'Concluir ordem' : 'Reordenar'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={readonly || !etapaSelecionada.itens.length}
-                      onClick={() => marcarEtapaConcluida(etapaSelecionada.itens)}
-                      className="h-9 gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-                    >
-                      <Check size={14} />
-                      Marcar todos como feitos
-                    </Button>
-                  </div>
-                </div>
-
-                {reordenandoEtapa ? (
-                  <DragReorder
-                    items={itensOrdenados(etapaSelecionada)}
-                    ariaLabel={`Itens da etapa ${etapaSelecionada.titulo}`}
-                    disabled={readonly}
-                    label={(i: any) => i.label}
-                    onReorder={(proximos: any[]) => reordenarItens(etapaSelecionada.id, proximos)}
-                    renderItem={(i: any) => renderItemChecklist(i)}
-                  />
-                ) : (
-                  <div className="space-y-2">
-                    {itensOrdenados(etapaSelecionada).map((i: any) => renderItemChecklist(i))}
-                  </div>
-                )}
-              </section>
-            );
-          })()}
+          {etapaSelecionada && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h4 className="text-sm font-semibold text-foreground">{etapaSelecionada.titulo}</h4>
+                <Button type="button" variant="outline" size="sm" disabled={readonly} onClick={() => setReordenandoEtapa(v => !v)}>
+                  <ArrowUpDown size={14} /> {reordenandoEtapa ? 'Concluir ordem' : 'Reordenar'}
+                </Button>
+              </div>
+              {reordenandoEtapa ? <DragReorder items={itensOrdenados(etapaSelecionada)}
+                ariaLabel={`Itens da etapa ${etapaSelecionada.titulo}`} disabled={readonly}
+                label={(i: any) => i.label} onReorder={(proximos: any[]) => reordenarItens(etapaSelecionada.id, proximos)}
+                renderItem={(i: any) => <span className="text-sm text-foreground">{i.label}</span>} />
+                : renderPerguntas(itensOrdenados(etapaSelecionada), etapaSelecionada.id)}
+            </section>
+          )}
         </div>
         </TabsContent>
 
@@ -1413,45 +1270,8 @@ export default function PreparacaoVoo({
         <div className="space-y-5">
           {seletorAerodromo('Aeródromo para apoio de solo')}
 
-          {/* Tarefas gerais da coordenação */}
-          {(() => {
-            const idsCoord = coordenacaoItens.map((it) => it.id);
-            const todosAbertosCoord = idsCoord.length > 0 && idsCoord.every((id) => Boolean(itensAbertos[id]));
-            return (
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-sm font-bold text-foreground">Documentos, plano de voo e cabine</h4>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!idsCoord.length}
-                      onClick={() => alternarGrupoItens(idsCoord, !todosAbertosCoord)}
-                      className="h-9 gap-1.5 text-xs"
-                    >
-                      <ChevronDown size={14} className={cn('transition-transform', todosAbertosCoord && 'rotate-180')} />
-                      {todosAbertosCoord ? 'Recolher itens' : 'Expandir itens'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={readonly}
-                      onClick={() => marcarEtapaConcluida(secoesTripulacao.flatMap((s: any) => s.itens))}
-                      className="h-9 gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300"
-                    >
-                      <Check size={14} />
-                      Concluir coordenação
-                    </Button>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  {coordenacaoItens.map((it) => renderItemChecklist(it))}
-                </div>
-              </div>
-            );
-          })()}
+          <h4 className="text-sm font-semibold text-foreground">Documentos, plano de voo e cabine</h4>
+          {renderPerguntas(coordenacaoItens, 'coordenacao')}
 
           {/* Card expansível inline: Reservas de Hotel (Destino) */}
           {eHotel && hotelServico && (

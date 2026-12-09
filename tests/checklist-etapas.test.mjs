@@ -5,9 +5,12 @@ const ler = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const ficha = ler("../src/components/agendamento/FichaAgendaOperacional.tsx");
 const checklist = ler("../src/components/agendamento/ChecklistPreVoo.tsx");
 const preparacao = ler("../src/components/preparacao/PreparacaoVoo.tsx");
-test("botão ativo abre diálogo e mantém etapas na ordem solicitada", () => {
+test("mobile abre diálogo, desktop mantém checklist inline e ordem das etapas", () => {
   assert.match(ficha, /<Dialog[\s\S]*checklistDialogOpen/);
-  assert.match(ficha, /setChecklistDialogOpen\(true\)/);
+  assert.match(ficha, /if \(mobile\) setChecklistDialogOpen\(true\)/);
+  assert.match(ficha, /data-checklist-inline/);
+  assert.match(ficha, /agenda-checklist-mobile/);
+  assert.match(ficha, /<MotionButton/);
   assert.match(ficha, /1\. Coordenação e solo[\s\S]*2\. Aeronave[\s\S]*3\. Abastecimento destino[\s\S]*pendenciasChecklist > 0[\s\S]*4\. Pendências/);
   assert.match(preparacao, /<ExpandableTabs/);
   assert.doesNotMatch(checklist, /PesoBalanceamentoFicha/);

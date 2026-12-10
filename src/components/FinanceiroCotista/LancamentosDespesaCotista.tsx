@@ -1931,7 +1931,7 @@ export function LancamentosDespesaCotista({
                                       disabled={!podeDarBaixa(item)}
                                       onSelect={() => setBaixaSelecionada(item)}
                                     >
-                                      <Coins size={14} className="mr-2" /> Dar baixa
+                                      <Coins size={14} className="mr-2" /> {item.reembolsavel && !podeDarBaixa(item) ? "Baixa Share" : "Dar baixa"}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       className="text-destructive" disabled={item.id.startsWith('emprestimo:')}

@@ -707,6 +707,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
               }}
               aoHorarios={abrirHorarios}
               aoNovoTrecho={setProximoTrecho}
+              aoEncerrarOperacao={finalizar}
               buscaVoo={buscaCalendario}
               aoMudarBuscaVoo={setBuscaCalendario}
               aoNavegarParaData={navegarParaDataCalendario}

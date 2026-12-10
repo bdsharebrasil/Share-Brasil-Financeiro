@@ -267,10 +267,11 @@ export function acoesVooProgramado(item: SolicitacaoVooInterna, operacao: Solici
   // Uma etapa futura da operação não herda o encerramento da jornada anterior.
   const etapaFutura = Boolean(item.solicitacao_origem_id) && escalado &&
     !item.jornada_id && !item.perna_atual_horario_dep && !item.perna_atual_horario_corte;
-  if (!etapaFutura && abertas === 0 && (encerradas > 0 || ["encerrada", "encerrado"].includes(normalizarStatusAgenda(item.jornada_status)))) {
+  if (!etapaFutura && abertas === 0 && (encerradas > 0 || status === "jornada_encerrada" || ["encerrada", "encerrado"].includes(normalizarStatusAgenda(item.jornada_status)))) {
     return { ...vazio, agendarProxima: true,
       encerrarOperacao: !(operacao.pernas_planejadas || []).some(p => normalizarStatusAgenda(p.status) === "planejada") };
   }
+  if (status === "pendente") return vazio;
   if (escalado && (abertas === 0 || etapaFutura)) {
     const piloto = Boolean(item.piloto_id || item.piloto_nome);
     return { ...vazio, registrarHorarios: piloto, escalar: !piloto };

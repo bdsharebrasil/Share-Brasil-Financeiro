@@ -186,16 +186,29 @@
   cursor: not-allowed;
 }
 
-.cotista-btn-primary {
-  background: var(--grid-accent);
-  border-color: var(--grid-accent);
-  color: var(--paleta-white-100);
+/* A cor informativa da tabela é para textos/ícones, não para fundos de ação. */
+.cotista-ledger-shell .cotista-btn-primary {
+  background: var(--app-action);
+  border-color: var(--app-action-line);
+  color: var(--app-action-text);
   font-weight: 600;
 }
 
-.cotista-btn-primary:hover:not(:disabled) {
-  background: var(--grid-accent-hover);
-  border-color: var(--grid-accent-hover);
+.cotista-ledger-shell .cotista-btn-primary:hover:not(:disabled) {
+  background: var(--app-action-hover);
+  border-color: var(--app-action-line-hover);
+  color: var(--app-action-text);
+}
+
+/* No dark, o hover também precisa manter contraste com o texto branco. */
+html.dark .cotista-ledger-shell .cotista-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--app-action-hover) 78%, var(--app-canvas));
+  border-color: var(--app-action-line-hover);
+}
+
+.cotista-ledger-shell .cotista-btn-primary:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: 2px;
 }
 
 .cotista-btn-icon {

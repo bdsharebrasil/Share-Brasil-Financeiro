@@ -1073,6 +1073,7 @@ export function FechamentoBalancoReferencia({
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
                     const podeDarBaixa = origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold" || origem.id.startsWith('emprestimo:'));
+                    const baixaResponsabilidadeShare = origem.reembolsavel && !podeDarBaixa;
                     const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && lancamentoEmAberto(origem);
                     return (
                       <Fragment key={origem.id}>
@@ -1085,13 +1086,14 @@ export function FechamentoBalancoReferencia({
                                 onClick={() => alternarDetalhes(origem.id)}>
                                 {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               </button>
-                              {(podeDarBaixa || podeEditar) && (
+                              {(podeDarBaixa || podeEditar || baixaResponsabilidadeShare) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <button type="button" className="fb-acao-icone" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
                                     {podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
+                                    {baixaResponsabilidadeShare && <DropdownMenuItem disabled>Baixa Share</DropdownMenuItem>}
                                     {podeEditar && <DropdownMenuItem onSelect={() => abrirEdicaoLancamento(origem)}>Editar</DropdownMenuItem>}
                                   </DropdownMenuContent>
                                 </DropdownMenu>

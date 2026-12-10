@@ -432,7 +432,14 @@ function Detalhes({ linha, dados }: { linha: LinhaConta; dados: DetalhesLancamen
         <div><dt>Nº do documento</dt><dd>{numeroDocumento || "—"}</dd></div>
         <div><dt>Nº do recibo</dt><dd>{numeroRecibo || "—"}</dd></div>
         <div><dt>Nº do demonstrativo</dt><dd>{numeroDemonstrativo || "—"}</dd></div>
-        <div className="erp-detalhes-obs-wrap"><dt>Observações</dt><dd className="erp-observacoes">{dados.observacoes || "—"}</dd></div>
+        <div className="erp-detalhes-obs-wrap"><dt>Observações</dt><dd className="erp-observacoes">{dados.observacoes || linha.raw.observacoes || "—"}</dd></div>
+        {linha.raw.valorEfetivoBaixaCentavos != null && linha.raw.valorEfetivoBaixaCentavos !== Math.round(linha.raw.valor * 100) && <>
+          <div><dt>Valor original</dt><dd>{formatarMoeda(linha.raw.valor)}</dd></div>
+          <div><dt>Valor efetivo</dt><dd>{formatarMoeda(linha.raw.valorEfetivoBaixaCentavos / 100)}</dd></div>
+          <div><dt>Divergência</dt><dd>{formatarMoeda((linha.raw.valorEfetivoBaixaCentavos - Math.round(linha.raw.valor * 100)) / 100)}</dd></div>
+          <div className="erp-detalhes-obs-wrap"><dt>Motivo da divergência</dt><dd className="erp-observacoes">{linha.raw.motivoDivergenciaBaixa || "—"}</dd></div>
+        </>}
+        {linha.raw.observacoesBaixa && <div className="erp-detalhes-obs-wrap"><dt>Observações da baixa</dt><dd className="erp-observacoes">{linha.raw.observacoesBaixa}</dd></div>}
       </dl>
       <section className="erp-anexos" aria-label="Anexos do lançamento">
         <header className="erp-anexos-cabecalho"><strong>Anexos e documentos</strong><span>{anexos.length} {anexos.length === 1 ? "arquivo" : "arquivos"}</span></header>
@@ -622,6 +629,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       null;
     return {
       ...linha,
+      valor: ["PAGO", "RECEBIDO", "REEMBOLSADO"].includes(String(raw.status).toUpperCase()) && raw.valorEfetivoBaixaCentavos != null ? Number(raw.valorEfetivoBaixaCentavos) / 100 : linha.valor,
       grupoCategoria: grupoResolvido,
       aeronave: linha.aeronave || (linha.aeronaveId ? matriculasAeronaves[linha.aeronaveId] : null) || null,
     };
@@ -1235,7 +1243,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       id, descricao: linha.descricao, fluxo: linha.fluxo,
       categoriaId: String(raw.categoriaId ?? raw.categoria_share_id ?? raw.categoria_id ?? "") || null,
       categoria: linha.categoria, grupoCategoria: String(raw.grupoCategoria ?? raw.grupo_categoria ?? "") || null,
-      valorCentavos: Math.round(linha.valor * 100), data: linha.dataLancamento, prazo: linha.dataVencimento, periodicidade: linha.periodicidade as LancamentoEdicao["periodicidade"],
+      valorCentavos: Math.round(Number(raw.valor ?? linha.valor) * 100), data: linha.dataLancamento, prazo: linha.dataVencimento, periodicidade: linha.periodicidade as LancamentoEdicao["periodicidade"],
       fornecedorId: String(raw.fornecedorId ?? raw.fornecedor_id ?? raw.fornecedores_favoritos_id ?? "") || null,
       fornecedor: linha.fornecedor ?? linha.favorecido, numeroDoc: String(raw.numeroDoc ?? raw.numero_doc ?? raw.numero_nf ?? linha.documento ?? "") || null,
       observacoes: String(raw.observacoes ?? "") || null,

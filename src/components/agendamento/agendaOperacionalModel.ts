@@ -46,10 +46,33 @@ export function filtrarAgenda(itens: SolicitacaoVooInterna[], filtro: FiltroAgen
     (filtro === "pendentes" && statusNormalizado(item.status) === "pendente")))
     .sort((a,b) => Number(operacaoNaData(b, hoje)) - Number(operacaoNaData(a, hoje)) || a.data_agendada.localeCompare(b.data_agendada) || (horaAgenda(a.horario_previsto_agendamento) === "—" ? "99:99" : horaAgenda(a.horario_previsto_agendamento)).localeCompare(horaAgenda(b.horario_previsto_agendamento) === "—" ? "99:99" : horaAgenda(b.horario_previsto_agendamento)) || a.id.localeCompare(b.id));
 }
+/** A equipe registrada pertence à jornada da perna, não à escala atual da operação. */
+export function tripulacaoDaJornada(jornada: JornadaVoo | undefined, agendado?: Pick<SolicitacaoVooInterna, "piloto_id" | "piloto_nome" | "copiloto_id" | "copiloto_nome">) {
+  const registros = jornada?.equipe_registrada?.length ? jornada.equipe_registrada
+    : jornada?.tripulantes?.length ? jornada.tripulantes
+    : jornada?.tripulante_id || jornada?.tripulante_nome ? [jornada] : [];
+  const equipe = registros.filter(reg => reg.tripulante_id || reg.tripulante_nome);
+  if (equipe.length) {
+    const vistos = new Set<string>();
+    return { registrada: true, pessoas: equipe.flatMap(reg => {
+      const nome = reg.tripulante_nome?.trim();
+      const chave = reg.tripulante_id || nome || "";
+      if (!chave || vistos.has(chave)) return [];
+      vistos.add(chave);
+      return [{ id: chave, nome: nome || "Nome não identificado", funcao: reg.funcao_tripulante }];
+    }).sort((a,b) => Number(b.funcao === "PIC") - Number(a.funcao === "PIC")) };
+  }
+  const previstos = [
+    { id: agendado?.piloto_id || "PIC", nome: agendado?.piloto_nome?.trim(), funcao: "PIC" as const },
+    { id: agendado?.copiloto_id || "SIC", nome: agendado?.copiloto_nome?.trim(), funcao: "SIC" as const },
+  ];
+  return { registrada: false, pessoas: previstos.filter(p => Boolean(p.nome)).map(p => ({ ...p, nome: p.nome! })) };
+}
+
 /** Pernas reais de todas as jornadas da mesma operação, sem duplicar PIC/SIC ou histórico. */
 export function listarPernasOperacao(jornadas: JornadaVoo[]) {
   return jornadas
-    .flatMap(j => (j.pernas || []).map(p => ({ ...p, jornada: j.numero_jornada, dataJornada: j.data })))
+    .flatMap(j => (j.pernas || []).map(p => ({ ...p, jornada: j.numero_jornada, dataJornada: j.data, jornadaRegistroId: j.id })))
     .filter((p, i, arr) => arr.findIndex(x => x.id === p.id) === i)
     .sort((a, b) => a.jornada - b.jornada || a.numero - b.numero);
 }

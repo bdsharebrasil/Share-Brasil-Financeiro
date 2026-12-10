@@ -117,7 +117,7 @@ const categorias = [
   "Combustível",
   "Outros",
 ];
-const BASE_LINK_APROVACAO_RELATORIO = "https://gestao.share-brasil.com/aprovar-relatorio";
+const BASE_LINK_APROVACAO_RELATORIO = "https://gestao.sharebrasil.app/aprovar-relatorio";
 const PERIODICIDADE_REEMBOLSO_PADRAO = "EVENTUAL";
 const TIPO_RATEIO_REEMBOLSO_PADRAO = "VARIAVEL POR VOO";
 const vazioFormulario = (): Formulario => ({

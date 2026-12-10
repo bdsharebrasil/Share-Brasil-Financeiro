@@ -227,6 +227,8 @@ export function NovoLancamentoShareDialog({
   const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
   const [dadosNovoFornecedor, setDadosNovoFornecedor] = useState(FORNECEDOR_VAZIO);
   const [observacoes, setObservacoes] = useState("");
+  const [valorEfetivoBaixa, setValorEfetivoBaixa] = useState("");
+  const [motivoDivergencia, setMotivoDivergencia] = useState("");
   const [categoriaClienteId, setCategoriaClienteId] = useState("");
   const [dataPagamento, setDataPagamento] = useState("");
   const [registrarBaixaInicial, setRegistrarBaixaInicial] = useState(false);
@@ -275,6 +277,8 @@ export function NovoLancamentoShareDialog({
     setFornecedor("");
     setFornecedorId("");
     setObservacoes("");
+    setValorEfetivoBaixa("");
+    setMotivoDivergencia("");
     setCategoriaClienteId("");
     setDataPagamento("");
     setRegistrarBaixaInicial(false);
@@ -418,6 +422,11 @@ export function NovoLancamentoShareDialog({
     }
     if (!Number.isFinite(valorNumerico) || valorNumerico <= 0) {
       return toast.error("INFORME UM VALOR VÁLIDO.");
+    }
+    const efetivoCentavos = valorEfetivoBaixa.trim() ? (/^\d+(?:[.,]\d{1,2})?$/.test(valorEfetivoBaixa.trim()) ? Math.round(Number(valorEfetivoBaixa.replace(",", ".")) * 100) : NaN) : Math.round(valorNumerico * 100);
+    const divergente = efetivoCentavos !== Math.round(valorNumerico * 100);
+    if (!editando && registrarBaixaInicial && (!Number.isSafeInteger(efetivoCentavos) || efetivoCentavos <= 0 || (divergente && !motivoDivergencia.trim()))) {
+      return toast.error("Informe o valor efetivo válido e justifique a divergência.");
     }
     if (!editando && registrarBaixaInicial && !dataPagamento) {
       return toast.error(`Informe a data do ${fluxo === "entrada" ? "recebimento" : "pagamento"}.`);
@@ -563,6 +572,8 @@ export function NovoLancamentoShareDialog({
             contaBancariaId,
             formaPagamento: formaPagamento === "nenhuma" ? undefined : formaPagamento,
             comprovantePagamentoUrl: comprovanteFinal,
+            valorEfetivoBaixaCentavos: divergente ? efetivoCentavos : undefined,
+            motivoDivergenciaBaixa: divergente ? motivoDivergencia.trim() : undefined,
             pagoPor: pagoPor.trim() || (novaEntrada ? fornecedorFinal || undefined : undefined),
           };
           if (fluxo === "entrada") {
@@ -977,6 +988,11 @@ export function NovoLancamentoShareDialog({
                 </div>
               </div>
 
+              {!editando && registrarBaixaInicial && <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="nl-valor-efetivo">Valor efetivamente {fluxo === "entrada" ? "recebido" : "pago"} (R$)</Label>
+                <Input id="nl-valor-efetivo" inputMode="decimal" value={valorEfetivoBaixa} onChange={e => setValorEfetivoBaixa(e.target.value)} placeholder="Deixe em branco para usar o valor original" className="bg-card text-foreground" />
+                {valorEfetivoBaixa.trim() && <><Label htmlFor="nl-motivo-divergencia">Motivo da divergência</Label><Textarea id="nl-motivo-divergencia" value={motivoDivergencia} onChange={e => setMotivoDivergencia(e.target.value)} rows={2} placeholder="Ex.: taxa de boleto ou desconto à vista" className="bg-card text-foreground" /></>}
+              </div>}
               <DataLancamentoField
                 id="nl-data-pagamento"
                 label={`DATA DO ${fluxo === "entrada" ? "RECEBIMENTO" : "PAGAMENTO"}`}
@@ -1174,15 +1190,15 @@ export function NovoLancamentoShareDialog({
 
             <div className="space-y-1.5">
               <Label htmlFor="nl-obs" className={LABEL_CLASS}>
-                OBSERVAÇÕES
+                Observações do lançamento (opcional)
               </Label>
               <Textarea
                 id="nl-obs"
                 rows={2}
-                className="rounded-xl border-input bg-background text-xs font-semibold uppercase tracking-wide text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-primary/20"
+                className="min-h-16 rounded-xl border-input bg-card text-sm text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/20"
                 value={observacoes}
                 onChange={(evento) => setObservacoes(sanitizarDigitacao(evento.target.value))}
-                placeholder="ANOTAÇÕES INTERNAS OPCIONAIS..."
+                placeholder="Informações adicionais sobre a entrada ou saída..."
               />
             </div>
           </section>

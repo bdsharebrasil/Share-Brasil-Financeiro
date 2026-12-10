@@ -143,7 +143,15 @@ export function documentosDoLancamento(
   cotistas: CotistaAeronave[] = [],
 ): DocumentoDoLancamento[] {
   const documentos = new Map<string, DocumentoDoLancamento>();
+  const nomeTitular = (id: string) => {
+    const cadastro = cotistas.find(item => [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids ?? [])].includes(id));
+    if (cadastro) return cadastro.nome;
+    const rateio = (lancamento.rateios ?? []).find(item => item.cotistaId === id);
+    return rateio?.cotista || (lancamento.participanteId === id ? lancamento.participanteNome : null) || "";
+  };
   const adicionar = (documento: DocumentoVinculado, responsavel?: string) => {
+    if (documento.cotistaId) responsavel = nomeTitular(documento.cotistaId);
+    else if (documento.origemVinculo === "lancamento") responsavel = undefined;
     if (!documento.url && !documento.numero?.trim()) return;
     const chave = documento.url || `${documento.tipo || documento.nome}:${documento.numero}`;
     const anterior = documentos.get(chave);

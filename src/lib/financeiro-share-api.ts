@@ -2281,6 +2281,22 @@ export function agendarContaAPagar(id: string, dados: { observacoes?: string } =
 
 }
 
+export type AnexoCotistaEditavel = { url: string; nome: string; numero: string | null; compartilhado: boolean };
+export type ContextoAnexosCotista = { anexos: AnexoCotistaEditavel[]; versao: string };
+
+export function consultarAnexosCotista(id: string) {
+  return financeiroRequest<ContextoAnexosCotista>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/anexos`);
+}
+export function salvarAnexosCotista(id: string, dados: {
+  versao: string;
+  alteracoes: Array<{ url: string; numero: string | null; excluir: boolean; novo_url?: string }>;
+  novos: Array<{ url: string; nome: string; tipo: string; numero: string | null }>;
+}) {
+  return financeiroRequest<{ ok: boolean }>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/anexos`, {
+    method: "PATCH", body: JSON.stringify(dados),
+  });
+}
+
 const chavesAnexoLancamento = new WeakMap<File, Map<string, string>>();
 
 export function anexarDocumentoLancamento(

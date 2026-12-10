@@ -353,3 +353,26 @@ html:not(.dark) .briefing-horarios td:nth-child(2) { font-weight: 600; }
  .agenda-registro-linha td { padding:4px; min-width:0; overflow-wrap:anywhere; }
  .agenda-registro-linha td::before { content:attr(data-rotulo); display:block; font-size:10px; color:var(--app-muted); }
 }
+
+/* Cabeçalhos operacionais e menu usam pares de superfície/texto do tema. */
+.agenda-escala .agenda-escala-cabecalho,
+.agenda-shell .agenda-registro-tabela thead,
+.agenda-shell .agenda-voos-desktop thead {
+  background: var(--erp-section-head);
+  color: var(--erp-section-text);
+  border-color: var(--erp-stroke);
+}
+.agenda-shell .agenda-registro-grupo {
+  background: var(--app-soft);
+  color: var(--app-info);
+}
+.agenda-opcoes-menu {
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--app-line);
+}
+.agenda-shell .agenda-badge-jornada-encerrada {
+  background: var(--app-success-soft);
+  color: var(--app-success);
+  border-color: var(--app-success-line);
+}

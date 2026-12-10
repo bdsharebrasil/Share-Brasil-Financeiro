@@ -26,7 +26,7 @@ export function StatusAgenda({ item, trecho = false, operacao, ocultarJornadaEnc
     status === "cancelada" ? ["Cancelado", "danger"] :
     [status.replace(/_/g, " ").replace(/^./, (letra) => letra.toUpperCase()), "neutral"];
   if (ocultarJornadaEncerrada && rotulo === "Jornada encerrada") return null;
-  const ajusteJornadaEncerrada = rotulo === "Jornada encerrada" ? "mx-px my-[7px] px-[17px] py-1 justify-center border-[rgba(20,102,79,1)] bg-[rgba(124,219,175,1)] text-[10px] font-semibold" : undefined;
+  const ajusteJornadaEncerrada = rotulo === "Jornada encerrada" ? "agenda-badge-jornada-encerrada mx-px my-[7px] px-[17px] py-1 justify-center text-[10px] font-semibold" : undefined;
   return <AnimatedBadge size="sm" status={cor} contentKey={rotulo} className={ajusteJornadaEncerrada}>{rotulo}</AnimatedBadge>;
 }
 

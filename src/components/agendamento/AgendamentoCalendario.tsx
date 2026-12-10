@@ -1,6 +1,6 @@
 import { StatusAgenda } from "./ListaAgendaOperacional";
 import { useQuery } from "@tanstack/react-query";
-import { duracaoAgenda, horaAgenda, instanteAgenda, planoAgenda, statusOperacionalAgenda, trechoExibidoAgenda } from "./agendaOperacionalModel";
+import { horaAgenda, instanteAgenda, planoAgenda, statusOperacionalAgenda, trechoExibidoAgenda } from "./agendaOperacionalModel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/colaborador-api";
 import {
   CLASSE_TOM_STATUS,
+  acoesVooProgramado,
   vooNaoEncerradoAgenda,
   vooVisivelNoPeriodo,
   vooVisivelForaDoPeriodo,
@@ -37,6 +38,7 @@ type CalendarioAgendamentoProps = {
   aoEscalar: (item: SolicitacaoVooInterna) => void;
   aoHorarios: (item: SolicitacaoVooInterna) => void;
   aoNovoTrecho: (item: SolicitacaoVooInterna) => void;
+  aoEncerrarOperacao: (item: SolicitacaoVooInterna) => void;
   aoMudarMes: (delta: number) => void;
   aoMudarSemana: (delta: number) => void;
   aoMudarVisao: (visao: VisaoEscala) => void;
@@ -181,6 +183,7 @@ export function CalendarioAgendamento({
   aoEscalar,
   aoHorarios,
   aoNovoTrecho,
+  aoEncerrarOperacao,
   buscaVoo,
   aoMudarBuscaVoo,
   aoNavegarParaData,
@@ -562,30 +565,29 @@ export function CalendarioAgendamento({
               <div className="agenda-voos-mobile">
                 {voosDoPeriodo.map(flight => {
                   const trecho = trechoExibidoAgenda(flight);
-                  const raiz = todosVoos.find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
-                  const ativo = vooNaoEncerradoAgenda(flight);
+                  const raiz = [...confirmados, ...pendentes].find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
+                  const acoes = acoesVooProgramado(flight, raiz);
                   return <article key={flight.id} className="agenda-voo-mobile">
                     <button type="button" className="agenda-voo-mobile-main" onClick={() => aoAbrir(flight)}>
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
-                      <RotaAgenda {...trecho} pouso={trecho.pouso || chegadaPrevista(flight)} /><span className="flex flex-wrap justify-between gap-2 text-xs text-foreground"><span>{nomeTripulante(flight.piloto_id, flight.piloto_nome) || "Tripulação a definir"}{nomeTripulante(flight.copiloto_id, flight.copiloto_nome) ? ` · ${nomeTripulante(flight.copiloto_id, flight.copiloto_nome)}` : ""}</span><strong>{duracaoAgenda(dadosHorariosLinha(flight).duracao)}</strong></span>
+                      <RotaAgenda {...trecho} pouso={trecho.pouso || chegadaPrevista(flight)} /><span className="flex flex-wrap justify-between gap-2 text-xs text-foreground"><span>{nomeTripulante(flight.piloto_id, flight.piloto_nome).trim().split(/\s+/)[0] || "Tripulação a definir"}{nomeTripulante(flight.copiloto_id, flight.copiloto_nome) ? ` · ${nomeTripulante(flight.copiloto_id, flight.copiloto_nome).trim().split(/\s+/)[0]}` : ""}</span></span>
                       <span className="agenda-voo-mobile-meta"><span className="inline-flex items-center rounded-md bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">{formatarData(flight.data_agendada)}</span><StatusAgenda item={flight} trecho operacao={raiz} /></span>
                     </button>
-                    {ativo && <div className="agenda-voo-mobile-acoes">
-                      {flight.status === "aprovada" && !flight.piloto_id && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
-                      <MenuOpcoesAgenda aoNovaPerna={() => aoNovoTrecho(raiz)} aoRegistrarHorarios={flight.status === "aprovada" && flight.piloto_id ? () => aoHorarios(flight) : undefined} aoVerVoo={() => aoAbrir(flight)} />
-                    </div>}
+                    <div className="agenda-voo-mobile-acoes">
+                      {acoes.escalar && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
+                      <MenuOpcoesAgenda aoNovaPerna={acoes.agendarProxima ? () => aoNovoTrecho(raiz) : undefined} aoEncerrarOperacao={acoes.encerrarOperacao ? () => aoEncerrarOperacao(raiz) : undefined} aoRegistrarHorarios={acoes.registrarHorarios ? () => aoHorarios(flight) : undefined} aoAtualizarHorarios={acoes.atualizarHorarios ? () => aoHorarios(flight) : undefined} aoVerVoo={() => aoAbrir(flight)} />
+                    </div>
                   </article>;
                 })}
               </div>
-              <table className="agenda-voos-desktop w-full min-w-[1080px] border-collapse text-left">
+              <table className="agenda-voos-desktop w-full min-w-[940px] border-collapse text-left">
                 <thead className="bg-muted text-[11px] font-semibold uppercase tracking-wider text-foreground">
                   <tr>
                     <th className="px-3.5 py-2.5 font-semibold">Voo</th>
                     <th className="px-3.5 py-2.5 font-semibold">Rota</th>
                     <th className="px-3.5 py-2.5 font-semibold">Partida</th>
                     <th className="px-3.5 py-2.5 font-semibold">Chegada</th>
-                    <th className="px-3.5 py-2.5 font-semibold">Tempo de voo</th>
                     <th className="px-3.5 py-2.5 font-semibold">Tripulação</th>
                     <th className="px-3.5 py-2.5 font-semibold">Jornada</th>
                     <th className="px-3.5 py-2.5 font-semibold">Status</th>
@@ -595,17 +597,18 @@ export function CalendarioAgendamento({
                 <tbody className="divide-y divide-border/70">
                   {voosDoPeriodo.map((flight, indice) => {
                     const trecho = trechoExibidoAgenda(flight);
-                    const operacaoRaiz = todosVoos.find(
+                    const operacaoRaiz = [...confirmados, ...pendentes].find(
                       (item) => item.id === (flight.solicitacao_origem_id || flight.id),
                     ) ?? flight;
 
                     const horarios = dadosHorariosLinha(flight);
+                    const acoes = acoesVooProgramado(flight, operacaoRaiz);
                     const equipe = [{id: flight.piloto_id, nome: nomeTripulante(flight.piloto_id, flight.piloto_nome)}, {id: flight.copiloto_id, nome: nomeTripulante(flight.copiloto_id, flight.copiloto_nome)}].filter(p => p.nome);
                     const dia = flight.data_agendada.slice(0, 10);
                     const novoDia = indice === 0 || voosDoPeriodo[indice - 1].data_agendada.slice(0, 10) !== dia;
                     return (
                       <Fragment key={flight.id}>
-                      {novoDia && <tr className="bg-muted/35"><th colSpan={9} scope="rowgroup" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-primary">{new Date(dia + "T12:00:00Z").toLocaleDateString("pt-BR", {day:"2-digit",month:"short",weekday:"long",timeZone:"UTC"})}</th></tr>}
+                      {novoDia && <tr className="bg-muted/35"><th colSpan={8} scope="rowgroup" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-primary">{new Date(dia + "T12:00:00Z").toLocaleDateString("pt-BR", {day:"2-digit",month:"short",weekday:"long",timeZone:"UTC"})}</th></tr>}
                       <tr className="text-sm transition-colors hover:bg-accent/40">
                         <td className="px-3.5 py-2.5">
                           <button
@@ -628,8 +631,7 @@ export function CalendarioAgendamento({
                         <td className="px-3.5 py-3"><span className="flex min-w-36 items-center gap-1 font-semibold"><span>{trecho.origem || "—"}</span><LinhaRotaTracejada compacto /><span>{trecho.destino || "—"}</span></span></td>
                         <td className="px-3.5 py-3"><HorarioComparadoAgenda previsto={horarios.previsto} real={horarios.dep} /></td>
                         <td className="px-3.5 py-3 font-semibold tabular-nums"><HorarioComparadoAgenda previsto={chegadaPrevista(flight)} real={horarios.pouso} /></td>
-                        <td className="px-3.5 py-3 font-semibold whitespace-nowrap">{duracaoAgenda(horarios.duracao)}</td>
-                        <td className="px-3.5 py-3"><span className="flex items-center gap-2"><span className="flex shrink-0 -space-x-1.5">{equipe.map((p, i) => <AvatarTripulanteMini key={p.id || i} id={p.id} nome={p.nome} tripulantes={tripulantes} />)}</span><span className="text-xs">{equipe.map(p => p.nome.trim().split(/\s+/).slice(-1)[0]).join(" · ") || "—"}</span></span></td>
+                        <td className="px-3.5 py-3"><span className="flex items-center gap-2"><span className="flex shrink-0 -space-x-1.5">{equipe.map((p, i) => <AvatarTripulanteMini key={p.id || i} id={p.id} nome={p.nome} tripulantes={tripulantes} />)}</span><span className="text-xs">{equipe.map(p => p.nome.trim().split(/\s+/)[0]).join(" · ") || "—"}</span></span></td>
                         <td className="px-3.5 py-3 text-xs whitespace-nowrap">{Number(operacaoRaiz.jornadas_abertas || 0) > 0 ? <span className="font-semibold text-primary">{operacaoRaiz.jornada_ativa_inicio ? formatarHora(operacaoRaiz.jornada_ativa_inicio) + " · " : ""}Em curso</span> : Number(operacaoRaiz.jornadas_encerradas || 0) > 0 ? "Encerrada" : "—"}</td>
                         <td className="px-3.5 py-2.5">
                           <StatusAgenda item={flight} trecho operacao={operacaoRaiz} />
@@ -637,16 +639,16 @@ export function CalendarioAgendamento({
 
                         <td className="px-3.5 py-2.5 text-right">
                           <div className="-mx-px flex items-center justify-start gap-1.5 px-px">
-                            {flight.status === "aprovada" && !flight.piloto_id && (
+                            {acoes.escalar && (
                               <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>
                                 Escalar
                               </button>
                             )}
                             <MenuOpcoesAgenda
-                              aoNovaPerna={() => aoNovoTrecho(operacaoRaiz)}
-                              aoRegistrarHorarios={flight.status === "aprovada" && flight.piloto_id
-                                ? () => aoHorarios(flight)
-                                : undefined}
+                              aoNovaPerna={acoes.agendarProxima ? () => aoNovoTrecho(operacaoRaiz) : undefined}
+                              aoEncerrarOperacao={acoes.encerrarOperacao ? () => aoEncerrarOperacao(operacaoRaiz) : undefined}
+                              aoRegistrarHorarios={acoes.registrarHorarios ? () => aoHorarios(flight) : undefined}
+                              aoAtualizarHorarios={acoes.atualizarHorarios ? () => aoHorarios(flight) : undefined}
                               aoVerVoo={() => aoAbrir(flight)}
                             />
                           </div>

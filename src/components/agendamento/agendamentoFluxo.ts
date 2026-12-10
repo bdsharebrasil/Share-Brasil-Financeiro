@@ -80,7 +80,7 @@ export const CLASSE_TOM_STATUS: Record<TomStatus, string> = {
   verde: "border-emerald-700 bg-emerald-300 text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
   azul: "border-sky-700 bg-sky-300 text-sky-950 dark:border-sky-500/40 dark:bg-sky-500/10 dark:text-sky-300",
   vermelho: "border-red-700 bg-red-300 text-red-950 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
-  neutro: "border-slate-400 bg-slate-200 text-slate-900 dark:text-muted-foreground",
+  neutro: "border-border bg-secondary text-foreground",
 };
 
 /** Dias entre duas datas ISO (yyyy-mm-dd), sem depender do fuso do navegador. */
@@ -251,4 +251,31 @@ export function pendenciasParaAprovar(estado: {
   if (!estado.emprestimoInformado) pendencias.push("Aeronave de outro cotista: informe quem está cedendo");
   if (!estado.pilotoId) pendencias.push("Escolha o comandante");
   return pendencias;
+}
+
+/** Menu de Voos programados: encerrar a jornada não encerra a operação.
+ * A operação encerrada é somente leitura, inclusive se houver dados antigos de uma perna.
+ */
+export function acoesVooProgramado(item: SolicitacaoVooInterna, operacao: SolicitacaoVooInterna = item) {
+  const vazio = { agendarProxima: false, encerrarOperacao: false, registrarHorarios: false, atualizarHorarios: false, escalar: false };
+  if (!vooNaoEncerradoAgenda(item) || !vooNaoEncerradoAgenda(operacao)) return vazio;
+  const status = normalizarStatusAgenda(item.status);
+  const fase = normalizarStatusAgenda(item.perna_atual_status);
+  const abertas = Number(operacao.jornadas_abertas || 0);
+  const encerradas = Number(operacao.jornadas_encerradas || 0);
+  const escalado = ["aprovada", "aprovado", "escalada", "escalado", "confirmada", "confirmado"].includes(status);
+  // Uma etapa futura da operação não herda o encerramento da jornada anterior.
+  const etapaFutura = Boolean(item.solicitacao_origem_id) && escalado &&
+    !item.jornada_id && !item.perna_atual_horario_dep && !item.perna_atual_horario_corte;
+  if (!etapaFutura && abertas === 0 && (encerradas > 0 || status === "jornada_encerrada" || ["encerrada", "encerrado"].includes(normalizarStatusAgenda(item.jornada_status)))) {
+    return { ...vazio, agendarProxima: true,
+      encerrarOperacao: !(operacao.pernas_planejadas || []).some(p => normalizarStatusAgenda(p.status) === "planejada") };
+  }
+  if (status === "pendente") return vazio;
+  if (escalado && (abertas === 0 || etapaFutura)) {
+    const piloto = Boolean(item.piloto_id || item.piloto_nome);
+    return { ...vazio, registrarHorarios: piloto, escalar: !piloto };
+  }
+  if (abertas > 0 || INICIADOS.includes(status) || INICIADOS.includes(fase) || fase === "pousado") return { ...vazio, atualizarHorarios: true };
+  return vazio;
 }

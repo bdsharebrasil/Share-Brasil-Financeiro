@@ -476,8 +476,8 @@ function GradeEquipe({
 
   return (
     <div className="agenda-escala-equipe overflow-x-auto">
-      <div className="min-w-[960px] border-0 border-[rgba(68,115,223,1)]">
-        <div className="grid overflow-hidden rounded-[3px] border border-[rgba(80,123,224,1)] bg-[rgba(171,194,240,0.4)] text-[11px] font-bold uppercase tracking-wider text-muted-foreground" style={colunas}>
+      <div className="min-w-[960px]">
+        <div className="agenda-escala-cabecalho grid overflow-hidden rounded-[3px] border text-[11px] font-bold uppercase tracking-wider" style={colunas}>
           <div className="px-3 py-2">Tripulante</div>
           {dias.map((dia) => (
             <div key={dia} className={`border-l border-border/60 px-2 py-2 text-center ${dia === hojeMs ? "bg-primary/10 text-primary" : ""}`}>

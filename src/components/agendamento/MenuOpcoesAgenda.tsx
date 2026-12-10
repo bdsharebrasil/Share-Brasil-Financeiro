@@ -7,12 +7,14 @@ export function MenuOpcoesAgenda({
   aoAtualizarHorarios,
   aoRegistrarHorarios,
   aoEncerrarJornada,
+  aoEncerrarOperacao,
   aoVerVoo,
 }: {
   aoNovaPerna?: () => void;
   aoAtualizarHorarios?: () => void;
   aoRegistrarHorarios?: () => void;
   aoEncerrarJornada?: () => void;
+  aoEncerrarOperacao?: () => void;
   aoVerVoo: () => void;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -29,10 +31,10 @@ export function MenuOpcoesAgenda({
           Opções <ChevronDown size={14} aria-hidden />
         </button>
       </MorphPopoverTrigger>
-      <MorphPopoverContent align="end" className="w-56 p-2">
+      <MorphPopoverContent align="end" className="agenda-opcoes-menu w-56 p-2">
         {aoNovaPerna && (
           <button type="button" className={classeItem} onClick={escolher(aoNovaPerna)}>
-            <CalendarPlus size={15} aria-hidden /> Criar nova perna
+            <CalendarPlus size={15} aria-hidden /> Agendar próxima etapa
           </button>
         )}
         {aoAtualizarHorarios && (
@@ -43,6 +45,11 @@ export function MenuOpcoesAgenda({
         {aoRegistrarHorarios && (
           <button type="button" className={classeItem} onClick={escolher(aoRegistrarHorarios)}>
             <Clock3 size={15} aria-hidden /> Registrar horários
+          </button>
+        )}
+        {aoEncerrarOperacao && (
+          <button type="button" className={classeItem} onClick={escolher(aoEncerrarOperacao)}>
+            <Flag size={15} aria-hidden /> Encerrar operação
           </button>
         )}
         {aoEncerrarJornada && (

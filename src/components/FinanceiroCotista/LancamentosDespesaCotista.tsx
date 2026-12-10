@@ -2315,7 +2315,7 @@ export function LancamentosDespesaCotista({
                           <Label>Número do documento</Label>
                           <Input value={anexo.numero ?? ""} disabled={processando} onChange={e => alterarAnexoExistente(anexo.url, { numero: e.target.value || null })} placeholder="Nº do documento" />
                           <div className="flex flex-wrap items-center gap-2">
-                            <a href={anexo.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary underline">Abrir arquivo atual</a>
+                            <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => setDocumentoAberto({ nome: anexo.nome, url: anexo.url })}><Eye className="mr-1 h-3.5 w-3.5" /> Visualizar arquivo</Button>
                             <label className="cursor-pointer rounded-md border border-border px-3 py-2 text-xs font-medium">
                               Substituir arquivo
                               <input type="file" className="sr-only" accept={ACEITOS_DOCUMENTOS_FINANCEIROS} disabled={processando} onChange={e => {

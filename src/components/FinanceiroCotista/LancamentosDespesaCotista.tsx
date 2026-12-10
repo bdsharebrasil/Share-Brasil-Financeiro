@@ -29,7 +29,7 @@ import {
   CircleCheck,
   Clock3,
   Coins,
-  ExternalLink,
+  FileDown,
   Eye,
   EyeOff,
   Filter,
@@ -76,6 +76,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   editarLancamento,
+  carregarDocumentoFinanceiro,
   excluirLancamento,
   formatarCentavos,
   formatarData,
@@ -412,6 +413,36 @@ export function LancamentosDespesaCotista({
   const [documentoAberto, setDocumentoAberto] = useState<{ nome: string; url: string } | null>(
     null,
   );
+
+  const [arquivoVisualizado, setArquivoVisualizado] = useState<{ origem: string; url: string; tipo: string } | null>(null);
+  const [erroVisualizacao, setErroVisualizacao] = useState<string | null>(null);
+  const [tentativaVisualizacao, setTentativaVisualizacao] = useState(0);
+  useEffect(() => {
+    setArquivoVisualizado(null);
+    setErroVisualizacao(null);
+    if (!documentoAberto) return;
+    const controller = new AbortController();
+    let objectUrl: string | undefined;
+    const origem = documentoAberto.url;
+    carregarDocumentoFinanceiro(origem, controller.signal)
+      .then(blob => {
+        if (controller.signal.aborted) return;
+        const tipo = blob.type.split(";")[0].toLowerCase();
+        if (tipo !== "application/pdf" && !tipo.startsWith("image/")) {
+          throw new Error("O endereço não retornou um PDF ou imagem válido.");
+        }
+        objectUrl = URL.createObjectURL(blob);
+        setArquivoVisualizado({ origem, url: objectUrl, tipo });
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setErroVisualizacao(userFacingMessage(error, "Não foi possível carregar o documento. Confira o anexo vinculado."));
+      });
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [documentoAberto, tentativaVisualizacao]);
+  const arquivoAtual = arquivoVisualizado?.origem === documentoAberto?.url ? arquivoVisualizado : null;
 
   // Filtros
   const [busca, setBusca] = useState("");
@@ -2390,41 +2421,34 @@ export function LancamentosDespesaCotista({
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Visualização de Anexo */}
+      {/* Modal de Visualização de Anexo: nunca navega diretamente para a URL do lançamento. */}
       <Dialog open={Boolean(documentoAberto)} onOpenChange={(o) => !o && setDocumentoAberto(null)}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-hidden border-border bg-background p-0 text-foreground">
-          <DialogHeader className="border-b border-slate-800 px-5 py-4">
+          <DialogHeader className="border-b border-border px-5 py-4">
             <DialogTitle className="text-sm">{documentoAberto?.nome || "Documento"}</DialogTitle>
-            <DialogDescription className="text-xs text-slate-400">
+            <DialogDescription className="text-xs text-muted-foreground">
               Anexo vinculado ao lançamento selecionado.
             </DialogDescription>
           </DialogHeader>
           <div className="flex max-h-[65dvh] min-h-[260px] items-center justify-center overflow-auto bg-card p-4">
-            {documentoAberto &&
-              (/\.(png|jpe?g|gif|webp|svg|bmp|avif)(?:[?#].*)?$/i.test(documentoAberto.url) ? (
-                <img
-                  src={documentoAberto.url}
-                  alt={documentoAberto.nome}
-                  className="max-h-[60dvh] max-w-full rounded object-contain"
-                />
-              ) : (
-                <iframe
-                  title={documentoAberto.nome}
-                  src={documentoAberto.url}
-                  className="h-[60dvh] w-full rounded border border-slate-800 bg-white"
-                />
-              ))}
+            {erroVisualizacao ? (
+              <div role="alert" className="space-y-3 text-center text-sm">
+                <p>{erroVisualizacao}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setErroVisualizacao(null); setTentativaVisualizacao(value => value + 1); }}>Tentar novamente</Button>
+              </div>
+            ) : !arquivoAtual ? (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" /> Carregando documento…</p>
+            ) : arquivoAtual.tipo.startsWith("image/") ? (
+              <img src={arquivoAtual.url} alt={documentoAberto?.nome || "Documento"} className="max-h-[60dvh] max-w-full rounded object-contain" onError={() => setErroVisualizacao("Não foi possível exibir a imagem.")} />
+            ) : (
+              <iframe title={documentoAberto?.nome || "Documento em PDF"} src={arquivoAtual.url} className="h-[60dvh] w-full rounded border border-border bg-white" />
+            )}
           </div>
-          {documentoAberto && (
-            <div className="border-t border-slate-800 px-5 py-3">
-              <a
-                href={documentoAberto.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:underline"
-              >
-                <ExternalLink size={14} /> Abrir em outra aba
-              </a>
+          {arquivoAtual && !erroVisualizacao && (
+            <div className="flex justify-end border-t border-border px-5 py-3">
+              <Button asChild variant="outline" size="sm">
+                <a href={arquivoAtual.url} download={`${documentoAberto?.nome || "Documento"}.${arquivoAtual.tipo === "application/pdf" ? "pdf" : arquivoAtual.tipo.split("/")[1].replace("svg+xml", "svg").replace("x-icon", "ico")}`}><FileDown size={14} /> Baixar arquivo</a>
+              </Button>
             </div>
           )}
         </DialogContent>

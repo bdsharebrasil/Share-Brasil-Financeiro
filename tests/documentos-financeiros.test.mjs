@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { anexosFinanceiros, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
 
 test('reúne relatório, boleto, comprovante e anexos JSON, eliminando duplicatas', () => {
@@ -48,4 +49,15 @@ test('identifica imagens aceitas pelo formulário, incluindo APNG, BMP, ICO e SV
     const blob = await tipificarBlobDocumento(new Blob([conteudo], { type: declarado }));
     assert.equal(blob.type, esperado);
   }
+});
+
+test('visualizador de edição e lista do cotista usa o arquivo autenticado, nunca a URL bruta no iframe', async () => {
+  const componente = await readFile(new URL('../src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx', import.meta.url), 'utf8');
+  assert.match(componente, /carregarDocumentoFinanceiro\(origem, controller\.signal\)/);
+  assert.match(componente, /URL\.createObjectURL\(blob\)/);
+  assert.match(componente, /URL\.revokeObjectURL\(objectUrl\)/);
+  assert.match(componente, /controller\.abort\(\)/);
+  assert.match(componente, /<iframe[^>]*src=\{arquivoAtual\.url\}/);
+  assert.doesNotMatch(componente, /(?:src|href)=\{documentoAberto\.url\}/);
+  assert.match(componente, /Tentar novamente/);
 });

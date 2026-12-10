@@ -959,6 +959,8 @@ export type GrupoShare = { grupo: string; valor: number };
 export type FiltrosLancamentos = { mes?: string; inicio?: string; fim?: string; busca?: string; categoria_id?: string; status?: string };
 
 export type DocumentoVinculado = {
+  cotistaId?: string | null;
+  origemVinculo?: "rateio" | "lancamento";
 
   id?: string;
 

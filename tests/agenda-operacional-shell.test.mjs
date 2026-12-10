@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { filtrarAgenda, agruparHistoricoAgenda, proximoAgenda, emVooAgenda, horaAgenda, instanteAgenda, duracaoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
-import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo, vooNaoEncerradoAgenda } from "../src/components/agendamento/agendamentoFluxo.ts";
+import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo, vooNaoEncerradoAgenda, acoesVooProgramado, CLASSE_TOM_STATUS } from "../src/components/agendamento/agendamentoFluxo.ts";
 
 const voo = (id, overrides = {}) => ({
   id, status: "aprovada", aeronave_id: "a1", cliente_id: "c1", cliente_razao_social: "Cliente A",
@@ -134,4 +134,35 @@ test("UTC e duração sem dados permanecem explícitos", () => {
   assert.equal(instanteAgenda("2026-11-27",null),null);
   assert.equal(duracaoAgenda(null),"—");
   assert.equal(duracaoAgenda(65),"1h 05min");
+});
+
+test("opções dos voos programados respeitam o status e não reabrem operações encerradas", () => {
+  const nenhum = { agendarProxima:false, encerrarOperacao:false, registrarHorarios:false, atualizarHorarios:false, escalar:false };
+  const escalado = voo("v", { piloto_id:"pic" });
+  assert.deepEqual(acoesVooProgramado(escalado), { ...nenhum, registrarHorarios:true });
+  const jornadaEncerrada = voo("v", { status:"em_solo", jornadas_abertas:0, jornadas_encerradas:1, piloto_id:"pic" });
+  assert.deepEqual(acoesVooProgramado(jornadaEncerrada), { ...nenhum, agendarProxima:true, encerrarOperacao:true });
+  assert.deepEqual(acoesVooProgramado({ ...jornadaEncerrada, status:"encerrada" }), nenhum);
+  assert.deepEqual(acoesVooProgramado(escalado, { ...jornadaEncerrada, status:"encerrada" }), nenhum);
+  assert.deepEqual(acoesVooProgramado(voo("f", { solicitacao_origem_id:"v", piloto_id:"pic" }), jornadaEncerrada), { ...nenhum, registrarHorarios:true });
+  assert.deepEqual(acoesVooProgramado({ ...jornadaEncerrada, pernas_planejadas:[{ status:"PLANEJADA" }] }), { ...nenhum, agendarProxima:true });
+  assert.deepEqual(acoesVooProgramado(voo("v", { status:"em_voo", jornadas_abertas:1 })), { ...nenhum, atualizarHorarios:true });
+  assert.deepEqual(acoesVooProgramado(voo("v", { status:"aprovada" })), { ...nenhum, escalar:true });
+});
+
+test("calendário neutro e cabeçalhos usam pares de cores do tema; lista não exibe tempo de voo", async () => {
+  const calendario = await readFile(new URL("../src/components/agendamento/AgendamentoCalendario.tsx", import.meta.url), "utf8");
+  const escala = await readFile(new URL("../src/components/agendamento/EscalaCalendario.tsx", import.meta.url), "utf8");
+  const historico = await readFile(new URL("../src/components/agendamento/HistoricoAgenda.tsx", import.meta.url), "utf8");
+  const css = await readFile(new URL("../src/pages/agendamentos-screen.css", import.meta.url), "utf8");
+  assert.equal(CLASSE_TOM_STATUS.neutro, "border-border bg-secondary text-foreground");
+  assert.match(escala, /agenda-escala-cabecalho/);
+  assert.doesNotMatch(escala, /bg-\[rgba\(171,194,240/);
+  assert.match(css, /background: var\(--erp-section-head\);\s*color: var\(--erp-section-text\)/);
+  assert.doesNotMatch(calendario, />Tempo de voo<\/th>/);
+  assert.match(calendario, /colSpan=\{8\}/);
+  assert.match(historico, /primeiroNome\(p.nome\)/);
+  assert.doesNotMatch(historico, /sobrenome\(p.nome\)/);
+  assert.match(calendario, /acoesVooProgramado\(flight, raiz\)/);
+  assert.match(calendario, /acoesVooProgramado\(flight, operacaoRaiz\)/);
 });

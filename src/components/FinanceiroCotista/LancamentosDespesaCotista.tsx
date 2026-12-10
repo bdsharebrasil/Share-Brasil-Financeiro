@@ -98,7 +98,8 @@ import { mesAtualLocal, rotuloMesCotista } from "@/lib/financeiro-cotista-period
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
 import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
-import { anexarDocumentoLancamento } from "@/lib/financeiro-share-api";
+import { consultarAnexosCotista, salvarAnexosCotista, type ContextoAnexosCotista, type AnexoCotistaEditavel } from "@/lib/financeiro-share-api";
+import { DeleteButton } from "@/components/motion/delete-button";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const LIMITE_DOCUMENTO_FINANCEIRO = 20 * 1024 * 1024;
@@ -583,6 +584,29 @@ export function LancamentosDespesaCotista({
   const [processando, setProcessando] = useState(false);
   const [erroAcao, setErroAcao] = useState<string | null>(null);
   const [anexosNovos, setAnexosNovos] = useState<AnexoLinha[]>([]);
+  type AnexoEmEdicao = AnexoCotistaEditavel & { excluir: boolean; arquivo: File | null };
+  const [contextoAnexos, setContextoAnexos] = useState<ContextoAnexosCotista | null>(null);
+  const [anexosExistentes, setAnexosExistentes] = useState<AnexoEmEdicao[]>([]);
+  const [carregandoAnexos, setCarregandoAnexos] = useState(false);
+  const [erroAnexos, setErroAnexos] = useState<string | null>(null);
+  const idEdicaoAnexos = acao?.tipo === "editar" ? acao.item.id : null;
+  useEffect(() => {
+    let ativo = true;
+    setContextoAnexos(null); setAnexosExistentes([]); setErroAnexos(null);
+    if (!idEdicaoAnexos) { setCarregandoAnexos(false); return; }
+    setCarregandoAnexos(true);
+    consultarAnexosCotista(idEdicaoAnexos).then(contexto => {
+      if (!ativo) return;
+      setContextoAnexos(contexto);
+      setAnexosExistentes(contexto.anexos.map(a => ({ ...a, excluir: false, arquivo: null })));
+    }).catch(error => {
+      if (ativo) setErroAnexos(userFacingMessage(error, "Não foi possível carregar os anexos. Reabra a edição."));
+    }).finally(() => { if (ativo) setCarregandoAnexos(false); });
+    return () => { ativo = false; };
+  }, [idEdicaoAnexos]);
+  const alterarAnexoExistente = (url: string, patch: Partial<AnexoEmEdicao>) =>
+    setAnexosExistentes(atual => atual.map(a => a.url === url ? { ...a, ...patch } : a));
+  const anexosAlterados = anexosExistentes.filter(a => a.excluir || a.arquivo || a.numero !== contextoAnexos?.anexos.find(original => original.url === a.url)?.numero);
   const processandoRef = useRef(false);
   const edicaoOriginalRef = useRef<EdicaoLancamento | null>(null);
   const [previaConciliacao, setPreviaConciliacao] = useState<PreviaConciliacaoBaixaDireta | null>(null);
@@ -592,7 +616,7 @@ export function LancamentosDespesaCotista({
   const valoresIguais = (a: EdicaoLancamento | null, b: EdicaoLancamento | null) => JSON.stringify(a) === JSON.stringify(b);
   const consultarOuConfirmarConciliacao = async (confirmar: boolean) => {
     if (!acao || acao.tipo !== "editar" || processandoRef.current) return;
-    if (!valoresIguais(edicaoOriginalRef.current, edicaoLancamento) || anexosNovos.some(a=>a.file)) {
+    if (!valoresIguais(edicaoOriginalRef.current, edicaoLancamento) || anexosNovos.some(a=>a.file) || anexosAlterados.length) {
       setErroAcao("Salve ou descarte as alterações do formulário antes de conferir o histórico."); return;
     }
     if (confirmar && (!previaConciliacao || !conferiuComprovante || motivoConciliacao.trim().length < 5)) return;
@@ -1202,6 +1226,10 @@ export function LancamentosDespesaCotista({
       return;
     }
     if (acao.tipo === "editar") {
+      if (!contextoAnexos || carregandoAnexos || erroAnexos) {
+        setErroAcao("Carregue os documentos antes de salvar. Reabra a edição se necessário.");
+        return;
+      }
       if (!edicaoLancamento?.descricao.trim()) {
         setErroAcao("Informe a descrição do lançamento.");
         return;
@@ -1264,16 +1292,9 @@ export function LancamentosDespesaCotista({
             pago_por: rateio.pagoPor || null,
           }));
 
-        const camposDocumento: Record<CampoDocumentoLancamento, string | null> = {
-          documento_numero: null,
-          numero_doc: null,
-          numero_nf: null,
-          numero_recibo: null,
-          numero_demonstrativo: null,
-          documento: null,
+        const camposDocumento = {
+          [edicaoLancamento.campoDocumento]: edicaoLancamento.documentoNumero.trim() || null,
         };
-        camposDocumento[edicaoLancamento.campoDocumento] =
-          edicaoLancamento.documentoNumero.trim() || null;
 
         const fornecedorSelecionado = fornecedoresEdicao.find(
           (fornecedor) =>
@@ -1285,8 +1306,9 @@ export function LancamentosDespesaCotista({
           : edicaoLancamento.fornecedorId;
 
         const pendentes = anexosNovos.filter((anexo) => anexo.file && !anexo.url);
-        const idDocumento = pendentes.length ? idDestinoAnexo(acao.item) : null;
-        if (pendentes.length && !idDocumento) {
+        const precisaUpload = pendentes.length > 0 || anexosAlterados.some(a => !a.excluir && a.arquivo);
+        const idDocumento = precisaUpload ? idDestinoAnexo(acao.item) : null;
+        if (precisaUpload && !idDocumento) {
           throw new Error("Não foi possível validar o registro do lançamento para vincular os anexos.");
         }
         for (const anexo of pendentes) {
@@ -1311,33 +1333,41 @@ export function LancamentosDespesaCotista({
         if (mudou("valorPago")) payload.valor_pago_centavos = parseValorReais(edicaoLancamento.valorPago);
         if (mudou("pagoPor")) payload.pago_por = edicaoLancamento.pagoPor || null;
         if (mudou("rateios")) payload.rateios = [...rateiosEditados, ...rateiosSemCotistaCorrespondente];
-        if (!Object.keys(payload).length && !pendentes.length) {
+        if (!Object.keys(payload).length && !pendentes.length && !anexosAlterados.length) {
           await aoAtualizar();
           toast.info("Nenhuma alteração nos dados. Para corrigir pagamentos, use Conferir histórico de baixas.");
           return;
         }
-        if (Object.keys(payload).length) await editarLancamento(acao.item.id, payload);
-        if (pendentes.length && idDocumento) {
-          for (const anexo of pendentes) {
-            const arquivo = anexo.file!;
-            setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, uploading: true } : linha));
-            try {
-              const enviado = await enviarAnexoDocumentoSaida(arquivo, arquivo.name, {
-                origem: "lancamento",
-                documentoId: idDocumento,
-              });
-              await anexarDocumentoLancamento(idDocumento, {
-                nome: `${anexoTipoLabel(anexo.tipo)}${anexo.numero.trim() ? ` · ${anexo.numero.trim()}` : ""}`,
-                url: enviado.url,
-                tipo: anexo.tipo,
-                numero: anexo.numero.trim() || undefined,
-              }, arquivo);
-              setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, url: enviado.url, file: null, uploading: false } : linha));
-            } catch (error) {
-              setAnexosNovos((atual) => atual.map((linha) => linha.id === anexo.id ? { ...linha, uploading: false } : linha));
-              throw error;
+        const alteracoes = await Promise.all(anexosAlterados.map(async anexo => {
+          let novo_url: string | undefined;
+          if (!anexo.excluir && anexo.arquivo) {
+            const arquivo = anexo.arquivo;
+            if (!tipoAnexoLancamentoPermitido(arquivo) || !arquivo.size || arquivo.size > LIMITE_DOCUMENTO_FINANCEIRO) {
+              throw new Error("Selecione um PDF ou imagem compatível de até 20 MB.");
             }
+            novo_url = (await enviarAnexoDocumentoSaida(arquivo, arquivo.name, {
+              origem: "lancamento", documentoId: idDocumento!,
+            })).url;
           }
+          return { url: anexo.url, numero: anexo.numero?.trim() || null, excluir: anexo.excluir, novo_url };
+        }));
+        const novos = await Promise.all(pendentes.map(async anexo => {
+          const arquivo = anexo.file!;
+          const enviado = await enviarAnexoDocumentoSaida(arquivo, arquivo.name, {
+            origem: "lancamento", documentoId: idDocumento!,
+          });
+          return { nome: anexoTipoLabel(anexo.tipo), url: enviado.url, tipo: anexo.tipo, numero: anexo.numero.trim() || null };
+        }));
+        if (Object.keys(payload).length) {
+          await editarLancamento(acao.item.id, payload);
+          edicaoOriginalRef.current = edicaoLancamento;
+        }
+        if (alteracoes.length || novos.length) {
+          if (!contextoAnexos) throw new Error("Reabra a edição para carregar os anexos.");
+          await salvarAnexosCotista(acao.item.id, { versao: contextoAnexos.versao, alteracoes, novos });
+          setAnexosNovos([]);
+          setAnexosExistentes([]);
+          setContextoAnexos(null);
         }
       }
       if (acao.tipo === "excluir") {
@@ -2049,8 +2079,9 @@ export function LancamentosDespesaCotista({
                         <Input
                           value={edicaoLancamento.documentoNumero}
                           onChange={(e) => atualizarEdicao("documentoNumero", e.target.value)}
-                          disabled={processando}
+                          disabled={processando || carregandoAnexos || Boolean(contextoAnexos?.anexos.length)}
                         />
+                        {Boolean(contextoAnexos?.anexos.length) && <p className="text-xs text-muted-foreground">Edite os números individualmente nos documentos abaixo.</p>}
                       </div>
                       <div className="space-y-1.5 sm:col-span-3">
                         <Label>Favorecido</Label>
@@ -2264,7 +2295,42 @@ export function LancamentosDespesaCotista({
                       disabled={processando}
                     />
                   </div>
-                  <section className="space-y-3 border-t border-slate-800 pt-4" aria-label="Novos anexos">
+                  <section className="space-y-3 border-t border-border pt-4" aria-label="Documentos e anexos">
+                    <h3 className="text-sm font-semibold">Documentos vinculados</h3>
+                    <p className="text-xs text-muted-foreground">Altere o número, substitua o arquivo ou marque a exclusão. As alterações são aplicadas ao salvar, inclusive nas referências compartilhadas do mesmo documento.</p>
+                    {carregandoAnexos && <p className="text-sm text-muted-foreground">Carregando documentos...</p>}
+                    {erroAnexos && <p role="alert" className="text-sm text-destructive">{erroAnexos}</p>}
+                    {contextoAnexos && !anexosExistentes.length && <p className="text-sm text-muted-foreground">Nenhum documento vinculado.</p>}
+                    {anexosExistentes.map(anexo => (
+                      <div key={anexo.url} className="space-y-2 rounded-lg border border-border bg-card p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{anexo.nome}</p>
+                            {anexo.compartilhado && <p className="text-xs text-muted-foreground">Documento compartilhado no lançamento</p>}
+                          </div>
+                          {anexo.excluir ? <Button type="button" size="sm" variant="outline" disabled={processando} onClick={() => alterarAnexoExistente(anexo.url, { excluir: false })}>Desfazer exclusão</Button> :
+                            <DeleteButton disabled={processando} onDelete={() => alterarAnexoExistente(anexo.url, { excluir: true })} labels={{ delete: "Excluir anexo", confirm: "Confirmar exclusão", cancel: "Cancelar", deleting: "Excluindo", deleted: "Marcado para exclusão" }} />}
+                        </div>
+                        {anexo.excluir ? <p className="text-xs text-destructive">Será desvinculado ao salvar.</p> : <>
+                          <Label>Número do documento</Label>
+                          <Input value={anexo.numero ?? ""} disabled={processando} onChange={e => alterarAnexoExistente(anexo.url, { numero: e.target.value || null })} placeholder="Nº do documento" />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <a href={anexo.url} target="_blank" rel="noopener noreferrer" className="text-xs font-medium text-primary underline">Abrir arquivo atual</a>
+                            <label className="cursor-pointer rounded-md border border-border px-3 py-2 text-xs font-medium">
+                              Substituir arquivo
+                              <input type="file" className="sr-only" accept={ACEITOS_DOCUMENTOS_FINANCEIROS} disabled={processando} onChange={e => {
+                                const arquivo = e.target.files?.[0];
+                                if (arquivo && tipoAnexoLancamentoPermitido(arquivo) && arquivo.size > 0 && arquivo.size <= LIMITE_DOCUMENTO_FINANCEIRO) alterarAnexoExistente(anexo.url, { arquivo });
+                                else if (arquivo) toast.error("Selecione um PDF ou imagem compatível de até 20 MB.");
+                                e.target.value = "";
+                              }} />
+                            </label>
+                            {anexo.arquivo && <><span className="break-all text-xs text-muted-foreground">{anexo.arquivo.name}</span><Button type="button" size="sm" variant="ghost" disabled={processando} onClick={() => alterarAnexoExistente(anexo.url, { arquivo: null })}>Cancelar substituição</Button></>}
+                          </div>
+                        </>}
+                      </div>
+                    ))}
+                    <fieldset disabled={processando || carregandoAnexos || !contextoAnexos} className="min-w-0 space-y-2">
                     <AnexosDinamicosField
                       anexos={anexosNovos}
                       onChange={setAnexosNovos}
@@ -2282,6 +2348,7 @@ export function LancamentosDespesaCotista({
                     {anexosNovos.length > 0 && <p className="text-xs text-slate-400">
                       {anexosNovos.filter((anexo) => anexo.file && !anexo.url).length} anexo(s) pendente(s); serão enviados ao salvar.
                     </p>}
+                    </fieldset>
                   </section>
                 </div>
               ) : (
@@ -2313,7 +2380,7 @@ export function LancamentosDespesaCotista({
             <Button
               type="button"
               variant={acao?.tipo === "excluir" ? "destructive" : "default"}
-              disabled={processando || Boolean(acao?.tipo === "editar" && anexosNovos.some((anexo) => anexo.uploading))}
+              disabled={processando || Boolean(acao?.tipo === "editar" && (carregandoAnexos || !contextoAnexos || anexosNovos.some((anexo) => anexo.uploading)))}
               onClick={() => void confirmarAcao()}
             >
               {processando && <Loader2 size={14} className="mr-2 animate-spin" />}

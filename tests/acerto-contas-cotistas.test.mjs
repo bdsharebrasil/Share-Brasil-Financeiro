@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { calcularAcertoContasCotistas } from "../src/lib/acerto-contas-cotistas.ts";
+import { calcularAcertoContasCotistas, calcularAcertoAcumuladoCotistas } from "../src/lib/acerto-contas-cotistas.ts";
 
 const fontes = {
   versao: 1,
@@ -61,12 +61,12 @@ test("aviso de despesa repetida identifica a despesa, o cotista e o valor do rat
   ]);
 });
 
-test("avisos do fechamento podem ser expandidos para consultar os rateios relacionados", async () => {
+test("avisos do fechamento mostram os rateios relacionados sem expandir", async () => {
   const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
-  assert.match(componente, /balanco\.avisosDetalhados\.map/);
-  assert.match(componente, /<details className="acx-warning-item">/);
+  assert.match(componente, /balancoPeriodo\.avisosDetalhados/);
+  assert.doesNotMatch(componente, /<details\b/);
   assert.match(componente, /despesa\.descricao/);
-  assert.match(componente, /rateio de \{money\(rateio\.valorCentavos\)\}/);
+  assert.match(componente, /parte de \{money\(rateio\.valorCentavos\)\}/);
 });
 
 test("sem fontes detalhadas não apresenta a matriz legada como resultado confiável", () => {
@@ -84,4 +84,24 @@ test("resumo apresenta transferências ordenadas e simulador sem persistência",
   assert.match(componente, /Prévia sem gravar lançamentos ou pagamentos/);
   assert.ok(componente.includes("z.valorCentavos - a.valorCentavos"));
   assert.ok(componente.includes("simularProximaDespesa(balanco, valorCentavos, pesos)"));
+});
+
+test("acerto mensal e acumulado até o corte são separados, inclusive meses não selecionados", () => {
+  const periodo = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-11"]);
+  const acumulado = calcularAcertoAcumuladoCotistas(fontes, periodo.fim);
+  assert.deepEqual(periodo.balanco?.compensacoes, []);
+  assert.deepEqual(acumulado.balanco?.compensacoes, [{ deId: "b", paraId: "a", valorCentavos: 500_000 }]);
+  const agosto = calcularAcertoAcumuladoCotistas(fontes, "2026-07-31");
+  assert.deepEqual(agosto.balanco?.compensacoes, []);
+});
+
+test("balanço final exibe cenários individuais, sem total agregado ou acordeões", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  assert.match(componente, /Acerto do mês/);
+  assert.match(componente, /Acerto acumulado/);
+  assert.match(componente, /Balanço Final/);
+  assert.match(componente, /simulacao\.dados\.cenarios\.map/);
+  assert.match(componente, /cenario\.compensacoes/);
+  assert.match(componente, /cenario\.saldos/);
+  assert.doesNotMatch(componente, /Total de transferências sugeridas|Acerto projetado|<details\b|Concilie os avisos antes de simular/);
 });

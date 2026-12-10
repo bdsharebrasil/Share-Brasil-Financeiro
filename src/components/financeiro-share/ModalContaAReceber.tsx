@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { SearchableCombobox } from '@/components/ui/searchableCombobox';
 import { avisarAtualizacaoFinanceiro } from '@/lib/baixa-conciliada-api';
@@ -33,12 +34,16 @@ export type DadosBaixaReceber = {
   bancoRecebimento?: string;
   formaPagamento?: string;
   comprovanteRecebimentoUrl?: string;
+  observacoes?: string;
+  valorEfetivoBaixaCentavos?: number;
+  motivoDivergenciaBaixa?: string;
   pagamentos: Array<{
     idempotency_key: string;
     data_pagamento: string;
     conta_bancaria_id: string;
     comprovante_url?: string | null;
     forma_pagamento?: string | null;
+    observacoes?: string | null;
     tipo_pagador: TipoPagador;
     pagador_cotista_id?: string;
     pagador_holding_id?: string;
@@ -231,6 +236,9 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
   const comprovantes = useRef(new WeakMap<File, Promise<string>>());
   const [status, setStatus] = useState<'editando' | 'enviando' | 'concluido'>('editando');
   const [erro, setErro] = useState('');
+  const [observacoes, setObservacoes] = useState('');
+  const [valorEfetivo, setValorEfetivo] = useState('');
+  const [motivoDivergencia, setMotivoDivergencia] = useState('');
 
   const cotista = conta.cotistaNome || 'Cotista não informado';
   const ehHoldSocio = Boolean(conta.holdingId);
@@ -283,6 +291,9 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
 
   const [pagamentos, setPagamentos] = useState<Pagamento[]>(() => [criarPagamento(true)]);
   const totalInformado = pagamentos.reduce((soma, pagamento) => soma + lerCentavos(pagamento.valor, true), 0);
+  const podeDivergir = !ehHoldSocio && totalRecebido === 0 && pagamentos.length === 1 && totalInformado === saldo;
+  const efetivoCentavos = valorEfetivo.trim() ? lerCentavos(valorEfetivo) : totalInformado;
+  const diferenca = efetivoCentavos - totalInformado;
   const valoresProjetados = rateios.map((rateio) => ({
     ...rateio,
     projetado: pagamentos.reduce(
@@ -296,6 +307,8 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
   function atualizar(chave: string, alterar: (pagamento: Pagamento) => Pagamento) {
     if (envioEmCurso.current || concluido) return;
     setErro('');
+    setValorEfetivo('');
+    setMotivoDivergencia('');
     setPagamentos((lista) => lista.map((item) => item.chave === chave ? alterar(item) : item));
   }
 
@@ -328,6 +341,11 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
     let envio: EnvioPagamento[];
     try {
       envio = prepararEnvio(pagamentos, rateios, bancos, conta, saldo);
+      if (valorEfetivo.trim() && (!podeDivergir || !Number.isSafeInteger(efetivoCentavos) || efetivoCentavos <= 0)) {
+        throw new Error('Informe um valor efetivo válido em uma baixa integral única, sem holding ou parcelas anteriores.');
+      }
+      if (diferenca !== 0 && !motivoDivergencia.trim()) throw new Error('Explique o motivo da divergência.');
+      envio = envio.map(p => ({ ...p, observacoes: observacoes.trim() || null }));
     } catch (falha) {
       setErro(userFacingMessage(falha, 'Revise os dados do recebimento.'));
       return;
@@ -350,6 +368,9 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
         formaPagamento: primeiro?.forma_pagamento ?? undefined,
         comprovanteRecebimentoUrl: primeiro?.comprovante_url,
         pagamentos: registrados,
+        observacoes: observacoes.trim() || undefined,
+        valorEfetivoBaixaCentavos: diferenca !== 0 ? efetivoCentavos : undefined,
+        motivoDivergenciaBaixa: diferenca !== 0 ? motivoDivergencia.trim() : undefined,
       });
       setStatus('concluido');
     } catch (falha) {
@@ -426,6 +447,8 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
                   onArquivo={(arquivo) => selecionarArquivo(pagamento.chave, arquivo)}
                   onRemover={pagamentos.length > 1 ? () => {
                     setErro('');
+                    setValorEfetivo('');
+                    setMotivoDivergencia('');
                     setPagamentos((lista) => lista.filter((item) => item.chave !== pagamento.chave));
                   } : undefined}
                 />
@@ -437,12 +460,28 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
                 onClick={() => {
                   const pagamento = criarPagamento(false);
                   setErro('');
+                  setValorEfetivo('');
+                  setMotivoDivergencia('');
                   setPagamentos((lista) => [...lista, pagamento]);
                 }}
               >
                 <Plus size={16} aria-hidden="true" />
                 Adicionar pagamento
               </Button>
+            </fieldset>
+            <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="baixa-secao mt-3 space-y-3">
+              <Label htmlFor={`${descricaoId}-obs`} className={rotulo}>Observações do recebimento</Label>
+              <Textarea id={`${descricaoId}-obs`} value={observacoes} onChange={e => setObservacoes(e.target.value)} rows={2} placeholder="Detalhes adicionais para conferência" className="bg-card text-foreground" />
+              {podeDivergir && <>
+                <Label htmlFor={`${descricaoId}-efetivo`} className={rotulo}>Valor efetivamente recebido (R$)</Label>
+                <Input id={`${descricaoId}-efetivo`} inputMode="decimal" value={valorEfetivo} onChange={e => setValorEfetivo(e.target.value)} placeholder={exibirValor(totalInformado, false)} className="bg-card text-foreground tabular-nums" />
+                {Number.isSafeInteger(diferenca) && diferenca !== 0 && <>
+                  <p className="text-sm font-semibold">{diferenca > 0 ? 'Acréscimo' : 'Desconto'}: {exibirValor(Math.abs(diferenca))}</p>
+                  <Label htmlFor={`${descricaoId}-motivo`} className={rotulo}>Motivo da divergência (obrigatório)</Label>
+                  <Textarea id={`${descricaoId}-motivo`} value={motivoDivergencia} onChange={e => setMotivoDivergencia(e.target.value)} rows={2} required placeholder="Ex.: taxa do boleto" className="bg-card text-foreground" />
+                </>}
+                <p className="text-xs text-muted-foreground">O rateio mantém o valor da obrigação. A diferença é registrada no caixa da Share.</p>
+              </>}
             </fieldset>
           </div>
         </div>
@@ -548,7 +587,7 @@ function EditorPagamento({
             />
           </div>
           <div className="min-w-0">
-            <Label htmlFor={`${id}-valor`} className={rotulo}>Valor recebido</Label>
+            <Label htmlFor={`${id}-valor`} className={rotulo}>Valor destinado à baixa</Label>
             <div className="baixa-moeda">
               <span aria-hidden="true">R$</span>
               <Input
@@ -623,7 +662,7 @@ function EditorPagamento({
         {rateios.length > 0 && (
           <div aria-labelledby={`${id}-rateios`} role="group">
             <h5 id={`${id}-rateios`} className="text-sm font-semibold text-foreground">Distribuição por rateio</h5>
-            <p className="mt-1 text-sm text-muted-foreground">Distribua o valor recebido entre os saldos dos rateios.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Distribua o valor da obrigação entre os saldos dos rateios.</p>
             <ul className="mt-2 divide-y divide-border rounded-md border border-border bg-muted/40">
               {rateios.map((rateio, index) => {
                 const campoId = `${id}-rateio-${index}`;

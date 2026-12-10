@@ -77,7 +77,10 @@ test('pagamento atual acima do devido do rateio não inventa cobertura de outro 
  assert.equal(r.pagoPessoalCentavos,50000)
  assert.deepEqual(r.despesas[0].cobertura,[{pagadorId:'a',beneficiarioId:'b',valorCentavos:40000}])
  assert.ok(r.avisos.some(a=>a.includes('excedente não atribuído')))
- assert.throws(()=>simularProximaDespesa(r,10000,[{id:'a',peso:60},{id:'b',peso:40}]),/Concilie/)
+ const previa=simularProximaDespesa(r,10000,[{id:'a',peso:60},{id:'b',peso:40}])
+ assert.equal(previa.preliminar,true)
+ assert.deepEqual(previa.cenarios.find(c=>c.pagadorId==='b').compensacoes,[{deId:'b',paraId:'a',valorCentavos:34000}])
+ assert.deepEqual(r.compensacoes,[{deId:'b',paraId:'a',valorCentavos:40000}])
 })
 test('ajuste de B para C transfere cobertura somente para C, sem redistribuir para A',()=>{
  const r=run([linha('1','a',50000),linha('2','b',40000,40000,'a'),linha('3','c',10000)],[

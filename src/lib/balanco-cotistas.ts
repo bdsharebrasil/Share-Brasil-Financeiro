@@ -220,7 +220,7 @@ export function simularProximaDespesa(
   const clientes = balanco.saldos.filter(s => s.dominio === 'CLIENTES')
   const ids = new Set(clientes.map(s => s.id))
   if (new Set(pesos.map(p => p.id)).size !== pesos.length || pesos.some(p => !ids.has(p.id))) throw new Error('Participantes inválidos')
-  if (balanco.avisos.length) throw new Error('Concilie os avisos antes de simular')
+  // Pendências não bloqueiam a prévia: os valores já apurados são a base.
   const partes = distribuirCentavos(valor, pesos.map(p => p.peso))
   const devido = new Map(pesos.map((p,i) => [p.id, partes[i]]))
   const custoAtual = balanco.compensacoes.reduce((s,c) => s+c.valorCentavos,0)
@@ -236,5 +236,5 @@ export function simularProximaDespesa(
     return {pagadorId:pagador.id,nome:pagador.nome,totalAcertoCentavos,reducaoCentavos:custoAtual-totalAcertoCentavos,compensacoes,
       saldos:clientes.map(s=>({...s,devidoCentavos:s.devidoCentavos+(devido.get(s.id)||0),pagoCentavos:s.pagoCentavos+(s.id===pagador.id?valor:0),saldoCentavos:s.saldoCentavos+(s.id===pagador.id?valor:0)-(devido.get(s.id)||0)}))}
   }).sort((a,b)=>a.totalAcertoCentavos-b.totalAcertoCentavos||a.nome.localeCompare(b.nome))
-  return {custoAtualCentavos:custoAtual,rateios:pesos.map((p,i)=>({id:p.id,valorCentavos:partes[i]})),cenarios}
+  return {preliminar:balanco.avisos.length > 0,custoAtualCentavos:custoAtual,rateios:pesos.map((p,i)=>({id:p.id,valorCentavos:partes[i]})),cenarios}
 }

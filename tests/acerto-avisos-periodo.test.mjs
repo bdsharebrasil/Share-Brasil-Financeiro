@@ -44,7 +44,10 @@ test('excesso verdadeiro no valor atual permanece sinalizado',()=>{
  const r=apurar([linha('r-c','c',122972,194023),linha('r-w','w',71051,194023)],ps)
  assert.equal(r.pagoPessoalCentavos,388046)
  assert.ok(r.avisos.some(a=>a.includes('Pagamento supera o custo')))
- assert.throws(()=>simularProximaDespesa(r,10000,[{id:'c',peso:50},{id:'w',peso:50}]),/Concilie/)
+ const previa=simularProximaDespesa(r,10000,[{id:'c',peso:50},{id:'w',peso:50}])
+ assert.equal(previa.preliminar,true)
+ assert.equal(previa.cenarios.length,2)
+ assert.deepEqual(previa.cenarios.find(c=>c.pagadorId==='w').compensacoes,[{deId:'w',paraId:'c',valorCentavos:66051}])
  assert.equal(r.avisosDetalhados[0].despesas[0].rateios.reduce((s,x)=>s+x.pagoRegistradoCentavos,0),388046)
 })
 test('data do pagamento atual determina o corte, não a data do histórico',()=>{

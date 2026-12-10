@@ -533,6 +533,9 @@ function normalizarLancamentoCaixa(row: RegistroApi): Lancamento {
     status: String(row.status ?? "EM_ABERTO").toUpperCase() as Lancamento["status"],
 
     observacoes: textoApi(row.observacoes),
+    valorEfetivoBaixaCentavos: row.valor_efetivo_baixa_centavos == null ? null : Number(row.valor_efetivo_baixa_centavos),
+    motivoDivergenciaBaixa: textoApi(row.motivo_divergencia_baixa),
+    observacoesBaixa: textoApi(row.observacoes_baixa),
     criadoPor: textoDaLinha(row, "criadoPor", "criado_por"),
 
     criadoEm: String(row.criadoEm ?? row.criado_em ?? ""),
@@ -749,13 +752,13 @@ export async function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Pro
   return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
-export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; observacoes?: string }): Promise<ContaAPagar> {
+export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string }): Promise<ContaAPagar> {
 
   const resposta = await financeiroRequest<Record<string, unknown>>(`/api/financeiro/contas-apagar/${encodeURIComponent(id)}/baixa`, {
 
     method: "POST",
 
-    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento, banco_pagamento: dados.bancoPagamento, comprovante_pagamento_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, motivo: dados.observacoes }),
+    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento, banco_pagamento: dados.bancoPagamento, comprovante_pagamento_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, motivo: dados.observacoes }),
 
   });
 
@@ -764,19 +767,19 @@ export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: st
 }
 
 /** Confirma o pagamento da despesa Share pelo lançamento, com ou sem conta legada. */
-export function darBaixaPagamentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; observacoes?: string; pagoPor?: string }) {
+export function darBaixaPagamentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string; pagoPor?: string }) {
   return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/pagamento-share`, {
     method: "POST",
     body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento,
-      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, motivo: dados.observacoes, pago_por: dados.pagoPor }),
+      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, motivo: dados.observacoes, pago_por: dados.pagoPor }),
   });
 }
 
-export function darBaixaRecebimentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; pagoPor?: string }) {
+export function darBaixaRecebimentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string; pagoPor?: string }) {
   return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/recebimento-share`, {
     method: "POST",
     body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento,
-      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, pago_por: dados.pagoPor }),
+      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, pago_por: dados.pagoPor }),
   });
 }
 
@@ -785,13 +788,13 @@ export async function buscarContasAReceber(filtros: FiltrosContasAReceber & { mo
   return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
-export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento?: string; bancoRecebimento?: string; formaPagamento?: string; comprovanteRecebimentoUrl?: string; pagamentos: Array<{ idempotency_key?: string; data_pagamento?: string; conta_bancaria_id?: string; comprovante_url?: string | null; forma_pagamento?: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; saida_pagamento?: "DGA_BRADESCO" | "CONTA_COTISTA"; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }> }): Promise<ContaAReceber> {
+export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento?: string; bancoRecebimento?: string; formaPagamento?: string; comprovanteRecebimentoUrl?: string; observacoes?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; pagamentos: Array<{ idempotency_key?: string; data_pagamento?: string; conta_bancaria_id?: string; comprovante_url?: string | null; forma_pagamento?: string | null; observacoes?: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; saida_pagamento?: "DGA_BRADESCO" | "CONTA_COTISTA"; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }> }): Promise<ContaAReceber> {
 
   const resposta = await financeiroRequest<Record<string, unknown>>(`/api/financeiro/contas-areceber/${encodeURIComponent(id)}/baixa`, {
 
     method: "POST",
 
-    body: JSON.stringify({ data_recebimento: dados.dataRecebimento, banco_recebimento: dados.bancoRecebimento, forma_pagamento: dados.formaPagamento, pagamentos: dados.pagamentos }),
+    body: JSON.stringify({ data_recebimento: dados.dataRecebimento, banco_recebimento: dados.bancoRecebimento, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, pagamentos: dados.pagamentos }),
 
   });
 

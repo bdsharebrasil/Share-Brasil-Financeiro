@@ -49,6 +49,7 @@ import {
   normalizarCadastro,
   textoMaiusculo,
 } from "@/lib/cadastro-cotista";
+import "./gerenciar-cotistas.css";
 
 type Aba = "gerais" | "endereco" | "contato" | "documentos" | "outros";
 type Registro = Record<string, any>;
@@ -82,8 +83,6 @@ const FORM_VAZIO: Registro = {
 };
 const SOCIO_VAZIO = { nome: "", cpf: "", email_principal: "", telefone: "" };
 
-// Tema verde do Figma, escopado nesta página (não altera o resto do app).
-const tema = { "--gc": "#067729", "--gc-soft": "#e7f5eb" } as React.CSSProperties;
 const inputCls = "h-10 rounded-lg border-border bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none";
 
 function Campo({
@@ -460,7 +459,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               type="button"
               aria-pressed={filtro === valor}
               onClick={() => setFiltro(valor)}
-              className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize ${filtro === valor ? "bg-[var(--gc)] text-white" : "text-muted-foreground"}`}
+              className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize ${filtro === valor ? "bg-[var(--app-action)] text-[var(--app-action-text)]" : "text-muted-foreground"}`}
             >
               {valor}
             </button>
@@ -476,14 +475,14 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               type="button"
               aria-pressed={visualizacao === opcao.valor}
               onClick={() => setVisualizacao(opcao.valor)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold ${visualizacao === opcao.valor ? "bg-[var(--gc)] text-white" : "text-muted-foreground"}`}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold ${visualizacao === opcao.valor ? "bg-[var(--app-action)] text-[var(--app-action-text)]" : "text-muted-foreground"}`}
             >
               {opcao.icone}
               {opcao.rotulo}
             </button>
           ))}
         </div>
-        <Button type="button" onClick={() => abrir(null)} className="h-10 gap-2 bg-[var(--gc)] text-xs text-white hover:bg-[var(--gc)]/90">
+        <Button type="button" onClick={() => abrir(null)} className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]">
           <Plus size={14} /> Novo cotista
         </Button>
       </div>
@@ -778,14 +777,15 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   const formulario = (
     <>
-      <nav aria-label="Seções do cadastro" className="flex flex-wrap gap-2 border-b border-[var(--gc)]">
+      <div className="gc-formulario">
+      <nav aria-label="Seções do cadastro" className="gc-abas">
         {ABAS.map((item) => (
           <button
             key={item.id}
             type="button"
             aria-selected={aba === item.id}
             onClick={() => setAba(item.id)}
-            className={`-mb-px flex h-11 items-center gap-2 rounded-t-xl border border-b-0 px-5 text-sm font-bold ${aba === item.id ? "border-[var(--gc)] bg-card text-[var(--gc)]" : "border-border bg-secondary/40 text-muted-foreground"}`}
+            className="gc-aba"
           >
             {item.icon}
             {item.label}
@@ -793,7 +793,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         ))}
       </nav>
 
-      <section className="mt-0 rounded-b-xl border border-t-0 border-[var(--gc)] bg-card p-6">
+      <section className="gc-painel">
         <div className="mb-5 flex items-start justify-between gap-3 border-b border-border pb-4">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[var(--gc)]">
@@ -805,8 +805,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             <b className="text-red-600">*</b> Campos obrigatórios
           </span>
         </div>
-        {conteudoAba()}
+        <div key={aba} className="gc-conteudo-aba">{conteudoAba()}</div>
       </section>
+      </div>
 
       {novo && (
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -817,7 +818,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             type="button"
             disabled={salvando}
             onClick={() => void salvar()}
-            className="h-10 gap-2 bg-[var(--gc)] text-xs text-white hover:bg-[var(--gc)]/90"
+            className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]"
           >
             <Save size={14} /> {salvando ? "Salvando…" : "Salvar cotista"}
           </Button>
@@ -827,7 +828,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   );
 
   return (
-    <div style={tema} className="route-enter w-full min-w-0 max-w-full space-y-5">
+    <div className="gc-workspace route-enter w-full min-w-0 max-w-full space-y-5">
       {aberto === undefined && (
         <header className="flex flex-wrap items-center gap-4">
         {aoVoltar && (
@@ -848,7 +849,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       )}
 
       {aberto !== undefined && (
-        <header className="flex flex-col gap-4 rounded-2xl border border-[var(--gc)] bg-[#e0e6ee] p-4 shadow-[var(--app-elevation)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <header className="gc-cadastro-header flex flex-col gap-4 rounded-2xl border p-4 shadow-[var(--app-elevation)] sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="flex min-w-0 items-center gap-4">
             <img
               src={selecionado?.url_logo || "/icon.png"}

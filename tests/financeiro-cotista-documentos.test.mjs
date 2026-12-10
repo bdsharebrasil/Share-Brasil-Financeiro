@@ -66,3 +66,18 @@ test('anexo sem titular não herda cotista de outro documento ou de seu número'
   const item = { documentos: [nota('77')], rateios: [{ cotista: 'A', documentos: [nota('77', { url: 'https://documentos.test/outra.pdf' })] }] };
   assert.deepEqual(documentosDoLancamento(item).map(d => d.responsaveis), [[], ['A']]);
 });
+
+test('titular explícito prevalece sobre o cotista da linha e anexos herdados não recebem nomes indevidos', () => {
+  const individual = nota('74', { cotistaId: 'c2', origemVinculo: 'lancamento' });
+  const compartilhado = nota('75', { origemVinculo: 'lancamento' });
+  const item = { documentos: [individual, compartilhado], rateios: [
+    { cotistaId: 'c1', cotista: 'GA SERVICE', documentos: [individual, compartilhado] },
+    { cotistaId: 'c2', cotista: 'ESTANCIA BAHIA', documentos: [individual, compartilhado] },
+  ] };
+  assert.deepEqual(documentosDoLancamento(item).map(d => [d.numero, d.responsaveis]), [['74', ['ESTANCIA BAHIA']], ['75', []]]);
+});
+
+test('documento local mantém o cotista do rateio quando não tem titular explícito', () => {
+  const item = { rateios: [{ cotistaId: 'c1', cotista: 'GA SERVICE', documentos: [nota('73', { origemVinculo: 'rateio' })] }] };
+  assert.deepEqual(documentosDoLancamento(item).map(d => d.responsaveis), [['GA SERVICE']]);
+});

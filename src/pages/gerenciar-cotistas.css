@@ -14,7 +14,10 @@
   align-items: flex-end;
   gap: 6px;
   overflow-x: auto;
-  padding: 2px 2px 0;
+  padding: 2px 2px 1px;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 1;
   scrollbar-width: thin;
 }
 .gc-aba {
@@ -45,7 +48,7 @@
   content: "";
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 2px;
   background: var(--app-surface);
 }

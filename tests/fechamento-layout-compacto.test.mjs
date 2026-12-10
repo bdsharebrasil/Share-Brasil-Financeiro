@@ -62,3 +62,16 @@ test("balanço distingue custos reais e de empréstimos e mantém acerto indepen
   assert.equal((painel.match(/className="fb-legend"/g) || []).length, 1);
   assert.match(fechamento, /id="fb-panel-acerto"[\s\S]*?<AcertoContasCotistasResumo/);
 });
+
+test("Novo lançamento usa o par de cores de ação do tema unificado", () => {
+  assert.match(estilos, /\.cotista-ledger-shell \.cotista-btn-primary\s*\{[^}]*background: var\(--app-action\);[^}]*color: var\(--app-action-text\)/);
+  assert.match(estilos, /\.cotista-ledger-shell \.cotista-btn-primary:hover:not\(:disabled\)\s*\{[^}]*background: var\(--app-action-hover\);[^}]*color: var\(--app-action-text\)/);
+  assert.doesNotMatch(estilos, /\.cotista-btn-primary\s*\{[^}]*background: var\(--grid-accent\)/);
+});
+
+test("baixa de responsabilidade da Share fica identificada sem habilitar a ação", () => {
+  const lancamentos = ler("../src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx");
+  assert.match(lancamentos, /disabled=\{!podeDarBaixa\(item\)\}[\s\S]*?item\.reembolsavel && !podeDarBaixa\(item\) \? "Baixa Share" : "Dar baixa"/);
+  assert.match(fechamento, /const baixaResponsabilidadeShare = origem\.reembolsavel && !podeDarBaixa/);
+  assert.match(fechamento, /baixaResponsabilidadeShare && <DropdownMenuItem disabled>Baixa Share<\/DropdownMenuItem>/);
+});

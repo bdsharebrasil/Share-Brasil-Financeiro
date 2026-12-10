@@ -72,6 +72,7 @@ import {
   proximoAgenda,
   planoAgenda,
   listarPernasOperacao,
+  tripulacaoDaJornada,
   permissoesEncerramentoAgenda,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
@@ -975,9 +976,10 @@ function ConteudoAbaJornada({
       {pernas.length > 0 && <ul className="relative ml-2 space-y-3 border-l-2 border-primary/30 pl-4" aria-label="Pernas registradas">
         {pernas.map(p => {
           const jornadas = [consultaJornada.data, ...(consultaJornada.data?.historico || [])];
-          const j = jornadas.find(reg => reg && (reg.id === p.jornada_id || reg.numero_jornada === p.jornada && reg.data === p.dataJornada));
+          const j = jornadas.find(reg => reg?.id === p.jornadaRegistroId) || jornadas.find(reg => reg?.id === p.jornada_id);
           const candidato = itens.filter(v => (v.id === operacao.id || v.solicitacao_origem_id === operacao.id) && v.origem === p.origem && v.destino === p.destino && v.data_agendada.slice(0,10) === p.dataJornada.slice(0,10));
           const agendado = itens.find(v => v.id === p.id) || (candidato.length === 1 ? candidato[0] : undefined);
+          const equipe = tripulacaoDaJornada(j, agendado);
           return <li key={p.id} className={`${subcardAgenda} relative space-y-3 p-3 sm:p-4`}>
             <span className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-background bg-primary" aria-hidden />
             <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="block text-sm font-bold text-foreground">Voo {agendado?.numero_voo || operacao.numero_voo || "—"} · Trecho {p.numero}</strong><span className="text-xs text-muted-foreground">Jornada {p.jornada} · {dataAgenda(p.dataJornada)}</span></div><span className="agenda-status" data-tone={p.horario_corte?"success":p.horario_dep?"info":"neutral"}>{p.horario_corte?"Concluído":p.horario_pouso?"Pousado":p.horario_dep?"Em voo":p.horario_ac?"Acionado":"Programado"}</span></div>
@@ -989,7 +991,7 @@ function ConteudoAbaJornada({
             <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-sm sm:grid-cols-4">
               <div><dt className="text-xs text-muted-foreground">Tempo de voo</dt><dd className="font-semibold">{calcularDuracaoReal(p.horario_dep, p.horario_pouso)}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Jornada</dt><dd className="font-semibold">{j?.status === "encerrada" ? duracaoAgenda(j.minutos_jornada) : j ? "Em curso" : "—"}</dd></div>
-              <div className="col-span-2"><dt className="text-xs text-muted-foreground">Tripulação</dt><dd className="font-medium">{[agendado?.piloto_nome || operacao.piloto_nome, agendado?.copiloto_nome || operacao.copiloto_nome].filter(Boolean).join(" · ") || "—"}</dd></div>
+              <div className="col-span-2 min-w-0"><dt className="text-xs text-muted-foreground">{equipe.registrada ? "Tripulação" : equipe.pessoas.length ? "Tripulação escalada" : "Tripulação"}</dt><dd className="space-y-1 font-medium">{equipe.pessoas.length ? equipe.pessoas.map(pessoa => <span key={pessoa.id} className="block break-words"><span className="mr-1.5 text-xs font-semibold text-muted-foreground">{pessoa.funcao === "PIC" ? "CMTE" : pessoa.funcao === "SIC" ? "COPILOTO" : "Tripulante"}</span>{pessoa.nome}</span>) : <span className="text-muted-foreground">Não informada</span>}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Passageiros</dt><dd className="font-semibold">{p.numero_passageiros}</dd></div>
             </dl>
           </li>;

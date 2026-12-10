@@ -23,8 +23,8 @@ function cabecalhoDia(data: string) {
 function iniciaisNome(nome: string) {
   return nome.split(/\s+/).filter(Boolean).slice(0, 2).map(parte => parte[0]).join("").toLocaleUpperCase("pt-BR");
 }
-function sobrenome(nome: string) {
-  return nome.trim().split(/\s+/).slice(-1)[0];
+function primeiroNome(nome: string) {
+  return nome.trim().split(/\s+/)[0];
 }
 function horaUtc(ms: number | null | undefined) {
   return ms == null || !Number.isFinite(ms) ? "—" : new Date(ms).toISOString().slice(11, 16);
@@ -132,7 +132,7 @@ function RegistroVoos({ itens, aoAbrir, cadastro, mesAtual, titulo }: ListaHisto
               <td data-rotulo="Decolagem"><HorarioComparado data={l.data} previsto={l.partidaPrevista} real={l.partida}/></td>
               <td data-rotulo="Pouso"><HorarioComparado data={l.data} previsto={l.chegadaPrevista} real={l.chegada}/></td>
               <td data-rotulo="Tempo de voo" className="font-semibold">{duracaoAgenda(tempo)}</td>
-              <td data-rotulo="Tripulação">{equipe.length?<span className="inline-flex items-center gap-2"><span className="inline-flex">{equipe.map((p,k)=><span key={p.nome} className={`grid size-6 place-items-center overflow-hidden rounded-full border border-background bg-muted text-[9px] font-bold ${k?"-ml-2":""}`}>{p.foto?<img src={p.foto} alt="" className="size-full object-cover"/>:iniciaisNome(p.nome)}</span>)}</span>{equipe.map(p=>sobrenome(p.nome)).join(" · ")}</span>:"—"}</td>
+              <td data-rotulo="Tripulação">{equipe.length?<span className="inline-flex items-center gap-2"><span className="inline-flex">{equipe.map((p,k)=><span key={p.nome} className={`grid size-6 place-items-center overflow-hidden rounded-full border border-background bg-muted text-[9px] font-bold ${k?"-ml-2":""}`}>{p.foto?<img src={p.foto} alt="" className="size-full object-cover"/>:iniciaisNome(p.nome)}</span>)}</span>{equipe.map(p=>primeiroNome(p.nome)).join(" · ")}</span>:"—"}</td>
               <td data-rotulo="Jornada" className="tabular-nums">{limite?<span className="inline-flex flex-wrap items-center gap-1">
                 <span>{horaUtc(limite.inicio)} → {l.minutosJornada!=null?horaUtc(limite.fim):"—"}</span>
                 {l.minutosJornada!=null?<strong className="font-semibold">{duracaoAgenda(l.minutosJornada)}</strong>:<span className="text-sky-600 dark:text-sky-400">em curso</span>}

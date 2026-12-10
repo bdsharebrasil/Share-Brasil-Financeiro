@@ -37,6 +37,8 @@ interface DadosBaixa {
   formaPagamento: string;
   comprovantePagamentoUrl?: string;
   observacoes?: string;
+  valorEfetivoBaixaCentavos?: number;
+  motivoDivergenciaBaixa?: string;
 }
 
 interface ModalContaAPagarProps {
@@ -88,6 +90,13 @@ export function ModalContaAPagar({
   const [comprovanteUrl, setComprovanteUrl] = useState(conta.comprovantePagamentoUrl ?? "");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [observacoes, setObservacoes] = useState("");
+  const [valorEfetivo, setValorEfetivo] = useState(() => Number(conta.valor || 0).toFixed(2));
+  const [motivoDivergencia, setMotivoDivergencia] = useState("");
+  const originalCentavos = Math.round(Number(conta.valor || 0) * 100);
+  const efetivoCentavos = /^\d+(?:[.,]\d{1,2})?$/.test(valorEfetivo.trim()) ? Math.round(Number(valorEfetivo.replace(",", ".")) * 100) : NaN;
+  const diferencaCentavos = efetivoCentavos - originalCentavos;
+  const valorValido = Number.isSafeInteger(efetivoCentavos) && efetivoCentavos > 0;
+  const formatarCentavos = (valor: number) => (valor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [enviando, setEnviando] = useState(false);
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -144,6 +153,10 @@ export function ModalContaAPagar({
       setErro("Aguarde o envio do comprovante antes de confirmar.");
       return;
     }
+    if (!valorValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim())) {
+      setErro(!valorValido ? "Informe um valor efetivo válido e maior que zero." : "Explique o motivo da divergência do valor.");
+      return;
+    }
     trava.current = true;
     setEnviando(true);
     setErro(null);
@@ -155,6 +168,8 @@ export function ModalContaAPagar({
         formaPagamento,
         comprovantePagamentoUrl: comprovanteUrl || undefined,
         observacoes: observacoes.trim() || undefined,
+        valorEfetivoBaixaCentavos: diferencaCentavos !== 0 ? efetivoCentavos : undefined,
+        motivoDivergenciaBaixa: diferencaCentavos !== 0 ? motivoDivergencia.trim() : undefined,
       });
     } catch (error) {
       setErro(userFacingMessage(error, "Falha ao dar baixa na conta."));
@@ -220,6 +235,17 @@ export function ModalContaAPagar({
               </div>
             </section>
 
+            <section className="baixa-secao space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">Conciliação do valor</h3>
+              <Label htmlFor={`valor-efetivo-${conta.id}`} className="baixa-rotulo">{ehEntrada ? "Valor efetivamente recebido (R$)" : "Valor efetivamente pago (R$)"}</Label>
+              <Input id={`valor-efetivo-${conta.id}`} inputMode="decimal" value={valorEfetivo} onChange={(evento) => setValorEfetivo(evento.target.value)} className="bg-card text-foreground tabular-nums" />
+              {valorValido && diferencaCentavos !== 0 && <>
+                <p className="text-sm font-semibold text-foreground">{diferencaCentavos > 0 ? "Acréscimo" : "Desconto"}: {formatarCentavos(Math.abs(diferencaCentavos))}</p>
+                <Label htmlFor={`motivo-divergencia-${conta.id}`} className="baixa-rotulo">Motivo da divergência (obrigatório)</Label>
+                <Textarea id={`motivo-divergencia-${conta.id}`} value={motivoDivergencia} onChange={(evento) => setMotivoDivergencia(evento.target.value)} rows={2} placeholder="Ex.: taxa do boleto ou desconto à vista" required className="bg-card text-foreground" />
+                <p className="text-xs text-muted-foreground">O valor original permanece registrado; a baixa considera o valor efetivo.</p>
+              </>}
+            </section>
             <AnexosDinamicos inline label="Comprovante" file={arquivo} disabled={ocupada} uploading={enviandoComprovante}
               existingUrl={comprovanteUrl || null} existingName={comprovanteUrl ? "Comprovante anexado" : null}
               accept={TIPOS_COMPROVANTE.join(",")} maxSizeMb={10}
@@ -234,9 +260,9 @@ export function ModalContaAPagar({
         </div>
 
         <DialogFooter className="baixa-footer">
-          <div className="mr-auto !w-auto"><p className="text-xs text-muted-foreground">Total da baixa</p><p className="baixa-total-rodape">{moeda}</p></div>
+          <div className="mr-auto !w-auto"><p className="text-xs text-muted-foreground">Total da baixa</p><p className="baixa-total-rodape">{valorValido ? formatarCentavos(efetivoCentavos) : "—"}</p></div>
           <Button variant="ghost" onClick={onFechar} disabled={ocupada} className="text-muted-foreground dark:text-slate-300 hover:bg-white/[.05]">Cancelar</Button>
-          <Button onClick={() => void confirmar()} disabled={ocupada || !contaBancariaId} className="gap-2 bg-primary font-semibold text-primary-foreground hover:bg-primary/90">
+          <Button onClick={() => void confirmar()} disabled={ocupada || !contaBancariaId || !valorValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim())} className="gap-2 bg-primary font-semibold text-primary-foreground hover:bg-primary/90">
             {enviando ? "Confirmando…" : <><CheckCircle2 size={16} />Confirmar {acao}</>}
           </Button>
         </DialogFooter>

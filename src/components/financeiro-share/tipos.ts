@@ -48,6 +48,9 @@ export interface Lancamento {
   fluxo: FluxoLancamento;
   fluxoOriginal?: string;
   valorCentavos: number;
+  valorEfetivoBaixaCentavos?: number | null;
+  motivoDivergenciaBaixa?: string | null;
+  observacoesBaixa?: string | null;
   pagoPor: string;
   caixa: CaixaLancamento;
   contaBancariaId?: string | null;
@@ -77,6 +80,10 @@ export interface ContaAPagar {
   dataVencimento: string;
   periodicidade?: Periodicidade | null;
   valor: number;
+  valorEfetivoBaixaCentavos?: number | null;
+  motivoDivergenciaBaixa?: string | null;
+  observacoesBaixa?: string | null;
+  observacoes?: string | null;
   categoriaId: string | null;
   categoriaClienteId?: string | null;
   categoriaNome: string | null;
@@ -130,6 +137,10 @@ export interface ContaAReceber {
   dataVencimento: string;
   periodicidade?: Periodicidade | null;
   valor: number;
+  valorEfetivoBaixaCentavos?: number | null;
+  motivoDivergenciaBaixa?: string | null;
+  observacoesBaixa?: string | null;
+  observacoes?: string | null;
   categoriaId: string | null;
   categoriaClienteId?: string | null;
   categoriaNome: string | null;

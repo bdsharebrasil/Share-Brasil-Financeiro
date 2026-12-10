@@ -1,0 +1,74 @@
+/* Cadastro: mesmas superfícies e contraste do tema unificado em light/dark. */
+.gc-workspace {
+  --gc: var(--app-success);
+  --gc-soft: var(--app-success-soft);
+}
+.gc-workspace .gc-cadastro-header {
+  background: var(--app-surface);
+  color: var(--app-text);
+  border-color: var(--app-line);
+}
+.gc-formulario { min-width: 0; }
+.gc-abas {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 0;
+  scrollbar-width: thin;
+}
+.gc-aba {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 43px;
+  padding: 0 18px;
+  border: 1px solid var(--app-line);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  color: var(--app-muted);
+  background: var(--app-soft);
+  font-size: 13px;
+  font-weight: 650;
+  position: relative;
+  cursor: pointer;
+}
+.gc-aba:hover { color: var(--app-text); }
+.gc-aba[aria-selected="true"] {
+  background: var(--app-surface);
+  color: var(--gc);
+  border-color: var(--app-success-line);
+  z-index: 1;
+}
+.gc-aba[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--app-surface);
+}
+.gc-painel {
+  background: var(--app-surface);
+  color: var(--app-text);
+  border: 1px solid var(--app-success-line);
+  border-radius: 0 12px 12px 12px;
+  padding: 24px;
+  min-width: 0;
+  position: relative;
+  margin: 0;
+}
+.gc-conteudo-aba { animation: gc-pagina .18s ease-out both; }
+@keyframes gc-pagina {
+  from { opacity: .65; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.gc-aba:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -3px; }
+@media (max-width: 640px) {
+  .gc-aba { padding-inline: 12px; min-height: 40px; }
+  .gc-painel { padding: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gc-conteudo-aba { animation: none; }
+}

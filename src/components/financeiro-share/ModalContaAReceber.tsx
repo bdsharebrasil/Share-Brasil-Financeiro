@@ -406,7 +406,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
 
       <div className="baixa-body">
         <div className="min-w-0 space-y-3">
-          <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(totalInformado)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
+          <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(efetivoCentavos)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
           <dl className="baixa-totais">
             <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
             <div><dt className="text-muted-foreground">Já recebido</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
@@ -498,7 +498,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
           <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 sm:block">
             <p className="text-sm text-muted-foreground">{concluido ? 'Recebimento registrado' : 'Total informado'}</p>
             <p className="baixa-total-rodape">
-              {exibirValor(totalInformado)}
+              {exibirValor(efetivoCentavos)}
             </p>
           </div>
           <div className="flex flex-wrap gap-2 sm:justify-end">

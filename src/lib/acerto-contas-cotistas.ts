@@ -59,3 +59,22 @@ export function calcularAcertoContasCotistas(
     };
   }
 }
+
+/** Todo o histórico de competências disponível até o fim do último mês escolhido.
+ * A fonte do dashboard contém todos os rateios da aeronave, não apenas os meses filtrados.
+ * Usa o mesmo critério de corte do backend; não soma os saldos mensais nem os históricos de baixa.
+ */
+export function calcularAcertoAcumuladoCotistas(
+  fontes: FontesAcertoCotistas, fim: string | null,
+): ResultadoAcertoCotistas {
+  if (!fontes || fontes.versao !== 1 || !fim) return { balanco: null, erro: "Histórico indisponível.", fim };
+  try {
+    return {
+      balanco: calcularBalancoMensal(fontes.participantes, fontes.rateios, fontes.pagamentos, fontes.ajustes, "2000-01-01", fim),
+      erro: null, fim,
+    };
+  } catch (error) {
+    console.error("Calculating cumulative shareholder balance failed", error);
+    return { balanco: null, erro: "Não foi possível calcular o acumulado.", fim };
+  }
+}

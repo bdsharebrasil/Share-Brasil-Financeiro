@@ -164,8 +164,8 @@ html:not(.dark) .app-main-scroll :is(
 }
 
 /* Labels de formulário mais legíveis no modo claro */
-html:not(.dark) :where(main, [role="dialog"]) label {
-  color: hsl(var(--foreground) / 0.88);
+html:not(.dark) :where(main, [role="dialog"]) label:not([class*="text-"]) {
+  color: inherit;
 }
 
 /* Diálogos e sheets — mesmo visual nos dois temas: fundo canvas, cards "sobem" por cima */

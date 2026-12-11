@@ -96,7 +96,7 @@ export default function DashboardOperacoes({ aoNavegar }: { aoNavegar: (menu: st
     <div className="operacoes-painel route-enter">
       <HeroDashboard ambiente="operacoes" title={`${saudacaoAtual()}, ${primeiroNome(nomeColaborador)}`} />
 
-      {erro && <div className="mb-5 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-[#ed8c90]">{erro}<button type="button" onClick={() => void carregar()} className="ml-2 font-bold underline">Tentar novamente</button></div>}
+      {erro && <div className="mb-5 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-red-800 dark:text-[#ed8c90]">{erro}<button type="button" onClick={() => void carregar()} className="ml-2 font-bold underline">Tentar novamente</button></div>}
 
       <section className="mt-4 mb-4 sm:mt-[51px] sm:mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <AcaoRapida icon={<CalendarDays size={17} />} label="AGENDAMENTOS" detail={`${resumo?.pendencias ?? 0} pendentes`} onClick={() => aoNavegar("agendamentos")} color="blue" />
@@ -142,9 +142,9 @@ function AvisoDecolagem({ item }: { item: SolicitacaoVooInterna }) {
   const decolagem = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(horarioUtc) ? horarioUtc : `${horarioUtc}Z`).getTime();
   if (!Number.isFinite(decolagem)) return null;
   const minutos = Math.ceil((decolagem - agora) / 60_000);
-  if (minutos < 0) return <span className="mt-1 block font-sans text-[11px] font-semibold text-amber-300">Horário previsto passou; aguardando confirmação ADS-B da decolagem.</span>;
+  if (minutos < 0) return <span className="mt-1 block font-sans text-[11px] font-semibold text-amber-800 dark:text-amber-300">Horário previsto passou; aguardando confirmação ADS-B da decolagem.</span>;
   const horas = Math.floor(minutos / 60);
   const restantes = minutos % 60;
   const contagem = horas ? `${horas}h ${restantes}min` : `${restantes}min`;
-  return <span className="mt-1 block font-sans text-[11px] font-semibold text-sky-300">Decolagem prevista em {contagem}</span>;
+  return <span className="mt-1 block font-sans text-[11px] font-semibold text-sky-800 dark:text-sky-300">Decolagem prevista em {contagem}</span>;
 }

@@ -37,21 +37,12 @@ function formatarCentavos(centavos: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
 }
 
-function textoQuantidade(total: number) {
-  return `${total} ${total === 1 ? "pagamento" : "pagamentos"}`;
-}
-
-function classeCartao(ativo: boolean) {
-  return `dashboard-card min-w-0 rounded-xl border p-3.5 text-left shadow-sm transition-colors ${ativo ? "border-primary bg-primary/10 ring-1 ring-primary/30" : "border-border bg-card hover:bg-secondary/60"}`;
-}
-
 export default function RelatorioPagamentosExtrato({ colaboradorId }: { colaboradorId: string }) {
   const [pagamentos, setPagamentos] = useState<PagamentoExtratoBancario[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
   const [intervalo, setIntervalo] = useState<DateRange | null>(null);
   const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
-  const [tipoSelecionado, setTipoSelecionado] = useState<string | null>(null);
 
   useEffect(() => {
     let ativo = true;
@@ -77,31 +68,11 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
   const periodo = useMemo(() => pagamentosComPeriodo.filter(({ data }) =>
     !intervalo?.to || (data >= intervalo.from && data <= intervalo.to)), [pagamentosComPeriodo, intervalo]);
 
-  const resumo = useMemo(() => {
-    const porTipo = new Map<string, { quantidade: number; centavos: number }>();
-    periodo.forEach(({ pagamento }) => {
-      const atual = porTipo.get(pagamento.tipo_pagamento) ?? { quantidade: 0, centavos: 0 };
-      porTipo.set(pagamento.tipo_pagamento, { quantidade: atual.quantidade + 1, centavos: atual.centavos + pagamento.valor_centavos });
-    });
-    return {
-      quantidade: periodo.length,
-      centavos: periodo.reduce((total, item) => total + item.pagamento.valor_centavos, 0),
-      porTipo: [...porTipo.entries()]
-        .map(([tipo, valores]) => ({ tipo, ...valores }))
-        .sort((a, b) => b.centavos - a.centavos),
-    };
-  }, [periodo]);
-
-  const visiveis = useMemo(
-    () => periodo.filter((item) => !tipoSelecionado || item.pagamento.tipo_pagamento === tipoSelecionado),
-    [periodo, tipoSelecionado],
-  );
-
   const gruposPorMes = useMemo(() => {
     const grupos = new Map<string, PagamentoNoPeriodo[]>();
-    visiveis.forEach((item) => grupos.set(item.ano + "-" + item.mes, [...(grupos.get(item.ano + "-" + item.mes) ?? []), item]));
+    periodo.forEach((item) => grupos.set(item.ano + "-" + item.mes, [...(grupos.get(item.ano + "-" + item.mes) ?? []), item]));
     return [...grupos.entries()];
-  }, [visiveis]);
+  }, [periodo]);
 
   if (carregando) return <div className="p-8 text-center text-xs text-muted-foreground">Carregando extrato de pagamentos...</div>;
   if (erro) return <div className="p-8 text-center text-xs text-destructive">{erro}</div>;
@@ -113,29 +84,14 @@ export default function RelatorioPagamentosExtrato({ colaboradorId }: { colabora
         <DateRangePickerDropdown
           locale="pt-BR" label="Período de pagamento" placeholder="Selecionar período"
           value={intervalo} closeOnSelect
-          onValueChange={value => { setIntervalo(value); setTipoSelecionado(null); }}
+          onValueChange={setIntervalo}
           triggerClassName="min-h-10 rounded-lg border-border bg-background text-foreground"
           labels={{ label: "Escolher período", placeholder: "Selecionar período", selectEnd: "Selecionar fim", startDate: "Data inicial", endDate: "Data final", selectDate: "Selecionar data", chooseMonth: "Escolher mês", chooseYear: "Escolher ano", previousMonth: "Mês anterior", nextMonth: "Próximo mês", previousYear: "Ano anterior", nextYear: "Próximo ano", previousYears: "Anos anteriores", nextYears: "Próximos anos", monthChoices: "Escolher mês de {year}", yearChoices: "Escolher ano de {start} a {end}", help: "Use as setas para navegar e Enter para selecionar.", daySelected: "{count} dia selecionado", daysSelected: "{count} dias selecionados", chooseStartDate: "Escolher data inicial", chooseEndDate: "Escolher data final", clear: "Limpar", clearLabel: "Limpar período", startSelected: "Início {date}. Escolha o fim.", rangeUnavailable: "Período indisponível.", rangeSelected: "Período de {from} a {to}.", cleared: "Período limpo.", presetSelected: "{name} selecionado." }}
         />
       </div>
 
-      <div className="grid gap-2 border-b border-border p-4 sm:grid-cols-2 xl:grid-cols-4">
-        <button type="button" aria-pressed={tipoSelecionado === null} onClick={() => setTipoSelecionado(null)} className={classeCartao(tipoSelecionado === null)}>
-          <p className="text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground">Todos os pagamentos</p>
-          <p className="mt-2 font-mono text-lg font-semibold tracking-[-.04em] text-primary">{formatarCentavos(resumo.centavos)}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">{textoQuantidade(resumo.quantidade)}</p>
-        </button>
-        {resumo.porTipo.map((item) => (
-          <button key={item.tipo} type="button" aria-pressed={tipoSelecionado === item.tipo} onClick={() => setTipoSelecionado(item.tipo)} className={classeCartao(tipoSelecionado === item.tipo)}>
-            <p className="text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground">{rotuloTipoPagamento(item.tipo)}</p>
-            <p className="mt-2 font-mono text-lg font-semibold tracking-[-.04em]">{formatarCentavos(item.centavos)}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{textoQuantidade(item.quantidade)}</p>
-          </button>
-        ))}
-      </div>
-
-      {visiveis.length === 0
-        ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum pagamento deste tipo neste período.</div>
+      {periodo.length === 0
+        ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum pagamento neste período.</div>
         : gruposPorMes.map(([mesGrupo, itens]) => (
             <section key={mesGrupo}>
               <div className="flex items-center justify-between gap-3 bg-secondary/30 px-4 py-2">

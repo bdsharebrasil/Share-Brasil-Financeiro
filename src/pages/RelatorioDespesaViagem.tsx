@@ -410,10 +410,13 @@ export default function RelatorioDespesaViagem({
       label: `${item.nome} · Sócio`,
     })),
   ];
+  const clienteIdDoVoo = (voo: OpcoesRelatorioViagem["voos"][number]) =>
+    (voo.socio_id ? opcoes.socios.find((item) => item.id === voo.socio_id)?.holding_id : null) || voo.cliente_id || "";
   const vooCompativel = (voo: OpcoesRelatorioViagem["voos"][number]) => {
+    const clienteId = clienteIdDoVoo(voo);
     const cotistaCompativel = form.socio_id
-      ? voo.socio_id === form.socio_id && voo.cliente_id === form.cliente_id
-      : !voo.socio_id && voo.cliente_id === form.cliente_id;
+      ? voo.socio_id === form.socio_id && clienteId === form.cliente_id
+      : !voo.socio_id && clienteId === form.cliente_id;
     return (!form.cliente_id && !form.socio_id || cotistaCompativel) && (!form.aeronave_id || voo.aeronave_id === form.aeronave_id);
   };
   const voosDisponiveis = opcoes.voos.filter(vooCompativel);
@@ -459,11 +462,10 @@ export default function RelatorioDespesaViagem({
     if (!voo || !vooCompativel(voo)) return;
     const dataInicio = voo.data_agendada || form.data_inicio;
     const dias = Math.max(1, Number(voo.dias_duracao) || 1);
-    const clienteDoVoo = opcoes.clientes.find((item) => item.id === voo.cliente_id);
-    const vooEhHolding = clienteDoVoo?.holding === true || Number(clienteDoVoo?.holding || 0) === 1;
+    const clienteId = clienteIdDoVoo(voo);
     const dataFim = dataInicio ? new Date(new Date(`${dataInicio}T00:00:00Z`).getTime() + (dias - 1) * 86_400_000).toISOString().slice(0, 10) : form.data_fim;
     alinharDataInicialDespesa(form.data_inicio, dataInicio);
-    setForm((atual) => ({ ...atual, numero_voo: voo.numero_voo, cliente_id: voo.cliente_id || "", socio_id: voo.socio_id && vooEhHolding ? voo.socio_id : "", aeronave_id: voo.aeronave_id || "", rota: voo.rota_nome || [voo.origem, voo.destino].filter(Boolean).join("-"), data_inicio: dataInicio, data_fim: dataFim, quantidade_dias: String(dias), tripulacao_id: voo.piloto_id || "", nome_tripulante: voo.tripulante_nome || "", tripulante_id_2: voo.copiloto_id || "", nome_tripulante_2: voo.tripulante_nome_2 || "" }));
+    setForm((atual) => ({ ...atual, numero_voo: voo.numero_voo, cliente_id: clienteId, socio_id: voo.socio_id || "", aeronave_id: voo.aeronave_id || "", rota: voo.rota_nome || [voo.origem, voo.destino].filter(Boolean).join("-"), data_inicio: dataInicio, data_fim: dataFim, quantidade_dias: String(dias), tripulacao_id: voo.piloto_id || "", nome_tripulante: voo.tripulante_nome || "", tripulante_id_2: voo.copiloto_id || "", nome_tripulante_2: voo.tripulante_nome_2 || "" }));
   };
   useEffect(() => {
     if (aba !== "editor" || (relatorio && !["rascunho", "ajuste_necessario"].includes(relatorio.status))) return;

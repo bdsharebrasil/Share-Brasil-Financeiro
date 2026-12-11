@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { AirplaneLoader } from "@/components/ui/airplane-loader";
 import { toast } from "sonner";
 import { limparNavegacao } from "@/lib/navigation-state";
+import { aplicarTema, lerTemaUsuario } from "@/lib/tema-usuario";
 import { PONTO_ATIVO_STORAGE } from "@/types/navegacao";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import LayoutInterno from "@/components/layout/LayoutInterno";
@@ -38,6 +39,7 @@ function ProtecaoColaborador() {
         if (id) sessionStorage.setItem(chaveSessao, id);
         else sessionStorage.removeItem(chaveSessao);
       }
+      aplicarTema(id ? lerTemaUsuario(id) : "dark");
       setUsuarioId(id);
     });
     return () => subscription.unsubscribe();

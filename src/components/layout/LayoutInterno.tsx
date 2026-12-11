@@ -47,6 +47,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { buscarAniversariantesHoje, buscarPerfilColaborador, type AniversarioShare } from "@/lib/colaborador-api";
 import { limparNavegacao, restaurarNavegacao, salvarNavegacao } from "@/lib/navigation-state";
 import { supabase } from "@/lib/supabase";
+import { lerTemaUsuario, salvarTemaUsuario, aplicarTema } from "@/lib/tema-usuario";
 import WelcomeToast from "@/components/layout/WelcomeToast";
 import AniversariantesHojeAlert from "@/components/layout/AniversariantesHojeAlert";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -116,7 +117,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
   const [menuAtivo, setMenuAtivo] = useState(navegacaoFinanceiroShareLegada ? "financeiro-share" : navegacaoInicial.menuAtivo);
-  const [tema, setTema] = useState<Tema>(() => (localStorage.getItem("share-brasil-theme-v2") as Tema) || "light");
+  const [tema, setTema] = useState<Tema>(() => lerTemaUsuario(usuarioSessaoId));
   const [menuAberto, setMenuAberto] = useState(false);
   const [sidebarRecolhida, setSidebarRecolhida] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
@@ -143,7 +144,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     });
   }, []);
 
-  useEffect(() => { document.documentElement.classList.toggle("dark", tema === "dark"); localStorage.setItem("share-brasil-theme-v2", tema); }, [tema]);
+  useEffect(() => { aplicarTema(tema); salvarTemaUsuario(usuarioSessaoId, tema); }, [tema, usuarioSessaoId]);
   useEffect(() => { if (rotaRecibo) { setAmbiente("financeiro"); setMenuAtivo("recibos"); } else if (menuAtivo === "recibos") { setMenuAtivo("overview"); } }, [rotaRecibo, menuAtivo]);
   useEffect(() => {
     if (rotaFinanceiroShare) {

@@ -2726,7 +2726,7 @@ thead th.db-cabecalho {
   }
   /* Nos demais módulos, somente o light recebe o novo acabamento.
      O dark, a geometria e os estados de seleção existentes são preservados. */
-  html:not(.dark) main[data-painel-gestor="true"] :is(
+  html:not(.dark) main :is(
     .painel-gestor-relevo,
     .agenda-panel:not(button),
     .agenda-flight,
@@ -2744,10 +2744,6 @@ thead th.db-cabecalho {
     .documentos-despesas [data-erp-card],
     .ct-painel
   ):not([aria-pressed="true"], [aria-selected="true"], [data-state="active"], .is-active, .is-selected, .hero-panel, .financeiro-kpi--primary) {
-    background-color: hsl(var(--card));
-    background-image: var(--gestor-painel-fundo);
-    border-color: var(--gestor-painel-borda);
-    border-radius: var(--gestor-painel-raio);
     box-shadow: var(--gestor-painel-relevo);
   }
   /* Cabeçalhos dos painéis claros como Fluxo de caixa e Precisa da sua atenção.
@@ -2795,26 +2791,42 @@ html:not(.dark) body {
   color: hsl(var(--foreground));
   font-weight: 500;
 }
-html:not(.dark) :is(h1, h2, h3, h4, h5, h6) {
-  color: hsl(var(--foreground));
+html:not(.dark) :where(h1, h2, h3, h4, h5, h6) {
   font-weight: 750;
-  text-shadow: 0 1px 0 hsl(0 0% 100% / .7), 0 1px 2px hsl(222 40% 14% / .12);
+  text-shadow: none;
 }
 html:not(.dark) :is(label, th, legend, strong, b, [data-erp-card-title], .campo-rotulo) {
   font-weight: 700;
 }
 html:not(.dark) :is(.font-normal, .font-light) { font-weight: 500; }
 html:not(.dark) .font-medium { font-weight: 600; }
-html:not(.dark) .text-muted-foreground { color: hsl(var(--muted-foreground)); }
-html:not(.dark) .text-slate-500 { color: #1e293b; }
-html:not(.dark) .text-slate-600 { color: #172033; }
-html:not(.dark) .text-slate-700 { color: #0f172a; }
-html:not(.dark) .text-gray-500 { color: #1f2937; }
-html:not(.dark) .text-gray-600 { color: #1a2230; }
-html:not(.dark) .text-gray-700 { color: #111827; }
 html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi, .fb-card, .fb-kpi) {
   box-shadow: var(--app-elevation-card);
 }
 @media print {
   html:not(.dark) :is(h1, h2, h3, h4, h5, h6) { text-shadow: none; }
+}
+
+/* Contraste por superfície e relevo compartilhado, sem repintar a paleta. */
+@media screen {
+  html:not(.dark) :is(.app-card,.app-panel,.app-section,.dashboard-card,.atalho-card,
+    .recados-card,.solicitacoes-voos-card,.cash-ledger-panel,.ac-card,.sb-panel,
+    .financeiro-panel,.financeiro-kpi,.fb-card,.fb-kpi,.bcp-panel,.bcp-kpi,
+    .ct-painel,.app-table-frame,.erp-tabela-container,[data-erp-card]):not(
+      .hero-panel,.financeiro-kpi--primary,[aria-pressed="true"],[aria-selected="true"],
+      [data-state="active"],.is-active,.is-selected
+    ) { box-shadow: var(--gestor-painel-relevo); }
+  html:not(.dark) :is(.atalho-card,.menu-hover-escuro,[data-erp-button][data-variant="outline"]):not(:disabled) {
+    box-shadow: var(--app-raise-soft);
+  }
+  html:not(.dark) :is(.bg-sidebar,.bg-sidebar-accent,.hero-panel,.app-topbar) {
+    color: hsl(var(--sidebar-foreground));
+  }
+  html:not(.dark) .hero-panel h1 { color: white; text-shadow: none; }
+  html:not(.dark) .app-topbar .tophead-control :is(.text-muted-foreground,.text-foreground) {
+    color: hsl(var(--sidebar-foreground));
+  }
+  html:not(.dark) .app-topbar .tophead-control .menu-cabecalho:not([aria-pressed="true"]) {
+    color: hsl(var(--sidebar-foreground));
+  }
 }

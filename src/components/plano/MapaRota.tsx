@@ -19,6 +19,22 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 type CamadaMeteorologica = "temperatura" | "nuvens" | "vento" | "chuva" | "pressao" | "visibilidade";
 
+const CHAVE_METEO = (import.meta.env.VITE_OPENWEATHER_MAP_KEY as string | undefined)?.trim() || "";
+const VISIBILIDADE_TILES = (import.meta.env.VITE_METEO_VISIBILIDADE_TILES as string | undefined)?.trim() || "";
+const TIPOS_OPENWEATHER: Partial<Record<CamadaMeteorologica, string>> = {
+  temperatura: "temp_new", nuvens: "clouds_new", vento: "wind_new",
+  chuva: "precipitation_new", pressao: "pressure_new",
+};
+function fonteMeteo(id: CamadaMeteorologica, radar: string | null) {
+  if (id === "visibilidade") return VISIBILIDADE_TILES ? { url: VISIBILIDADE_TILES, atribuicao: "Visibilidade · provedor configurado", maxzoom: 9 } : null;
+  const tipo = TIPOS_OPENWEATHER[id];
+  if (CHAVE_METEO && tipo) return { url: `https://tile.openweathermap.org/map/${tipo}/{z}/{x}/{y}.png?appid=${encodeURIComponent(CHAVE_METEO)}`, atribuicao: "© OpenWeather", maxzoom: 9 };
+  return id === "chuva" && radar ? { url: radar, atribuicao: "Radar © RainViewer", maxzoom: 7 } : null;
+}
+function disponivelMeteo(id: CamadaMeteorologica) {
+  return id === "chuva" || (id === "visibilidade" ? Boolean(VISIBILIDADE_TILES) : Boolean(CHAVE_METEO));
+}
+
 const CAMADAS_METEOROLOGICAS: { id: CamadaMeteorologica; rotulo: string }[] = [
   { id: "temperatura", rotulo: "Temperatura" },
   { id: "nuvens", rotulo: "Nuvens" },
@@ -71,14 +87,16 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
   const marcadores = useRef<maplibregl.Marker[]>([]);
   const [estilo, setEstilo] = useState<EstiloMapa>("padrao");
   const [reguaAtiva, setReguaAtiva] = useState(false);
-  const [meteoAtiva, setMeteoAtiva] = useState(false);
-  const [camadasMeteorologicas, setCamadasMeteorologicas] = useState<Set<CamadaMeteorologica>>(new Set(["chuva"]));
+  const [camadasMeteorologicas, setCamadasMeteorologicas] = useState<Set<CamadaMeteorologica>>(() => new Set());
+  const meteoAtiva = camadasMeteorologicas.size > 0;
+  const [opacidadeMeteo, setOpacidadeMeteo] = useState(55);
   const [urlRadar, setUrlRadar] = useState<string | null>(null);
   const [medidas, setMedidas] = useState<Coordenada[]>([]);
   const [revisaoEstilo, setRevisaoEstilo] = useState(0);
   const [erroBase, setErroBase] = useState(false);
   const [erroCarta, setErroCarta] = useState(false);
   const [erroRadar, setErroRadar] = useState(false);
+  const [errosMeteo, setErrosMeteo] = useState<Set<string>>(() => new Set());
   const estiloPronto = useRef(false);
   const enquadramento = useRef("");
   const estiloAplicado = useRef(`${provedorContingencia.id}:padrao`);
@@ -93,28 +111,6 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
   const estiloRef = useRef(estilo);
   estiloRef.current = estilo;
   const classeAltura = altura ?? "h-[360px] min-h-[280px] sm:h-[390px]";
-  const ultimaCamada = useMemo(() => {
-    for (const ordem of ["temperatura", "nuvens", "vento", "chuva", "pressao", "visibilidade"] as CamadaMeteorologica[]) {
-      if (camadasMeteorologicas.has(ordem)) return ordem;
-    }
-    return null;
-  }, [camadasMeteorologicas]);
-  const centroMeteorologico = useMemo(() => {
-    if (!pontos.length) return null;
-    return {
-      lat: pontos.reduce((soma, ponto) => soma + ponto.lat, 0) / pontos.length,
-      lon: pontos.reduce((soma, ponto) => soma + ponto.lon, 0) / pontos.length,
-    };
-  }, [pontos]);
-  const overlayWindy: Record<CamadaMeteorologica, string> = {
-    temperatura: "temp",
-    nuvens: "clouds",
-    vento: "wind",
-    chuva: "rain",
-    pressao: "pressure",
-    visibilidade: "visibility",
-  };
-
   // Criação do mapa (uma única vez; o estilo é trocado sem recriar o mapa)
   useEffect(() => {
     const alvo = container.current;
@@ -141,14 +137,19 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       setRevisaoEstilo(atual => atual + 1);
     });
     instancia.on("sourcedata", evento => {
-      if (evento.sourceId === "carta" && evento.sourceDataType === "content") setErroCarta(false);
+      if (evento.sourceDataType !== "content") return;
+      if (evento.sourceId === "carta") setErroCarta(false);
+      if (evento.sourceId === "base" || evento.sourceId === "imagem") setErroBase(false);
     });
     instancia.on("error", (evento: { sourceId?: string; error?: { name?: string; message?: string; status?: number } }) => {
       if (evento.error?.name === "AbortError") return;
-      if (evento.sourceId === "radar") { setErroRadar(true); return; }
+      if (evento.sourceId?.startsWith("meteo-")) {
+        const id = evento.sourceId;
+        setErrosMeteo(atuais => atuais.has(id) ? atuais : new Set(atuais).add(id));
+        return;
+      }
       if (evento.sourceId === "carta") { setErroCarta(true); return; }
-      if (evento.sourceId && evento.sourceId !== "base" && !/maptiler/i.test(evento.error?.message ?? "")) return;
-      setErroBase(true);
+      if (evento.sourceId === "base" || evento.sourceId === "imagem" || evento.sourceId === "rotulos") setErroBase(true);
     });
     mapa.current = instancia;
 
@@ -179,18 +180,63 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
     mapa.current.setStyle(provedor.estilo(estilo), { diff: false });
   }, [estilo, provedor]);
 
-  // Camada de meteorologia (radar de precipitação)
+  // Radar observado como contingência quando não há provedor de tiles configurado.
+  const radarAtivo = camadasMeteorologicas.has("chuva") && !CHAVE_METEO;
   useEffect(() => {
-    if (!meteoAtiva || !camadasMeteorologicas.has("chuva") || urlRadar) return;
-    setErroRadar(false);
+    if (!radarAtivo) return;
     let vivo = true;
-    caminhoRadar().then((url) => {
-      if (vivo) { setUrlRadar(url); setErroRadar(!url); }
-    });
-    return () => {
-      vivo = false;
+    const atualizar = () => {
+      setErroRadar(false);
+      caminhoRadar().then(url => {
+        if (vivo) { setUrlRadar(url); setErroRadar(!url); }
+      });
     };
-  }, [meteoAtiva, camadasMeteorologicas, urlRadar]);
+    atualizar();
+    const intervalo = window.setInterval(atualizar, 5 * 60 * 1000);
+    return () => { vivo = false; window.clearInterval(intervalo); };
+  }, [radarAtivo]);
+
+  // Camadas raster no mesmo mapa, sincronizadas com zoom, posição e estilo.
+  useEffect(() => {
+    const instancia = mapa.current;
+    if (!instancia || !estiloPronto.current) return;
+    setErrosMeteo(new Set());
+    for (const { id } of CAMADAS_METEOROLOGICAS) {
+      const fonteId = `meteo-${id}`;
+      const camadaId = `${fonteId}-camada`;
+      const config = camadasMeteorologicas.has(id) ? fonteMeteo(id, urlRadar) : null;
+      if (!config) {
+        if (instancia.getLayer(camadaId)) instancia.removeLayer(camadaId);
+        if (instancia.getSource(fonteId)) instancia.removeSource(fonteId);
+        continue;
+      }
+      const existente = instancia.getSource(fonteId) as maplibregl.RasterTileSource | undefined;
+      const fonteAtual = instancia.getStyle().sources[fonteId];
+      if (existente) {
+        if (fonteAtual?.type === "raster" && fonteAtual.tiles?.[0] !== config.url) existente.setTiles([config.url]);
+      } else {
+        instancia.addSource(fonteId, {
+          type: "raster", tiles: [config.url], tileSize: 256,
+          maxzoom: config.maxzoom, attribution: config.atribuicao,
+        });
+      }
+      if (!instancia.getLayer(camadaId)) {
+        instancia.addLayer({
+          id: camadaId, type: "raster", source: fonteId,
+          paint: { "raster-opacity": 0.55 },
+        }, instancia.getLayer("rota-linha") ? "rota-linha" : instancia.getLayer("regua-linha") ? "regua-linha" : undefined);
+      }
+    }
+  }, [camadasMeteorologicas, urlRadar, revisaoEstilo]);
+
+  useEffect(() => {
+    const instancia = mapa.current;
+    if (!instancia || !estiloPronto.current) return;
+    for (const { id } of CAMADAS_METEOROLOGICAS) {
+      const camadaId = `meteo-${id}-camada`;
+      if (instancia.getLayer(camadaId)) instancia.setPaintProperty(camadaId, "raster-opacity", opacidadeMeteo / 100);
+    }
+  }, [camadasMeteorologicas, urlRadar, opacidadeMeteo, revisaoEstilo]);
 
   // Rota, pontos, camadas e medições
   useEffect(() => {
@@ -201,27 +247,6 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       if (!estiloPronto.current) return;
       marcadores.current.forEach((m) => m.remove());
       marcadores.current = [];
-
-      // Radar de precipitação
-      if (meteoAtiva && camadasMeteorologicas.has("chuva") && urlRadar) {
-        if (!instancia.getSource("radar")) {
-          instancia.addSource("radar", {
-            type: "raster",
-            tiles: [urlRadar],
-            tileSize: 256,
-            attribution: "Radar © RainViewer",
-          });
-          instancia.addLayer({
-            id: "radar-camada",
-            type: "raster",
-            source: "radar",
-            paint: { "raster-opacity": 0.6 },
-          }, instancia.getLayer("rota-linha") ? "rota-linha" : undefined);
-        }
-      } else if (instancia.getLayer("radar-camada")) {
-        instancia.removeLayer("radar-camada");
-        instancia.removeSource("radar");
-      }
 
       const pontosRota = pontos.filter((ponto) => ponto.tipo !== "alternado");
       const linha: [number, number][] = [];
@@ -246,7 +271,7 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
           id: "rota-linha",
           type: "line",
           source: "rota",
-          paint: { "line-color": "#17c3a2", "line-width": 3.5, "line-opacity": 0.95 },
+          paint: { "line-color": "#17c3a2", "line-width": 4, "line-opacity": 1 },
           layout: { "line-cap": "round", "line-join": "round" },
         });
       }
@@ -303,7 +328,7 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
 
     };
     desenhar();
-  }, [pontos, medidas, meteoAtiva, camadasMeteorologicas, urlRadar, revisaoEstilo]);
+  }, [pontos, medidas, revisaoEstilo]);
 
   // A câmera acompanha mudanças da rota, nunca cliques da régua ou troca de estilo.
   useEffect(() => {
@@ -404,27 +429,28 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
               id: "meteorologia",
               title: "Meteorologia",
               summary: <span className={`block text-[10px] ${meteoAtiva ? "text-primary" : "text-muted-foreground"}`}>{meteoAtiva ? `${camadasMeteorologicas.size} camada(s)` : "Desativada"}</span>,
-              description: "Escolha quais informações meteorológicas serão exibidas sobre a rota.",
+              description: "Camadas sobre a rota. Dados de superfície para consulta complementar; não substituem o briefing meteorológico aeronáutico.",
               detail: (
                 <div className="grid gap-2 sm:grid-cols-2">
                   {CAMADAS_METEOROLOGICAS.map((camada) => (
                     <label key={camada.id} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-foreground">
                       <Checkbox
                         checked={camadasMeteorologicas.has(camada.id)}
+                        disabled={!disponivelMeteo(camada.id)}
                         onCheckedChange={(marcada) => {
                           setCamadasMeteorologicas((atuais) => {
                             const proximas = new Set(atuais);
-                            if (marcada === true) { proximas.add(camada.id); setMeteoAtiva(true); }
+                            if (marcada === true) proximas.add(camada.id);
                             else proximas.delete(camada.id);
-                            if (proximas.size === 0) setMeteoAtiva(false);
                             return proximas;
                           });
                         }}
                         aria-label={camada.rotulo}
                       />
-                      {camada.rotulo}
+                      <span>{camada.rotulo}{!disponivelMeteo(camada.id) && <small className="block text-muted-foreground">Provedor não configurado</small>}</span>
                     </label>
                   ))}
+                  <label className="col-span-full grid gap-1 text-xs text-foreground">Opacidade: {opacidadeMeteo}%<input aria-label="Opacidade meteorológica" type="range" min={15} max={85} value={opacidadeMeteo} onChange={evento => setOpacidadeMeteo(Number(evento.target.value))} /></label>
                 </div>
               ),
             }]}
@@ -490,20 +516,11 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
         </p>
       )}
 
-      {meteoAtiva && ultimaCamada && centroMeteorologico && (
-        <div className="absolute bottom-3 right-3 z-[5] hidden w-[min(360px,42vw)] overflow-hidden rounded-lg border border-border bg-card shadow-lg lg:block">
-          <iframe
-            key={`${ultimaCamada}-${centroMeteorologico.lat}-${centroMeteorologico.lon}`}
-            src={`https://embed.windy.com/embed.html?${new URLSearchParams({
-              type: "map", location: "coordinates", metricRain: "mm", metricTemp: "°C", metricWind: "kt",
-              zoom: "6", overlay: overlayWindy[ultimaCamada], product: "ecmwf", level: "surface",
-              lat: String(centroMeteorologico.lat), lon: String(centroMeteorologico.lon),
-              detailLat: String(centroMeteorologico.lat), detailLon: String(centroMeteorologico.lon), marker: "true",
-            }).toString()}`}
-            title={`Camada meteorológica: ${ultimaCamada}`}
-            loading="lazy"
-            className="h-52 w-full border-0"
-          />
+      {meteoAtiva && (
+        <div className="pointer-events-none absolute bottom-8 left-3 max-w-[min(22rem,75%)] rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium text-card-foreground">
+          {CAMADAS_METEOROLOGICAS.filter(c => camadasMeteorologicas.has(c.id)).map(c => c.rotulo).join(" · ")} · Consulta complementar
+          {radarAtivo && !urlRadar && !erroRadar && <span className="block">Carregando radar…</span>}
+          {(erroRadar && radarAtivo || errosMeteo.size > 0) && <span role="status" className="block text-destructive">Dados de uma ou mais camadas indisponíveis. Consulte o briefing oficial.</span>}
         </div>
       )}
 

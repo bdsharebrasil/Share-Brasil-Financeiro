@@ -1,3 +1,4 @@
+import { TituloPlano } from "./Secao";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { Plane } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -18,7 +19,7 @@ export function BuscaVoo({ carregando, erro, resumo, sugestoes, selecionado, aoB
   const vooSelecionado = sugestoes.find(voo => voo.id === selecionado);
   return (
     <div className="rounded-lg border border-border bg-card p-2.5">
-      <label htmlFor="numero-voo" className="mb-2 block text-xs font-semibold text-muted-foreground">Número do voo</label>
+      <header className="plano-faixa-cabecalho plano-faixa-avulsa mb-2"><TituloPlano titulo="Número do voo" descricao="Selecione um agendamento para carregar os dados" icone={Plane} /></header><label htmlFor="numero-voo" className="sr-only">Número do voo</label>
       <SearchableCombobox
         id="numero-voo"
         icon={<Plane size={16} />}

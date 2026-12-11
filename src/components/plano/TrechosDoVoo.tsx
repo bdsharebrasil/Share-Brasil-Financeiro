@@ -1,3 +1,5 @@
+import { Route } from "lucide-react";
+import { TituloPlano } from "./Secao";
 import { formatarData } from "@/lib/format";
 import { pernaPodePlanejar } from "@/lib/plano-voo";
 import type { PernaPlanoVoo } from "@/lib/tipos";
@@ -7,10 +9,7 @@ const rotulos: Record<string, string> = { programada: "Programada", acionado: "A
 export function TrechosDoVoo({ pernas, selecionada, aoSelecionar }: { pernas: PernaPlanoVoo[]; selecionada: string; aoSelecionar: (id: string) => void }) {
   if (!pernas.length) return null;
   return <section className="rounded-lg border border-border bg-card p-2.5" aria-label="Trechos do voo">
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-sm font-semibold text-foreground">Trechos do voo</h2>
-      <p className="text-xs text-muted-foreground">Selecione o trecho para preencher o plano.</p>
-    </div>
+    <header className="plano-faixa-cabecalho plano-faixa-avulsa mb-2"><TituloPlano titulo="Trechos do voo" descricao="Selecione o trecho para preencher o plano" icone={Route} /></header>
     <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
       {pernas.map((perna, indice) => <button key={perna.id} type="button" aria-pressed={perna.id === selecionada} disabled={!pernaPodePlanejar(perna)} onClick={() => aoSelecionar(perna.id)}
         className={`min-w-0 rounded-md border p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 ${perna.id === selecionada ? "border-primary/50 bg-accent text-accent-foreground dark:!border-[#4D6C83]" : "border-border bg-background text-foreground hover:bg-secondary"}`}>

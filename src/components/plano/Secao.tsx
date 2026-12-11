@@ -1,19 +1,33 @@
+import { ChevronRight, FileText, type LucideIcon } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 interface Props {
   titulo: string;
   descricao?: string;
+  icone?: LucideIcon;
   acessorio?: ReactNode;
   children: ReactNode;
   abertaInicialmente?: boolean;
 }
 
-export function Secao({ titulo, descricao, acessorio, children, abertaInicialmente = true }: Props) {
+export function TituloPlano({ titulo, descricao, icone: Icone = FileText, nivel = "h2" }: { titulo: ReactNode; descricao?: ReactNode; icone?: LucideIcon; nivel?: "h1" | "h2" | "h3" | "span" }) {
+  const Tag = nivel;
+  const Grupo = nivel === "span" ? "span" : "div";
+  return <Grupo className="plano-titulo-grupo">
+    <span className="plano-titulo-icone"><Icone size={17} aria-hidden="true" /></span>
+    <Grupo className="plano-titulo-textos">
+      <Tag className="plano-titulo-texto">{titulo}</Tag>
+      {descricao && <span className="plano-titulo-subtexto">{descricao}</span>}
+    </Grupo>
+  </Grupo>;
+}
+
+export function Secao({ titulo, descricao, icone, acessorio, children, abertaInicialmente = true }: Props) {
   const painelId = useId();
   const [aberta, setAberta] = useState(abertaInicialmente);
   return (
     <section className="min-w-0 rounded-xl border border-border bg-card">
-      <header className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+      <header className="plano-faixa-cabecalho flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <button
           type="button"
           aria-expanded={aberta}
@@ -21,18 +35,8 @@ export function Secao({ titulo, descricao, acessorio, children, abertaInicialmen
           onClick={() => setAberta((v) => !v)}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
         >
-          <span
-            className={`shrink-0 text-xs text-muted-foreground transition-transform ${aberta ? "rotate-90" : ""}`}
-            aria-hidden
-          >
-            ▶
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-foreground">
-              {titulo}
-            </span>
-            {descricao && <span className="block text-xs text-muted-foreground">{descricao}</span>}
-          </span>
+          <ChevronRight size={15} aria-hidden="true" className={`plano-cabecalho-chevron shrink-0 transition-transform ${aberta ? "rotate-90" : ""}`} />
+          <TituloPlano titulo={titulo} descricao={descricao} icone={icone} nivel="span" />
         </button>
         {acessorio && <div className="shrink-0">{acessorio}</div>}
       </header>

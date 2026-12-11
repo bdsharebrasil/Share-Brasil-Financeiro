@@ -4,14 +4,14 @@ import "@/styles/plano-de-voo.css";
 import { MorphingTabs, type MorphingTabsItem } from "@/components/motion/morphing-tabs";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
-import { CloudSun, FilePlus2, FolderOpen, MapPin, Save } from "lucide-react";
+import { CloudSun, FilePlus2, FolderOpen, MapPin, Save, Plane, ClipboardList, FileText } from "lucide-react";
 
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { TrechosDoVoo } from "@/components/plano/TrechosDoVoo";
 import { BuscaVoo } from "@/components/plano/BuscaVoo";
 import { PlanoIcao } from "@/components/plano/PlanoIcao";
 import { ResumoVoo } from "@/components/plano/ResumoVoo";
-import { Secao } from "@/components/plano/Secao";
+import { Secao, TituloPlano } from "@/components/plano/Secao";
 import { usePlanoVoo } from "@/hooks/usarPlanoVoo";
 import PlanosVooSalvos from "@/components/plano/PlanosVooSalvos";
 import ConsultaMeteorologia from "@/components/plano/ConsultaMeteorologia";
@@ -153,7 +153,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               />
               {plano.contexto && (
                 <Secao
-                  titulo="Resumo do voo consultado"
+                  titulo="Resumo do voo consultado" icone={ClipboardList}
                   descricao="Dados do agendamento usados para auxiliar o preenchimento"
                 >
                   <ResumoVoo
@@ -166,7 +166,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
             </div>
             <div className="plano-editor">
               <Secao
-                titulo="Formulário de plano de voo ICAO"
+                titulo="Formulário de plano de voo ICAO" icone={FileText}
                 descricao="Itens 7 a 19 · revise e confirme os dados antes de encaminhar ao órgão AIS"
               >
                 {plano.erroCadastroIcao && (
@@ -271,9 +271,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
   return (
     <div className="plano-pagina">
       <header className="plano-cabecalho">
-        <div className="plano-aba-titulo">
-          <h1>Plano de voo</h1>
-        </div>
+        <div className="plano-aba-titulo plano-faixa-cabecalho"><TituloPlano nivel="h1" titulo="Plano de voo" descricao="Planejamento, rotas e consultas aeronáuticas" icone={Plane} /></div>
         <button type="button" onClick={iniciarNovo} className="plano-novo">
           <FilePlus2 size={17} aria-hidden /> Novo plano
         </button>

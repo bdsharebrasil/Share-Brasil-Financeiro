@@ -1,3 +1,5 @@
+import { CloudSun, CalendarDays, MapPin, Radio, AlertTriangle, Map, type LucideIcon } from "lucide-react";
+import { TituloPlano } from "./Secao";
 import { useEffect, useMemo, useState } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -80,11 +82,11 @@ async function carregar(icao: string): Promise<DadosAerodromo> {
   };
 }
 
-function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Bloco({ titulo, descricao, icone, children }: { titulo: string; descricao: string; icone: LucideIcon; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 rounded-lg border border-border bg-background p-3">
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{titulo}</p>
-      {children}
+    <div className="min-w-0 rounded-lg border border-border bg-background">
+      <header className="plano-faixa-cabecalho plano-faixa-interna"><TituloPlano nivel="h3" titulo={titulo} descricao={descricao} icone={icone} /></header>
+      <div className="p-3">{children}</div>
     </div>
   );
 }
@@ -274,12 +276,12 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
       {dados && !dados.carregando && (
         <div className="space-y-3">
           <div className="grid gap-3 lg:grid-cols-2">
-            <Bloco titulo="METAR · AISWEB/DECEA">
+            <Bloco titulo="METAR · AISWEB/DECEA" descricao="Observação meteorológica" icone={CloudSun}>
               <p className="break-words font-mono text-xs text-foreground">
                 {dados.meteorologia?.metar || "Sem METAR disponível."}
               </p>
             </Bloco>
-            <Bloco titulo="TAF · AISWEB/DECEA">
+            <Bloco titulo="TAF · AISWEB/DECEA" descricao="Previsão meteorológica" icone={CalendarDays}>
               <p className="break-words font-mono text-xs text-foreground">
                 {dados.meteorologia?.taf || "Sem TAF disponível."}
               </p>
@@ -287,7 +289,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            <Bloco titulo="Aeródromo">
+            <Bloco titulo="Aeródromo" descricao="Ficha e informações operacionais" icone={MapPin}>
               <dl className="grid grid-cols-2 gap-2 text-xs">
                 <div>
                   <dt className="text-muted-foreground">Nome</dt>
@@ -322,7 +324,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
               </dl>
             </Bloco>
 
-            <Bloco titulo="Pistas e frequências">
+            <Bloco titulo="Pistas e frequências" descricao="Infraestrutura e comunicação" icone={Radio}>
               {pistas.length === 0 && freqs.length === 0 && (
                 <p className="text-xs text-muted-foreground">Sem dados de pista publicados na consulta.</p>
               )}
@@ -355,7 +357,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
             </details>
           )}
 
-          <Bloco titulo={`NOTAM (${dados.notams?.length ?? 0})`}>
+          <Bloco titulo={`NOTAM (${dados.notams?.length ?? 0})`} descricao="Avisos aeronáuticos publicados" icone={AlertTriangle}>
             {dados.notams?.length ? (
               <ul className="max-h-64 space-y-2 overflow-y-auto">
                 {dados.notams.map((n) => (
@@ -377,7 +379,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
             )}
           </Bloco>
 
-          <Bloco titulo={`Cartas (${cartasFiltradas.length} de ${dados.cartas?.length ?? 0})`}>
+          <Bloco titulo={`Cartas (${cartasFiltradas.length} de ${dados.cartas?.length ?? 0})`} descricao="Cartas aeronáuticas disponíveis" icone={Map}>
             <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="flex flex-wrap gap-1">
                 {CATEGORIAS.map((cat) => (

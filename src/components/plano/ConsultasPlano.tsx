@@ -1,9 +1,9 @@
 import { TrechosDoVoo } from "./TrechosDoVoo";
 import { useState } from "react";
-import { Route } from "lucide-react";
+import { Route, Map, Calculator, Radio, MapPin } from "lucide-react";
 import type { usePlanoVoo } from "@/hooks/usarPlanoVoo";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
-import { Secao } from "./Secao";
+import { Secao, TituloPlano } from "./Secao";
 import { Aviso } from "./AvisoPlano";
 import MapaRota from "@/components/plano/MapaRota";
 import { PainelAerodromos } from "@/components/plano/PainelAerodromos";
@@ -31,7 +31,7 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
   return (
     <div className="grid min-w-0 gap-3">
       <TrechosDoVoo pernas={plano.pernas} selecionada={plano.pernaSelecionadaId} aoSelecionar={plano.selecionarPerna} />
-      <Secao titulo="Pontos A e B">
+      <Secao titulo="Pontos A e B" descricao="Informe os códigos ICAO de origem e destino" icone={Route}>
         <form onSubmit={consultar} className="plano-rota-form">
           <label className="text-xs font-semibold text-muted-foreground">Ponto A · ADEP
             <input value={origem} onChange={(e) => plano.atualizar("adep", e.target.value.toUpperCase())} maxLength={4} placeholder="SBGR" className="mt-1 h-11 w-full rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
@@ -63,11 +63,11 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
           <Metric label="Velocidade" value={plano.velocidadeKt ? `${plano.velocidadeKt} kt` : "—"} />
         </div>
       )}
-      <Secao titulo="Mapa, régua e coordenadas">
+      <Secao titulo="Mapa, régua e coordenadas" descricao="Visualize a rota, cartas, meteorologia e medições" icone={Map}>
         {plano.pontos.length > 0 && <MapaRota altura="h-[clamp(24rem,62dvh,40rem)]" pontos={plano.pontos} velocidadeKt={plano.velocidadeKt} icaos={icaos} />}
       </Secao>
-      {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
-      <Secao titulo="Informações AISWEB/DECEA da rota">
+      {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" icone={Calculator} descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
+      <Secao titulo="Informações AISWEB/DECEA da rota" descricao="Aeródromos, NOTAM, cartas e meteorologia" icone={Radio}>
         <PainelAerodromos icaos={icaos} selecionado={plano.aerodromoAtivo} aoSelecionar={plano.setAerodromoAtivo} />
       </Secao>
     </div>
@@ -93,10 +93,7 @@ export function ConsultaAerodromo({ plano, icaos }: { plano: ReturnType<typeof u
 
   return (
     <section className="grid min-w-0 gap-3">
-      <div>
-        <h2 className="text-base font-extrabold text-foreground">Informações do aeródromo</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Consulte dados publicados no AISWEB/DECEA, incluindo ficha, pistas, frequências, meteorologia, NOTAM e cartas.</p>
-      </div>
+      <header className="plano-faixa-cabecalho plano-faixa-avulsa"><TituloPlano titulo="Informações do aeródromo" descricao="Ficha, pistas, frequências, meteorologia, NOTAM e cartas do AISWEB/DECEA" icone={MapPin} /></header>
       <form onSubmit={buscar} className="flex gap-2">
         <input value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} maxLength={4} placeholder="Código ICAO · ex.: SBGR" aria-label="Código ICAO do aeródromo" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background px-2.5 font-mono text-xs tracking-widest text-foreground" />
         <button type="submit" className="h-11 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground">Consultar</button>

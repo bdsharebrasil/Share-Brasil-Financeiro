@@ -1,3 +1,4 @@
+import { TituloPlano } from "./Secao";
 import { useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronRight, FileText, Folder, Plane, Search } from "lucide-react";
 import type { PlanoVooSalvo } from "@/lib/colaborador-api";
@@ -164,9 +165,7 @@ export default function PlanosVooSalvos({ planos, carregando, erro, onRecarregar
   return (
     <section className="space-y-5">
       <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-extrabold tracking-tight text-foreground">Planos de voo salvos</h2>
-        </div>
+        <header className="plano-faixa-cabecalho plano-faixa-avulsa flex-1"><TituloPlano titulo="Planos de voo salvos" descricao="Histórico organizado por aeronave e mês" icone={Folder} /></header>
         <div className="relative w-full sm:w-80">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input aria-label="Buscar planos salvos" value={busca} onChange={(event) => { setBusca(event.target.value); setAeronaveAberta(null); setMesAberto(null); }} placeholder="Buscar matrícula, voo, rota ou ICAO" className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" />

@@ -1,8 +1,9 @@
+import { TituloPlano } from "./Secao";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { useState } from "react";
-import { CloudSun } from "lucide-react";
+import { CloudSun, Map, MapPin, Wind, CalendarDays, type LucideIcon } from "lucide-react";
 
 import { buscarClima, buscarRotaer, type AirportDetail, type WeatherResponse } from "@/lib/flightplan-api";
 import { AirplaneLoader as LoaderCircle } from "@/components/ui/airplane-loader";
@@ -68,10 +69,7 @@ export default function ConsultaMeteorologia() {
 
   return (
     <section className="space-y-4">
-      <div>
-        <h2 className="text-xl font-extrabold text-foreground">Meteorologia do aeródromo</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Consulte METAR e TAF do AISWEB/DECEA e acompanhe as camadas meteorológicas no mapa.</p>
-      </div>
+      <header className="plano-faixa-cabecalho plano-faixa-avulsa"><TituloPlano titulo="Meteorologia do aeródromo" descricao="Consulte METAR, TAF e camadas meteorológicas" icone={CloudSun} /></header>
       <form onSubmit={consultar} className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3">
         <input value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} maxLength={4} placeholder="Código ICAO · ex.: SBGR" aria-label="Código ICAO para meteorologia" className="h-11 min-w-[9rem] flex-1 rounded-lg border border-input bg-background px-3 font-mono text-sm tracking-widest text-foreground" />
         <button type="submit" disabled={carregando} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50">
@@ -82,11 +80,7 @@ export default function ConsultaMeteorologia() {
 
       {dados && (
         <div className="space-y-4">
-          <header>
-            <p className="font-mono text-xs font-bold text-primary">{dados.icao} · {dados.met.source || "AISWEB/DECEA"}</p>
-            <h3 className="mt-1 text-lg font-bold text-foreground">{dados.aeroporto.name || dados.icao}</h3>
-            <p className="text-xs text-muted-foreground">{[dados.aeroporto.city, dados.aeroporto.state].filter(Boolean).join(" / ") || ""}{dados.met.observed_at ? ` · Observado ${dados.met.observed_at}` : ""}</p>
-          </header>
+          <header className="plano-faixa-cabecalho plano-faixa-avulsa"><TituloPlano nivel="h3" titulo={`${dados.icao} · ${dados.aeroporto.name || dados.icao}`} descricao={[dados.met.source || "AISWEB/DECEA", [dados.aeroporto.city, dados.aeroporto.state].filter(Boolean).join(" / "), dados.met.observed_at ? `Observado ${dados.met.observed_at}` : ""].filter(Boolean).join(" · ")} icone={MapPin} /></header>
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Resumo rotulo="Temperatura" valor={dados.met.temperature_c == null ? "—" : `${dados.met.temperature_c} °C`} />
@@ -96,15 +90,12 @@ export default function ConsultaMeteorologia() {
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            <Bloco titulo="METAR · AISWEB/DECEA">{dados.met.metar || "METAR indisponível."}</Bloco>
-            <Bloco titulo="TAF · AISWEB/DECEA">{dados.met.taf || "TAF indisponível."}</Bloco>
+            <Bloco titulo="METAR · AISWEB/DECEA" descricao="Observação meteorológica" icone={Wind}>{dados.met.metar || "METAR indisponível."}</Bloco>
+            <Bloco titulo="TAF · AISWEB/DECEA" descricao="Previsão do aeródromo" icone={CalendarDays}>{dados.met.taf || "TAF indisponível."}</Bloco>
           </div>
 
           <section className="space-y-3">
-            <div>
-              <h3 className="text-sm font-bold text-foreground">Mapa meteorológico</h3>
-              <p className="mt-1 text-xs text-muted-foreground">Camadas de visualização do Windy; confirme os dados aeronáuticos nas fontes oficiais.</p>
-            </div>
+            <header className="plano-faixa-cabecalho plano-faixa-avulsa"><TituloPlano nivel="h3" titulo="Mapa meteorológico" descricao="Camadas de visualização do Windy; confirme os dados nas fontes oficiais" icone={Map} /></header>
             <div className="flex flex-wrap gap-2">
               {CAMADAS.map((item) => (
                 <button key={item.id} type="button" aria-pressed={camada === item.id} onClick={() => setCamada(item.id)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${camada === item.id ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}>
@@ -128,6 +119,6 @@ function Resumo({ rotulo, valor }: { rotulo: string; valor: string }) {
   return <div className="rounded-xl border border-border bg-card p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{rotulo}</p><p className="mt-1 font-mono text-sm font-semibold text-primary">{valor}</p></div>;
 }
 
-function Bloco({ titulo, children }: { titulo: string; children: string }) {
-  return <section className="rounded-xl border border-border bg-card p-4"><h3 className="mb-2 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{titulo}</h3><p className="break-words whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground">{children}</p></section>;
+function Bloco({ titulo, descricao, icone, children }: { titulo: string; descricao: string; icone: LucideIcon; children: React.ReactNode }) {
+  return <section className="rounded-xl border border-border bg-card"><header className="plano-faixa-cabecalho plano-faixa-interna"><TituloPlano nivel="h3" titulo={titulo} descricao={descricao} icone={icone} /></header><p className="p-4 break-words whitespace-pre-wrap font-mono text-xs leading-relaxed text-foreground">{children}</p></section>;
 }

@@ -149,6 +149,13 @@ export function permissoesEncerramentoAgenda(jornada: import("@/lib/colaborador-
   };
 }
 
+/** Compara o destino da última perna registrada com a base cadastrada da aeronave. */
+export function destinoFinalJornadaEhBase(jornada: import("@/lib/colaborador-api").JornadaVoo | null | undefined, base?: string | null): boolean {
+  const destinoFinal = jornada?.pernas?.at(-1)?.destino?.trim().toUpperCase();
+  const baseNormalizada = base?.trim().toUpperCase();
+  return Boolean(destinoFinal && baseNormalizada && destinoFinal === baseNormalizada);
+}
+
 /** A linha da agenda representa o trecho original, não a última perna da operação. */
 export function trechoExibidoAgenda(item: SolicitacaoVooInterna) {
   const original = !item.solicitacao_origem_id && Boolean(item.trecho_agendado_origem);

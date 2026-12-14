@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { statusOperacionalAgenda, permissoesEncerramentoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
+import { statusOperacionalAgenda, permissoesEncerramentoAgenda, destinoFinalJornadaEhBase } from "../src/components/agendamento/agendaOperacionalModel.ts";
 
 test("status de voo não retorna Escalado depois da decolagem", () => {
   assert.equal(statusOperacionalAgenda({status:"aprovada",perna_atual_status:"em_voo"}),"em_voo");
@@ -22,6 +22,15 @@ test("encerrar jornada exige POU/COR de todas as pernas; operação exige jornad
   assert.deepEqual(permissoesEncerramentoAgenda(null,op),{jornada:false,operacao:false});
 });
 
+test("identifica retorno à base pelo destino da última perna, sem depender de maiúsculas/minúsculas", () => {
+  const jornada = { status: "encerrada", pernas: [{ destino: "SN9T" }, { destino: " SIAQ " }] };
+  assert.equal(destinoFinalJornadaEhBase(jornada, "siaq"), true);
+  assert.equal(destinoFinalJornadaEhBase(jornada, "SN9T"), false);
+  assert.equal(destinoFinalJornadaEhBase(jornada, null), false);
+  assert.equal(destinoFinalJornadaEhBase({ status: "encerrada", pernas: [] }, "SIAQ"), false);
+  assert.equal(destinoFinalJornadaEhBase(null, "SIAQ"), false);
+});
+
 test("cards e tabela usam o mesmo AnimatedBadge e a ficha não duplica encerramento", async () => {
   const root=new URL("../src/components/agendamento/",import.meta.url);
   const [cal,lista,ficha,prep,jornada]=await Promise.all(["AgendamentoCalendario.tsx","ListaAgendaOperacional.tsx","FichaAgendaOperacional.tsx","../preparacao/PreparacaoVoo.tsx","JornadaVoo.tsx"].map(p=>readFile(new URL(p,root),"utf8")));
@@ -29,6 +38,7 @@ test("cards e tabela usam o mesmo AnimatedBadge e a ficha não duplica encerrame
   assert.match(lista,/<AnimatedBadge size="sm" status=\{cor\}/);
   assert.match(ficha,/Deseja encerrar essa jornada\?/);
   assert.match(ficha,/aoFinalizar\(operacao\)/);
+  assert.match(ficha,/retornoBaseElegivel = dados\.podeEncerrarOperacao/);
   assert.match(jornada,/!incorporadoNaFicha && !modoHistorico && pernaCortada/);
   assert.match(prep,/!abaUnica && <Button[\s\S]*?Briefing PDF/);
 });

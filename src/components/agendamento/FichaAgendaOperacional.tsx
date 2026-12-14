@@ -74,6 +74,7 @@ import {
   listarPernasOperacao,
   tripulacaoDaJornada,
   permissoesEncerramentoAgenda,
+  destinoFinalJornadaEhBase,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
@@ -1327,6 +1328,28 @@ function FichaOperacionalAtiva({
     progressoChecklist: progresso,
     abaAtiva: tab,
   });
+
+  // O alerta precisa funcionar mesmo quando a ficha abre em outra aba.
+  const retornoBaseElegivel =
+    dados.podeEncerrarOperacao &&
+    destinoFinalJornadaEhBase(dados.consultaJornada.data, aeronave?.base);
+  const chaveAvisoRetornoBase = retornoBaseElegivel
+    ? [
+        operacao.id,
+        dados.consultaJornada.data?.id,
+        dados.consultaJornada.data?.pernas.at(-1)?.id,
+        aeronave?.base?.trim().toUpperCase(),
+      ].join(":")
+    : null;
+  const avisoRetornoBaseExibido = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !chaveAvisoRetornoBase ||
+      avisoRetornoBaseExibido.current === chaveAvisoRetornoBase
+    ) return;
+    avisoRetornoBaseExibido.current = chaveAvisoRetornoBase;
+    aoFinalizar(operacao);
+  }, [chaveAvisoRetornoBase, aoFinalizar, operacao]);
 
   const checklistBloqueiaHorarios =
     !dados.podeHorarios &&

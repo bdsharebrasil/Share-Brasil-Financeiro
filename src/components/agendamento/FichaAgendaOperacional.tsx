@@ -884,7 +884,6 @@ function ConteudoAbaMapa({
 function ConteudoAbaJornada({
   dados,
   operacao,
-  baseAeronave,
   itens,
   voosAoVivo,
   horariosAbertos,
@@ -898,7 +897,6 @@ function ConteudoAbaJornada({
 }: {
   dados: DadosFicha;
   operacao: SolicitacaoVooInterna;
-  baseAeronave?: string | null;
   itens: SolicitacaoVooInterna[];
   voosAoVivo: VooEmOperacao[];
   horariosAbertos: boolean;
@@ -911,17 +909,6 @@ function ConteudoAbaJornada({
   processando: boolean;
 }) {
   const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios, planejada } = dados;
-  const retornoBaseElegivel = dados.podeEncerrarOperacao && destinoFinalJornadaEhBase(consultaJornada.data, baseAeronave);
-  const chaveAvisoRetornoBase = retornoBaseElegivel
-    ? [operacao.id, consultaJornada.data?.id, consultaJornada.data?.pernas.at(-1)?.id, baseAeronave?.trim().toUpperCase()].join(":")
-    : null;
-  const avisoRetornoBaseExibido = useRef<string | null>(null);
-  useEffect(() => {
-    if (!chaveAvisoRetornoBase || avisoRetornoBaseExibido.current === chaveAvisoRetornoBase) return;
-    avisoRetornoBaseExibido.current = chaveAvisoRetornoBase;
-    aoFinalizar(operacao);
-  }, [chaveAvisoRetornoBase, aoFinalizar, operacao]);
-
   const [confirmacao, setConfirmacao] = useState<"encerrar" | "excedente" | null>(null);
   const [encerrando, setEncerrando] = useState(false);
   const [erroEncerramento, setErroEncerramento] = useState("");
@@ -1342,6 +1329,28 @@ function FichaOperacionalAtiva({
     abaAtiva: tab,
   });
 
+  // O alerta precisa funcionar mesmo quando a ficha abre em outra aba.
+  const retornoBaseElegivel =
+    dados.podeEncerrarOperacao &&
+    destinoFinalJornadaEhBase(dados.consultaJornada.data, aeronave?.base);
+  const chaveAvisoRetornoBase = retornoBaseElegivel
+    ? [
+        operacao.id,
+        dados.consultaJornada.data?.id,
+        dados.consultaJornada.data?.pernas.at(-1)?.id,
+        aeronave?.base?.trim().toUpperCase(),
+      ].join(":")
+    : null;
+  const avisoRetornoBaseExibido = useRef<string | null>(null);
+  useEffect(() => {
+    if (
+      !chaveAvisoRetornoBase ||
+      avisoRetornoBaseExibido.current === chaveAvisoRetornoBase
+    ) return;
+    avisoRetornoBaseExibido.current = chaveAvisoRetornoBase;
+    aoFinalizar(operacao);
+  }, [chaveAvisoRetornoBase, aoFinalizar, operacao]);
+
   const checklistBloqueiaHorarios =
     !dados.podeHorarios &&
     dados.acoes.mostrarChecklist &&
@@ -1562,7 +1571,6 @@ function FichaOperacionalAtiva({
             <ConteudoAbaJornada
               dados={dados}
               operacao={operacao}
-              baseAeronave={aeronave?.base}
               itens={itens}
               voosAoVivo={voosAoVivo}
               horariosAbertos={horariosAbertos}

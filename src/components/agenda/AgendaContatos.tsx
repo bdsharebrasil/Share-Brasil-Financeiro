@@ -7,6 +7,8 @@ import {
   atualizarContatoShare, buscarContatosShare, criarContatoShare, excluirContatoShare,
   type ContatoAgenda,
 } from "@/lib/colaborador-api";
+import { RadioGroup, RadioGroupItem } from "@/components/motion/radio";
+import { Switch } from "@/components/motion/switch";
 import "./agenda-contatos.css";
 
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
@@ -210,7 +212,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
               onChange={(v) => alterar("telefone", v)} />
             {campo("codigo_icao", "Aeroporto (ICAO)", { maxLength: 4, placeholder: "Ex.: SBCY" })}
             {campo("email", "E-mail", { type: "email", autoComplete: "email", placeholder: "contato@empresa.com.br" })}
-            <label className="ac-field" htmlFor="contato-categoria">
+            {categoriaInicial !== "HANGAR" && <label className="ac-field" htmlFor="contato-categoria">
               <span>Categoria *</span>
               <select id="contato-categoria" className="ac-control" value={form.categoria_tipo} required disabled={salvando || Boolean(categoriaInicial)}
                 onChange={(e) => { const tipo = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual,
@@ -223,7 +225,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
                 {mostrarHangar && <option value="HANGAR">HANGAR</option>}
                 <option value="OUTRO">OUTRO</option>
               </select>
-            </label>
+            </label>}
             {form.categoria_tipo === "OUTRO" && campo("categoria_personalizada", "Qual categoria?", { required: true, placeholder: "Informe a categoria" })}
           </div>
         </section>
@@ -239,26 +241,21 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
           <section className="ac-section" aria-labelledby="ac-servicos">
             <h3 id="ac-servicos" className="ac-section-heading">Serviços do hangar</h3>
             <fieldset className="ac-service" disabled={salvando}>
-              <legend>Possui atendimento de pista? *</legend>
-              <label className="ac-field" htmlFor="contato-atendimento_pista-sim">
-                <span><input id="contato-atendimento_pista-sim" type="checkbox" checked={form.atendimento_pista === "SIM"}
-                  onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: e.target.checked ? "SIM" : "", ...(e.target.checked ? {} : SEM_SERVICOS_HANGAR) })); }} /> Sim</span>
-              </label>
-              <label className="ac-field" htmlFor="contato-atendimento_pista-nao">
-                <span><input id="contato-atendimento_pista-nao" type="checkbox" checked={form.atendimento_pista === "NAO"}
-                  onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: e.target.checked ? "NAO" : "", ...SEM_SERVICOS_HANGAR })); }} /> Não</span>
-              </label>
+              <legend id="ac-atendimento-pista">Possui atendimento de pista? *</legend>
+              <RadioGroup aria-labelledby="ac-atendimento-pista" orientation="horizontal" value={form.atendimento_pista}
+                onValueChange={(valor) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: valor, ...(valor === "SIM" ? {} : SEM_SERVICOS_HANGAR) })); }}>
+                <RadioGroupItem value="SIM" label="Sim" disabled={salvando} />
+                <RadioGroupItem value="NAO" label="Não" disabled={salvando} />
+              </RadioGroup>
             </fieldset>
             {form.atendimento_pista === "SIM" && <div className="ac-expand"><div className="ac-expand-body">
             <fieldset className="ac-service-list" disabled={salvando}>
               {([ ["ar_condicionado", "Ar condicionado"], ["pernoite", "Pernoite"] ] as const).map(([key, label]) => {
                 const marcado = Boolean(form[key]);
                 return <div key={key} className="ac-service-row">
-                  <label className="ac-service-check" htmlFor={`contato-${key}-check`}>
-                    <input id={`contato-${key}-check`} type="checkbox" checked={marcado}
-                      onChange={(e) => alterar(key, e.target.checked ? "SIM" : "")} />
-                    <span>{label}</span>
-                  </label>
+                  <div className="ac-service-check">
+                    <Switch checked={marcado} label={label} ariaLabel={label} onCheckedChange={(ligado) => alterar(key, ligado ? "SIM" : "")} />
+                  </div>
                   {marcado && <input id={`contato-${key}`} className="ac-control ac-service-value" aria-label={`Valor de ${label} (R$)`}
                     value={form[key] === "SIM" ? "" : form[key]} inputMode="decimal" placeholder="Valor (R$)"
                     onChange={(e) => alterar(key, e.target.value || "SIM")} />}
@@ -267,11 +264,10 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
               {SERVICOS.map((servico) => {
                 const marcado = form[servico.disponibilidade] === "SIM";
                 return <div key={servico.nome} className="ac-service-row">
-                  <label className="ac-service-check" htmlFor={`contato-${servico.disponibilidade}-check`}>
-                    <input id={`contato-${servico.disponibilidade}-check`} type="checkbox" checked={marcado}
-                      onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, [servico.disponibilidade]: e.target.checked ? "SIM" : "NAO", [servico.valor]: "" })); }} />
-                    <span>{servico.nome}</span>
-                  </label>
+                  <div className="ac-service-check">
+                    <Switch checked={marcado} label={servico.nome} ariaLabel={servico.nome}
+                      onCheckedChange={(ligado) => { setErroLocal(null); setForm((atual) => ({ ...atual, [servico.disponibilidade]: ligado ? "SIM" : "NAO", [servico.valor]: "" })); }} />
+                  </div>
                   {marcado && <input id={`contato-${servico.valor}`} className="ac-control ac-service-value" aria-label={`Valor de ${servico.nome} (R$)`}
                     value={form[servico.valor]} inputMode="decimal" placeholder="Valor (R$)"
                     onChange={(e) => { const valor = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual, [servico.valor]: valor })); }} />}

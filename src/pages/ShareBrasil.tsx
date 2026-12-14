@@ -1215,6 +1215,7 @@ export function ContatosClientesShareBrasil() {
       setError(
         userFacingMessage(e, "Não foi possível remover o contato."),
       );
+      throw e;
     }
   };
   const removeSupplier = async (id: string) => {
@@ -1350,8 +1351,8 @@ export function ContatosClientesShareBrasil() {
           }
         }}
       >
-        <DialogContent className="ac-dialog">
-          <DialogHeader className="ac-dialog-header">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border dark:border-white/10 bg-card dark:bg-background text-foreground dark:text-slate-100 sm:max-w-2xl">
+          <DialogHeader>
             <DialogTitle>
               {editingContact ? "Editar contato" : "Novo contato"}
             </DialogTitle>
@@ -1444,19 +1445,12 @@ export function ContatosClientesShareBrasil() {
                       >
                         <Pencil size={14} />
                       </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => void removeContact(item.id)}
-                        aria-label={`Remover contato ${item.nome}`}
-                        title="Remover contato"
-                        className="h-8 w-8 shrink-0 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
-                      >
-                        <Trash2 size={14} />
-                      </Button>
+                      <DeleteButton
+                        labels={{ ...deleteContactLabels, delete: `Excluir contato ${item.nome}` }}
+                        onDelete={() => removeContact(item.id)}
+                      />
                     </div>
-                    <div className="flex min-w-0 items-start gap-3 pr-16">
+                    <div className="flex min-w-0 items-start gap-3 pr-20">
                       <div className="min-w-0 flex-1">
                         <h3 className="truncate text-sm font-semibold text-foreground dark:text-white">
                           {item.nome}
@@ -1582,17 +1576,10 @@ export function ContatosClientesShareBrasil() {
                           >
                             <Pencil size={14} />
                           </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => void removeContact(item.id)}
-                            aria-label={`Remover contato ${item.nome}`}
-                            title="Remover contato"
-                            className="h-8 w-8 shrink-0 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"
-                          >
-                            <Trash2 size={14} />
-                          </Button>
+                          <DeleteButton
+                            labels={{ ...deleteContactLabels, delete: `Excluir contato ${item.nome}` }}
+                            onDelete={() => removeContact(item.id)}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -1780,8 +1767,8 @@ export function ContatosClientesShareBrasil() {
       {tab === "hangar" && (
         <section className="space-y-4">
           <Dialog open={hangarEditor !== false} onOpenChange={(open) => { if (!open && !hangarSaving) setHangarEditor(false); }}>
-            <DialogContent className="ac-dialog">
-              <DialogHeader className="ac-dialog-header"><DialogTitle>{hangarEditor ? "Editar hangar" : "Novo hangar"}</DialogTitle><DialogDescription>O cadastro será salvo automaticamente na categoria Hangar.</DialogDescription></DialogHeader>
+            <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border dark:border-white/10 bg-card dark:bg-background text-foreground dark:text-slate-100 sm:max-w-2xl">
+              <DialogHeader><DialogTitle>{hangarEditor ? "Editar hangar" : "Novo hangar"}</DialogTitle><DialogDescription>O cadastro será salvo automaticamente na categoria Hangar.</DialogDescription></DialogHeader>
               <FormularioCadastroContato key={hangarEditor ? hangarEditor.id : "novo-hangar"} contato={hangarEditor || undefined} categoriaInicial="HANGAR" salvando={hangarSaving} erro={hangarError} aoSalvar={salvarHangar} aoCancelar={() => setHangarEditor(false)} />
             </DialogContent>
           </Dialog>
@@ -1819,7 +1806,7 @@ export function ContatosClientesShareBrasil() {
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {visibleHangarContacts.map((contact) => (
                   <article key={contact.id} className="rounded-xl border border-border bg-card p-4">
-                    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-bold">{contact.nome}</h3>{contact.empresa && <p className="mt-1 break-words text-xs text-muted-foreground">{contact.empresa}</p>}</div><div className="flex shrink-0 items-center gap-1"><Button type="button" variant="ghost" size="icon" onClick={() => { setHangarError(null); setHangarEditor(contact); }} aria-label={`Editar hangar ${contact.nome}`} className="h-8 w-8"><Pencil size={14} /></Button><Button type="button" variant="ghost" size="icon" onClick={() => void removeContact(contact.id)} aria-label={`Remover hangar ${contact.nome}`} title="Remover hangar" className="h-8 w-8 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"><Trash2 size={14} /></Button></div></div>
+                    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="break-words font-bold">{contact.nome}</h3>{contact.empresa && <p className="mt-1 break-words text-xs text-muted-foreground">{contact.empresa}</p>}</div><div className="flex shrink-0 items-center gap-1"><Button type="button" variant="ghost" size="icon" onClick={() => { setHangarError(null); setHangarEditor(contact); }} aria-label={`Editar hangar ${contact.nome}`} className="h-8 w-8"><Pencil size={14} /></Button><DeleteButton labels={{ ...deleteContactLabels, delete: `Excluir hangar ${contact.nome}` }} onDelete={() => removeContact(contact.id)} /></div></div>
                     <div className="mt-3 space-y-1 break-words text-xs"><p>{contact.telefone || "Telefone não informado"}</p><p>{contact.email || "E-mail não informado"}</p><p>{[contact.cidade, contact.uf].filter(Boolean).join(" / ") || "Localização não informada"}</p></div>
                     <Button type="button" variant="outline" size="sm" className="mt-3 w-full gap-2" onClick={() => setSelectedContact(contact)}><Eye size={14} />Ver detalhes</Button>
                   </article>
@@ -1852,7 +1839,7 @@ export function ContatosClientesShareBrasil() {
                           <div className="flex items-center gap-1">
                             <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setSelectedContact(contact)}><Eye size={14} />Ver detalhes</Button>
                             <Button type="button" variant="ghost" size="icon" onClick={() => { setHangarError(null); setHangarEditor(contact); }} aria-label={`Editar hangar ${contact.nome}`} className="h-8 w-8"><Pencil size={14} /></Button>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => void removeContact(contact.id)} aria-label={`Remover hangar ${contact.nome}`} title="Remover hangar" className="h-8 w-8 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"><Trash2 size={14} /></Button>
+                            <DeleteButton labels={{ ...deleteContactLabels, delete: `Excluir hangar ${contact.nome}` }} onDelete={() => removeContact(contact.id)} />
                           </div>
                         </td>
                       </tr>
@@ -2022,6 +2009,14 @@ const deleteTaskLabels = {
   cancel: "Cancelar",
   deleting: "Excluindo",
   deleted: "Excluída",
+};
+
+const deleteContactLabels = {
+  delete: "Excluir contato",
+  confirm: "Confirmar exclusão",
+  cancel: "Cancelar",
+  deleting: "Excluindo",
+  deleted: "Excluído",
 };
 
 const TAREFA_COLUMNS: Column[] = [

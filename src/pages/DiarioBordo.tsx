@@ -161,18 +161,35 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     if (!options) void loadOptions();
   };
 
-  const loadDetails = useCallback(async (aircraft: DiarioAeronaveResumo, target = period) => {
+  const loadDetails = useCallback(async (aircraft: DiarioAeronaveResumo, target = period, recuarSeVazio = false) => {
     const context = chaveDetalheDiario(aircraft.id, target);
     const request = ++detailsRequest.current;
     detailsContext.current = context;
     setDetails(null); setDetailsLoading(true); setError(null);
     try {
-      const loaded = await buscarDetalhesDiario(aircraft.id, target.ano, target.mes);
-      if (detailsRequest.current === request && detailsContext.current === context) setDetails(loaded);
+      let loaded = await buscarDetalhesDiario(aircraft.id, target.ano, target.mes);
+      let alvoFinal = target;
+      if (recuarSeVazio && !loaded.lancamentos?.length) {
+        const indice = (item: { ano: number; mes: number }) => item.ano * 12 + item.mes;
+        const anteriores = (loaded.meses_disponiveis || []).filter((item) => indice(item) < indice(target)).sort((a, b) => indice(b) - indice(a));
+        for (const candidato of anteriores) {
+          if (detailsRequest.current !== request) return;
+          try {
+            const tentativa = await buscarDetalhesDiario(aircraft.id, candidato.ano, candidato.mes);
+            if (tentativa.lancamentos?.length) { loaded = tentativa; alvoFinal = { ano: candidato.ano, mes: candidato.mes }; break; }
+          } catch {
+            // Se um mês anterior falhar, mantém o mês inicial.
+          }
+        }
+      }
+      if (detailsRequest.current === request && detailsContext.current === context) {
+        if (alvoFinal !== target) { detailsContext.current = chaveDetalheDiario(aircraft.id, alvoFinal); setPeriod(alvoFinal); }
+        setDetails(loaded);
+      }
     } catch (cause) {
       if (detailsRequest.current === request && detailsContext.current === context) setError(userFacingMessage(cause, "Não foi possível carregar este diário."));
     } finally {
-      if (detailsRequest.current === request && detailsContext.current === context) setDetailsLoading(false);
+      if (detailsRequest.current === request) setDetailsLoading(false);
     }
   }, [period]);
 
@@ -190,7 +207,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
-    setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod);
+    setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod, true);
   };
   const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
   const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };

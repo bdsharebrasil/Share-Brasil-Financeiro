@@ -1884,7 +1884,7 @@ export function ContatosClientesShareBrasil() {
                     "Contato profissional"}
                 </DialogDescription>
                 {(selectedContact?.categoria || selectedContact?.empresa) && (
-                  <span className="mt-2 inline-flex rounded-full border border-sky-400/20 bg-sky-500/10 px-2.5 py-0.5 text-[11px] text-sky-300">
+                  <span className="mt-2 inline-flex rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-300">
                     {(selectedContact.categoria || selectedContact.empresa)?.toLocaleUpperCase("pt-BR")}
                   </span>
                 )}

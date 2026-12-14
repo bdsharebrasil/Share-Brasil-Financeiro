@@ -37,7 +37,8 @@ test("cards e tabela usam o mesmo AnimatedBadge e a ficha não duplica encerrame
   assert.equal((cal.match(/<StatusAgenda item=\{flight\}/g)||[]).length,3);
   assert.match(lista,/<AnimatedBadge size="sm" status=\{cor\}/);
   assert.match(ficha,/Deseja encerrar essa jornada\?/);
-  assert.match(ficha,/aoFinalizar\(operacao\)/);\n  assert.match(ficha,/retornoBaseElegivel = dados\\.podeEncerrarOperacao/);
+  assert.match(ficha,/aoFinalizar\(operacao\)/);
+  assert.match(ficha,/retornoBaseElegivel = dados\.podeEncerrarOperacao/);
   assert.match(jornada,/!incorporadoNaFicha && !modoHistorico && pernaCortada/);
   assert.match(prep,/!abaUnica && <Button[\s\S]*?Briefing PDF/);
 });

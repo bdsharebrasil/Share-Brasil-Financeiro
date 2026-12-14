@@ -74,6 +74,7 @@ import {
   listarPernasOperacao,
   tripulacaoDaJornada,
   permissoesEncerramentoAgenda,
+  destinoFinalJornadaEhBase,
 } from "./agendaOperacionalModel";
 import { proximoPassoAgendamento } from "./proximoPassoAgendamento";
 import { StatusAgenda } from "./ListaAgendaOperacional";
@@ -883,6 +884,7 @@ function ConteudoAbaMapa({
 function ConteudoAbaJornada({
   dados,
   operacao,
+  baseAeronave,
   itens,
   voosAoVivo,
   horariosAbertos,
@@ -896,6 +898,7 @@ function ConteudoAbaJornada({
 }: {
   dados: DadosFicha;
   operacao: SolicitacaoVooInterna;
+  baseAeronave?: string | null;
   itens: SolicitacaoVooInterna[];
   voosAoVivo: VooEmOperacao[];
   horariosAbertos: boolean;
@@ -908,6 +911,17 @@ function ConteudoAbaJornada({
   processando: boolean;
 }) {
   const { pernas, futuros, consultaJornada, permiteJornada, encerrado, podeHorarios, planejada } = dados;
+  const retornoBaseElegivel = dados.podeEncerrarOperacao && destinoFinalJornadaEhBase(consultaJornada.data, baseAeronave);
+  const chaveAvisoRetornoBase = retornoBaseElegivel
+    ? [operacao.id, consultaJornada.data?.id, consultaJornada.data?.pernas.at(-1)?.id, baseAeronave?.trim().toUpperCase()].join(":")
+    : null;
+  const avisoRetornoBaseExibido = useRef<string | null>(null);
+  useEffect(() => {
+    if (!chaveAvisoRetornoBase || avisoRetornoBaseExibido.current === chaveAvisoRetornoBase) return;
+    avisoRetornoBaseExibido.current = chaveAvisoRetornoBase;
+    aoFinalizar(operacao);
+  }, [chaveAvisoRetornoBase, aoFinalizar, operacao]);
+
   const [confirmacao, setConfirmacao] = useState<"encerrar" | "excedente" | null>(null);
   const [encerrando, setEncerrando] = useState(false);
   const [erroEncerramento, setErroEncerramento] = useState("");
@@ -1548,6 +1562,7 @@ function FichaOperacionalAtiva({
             <ConteudoAbaJornada
               dados={dados}
               operacao={operacao}
+              baseAeronave={aeronave?.base}
               itens={itens}
               voosAoVivo={voosAoVivo}
               horariosAbertos={horariosAbertos}

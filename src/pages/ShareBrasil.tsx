@@ -21,6 +21,7 @@ import {
   Copy,
   FilePlus2,
   Eye,
+  Fuel,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -44,7 +45,6 @@ import {
   Save,
   Search,
   SlidersHorizontal,
-  Trash2,
   Upload,
   UserRound,
   Users,
@@ -136,6 +136,8 @@ const card =
   "min-w-0 max-w-full rounded-xl border border-border bg-card/75 shadow-sm";
 const field =
   "h-10 min-w-0 max-w-full rounded-lg border-border/70 bg-background/70 text-sm";
+const rotuloFormulario = "text-xs font-semibold text-foreground";
+const secaoFormulario = "text-[11px] font-semibold uppercase tracking-[.1em] text-muted-foreground";
 const formatarDigitosMoeda = (digitos: string) =>
   digitos
     ? (Number(digitos) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
@@ -1225,6 +1227,7 @@ export function ContatosClientesShareBrasil() {
       setOk("Fornecedor removido.");
     } catch (e) {
       setError(userFacingMessage(e, "Não foi possível remover o fornecedor."));
+      throw e;
     }
   };
   const openSupplierEditor = (supplier?: FornecedorCombustivel) => {
@@ -1707,19 +1710,33 @@ export function ContatosClientesShareBrasil() {
             <EstadoVazio label="Nenhum fornecedor encontrado" />
           ) : (
             fuelView === "grade" ? (
-              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleFuelSuppliers.map((supplier) => (
-                  <article key={supplier.id} className="rounded-xl border border-border bg-card p-4">
-                    <div className="flex items-start justify-between gap-3"><div><h3 className="font-bold">{supplier.nome_fornecedor}</h3><p className="mt-1 text-xs text-muted-foreground">{[supplier.nome_cidade, supplier.codigo_icao].filter(Boolean).join(" · ") || "Local não informado"}</p></div><div className="flex shrink-0 items-center gap-1"><Button type="button" variant="ghost" size="icon" onClick={() => openSupplierEditor(supplier)} aria-label={`Editar fornecedor ${supplier.nome_fornecedor}`} className="h-8 w-8"><Pencil size={14} /></Button><Button type="button" variant="ghost" size="icon" onClick={() => void removeSupplier(supplier.id)} aria-label={`Remover fornecedor ${supplier.nome_fornecedor}`} title="Remover fornecedor" className="h-8 w-8 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"><Trash2 size={14} /></Button></div></div>
-                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                      <div><dt className="text-muted-foreground">Contato</dt><dd>{supplier.pessoa_contato || "—"}</dd></div>
-                      <div><dt className="text-muted-foreground">Telefone</dt><dd>{supplier.telefone || "—"}</dd></div>
-                      <div><dt className="text-muted-foreground">Avgas</dt><dd>{supplier.preco_avgas == null ? "—" : supplier.preco_avgas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
-                      <div><dt className="text-muted-foreground">Jet</dt><dd>{supplier.preco_jet == null ? "—" : supplier.preco_jet.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
-                    </dl>
-                  </article>
+                  <li key={supplier.id}>
+                    <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border dark:border-white/10 bg-card p-4 text-foreground dark:text-slate-100 transition-colors hover:border-sky-400/30">
+                      <div className="absolute right-3 top-3 z-10 flex items-center gap-1">
+                        <Button type="button" variant="ghost" size="icon" onClick={() => openSupplierEditor(supplier)} aria-label={`Editar fornecedor ${supplier.nome_fornecedor}`} className="h-8 w-8 shrink-0 text-muted-foreground dark:text-slate-400 hover:text-sky-200"><Pencil size={14} /></Button>
+                        <DeleteButton labels={{ ...deleteContactLabels, delete: `Excluir fornecedor ${supplier.nome_fornecedor}` }} onDelete={() => removeSupplier(supplier.id)} />
+                      </div>
+                      <div className="flex min-w-0 items-start gap-3 pr-20">
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-sm font-semibold text-foreground dark:text-white">{supplier.nome_fornecedor}</h3>
+                          <p className="truncate text-xs text-muted-foreground dark:text-slate-400">{[supplier.nome_cidade, supplier.codigo_icao].filter(Boolean).join(" · ") || "Local não informado"}</p>
+                          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100"><Fuel size={11} aria-hidden="true" />COMBUSTÍVEL</span>
+                        </div>
+                      </div>
+                      <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-border dark:border-white/5 pt-3 text-xs">
+                        <div className="rounded-lg border border-border dark:border-white/5 p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Avgas</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_avgas == null ? "—" : supplier.preco_avgas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
+                        <div className="rounded-lg border border-border dark:border-white/5 p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Jet</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_jet == null ? "—" : supplier.preco_jet.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
+                      </dl>
+                      <div className="mt-3 space-y-2 text-xs text-muted-foreground dark:text-slate-300">
+                        <div className="flex min-w-0 items-center gap-2"><UserRound size={14} aria-hidden="true" className="shrink-0 text-slate-500" /><span className="sr-only">Contato</span><span className="truncate">{supplier.pessoa_contato || "Contato não informado"}</span></div>
+                        <div className="flex min-w-0 items-center gap-2"><Phone size={14} aria-hidden="true" className="shrink-0 text-slate-500" /><span className="sr-only">Telefone</span><span className="truncate">{supplier.telefone || "Telefone não informado"}</span></div>
+                      </div>
+                    </article>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-border bg-card">
                 <table className="w-full min-w-[860px] text-left text-xs">
@@ -1752,7 +1769,7 @@ export function ContatosClientesShareBrasil() {
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1">
                             <Button type="button" variant="ghost" size="icon" onClick={() => openSupplierEditor(supplier)} aria-label={`Editar fornecedor ${supplier.nome_fornecedor}`} className="h-8 w-8"><Pencil size={14} /></Button>
-                            <Button type="button" variant="ghost" size="icon" onClick={() => void removeSupplier(supplier.id)} aria-label={`Remover fornecedor ${supplier.nome_fornecedor}`} title="Remover fornecedor" className="h-8 w-8 text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300"><Trash2 size={14} /></Button>
+                            <DeleteButton labels={{ ...deleteContactLabels, delete: `Excluir fornecedor ${supplier.nome_fornecedor}` }} onDelete={() => removeSupplier(supplier.id)} />
                           </div>
                         </td>
                       </tr>

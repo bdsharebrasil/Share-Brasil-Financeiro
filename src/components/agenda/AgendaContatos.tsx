@@ -156,20 +156,20 @@ type CampoTelefoneProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"
 
 export function CampoTelefone({ label = "Telefone", id, value, onChange, ...props }: CampoTelefoneProps) {
   return (
-    <label className="ac-field" htmlFor={id}>
-      <span>{label}{props.required && " *"}</span>
-      <input
+    <Field className="gap-1.5">
+      <FieldLabel htmlFor={id} className={rotuloClasse}>{label}{props.required && " *"}</FieldLabel>
+      <Input
         {...props}
         id={id}
         type="tel"
         inputMode="tel"
         autoComplete="tel"
         placeholder={props.placeholder ?? "(00) 00000-0000"}
-        className="ac-control"
+        className={campoClasse}
         value={formatarTelefone(value)}
         onChange={(e) => onChange(formatarTelefone(e.target.value))}
       />
-    </label>
+    </Field>
   );
 }
 

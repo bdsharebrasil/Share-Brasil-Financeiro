@@ -291,8 +291,8 @@ export default function AeronavesShareBrasil() {
       {carregando ? <Loader2 aria-label="Carregando aeronaves" className="mx-auto mt-10 size-6 animate-spin" /> : (
         <SlidingTabs value={frota} onValueChange={setFrota} className="space-y-4">
           <SlidingTabsList aria-label="Situação das aeronaves" className="w-fit max-w-full">
-            <SlidingTabsTab value="ativas" className="!text-foreground">Ativas ({ativas.length})</SlidingTabsTab>
-            <SlidingTabsTab value="inativas" className="!text-foreground">Inativas ({inativas.length})</SlidingTabsTab>
+            <SlidingTabsTab value="ativas">Ativas ({ativas.length})</SlidingTabsTab>
+            <SlidingTabsTab value="inativas">Inativas ({inativas.length})</SlidingTabsTab>
           </SlidingTabsList>
           <SlidingTabsPanels>
             <SlidingTabsPanel value="ativas">{lista(ativas, "Nenhuma aeronave ativa cadastrada.")}</SlidingTabsPanel>
@@ -311,9 +311,9 @@ export default function AeronavesShareBrasil() {
               <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="border-b border-border px-3 py-0 text-[12px] font-light sm:px-6">
                   <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full !py-0 text-[8px] [html:not(.dark)_&_[data-active]]:overflow-hidden [html:not(.dark)_&_[data-active]]:rounded-[8px] [html:not(.dark)_&_[data-active]]:border [html:not(.dark)_&_[data-active]]:border-[rgba(8,77,143,1)]">
-                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
-                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
-                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-foreground !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
+                    <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
+                    <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
+                    <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
                 <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">

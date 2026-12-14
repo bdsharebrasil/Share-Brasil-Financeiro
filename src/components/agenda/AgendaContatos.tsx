@@ -2,11 +2,17 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { Eye, Mail, MapPin, Pencil, Phone, Plus, Save, Search, Trash2, Users, X } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   atualizarContatoShare, buscarContatosShare, criarContatoShare, excluirContatoShare,
   type ContatoAgenda,
 } from "@/lib/colaborador-api";
+import { RadioGroup, RadioGroupItem } from "@/components/motion/radio";
+import { Switch } from "@/components/motion/switch";
 import "./agenda-contatos.css";
 
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
@@ -126,9 +132,19 @@ export function prepararContato(form: FormularioContato): FormularioContato {
   return payload;
 }
 
+const campoClasse = "h-10 min-w-0 max-w-full rounded-lg border-border/70 bg-background/70 text-sm";
+const selectClasse = "h-10 w-full min-w-0 max-w-full rounded-lg border border-border/70 bg-background/70 px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50";
+const rotuloClasse = "text-xs font-semibold text-foreground";
+const tituloSecao = "text-[11px] font-semibold uppercase tracking-[.1em] text-muted-foreground";
+
 type CampoProps = InputHTMLAttributes<HTMLInputElement> & { label: string };
 function Campo({ label, id, ...props }: CampoProps) {
-  return <label className="ac-field" htmlFor={id}><span>{label}{props.required && " *"}</span><input {...props} id={id} className="ac-control" /></label>;
+  return (
+    <Field className="gap-1.5">
+      <FieldLabel htmlFor={id} className={rotuloClasse}>{label}{props.required && " *"}</FieldLabel>
+      <Input {...props} id={id} className={campoClasse} />
+    </Field>
+  );
 }
 
 type CampoTelefoneProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> & {
@@ -198,112 +214,104 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
   const mostrarHangar = categoriaInicial === "HANGAR" || form.categoria_tipo === "HANGAR";
 
   return (
-    <form className="ac-dialog-form" onSubmit={(e) => void submit(e)} aria-busy={salvando}>
-      <div className="ac-form-body bg-card dark:bg-background">
-        <p className="ac-muted">Os campos com * são obrigatórios.</p>
-        {mensagem && <TransientNotice status="info"><div ref={resumoRef} tabIndex={-1} role="alert" className="ac-notice ac-notice--error">{mensagem}</div></TransientNotice>}
-        <section className="ac-section" aria-labelledby="ac-identificacao">
-          <h3 id="ac-identificacao" className="ac-section-heading">Identificação do contato</h3>
-          <div className="ac-form-grid">
-            {campo("nome", "Nome do contato", { required: true, autoComplete: "name", autoFocus: true, placeholder: "Nome completo" })}
-            <CampoTelefone id="contato-telefone" value={form.telefone} disabled={salvando}
-              onChange={(v) => alterar("telefone", v)} />
-            {campo("codigo_icao", "Aeroporto (ICAO)", { maxLength: 4, placeholder: "Ex.: SBCY" })}
-            {campo("email", "E-mail", { type: "email", autoComplete: "email", placeholder: "contato@empresa.com.br" })}
-            <label className="ac-field" htmlFor="contato-categoria">
-              <span>Categoria *</span>
-              <select id="contato-categoria" className="ac-control" value={form.categoria_tipo} required disabled={salvando || Boolean(categoriaInicial)}
-                onChange={(e) => { const tipo = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual,
-                  categoria_tipo: tipo, categoria_personalizada: "", ...(tipo !== "HANGAR" ? { ...SEM_SERVICOS_HANGAR, atendimento_pista: "" } : {}),
-                })); }}>
-                <option value="">Selecione uma categoria</option>
-                <option value="FORNECEDOR">FORNECEDOR</option>
-                <option value="FORNECEDOR PEÇAS">FORNECEDOR PEÇAS</option>
-                <option value="MANUTENÇÃO">MANUTENÇÃO</option>
-                {mostrarHangar && <option value="HANGAR">HANGAR</option>}
-                <option value="OUTRO">OUTRO</option>
-              </select>
-            </label>
-            {form.categoria_tipo === "OUTRO" && campo("categoria_personalizada", "Qual categoria?", { required: true, placeholder: "Informe a categoria" })}
-          </div>
+    <form className="flex flex-col gap-6" onSubmit={(e) => void submit(e)} aria-busy={salvando}>
+      <p className="text-xs text-muted-foreground">Os campos com * são obrigatórios.</p>
+      {mensagem && <TransientNotice status="info"><div ref={resumoRef} tabIndex={-1} role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-400">{mensagem}</div></TransientNotice>}
+      <section className="space-y-3" aria-labelledby="ac-identificacao">
+        <h3 id="ac-identificacao" className={tituloSecao}>Identificação do contato</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {campo("nome", "Nome do contato", { required: true, autoComplete: "name", autoFocus: true, placeholder: "Nome completo" })}
+          <Campo id="contato-telefone" label="Telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000"
+            value={formatarTelefone(form.telefone)} disabled={salvando} onChange={(e) => alterar("telefone", formatarTelefone(e.target.value))} />
+          {campo("codigo_icao", "Aeroporto (ICAO)", { maxLength: 4, placeholder: "Ex.: SBCY" })}
+          {campo("email", "E-mail", { type: "email", autoComplete: "email", placeholder: "contato@empresa.com.br" })}
+          {categoriaInicial !== "HANGAR" && <Field className="gap-1.5">
+            <FieldLabel htmlFor="contato-categoria" className={rotuloClasse}>Categoria *</FieldLabel>
+            <select id="contato-categoria" className={selectClasse} value={form.categoria_tipo} required disabled={salvando || Boolean(categoriaInicial)}
+              onChange={(e) => { const tipo = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual,
+                categoria_tipo: tipo, categoria_personalizada: "", ...(tipo !== "HANGAR" ? { ...SEM_SERVICOS_HANGAR, atendimento_pista: "" } : {}),
+              })); }}>
+              <option value="">Selecione uma categoria</option>
+              <option value="FORNECEDOR">FORNECEDOR</option>
+              <option value="FORNECEDOR PEÇAS">FORNECEDOR PEÇAS</option>
+              <option value="MANUTENÇÃO">MANUTENÇÃO</option>
+              {mostrarHangar && <option value="HANGAR">HANGAR</option>}
+              <option value="OUTRO">OUTRO</option>
+            </select>
+          </Field>}
+          {form.categoria_tipo === "OUTRO" && campo("categoria_personalizada", "Qual categoria?", { required: true, placeholder: "Informe a categoria" })}
+        </div>
+      </section>
+      <section className="space-y-3" aria-labelledby="ac-empresa">
+        <h3 id="ac-empresa" className={tituloSecao}>Dados da empresa</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {campo("empresa", "Empresa / nome fantasia", { autoComplete: "organization" })}
+          {campo("razao_social", "Razão social")}
+          {campo("cnpj", "CNPJ", { inputMode: "text", placeholder: "CNPJ da empresa" })}
+        </div>
+      </section>
+      {form.categoria_tipo === "HANGAR" && (
+        <section className="space-y-3" aria-labelledby="ac-servicos">
+          <h3 id="ac-servicos" className={tituloSecao}>Serviços do hangar</h3>
+          <fieldset className="grid gap-3 rounded-xl border border-border/70 bg-muted/20 p-4" disabled={salvando}>
+            <legend id="ac-atendimento-pista" className={rotuloClasse}>Possui atendimento de pista? *</legend>
+            <RadioGroup aria-labelledby="ac-atendimento-pista" orientation="horizontal" value={form.atendimento_pista}
+              onValueChange={(valor) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: valor, ...(valor === "SIM" ? {} : SEM_SERVICOS_HANGAR) })); }}>
+              <RadioGroupItem value="SIM" label="Sim" disabled={salvando} />
+              <RadioGroupItem value="NAO" label="Não" disabled={salvando} />
+            </RadioGroup>
+          </fieldset>
+          {form.atendimento_pista === "SIM" && <fieldset className="grid gap-3 rounded-xl border border-border/70 bg-muted/20 p-4" disabled={salvando}>
+            {([ ["ar_condicionado", "Ar condicionado"], ["pernoite", "Pernoite"] ] as const).map(([key, label]) => {
+              const marcado = Boolean(form[key]);
+              return <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,200px)] items-center gap-3">
+                <div className="min-w-0 text-sm text-foreground">
+                  <Switch checked={marcado} label={label} ariaLabel={label} onCheckedChange={(ligado) => alterar(key, ligado ? "SIM" : "")} />
+                </div>
+                {marcado && <Input id={`contato-${key}`} className={campoClasse} aria-label={`Valor de ${label} (R$)`}
+                  value={form[key] === "SIM" ? "" : form[key]} inputMode="decimal" placeholder="Valor (R$)"
+                  onChange={(e) => alterar(key, e.target.value || "SIM")} />}
+              </div>;
+            })}
+            {SERVICOS.map((servico) => {
+              const marcado = form[servico.disponibilidade] === "SIM";
+              return <div key={servico.nome} className="grid grid-cols-[minmax(0,1fr)_minmax(0,200px)] items-center gap-3">
+                <div className="min-w-0 text-sm text-foreground">
+                  <Switch checked={marcado} label={servico.nome} ariaLabel={servico.nome}
+                    onCheckedChange={(ligado) => { setErroLocal(null); setForm((atual) => ({ ...atual, [servico.disponibilidade]: ligado ? "SIM" : "NAO", [servico.valor]: "" })); }} />
+                </div>
+                {marcado && <Input id={`contato-${servico.valor}`} className={campoClasse} aria-label={`Valor de ${servico.nome} (R$)`}
+                  value={form[servico.valor]} inputMode="decimal" placeholder="Valor (R$)"
+                  onChange={(e) => { const valor = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual, [servico.valor]: valor })); }} />}
+              </div>;
+            })}
+          </fieldset>}
         </section>
-        <section className="ac-section" aria-labelledby="ac-empresa">
-          <h3 id="ac-empresa" className="ac-section-heading">Dados da empresa</h3>
-          <div className="ac-form-grid">
-            {campo("empresa", "Empresa / nome fantasia", { autoComplete: "organization" })}
-            {campo("razao_social", "Razão social")}
-            {campo("cnpj", "CNPJ", { inputMode: "text", placeholder: "CNPJ da empresa" })}
-          </div>
-        </section>
-        {form.categoria_tipo === "HANGAR" && (
-          <section className="ac-section" aria-labelledby="ac-servicos">
-            <h3 id="ac-servicos" className="ac-section-heading">Serviços do hangar</h3>
-            <fieldset className="ac-service" disabled={salvando}>
-              <legend>Possui atendimento de pista? *</legend>
-              <label className="ac-field" htmlFor="contato-atendimento_pista-sim">
-                <span><input id="contato-atendimento_pista-sim" type="checkbox" checked={form.atendimento_pista === "SIM"}
-                  onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: e.target.checked ? "SIM" : "", ...(e.target.checked ? {} : SEM_SERVICOS_HANGAR) })); }} /> Sim</span>
-              </label>
-              <label className="ac-field" htmlFor="contato-atendimento_pista-nao">
-                <span><input id="contato-atendimento_pista-nao" type="checkbox" checked={form.atendimento_pista === "NAO"}
-                  onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: e.target.checked ? "NAO" : "", ...SEM_SERVICOS_HANGAR })); }} /> Não</span>
-              </label>
-            </fieldset>
-            {form.atendimento_pista === "SIM" && <div className="ac-expand"><div className="ac-expand-body">
-            <fieldset className="ac-service-list" disabled={salvando}>
-              {([ ["ar_condicionado", "Ar condicionado"], ["pernoite", "Pernoite"] ] as const).map(([key, label]) => {
-                const marcado = Boolean(form[key]);
-                return <div key={key} className="ac-service-row">
-                  <label className="ac-service-check" htmlFor={`contato-${key}-check`}>
-                    <input id={`contato-${key}-check`} type="checkbox" checked={marcado}
-                      onChange={(e) => alterar(key, e.target.checked ? "SIM" : "")} />
-                    <span>{label}</span>
-                  </label>
-                  {marcado && <input id={`contato-${key}`} className="ac-control ac-service-value" aria-label={`Valor de ${label} (R$)`}
-                    value={form[key] === "SIM" ? "" : form[key]} inputMode="decimal" placeholder="Valor (R$)"
-                    onChange={(e) => alterar(key, e.target.value || "SIM")} />}
-                </div>;
-              })}
-              {SERVICOS.map((servico) => {
-                const marcado = form[servico.disponibilidade] === "SIM";
-                return <div key={servico.nome} className="ac-service-row">
-                  <label className="ac-service-check" htmlFor={`contato-${servico.disponibilidade}-check`}>
-                    <input id={`contato-${servico.disponibilidade}-check`} type="checkbox" checked={marcado}
-                      onChange={(e) => { setErroLocal(null); setForm((atual) => ({ ...atual, [servico.disponibilidade]: e.target.checked ? "SIM" : "NAO", [servico.valor]: "" })); }} />
-                    <span>{servico.nome}</span>
-                  </label>
-                  {marcado && <input id={`contato-${servico.valor}`} className="ac-control ac-service-value" aria-label={`Valor de ${servico.nome} (R$)`}
-                    value={form[servico.valor]} inputMode="decimal" placeholder="Valor (R$)"
-                    onChange={(e) => { const valor = e.target.value; setErroLocal(null); setForm((atual) => ({ ...atual, [servico.valor]: valor })); }} />}
-                </div>;
-              })}
-            </fieldset>
-            </div></div>}
-          </section>
-        )}
-        <section className="ac-section" aria-labelledby="ac-localizacao">
-          <h3 id="ac-localizacao" className="ac-section-heading">Localização</h3>
-          <div className="ac-form-grid">
-            <div className="ac-full">{campo("endereco", "Endereço", { autoComplete: "street-address", placeholder: "Rua, número e complemento" })}</div>
-            {campo("cidade", "Cidade", { autoComplete: "address-level2" })}
-            <label className="ac-field" htmlFor="contato-uf"><span>UF</span>
-              <select id="contato-uf" className="ac-control" value={form.uf} autoComplete="address-level1" disabled={salvando}
-                onChange={(e) => alterar("uf", e.target.value)}>
-                <option value="">Selecione</option>{form.uf && !UFS.includes(form.uf) && <option value={form.uf}>{form.uf}</option>}
-                {UFS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
-              </select>
-            </label>
-          </div>
-        </section>
-        <label className="ac-field" htmlFor="contato-observacoes"><span>Observações</span>
-          <textarea id="contato-observacoes" className="ac-control" value={form.observacoes.toLocaleUpperCase("pt-BR")} disabled={salvando}
-            onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações complementares sobre o contato" />
-        </label>
-      </div>
-      <div className="ac-footer">
-        <button type="button" className="ac-btn" disabled={salvando} onClick={aoCancelar}><X size={16} aria-hidden="true" />Cancelar</button>
-        <button type="submit" className="ac-btn ac-btn--primary" disabled={salvando}><Save size={16} aria-hidden="true" />{salvando ? "Salvando…" : contato ? "Salvar alterações" : "Salvar"}</button>
-      </div>
+      )}
+      <section className="space-y-3" aria-labelledby="ac-localizacao">
+        <h3 id="ac-localizacao" className={tituloSecao}>Localização</h3>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">{campo("endereco", "Endereço", { autoComplete: "street-address", placeholder: "Rua, número e complemento" })}</div>
+          {campo("cidade", "Cidade", { autoComplete: "address-level2" })}
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor="contato-uf" className={rotuloClasse}>UF</FieldLabel>
+            <select id="contato-uf" className={selectClasse} value={form.uf} autoComplete="address-level1" disabled={salvando}
+              onChange={(e) => alterar("uf", e.target.value)}>
+              <option value="">Selecione</option>{form.uf && !UFS.includes(form.uf) && <option value={form.uf}>{form.uf}</option>}
+              {UFS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
+            </select>
+          </Field>
+        </div>
+      </section>
+      <Field className="gap-1.5">
+        <FieldLabel htmlFor="contato-observacoes" className={rotuloClasse}>Observações</FieldLabel>
+        <Textarea id="contato-observacoes" value={form.observacoes.toLocaleUpperCase("pt-BR")} disabled={salvando}
+          onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações complementares sobre o contato" className="min-h-24 rounded-lg border-border/70 bg-background/70 text-sm" />
+      </Field>
+      <DialogFooter className="border-t border-border/60 pt-4">
+        <Button type="button" variant="outline" disabled={salvando} onClick={aoCancelar} className="gap-2"><X size={16} aria-hidden="true" />Cancelar</Button>
+        <Button type="submit" disabled={salvando} className="gap-2"><Save size={16} aria-hidden="true" />{salvando ? "Salvando…" : contato ? "Salvar alterações" : "Salvar"}</Button>
+      </DialogFooter>
     </form>
   );
 }

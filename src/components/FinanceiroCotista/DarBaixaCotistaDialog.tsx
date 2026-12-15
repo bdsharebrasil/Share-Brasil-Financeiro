@@ -43,6 +43,7 @@ import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborad
 import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
+  editarLancamento,
   formatarCentavos,
   type DocumentoVinculado,
   type LancamentoEconomico,
@@ -69,6 +70,7 @@ type CotistaResponsavelAnexo = {
   socio_id?: string | null;
   cotista_ids?: string[];
 };
+type EdicaoRateio = { tipo: string; vencimento: string; percentuais: Record<string, string> };
 type OrigemPagamento = "COTISTA" | "SHARE";
 type StatusReembolso = "PENDENTE" | "PAGO";
 type Parcela = {
@@ -122,6 +124,40 @@ const SITUACOES_REEMBOLSO = [
   { valor: "PENDENTE", titulo: "Pendente", detalhe: "Aguardando reembolso do cliente" },
   { valor: "PAGO", titulo: "Já recebido", detalhe: "Reembolso já entrou no caixa" },
 ] satisfies OpcaoBaixa<StatusReembolso>[];
+
+const TIPOS_RATEIO = [
+  { id: "FIXO", label: "Fixo" },
+  { id: "VARIAVEL_POR_VOO", label: "Variável por voo" },
+  { id: "VARIAVEL_POR_HORA", label: "Variável por hora" },
+  { id: "VARIAVEL_POR_USO", label: "Variável por uso" },
+  { id: "EXTRA", label: "Extra" },
+];
+
+const idTipoRateio = (valor?: string | null) => {
+  const texto = String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (texto.includes("fixo")) return "FIXO";
+  if (texto.includes("extra")) return "EXTRA";
+  if (texto.includes("hora")) return "VARIAVEL_POR_HORA";
+  if (texto.includes("uso")) return "VARIAVEL_POR_USO";
+  if (texto.includes("voo")) return "VARIAVEL_POR_VOO";
+  return "";
+};
+
+const chaveRateio = (r: { id?: string }, indice: number) => r.id ?? String(indice);
+
+const criarEdicaoRateio = (l: LancamentoEconomico | null): EdicaoRateio | null =>
+  l
+    ? {
+        tipo: idTipoRateio(l.tipoRateio || l.rateios?.[0]?.tipoRateio || l.tipo),
+        vencimento: (l.prazo || "").slice(0, 10),
+        percentuais: Object.fromEntries(
+          (l.rateios ?? []).map((r, i) => [chaveRateio(r, i), r.percentual == null ? "" : String(r.percentual)]),
+        ),
+      }
+    : null;
 
 const hoje = () => {
   const d = new Date();
@@ -357,6 +393,10 @@ export function DarBaixaCotistaDialog({
   const trava = useRef(false);
   const tentativas = useRef<Record<string, { chave: string; snapshot?: string }>>({});
   const sessao = useRef(0);
+  const [edicaoRateio, setEdicaoRateio] = useState<EdicaoRateio | null>(null);
+  const edicaoRateioOriginal = useRef<EdicaoRateio | null>(null);
+  const lancamentoAtual = useRef(lancamento);
+  lancamentoAtual.current = lancamento;
 
   const tabela = fechamento?.tabela;
   const cotistaPreferido = fechamento?.cotistaId;
@@ -372,6 +412,9 @@ export function DarBaixaCotistaDialog({
   useEffect(() => {
     const versao = ++sessao.current;
     if (!lancamentoId) return;
+    const edicaoInicial = criarEdicaoRateio(lancamentoAtual.current);
+    setEdicaoRateio(edicaoInicial);
+    edicaoRateioOriginal.current = edicaoInicial;
     setCarregando(true);
     setUpload(null);
     setErro("");
@@ -449,7 +492,86 @@ export function DarBaixaCotistaDialog({
     lancamentoIndividual?.numeroNf ||
     lancamentoIndividual?.documentoNumero ||
     lancamentoIndividual?.documento;
-  const vencimento = rateio?.data_vencimento || lancamentoIndividual?.prazo;
+  const rateioEditavel = !tabela && Boolean(lancamento) && !lancamento?.id.startsWith("emprestimo:");
+  const rateiosLancamento = lancamento?.rateios ?? [];
+  const totalLancamentoCentavos = lancamento?.valorTotalCentavos ?? lancamento?.valorCentavos ?? 0;
+  const vencimento =
+    (rateioEditavel ? edicaoRateio?.vencimento : null) || rateio?.data_vencimento || lancamentoIndividual?.prazo;
+  const rateioAlterado =
+    rateioEditavel &&
+    Boolean(edicaoRateio) &&
+    JSON.stringify(edicaoRateio) !== JSON.stringify(edicaoRateioOriginal.current);
+  const somaPercentuais = rateiosLancamento.reduce(
+    (total, r, i) => total + (Number((edicaoRateio?.percentuais[chaveRateio(r, i)] ?? "").replace(",", ".")) || 0),
+    0,
+  );
+
+  const alterarEdicaoRateio = (dados: Partial<Omit<EdicaoRateio, "percentuais">>) => {
+    if (bloqueado) return;
+    setEdicaoRateio((atual) => (atual ? { ...atual, ...dados } : atual));
+    setErro("");
+  };
+
+  const alterarPercentual = (chave: string, valor: string) => {
+    if (bloqueado) return;
+    setEdicaoRateio((atual) => (atual ? { ...atual, percentuais: { ...atual.percentuais, [chave]: valor } } : atual));
+    setErro("");
+  };
+
+  const percentualAlterado = (chave: string) =>
+    edicaoRateio?.percentuais[chave] !== edicaoRateioOriginal.current?.percentuais[chave];
+
+  const valorRateioPrevisto = (r: (typeof rateiosLancamento)[number], indice: number) => {
+    const chave = chaveRateio(r, indice);
+    const percentual = Number((edicaoRateio?.percentuais[chave] ?? "").replace(",", "."));
+    return percentualAlterado(chave) && Number.isFinite(percentual)
+      ? Math.round((totalLancamentoCentavos * percentual) / 100)
+      : r.valorCentavos;
+  };
+
+  async function salvarRateioEditado(id: string) {
+    const atual = edicaoRateio;
+    const original = edicaoRateioOriginal.current;
+    if (!atual || !original || !lancamento) return;
+    const payload: Record<string, unknown> = {};
+    if (atual.tipo !== original.tipo && atual.tipo) payload.tipo_rateio = atual.tipo;
+    if (atual.vencimento !== original.vencimento) {
+      if (atual.vencimento && !dataValida(atual.vencimento)) {
+        throw new UserFacingError("Informe uma data de vencimento válida.");
+      }
+      payload.data_vencimento = atual.vencimento || null;
+    }
+    if (JSON.stringify(atual.percentuais) !== JSON.stringify(original.percentuais)) {
+      let soma = 0;
+      const linhas = rateiosLancamento.map((r, i) => {
+        const chave = chaveRateio(r, i);
+        const texto = (atual.percentuais[chave] ?? "").trim().replace(",", ".");
+        const percentual = texto ? Number(texto) : 0;
+        if (!Number.isFinite(percentual) || percentual < 0 || percentual > 100) {
+          throw new UserFacingError(`Percentual inválido para ${r.cotista}.`);
+        }
+        soma += percentual;
+        const cotista = cotistas.find((c) =>
+          [c.id, (c as Partial<CotistaAeronave>).cliente_id, (c as Partial<CotistaAeronave>).socio_id, ...((c as Partial<CotistaAeronave>).cotista_ids ?? [])].includes(
+            r.cotistaId ?? "",
+          ),
+        ) as Partial<CotistaAeronave> | undefined;
+        return {
+          ...r,
+          cotista_id: cotista?.id || r.cotistaId || r.cotista,
+          socio_id: cotista?.socio_id || undefined,
+          percentual,
+          valor_centavos: texto === (original.percentuais[chave] ?? "").trim() ? r.valorCentavos : Math.round((totalLancamentoCentavos * percentual) / 100),
+          pago_por: r.pagoPor || null,
+        };
+      });
+      if (soma > 100.01) throw new UserFacingError("A soma dos percentuais do rateio não pode passar de 100%.");
+      payload.rateios = linhas;
+    }
+    if (!Object.keys(payload).length) return;
+    await editarLancamento(id, payload);
+    edicaoRateioOriginal.current = atual;
+  }
 
   const alterar = (dados: Partial<Parcela>) => {
     if (bloqueado) return;
@@ -521,6 +643,32 @@ export function DarBaixaCotistaDialog({
     setEnviando(true);
     setErro("");
     try {
+      if (!tipo && rateio && parcela && rateioAlterado) {
+        await salvarRateioEditado(lancamentoId);
+        tentativas.current = {};
+        const ctx = await buscarContextoBaixa(lancamentoId);
+        const abertos = ctx.rateios.filter(pendente);
+        const novoRateio = abertos.find((r) => r.id === rateio.id);
+        const novoSaldo = abertos.reduce((total, r) => total + valorEmAberto(r), 0);
+        const valorMudou =
+          !novoRateio || valorEmAberto(novoRateio) !== valorEmAberto(rateio) || (pagarOutrasPartes && novoSaldo !== saldoDespesa);
+        setContexto(ctx);
+        avisarAtualizacaoFinanceiro();
+        if (valorMudou) {
+          setPagarOutrasPartes(false);
+          setSelecionado(novoRateio?.id ?? abertos[0]?.id ?? "");
+          setParcelas((anteriores) =>
+            Object.fromEntries(
+              abertos.map((r) => [
+                r.id,
+                r.id === rateio.id ? { ...(anteriores[r.id] ?? novaParcela(r)), valor: valorInput(r) } : (anteriores[r.id] ?? novaParcela(r)),
+              ]),
+            ),
+          );
+          setMensagem("Rateio atualizado. O valor em aberto mudou: confira o valor do pagamento e confirme a baixa novamente.");
+          return;
+        }
+      }
       if (!tipo && rateio && parcela) {
         const valor = pagoPelaShare
           ? valorEmAberto(rateio)
@@ -772,6 +920,97 @@ export function DarBaixaCotistaDialog({
                   </section>
 
                   <BaixaDocumentos documentos={anexosDespesa} disabled={ocupado} />
+
+                  {edicaoRateio && (
+                    <fieldset disabled={bloqueado || !rateioEditavel} className="baixa-secao space-y-3">
+                      <legend className="sr-only">Rateio e vencimento</legend>
+                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-2">
+                        <h3 className="text-sm font-semibold text-[var(--fin-text)]">Rateio e vencimento</h3>
+                        {rateioEditavel && rateioAlterado && (
+                          <span className="rounded-full border border-[var(--fin-accent-border)] bg-[var(--fin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fin-accent)]">
+                            Alterações serão salvas ao confirmar
+                          </span>
+                        )}
+                      </div>
+                      <div className="baixa-campos">
+                        <div className={CAMPOS}>
+                          <Label htmlFor="baixa-tipo-rateio" className={ROTULO}>
+                            Tipo de rateio
+                          </Label>
+                          <select
+                            id="baixa-tipo-rateio"
+                            className={SELETOR}
+                            value={edicaoRateio.tipo}
+                            onChange={(e) => alterarEdicaoRateio({ tipo: e.target.value })}
+                          >
+                            {!edicaoRateio.tipo && <option value="">Não informado</option>}
+                            {TIPOS_RATEIO.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <DataLancamentoField
+                          id="baixa-vencimento"
+                          label="Data de vencimento"
+                          value={edicaoRateio.vencimento}
+                          onChange={(vencimento) => alterarEdicaoRateio({ vencimento })}
+                          disabled={bloqueado || !rateioEditavel}
+                          inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                        />
+                      </div>
+                      {rateiosLancamento.length > 0 && (
+                        <div className="space-y-2">
+                          <span className={ROTULO}>Porcentagens do rateio</span>
+                          <ul className="space-y-2">
+                            {rateiosLancamento.map((r, i) => {
+                              const chave = chaveRateio(r, i);
+                              return (
+                                <li key={chave} className="flex flex-wrap items-center gap-2">
+                                  <span className="min-w-0 flex-1 break-words text-[13px] font-medium text-[var(--fin-text)]">
+                                    {r.cotista || "Cotista não identificado"}
+                                  </span>
+                                  <span className="text-xs tabular-nums text-[var(--fin-muted)]">
+                                    {formatarCentavos(valorRateioPrevisto(r, i))}
+                                  </span>
+                                  <div className="relative w-24">
+                                    <Input
+                                      aria-label={`Porcentagem de ${r.cotista}`}
+                                      inputMode="decimal"
+                                      className="h-9 rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] pr-7 text-right text-[13px] font-semibold tabular-nums text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
+                                      value={edicaoRateio.percentuais[chave] ?? ""}
+                                      onChange={(e) => alterarPercentual(chave, e.target.value)}
+                                    />
+                                    <span
+                                      aria-hidden="true"
+                                      className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--fin-muted)]"
+                                    >
+                                      %
+                                    </span>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          <p
+                            className={cn(
+                              "text-xs font-medium tabular-nums",
+                              somaPercentuais > 100.01 ? "text-[var(--fin-danger)]" : "text-[var(--fin-muted)]",
+                            )}
+                          >
+                            Total: {somaPercentuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
+                            {somaPercentuais > 100.01 && " — a soma não pode passar de 100%"}
+                          </p>
+                        </div>
+                      )}
+                      {!rateioEditavel && (
+                        <p className="text-xs text-[var(--fin-muted)]">
+                          Para alterar o rateio ou o vencimento, use Editar no lançamento.
+                        </p>
+                      )}
+                    </fieldset>
+                  )}
 
                   {/* Origem do Pagamento (Cotista vs Share) */}
                   {disponivelShare && parcela && (

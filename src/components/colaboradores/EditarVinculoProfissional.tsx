@@ -33,6 +33,7 @@ export function EditarVinculoProfissional({
   const [status, setStatus] = useState(
     String(perfil.status || "ativo").toLowerCase(),
   );
+  const [funcao, setFuncao] = useState(perfil.funcao || "");
   const [erros, setErros] = useState<Record<string, string>>({});
   const tripulante =
     departamento === "TRIPULANTE" ||
@@ -48,13 +49,18 @@ export function EditarVinculoProfissional({
       return;
     }
     setErros({});
-    void onSave({
+    const values: Record<string, unknown> = {
       departamento: departamento.toUpperCase(),
       departamentos_email: departamento.toUpperCase(),
       data_admissao: String(formData.get("data_admissao") || ""),
       canac,
       status,
-    });
+    };
+    if (funcao.trim() !== (perfil.funcao || "")) {
+      values.funcao = funcao.trim().toUpperCase();
+      values.funcao_atual = perfil.funcao || "";
+    }
+    void onSave(values);
   }
 
   return (
@@ -119,6 +125,16 @@ export function EditarVinculoProfissional({
                         ))}
                       </SelectContent>
                     </Select>
+                  </Campo>
+                  <Campo nome="funcao" titulo="Função">
+                    <Input
+                      id="rh-funcao"
+                      name="funcao"
+                      value={funcao}
+                      onChange={(event) => setFuncao(event.currentTarget.value.toLocaleUpperCase("pt-BR"))}
+                      placeholder="Ex.: Piloto, Assistente, Analista"
+                      className="rh-input"
+                    />
                   </Campo>
                   <Campo nome="data_admissao" titulo="Data de admissão">
                     <Input

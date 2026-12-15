@@ -259,6 +259,7 @@ export function FormularioColaborador({
       }
       if (
         departamento.toUpperCase() === "TRIPULANTE" ||
+        value("funcao").toUpperCase() === "TRIPULANTE" ||
         inicial?.funcoes?.some((f) => f.toLowerCase() === "tripulante")
       )
         required("canac", "Informe o CANAC do tripulante.");
@@ -372,6 +373,7 @@ export function FormularioColaborador({
     }
     const values = inicial ? alterados(formData) : valores(formData);
     if (inicial) {
+      if ("funcao" in values) values.funcao_atual = inicial.funcao || "";
       // Na edição, a situação define o conjunto completo de dados do exame
       // que deve acompanhar a atualização, mesmo quando a situação não mudou.
       const atuais = valores(formData);
@@ -646,6 +648,29 @@ export function FormularioColaborador({
                         </SelectContent>
                       </Select>
                     </Campo>
+                    <Campo nome="departamento" titulo="Departamento">
+                      <Select
+                        name="departamento"
+                        value={departamento || "__NONE__"}
+                        onValueChange={(v) => {
+                          setDepartamento(v === "__NONE__" ? "" : v.toUpperCase());
+                          dirtyRef.current = true;
+                        }}
+                      >
+                        <SelectTrigger id="rh-departamento">
+                          <SelectValue placeholder="Selecione o departamento" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__NONE__">Selecione o departamento</SelectItem>
+                          {opcoesDepartamento(departamento).map((d) => (
+                            <SelectItem key={d} value={d}>{d}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Campo>
+                    {field("funcao", "Função", {
+                      placeholder: "Ex.: Piloto, Assistente, Analista",
+                    })}
                   </fieldset>
                 </AnimatedStepPanel>
                 {!inicial && (
@@ -660,30 +685,6 @@ export function FormularioColaborador({
                     Lotação, admissão e acesso ao sistema.
                   </p>
                   <fieldset className="rh-fields" disabled={salvando}>
-                    <Campo nome="departamento" titulo="Departamento">
-                      <Select
-                        name="departamento"
-                        value={departamento || "__NONE__"}
-                        onValueChange={(v) => {
-                          setDepartamento(v === "__NONE__" ? "" : v.toUpperCase());
-                          dirtyRef.current = true;
-                        }}
-                      >
-                        <SelectTrigger id="rh-departamento">
-                          <SelectValue placeholder="Selecione o departamento" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="__NONE__">
-                            Selecione o departamento
-                          </SelectItem>
-                          {opcoesDepartamento(departamento).map((d) => (
-                            <SelectItem key={d} value={d}>
-                              {d}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Campo>
                     {field("data_admissao", "Data de admissão", {
                       type: "date",
                     })}

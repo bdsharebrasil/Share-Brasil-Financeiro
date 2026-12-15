@@ -998,9 +998,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold">Outros CNPJs e razões sociais</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Permanecem vinculados a este cadastro principal e não criam outro cotista no balanço.
-              </p>
+          
             </div>
             <Button
               type="button"

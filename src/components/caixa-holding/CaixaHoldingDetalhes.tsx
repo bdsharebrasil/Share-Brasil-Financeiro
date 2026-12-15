@@ -3,9 +3,14 @@ import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { buscarRateiosMovimentoHolding, carregarDocumentoFinanceiro, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { userFacingMessage } from "@/lib/errors";
+import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
 
 export async function abrirDocumento(url: string) {
+  if (/^https:\/\//i.test(url) && !rotaProxyDocumentoPublico(url)) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
   try {
     const arquivo = await carregarDocumentoFinanceiro(url);
     const href = URL.createObjectURL(arquivo);

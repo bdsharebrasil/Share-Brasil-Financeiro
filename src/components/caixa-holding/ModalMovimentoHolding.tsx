@@ -160,6 +160,14 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
     { rotulo: "Demonstrativo", url: movimento.url_demonstrativo },
   ].filter((anexo): anexo is { rotulo: string; url: string } => Boolean(anexo.url))
     .filter((anexo, indice, lista) => lista.findIndex((item) => item.url === anexo.url) === indice);
+  const numerosDocumento = [...new Set([
+    ...(movimento.documentos ?? []).map((documento) => documento.numero),
+    movimento.numero_doc,
+    movimento.numero_nf,
+    movimento.numero_recibo,
+    movimento.numero_boleto,
+    movimento.numero_demonstrativo,
+  ].map((numero) => numero?.trim()).filter((numero): numero is string => Boolean(numero)))];
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
@@ -314,7 +322,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
             <section aria-label="Documento da movimentação" className="baixa-campo-inteiro space-y-3 rounded-xl border border-border bg-background/40 p-3">
               <div>
                 <span className="baixa-rotulo">Número do documento</span>
-                <p className="text-sm font-medium">{movimento.numero_doc || "Não informado"}</p>
+                <p className="text-sm font-medium">{numerosDocumento.join(" · ") || "Não informado"}</p>
               </div>
               <div>
                 <span className="baixa-rotulo">Anexos</span>

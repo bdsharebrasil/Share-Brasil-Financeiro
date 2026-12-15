@@ -2114,7 +2114,7 @@ function diasDoMes(month: string) {
   });
 }
 
-export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
+export function TarefasShareBrasil({ usuarioId, podeAtribuir }: { usuarioId: string; podeAtribuir: boolean }) {
   const [view, setView] = useState<"kanban" | "lista" | "calendario">("kanban");
   const [editingTask, setEditingTask] = useState<TarefaShare | null>(null);
   const [formType, setFormType] = useState<TipoTarefa | null>(null);
@@ -2161,7 +2161,6 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const manager = users.length > 0;
   const boardTasks = useMemo(
     () => tasks.filter((task) => task.tipo === "kanban").map(tarefaParaKanban),
     [tasks],
@@ -2231,10 +2230,13 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   }, []);
   useEffect(() => {
     void refreshTasks();
+  }, []);
+  useEffect(() => {
+    if (!podeAtribuir) return;
     void buscarUsuariosTarefas()
       .then(setUsers)
       .catch(() => setUsers([]));
-  }, []);
+  }, [podeAtribuir]);
   useEffect(() => {
     void refreshCalendar();
   }, [refreshCalendar]);
@@ -2253,7 +2255,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
       };
       if (editingTask) {
         const { publico, atribuido_para, ...dados } = payload;
-        await atualizarTarefaShare(editingTask.id, manager ? payload : dados);
+        await atualizarTarefaShare(editingTask.id, podeAtribuir ? payload : dados);
       }
       else await criarTarefaShare(payload);
       setTaskForm({
@@ -2481,7 +2483,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
               <Plus size={16} /> Nova tarefa
             </Button>}
             <p className="hidden text-[11px] text-muted-foreground sm:block">
-              {manager
+              {podeAtribuir
                 ? "Crie e atribua tarefas para a equipe."
                 : "Crie tarefas individuais para você."}
             </p>
@@ -2516,7 +2518,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
             <DialogHeader>
               <DialogTitle>{editingTask ? "Editar tarefa" : formType === "lista" ? "Nova tarefa na lista" : "Nova tarefa no Kanban"}</DialogTitle>
               <DialogDescription>
-                {manager
+                {podeAtribuir
                   ? "Informe os dados e atribua a tarefa a uma pessoa da equipe."
                   : "Informe os dados da tarefa privada."}
               </DialogDescription>
@@ -2557,7 +2559,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
                   </SelectContent>
                 </Select>
               </Field>
-              {manager ? (
+              {podeAtribuir ? (
                 <Field className="gap-1.5 sm:col-span-2">
                   <FieldLabel className="text-xs font-semibold text-foreground">Responsável</FieldLabel>
                   <Select
@@ -2598,7 +2600,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
                   className="min-h-[88px] bg-background/70 text-sm"
                 />
               </Field>
-              {manager && (
+              {podeAtribuir && (
                 <label className="flex items-center gap-2 text-[11px] text-muted-foreground sm:col-span-2">
                   <input
                     type="checkbox"

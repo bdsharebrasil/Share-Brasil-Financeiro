@@ -8,11 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import {
-  atualizarCtmDocumentoAeronave,
-  buscarCtmDocumentosAeronave,
-  carregarArquivoCtmDocumentoAeronave,
-  excluirCtmDocumentoAeronave,
-  enviarCtmDocumentoAeronave,
+  documentosAeronaveCtmApi,
+  type DocumentosAeronaveApi,
   type CtmDocumentoAeronave,
   type CtmDocumentoAeronavePayload,
   type CtmRegistro,
@@ -23,7 +20,7 @@ type TomDocumento = "green" | "amber" | "red" | "neutral";
 type FiltroDocumento = "todos" | "em_dia" | "atencao" | "criticos" | "arquivados";
 type FormDocumento = { nome: string; descricao: string; tipo_documento: string; data_validade: string; dias_alerta: string };
 type DocumentoVisual = CtmDocumentoAeronave & { diasRestantes: number | null; tom: TomDocumento; alertaAtivo: boolean };
-type Props = { podeEditar: boolean; aeronaveId: string; aeronaves: CtmRegistro[]; onSelecionarAeronave: (id: string) => void };
+type Props = { podeEditar: boolean; aeronaveId: string; aeronaves: CtmRegistro[]; onSelecionarAeronave: (id: string) => void; api?: DocumentosAeronaveApi };
 
 const TAMANHO_MAXIMO = 25 * 1024 * 1024;
 const FORMULARIO_VAZIO: FormDocumento = { nome: "", descricao: "", tipo_documento: "outro", data_validade: "", dias_alerta: "30" };
@@ -88,7 +85,7 @@ function tamanhoLegivel(valor: number | null) {
   return `${(valor / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecionarAeronave, podeEditar }: Props) {
+export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecionarAeronave, podeEditar, api = documentosAeronaveCtmApi }: Props) {
   const { toast } = useToast();
   const [documentos, setDocumentos] = useState<CtmDocumentoAeronave[]>([]);
   const [carregando, setCarregando] = useState(false);
@@ -113,7 +110,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
     if (silencioso) setAtualizando(true); else setCarregando(true);
     setErro("");
     try {
-      const resposta = await buscarCtmDocumentosAeronave(aeronaveId);
+      const resposta = await api.buscar(aeronaveId);
       setDocumentos(Array.isArray(resposta.documentos) ? resposta.documentos : []);
     } catch (error) {
       setErro(userFacingMessage(error, "Não foi possível carregar os documentos desta aeronave."));
@@ -121,7 +118,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
       setCarregando(false);
       setAtualizando(false);
     }
-  }, [aeronaveId]);
+  }, [aeronaveId, api]);
   useEffect(() => { void carregar(); }, [carregar]);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
@@ -155,6 +152,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
   };
   const salvar = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    event.stopPropagation();
     if (!aeronaveId) return;
     if (!form.nome.trim()) { toast({ title: "Informe o nome do documento", variant: "destructive" }); return; }
     const dias = Number(form.dias_alerta);
@@ -165,10 +163,10 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
     setSalvando(true);
     try {
       if (editando) {
-        await atualizarCtmDocumentoAeronave(aeronaveId, editando.id, payload);
+        await api.atualizar(aeronaveId, editando.id, payload);
         toast({ title: "Documento atualizado", description: "Vencimento e regra de alerta salvos." });
       } else if (arquivo) {
-        await enviarCtmDocumentoAeronave(aeronaveId, payload, arquivo);
+        await api.enviar(aeronaveId, payload, arquivo);
         toast({ title: "Documento anexado", description: "O arquivo foi armazenado para esta aeronave." });
       }
       setDialogFormulario(false);
@@ -183,7 +181,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
     if (!aeronaveId || !exclusaoPendente) return;
     setExcluindo(true);
     try {
-      await excluirCtmDocumentoAeronave(aeronaveId, exclusaoPendente.id);
+      await api.excluir(aeronaveId, exclusaoPendente.id);
       toast({ title: "Documento arquivado", description: "Disponível no filtro Arquivados." });
       setExclusaoPendente(null);
       await carregar(true);
@@ -196,7 +194,7 @@ export default function CtmDocumentosAeronave({ aeronaveId, aeronaves, onSelecio
   const visualizar = async (documento: CtmDocumentoAeronave) => {
     setCarregandoPreview(documento.id);
     try {
-      const blob = await carregarArquivoCtmDocumentoAeronave(aeronaveId, documento.id);
+      const blob = await api.carregarArquivo(aeronaveId, documento.id);
       setPreview({ documento, url: URL.createObjectURL(blob) });
     } catch (error) {
       toast({ title: "Falha ao abrir o arquivo", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });

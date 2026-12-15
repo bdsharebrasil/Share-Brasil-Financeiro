@@ -1,21 +1,22 @@
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarClock, Gauge, ImageOff, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
+import { CalendarClock, FileText, Gauge, ImageOff, Plane, Plus, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component";
-import { atualizarAeronaveShare, buscarAeronavesShare, buscarCategoriasPerformanceAeronave, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
+import { atualizarAeronaveShare, buscarAeronavesShare, buscarCategoriasPerformanceAeronave, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, documentosAeronaveShareApi, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import { EditorVencimentosAeronave } from "@/components/aeronaves/EditorVencimentosAeronave";
+import CtmDocumentosAeronave from "@/components/dashboard/operacoes/ctm/CtmDocumentosAeronave";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Campo = { chave: string; rotulo: string; exemplo?: string; numero?: boolean; decimal?: boolean; obrigatorio?: boolean };
 type Dados = Record<string, string>;
-type Aba = "cadastro" | "performance" | "vencimentos";
+type Aba = "cadastro" | "performance" | "vencimentos" | "documentos";
 
 const identificacao: Campo[] = [
   { chave: "matricula_registro", rotulo: "Matrícula", exemplo: "PR-XXX", obrigatorio: true },
@@ -308,12 +309,13 @@ export default function AeronavesShareBrasil() {
             <DialogDescription className="text-[12px]">Os campos marcados com * são obrigatórios.</DialogDescription>
           </DialogHeader>
           <form onSubmit={salvar} noValidate className="flex min-h-0 flex-1 flex-col">
-              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <SlidingTabs value={aba} onValueChange={valor => { if (valor === "cadastro" || valor === "performance" || valor === "vencimentos" || valor === "documentos") setAba(valor); }} className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <div className="border-b border-border px-3 py-0 text-[12px] font-light sm:px-6">
                   <SlidingTabsList aria-label="Cadastro da aeronave" className="w-full !py-0 text-[8px] [html:not(.dark)_&_[data-active]]:overflow-hidden [html:not(.dark)_&_[data-active]]:rounded-[8px] [html:not(.dark)_&_[data-active]]:border [html:not(.dark)_&_[data-active]]:border-[rgba(8,77,143,1)]">
                     <SlidingTabsTab value="cadastro" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Plane className="hidden size-4 sm:block" />Cadastro</span></SlidingTabsTab>
                     <SlidingTabsTab value="performance" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><Gauge className="hidden size-4 sm:block" />Performance</span></SlidingTabsTab>
                     <SlidingTabsTab value="vencimentos" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><CalendarClock className="hidden size-4 sm:block" />Vencimentos</span></SlidingTabsTab>
+                    <SlidingTabsTab value="documentos" className="min-w-0 flex-1 !text-[13px] !font-normal"><span className="flex items-center justify-center gap-1.5"><FileText className="hidden size-4 sm:block" />Documentos</span></SlidingTabsTab>
                   </SlidingTabsList>
                 </div>
                 <div className="scroll-fino min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3">
@@ -386,6 +388,11 @@ export default function AeronavesShareBrasil() {
                     </SlidingTabsPanel>
                     <SlidingTabsPanel value="vencimentos">
                       <EditorVencimentosAeronave itens={vencimentos} aoAlterar={itens => { setVencimentos(itens); setValidacao(atual => ({ ...atual, vencimentos: "" })); }} erro={validacao.vencimentos} />
+                    </SlidingTabsPanel>
+                    <SlidingTabsPanel value="documentos">
+                      {editando
+                        ? <CtmDocumentosAeronave aeronaveId={editando.id} aeronaves={[editando]} onSelecionarAeronave={() => undefined} podeEditar api={documentosAeronaveShareApi} />
+                        : <EstadoVazio label="Cadastre a aeronave primeiro para anexar documentos." />}
                     </SlidingTabsPanel>
                   </SlidingTabsPanels>
                   </fieldset>

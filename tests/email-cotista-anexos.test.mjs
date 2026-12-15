@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { anexosSelecionadosDoCotista } from "../src/components/envio-pagamento/email-cotista.ts";
+import { anexosDoCotista, anexosSelecionadosDoCotista } from "../src/components/envio-pagamento/email-cotista.ts";
 
 const documentos = [
   { id: "compartilhado", cotista_id: undefined },
@@ -13,6 +13,11 @@ const ids = (itens) => itens.map((item) => item.id);
 test("cada cotista recebe somente seus documentos e os compartilhados", () => {
   assert.deepEqual(ids(anexosSelecionadosDoCotista(documentos, "a", iniciais, {})), ["compartilhado", "boleto-a"]);
   assert.deepEqual(ids(anexosSelecionadosDoCotista(documentos, "b", iniciais, {})), ["compartilhado", "boleto-b"]);
+});
+
+test("a propriedade exclusiva continua valendo mesmo quando todos os cotistas são destinatários", () => {
+  assert.deepEqual(ids(anexosDoCotista(documentos, "a")), ["compartilhado", "boleto-a"]);
+  assert.deepEqual(ids(anexosDoCotista(documentos, "b")), ["compartilhado", "boleto-b"]);
 });
 
 test("desmarcar compartilhado em um e-mail não remove o documento de outro cotista", () => {

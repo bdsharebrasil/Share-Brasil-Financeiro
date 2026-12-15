@@ -1,11 +1,16 @@
 type DocumentoCotista = { id: string; cotista_id?: string | null };
 
+/** Anexos com cotista_id são exclusivos; apenas os sem titular são compartilhados. */
+export function anexosDoCotista<T extends DocumentoCotista>(anexos: readonly T[], cotistaId: string): T[] {
+  return anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId);
+}
+
 /** A seleção de um documento compartilhado pertence ao e-mail de cada cotista. */
 export function anexosSelecionadosDoCotista<T extends DocumentoCotista>(
   anexos: T[], cotistaId: string, selecaoInicial: string[], selecoes: Record<string, string[]>,
 ): T[] {
   const selecionados = new Set(selecoes[cotistaId] ?? selecaoInicial);
-  return anexos.filter((anexo) => (!anexo.cotista_id || anexo.cotista_id === cotistaId) && selecionados.has(anexo.id));
+  return anexosDoCotista(anexos, cotistaId).filter((anexo) => selecionados.has(anexo.id));
 }
 
 /** Compartilhar um documento não muda os destinatários escolhidos no formulário. */

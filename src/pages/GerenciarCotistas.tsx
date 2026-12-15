@@ -2686,10 +2686,7 @@ export default function GerenciarCotistas({
               <h3 className="text-sm font-bold">
                 Outros CNPJs e razões sociais
               </h3>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Permanecem vinculados a este cadastro principal sem criar outro
-                cotista no balanço.
-              </p>
+            
             </div>
             <Button
               type="button"

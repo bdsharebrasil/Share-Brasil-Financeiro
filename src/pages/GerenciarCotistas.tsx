@@ -48,7 +48,6 @@ import {
   atualizarVinculoAeronaveShare,
   excluirVinculoAeronaveShare,
   vincularAeronaveCliente,
-  vincularAeronaveSocioShare,
   type ClienteShare,
 } from "@/lib/colaborador-api";
 import {
@@ -232,9 +231,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   );
   const socioAtual = sociosDoCotista.find((item) => item.id === socioId);
   const vinculosDoCotista = vinculos.filter((item) => item.cliente_id === aberto);
-  const vinculosDoSocio = vinculos.filter((item) => item.socio_id === socioId);
-  const socioInativo =
-    vinculosDoSocio.length > 0 && vinculosDoSocio.every((item) => item.status === "inativo");
+  const socioInativo = socioAtual?.status === "inativo";
   const documentosDoCliente = documentos.filter(
     (item) => item.cotista_id === aberto && !item.socio_id,
   );
@@ -541,12 +538,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     }
   };
 
-  const vincular = async (alvo: "cotista" | "socio") => {
+  const vincular = async () => {
     if (!aeronaveId) return;
     const dados = { aeronave_id: aeronaveId, percentual_sociedade: Number(percentual) || 100 };
     try {
-      if (alvo === "socio" && socioId) await vincularAeronaveSocioShare(socioId, dados);
-      else if (aberto)
+      if (aberto)
         await vincularAeronaveCliente(aberto, { ...dados, codigo_cliente: form.codigo_cliente || null });
       else return;
       exibirSucesso("Participação vinculada à aeronave.");
@@ -932,7 +928,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         />
       );
 
-    if (aba === "outros" || aba === "socios")
+    if (aba === "outros")
       return (
         <div className="space-y-6">
           <Campo label="Observações">
@@ -945,27 +941,34 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             />
           </Campo>
 
-          {novo ? (
-            <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
-              <p className="text-xs font-bold">{ehHolding ? "Aeronave do primeiro sócio (obrigatória)" : "Vincular aeronave (opcional)"}</p>
-              {seletorAeronave(
-                novaAeronaveId,
-                setNovaAeronaveId,
-                novoPercentual,
-                setNovoPercentual,
-                !novaAeronaveId,
-                ehHolding ? "Selecionar aeronave" : "Não vincular agora",
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="grid gap-2.5">
-                <p className="text-sm font-bold">Aeronaves vinculadas</p>
-                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
+            <p className="text-sm font-bold">Aeronaves vinculadas</p>
+            {novo ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  {ehHolding
+                    ? "Selecione a aeronave que ficará vinculada à holding e informe a participação inicial do primeiro sócio."
+                    : "Vincule uma aeronave ao cotista, se necessário."
+                  }
+                </p>
+                <div className="grid gap-2">
+                  {seletorAeronave(
+                    novaAeronaveId,
+                    setNovaAeronaveId,
+                    novoPercentual,
+                    setNovoPercentual,
+                    !novaAeronaveId,
+                    ehHolding ? "Selecionar aeronave" : "Não vincular agora",
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
                   <Button
                     type="button"
-                    onClick={() => void vincular("cotista")}
+                    onClick={() => void vincular()}
                     className="h-10 text-xs"
                   >
                     Vincular
@@ -980,124 +983,127 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                     </span>
                   </div>
                 ))}
+              </>
+            )}
+          </div>
+        </div>
+      );
+
+    if (aba === "socios")
+      return (
+        <div className="space-y-6">
+          {!ehHolding ? (
+            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              A aba de sócios está disponível somente para cadastros do tipo holding.
+            </p>
+          ) : novo ? (
+            <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+              Salve a holding para cadastrar e administrar seus sócios.
+            </p>
+          ) : (
+            <div className="grid gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-sm font-bold">Sócios da holding</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Cadastre os sócios e informe somente o percentual da cota da aeronave da holding.</p>
+                </div>
+                <Button type="button" variant="outline" className="h-8 gap-1 text-xs" onClick={iniciarNovoSocio}>
+                  <Plus size={13} /> Adicionar sócio
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {sociosDoCotista.map((socio) => (
+                  <button
+                    key={socio.id}
+                    type="button"
+                    onClick={() => setSocioId(socio.id)}
+                    aria-pressed={socioId === socio.id}
+                    className={`rounded-lg border px-3 py-2 text-xs font-bold ${
+                      socioId === socio.id
+                        ? "border-[var(--gc)] bg-[var(--gc-soft)] text-[var(--gc)]"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    <UserRound size={12} className="mr-1 inline" />
+                    {socio.nome || "Sócio"}
+                  </button>
+                ))}
               </div>
 
-              {ehHolding && (
-                <div className="grid gap-3 border-t border-border pt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-sm font-bold">Sócios e rateio da aeronave da holding (100%)</p>
-                    <Button type="button" variant="outline" className="h-8 gap-1 text-xs" onClick={iniciarNovoSocio}>
-                      <Plus size={13} /> Adicionar sócio
+              {(socioAtual || socioId === "__novo__") && (
+                <div className="grid gap-4 rounded-xl border border-border p-4">
+                  {socioId === "__novo__" && (
+                    <p className="text-xs text-muted-foreground">
+                      A aeronave já vinculada à holding será usada automaticamente. Informe o nome/razão social, CPF ou CNPJ e o percentual da cota deste sócio.
+                    </p>
+                  )}
+                  {socioId === "__novo__" && (
+                    <Campo label="Usar dados de cliente existente (opcional)">
+                      <Select value={String(socioForm.cliente_id || "__NONE__")} onValueChange={(value) => {
+                        const cliente = clientes.find((item) => item.id === value);
+                        setSocioForm((atual) => value === "__NONE__" ? { ...atual, cliente_id: null } : { ...atual, cliente_id: value, nome: cliente?.razao_social || atual.nome, cpf: cliente?.cnpj || atual.cpf });
+                      }}>
+                        <SelectTrigger className={inputCls}><SelectValue placeholder="Selecionar cliente" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__NONE__">Cadastrar manualmente</SelectItem>
+                          {clientes.filter((item) => !item.holding).map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.razao_social} · {item.cnpj || "sem documento"}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </Campo>
+                  )}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {textoSocio("nome", "Nome / razão social")}
+                    {textoSocio("cpf", "CPF ou CNPJ")}
+                    <Campo label="E-mail principal">
+                      <Input
+                        className={inputCls}
+                        value={String(socioForm.email_principal ?? "")}
+                        onChange={(e) => setSocio("email_principal", e.target.value)}
+                      />
+                    </Campo>
+                    <Campo label="E-mails adicionais">
+                      <Input
+                        className={inputCls}
+                        value={String(socioForm.emails ?? "")}
+                        onChange={(e) => setSocio("emails", e.target.value)}
+                        placeholder="Separados por vírgula"
+                      />
+                    </Campo>
+                    {textoSocio("telefone", "Telefone")}
+                    {textoSocio("contato_financeiro", "Contato financeiro")}
+                    {textoSocio("telefone_financeiro", "Telefone financeiro")}
+                    {textoSocio("cep", "CEP")}
+                    {textoSocio("endereco", "Endereço")}
+                    {textoSocio("cidade", "Cidade")}
+                    {textoSocio("uf", "UF")}
+                  </div>
+                  {socioId === "__novo__" && (
+                    <Campo label="Percentual da cota da aeronave na holding" obrigatorio>
+                      <Input type="number" min="0.01" max="100" step="0.01" value={percentual} onChange={(e) => setPercentual(e.target.value)} className={inputCls} />
+                    </Campo>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" onClick={() => void (socioId === "__novo__" ? salvarSocio() : salvarEdicaoSocio())} className="h-9 gap-2 text-xs">
+                      <Save size={13} /> {socioId === "__novo__" ? "Criar sócio" : "Salvar sócio"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => void alternarStatusSocio()}
+                      disabled={socioId === "__novo__"}
+                      className="h-9 gap-2 text-xs"
+                    >
+                      <ShieldCheck size={13} /> {socioInativo ? "Reativar" : "Tornar inativo"}
                     </Button>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {sociosDoCotista.map((socio) => (
-                      <button
-                        key={socio.id}
-                        type="button"
-                        onClick={() => setSocioId(socio.id)}
-                        aria-pressed={socioId === socio.id}
-                        className={`rounded-lg border px-3 py-2 text-xs font-bold ${
-                          socioId === socio.id
-                            ? "border-[var(--gc)] bg-[var(--gc-soft)] text-[var(--gc)]"
-                            : "border-border text-muted-foreground"
-                        }`}
-                      >
-                        <UserRound size={12} className="mr-1 inline" />
-                        {socio.nome || "Sócio"}
-                      </button>
-                    ))}
-                  </div>
-
-                  {(socioAtual || socioId === "__novo__") && (
-                    <div className="grid gap-4 rounded-xl border border-border p-4">
-                      {socioId === "__novo__" && (
-                        <p className="text-xs text-muted-foreground">A aeronave já vinculada à holding será usada automaticamente. Informe somente o percentual da cota deste sócio. O documento é armazenado na coluna existente <code>hold_socios.cpf</code> e pode ser CPF ou CNPJ.</p>
-                      )}
-                      {socioId === "__novo__" && (
-                        <Campo label="Usar dados de cliente existente (opcional)">
-                          <Select value={String(socioForm.cliente_id || "__NONE__")} onValueChange={(value) => {
-                            const cliente = clientes.find((item) => item.id === value);
-                            setSocioForm((atual) => value === "__NONE__" ? { ...atual, cliente_id: null } : { ...atual, cliente_id: value, nome: cliente?.razao_social || atual.nome, cpf: cliente?.cnpj || atual.cpf });
-                          }}>
-                            <SelectTrigger className={inputCls}><SelectValue placeholder="Selecionar cliente" /></SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="__NONE__">Cadastrar manualmente</SelectItem>
-                              {clientes.filter((item) => !item.holding).map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.razao_social} · {item.cnpj || "sem documento"}</SelectItem>)}
-                            </SelectContent>
-                          </Select>
-                        </Campo>
-                      )}
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        {textoSocio("nome", "Nome / razão social")}
-                        {textoSocio("cpf", "CPF ou CNPJ")}
-                        <Campo label="E-mail principal">
-                          <Input
-                            className={inputCls}
-                            value={String(socioForm.email_principal ?? "")}
-                            onChange={(e) => setSocio("email_principal", e.target.value)}
-                          />
-                        </Campo>
-                        <Campo label="E-mails adicionais">
-                          <Input
-                            className={inputCls}
-                            value={String(socioForm.emails ?? "")}
-                            onChange={(e) => setSocio("emails", e.target.value)}
-                            placeholder="Separados por vírgula"
-                          />
-                        </Campo>
-                        {textoSocio("telefone", "Telefone")}
-                        {textoSocio("contato_financeiro", "Contato financeiro")}
-                        {textoSocio("telefone_financeiro", "Telefone financeiro")}
-                        {textoSocio("cep", "CEP")}
-                        {textoSocio("endereco", "Endereço")}
-                        {textoSocio("cidade", "Cidade")}
-                        {textoSocio("uf", "UF")}
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button type="button" onClick={() => void (socioId === "__novo__" ? salvarSocio() : salvarEdicaoSocio())} className="h-9 gap-2 text-xs">
-                          <Save size={13} /> {socioId === "__novo__" ? "Criar sócio" : "Salvar sócio"}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => void alternarStatusSocio()}
-                          disabled={socioId === "__novo__"}
-                          className="h-9 gap-2 text-xs"
-                        >
-                          <ShieldCheck size={13} />{" "}
-                          {socioInativo ? "Reativar" : "Tornar inativo"}
-                        </Button>
-                      </div>
-                      {socioId === "__novo__" ? (
-                        <Campo label="Percentual da cota da aeronave na holding" obrigatorio>
-                          <Input type="number" min="0.01" max="100" step="0.01" value={percentual} onChange={(e) => setPercentual(e.target.value)} className={inputCls} />
-                        </Campo>
-                      ) : (
-                        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                          {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
-                          <Button type="button" variant="outline" onClick={() => void vincular("socio")} className="h-10 text-xs">Vincular ao sócio</Button>
-                        </div>
-                      )}
-                      <div className="grid gap-2">
-                        {vinculosDoSocio.map((item) => (
-                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                            <span>{item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} · {item.percentual_sociedade}%</span>
-                            <span className="flex gap-1">
-                              <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void editarVinculo(item.id)}>Editar</Button>
-                              <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void excluirVinculo(item.id)}>Excluir</Button>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      <AreaAnexo>
-                          {socioAtual && <AnexoSocio key={socioAtual.id} socioId={socioAtual.id} aoConcluir={carregar} />}
-                      </AreaAnexo>
-                    </div>
+                  {socioAtual && (
+                    <AreaAnexo>
+                      <AnexoSocio key={socioAtual.id} socioId={socioAtual.id} aoConcluir={carregar} />
+                    </AreaAnexo>
                   )}
                 </div>
               )}
-            </>
+            </div>
           )}
         </div>
       );

@@ -123,7 +123,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: () => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const ambientesVisiveis: Ambiente[] = restrito
     ? ["share-brasil"]
@@ -203,6 +203,11 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
       void marcarNotificacaoLida(item.id, item.origem_notificacao).then(
         atualizarNotificacoes,
       );
+    if (item.lembrete_calendario_id) {
+      setNotificacoesAbertas(false);
+      aoAbrirCalendario();
+      return;
+    }
     const reportId =
       item.relatorio_id ||
       item.tarefa_titulo?.match(/\[RELATORIO:([^\]]+)\]/)?.[1];
@@ -447,7 +452,9 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                         </p>
                         <p className="mt-1 text-[9px] text-slate-700 dark:text-muted-foreground">
                           {new Date(item.criado_em).toLocaleString("pt-BR")}
-                          {item.relatorio_id ||
+                          {item.lembrete_calendario_id
+                            ? " · Abrir calendário"
+                            : item.relatorio_id ||
                           item.tarefa_titulo?.includes("[RELATORIO:")
                             ? " · Abrir relatório"
                             : ""}

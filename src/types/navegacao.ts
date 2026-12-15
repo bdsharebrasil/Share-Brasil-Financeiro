@@ -58,6 +58,8 @@ export type Tema = "dark" | "light";
 
 export const PONTO_ATIVO_EVENTO = "share-brasil:ponto-status";
 export const PONTO_ATIVO_STORAGE = "share-brasil:ponto-ativo";
+export const CALENDARIO_NOTIFICADO_STORAGE = "share:calendario-notificacao";
+export const CALENDARIO_NOTIFICADO_EVENTO = "share:abrir-calendario";
 
 export type ItemMenu = {
   id: string;

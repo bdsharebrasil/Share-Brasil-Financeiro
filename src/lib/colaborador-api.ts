@@ -307,6 +307,7 @@ export function criarSocioHoldingShare(holdingId: string, payload: Record<string
     body: JSON.stringify(dadosSocio),
   });
 }
+export function vincularAeronaveHolding(holdingId: string, payload: { aeronave_id: string; percentual_sociedade: number }) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/holdings/${holdingId}/aeronave`, { method: "POST", body: JSON.stringify(payload) }); }
 export function vincularAeronaveSocioShare(socioId: string, payload: { aeronave_id: string; percentual_sociedade: number }) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/socios/${socioId}/aeronave`, { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarClienteShare(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/clientes/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function atualizarHoldingShare(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/holdings/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }

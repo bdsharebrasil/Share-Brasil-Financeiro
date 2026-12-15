@@ -47,6 +47,7 @@ import {
   criarSocioHoldingShare,
   atualizarVinculoAeronaveShare,
   excluirVinculoAeronaveShare,
+  vincularAeronaveHolding,
   vincularAeronaveCliente,
   type ClienteShare,
 } from "@/lib/colaborador-api";
@@ -225,19 +226,21 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     resume,
   } = useAnimatedToastStack({ limit: 4 });
 
+  const ehHolding = Boolean(form.holding);
   const selecionado = clientes.find((item) => item.id === aberto);
   const sociosDoCotista = socios.filter(
     (item) => item.cliente_id === aberto || item.holding_id === aberto,
   );
   const socioAtual = sociosDoCotista.find((item) => item.id === socioId);
-  const vinculosDoCotista = vinculos.filter((item) => item.cliente_id === aberto);
+  const vinculosDoCotista = vinculos.filter((item) =>
+    item.cliente_id === aberto || (ehHolding && sociosDoCotista.some((socio) => socio.id === item.socio_id)),
+  );
   const socioInativo = socioAtual?.status === "inativo";
   const documentosDoCliente = documentos.filter(
     (item) => item.cotista_id === aberto && !item.socio_id,
   );
   const novo = aberto === null;
   const grade = visualizacao === "grade";
-  const ehHolding = Boolean(form.holding);
 
   const exibirErro = useCallback(
     (mensagem: string) =>
@@ -451,8 +454,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         if (!novaAeronaveId)
           throw new Error("Selecione a aeronave do primeiro sócio da holding.");
         const percentualInicial = Number(novoPercentual);
-        if (!Number.isFinite(percentualInicial) || percentualInicial < 0 || percentualInicial > 100)
-          throw new Error("Informe um percentual entre 0 e 100 para a aeronave.");
+        if (!Number.isFinite(percentualInicial) || percentualInicial <= 0 || percentualInicial > 100)
+          throw new Error("Informe um percentual maior que 0 e menor ou igual a 100 para a aeronave.");
         const holding = await criarHoldingShare(
           normalizarCadastro({
             nome: form.razao_social,
@@ -541,8 +544,17 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const vincular = async () => {
     if (!aeronaveId) return;
     const dados = { aeronave_id: aeronaveId, percentual_sociedade: Number(percentual) || 100 };
+    if (ehHolding && sociosDoCotista.length === 0) {
+      setSocioId("__novo__");
+      setSocioForm({ ...SOCIO_VAZIO });
+      setAba("socios");
+      exibirErro("Cadastre o primeiro sócio da holding para registrar a aeronave e a participação.");
+      return;
+    }
     try {
-      if (aberto)
+      if (aberto && ehHolding)
+        await vincularAeronaveHolding(aberto, dados);
+      else if (aberto)
         await vincularAeronaveCliente(aberto, { ...dados, codigo_cliente: form.codigo_cliente || null });
       else return;
       exibirSucesso("Participação vinculada à aeronave.");
@@ -569,9 +581,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     if (!nome || !documento) { exibirErro("Informe o nome/razão social e CPF ou CNPJ do sócio."); return; }
     const pct = Number(percentual);
     if (!Number.isFinite(pct) || pct <= 0 || pct > 100) { exibirErro("Informe um percentual maior que 0 e menor ou igual a 100."); return; }
+    const primeiroSocio = sociosDoCotista.length === 0;
+    if (primeiroSocio && !aeronaveId) { exibirErro("Selecione a aeronave do primeiro sócio da holding."); return; }
     setSalvando(true);
     try {
-      await criarSocioHoldingShare(aberto, normalizarCadastro({ ...socioForm, cpf: documento, percentual_sociedade: pct, emails: emailsParaSalvar(socioForm.emails) }));
+      await criarSocioHoldingShare(aberto, normalizarCadastro({ ...socioForm, cpf: documento, ...(primeiroSocio ? { aeronave_id: aeronaveId } : {}), percentual_sociedade: pct, emails: emailsParaSalvar(socioForm.emails) }));
       exibirSucesso("Sócio criado e participação da holding rateada.");
       setSocioId(undefined);
       setSocioForm({});
@@ -780,7 +794,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             }
           >
             {grupo.itens.map((item) => {
-              const aeronavesDoItem = vinculos.filter((v) => v.cliente_id === item.id);
+              const aeronavesDoItem = vinculos.filter((v) =>
+                v.cliente_id === item.id || (item.holding && socios.some((socio) => socio.holding_id === item.id && socio.id === v.socio_id)),
+              );
               return (
                 <li key={item.id} className="min-w-0 list-none">
                   <button
@@ -1005,7 +1021,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-sm font-bold">Sócios da holding</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Cadastre os sócios e informe somente o percentual da cota da aeronave da holding.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Cadastre os sócios e informe o percentual da cota da aeronave da holding. Para a primeira participação, selecione a aeronave no cadastro do primeiro sócio.</p>
                 </div>
                 <Button type="button" variant="outline" className="h-8 gap-1 text-xs" onClick={iniciarNovoSocio}>
                   <Plus size={13} /> Adicionar sócio
@@ -1034,8 +1050,13 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                 <div className="grid gap-4 rounded-xl border border-border p-4">
                   {socioId === "__novo__" && (
                     <p className="text-xs text-muted-foreground">
-                      A aeronave já vinculada à holding será usada automaticamente. Informe o nome/razão social, CPF ou CNPJ e o percentual da cota deste sócio.
+                      {sociosDoCotista.length === 0 ? "Selecione a aeronave para registrar a primeira participação da holding." : "A aeronave já vinculada à holding será usada automaticamente."} Informe o nome/razão social, CPF ou CNPJ e o percentual da cota deste sócio.
                     </p>
+                  )}
+                  {socioId === "__novo__" && sociosDoCotista.length === 0 && (
+                    <Campo label="Aeronave da holding" obrigatorio>
+                      {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual, false, "Selecionar aeronave")}
+                    </Campo>
                   )}
                   {socioId === "__novo__" && (
                     <Campo label="Usar dados de cliente existente (opcional)">

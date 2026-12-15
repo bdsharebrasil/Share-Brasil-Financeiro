@@ -117,6 +117,7 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const entradaOuAporte = fluxo === "ENTRADA" || fluxo === "APORTE";
 
   useEffect(() => {
     if (!aberto) return;
@@ -163,7 +164,7 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
         holding_id: holdingId,
         socio_id: socioId || undefined,
         conta_bancaria_id: contaId || undefined,
-        tipo_caixa: tipoCaixa,
+        tipo_caixa: entradaOuAporte ? "HOLDING" : tipoCaixa,
         data_emissao: data,
         data_vencimento:
           fluxo === "ENTRADA" || fluxo === "APORTE"
@@ -199,8 +200,9 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   }
 
   const opcoesHolding = holdings.map(holding => ({ id: holding.id, label: holding.nome }));
+  const tipoCaixaEfetivo = entradaOuAporte ? "HOLDING" : tipoCaixa;
   const opcoesConta = contas
-    .filter(conta => !conta.tipo_caixa || conta.tipo_caixa.toUpperCase() === tipoCaixa)
+    .filter(conta => !conta.tipo_caixa || conta.tipo_caixa.toUpperCase() === tipoCaixaEfetivo)
     .map(conta => ({
       id: conta.id,
       label: [conta.banco, conta.nome, conta.numero_conta].filter(Boolean).join(" · "),
@@ -212,8 +214,6 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
     id: categoria.id,
     label: categoria.nome,
   }));
-  const entradaOuAporte = fluxo === "ENTRADA" || fluxo === "APORTE";
-
   return (
     <Dialog open={aberto} onOpenChange={valorAberto => { if (!valorAberto && !salvando) aoFechar(); }}>
       <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] max-w-[992px] overflow-y-auto rounded-[24px] border-border bg-background px-0 py-0 text-foreground shadow-2xl">
@@ -234,7 +234,13 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                 <Label htmlFor="novo-holding-fluxo" className={LABEL_CLASS}>TIPO DE MOVIMENTO *</Label>
                 <Select value={fluxo} onValueChange={(value) => {
                   const fluxoValido = FLUXOS.find((opcao) => opcao === value);
-                  if (fluxoValido) setFluxo(fluxoValido);
+                  if (fluxoValido) {
+                    setFluxo(fluxoValido);
+                    if (fluxoValido === "ENTRADA" || fluxoValido === "APORTE") {
+                      setTipoCaixa("HOLDING");
+                      setContaId("");
+                    }
+                  }
                 }} disabled={salvando}>
                   <SelectTrigger id="novo-holding-fluxo" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -278,21 +284,23 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                 </div>
               </div>
               <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label htmlFor="novo-holding-tipo-caixa" className={LABEL_CLASS}>TIPO DA CONTA</Label>
-                  <Select value={tipoCaixa} onValueChange={value => {
-                    setTipoCaixa(value as "HOLDING" | "SOCIO" | "SHARE");
-                    setContaId("");
-                  }} disabled={salvando}>
-                    <SelectTrigger id="novo-holding-tipo-caixa" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="HOLDING">HOLDING</SelectItem>
-                      <SelectItem value="SOCIO">SÓCIO</SelectItem>
-                      <SelectItem value="SHARE">SHARE</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
+                {!entradaOuAporte && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="novo-holding-tipo-caixa" className={LABEL_CLASS}>TIPO DA CONTA</Label>
+                    <Select value={tipoCaixa} onValueChange={value => {
+                      setTipoCaixa(value as "HOLDING" | "SOCIO" | "SHARE");
+                      setContaId("");
+                    }} disabled={salvando}>
+                      <SelectTrigger id="novo-holding-tipo-caixa" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="HOLDING">HOLDING</SelectItem>
+                        <SelectItem value="SOCIO">SÓCIO</SelectItem>
+                        <SelectItem value="SHARE">SHARE</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+                <div className={`space-y-1.5 ${entradaOuAporte ? "sm:col-span-2" : ""}`}>
                   <Label htmlFor="novo-holding-conta" className={LABEL_CLASS}>CONTA</Label>
                   <SearchableCombobox
                     id="novo-holding-conta"

@@ -8,6 +8,7 @@ import { LinhaAnexo, type CategoriaAnexo } from "./LinhaAnexo";
 
 export const CATEGORIAS: readonly CategoriaAnexo[] = [
   { value: "cartao-cnpj", label: "Cartão CNPJ" },
+  { value: "certidao-simplificada", label: "Certidão Simplificada" },
   { value: "comprovante-endereco", label: "Comprovante de endereço" },
   { value: "contrato-share", label: "Contrato Share" },
   { value: "contrato-social", label: "Contrato social" },
@@ -52,7 +53,11 @@ function AnexoGerenciado({ enviarArquivo, aoConcluir, comCategoria, accept, labe
       aoEnviar={enviar} enviando={enviando} label={label} accept={accept}
       categorias={comCategoria ? CATEGORIAS : undefined} categoria={categoria}
       aoMudarCategoria={(value) => { setCategoria(value); setErro(null); setSucesso(null); }} erro={erro} />
-    {sucesso && <p role="status" style={{ margin: "8px 0 0", fontSize: 13, color: "#b8c9db", overflowWrap: "anywhere" }}>{sucesso}</p>}
+    {sucesso && (
+      <p role="status" className="mt-2 mb-0 text-[13px] text-muted-foreground break-words">
+        {sucesso}
+      </p>
+    )}
   </div>;
 }
 

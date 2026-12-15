@@ -8,26 +8,30 @@
   color: var(--app-text);
   border-color: var(--app-line);
 }
-.gc-formulario { min-width: 0; }
+.gc-formulario {
+  min-width: 0;
+}
 .gc-abas {
   display: flex;
   align-items: flex-end;
   gap: 6px;
   overflow-x: auto;
-  padding: 2px 2px 1px;
+  padding: 0;
   margin-bottom: -1px;
   position: relative;
-  z-index: 1;
+  z-index: 2;
   scrollbar-width: thin;
 }
 .gc-aba {
+  box-sizing: border-box;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 43px;
+  height: 41px;
+  margin-bottom: 1px;
   padding: 0 18px;
-  border: 1px solid var(--app-line);
+  border: 1px solid var(--app-success-line);
   border-bottom: 0;
   border-radius: 12px 12px 0 0;
   color: var(--app-muted);
@@ -36,21 +40,18 @@
   font-weight: 650;
   position: relative;
   cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
-.gc-aba:hover { color: var(--app-text); }
+.gc-aba:hover {
+  color: var(--app-text);
+}
 .gc-aba[aria-selected="true"] {
+  height: 42px;
+  margin-bottom: 0;
   background: var(--app-surface);
   color: var(--gc);
   border-color: var(--app-success-line);
-  z-index: 1;
-}
-.gc-aba[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--app-surface);
+  z-index: 3;
 }
 .gc-painel {
   background: var(--app-surface);
@@ -60,18 +61,40 @@
   padding: 24px;
   min-width: 0;
   position: relative;
+  z-index: 1;
   margin: 0;
 }
-.gc-conteudo-aba { animation: gc-pagina .18s ease-out both; }
-@keyframes gc-pagina {
-  from { opacity: .65; transform: translateY(3px); }
-  to { opacity: 1; transform: translateY(0); }
+.gc-conteudo-aba {
+  animation: gc-pagina 0.18s ease-out both;
 }
-.gc-aba:focus-visible { outline: 2px solid var(--app-focus); outline-offset: -3px; }
+@keyframes gc-pagina {
+  from {
+    opacity: 0.65;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.gc-aba:focus-visible {
+  outline: 2px solid var(--app-focus);
+  outline-offset: -3px;
+}
 @media (max-width: 640px) {
-  .gc-aba { padding-inline: 12px; min-height: 40px; }
-  .gc-painel { padding: 16px; }
+  .gc-aba {
+    padding-inline: 12px;
+    height: 39px;
+  }
+  .gc-aba[aria-selected="true"] {
+    height: 40px;
+  }
+  .gc-painel {
+    padding: 16px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gc-conteudo-aba { animation: none; }
+  .gc-conteudo-aba {
+    animation: none;
+  }
 }

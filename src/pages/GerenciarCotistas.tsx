@@ -1,5 +1,5 @@
 // src/pages/GerenciarCotistas.tsx
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   FileText,
@@ -28,6 +28,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  AnimatedToastStack,
+  useAnimatedToastStack,
+} from "@/components/motion/animated-toast-stack";
 import { AreaAnexo } from "@/components/share-brasil/LayoutAnexos";
 import { AnexoCliente, AnexoSocio } from "@/components/agenda/AnexosIntegrados";
 import { DocumentosCotista } from "@/components/share-brasil/DocumentosCotista";
@@ -83,7 +87,8 @@ const FORM_VAZIO: Registro = {
 };
 const SOCIO_VAZIO = { nome: "", cpf: "", email_principal: "", telefone: "" };
 
-const inputCls = "h-10 rounded-lg border-border bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none";
+const inputCls =
+  "h-10 rounded-lg border-border bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none";
 
 function Campo({
   label,
@@ -123,11 +128,11 @@ function Opcoes<T extends string>({
   className?: string;
 }) {
   return (
-    <fieldset className={`grid content-start gap-2 ${className}`}>
+    <fieldset className={`grid min-w-0 content-start gap-2 ${className}`}>
       <legend className="mb-1 text-xs font-bold text-foreground">
         {legenda} <b className="text-red-600">*</b>
       </legend>
-      <div className="flex h-10 items-center gap-6">
+      <div className="flex h-10 flex-wrap items-center gap-6">
         {opcoes.map((opcao) => (
           <label key={opcao.value} className="flex items-center gap-2 text-sm">
             <input
@@ -169,8 +174,13 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const [percentual, setPercentual] = useState("100");
 
   const [salvando, setSalvando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
+  const {
+    toasts,
+    showToast,
+    dismissToast,
+    pause,
+    resume,
+  } = useAnimatedToastStack({ limit: 4 });
 
   const selecionado = clientes.find((item) => item.id === aberto);
   const sociosDoCotista = socios.filter(
@@ -182,14 +192,19 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const socioInativo =
     vinculosDoSocio.length > 0 && vinculosDoSocio.every((item) => item.status === "inativo");
   const documentosDoCliente = documentos.filter(
-    (item) => item.cliente_id === aberto && !item.socio_id,
+    (item) => item.cotista_id === aberto && !item.socio_id,
   );
   const novo = aberto === null;
-  const travado = !novo;
   const grade = visualizacao === "grade";
   const ehHolding = Boolean(form.holding);
 
-  const carregar = () => {
+  const exibirErro = useCallback(
+    (mensagem: string) =>
+      showToast({ title: "Erro", description: mensagem, status: "error" }),
+    [showToast],
+  );
+
+  const carregar = useCallback(() => {
     void buscarClientesShare()
       .then((data) => {
         const holdings = (data.holdings || []).map((holding) => ({
@@ -204,29 +219,36 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         setAeronaves(data.aeronaves);
         setDocumentos([...data.documentos, ...(data.documentos_socios || [])]);
       })
-      .catch((e) => setErro(userFacingMessage(e, "Não foi possível carregar os cotistas.")));
-  };
-  useEffect(carregar, []);
+      .catch((e) => exibirErro(userFacingMessage(e, "Não foi possível carregar os cotistas.")));
+  }, [exibirErro]);
+
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
 
   useEffect(() => {
     if (!selecionado) return;
-    setForm(normalizarCadastro({
-      ...selecionado,
-      emails: emailsCadastrados(selecionado)
-        .filter((email) => email !== selecionado.email_principal)
-        .join(", "),
-      conta_bancaria: selecionado.conta_bancaria || "",
-    }));
+    setForm(
+      normalizarCadastro({
+        ...selecionado,
+        emails: emailsCadastrados(selecionado)
+          .filter((email) => email !== selecionado.email_principal)
+          .join(", "),
+        conta_bancaria: selecionado.conta_bancaria || "",
+      }),
+    );
   }, [selecionado]);
 
   useEffect(() => {
     if (!socioAtual) return;
-    setSocioForm(normalizarCadastro({
-      ...socioAtual,
-      emails: emailsCadastrados(socioAtual)
-        .filter((email) => email !== socioAtual.email_principal)
-        .join(", "),
-    }));
+    setSocioForm(
+      normalizarCadastro({
+        ...socioAtual,
+        emails: emailsCadastrados(socioAtual)
+          .filter((email) => email !== socioAtual.email_principal)
+          .join(", "),
+      }),
+    );
   }, [socioAtual]);
 
   const visiveis = clientes.filter(
@@ -253,8 +275,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     setAberto(id);
     setAba("gerais");
     setSocioId(undefined);
-    setErro(null);
-    setOk(null);
     if (id === null) {
       setForm(FORM_VAZIO);
       setSocioInicial(SOCIO_VAZIO);
@@ -268,19 +288,19 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     setSocioId(undefined);
   };
 
-  const falha = (e: unknown, fallback: string) => {
-    setOk(null);
-    setErro(userFacingMessage(e, fallback));
-  };
+  const exibirSucesso = (mensagem: string) =>
+    showToast({ title: "Concluído", description: mensagem, status: "success" });
+
+  const falha = (e: unknown, fallback: string) =>
+    exibirErro(userFacingMessage(e, fallback));
 
   const salvar = async () => {
     if (!String(form.razao_social || "").trim()) {
-      setErro("Informe a razão social.");
+      exibirErro("Informe a razão social.");
       setAba("gerais");
       return;
     }
     setSalvando(true);
-    setErro(null);
     try {
       const emails = emailsParaSalvar(form.emails);
       if (novo && ehHolding) {
@@ -300,7 +320,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           }),
         );
         await criarSocioHoldingShare(holding.id, normalizarCadastro(socioInicial));
-        setOk("Holding e sócio criados. Vincule o sócio às aeronaves na aba Outros.");
+        exibirSucesso("Holding e sócio criados. Vincule o sócio às aeronaves na aba Outros.");
         setAberto(holding.id);
         setAba("outros");
       } else if (novo) {
@@ -316,14 +336,14 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             percentual_sociedade: novaAeronaveId ? pct : null,
           }),
         );
-        setOk("Cotista criado. Agora você pode anexar documentos.");
+        exibirSucesso("Cotista criado. Agora você pode anexar documentos.");
         setAberto(criado.id);
         setAba("documentos");
       } else if (aberto) {
         const payload = normalizarCadastro({ ...form, emails });
         if (selecionado?.holding) await atualizarHoldingShare(aberto, payload);
         else await atualizarClienteShare(aberto, payload);
-        setOk("Cadastro atualizado.");
+        exibirSucesso("Cadastro atualizado.");
       }
       carregar();
     } catch (e) {
@@ -339,7 +359,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       const proximo = selecionado.status === "inativo" ? "ativo" : "inativo";
       if (selecionado.holding) await atualizarHoldingShare(aberto, { ativo: proximo !== "inativo" });
       else await atualizarClienteShare(aberto, { status: proximo });
-      setOk(proximo === "inativo" ? "Cotista movido para inativos." : "Cotista reativado.");
+      exibirSucesso(proximo === "inativo" ? "Cotista movido para inativos." : "Cotista reativado.");
       carregar();
     } catch (e) {
       falha(e, "Não foi possível atualizar o status.");
@@ -350,7 +370,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     if (!socioId) return;
     try {
       await atualizarSocioShare(socioId, { status: socioInativo ? "ativo" : "inativo" });
-      setOk(socioInativo ? "Sócio reativado." : "Sócio movido para inativos.");
+      exibirSucesso(socioInativo ? "Sócio reativado." : "Sócio movido para inativos.");
       carregar();
     } catch (e) {
       falha(e, "Não foi possível atualizar o status do sócio.");
@@ -365,7 +385,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       else if (aberto)
         await vincularAeronaveCliente(aberto, { ...dados, codigo_cliente: form.codigo_cliente || null });
       else return;
-      setOk("Participação vinculada à aeronave.");
+      exibirSucesso("Participação vinculada à aeronave.");
       setAeronaveId("");
       carregar();
     } catch (e) {
@@ -373,17 +393,21 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     }
   };
 
-  const texto = (campo: string, label: string, props: { obrigatorio?: boolean; className?: string; placeholder?: string } = {}) => (
+  const texto = (
+    campo: string,
+    label: string,
+    props: { obrigatorio?: boolean; className?: string; placeholder?: string } = {},
+  ) => (
     <Campo label={label} obrigatorio={props.obrigatorio} className={props.className}>
       <Input
         className={inputCls}
         placeholder={props.placeholder}
         value={String(form[campo] ?? "")}
-        readOnly={!novo}
         onChange={(e) => set(campo, e.target.value)}
       />
     </Campo>
   );
+
   const textoSocio = (campo: string, label: string, className = "") => (
     <Campo label={label} className={className}>
       <Input
@@ -403,9 +427,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     desabilitarPct = false,
     placeholder = "Selecionar aeronave",
   ) => (
-    <div className="flex flex-wrap gap-2">
-      <Select value={valor || "__NONE__"} onValueChange={(v) => aoMudar(v === "__NONE__" ? "" : v)} disabled={travado}>
-        <SelectTrigger aria-label={placeholder} className={`${inputCls} w-full flex-[1_1_14rem]`}>
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_7.5rem]">
+      <Select value={valor || "__NONE__"} onValueChange={(v) => aoMudar(v === "__NONE__" ? "" : v)}>
+        <SelectTrigger aria-label={placeholder} className={`${inputCls} w-full min-w-0`}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
@@ -414,7 +438,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             .filter((item) => Boolean(item.id))
             .map((item) => (
               <SelectItem key={item.id} value={String(item.id)}>
-                {item.matricula_registro || "Aeronave"} · {[item.fabricante, item.modelo].filter(Boolean).join(" ")}
+                {item.matricula_registro || "Aeronave"} ·{" "}
+                {[item.fabricante, item.modelo].filter(Boolean).join(" ")}
               </SelectItem>
             ))}
         </SelectContent>
@@ -425,11 +450,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         max="100"
         step="0.01"
         value={pct}
-        disabled={desabilitarPct || travado}
+        disabled={desabilitarPct}
         onChange={(e) => aoMudarPct(e.target.value)}
         aria-label="Percentual de sociedade"
         placeholder="%"
-        className={`${inputCls} w-28`}
+        className={`${inputCls} w-full`}
       />
     </div>
   );
@@ -437,54 +462,82 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   // ─────────── Lista ───────────
   const lista = (
     <>
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid gap-3 md:grid-cols-[auto_minmax(15rem,1fr)_auto] md:items-center">
         <label htmlFor="busca-cotista" className="text-sm font-bold">
           Pesquisa
         </label>
-        <div className="relative min-w-[240px] flex-1">
-          <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative min-w-0">
+          <Search
+            size={18}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+          />
           <Input
             id="busca-cotista"
             type="search"
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Digite o código, CNPJ ou razão social..."
-            className="h-12 rounded-xl border-border bg-card pl-10 text-sm"
+            className="h-11 w-full rounded-xl border-border bg-card pl-10 text-sm"
           />
         </div>
-        <div role="group" aria-label="Filtrar por situação" className="flex rounded-lg border border-border bg-card p-1">
-          {(["todos", "ativos", "inativos"] as const).map((valor) => (
-            <button
-              key={valor}
-              type="button"
-              aria-pressed={filtro === valor}
-              onClick={() => setFiltro(valor)}
-              className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize ${filtro === valor ? "bg-[var(--app-action)] text-[var(--app-action-text)]" : "text-muted-foreground"}`}
-            >
-              {valor}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Filtrar por situação"
+            className="flex rounded-lg border border-border bg-card p-1"
+          >
+            {(["todos", "ativos", "inativos"] as const).map((valor) => (
+              <button
+                key={valor}
+                type="button"
+                aria-pressed={filtro === valor}
+                onClick={() => setFiltro(valor)}
+                className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize ${
+                  filtro === valor
+                    ? "bg-[var(--app-action)] text-[var(--app-action-text)]"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {valor}
+              </button>
+            ))}
+          </div>
+          <div
+            role="group"
+            aria-label="Modo de visualização"
+            className="flex rounded-lg border border-border bg-card p-1"
+          >
+            {(
+              [
+                { valor: "lista", rotulo: "Lista", icone: <List size={14} /> },
+                { valor: "grade", rotulo: "Grade", icone: <LayoutGrid size={14} /> },
+              ] as const
+            ).map((opcao) => (
+              <button
+                key={opcao.valor}
+                type="button"
+                aria-pressed={visualizacao === opcao.valor}
+                onClick={() => setVisualizacao(opcao.valor)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold ${
+                  visualizacao === opcao.valor
+                    ? "bg-[var(--app-action)] text-[var(--app-action-text)]"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {opcao.icone}
+                {opcao.rotulo}
+              </button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            onClick={() => abrir(null)}
+            className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]"
+          >
+            <Plus size={14} /> Novo cotista
+          </Button>
         </div>
-        <div role="group" aria-label="Modo de visualização" className="flex rounded-lg border border-border bg-card p-1">
-          {([
-            { valor: "lista", rotulo: "Lista", icone: <List size={14} /> },
-            { valor: "grade", rotulo: "Grade", icone: <LayoutGrid size={14} /> },
-          ] as const).map((opcao) => (
-            <button
-              key={opcao.valor}
-              type="button"
-              aria-pressed={visualizacao === opcao.valor}
-              onClick={() => setVisualizacao(opcao.valor)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11px] font-bold ${visualizacao === opcao.valor ? "bg-[var(--app-action)] text-[var(--app-action-text)]" : "text-muted-foreground"}`}
-            >
-              {opcao.icone}
-              {opcao.rotulo}
-            </button>
-          ))}
-        </div>
-        <Button type="button" onClick={() => abrir(null)} className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]">
-          <Plus size={14} /> Novo cotista
-        </Button>
       </div>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
@@ -492,15 +545,25 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           {visiveis.length} {visiveis.length === 1 ? "cotista" : "cotistas"}
         </div>
         {visiveis.length ? (
-          <ul className={grade ? "m-0 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3" : "m-0 divide-y divide-border p-0"}>
+          <ul
+            className={
+              grade
+                ? "m-0 grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3"
+                : "m-0 divide-y divide-border p-0"
+            }
+          >
             {visiveis.map((item) => {
               const aeronavesDoItem = vinculos.filter((v) => v.cliente_id === item.id);
               return (
-                <li key={item.id} className="list-none">
+                <li key={item.id} className="min-w-0 list-none">
                   <button
                     type="button"
                     onClick={() => abrir(item.id)}
-                    className={`flex w-full min-w-0 gap-4 text-left transition-colors hover:bg-[var(--gc-soft)]/60 dark:hover:bg-white/[.04] ${grade ? "h-full flex-col items-start rounded-xl border border-border p-4" : "flex-wrap items-center px-4 py-3"}`}
+                    className={`flex w-full min-w-0 gap-4 text-left transition-colors hover:bg-[var(--gc-soft)]/60 dark:hover:bg-white/[.04] ${
+                      grade
+                        ? "h-full flex-col items-start rounded-xl border border-border p-4"
+                        : "flex-wrap items-center px-4 py-3"
+                    }`}
                   >
                     <img
                       src={item.url_logo || "/icon.png"}
@@ -509,8 +572,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                       className="size-12 shrink-0 rounded-xl border border-border bg-white object-contain"
                     />
                     <span className="min-w-0 flex-1">
-                      <strong className="block truncate text-sm">{item.razao_social || "Sem razão social"}</strong>
-                      <small className="mt-0.5 block font-mono text-[11px] text-muted-foreground">
+                      <strong className="block truncate text-sm">
+                        {item.razao_social || "Sem razão social"}
+                      </strong>
+                      <small className="mt-0.5 block truncate font-mono text-[11px] text-muted-foreground">
                         {item.cnpj || "CNPJ não informado"}
                         {item.codigo_cliente ? ` · ${item.codigo_cliente}` : ""}
                       </small>
@@ -519,7 +584,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                       <Plane size={12} className="text-[var(--gc)]" />
                       {aeronavesDoItem.length ? (
                         aeronavesDoItem.slice(0, 4).map((v) => (
-                          <span key={v.id} className="rounded-md bg-secondary px-2 py-1 text-[11px]">
+                          <span
+                            key={v.id}
+                            className="rounded-md bg-secondary px-2 py-1 text-[11px]"
+                          >
                             {v.matricula_registro || "Aeronave"}
                             {v.percentual_sociedade ? ` (${v.percentual_sociedade}%)` : ""}
                           </span>
@@ -534,7 +602,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                       </span>
                     ) : null}
                     <span
-                      className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase ${item.status === "inativo" ? "bg-amber-400/15 text-amber-600" : "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"}`}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase ${
+                        item.status === "inativo"
+                          ? "bg-amber-400/15 text-amber-600"
+                          : "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300"
+                      }`}
                     >
                       {item.status === "inativo" ? "Inativo" : "Ativo"}
                     </span>
@@ -544,7 +616,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             })}
           </ul>
         ) : (
-          <p className="p-10 text-center text-sm text-muted-foreground">Nenhum cotista encontrado.</p>
+          <p className="p-10 text-center text-sm text-muted-foreground">
+            Nenhum cotista encontrado.
+          </p>
         )}
       </section>
     </>
@@ -555,7 +629,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     if (aba === "endereco")
       return (
         <div className="grid gap-4 sm:grid-cols-2">
-          {texto("endereco", "Endereço", { className: "sm:col-span-2", placeholder: "Rua, avenida ou estrada" })}
+          {texto("endereco", "Endereço", {
+            className: "sm:col-span-2",
+            placeholder: "Rua, avenida ou estrada",
+          })}
           {texto("cidade", "Cidade")}
           {texto("uf", "UF")}
         </div>
@@ -573,7 +650,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               type="email"
               className={inputCls}
               value={String(form.email_principal ?? "")}
-              readOnly={!novo}
               onChange={(e) => set("email_principal", e.target.value)}
               placeholder="nome@empresa.com.br"
             />
@@ -582,7 +658,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             <Input
               className={inputCls}
               value={String(form.emails ?? "")}
-              readOnly={!novo}
               onChange={(e) => set("emails", e.target.value)}
               placeholder="Separados por vírgula"
             />
@@ -603,12 +678,10 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           documentos={documentosDoCliente}
           aoAtualizar={carregar}
           aoSucesso={(mensagem) => {
-            setErro(null);
-            setOk(mensagem);
+            exibirSucesso(mensagem);
           }}
           aoErro={(mensagem) => {
-            setOk(null);
-            setErro(mensagem);
+            exibirErro(mensagem);
           }}
         />
       );
@@ -621,7 +694,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               rows={4}
               className="bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none"
               value={String(form.observacoes ?? "")}
-              readOnly={!novo}
               onChange={(e) => set("observacoes", e.target.value)}
               placeholder="Informações complementares relevantes para a equipe."
             />
@@ -631,24 +703,34 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             !ehHolding && (
               <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
                 <p className="text-xs font-bold">Vincular aeronave (opcional)</p>
-                {seletorAeronave(novaAeronaveId, setNovaAeronaveId, novoPercentual, setNovoPercentual, !novaAeronaveId, "Não vincular agora")}
+                {seletorAeronave(
+                  novaAeronaveId,
+                  setNovaAeronaveId,
+                  novoPercentual,
+                  setNovoPercentual,
+                  !novaAeronaveId,
+                  "Não vincular agora",
+                )}
               </div>
             )
           ) : (
             <>
-              <div className="grid gap-2">
+              <div className="grid gap-2.5">
                 <p className="text-sm font-bold">Aeronaves vinculadas</p>
-                <div className="flex flex-wrap items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
-                  </div>
-                  <Button type="button" disabled={travado} onClick={() => void vincular("cotista")} className="h-10 text-xs">
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
+                  <Button
+                    type="button"
+                    onClick={() => void vincular("cotista")}
+                    className="h-10 text-xs"
+                  >
                     Vincular
                   </Button>
                 </div>
                 {vinculosDoCotista.map((item) => (
                   <p key={item.id} className="text-[11px] text-muted-foreground">
-                    {item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} · {item.percentual_sociedade}%
+                    {item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} ·{" "}
+                    {item.percentual_sociedade}%
                   </p>
                 ))}
               </div>
@@ -663,7 +745,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         type="button"
                         onClick={() => setSocioId(socio.id)}
                         aria-pressed={socioId === socio.id}
-                        className={`rounded-lg border px-3 py-2 text-xs font-bold ${socioId === socio.id ? "border-[var(--gc)] bg-[var(--gc-soft)] text-[var(--gc)]" : "border-border text-muted-foreground"}`}
+                        className={`rounded-lg border px-3 py-2 text-xs font-bold ${
+                          socioId === socio.id
+                            ? "border-[var(--gc)] bg-[var(--gc-soft)] text-[var(--gc)]"
+                            : "border-border text-muted-foreground"
+                        }`}
                       >
                         <UserRound size={12} className="mr-1 inline" />
                         {socio.nome || "Sócio"}
@@ -677,10 +763,21 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("nome", "Nome completo")}
                         {textoSocio("cpf", "CPF")}
                         <Campo label="E-mail principal">
-                          <Input className={inputCls} value={String(socioForm.email_principal ?? "")} readOnly onChange={(e) => setSocio("email_principal", e.target.value)} />
+                          <Input
+                            className={inputCls}
+                            value={String(socioForm.email_principal ?? "")}
+                            readOnly
+                            onChange={(e) => setSocio("email_principal", e.target.value)}
+                          />
                         </Campo>
                         <Campo label="E-mails adicionais">
-                          <Input className={inputCls} value={String(socioForm.emails ?? "")} readOnly onChange={(e) => setSocio("emails", e.target.value)} placeholder="Separados por vírgula" />
+                          <Input
+                            className={inputCls}
+                            value={String(socioForm.emails ?? "")}
+                            readOnly
+                            onChange={(e) => setSocio("emails", e.target.value)}
+                            placeholder="Separados por vírgula"
+                          />
                         </Campo>
                         {textoSocio("telefone", "Telefone")}
                         {textoSocio("contato_financeiro", "Contato financeiro")}
@@ -690,20 +787,33 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("uf", "UF")}
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Button type="button" variant="outline" onClick={() => void alternarStatusSocio()} className="h-9 gap-2 text-xs">
-                          <ShieldCheck size={13} /> {socioInativo ? "Reativar" : "Tornar inativo"}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void alternarStatusSocio()}
+                          className="h-9 gap-2 text-xs"
+                        >
+                          <ShieldCheck size={13} />{" "}
+                          {socioInativo ? "Reativar" : "Tornar inativo"}
                         </Button>
                       </div>
-                      <div className="flex flex-wrap items-start gap-2">
-                        <div className="min-w-0 flex-1">
-                          {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
-                        </div>
-                        <Button type="button" variant="outline" disabled={travado} onClick={() => void vincular("socio")} className="h-10 text-xs">
+                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                        {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => void vincular("socio")}
+                          className="h-10 text-xs"
+                        >
                           Vincular ao sócio
                         </Button>
                       </div>
                       <AreaAnexo>
-                        <AnexoSocio key={socioAtual.id} socioId={socioAtual.id} aoConcluir={carregar} />
+                        <AnexoSocio
+                          key={socioAtual.id}
+                          socioId={socioAtual.id}
+                          aoConcluir={carregar}
+                        />
                       </AreaAnexo>
                     </div>
                   )}
@@ -725,7 +835,9 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             { value: "cotista", label: "Cotista" },
             { value: "holding", label: "Holding" },
           ]}
-          onChange={(valor) => novo && setForm((atual) => ({ ...atual, holding: valor === "holding" }))}
+          onChange={(valor) =>
+            novo && setForm((atual) => ({ ...atual, holding: valor === "holding" }))
+          }
         />
         {texto("codigo_cliente", "Código do cliente")}
         {texto("razao_social", "Razão social", { obrigatorio: true, className: "sm:col-span-2" })}
@@ -748,10 +860,14 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                 <Input
                   className={inputCls}
                   value={socioInicial[campo]}
-                  onChange={(e) => setSocioInicial((atual) => ({
-                    ...atual,
-                    [campo]: campo.startsWith("email") ? e.target.value : textoMaiusculo(e.target.value),
-                  }))}
+                  onChange={(e) =>
+                    setSocioInicial((atual) => ({
+                      ...atual,
+                      [campo]: campo.startsWith("email")
+                        ? e.target.value
+                        : textoMaiusculo(e.target.value),
+                    }))
+                  }
                 />
               </Campo>
             ))}
@@ -778,52 +894,67 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const formulario = (
     <>
       <div className="gc-formulario">
-      <nav aria-label="Seções do cadastro" className="gc-abas">
-        {ABAS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-selected={aba === item.id}
-            onClick={() => setAba(item.id)}
-            className="gc-aba"
-          >
-            {item.icon}
-            {item.label}
-          </button>
-        ))}
-      </nav>
+        <nav aria-label="Seções do cadastro" className="gc-abas">
+          {ABAS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-selected={aba === item.id}
+              onClick={() => setAba(item.id)}
+              className="gc-aba"
+            >
+              {item.icon}
+              {item.label}
+            </button>
+          ))}
+        </nav>
 
-      <section className="gc-painel">
-        <div className="mb-5 flex items-start justify-between gap-3 border-b border-border pb-4">
-          <div>
-            <span className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[var(--gc)]">
-              {novo ? "Novo cotista" : ehHolding ? "Cadastro de holding" : "Cadastro de cotista"}
+        <section className="gc-painel">
+          <div className="mb-5 flex items-start justify-between gap-3 border-b border-border pb-4">
+            <div className="min-w-0">
+              <span className="text-[11px] font-extrabold uppercase tracking-[.08em] text-[var(--gc)]">
+                {novo
+                  ? "Novo cotista"
+                  : ehHolding
+                    ? "Cadastro de holding"
+                    : "Cadastro de cotista"}
+              </span>
+              <h2 className="mt-1 text-xl font-normal">
+                {ABAS.find((item) => item.id === aba)?.label}
+              </h2>
+            </div>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              <b className="text-red-600">*</b> Campos obrigatórios
             </span>
-            <h2 className="mt-1 text-xl font-normal">{ABAS.find((item) => item.id === aba)?.label}</h2>
           </div>
-          <span className="text-xs text-muted-foreground">
-            <b className="text-red-600">*</b> Campos obrigatórios
-          </span>
-        </div>
-        <div key={aba} className="gc-conteudo-aba">{conteudoAba()}</div>
-      </section>
+          <div key={aba} className="gc-conteudo-aba">
+            {conteudoAba()}
+          </div>
+        </section>
       </div>
 
-      {novo && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="outline" onClick={fechar} disabled={salvando} className="h-10 gap-2 text-xs">
-            <X size={14} /> Cancelar
-          </Button>
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {novo && (
           <Button
             type="button"
+            variant="outline"
+            onClick={fechar}
             disabled={salvando}
-            onClick={() => void salvar()}
-            className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]"
+            className="h-10 gap-2 text-xs"
           >
-            <Save size={14} /> {salvando ? "Salvando…" : "Salvar cotista"}
+            <X size={14} /> Cancelar
           </Button>
-        </div>
-      )}
+        )}
+        <Button
+          type="button"
+          disabled={salvando}
+          onClick={() => void salvar()}
+          className="h-10 gap-2 bg-[var(--app-action)] text-xs text-[var(--app-action-text)] hover:bg-[var(--app-action-hover)]"
+        >
+          <Save size={14} />{" "}
+          {salvando ? "Salvando…" : novo ? "Salvar cotista" : "Salvar alterações"}
+        </Button>
+      </div>
     </>
   );
 
@@ -831,21 +962,28 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     <div className="gc-workspace route-enter w-full min-w-0 max-w-full space-y-5">
       {aberto === undefined && (
         <header className="flex flex-wrap items-center gap-4">
-        {aoVoltar && (
-          <Button type="button" variant="outline" size="icon" onClick={aoVoltar} aria-label="Voltar" className="size-10">
-            <ChevronLeft size={16} />
-          </Button>
-        )}
-        <span className="grid size-12 place-items-center rounded-xl bg-[var(--gc-soft)] text-[var(--gc)]">
-          <UserRound size={26} />
-        </span>
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-[-.04em]">Gerenciar cotistas</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Cadastros, sócios, aeronaves e documentos dos cotistas.
-          </p>
-        </div>
-      </header>
+          {aoVoltar && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={aoVoltar}
+              aria-label="Voltar"
+              className="size-10"
+            >
+              <ChevronLeft size={16} />
+            </Button>
+          )}
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--gc-soft)] text-[var(--gc)]">
+            <UserRound size={26} />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl font-extrabold tracking-[-.04em]">Gerenciar cotistas</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Cadastros, sócios, aeronaves e documentos dos cotistas.
+            </p>
+          </div>
+        </header>
       )}
 
       {aberto !== undefined && (
@@ -875,28 +1013,39 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" onClick={fechar} className="h-10 gap-2 text-xs">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={fechar}
+              className="h-10 gap-2 text-xs"
+            >
               <ChevronLeft size={14} /> Voltar à lista
             </Button>
             {!novo && selecionado && (
-              <Button type="button" variant="outline" onClick={() => void alternarStatus()} disabled={salvando} className="h-10 gap-2 text-xs">
-                <ShieldCheck size={14} /> {selecionado.status === "inativo" ? "Reativar" : "Tornar inativo"}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void alternarStatus()}
+                disabled={salvando}
+                className="h-10 gap-2 text-xs"
+              >
+                <ShieldCheck size={14} />{" "}
+                {selecionado.status === "inativo" ? "Reativar" : "Tornar inativo"}
               </Button>
             )}
           </div>
         </header>
       )}
 
-      {erro && (
-        <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-500">
-          {erro}
-        </p>
-      )}
-      {ok && (
-        <p role="status" className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-600 dark:text-emerald-300">
-          {ok}
-        </p>
-      )}
+      <AnimatedToastStack
+        toasts={toasts}
+        onDismiss={dismissToast}
+        placement="fixed"
+        position="top-right"
+        onPause={pause}
+        onResume={resume}
+        labels={{ dismiss: "Fechar aviso", region: "Notificações", more: "Mais {count}" }}
+      />
 
       {aberto === undefined ? lista : formulario}
     </div>

@@ -117,6 +117,7 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
     { id: "senhas", label: "Senhas", icon: KeyRound },
     { id: "tarefas", label: "Tarefas", icon: ListTodo },
     { id: "contatos-clientes", label: "CONTATOS", icon: IconeAgenda },
+    { id: "gerenciar-cotistas", label: "GERENCIAR COTISTAS", icon: Users },
     { id: "recados", label: "RECADOS", icon: MessageSquare },
   ],
   gestor: [

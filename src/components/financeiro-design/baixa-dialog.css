@@ -70,6 +70,22 @@ html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):no
 html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only):focus-visible { outline: none; box-shadow: none; }
 .baixa-dialog .baixa-moeda:focus-within { border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
 .baixa-dialog .baixa-moeda:has(input:disabled) { opacity: .65; }
+.baixa-dialog .baixa-percentual {
+  display: flex; align-items: center; min-height: 44px;
+  border: 1px solid var(--fin-border-strong); border-radius: 10px;
+  background: var(--fin-surface); padding: 0 10px;
+}
+html .baixa-dialog .baixa-percentual > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) {
+  flex: 1 1 0; min-width: 0; width: 0; min-height: 42px;
+  border: 0; box-shadow: none; padding: 8px 4px 8px 0;
+  background: transparent;
+}
+html .baixa-dialog .baixa-percentual > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only):focus-visible {
+  outline: none; box-shadow: none;
+}
+.baixa-dialog .baixa-percentual:focus-within {
+  border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px;
+}
 .baixa-dialog .baixa-pagamentos { display: grid; gap: 16px; }
 .baixa-dialog .baixa-pagamento { min-width: 0; border: 1px solid var(--fin-border); border-radius: 14px; background: var(--fin-surface); }
 .baixa-dialog .baixa-pagamento-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--fin-border); background: var(--fin-soft); border-radius: 13px 13px 0 0; }

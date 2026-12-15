@@ -78,6 +78,12 @@ test('tipo da conta e conta ficam na mesma linha', () => {
   assert.match(novo, /grid gap-4 sm:col-span-2 sm:grid-cols-2[\s\S]*?novo-holding-tipo-caixa/);
 });
 
+test('entrada e aporte usam sempre a conta da holding sem mostrar tipo da conta', () => {
+  assert.match(novo, /!entradaOuAporte && \([\s\S]*?<Label htmlFor="novo-holding-tipo-caixa"/);
+  assert.match(novo, /tipo_caixa: entradaOuAporte \? "HOLDING" : tipoCaixa/);
+  assert.match(novo, /tipoCaixaEfetivo = entradaOuAporte \? "HOLDING" : tipoCaixa/);
+});
+
 test('valor fica junto aos campos de data do lançamento', () => {
   assert.match(novo, /<SecaoFormulario titulo="Datas do lançamento"[\s\S]*?<Label htmlFor="novo-holding-valor"/);
   const classificacao = novo.slice(
@@ -90,7 +96,7 @@ test('valor fica junto aos campos de data do lançamento', () => {
 test('novo lançamento inclui conta, tipo de caixa, periodicidade, forma e anexos', () => {
   assert.match(novo, /tipoCaixa, setTipoCaixa/);
   assert.match(novo, /conta_bancaria_id: contaId/);
-  assert.match(novo, /tipo_caixa: tipoCaixa/);
+  assert.match(novo, /tipo_caixa: entradaOuAporte \? "HOLDING" : tipoCaixa/);
   assert.match(novo, /periodicidade, setPeriodicidade/);
   assert.match(novo, /forma_pagamento: formaPagamento/);
   assert.match(novo, /<AnexosDinamicosField/);

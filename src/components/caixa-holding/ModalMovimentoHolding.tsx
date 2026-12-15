@@ -4,11 +4,11 @@ import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
+import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { API_BASE } from "@/lib/api";
 import { userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesCaixaHolding,
@@ -76,6 +76,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const [pagamentoDireto, setPagamentoDireto] = useState(diretoOriginal);
   const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [arquivo, setArquivo] = useState<File | null>(null);
+  const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const entrada = movimentoEhEntradaHolding(fluxo);
@@ -214,6 +215,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   }
 
   return (
+    <>
     <Dialog open onOpenChange={(aberto) => { if (!aberto && !salvando) aoFechar(); }}>
       <DialogContent aria-busy={salvando} onEscapeKeyDown={event => { if (salvando) event.preventDefault(); }} onPointerDownOutside={event => { if (salvando) event.preventDefault(); }} className={editando ? "max-h-[90dvh] overflow-y-auto sm:max-w-lg" : "despesas-theme baixa-dialog"}>
         <DialogHeader className={editando ? undefined : "baixa-header"}>
@@ -334,9 +336,9 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                   </select>
                 </div>
               )}
-              <AnexosDinamicos inline className="baixa-campo-inteiro" file={arquivo} onFileChange={setArquivo} accept="application/pdf,image/*" maxSizeMb={20} label="Comprovante"
+              <AnexosDinamicos inline className="baixa-campo-inteiro rounded-xl border border-border bg-background/40 p-3" file={arquivo} onFileChange={setArquivo} accept="application/pdf,image/*" maxSizeMb={20} label="Comprovante"
                 existingUrl={movimento.comprovante_url} existingName={movimento.comprovante_url ? "Comprovante atual" : null}
-                onView={(url) => window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")} />
+                onView={(url) => setArquivoAberto({ url, nome: "Comprovante", pessoal: false })} />
             </div>
           )}
           {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
@@ -348,5 +350,10 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           </DialogFooter>
       </DialogContent>
     </Dialog>
+    <VisualizadorArquivoPerfil
+      arquivo={arquivoAberto}
+      onClose={() => setArquivoAberto(null)}
+    />
+    </>
   );
 }

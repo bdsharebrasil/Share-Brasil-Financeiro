@@ -974,17 +974,17 @@ export function DarBaixaCotistaDialog({
                                   <span className="text-xs tabular-nums text-[var(--fin-muted)]">
                                     {formatarCentavos(valorRateioPrevisto(r, i))}
                                   </span>
-                                  <div className="relative w-24">
+                                  <div className="baixa-percentual w-24">
                                     <Input
                                       aria-label={`Porcentagem de ${r.cotista}`}
                                       inputMode="decimal"
-                                      className="h-9 rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] pr-7 text-right text-[13px] font-semibold tabular-nums text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
+                                      className="min-w-0 flex-1 border-0 bg-transparent text-right text-[13px] font-semibold tabular-nums text-[var(--fin-text)] shadow-none"
                                       value={edicaoRateio.percentuais[chave] ?? ""}
                                       onChange={(e) => alterarPercentual(chave, e.target.value)}
                                     />
                                     <span
                                       aria-hidden="true"
-                                      className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[var(--fin-muted)]"
+                                      className="shrink-0 text-xs text-[var(--fin-muted)]"
                                     >
                                       %
                                     </span>

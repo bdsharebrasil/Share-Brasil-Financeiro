@@ -1,4 +1,4 @@
-import { CloudSun, CalendarDays, MapPin, Radio, AlertTriangle, Map, type LucideIcon } from "lucide-react";
+import { CloudSun, CalendarDays, MapPin, Radio, AlertTriangle, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { TituloPlano } from "./Secao";
 import { useEffect, useMemo, useState } from "react";
 
@@ -379,7 +379,7 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
             )}
           </Bloco>
 
-          <Bloco titulo={`Cartas (${cartasFiltradas.length} de ${dados.cartas?.length ?? 0})`} descricao="Cartas aeronáuticas disponíveis" icone={Map}>
+          <Bloco titulo={`Cartas (${cartasFiltradas.length} de ${dados.cartas?.length ?? 0})`} descricao="Cartas aeronáuticas disponíveis" icone={MapIcon}>
             <div className="mb-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="flex flex-wrap gap-1">
                 {CATEGORIAS.map((cat) => (

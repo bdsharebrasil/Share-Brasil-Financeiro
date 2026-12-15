@@ -45,6 +45,7 @@ import {
   type SolicitacaoVooInterna,
   type AeronaveAgendamento,
   type VooEmOperacao,
+  type JornadaVoo as JornadaRegistro,
 } from "@/lib/colaborador-api";
 import { combinarTrilhas, vooComSinalNoAr } from "@/lib/rastreio";
 import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
@@ -976,7 +977,10 @@ function ConteudoAbaJornada({
       {pernas.length > 0 && <h3 className="text-base font-bold">Pernas registradas ({pernas.length})</h3>}
       {pernas.length > 0 && <ul className="relative ml-2 space-y-3 border-l-2 border-primary/30 pl-4" aria-label="Pernas registradas">
         {pernas.map(p => {
-          const jornadas = [consultaJornada.data, ...(consultaJornada.data?.historico || [])];
+          const jornadas = [
+            consultaJornada.data,
+            ...(consultaJornada.data?.historico || []),
+          ].filter((registro): registro is JornadaRegistro => Boolean(registro));
           const j = jornadas.find(reg => reg?.id === p.jornadaRegistroId) || jornadas.find(reg => reg?.id === p.jornada_id);
           const candidato = itens.filter(v => (v.id === operacao.id || v.solicitacao_origem_id === operacao.id) && v.origem === p.origem && v.destino === p.destino && v.data_agendada.slice(0,10) === p.dataJornada.slice(0,10));
           const agendado = itens.find(v => v.id === p.id) || (candidato.length === 1 ? candidato[0] : undefined);

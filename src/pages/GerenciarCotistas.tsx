@@ -59,7 +59,7 @@ import {
 } from "@/lib/cadastro-cotista";
 import "./gerenciar-cotistas.css";
 
-type Aba = "gerais" | "endereco" | "contato" | "documentos" | "outros";
+type Aba = "gerais" | "endereco" | "contato" | "documentos" | "socios" | "outros";
 type Registro = Record<string, any>;
 
 const ABAS: { id: Aba; label: string; icon: ReactNode }[] = [
@@ -67,6 +67,7 @@ const ABAS: { id: Aba; label: string; icon: ReactNode }[] = [
   { id: "endereco", label: "Endereço", icon: <MapPin size={16} /> },
   { id: "contato", label: "Contato", icon: <Phone size={16} /> },
   { id: "documentos", label: "Documentos", icon: <FolderOpen size={16} /> },
+  { id: "socios", label: "Sócios", icon: <UserRound size={16} /> },
   { id: "outros", label: "Outros", icon: <MoreHorizontal size={16} /> },
 ];
 
@@ -556,6 +557,46 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     }
   };
 
+  const iniciarNovoSocio = () => {
+    if (!ehHolding || !aberto || novo) return;
+    setSocioId("__novo__");
+    setSocioForm({ ...SOCIO_VAZIO });
+    setAeronaveId("");
+    setPercentual("100");
+    setAba("socios");
+  };
+
+  const salvarSocio = async () => {
+    if (!aberto || socioId !== "__novo__") return;
+    const nome = String(socioForm.nome || "").trim();
+    const documento = String(socioForm.cpf || "").trim();
+    if (!nome || !documento) { exibirErro("Informe o nome/razão social e CPF ou CNPJ do sócio."); return; }
+    if (!aeronaveId) { exibirErro("Selecione a aeronave e informe a participação do sócio."); return; }
+    const pct = Number(percentual);
+    if (!Number.isFinite(pct) || pct <= 0 || pct > 100) { exibirErro("Informe um percentual maior que 0 e menor ou igual a 100."); return; }
+    setSalvando(true);
+    try {
+      await criarSocioHoldingShare(aberto, normalizarCadastro({ ...socioForm, cpf: documento, aeronave_id: aeronaveId, percentual_sociedade: pct, emails: emailsParaSalvar(socioForm.emails) }));
+      exibirSucesso("Sócio criado e participação da holding rateada.");
+      setSocioId(undefined);
+      setSocioForm({});
+      setAeronaveId("");
+      carregar();
+    } catch (e) { falha(e, "Não foi possível criar o sócio."); }
+    finally { setSalvando(false); }
+  };
+
+  const salvarEdicaoSocio = async () => {
+    if (!socioAtual || socioId === "__novo__") return;
+    setSalvando(true);
+    try {
+      await atualizarSocioShare(socioAtual.id, normalizarCadastro({ ...socioForm, emails: emailsParaSalvar(socioForm.emails) }));
+      exibirSucesso("Dados do sócio atualizados.");
+      carregar();
+    } catch (e) { falha(e, "Não foi possível atualizar os dados do sócio."); }
+    finally { setSalvando(false); }
+  };
+
   const editarVinculo = async (vinculoId: string) => {
     const valor = window.prompt("Informe o novo percentual de sociedade (0 a 100):", "100");
     if (valor === null) return;
@@ -605,7 +646,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       <Input
         className={inputCls}
         value={String(socioForm[campo] ?? "")}
-        readOnly
         onChange={(e) => setSocio(campo, e.target.value)}
       />
     </Campo>
@@ -893,7 +933,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         />
       );
 
-    if (aba === "outros")
+    if (aba === "outros" || aba === "socios")
       return (
         <div className="space-y-6">
           <Campo label="Observações">
@@ -943,9 +983,14 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                 ))}
               </div>
 
-              {sociosDoCotista.length > 0 && (
+              {ehHolding && (
                 <div className="grid gap-3 border-t border-border pt-5">
-                  <p className="text-sm font-bold">Sócios</p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold">Sócios e rateio da aeronave da holding (100%)</p>
+                    <Button type="button" variant="outline" className="h-8 gap-1 text-xs" onClick={iniciarNovoSocio}>
+                      <Plus size={13} /> Adicionar sócio
+                    </Button>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {sociosDoCotista.map((socio) => (
                       <button
@@ -965,16 +1010,32 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                     ))}
                   </div>
 
-                  {socioAtual && (
+                  {(socioAtual || socioId === "__novo__") && (
                     <div className="grid gap-4 rounded-xl border border-border p-4">
+                      {socioId === "__novo__" && (
+                        <p className="text-xs text-muted-foreground">O documento é armazenado na coluna existente <code>hold_socios.cpf</code> e pode ser CPF ou CNPJ. A seleção abaixo copia os dados do cliente para o cadastro do sócio, sem criar uma coluna de relacionamento.</p>
+                      )}
+                      {socioId === "__novo__" && (
+                        <Campo label="Usar dados de cliente existente (opcional)">
+                          <Select value={String(socioForm.cliente_id || "__NONE__")} onValueChange={(value) => {
+                            const cliente = clientes.find((item) => item.id === value);
+                            setSocioForm((atual) => value === "__NONE__" ? { ...atual, cliente_id: null } : { ...atual, cliente_id: value, nome: cliente?.razao_social || atual.nome, cpf: cliente?.cnpj || atual.cpf });
+                          }}>
+                            <SelectTrigger className={inputCls}><SelectValue placeholder="Selecionar cliente" /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="__NONE__">Cadastrar manualmente</SelectItem>
+                              {clientes.filter((item) => !item.holding).map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.razao_social} · {item.cnpj || "sem documento"}</SelectItem>)}
+                            </SelectContent>
+                          </Select>
+                        </Campo>
+                      )}
                       <div className="grid gap-4 sm:grid-cols-2">
-                        {textoSocio("nome", "Nome completo")}
-                        {textoSocio("cpf", "CPF")}
+                        {textoSocio("nome", "Nome / razão social")}
+                        {textoSocio("cpf", "CPF ou CNPJ")}
                         <Campo label="E-mail principal">
                           <Input
                             className={inputCls}
                             value={String(socioForm.email_principal ?? "")}
-                            readOnly
                             onChange={(e) => setSocio("email_principal", e.target.value)}
                           />
                         </Campo>
@@ -982,7 +1043,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                           <Input
                             className={inputCls}
                             value={String(socioForm.emails ?? "")}
-                            readOnly
                             onChange={(e) => setSocio("emails", e.target.value)}
                             placeholder="Separados por vírgula"
                           />
@@ -996,10 +1056,14 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("uf", "UF")}
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        <Button type="button" onClick={() => void (socioId === "__novo__" ? salvarSocio() : salvarEdicaoSocio())} className="h-9 gap-2 text-xs">
+                          <Save size={13} /> {socioId === "__novo__" ? "Criar sócio" : "Salvar sócio"}
+                        </Button>
                         <Button
                           type="button"
                           variant="outline"
                           onClick={() => void alternarStatusSocio()}
+                          disabled={socioId === "__novo__"}
                           className="h-9 gap-2 text-xs"
                         >
                           <ShieldCheck size={13} />{" "}
@@ -1029,11 +1093,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         ))}
                       </div>
                       <AreaAnexo>
-                        <AnexoSocio
-                          key={socioAtual.id}
-                          socioId={socioAtual.id}
-                          aoConcluir={carregar}
-                        />
+                          {socioAtual && <AnexoSocio key={socioAtual.id} socioId={socioAtual.id} aoConcluir={carregar} />}
                       </AreaAnexo>
                     </div>
                   )}

@@ -1184,7 +1184,7 @@ export default function GerenciarCotistas({
                 },
                 {
                   id: "cotista",
-                  label: "Cotistas diretos",
+                  label: "Cotistas",
                   count: contadoresTipo.cotista,
                 },
                 {

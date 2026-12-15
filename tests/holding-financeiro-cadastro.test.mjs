@@ -15,3 +15,10 @@ test('fluxo próprio não envia nem exibe conta bancária própria', () => {
   assert.match(page, /form\.fluxo_financeiro === "propria" \? null/);
   assert.match(page, /form\.fluxo_financeiro !== "propria" && texto\("conta_bancaria"/);
 });
+
+test('holding exige aeronave no primeiro vínculo e oferece edição/exclusão dos vínculos', () => {
+  assert.match(page, /Selecione a aeronave do primeiro sócio da holding/);
+  assert.match(page, /aeronave_id: novaAeronaveId/);
+  assert.match(page, /atualizarVinculoAeronaveShare/);
+  assert.match(page, /excluirVinculoAeronaveShare/);
+});

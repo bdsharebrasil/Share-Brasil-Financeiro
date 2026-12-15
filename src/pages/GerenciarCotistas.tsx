@@ -45,6 +45,8 @@ import {
   criarClienteShare,
   criarHoldingShare,
   criarSocioHoldingShare,
+  atualizarVinculoAeronaveShare,
+  excluirVinculoAeronaveShare,
   vincularAeronaveCliente,
   vincularAeronaveSocioShare,
   type ClienteShare,
@@ -448,6 +450,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       if (novo && ehHolding) {
         if (!socioInicial.nome || !socioInicial.cpf)
           throw new Error("Informe nome e CPF do primeiro sócio da holding.");
+        if (!novaAeronaveId)
+          throw new Error("Selecione a aeronave do primeiro sócio da holding.");
+        const percentualInicial = Number(novoPercentual);
+        if (!Number.isFinite(percentualInicial) || percentualInicial < 0 || percentualInicial > 100)
+          throw new Error("Informe um percentual entre 0 e 100 para a aeronave.");
         const holding = await criarHoldingShare(
           normalizarCadastro({
             nome: form.razao_social,
@@ -464,8 +471,12 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             emails,
           }),
         );
-        await criarSocioHoldingShare(holding.id, normalizarCadastro(socioInicial));
-        exibirSucesso("Holding e sócio criados. Vincule o sócio às aeronaves na aba Outros.");
+        await criarSocioHoldingShare(holding.id, normalizarCadastro({
+          ...socioInicial,
+          aeronave_id: novaAeronaveId,
+          percentual_sociedade: percentualInicial,
+        }));
+        exibirSucesso("Holding, sócio e aeronave vinculados.");
         cancelarBuscasCep();
         setAberto(holding.id);
         setAba("outros");
@@ -542,6 +553,34 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       carregar();
     } catch (e) {
       falha(e, "Não foi possível vincular a aeronave.");
+    }
+  };
+
+  const editarVinculo = async (vinculoId: string) => {
+    const valor = window.prompt("Informe o novo percentual de sociedade (0 a 100):", "100");
+    if (valor === null) return;
+    const novoPercentual = Number(valor.replace(",", "."));
+    if (!Number.isFinite(novoPercentual) || novoPercentual < 0 || novoPercentual > 100) {
+      exibirErro("Informe um percentual entre 0 e 100.");
+      return;
+    }
+    try {
+      await atualizarVinculoAeronaveShare(vinculoId, { percentual_sociedade: novoPercentual });
+      exibirSucesso("Percentual da aeronave atualizado.");
+      carregar();
+    } catch (e) {
+      falha(e, "Não foi possível editar o vínculo da aeronave.");
+    }
+  };
+
+  const excluirVinculo = async (vinculoId: string) => {
+    if (!window.confirm("Excluir o vínculo desta aeronave? O histórico financeiro será preservado.")) return;
+    try {
+      await excluirVinculoAeronaveShare(vinculoId);
+      exibirSucesso("Vínculo da aeronave excluído.");
+      carregar();
+    } catch (e) {
+      falha(e, "Não foi possível excluir o vínculo da aeronave.");
     }
   };
 
@@ -868,19 +907,17 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           </Campo>
 
           {novo ? (
-            !ehHolding && (
-              <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
-                <p className="text-xs font-bold">Vincular aeronave (opcional)</p>
-                {seletorAeronave(
-                  novaAeronaveId,
-                  setNovaAeronaveId,
-                  novoPercentual,
-                  setNovoPercentual,
-                  !novaAeronaveId,
-                  "Não vincular agora",
-                )}
-              </div>
-            )
+            <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
+              <p className="text-xs font-bold">{ehHolding ? "Aeronave do primeiro sócio (obrigatória)" : "Vincular aeronave (opcional)"}</p>
+              {seletorAeronave(
+                novaAeronaveId,
+                setNovaAeronaveId,
+                novoPercentual,
+                setNovoPercentual,
+                !novaAeronaveId,
+                ehHolding ? "Selecionar aeronave" : "Não vincular agora",
+              )}
+            </div>
           ) : (
             <>
               <div className="grid gap-2.5">
@@ -896,10 +933,13 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                   </Button>
                 </div>
                 {vinculosDoCotista.map((item) => (
-                  <p key={item.id} className="text-[11px] text-muted-foreground">
-                    {item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} ·{" "}
-                    {item.percentual_sociedade}%
-                  </p>
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>{item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} · {item.percentual_sociedade}%</span>
+                    <span className="flex gap-1">
+                      <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void editarVinculo(item.id)}>Editar</Button>
+                      <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void excluirVinculo(item.id)}>Excluir</Button>
+                    </span>
+                  </div>
                 ))}
               </div>
 
@@ -976,6 +1016,17 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         >
                           Vincular ao sócio
                         </Button>
+                      </div>
+                      <div className="grid gap-2">
+                        {vinculosDoSocio.map((item) => (
+                          <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                            <span>{item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} · {item.percentual_sociedade}%</span>
+                            <span className="flex gap-1">
+                              <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void editarVinculo(item.id)}>Editar</Button>
+                              <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void excluirVinculo(item.id)}>Excluir</Button>
+                            </span>
+                          </div>
+                        ))}
                       </div>
                       <AreaAnexo>
                         <AnexoSocio

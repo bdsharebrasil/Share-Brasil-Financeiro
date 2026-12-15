@@ -17,13 +17,13 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 const aplicativos = [
   {
     nome: "Painel Operacional",
-    url: "https://deskboard.share-brasil.com/auth",
+    url: "https://deskboard.sharebrasil.app",
     icone: Monitor,
     tom: "border-sky-200 bg-sky-100 text-sky-800 dark:border-sky-400/25 dark:bg-sky-400/15 dark:text-sky-200",
   },
   {
     nome: "Portal do Cliente",
-    url: "https://cliente.share-brasil.com/",
+    url: "https://cliente.sharebrasil.app/",
     icone: Users,
     tom: "border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-400/25 dark:bg-emerald-400/15 dark:text-emerald-200",
   },

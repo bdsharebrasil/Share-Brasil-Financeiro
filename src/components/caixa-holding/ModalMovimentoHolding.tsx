@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { userFacingMessage } from "@/lib/errors";
+import { FileText } from "lucide-react";
 import {
   buscarOpcoesCaixaHolding,
   buscarOpcoesFinanceiroShare,
@@ -24,6 +25,7 @@ import {
 import { parseReaisToCentavos } from "@/lib/money";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { movimentoEhEntradaHolding } from "./movimentos";
+import { abrirDocumento } from "./CaixaHoldingDetalhes";
 
 type Props = {
   movimento: MovimentoHoldingPendente;
@@ -149,6 +151,15 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const rateioValido = rateios.length > 0 && resumoRateio.valoresValidos && resumoRateio.percentuaisValidos
     && resumoRateio.somaCentavos === valorTotalCentavos && Math.abs(resumoRateio.somaPercentual - 100) <= 0.01;
   const rateioBloqueado = baixado || Number(movimento.pago_centavos || 0) > 0;
+  const anexosDocumento = [
+    ...(movimento.documentos ?? []).map((documento) => ({ rotulo: [documento.tipo, documento.numero].filter(Boolean).join(" "), url: documento.url })),
+    { rotulo: "Documento", url: movimento.url_doc },
+    { rotulo: "Nota fiscal", url: movimento.url_nf },
+    { rotulo: "Recibo", url: movimento.url_recibo },
+    { rotulo: "Boleto", url: movimento.url_boleto },
+    { rotulo: "Demonstrativo", url: movimento.url_demonstrativo },
+  ].filter((anexo): anexo is { rotulo: string; url: string } => Boolean(anexo.url))
+    .filter((anexo, indice, lista) => lista.findIndex((item) => item.url === anexo.url) === indice);
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
@@ -298,6 +309,28 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
             valor={(Number(movimento.valor_centavos) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             vencimento={movimento.data_vencimento?.slice(0, 10).split("-").reverse().join("/") || "—"}
             categoria={movimento.categoria_nome || "—"} situacao={movimento.status} />}
+
+          {!editando && (
+            <section aria-label="Documento da movimentação" className="baixa-campo-inteiro space-y-3 rounded-xl border border-border bg-background/40 p-3">
+              <div>
+                <span className="baixa-rotulo">Número do documento</span>
+                <p className="text-sm font-medium">{movimento.numero_doc || "Não informado"}</p>
+              </div>
+              <div>
+                <span className="baixa-rotulo">Anexos</span>
+                {anexosDocumento.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {anexosDocumento.map((anexo) => (
+                      <button key={anexo.url} type="button" onClick={() => void abrirDocumento(anexo.url)}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
+                        <FileText size={14} aria-hidden="true" />{anexo.rotulo}
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-muted-foreground">Nenhum anexo vinculado.</p>}
+              </div>
+            </section>
+          )}
 
           {mostrarPagamento && (
             <div className={editando ? "space-y-3" : "baixa-campos"}>

@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { buscarRateiosMovimentoHolding, carregarDocumentoFinanceiro, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
 
-async function abrirDocumento(url: string) {
+export async function abrirDocumento(url: string) {
   try {
     const arquivo = await carregarDocumentoFinanceiro(url);
     const href = URL.createObjectURL(arquivo);
@@ -84,4 +84,3 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
     </div>
   );
 }
-

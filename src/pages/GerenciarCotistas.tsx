@@ -2926,8 +2926,8 @@ export default function GerenciarCotistas({
                 {novo
                   ? form.razao_social ||
                     (ehHolding
-                      ? "Nova Holding Compartilhada"
-                      : "Novo Cotista Direto")
+                      ? "Nova Holding"
+                      : "Novo Cotista")
                   : selecionado?.razao_social || "Cadastro"}
               </h2>
               {!novo && (

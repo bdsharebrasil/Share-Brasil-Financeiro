@@ -64,6 +64,10 @@ import {
   type ClienteShare,
 } from "@/lib/colaborador-api";
 import {
+  CAMPOS_CLIENTE,
+  CAMPOS_HOLDING,
+  CAMPOS_SOCIO,
+  apenasCampos,
   emailsCadastrados,
   emailsParaSalvar,
   normalizarCadastro,
@@ -708,97 +712,91 @@ export default function GerenciarCotistas({
     try {
       const emails = emailsParaSalvar(form.emails);
       if (novo && ehHolding) {
-        if (
-          !String(socioInicial.nome || "").trim() ||
-          !String(socioInicial.cpf || "").trim()
-        ) {
-          throw new Error(
-            "Informe nome e CPF/CNPJ do primeiro sócio da holding.",
-          );
-        }
-        if (!novaAeronaveId) {
-          throw new Error(
-            "Selecione a aeronave inicial vinculada à holding.",
-          );
-        }
-        const percentualInicial = Number(novoPercentual);
-        if (
-          !Number.isFinite(percentualInicial) ||
-          percentualInicial <= 0 ||
-          percentualInicial > 100
-        ) {
-          throw new Error(
-            "Informe um percentual maior que 0 e menor ou igual a 100 para a cota.",
-          );
-        }
-        const holding = await criarHoldingShare(
-          normalizarCadastro({
-            nome: form.razao_social,
-            conta_bancaria:
-              form.fluxo_financeiro === "propria"
-                ? null
-                : form.conta_bancaria || form.codigo_cliente,
-            fluxo_financeiro: form.fluxo_financeiro || "share",
-            cnpj: form.cnpj,
-            ...identidadesAdicionais,
-            inscricao_estadual: form.inscricao_estadual,
-            proprietario: form.proprietario,
-            endereco: form.endereco,
-            cep: form.cep,
-            cidade: form.cidade,
-            uf: form.uf,
-            emails,
-          }),
+        const emailsHolding = emailsParaSalvar(
+          [form.email_principal, form.emails].filter(Boolean).join(","),
         );
-        await criarSocioHoldingShare(
-          holding.id,
-          normalizarCadastro({
-            ...socioInicial,
-            aeronave_id: novaAeronaveId,
-            percentual_sociedade: percentualInicial,
-          }),
+        const holding = await criarHoldingShare(
+          apenasCampos(
+            normalizarCadastro({
+              ...form,
+              nome: form.razao_social,
+              conta_bancaria:
+                form.fluxo_financeiro === "propria"
+                  ? null
+                  : form.conta_bancaria || null,
+              fluxo_financeiro: form.fluxo_financeiro || "share",
+              ...identidadesAdicionais,
+              emails: emailsHolding,
+            }),
+            CAMPOS_HOLDING,
+          ),
         );
         exibirSucesso(
-          "Holding cadastrada com o primeiro sócio e aeronave vinculados.",
+          "Holding cadastrada. Agora vincule o primeiro sócio e a aeronave.",
         );
         cancelarBuscasCep();
         setAberto(holding.id);
+        setSocioId("__novo__");
+        setSocioForm({ ...SOCIO_VAZIO });
+        setAeronaveId("");
+        setPercentual("100");
         setAba("socios");
       } else if (novo) {
         const pct = Number(novoPercentual);
         if (novaAeronaveId && (!Number.isFinite(pct) || pct <= 0 || pct > 100)) {
           throw new Error("Informe um percentual entre 0,01 e 100.");
         }
-        const criado = await criarClienteShare(
-          normalizarCadastro({
-            ...form,
-            ...identidadesAdicionais,
-            emails,
-            holding: 0,
-            aeronave_id: novaAeronaveId || null,
-            percentual_sociedade: novaAeronaveId ? pct : null,
-          }),
-        );
+        const criado = await criarClienteShare({
+          ...apenasCampos(
+            normalizarCadastro({
+              ...form,
+              ...identidadesAdicionais,
+              emails,
+            }),
+            CAMPOS_CLIENTE,
+          ),
+          holding: 0,
+          ...(novaAeronaveId
+            ? { aeronave_id: novaAeronaveId, percentual_sociedade: pct }
+            : {}),
+        });
         exibirSucesso("Cotista criado. Agora você pode anexar documentos.");
         cancelarBuscasCep();
         setAberto(criado.id);
         setAba("documentos");
       } else if (aberto) {
-        const payload = normalizarCadastro({
-          ...form,
-          ...identidadesAdicionais,
-          emails,
-        });
         if (selecionado?.holding) {
-          await atualizarHoldingShare(aberto, {
-            ...payload,
-            fluxo_financeiro: form.fluxo_financeiro || "share",
-            ...(form.fluxo_financeiro === "propria"
-              ? { conta_bancaria: null }
-              : {}),
-          });
+          await atualizarHoldingShare(
+            aberto,
+            apenasCampos(
+              normalizarCadastro({
+                ...form,
+                nome: form.razao_social,
+                ...identidadesAdicionais,
+                emails: emailsParaSalvar(
+                  [form.email_principal, form.emails].filter(Boolean).join(","),
+                ),
+                fluxo_financeiro: form.fluxo_financeiro || "share",
+                conta_bancaria:
+                  form.fluxo_financeiro === "propria"
+                    ? null
+                    : form.conta_bancaria || null,
+              }),
+              CAMPOS_HOLDING,
+            ),
+          );
         } else {
-          await atualizarClienteShare(aberto, payload);
+          await atualizarClienteShare(
+            aberto,
+            apenasCampos(
+              normalizarCadastro({
+                ...form,
+                ...identidadesAdicionais,
+                emails,
+              }),
+              CAMPOS_CLIENTE,
+            ),
+          );
         }
         exibirSucesso("Cadastro atualizado.");
       }
@@ -917,16 +915,18 @@ export default function GerenciarCotistas({
     }
     setSalvando(true);
     try {
-      await criarSocioHoldingShare(
-        aberto,
-        normalizarCadastro({
-          ...socioForm,
-          cpf: documento,
-          ...(primeiroSocio ? { aeronave_id: aeronaveId } : {}),
-          percentual_sociedade: pct,
-          emails: emailsParaSalvar(socioForm.emails),
-        }),
-      );
+      await criarSocioHoldingShare(aberto, {
+        ...apenasCampos(
+          normalizarCadastro({
+            ...socioForm,
+            cpf: documento,
+            emails: emailsParaSalvar(socioForm.emails),
+          }),
+          CAMPOS_SOCIO,
+        ),
+        ...(primeiroSocio ? { aeronave_id: aeronaveId } : {}),
+        percentual_sociedade: pct,
+      });
       exibirSucesso("Sócio adicionado e participação da holding rateada.");
       setSocioId(undefined);
       setSocioForm({});
@@ -945,10 +945,13 @@ export default function GerenciarCotistas({
     try {
       await atualizarSocioShare(
         socioAtual.id,
-        normalizarCadastro({
-          ...socioForm,
-          emails: emailsParaSalvar(socioForm.emails),
-        }),
+        apenasCampos(
+          normalizarCadastro({
+            ...socioForm,
+            emails: emailsParaSalvar(socioForm.emails),
+          }),
+          CAMPOS_SOCIO,
+        ),
       );
       // Se houver vínculo associado ao sócio e o percentual foi alterado, atualiza também
       if (vinculoDoSocioAtual && socioCotaEditada !== "") {

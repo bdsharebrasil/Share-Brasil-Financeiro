@@ -39,6 +39,28 @@ export function emailsCadastrados(registro?: Record<string, any> | null) {
   ];
 }
 
+export const CAMPOS_CLIENTE = [
+  "razao_social", "cnpj", "cnpjs", "razao_socials", "inscricao_estadual", "proprietario",
+  "endereco", "cep", "cidade", "uf", "contato_financeiro", "telefone_financeiro",
+  "telefone_cliente", "telefone_outro", "email_principal", "emails", "codigo_cliente", "observacoes",
+] as const;
+
+export const CAMPOS_HOLDING = [
+  "nome", "conta_bancaria", "fluxo_financeiro", "cnpj", "cnpjs", "razao_socials",
+  "inscricao_estadual", "proprietario", "endereco", "cep", "cidade", "uf", "emails", "codigo_cliente",
+] as const;
+
+export const CAMPOS_SOCIO = [
+  "nome", "cpf", "email_principal", "emails", "endereco", "cep", "cidade", "uf",
+  "contato_financeiro", "telefone_financeiro", "telefone", "observacoes",
+] as const;
+
+export function apenasCampos(dados: Record<string, any>, campos: readonly string[]) {
+  return Object.fromEntries(
+    campos.filter((campo) => campo in dados).map((campo) => [campo, dados[campo]]),
+  );
+}
+
 /** Maiúsculas em todos os textos, exceto e-mails (que ficam em minúsculas). */
 export function normalizarCadastro(dados: Record<string, any>) {
   return Object.fromEntries(

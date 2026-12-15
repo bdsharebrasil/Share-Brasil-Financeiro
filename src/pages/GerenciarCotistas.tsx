@@ -1548,7 +1548,7 @@ export default function GerenciarCotistas({
       <SecaoBloco
         numero="1"
         titulo={ehHolding ? "Dados da Holding" : "Dados do Cotista"}
-        descricao="Identificação fiscal e administrativa principal."
+        descricao="Identificação e administrativa principal."
       >
         <div className="grid gap-4 sm:grid-cols-6">
           {texto("razao_social", "Razão social", {

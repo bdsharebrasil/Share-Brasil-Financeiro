@@ -2156,6 +2156,37 @@ export function enviarCtmDocumentoAeronave(aeronaveId: string, payload: CtmDocum
 export function atualizarCtmDocumentoAeronave(aeronaveId: string, id: string, payload: CtmDocumentoAeronavePayload) { return colaboradorRequest<{ documento: CtmDocumentoAeronave; success: boolean }>(`/api/ctm/aeronaves/${encodeURIComponent(aeronaveId)}/documentos/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirCtmDocumentoAeronave(aeronaveId: string, id: string) { return colaboradorRequest<{ success: boolean }>(`/api/ctm/aeronaves/${encodeURIComponent(aeronaveId)}/documentos/${encodeURIComponent(id)}`, { method: "DELETE" }); }
 export function carregarArquivoCtmDocumentoAeronave(aeronaveId: string, id: string) { return carregarArquivoColaborador(`/api/ctm/aeronaves/${encodeURIComponent(aeronaveId)}/documentos/${encodeURIComponent(id)}/arquivo`); }
+export type DocumentosAeronaveApi = {
+  buscar: (aeronaveId: string) => Promise<{ documentos: CtmDocumentoAeronave[] }>;
+  enviar: (aeronaveId: string, payload: CtmDocumentoAeronavePayload, arquivo: File) => Promise<{ documento: CtmDocumentoAeronave }>;
+  atualizar: (aeronaveId: string, id: string, payload: CtmDocumentoAeronavePayload) => Promise<{ documento: CtmDocumentoAeronave; success: boolean }>;
+  excluir: (aeronaveId: string, id: string) => Promise<{ success: boolean }>;
+  carregarArquivo: (aeronaveId: string, id: string) => Promise<Blob>;
+};
+export const documentosAeronaveCtmApi: DocumentosAeronaveApi = {
+  buscar: buscarCtmDocumentosAeronave,
+  enviar: enviarCtmDocumentoAeronave,
+  atualizar: atualizarCtmDocumentoAeronave,
+  excluir: excluirCtmDocumentoAeronave,
+  carregarArquivo: carregarArquivoCtmDocumentoAeronave,
+};
+const baseDocumentosAeronaveShare = (aeronaveId: string) => `/api/sharebrasil/aeronaves/${encodeURIComponent(aeronaveId)}/documentos`;
+export const documentosAeronaveShareApi: DocumentosAeronaveApi = {
+  buscar: (aeronaveId) => colaboradorRequest(baseDocumentosAeronaveShare(aeronaveId)),
+  enviar: (aeronaveId, payload, arquivo) => {
+    const body = new FormData();
+    body.append("arquivo", arquivo, arquivo.name);
+    body.append("nome", payload.nome);
+    body.append("descricao", payload.descricao || "");
+    body.append("tipo_documento", payload.tipo_documento || "outro");
+    body.append("data_validade", payload.data_validade || "");
+    body.append("dias_alerta", String(payload.dias_alerta ?? 30));
+    return colaboradorRequest(baseDocumentosAeronaveShare(aeronaveId), { method: "POST", body });
+  },
+  atualizar: (aeronaveId, id, payload) => colaboradorRequest(`${baseDocumentosAeronaveShare(aeronaveId)}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  excluir: (aeronaveId, id) => colaboradorRequest(`${baseDocumentosAeronaveShare(aeronaveId)}/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  carregarArquivo: (aeronaveId, id) => carregarArquivoColaborador(`${baseDocumentosAeronaveShare(aeronaveId)}/${encodeURIComponent(id)}/arquivo`),
+};
 export type VencimentoAeronave = {
   id: string;
   categoria: "PAINEL" | "JEPPESEN" | "GARMIN" | "OUTRO";

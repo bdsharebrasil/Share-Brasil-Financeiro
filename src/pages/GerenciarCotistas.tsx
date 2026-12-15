@@ -22,6 +22,7 @@ import { userFacingMessage } from "@/lib/errors";
 import { consultarCep, formatarCep } from "@/lib/cep";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -230,6 +231,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     (item) => item.cliente_id === aberto || item.holding_id === aberto,
   );
   const socioAtual = sociosDoCotista.find((item) => item.id === socioId);
+  const vinculosDoCotista = vinculos.filter((item) => item.cliente_id === aberto);
   const vinculosDoSocio = vinculos.filter((item) => item.socio_id === socioId);
   const socioInativo =
     vinculosDoSocio.length > 0 && vinculosDoSocio.every((item) => item.status === "inativo");
@@ -933,6 +935,16 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     if (aba === "outros" || aba === "socios")
       return (
         <div className="space-y-6">
+          <Campo label="Observações">
+            <Textarea
+              rows={4}
+              className="bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none"
+              value={String(form.observacoes ?? "")}
+              onChange={(e) => set("observacoes", e.target.value)}
+              placeholder="Informações complementares relevantes para a equipe."
+            />
+          </Campo>
+
           {novo ? (
             <div className="grid gap-2 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03]">
               <p className="text-xs font-bold">{ehHolding ? "Aeronave do primeiro sócio (obrigatória)" : "Vincular aeronave (opcional)"}</p>
@@ -947,9 +959,33 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             </div>
           ) : (
             <>
+              <div className="grid gap-2.5">
+                <p className="text-sm font-bold">Aeronaves vinculadas</p>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
+                  <Button
+                    type="button"
+                    onClick={() => void vincular("cotista")}
+                    className="h-10 text-xs"
+                  >
+                    Vincular
+                  </Button>
+                </div>
+                {vinculosDoCotista.map((item) => (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                    <span>{item.matricula_registro || "Aeronave"} · {item.fabricante} {item.modelo} · {item.percentual_sociedade}%</span>
+                    <span className="flex gap-1">
+                      <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void editarVinculo(item.id)}>Editar</Button>
+                      <Button type="button" variant="outline" className="h-7 px-2 text-[10px]" onClick={() => void excluirVinculo(item.id)}>Excluir</Button>
+                    </span>
+                  </div>
+                ))}
+              </div>
+
               {ehHolding && (
                 <div className="grid gap-3 border-t border-border pt-5">
-                  <div className="flex flex-wrap items-center justify-end gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold">Sócios e rateio da aeronave da holding (100%)</p>
                     <Button type="button" variant="outline" className="h-8 gap-1 text-xs" onClick={iniciarNovoSocio}>
                       <Plus size={13} /> Adicionar sócio
                     </Button>

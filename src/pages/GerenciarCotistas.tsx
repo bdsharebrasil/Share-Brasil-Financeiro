@@ -1187,14 +1187,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               <ChevronLeft size={16} />
             </Button>
           )}
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--gc-soft)] text-[var(--gc)]">
-            <UserRound size={26} />
-          </span>
           <div className="min-w-0">
             <h1 className="text-2xl font-extrabold tracking-[-.04em]">Gerenciar cotistas</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Cadastros, sócios, aeronaves e documentos dos cotistas.
-            </p>
           </div>
         </header>
       )}

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { userFacingMessage } from "@/lib/errors";
+import { FileText } from "lucide-react";
 import {
   buscarOpcoesCaixaHolding,
   buscarOpcoesFinanceiroShare,
@@ -24,6 +25,7 @@ import {
 import { parseReaisToCentavos } from "@/lib/money";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { movimentoEhEntradaHolding } from "./movimentos";
+import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 
 type Props = {
   movimento: MovimentoHoldingPendente;
@@ -88,7 +90,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const mudouDireto = !legado && caixaConta === "HOLDING" && saidaDireta !== diretoOriginal;
 
   useEffect(() => {
-    if (!editando || legado) return;
+    if (legado) return;
     let ativo = true;
     setCarregandoRateios(true);
     void buscarRateiosMovimentoHolding(movimento.id).then((linhas) => {
@@ -104,7 +106,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
       if (ativo) setErro(userFacingMessage(cause, "Não foi possível carregar o rateio por sócio."));
     }).finally(() => { if (ativo) setCarregandoRateios(false); });
     return () => { ativo = false; };
-  }, [editando, legado, movimento.id]);
+  }, [legado, movimento.id]);
 
   useEffect(() => {
     if (modo !== "baixa" || entrada || caixaOrigem !== "HOLDING") return;
@@ -149,19 +151,71 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const rateioValido = rateios.length > 0 && resumoRateio.valoresValidos && resumoRateio.percentuaisValidos
     && resumoRateio.somaCentavos === valorTotalCentavos && Math.abs(resumoRateio.somaPercentual - 100) <= 0.01;
   const rateioBloqueado = baixado || Number(movimento.pago_centavos || 0) > 0;
+  const anexosDocumento = [
+    ...(movimento.documentos ?? []).map((documento) => ({ rotulo: [documento.tipo, documento.numero].filter(Boolean).join(" "), url: documento.url })),
+    { rotulo: "Documento", url: movimento.url_doc },
+    { rotulo: "Nota fiscal", url: movimento.url_nf },
+    { rotulo: "Recibo", url: movimento.url_recibo },
+    { rotulo: "Boleto", url: movimento.url_boleto },
+    { rotulo: "Demonstrativo", url: movimento.url_demonstrativo },
+  ].filter((anexo): anexo is { rotulo: string; url: string } => Boolean(anexo.url))
+    .filter((anexo, indice, lista) => lista.findIndex((item) => item.url === anexo.url) === indice);
+  const numerosDocumento = [...new Set([
+    ...(movimento.documentos ?? []).map((documento) => documento.numero),
+    movimento.numero_doc,
+    movimento.numero_nf,
+    movimento.numero_recibo,
+    movimento.numero_boleto,
+    movimento.numero_demonstrativo,
+  ].map((numero) => numero?.trim()).filter((numero): numero is string => Boolean(numero)))];
+
+  const secaoRateio = (
+    <section aria-label="Rateio da movimentação por sócio" className="space-y-3 rounded-lg border border-border p-3">
+      <div className="space-y-1.5">
+        <Label htmlFor={`${id}-tipo-rateio`}>Tipo de rateio</Label>
+        <select id={`${id}-tipo-rateio`} className={SELECT} value={tipoRateio} disabled={rateioBloqueado || carregandoRateios} onChange={(e) => setTipoRateio(e.target.value)}>
+          {Object.entries(TIPOS_RATEIO).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
+        </select>
+      </div>
+      <p className="text-xs text-muted-foreground">A soma dos valores deve ser igual ao total; os percentuais devem fechar em 100%.</p>
+      {carregandoRateios ? <p className="text-sm text-muted-foreground">Carregando rateios…</p> : rateios.length ? (
+        <div className="space-y-2">
+          {rateios.map((linha, indice) => (
+            <div key={linha.id} className="grid grid-cols-[minmax(0,1fr)_5rem_7rem] items-end gap-2">
+              <div className="min-w-0"><Label htmlFor={`${id}-socio-${indice}`}>Sócio</Label><Input id={`${id}-socio-${indice}`} value={linha.socio_nome || "Sócio"} disabled /></div>
+              <div><Label htmlFor={`${id}-percentual-${indice}`}>%</Label><Input id={`${id}-percentual-${indice}`} inputMode="decimal" value={linha.percentualTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, percentualTexto: e.target.value } : item))} /></div>
+              <div><Label htmlFor={`${id}-valor-socio-${indice}`}>Valor (R$)</Label><Input id={`${id}-valor-socio-${indice}`} inputMode="decimal" value={linha.valorTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, valorTexto: e.target.value } : item))} /></div>
+            </div>
+          ))}
+          <p className={`text-xs ${rateioValido ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
+            Rateado: {(resumoRateio.somaCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · {resumoRateio.somaPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
+            {rateioBloqueado && " · bloqueado após pagamento confirmado"}
+          </p>
+        </div>
+      ) : <p className="text-sm text-muted-foreground">Não há rateio por sócio neste movimento.</p>}
+    </section>
+  );
 
   async function salvar(evento: FormEvent) {
     evento.preventDefault();
     if (salvando) return;
     setSalvando(true);
     setErro(null);
+    const rateioPayload = {
+      tipo_rateio: tipoRateio,
+      rateios: rateios.map((linha) => ({
+        socio_id: linha.socio_id,
+        percentual_uso: Number(linha.percentualTexto.replace(",", ".")),
+        valor_rateado_centavos: parseReaisToCentavos(linha.valorTexto),
+      })),
+    };
     try {
       if (!editando && (!data || (!saidaDireta && !contaId))) throw new Error("Informe a data e a conta do pagamento ou recebimento.");
       const centavos = parseReaisToCentavos(valor);
       if (editando && (!descricao.trim() || !emissao || !Number.isSafeInteger(centavos) || centavos <= 0)) {
         throw new Error("Informe a descrição, a emissão e um valor válido.");
       }
-      if (editando && !legado && !vinculado && rateios.length && !rateioBloqueado && !rateioValido) {
+      if (!legado && !vinculado && rateios.length && !rateioBloqueado && !rateioValido) {
         throw new Error("O rateio precisa somar o valor total e 100% entre os sócios.");
       }
       const comprovanteUrl = arquivo
@@ -185,17 +239,13 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           ...(mostrarPagamento && mudouData ? { data_pagamento: data } : {}),
           ...(mostrarPagamento && (mudouConta || mudouDireto) ? { conta_bancaria_id: saidaDireta ? null : contaId } : {}),
           ...(mostrarPagamento && mudouDireto ? { pago_diretamente: saidaDireta } : {}),
-          ...(!vinculado && !rateioBloqueado && rateios.length ? {
-            tipo_rateio: tipoRateio,
-            rateios: rateios.map((linha) => ({
-              socio_id: linha.socio_id,
-              percentual_uso: Number(linha.percentualTexto.replace(",", ".")),
-              valor_rateado_centavos: parseReaisToCentavos(linha.valorTexto),
-            })),
-          } : {}),
+          ...(!vinculado && !rateioBloqueado && rateios.length ? rateioPayload : {}),
           ...(comprovanteUrl ? { comprovante_url: comprovanteUrl } : {}),
         });
       } else {
+        if (!legado && !rateioBloqueado && rateios.length) {
+          await editarMovimentoHolding(movimento.id, rateioPayload);
+        }
         await darBaixaMovimentoHolding(movimento.id, {
           dataPagamento: data,
           contaBancariaId: saidaDireta ? "" : contaId,
@@ -267,37 +317,35 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                 <div className="space-y-1.5"><Label htmlFor={`${id}-demonstrativo`}>Demonstrativo</Label><Input id={`${id}-demonstrativo`} value={numeroDemonstrativo} onChange={(e) => setNumeroDemonstrativo(e.target.value)} /></div>
                 <div className="space-y-1.5 sm:col-span-2"><Label htmlFor={`${id}-observacoes`}>Observações</Label><Input id={`${id}-observacoes`} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} /></div>
               </div>
-              {!legado && !vinculado && (
-                <section aria-label="Rateio da movimentação por sócio" className="space-y-3 rounded-lg border border-border p-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor={`${id}-tipo-rateio`}>Tipo de rateio</Label>
-                    <select id={`${id}-tipo-rateio`} className={SELECT} value={tipoRateio} disabled={rateioBloqueado || carregandoRateios} onChange={(e) => setTipoRateio(e.target.value)}>
-                      {Object.entries(TIPOS_RATEIO).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
-                    </select>
-                  </div>
-                  <p className="text-xs text-muted-foreground">A soma dos valores deve ser igual ao total; os percentuais devem fechar em 100%.</p>
-                  {carregandoRateios ? <p className="text-sm text-muted-foreground">Carregando rateios…</p> : rateios.length ? (
-                    <div className="space-y-2">
-                      {rateios.map((linha, indice) => (
-                        <div key={linha.id} className="grid grid-cols-[minmax(0,1fr)_5rem_7rem] items-end gap-2">
-                          <div className="min-w-0"><Label htmlFor={`${id}-socio-${indice}`}>Sócio</Label><Input id={`${id}-socio-${indice}`} value={linha.socio_nome || "Sócio"} disabled /></div>
-                          <div><Label htmlFor={`${id}-percentual-${indice}`}>%</Label><Input id={`${id}-percentual-${indice}`} inputMode="decimal" value={linha.percentualTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, percentualTexto: e.target.value } : item))} /></div>
-                          <div><Label htmlFor={`${id}-valor-socio-${indice}`}>Valor (R$)</Label><Input id={`${id}-valor-socio-${indice}`} inputMode="decimal" value={linha.valorTexto} disabled={rateioBloqueado} onChange={(e) => setRateios((atual) => atual.map((item, i) => i === indice ? { ...item, valorTexto: e.target.value } : item))} /></div>
-                        </div>
-                      ))}
-                      <p className={`text-xs ${rateioValido ? "text-muted-foreground" : "text-destructive"}`} aria-live="polite">
-                        Rateado: {(resumoRateio.somaCentavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · {resumoRateio.somaPercentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-                        {rateioBloqueado && " · bloqueado após pagamento confirmado"}
-                      </p>
-                    </div>
-                  ) : <p className="text-sm text-muted-foreground">Não há rateio por sócio neste movimento.</p>}
-                </section>
-              )}
             </>
           ) : <BaixaResumo descricao={movimento.descricao || "Movimento da holding"} detalhe={movimento.holding_nome || undefined}
             valor={(Number(movimento.valor_centavos) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             vencimento={movimento.data_vencimento?.slice(0, 10).split("-").reverse().join("/") || "—"}
             categoria={movimento.categoria_nome || "—"} situacao={movimento.status} />}
+
+          {!editando && (
+            <section aria-label="Documento da movimentação" className="baixa-campo-inteiro space-y-3 rounded-xl border border-border bg-background/40 p-3">
+              <div>
+                <span className="baixa-rotulo">Número do documento</span>
+                <p className="text-sm font-medium">{numerosDocumento.join(" · ") || "Não informado"}</p>
+              </div>
+              <div>
+                <span className="baixa-rotulo">Anexos</span>
+                {anexosDocumento.length ? (
+                  <div className="flex flex-wrap gap-2">
+                    {anexosDocumento.map((anexo) => (
+                      <button key={anexo.url} type="button" onClick={() => setArquivoAberto({ url: anexo.url, nome: anexo.rotulo, pessoal: false, direto: /^https:\/\//i.test(anexo.url) && !rotaProxyDocumentoPublico(anexo.url) })}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
+                        <FileText size={14} aria-hidden="true" />{anexo.rotulo}
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="text-xs text-muted-foreground">Nenhum anexo vinculado.</p>}
+              </div>
+            </section>
+          )}
+
+          {!legado && !vinculado && secaoRateio}
 
           {mostrarPagamento && (
             <div className={editando ? "space-y-3" : "baixa-campos"}>
@@ -346,7 +394,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
         </form>
           <DialogFooter className={editando ? undefined : "baixa-footer"}>
             <Button type="button" variant="outline" disabled={salvando} onClick={aoFechar}>Cancelar</Button>
-            <Button type="submit" form={`${id}-form`} disabled={salvando || carregandoRateios || (editando && !legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
+            <Button type="submit" form={`${id}-form`} disabled={salvando || carregandoRateios || (!legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
           </DialogFooter>
       </DialogContent>
     </Dialog>

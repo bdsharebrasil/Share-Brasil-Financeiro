@@ -1,26 +1,14 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
-import { toast } from "sonner";
-import { buscarRateiosMovimentoHolding, carregarDocumentoFinanceiro, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
+import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
+import { buscarRateiosMovimentoHolding, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
+import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
-
-async function abrirDocumento(url: string) {
-  try {
-    const arquivo = await carregarDocumentoFinanceiro(url);
-    const href = URL.createObjectURL(arquivo);
-    const link = document.createElement("a");
-    link.href = href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
-  } catch {
-    toast.error("Não foi possível abrir o documento.");
-  }
-}
 
 export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
   const { movimento } = linha;
+  const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
   const rateios = useQuery({
     queryKey: ["caixa-holding", "rateios", movimento.id],
     queryFn: () => buscarRateiosMovimentoHolding(movimento.id),
@@ -59,7 +47,7 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
       {documentos.some(([, url]) => url) && (
         <div className="flex flex-wrap gap-2">
           {documentos.map(([rotulo, url]) => url && (
-            <button key={rotulo} type="button" onClick={() => void abrirDocumento(url)}
+            <button key={rotulo} type="button" onClick={() => setArquivoAberto({ url, nome: rotulo, pessoal: false, direto: /^https:\/\//i.test(url) && !rotaProxyDocumentoPublico(url) })}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
               <FileText size={14} aria-hidden="true" />{rotulo}
             </button>
@@ -81,7 +69,7 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
           ))}
         </section>
       )}
+      <VisualizadorArquivoPerfil arquivo={arquivoAberto} onClose={() => setArquivoAberto(null)} />
     </div>
   );
 }
-

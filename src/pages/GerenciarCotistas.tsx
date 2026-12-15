@@ -1494,7 +1494,7 @@ export default function GerenciarCotistas({
           [
             {
               valor: false,
-              titulo: "Cotista Direto",
+              titulo: "Cotista",
               subtitulo:
                 "Pessoa física ou jurídica com participação direta na aeronave.",
               icone: <UserRound size={16} />,

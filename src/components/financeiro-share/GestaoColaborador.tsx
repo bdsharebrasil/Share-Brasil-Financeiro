@@ -1,11 +1,14 @@
 import { toast } from "sonner";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Gift,
+  LayoutGrid,
+  List,
   Plus,
   RefreshCw,
   Search,
@@ -51,6 +54,23 @@ import {
 import "@/components/colaboradores/colaboradores.css";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
+const coresPorDepartamento: Record<string, string> = {
+  tripulante: "#60a5fa",
+  financeiro: "#34d399",
+  "financeiro master": "#34d399",
+  operacoes: "#fb923c",
+  administrativo: "#a78bfa",
+};
+
+function corDepartamento(nome: string | null) {
+  const chave = (nome ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+  return coresPorDepartamento[chave] ?? "var(--rh-linha)";
+}
+
 async function enviarArquivoCadastro(
   colaboradorId: string,
   enviados: Map<string, string>,
@@ -74,7 +94,7 @@ export default function GestaoColaborador() {
   const [departamento, setDepartamento] = useState("");
   const [ordem, setOrdem] = useState("nome");
   const [pagina, setPagina] = useState(1);
-  const [visual] = useState<"lista" | "cards">("lista");
+  const [visual, setVisual] = useState<"lista" | "cards">("cards");
   const [carregando, setCarregando] = useState(true);
   const [abrindo, setAbrindo] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -423,17 +443,21 @@ export default function GestaoColaborador() {
       setAcaoPerfil(false);
     }
   };
-  const status = (item: ColaboradorGestao) => (
-    <StatusColaborador
-      tom={inativo(item.status) ? "neutro" : emFerias(item) ? "ambar" : "verde"}
-    >
-      {inativo(item.status)
-        ? "Inativo"
-        : emFerias(item)
-          ? "Em férias"
-          : "Ativo"}
-    </StatusColaborador>
-  );
+  const completude = (item: ColaboradorGestao) => {
+    const itens = [
+      item.telefone,
+      item.cpf,
+      item.data_nascimento,
+      item.data_admissao,
+      item.exame_admissional_realizado,
+    ];
+    const total = itens.filter(Boolean).length;
+    return {
+      total,
+      rotulo: total === 5 ? "Completo" : total >= 3 ? "Parcial" : "Incompleto",
+      tom: total === 5 ? "verde" : total >= 3 ? "ambar" : "vermelho",
+    };
+  };
   const grupos = departamentos
     .map((d) => ({
       nome: d!,
@@ -646,6 +670,26 @@ export default function GestaoColaborador() {
                 </SelectContent>
               </Select>
             </Field>
+            <div className="rh-view-toggle" role="group" aria-label="Modo de visualização">
+              <button
+                type="button"
+                aria-pressed={visual === "cards"}
+                aria-label="Ver como pastas"
+                title="Pastas"
+                onClick={() => setVisual("cards")}
+              >
+                <LayoutGrid size={16} />
+              </button>
+              <button
+                type="button"
+                aria-pressed={visual === "lista"}
+                aria-label="Ver como lista"
+                title="Lista"
+                onClick={() => setVisual("lista")}
+              >
+                <List size={16} />
+              </button>
+            </div>
           </div>
           {carregando ? (
             <div
@@ -773,45 +817,76 @@ export default function GestaoColaborador() {
             </div>
           ) : (
             <div className="rh-grid rh-enter">
-              {exibidos.map((item) => (
-                <button
-                  type="button"
-                  className="rh-person-card"
-                  data-colaborador-ficha={item.id}
-                  key={item.id}
-                  onClick={() => void abrirFicha(item)}
-                  disabled={Boolean(abrindo)}
-                >
-                  <span className="rh-person">
+              {exibidos.map((item) => {
+                const c = completude(item);
+                return (
+                  <button
+                    type="button"
+                    className="rh-pasta"
+                    style={{ "--rh-cor": corDepartamento(item.departamento) } as CSSProperties}
+                    data-colaborador-ficha={item.id}
+                    key={item.id}
+                    onClick={() => void abrirFicha(item)}
+                    disabled={Boolean(abrindo)}
+                    aria-label={`Abrir ficha de ${nomeColaborador(item)}`}
+                  >
+                    <span className="rh-pasta-abrir" aria-hidden="true">
+                      {abrindo === item.id ? (
+                        <Loader2 size={16} className="rh-spin" />
+                      ) : (
+                        <ArrowUpRight size={18} />
+                      )}
+                    </span>
                     <AvatarColaborador
                       nome={nomeColaborador(item)}
                       url={item.url_avatar}
-                      colaboradorId={item.id} versao={versaoFoto}
+                      colaboradorId={item.id}
+                      versao={versaoFoto}
+                      grande
                     />
-                    <span>
+                    <span className="rh-pasta-titulo">
                       <strong>{nomeColaborador(item)}</strong>
-                      <small>
-                        {item.departamento || "Departamento não informado"}
-                      </small>
+                      {item.funcoes?.length ? (
+                        <small>{item.funcoes.join(" · ")}</small>
+                      ) : null}
                     </span>
-                  </span>
-                  {status(item)}
-                  <span
-                    className="rh-inline-meta"
-                    style={{ overflowWrap: "anywhere" }}
-                  >
-                    {item.email}
-                  </span>
-                  <span className="rh-person-card-bottom">
-                    <span>Admissão {dataBr(item.data_admissao)}</span>
-                    {abrindo === item.id ? (
-                      <Loader2 size={16} className="rh-spin" />
-                    ) : (
-                      <ArrowRight size={16} />
-                    )}
-                  </span>
-                </button>
-              ))}
+                    <span className="rh-pasta-rodape">
+                      <span className="rh-pasta-col">
+                        <small>Departamento</small>
+                        <span className="rh-pasta-tags">
+                          <span className="rh-tag">
+                            {item.departamento || "Não informado"}
+                          </span>
+                          <span className="rh-tag">
+                            Admissão {dataBr(item.data_admissao)}
+                          </span>
+                        </span>
+                      </span>
+                      <span className="rh-pasta-col rh-pasta-col-fim">
+                        <small>
+                          {inativo(item.status)
+                            ? "Inativo"
+                            : emFerias(item)
+                              ? "Em férias"
+                              : `Cadastro ${c.rotulo.toLowerCase()}`}
+                        </small>
+                        <span
+                          className="rh-dots"
+                          role="img"
+                          aria-label={`${c.total} de 5 dados preenchidos`}
+                        >
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <i
+                              key={i}
+                              className={i < c.total ? `rh-dot-${c.tom}` : ""}
+                            />
+                          ))}
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
           <footer className="rh-footer">

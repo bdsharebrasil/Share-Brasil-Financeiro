@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { ArrowLeft, CalendarDays, CheckCircle2, Eye, EyeOff, Fingerprint, Lock, Plane, User } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, Fingerprint, Lock, Plane, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordStrengthFields } from "@/components/ui/password-strength-fields";
+import { PasswordReveal } from "@/components/motion/micro-interactions/password-reveal";
 import { useToast } from "@/hooks/use-toast";
 import { limparNavegacao } from "@/lib/navigation-state";
 import { getPasswordStrength } from "@/lib/password-strength";
@@ -67,7 +68,6 @@ export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [rememberUser, setRememberUser] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isUsernameFocused, setIsUsernameFocused] = useState(false);
@@ -436,25 +436,16 @@ export default function Login() {
             <Label htmlFor="password" className="ml-1 text-sm font-medium text-[#cbd5e1]">Senha</Label>
             <div className="group relative">
               <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-white/30 transition-colors group-focus-within:text-[#38d7ff]" />
-              <Input
+              <PasswordReveal
                 id="password"
-                type={showPassword ? "text" : "password"}
                 value={password}
-                onChange={(event) => setPassword(event.target.value)}
+                onValueChange={setPassword}
                 placeholder="••••••••"
                 autoComplete="current-password"
                 disabled={isSubmitting}
-                className="lg-field rounded-2xl border-white/10 !bg-white/5 pl-12 pr-12 tracking-widest !text-white placeholder:!text-white/20 placeholder:tracking-normal focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50"
+                labels={{ password: "Senha", show: "Mostrar senha", hide: "Ocultar senha" }}
+                inputClassName="lg-field rounded-2xl border-white/10 !bg-white/5 pl-12 pr-12 tracking-widest !text-white placeholder:!text-white/20 placeholder:tracking-normal focus-visible:border-[#38d7ff]/50 focus-visible:!bg-white/10 focus-visible:ring-[#38d7ff]/50"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((visible) => !visible)}
-                disabled={isSubmitting}
-                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 transition-colors hover:text-white/80 focus-visible:text-[#38d7ff]"
-              >
-                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-              </button>
             </div>
           </div>
 

@@ -358,7 +358,7 @@ function PrevisaoFinanceira() {
   return <div className="space-y-4">
     <Painel
       titulo="Previsão de caixa — 90 dias"
-      descricao="Estimativa baseada somente nas contas a pagar e a receber ainda abertas no D1."
+      descricao=""
       acao={
         <Button type="button" variant="outline" size="sm" onClick={() => void carregar(true)} disabled={atualizando} className="h-8 w-full gap-2 text-xs sm:w-auto">
           <RefreshCw size={13} className={atualizando ? "animate-spin" : ""} /> {atualizando ? "Atualizando…" : "Atualizar"}
@@ -664,7 +664,7 @@ function Contratos() {
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h3 className="truncate text-[13px] font-semibold tracking-tight text-foreground">{contratoId ? "Editar contrato" : "Novo contrato"}</h3>
-              <p className="text-[11px] text-muted-foreground">Campos e partes ficam salvos no D1.</p>
+              <p className="text-[11px] text-muted-foreground"></p>
             </div>
             <Button type="button" onClick={() => void salvarContrato()} disabled={salvando} size="sm" className="h-8 shrink-0 gap-2 text-xs"><Save size={14} />{salvando ? "Salvando…" : "Salvar"}</Button>
           </div>

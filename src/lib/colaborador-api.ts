@@ -236,7 +236,11 @@ export async function baixarAnexoMensagem(mensagemId: string, anexoId: string) {
   return response.blob();
 }
 
-export function atualizarPerfilColaborador(dados: Partial<Pick<PerfilColaborador, "nome_completo" | "cpf" | "telefone">>) {
+export function atualizarPerfilColaborador(dados: Partial<Pick<PerfilColaborador,
+  "nome_completo" | "cpf" | "telefone" | "rg" | "canac" | "data_nascimento" |
+  "endereco" | "cidade" | "uf" | "nome_banco" | "tipo_conta" | "agencia_numero" |
+  "conta_numero" | "tipo_chave_pix" | "pix"
+>>) {
   return colaboradorRequest<{ perfil: PerfilColaborador }>("/api/colaborador/perfil", {
     method: "PATCH",
     body: JSON.stringify(dados),

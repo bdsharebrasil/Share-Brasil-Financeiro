@@ -109,7 +109,7 @@ export type MembroPonto = {
 };
 export type ConfiguracaoPonto = {
   bases_cct: any[];
-  feriados: any[];
+  feriados: FeriadoPonto[];
   equipe: MembroPonto[];
   gestores: Array<{ id: string; nome_completo: string; perfis: string[] }>;
   regras: any[];
@@ -126,6 +126,14 @@ export type ConfiguracaoPonto = {
   >;
   referencia_regras: Record<string, number | boolean | string>;
   permissoes: ContextoPonto["permissoes"];
+};
+export type FeriadoPonto = {
+  id: string;
+  data: string;
+  nome: string;
+  uf?: string | null;
+  municipio?: string | null;
+  recorrente_anual?: boolean;
 };
 export const fusoDispositivo = () =>
   Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo";

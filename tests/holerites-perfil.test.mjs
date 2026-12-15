@@ -9,6 +9,7 @@ const api = await readFile(new URL('../src/lib/colaborador-api.ts', import.meta.
 test('Extrato bancário inclui uma seção separada de holerites', () => {
   assert.match(profile, /abaExtrato === "holerites" \? <HoleritesPerfil/);
   assert.match(profile, />Holerites<\/button>/);
+  assert.match(profile, /<ExtratoBancarioColaborador colaboradorId=\{dados\.perfil\.id\}/);
   assert.match(component, /Holerites por competência/);
   assert.match(component, /Filtrar holerites por ano/);
 });
@@ -18,6 +19,9 @@ test('perfil apresenta estado da folha, data e comprovantes por rubrica', () => 
   assert.match(component, /Pago em/);
   assert.match(component, /Comprovante/);
   assert.match(component, /buscarFolhaColaborador/);
+  assert.match(component, /rh-folder-list/);
+  assert.match(component, /rh-folder-item/);
+  assert.match(component, /\.filter\(\(grupo\) => grupo\.holerites\.length > 0\)/);
 });
 
 test('ação de ciência declara o limite jurídico e chama a API autenticada', () => {

@@ -60,7 +60,7 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
             subscriptions={{ complete: () => setVisible(false) }}
             aria-hidden="true"
             rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
-            className="aspect-[900/332] w-full"
+            className="mx-auto aspect-[900/332] w-56 max-w-full"
           />
           <div className="mt-2 min-w-0 text-center">
             <p className="text-base font-medium text-muted-foreground">Bem-vindo de volta,</p>

@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [page, table, modal] = await Promise.all([
+const [page, table, modal, resumo] = await Promise.all([
   readFile(new URL('../src/pages/CaixaHolding.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/caixa-holding/CaixaHoldingExtrato.tsx', import.meta.url), 'utf8'),
   readFile(new URL('../src/components/caixa-holding/ModalMovimentoHolding.tsx', import.meta.url), 'utf8'),
+  readFile(new URL('../src/components/caixa-holding/ResumoSociosHolding.tsx', import.meta.url), 'utf8'),
 ]);
 
 test('extrato holding mantém padrões de tabela e acessibilidade responsiva', () => {
@@ -53,4 +54,27 @@ test('baixa do Caixa Holding permite informar pagamento pela Share', () => {
   assert.match(modal, /Conta da Share Brasil/);
   assert.match(modal, /caixaOrigem: caixaConta/);
   assert.match(modal, /será criado um reembolso devido à Share Brasil/);
+});
+
+test('resumo por sócio aparece só no banco e usa cards', () => {
+  assert.match(page, /\{visaoBanco && !movimentos\.isError && !legados\.isError && \(/);
+  assert.doesNotMatch(page, /filtro !== "pendentes" && filtro !== "socios"/);
+  assert.match(resumo, /grid gap-3 sm:grid-cols-2 xl:grid-cols-3/);
+  assert.match(resumo, /<article key=\{socio\.chave\}/);
+  assert.match(resumo, /<h3 className="text-sm font-semibold">Total<\/h3>/);
+});
+
+test('resumo por sócio pode expandir e recolher os dados', () => {
+  assert.match(resumo, /const \[expandido, setExpandido\] = useState\(true\)/);
+  assert.match(resumo, /aria-expanded=\{expandido\}/);
+  assert.match(resumo, /aria-controls=\{conteudoId\}/);
+  assert.match(resumo, /setExpandido\(\(atual\) => !atual\)/);
+  assert.match(resumo, /\{expandido && \(/);
+});
+
+test('menu doc retorna ao extrato ao clicar em uma opção', () => {
+  assert.match(page, /function abrirExtratoComFiltro\(visao: FiltroCaixaHolding\)/);
+  assert.match(page, /setVisaoHolding\("extrato"\)/);
+  assert.match(page, /filtrar\(visao\)/);
+  assert.match(page, /<CaixaHoldingDock filtro=\{filtro\} aoFiltrar=\{abrirExtratoComFiltro\} \/>/);
 });

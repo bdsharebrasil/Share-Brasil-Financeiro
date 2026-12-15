@@ -120,6 +120,7 @@ export const opcoesFormaPagamento: ComboboxItem[] = [
   label: 'Cartão corporativo',
   descricao: 'Débito na fatura do cartão da empresa.'
 },
+{ id: 'Débito automático', label: 'Débito automático', descricao: 'Débito recorrente em conta bancária.' },
 { id: 'Dinheiro', label: 'Dinheiro / espécie', descricao: 'Baixa manual no caixa.' }];
 
 

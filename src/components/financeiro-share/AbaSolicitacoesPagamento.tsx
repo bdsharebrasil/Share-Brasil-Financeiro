@@ -44,7 +44,6 @@ const COLUNAS_SOLICITACAO = [
 type ChaveColunaSolicitacao = (typeof COLUNAS_SOLICITACAO)[number]["chave"];
 
 type AbaSolicitacao = "cotista" | "colaborador" | "holding";
-type FiltroLista = { id: string; label: string; quantidade?: number };
 type AcaoLinha = { rotulo: ReactNode; aoClicar: () => void; desabilitada?: boolean; titulo?: string };
 type LinhaExibida = {
   chave: string;
@@ -165,13 +164,6 @@ function detalheLancamento(campos: CamposLancamento, abrirDocumento: (documento:
     {acao && <div className="nf-detail-actions">{acao}</div>}
   </div>;
 }
-
-const FILTROS_CAIXA_CLIENTE: FiltroLista[] = [
-  { id: "TODOS", label: "Todos" },
-  { id: "ABERTOS", label: "Em aberto" },
-  { id: "PAGOS", label: "Pagos / reembolsados" },
-  { id: "CANCELADOS", label: "Cancelados" },
-];
 
 function contaDoReembolso(item: ReembolsoColaborador): ContaAPagar {
   return {
@@ -481,18 +473,6 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
     return atendeFiltro && (!busca || textoBusca(item.id, item.descricao, item.holding_nome, item.socio_nome, item.categoria_nome, item.fornecedor_nome, item.aeronave, item.status).includes(busca.toLocaleLowerCase("pt-BR")));
   }), [holdings, filtroEnvio, busca]);
 
-  const opcoesEnvio: FiltroLista[] = useMemo(() => FILTROS_CAIXA_CLIENTE.map((filtro) => ({
-    ...filtro,
-    quantidade: envios.filter((item) => atendeFiltroCaixaCliente(filtro.id, item.status)).length,
-  })), [envios]);
-
-  const reembolsosVencidos = reembolsos.filter((item) => item.dataVencimento.slice(0, 10) < hoje);
-  const opcoesReembolso: FiltroLista[] = [
-    { id: "TODOS", label: "Todos", quantidade: reembolsos.length },
-    { id: "VENCIDOS", label: "Vencidos", quantidade: reembolsosVencidos.length },
-  ];
-
-  const filtrosAtuais = aba === "colaborador" ? opcoesReembolso : opcoesEnvio;
   const filtroAtual = aba === "colaborador" ? filtroReembolso : filtroEnvio;
   const placeholderBusca = aba === "cotista" ? "Buscar lançamento, cliente ou fornecedor" : aba === "holding" ? "Buscar lançamento, holding, cotista ou fornecedor" : "Buscar documento, descrição, fornecedor, voo ou cotista";
   const temFiltro = busca !== "" || filtroAtual !== "TODOS";
@@ -638,10 +618,7 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
     <div className="nf-workspace nf-payment-requests">
       <style>{STYLES}</style>
       <header className="nf-header">
-        <div><h1>Solicitações de pagamento</h1><p className="nf-subtitle">Gestão de despesas e reembolsos</p></div>
-        <div className="nf-header-actions">
-          <button className="nf-btn" disabled={carregando} onClick={() => void carregar()}><RefreshCw className={carregando ? "nf-spin" : ""} /> Atualizar</button>
-        </div>
+        <div><h1>Solicitações de pagamento</h1></div>
       </header>
       <section className="nf-panel" aria-label="Solicitações de pagamento">
         <div className="nf-panel-top">
@@ -650,12 +627,11 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
           </div>}
           <div className="nf-toolbar">
             <label className="nf-search"><Search /><span className="nf-sr">{placeholderBusca}</span><input type="search" value={busca} onChange={(e) => alterarBusca(e.target.value)} placeholder={placeholderBusca} /></label>
-            <select aria-label="Filtrar solicitações" value={filtroAtual} onChange={(e) => alterarFiltro(e.target.value)}>{filtrosAtuais.map((filtro) => <option key={filtro.id} value={filtro.id}>{filtro.label}{filtro.quantidade !== undefined ? ` (${filtro.quantidade})` : ""}</option>)}</select>
           </div>
         </div>
         <div className="nf-list-heading" style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <h2>{aba === "cotista" ? "Caixa cliente" : aba === "holding" ? "Solicitações da Holding" : "Reembolsos de colaboradores"}</h2>
+            {aba !== "holding" && <h2>{aba === "cotista" ? "Caixa cliente" : "Reembolsos de colaboradores"}</h2>}
             <p>{carregando ? "Carregando…" : `${totalItens} ${aba === "cotista" ? (totalItens === 1 ? "lançamento" : "lançamentos") : (totalItens === 1 ? "título" : "títulos")} encontrados`}{temFiltro && <button className="nf-text-btn" onClick={limparFiltros}>Limpar filtros</button>}</p>
           </div>
           <div className="nf-table-actions">
@@ -847,7 +823,6 @@ html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;heigh
 .nf-payment-requests .nf-header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:26px}
 .nf-payment-requests .nf-dot{width:6px;height:6px;background:var(--nf-blue);border-radius:50%}
 .nf-payment-requests h1{font-size:27px;font-weight:650;letter-spacing:-1px;margin:-15px 0 4px}
-.nf-payment-requests .nf-subtitle{margin:0;color:var(--nf-muted);font-size:13px}
 .nf-payment-requests .nf-btn,.nf-payment-dialog .nf-btn,.nf-payment-requests .nf-icon,.nf-payment-dialog .nf-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 13px;border:1px solid var(--app-line);border-radius:9px;color:var(--app-text);background:var(--app-surface);font-size:12px;font-weight:600;text-decoration:none;transition:background .15s,box-shadow .15s}
 .nf-payment-requests .nf-btn:hover,.nf-payment-dialog .nf-btn:hover{background:var(--app-soft);box-shadow:0 2px 5px #162c4510}
 .nf-payment-requests .nf-btn.primary,.nf-payment-dialog .nf-btn.primary{background:var(--app-action);border-color:var(--app-action);color:var(--app-action-text);box-shadow:none}
@@ -867,8 +842,7 @@ html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;heigh
 .nf-payment-requests .nf-search{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:1px solid var(--nf-border);background:var(--app-surface);border-radius:9px;padding:0 12px}
 .nf-payment-requests .nf-search svg{width:17px;height:17px;color:var(--app-muted);flex-shrink:0}
 .nf-payment-requests .nf-search input{width:100%;min-width:0;border:0;background:transparent;min-height:42px;color:var(--app-text);font-size:12px}
-.nf-payment-requests .nf-toolbar select{border:1px solid var(--nf-border);border-radius:9px;min-height:42px;padding:8px 32px 8px 12px;background:var(--app-surface);color:var(--app-muted);font-size:12px;max-width:100%}
-.nf-payment-requests .nf-list-heading{padding:4px 22px 18px}.nf-payment-requests .nf-list-heading h2{font-size:15px;font-weight:650}.nf-payment-requests .nf-list-heading p{margin:3px 0 0;color:var(--app-muted);font-size:11px}
+.nf-payment-requests .nf-list-heading{padding:4px 22px 18px}.nf-payment-requests .nf-list-heading h2{font-size:15px;font-weight:650}.nf-payment-requests .nf-list-heading p{margin:3px 0 0;padding:16px 0;color:var(--app-muted);font-size:11px}
 .nf-payment-requests .nf-text-btn,.nf-payment-dialog .nf-text-btn{padding:5px 8px;border:0;background:transparent;color:var(--app-info);font-size:12px;font-weight:600;min-height:36px}
 .nf-payment-requests .nf-table-wrap{width:100%;overflow:auto}.nf-payment-requests .erp-tabela{width:100%;table-layout:fixed}.nf-payment-requests .erp-tabela th{position:relative}.nf-payment-requests .erp-redimensionar{position:absolute;right:-3px;top:0;bottom:0;z-index:1;width:7px;cursor:col-resize;touch-action:none}.nf-payment-requests .erp-redimensionar:hover{background:var(--app-info)}.nf-payment-requests .erp-linha{cursor:default}.nf-payment-requests .erp-linha-detalhes .nf-detail{margin:12px 16px}
 .nf-payment-requests .erp-tabela .erp-texto-secundario{display:block;font-size:11px;line-height:1.15;margin-top:1px;margin-bottom:0}
@@ -877,7 +851,7 @@ html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;heigh
 .nf-payment-requests .nf-detail{display:grid;grid-template-columns:minmax(160px,1fr) minmax(0,3fr);gap:24px;padding:22px;background:var(--app-soft);border:1px solid var(--app-line);border-radius:10px;white-space:normal}.nf-payment-requests .nf-detail h3{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--app-muted);margin-bottom:12px}.nf-payment-requests .nf-detail p{font-size:12px;color:var(--app-muted)}
 .nf-payment-requests .nf-attachment{display:flex;align-items:center;gap:9px;padding:11px 12px;width:100%;text-align:left;margin-bottom:8px;background:var(--app-surface);border:1px solid var(--app-line);border-radius:8px;font-size:12px;color:var(--app-muted)}.nf-payment-requests .nf-attachment svg:last-child{margin-left:auto}.nf-payment-requests .nf-attachment:hover{border-color:var(--app-info-line);background:var(--app-soft)}
 .nf-payment-requests .nf-detail dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 24px;margin:0}.nf-payment-requests .nf-detail dt{font-size:10px;color:var(--app-muted);margin-bottom:3px}.nf-payment-requests .nf-detail dd{font-size:12px;color:var(--app-text);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.nf-payment-requests .nf-detail-actions{grid-column:1/-1;display:flex;justify-content:flex-end;border-top:1px solid #e4ebf4;padding-top:15px}
-.nf-payment-requests .nf-table-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.nf-payment-requests .erp-colunas-ancora{position:relative;display:inline-flex}.nf-payment-requests .nf-print-report{display:none}
+.nf-payment-requests .nf-table-actions{display:flex;align-items:center;justify-content:flex-end;gap:25px;flex-wrap:wrap}.nf-payment-requests .erp-colunas-ancora{position:relative;display:inline-flex}.nf-payment-requests .nf-print-report{display:none}
 .nf-payment-requests .nf-pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:16px 22px;font-size:11px;color:var(--app-muted)}.nf-payment-requests .nf-pagination>span{margin-right:auto}.nf-payment-requests .nf-pagination>div{display:flex;align-items:center;gap:14px;margin-left:auto}.nf-payment-requests .nf-mobile-docs{display:none}
 .nf-payment-requests .nf-empty,.nf-payment-dialog .nf-empty{padding:60px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--app-muted)}.nf-payment-requests .nf-empty h3,.nf-payment-dialog .nf-empty h3{font-size:16px}.nf-payment-requests .nf-empty p,.nf-payment-dialog .nf-empty p{margin:0;font-size:12px;max-width:380px}
 .nf-payment-requests .nf-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.nf-payment-requests .erp-celula-selecao{display:flex;align-items:center;gap:8px}.nf-payment-requests .nf-check{width:16px;height:16px;margin:0;flex-shrink:0;cursor:pointer;accent-color:var(--app-info)}.nf-payment-requests .nf-check:disabled{opacity:.35;cursor:not-allowed}.nf-spin{animation:nf-payment-spin 1s linear infinite}@keyframes nf-payment-spin{to{transform:rotate(360deg)}}
@@ -892,7 +866,7 @@ html .nf-workspace.nf-payment-requests .nf-icon{width:30px;min-height:30px;heigh
 .nf-payment-dialog .nf-preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--app-muted);font-size:12px}.nf-payment-dialog .nf-preview-toolbar>span{display:flex;align-items:center;gap:8px}.nf-payment-dialog .nf-preview{height:75dvh;min-height:240px;overflow:auto;display:flex;justify-content:center;align-items:center;border:1px solid var(--app-line);border-radius:9px;background:var(--app-soft)}.nf-payment-dialog .nf-preview img{display:block;max-width:100%;max-height:100%;object-fit:contain}.nf-payment-dialog .nf-preview iframe{width:100%;height:100%;border:0;background:var(--app-surface)}
 @container(max-width:760px){.nf-payment-requests .nf-table-wrap{display:none}.nf-payment-requests .nf-mobile-docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:0 20px 20px}.nf-payment-requests .nf-mobile-doc{min-width:0;border:1px solid var(--app-line);border-radius:11px;overflow:hidden;background:white}.nf-payment-requests .nf-mobile-doc.expanded{grid-column:1/-1}.nf-payment-requests .nf-mobile-doc>header{display:flex;align-items:center;gap:9px;padding:16px;border-bottom:1px solid #edf1f6}.nf-payment-requests .nf-mobile-doc>header>div{flex:1;min-width:0;overflow-wrap:anywhere}.nf-payment-requests .nf-mobile-doc>header strong{font-size:12px}.nf-payment-requests .nf-mobile-doc>header small{display:block;font-size:11px;color:var(--app-muted)}.nf-payment-requests .nf-mobile-doc>dl{display:grid;gap:16px;padding:16px;margin:0}.nf-payment-requests .nf-mobile-doc dt{font-size:10px;color:var(--app-muted);margin-bottom:4px}.nf-payment-requests .nf-mobile-doc dd{margin:0;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.nf-payment-requests .nf-mobile-doc dd small{display:block;font-size:12px;color:var(--app-muted);line-height:1.7;margin-top:6px}.nf-payment-requests .nf-mobile-doc>footer{display:flex;justify-content:flex-end;gap:8px;padding:0 16px 16px;flex-wrap:wrap}.nf-payment-requests .nf-mobile-doc .nf-detail{border-radius:0;border-width:1px 0 0}}
 @container(max-width:920px){.nf-payment-requests.nf-workspace .nf-panel-top{align-items:stretch;flex-direction:column;gap:12px}.nf-payment-requests .nf-toolbar{max-width:none}}
-@container(max-width:620px){.nf-payment-requests .nf-header{align-items:flex-start;gap:10px}.nf-payment-requests .nf-header-actions .nf-btn{font-size:0;padding:10px}.nf-payment-requests .nf-header-actions .nf-btn svg{width:18px;height:18px}.nf-payment-requests.nf-workspace .nf-panel-top{padding:12px}.nf-payment-requests .nf-segment{display:flex}.nf-payment-requests .nf-segment button{flex:1;font-size:11px;padding:7px;gap:6px}.nf-payment-requests .nf-toolbar{padding:0;flex-direction:column;align-items:stretch;gap:8px}.nf-payment-requests .nf-list-heading{padding:2px 14px 14px}.nf-payment-requests .nf-mobile-docs{grid-template-columns:1fr;padding:0 12px 12px;gap:12px}.nf-payment-requests .nf-detail{grid-template-columns:1fr;padding:16px;gap:20px}.nf-payment-requests .nf-detail dl{grid-template-columns:1fr}.nf-payment-requests .nf-pagination{padding:14px 12px;flex-wrap:wrap;font-size:10px}.nf-payment-requests .nf-pagination>div{gap:8px}}
+@container(max-width:620px){.nf-payment-requests .nf-header{align-items:flex-start;gap:10px}nf-payment-requests.nf-workspace .nf-panel-top{padding:12px}.nf-payment-requests .nf-segment{display:flex}.nf-payment-requests .nf-segment button{flex:1;font-size:11px;padding:7px;gap:6px}.nf-payment-requests .nf-toolbar{padding:0;flex-direction:column;align-items:stretch;gap:8px}.nf-payment-requests .nf-list-heading{padding:2px 14px 14px}.nf-payment-requests .nf-mobile-docs{grid-template-columns:1fr;padding:0 12px 12px;gap:12px}.nf-payment-requests .nf-detail{grid-template-columns:1fr;padding:16px;gap:20px}.nf-payment-requests .nf-detail dl{grid-template-columns:1fr}.nf-payment-requests .nf-pagination{padding:14px 12px;flex-wrap:wrap;font-size:10px}.nf-payment-requests .nf-pagination>div{gap:8px}}
 @media print{body:has(.nf-payment-requests) .erp-relatorio-impressao{display:none!important}.nf-payment-requests .nf-print-report,.nf-payment-requests .nf-print-report *{visibility:visible!important}.nf-payment-requests .nf-print-report{display:block!important;position:fixed;inset:0 auto auto 0;width:100%;padding:0 12mm;color:#111;background:#fff;font:11px Arial,sans-serif}.nf-payment-requests .nf-print-report h1{margin:0 0 8px;font-size:18px}.nf-payment-requests .nf-print-report p{margin:0 0 14px}.nf-payment-requests .nf-print-report table{width:100%;border-collapse:collapse}.nf-payment-requests .nf-print-report th,.nf-payment-requests .nf-print-report td{padding:6px;border-bottom:1px solid #ccc;text-align:left}.nf-payment-requests .nf-print-report tr{break-inside:avoid}}
 @media(max-width:600px){.nf-payment-dialog .nf-dialog-header{padding:12px 14px}.nf-payment-dialog .nf-dialog-header h2{font-size:15px}.nf-payment-dialog .nf-dialog-content{padding:14px}.nf-payment-dialog .nf-form-grid.two{grid-template-columns:1fr}.nf-payment-dialog .nf-form-grid input,.nf-payment-dialog .nf-form-grid select,.nf-payment-dialog .nf-form-grid textarea{font-size:16px}.nf-payment-dialog .nf-payment-summary{flex-direction:column}.nf-payment-dialog .nf-modal-footer .nf-btn{flex:1}.nf-payment-dialog .nf-preview-toolbar{flex-wrap:wrap}.nf-payment-dialog .nf-preview{height:60dvh}}
 @media(prefers-reduced-motion:reduce){.nf-spin{animation:none}.nf-payment-requests *,.nf-payment-dialog *{transition:none!important}}

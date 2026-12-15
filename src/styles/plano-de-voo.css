@@ -175,7 +175,7 @@
 /* Contraste explícito de cabeçalhos escuros nos dois temas, sem afetar conteúdo. */
 .plano-pagina {
   --plano-cabecalho-fundo: #101c2e;
-  --plano-cabecalho-titulo: #f4f7fc;
+  --plano-cabecalho-titulo: #d5e1f7;
   --plano-cabecalho-subtitulo: #c3d1e3;
   --plano-cabecalho-icone: #9cc8ff;
   --plano-cabecalho-borda: #334967;

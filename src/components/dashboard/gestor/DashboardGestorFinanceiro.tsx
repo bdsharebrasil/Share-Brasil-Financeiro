@@ -125,7 +125,7 @@ export default function DashboardGestorFinanceiro() {
       {erro && <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-[#e77b80]/30 bg-[#e77b80]/10 p-4 text-xs text-[#ed8c90]"><span>{erro}</span><Button type="button" variant="outline" onClick={() => void carregar()} className="h-8 border-[#e77b80]/40 bg-transparent text-[11px] text-[#ed8c90]">Tentar novamente</Button></div>}
 
       <section className="mb-5 flex flex-col gap-3 rounded-xl border border-border bg-card/70 p-3 md:flex-row md:items-end md:justify-between">
-        <div><p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted-foreground">Período de análise</p><p className="mt-1 text-xs text-muted-foreground">Os valores abaixo vêm do D1 e respeitam as datas informadas.</p></div>
+        <div><p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted-foreground">Período de análise</p><p className="mt-1 text-xs text-muted-foreground"></p></div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end"><div className="space-y-1"><Label className="text-[11px]">Início</Label><Input type="date" value={inicio} onChange={(evento) => setInicio(evento.target.value)} className="h-9 w-full text-xs sm:w-[145px]" /></div><div className="space-y-1"><Label className="text-[11px]">Fim</Label><Input type="date" value={fim} onChange={(evento) => setFim(evento.target.value)} className="h-9 w-full text-xs sm:w-[145px]" /></div><Button type="button" variant="outline" onClick={() => void carregar(true)} disabled={atualizando} className="h-9 gap-2 border-border text-[11px]"><RefreshCw size={13} className={atualizando ? "animate-spin" : ""} /> Atualizar</Button></div>
       </section>
 

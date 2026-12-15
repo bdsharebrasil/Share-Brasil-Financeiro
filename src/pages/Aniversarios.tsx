@@ -104,10 +104,10 @@ export default function Aniversarios() {
     try {
       if (editando) {
         await atualizarAniversarioShare(editando.id, payload);
-        toast({ title: "Aniversário atualizado", description: "Os dados foram salvos no D1." });
+        toast({ title: "Aniversário atualizado", description: "Os dados foram salvos" });
       } else {
         await criarAniversarioShare(payload);
-        toast({ title: "Aniversário cadastrado", description: "O novo registro foi salvo no D1." });
+        toast({ title: "Aniversário cadastrado", description: "O novo registro foi salvo" });
       }
       setDialogAberto(false);
       setEditando(null);
@@ -122,7 +122,7 @@ export default function Aniversarios() {
     if (!window.confirm(`Excluir o aniversário de ${item.nome}?`)) return;
     try {
       await excluirAniversarioShare(item.id);
-      toast({ title: "Aniversário excluído", description: "O registro foi removido do D1." });
+      toast({ title: "Aniversário excluído", description: "O registro foi removido" });
       await carregar(true);
     } catch (error) {
       toast({ title: "Erro ao excluir aniversário", description: userFacingMessage(error, "Tente novamente."), variant: "destructive" });

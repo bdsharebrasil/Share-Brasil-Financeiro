@@ -103,6 +103,11 @@ export function DocumentosColaborador({
     setBusca("");
     setPagina(1);
   };
+  const voltarParaPastas = () => {
+    setPastaChave(null);
+    setBusca("");
+    setPagina(1);
+  };
   const limparUpload = () => {
     setUploader(false);
     setEditando(null);
@@ -305,82 +310,41 @@ export function DocumentosColaborador({
         </AvisoGestao></TransientNotice>
       )}
       {aviso && <TransientNotice status="info"><AvisoGestao onClose={() => setAviso("")}>{aviso}</AvisoGestao></TransientNotice>}
-      <div className="rh-documentos-browser">
-        <aside
-          className="rh-panel rh-documentos-pastas"
-          aria-label="Pastas de documentos"
-        >
-          <header className="rh-panel-head">
-            <h3>Pastas</h3>
-            <FolderOpen size={17} className="rh-text-muted" />
-          </header>
-          <div className="rh-folder-list">
-            {pastas.map((item, i) => (
-              <button
-                type="button"
-                className="rh-folder-item"
-                key={item.chave}
-                aria-pressed={pastaChave === item.chave}
-                onClick={() => abrirPasta(item.chave)}
-              >
-                <IconePasta tom={i % 4} />
-                <span>
-                  <strong>{item.nome}</strong>
-                  <small>
-                    {item.documentos.length}{" "}
-                    {item.documentos.length === 1 ? "arquivo" : "arquivos"}
-                  </small>
-                </span>
-                <ChevronRight size={15} />
-              </button>
-            ))}
-            {!pastas.length && (
-              <p className="rh-folder-empty">
-                As pastas aparecerão quando você anexar os documentos.
-              </p>
-            )}
-          </div>
-        </aside>
+      {pasta ? (
         <section
           className="rh-panel rh-documentos-galeria"
           aria-label="Arquivos da pasta"
         >
           <header className="rh-panel-head">
-            <div>
-              <h3>{pasta?.nome || "Arquivos"}</h3>
-              <p>
-                {pasta
-                  ? `${filtrados.length} ${filtrados.length === 1 ? "arquivo" : "arquivos"}`
-                  : "Selecione uma pasta"}
-              </p>
+            <div className="rh-documentos-titulo">
+              <button
+                type="button"
+                className="rh-btn"
+                onClick={voltarParaPastas}
+              >
+                <ChevronLeft size={16} /> Voltar
+              </button>
+              <div>
+                <h3>{pasta.nome}</h3>
+                <p>
+                  {`${filtrados.length} ${filtrados.length === 1 ? "arquivo" : "arquivos"}`}
+                </p>
+              </div>
             </div>
-            {pasta && (
-              <label className="rh-search rh-documentos-busca">
-                <Search size={15} />
-                <input
-                  aria-label="Buscar documentos na pasta"
-                  value={busca}
-                  onChange={(e) => {
-                    setBusca(e.target.value);
-                    setPagina(1);
-                  }}
-                  placeholder="Buscar arquivo"
-                />
-              </label>
-            )}
+            <label className="rh-search rh-documentos-busca">
+              <Search size={15} />
+              <input
+                aria-label="Buscar documentos na pasta"
+                value={busca}
+                onChange={(e) => {
+                  setBusca(e.target.value);
+                  setPagina(1);
+                }}
+                placeholder="Buscar arquivo"
+              />
+            </label>
           </header>
-          {!pasta ? (
-            <VazioColaboradores
-              titulo={
-                pastas.length ? "Abra uma pasta" : "Nenhum documento anexado"
-              }
-              detalhe={
-                pastas.length
-                  ? "Escolha uma pasta para visualizar seus arquivos."
-                  : "Anexe o primeiro documento para organizar a ficha."
-              }
-            />
-          ) : !filtrados.length ? (
+          {!filtrados.length ? (
             <VazioColaboradores
               titulo="Nenhum arquivo encontrado"
               detalhe="Tente outro nome na busca."
@@ -397,7 +361,7 @@ export function DocumentosColaborador({
               ))}
             </div>
           )}
-          {pasta && totalPaginas > 1 && (
+          {totalPaginas > 1 && (
             <footer className="rh-footer">
               <span>
                 {(paginaAtual - 1) * 12 + 1}–
@@ -430,7 +394,44 @@ export function DocumentosColaborador({
             </footer>
           )}
         </section>
-      </div>
+      ) : (
+        <section
+          className="rh-panel rh-documentos-pastas"
+          aria-label="Pastas de documentos"
+        >
+          <header className="rh-panel-head">
+            <h3>Pastas</h3>
+            <FolderOpen size={17} className="rh-text-muted" />
+          </header>
+          {pastas.length ? (
+            <div className="rh-folder-list rh-enter">
+              {pastas.map((item, i) => (
+                <button
+                  type="button"
+                  className="rh-folder-item"
+                  key={item.chave}
+                  onClick={() => abrirPasta(item.chave)}
+                >
+                  <IconePasta tom={i % 4} />
+                  <span>
+                    <strong>{item.nome}</strong>
+                    <small>
+                      {item.documentos.length}{" "}
+                      {item.documentos.length === 1 ? "arquivo" : "arquivos"}
+                    </small>
+                  </span>
+                  <ChevronRight size={15} />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <VazioColaboradores
+              titulo="Nenhum documento anexado"
+              detalhe="Anexe o primeiro documento para organizar a ficha."
+            />
+          )}
+        </section>
+      )}
       {selecionado && (
         <VisualizadorDocumento
           key={String(selecionado.id)}
@@ -447,7 +448,7 @@ export function DocumentosColaborador({
     </div>
   );
 }
-function IconePasta({ tom }: { tom: number }) {
+export function IconePasta({ tom }: { tom: number }) {
   return (
     <svg
       className={`rh-folder-icon rh-folder-tone-${tom}`}

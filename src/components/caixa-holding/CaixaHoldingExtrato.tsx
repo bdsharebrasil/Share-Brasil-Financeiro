@@ -8,24 +8,25 @@ import { useOrdemColunas } from "@/components/financeiro-share/ordem-colunas";
 import { formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
 import { cn } from "@/lib/utils";
 import { CaixaHoldingDetalhes } from "./CaixaHoldingDetalhes";
-import { contaDoMovimento, documentoDoMovimento, datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
+import { clienteDoMovimento, contaDoMovimento, documentoDoMovimento, datasDoMovimento, ROTULO_DATA, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "./movimentos";
 
 const ESTILOS_TABELA = `
 .caixa-holding-tabela.erp-financeiro { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.caixa-holding-tabela .erp-toolbar-esquerda { margin-top: 17px; margin-bottom: 17px; padding-left: 9px; padding-right: 9px; }
+.caixa-holding-tabela .erp-toolbar-direita { padding-left: 9px; padding-right: 9px; }
 `;
 
 export type ChaveColunaCaixaHolding =
-  | "data" | "socio" | "periodicidade" | "documento" | "aeronave" | "descricao" | "categoria"
+  | "data" | "socio" | "periodicidade" | "documento" | "descricao" | "categoria"
   | "fluxo" | "favorecido" | "contaBancaria" | "situacao" | "valor";
 type Coluna = { chave: ChaveColunaCaixaHolding; rotulo: string; largura: number };
 export type OrdenacaoCaixaHolding = { chave: ChaveColunaCaixaHolding; crescente: boolean };
 
 const COLUNAS: Coluna[] = [
   { chave: "data", rotulo: "Emissão", largura: 126 },
-  { chave: "socio", rotulo: "Sócio", largura: 150 },
+  { chave: "socio", rotulo: "Cliente", largura: 150 },
   { chave: "periodicidade", rotulo: "Periodicidade", largura: 120 },
   { chave: "documento", rotulo: "DOC", largura: 106 },
-  { chave: "aeronave", rotulo: "Aeronave", largura: 94 },
   { chave: "descricao", rotulo: "Descrição", largura: 220 },
   { chave: "categoria", rotulo: "Categoria", largura: 150 },
   { chave: "fluxo", rotulo: "Fluxo", largura: 92 },
@@ -36,7 +37,7 @@ const COLUNAS: Coluna[] = [
 ];
 
 const ORDEM_PADRAO_COLUNAS: ChaveColunaCaixaHolding[] = [
-  "fluxo", "data", "socio", "aeronave", "valor", "descricao", "favorecido", "situacao", "categoria", "contaBancaria", "periodicidade", "documento",
+  "fluxo", "data", "socio", "valor", "descricao", "favorecido", "situacao", "categoria", "contaBancaria", "periodicidade", "documento",
 ];
 
 type Props = {
@@ -164,15 +165,13 @@ export function CaixaHoldingExtrato({
           {datasDoMovimento(linha, modoData).map(formatarData).join(" · ") || "—"}
         </td>;
       case "socio":
-        return <td key={chave} className="truncate" title={movimento.socio_nome || undefined}>{movimento.socio_nome || "—"}</td>;
+        return <td key={chave} className="truncate" title={clienteDoMovimento(linha) || undefined}>{clienteDoMovimento(linha) || "—"}</td>;
       case "periodicidade": {
         const label = opcoesPeriodicidade.find((opcao) => opcao.id === movimento.periodicidade)?.label ?? movimento.periodicidade ?? "—";
         return <td key={chave} className="uppercase">{label}</td>;
       }
       case "documento":
         return <td key={chave} className="erp-documento" title={documentoDoMovimento(linha)}>{documentoDoMovimento(linha)}</td>;
-      case "aeronave":
-        return <td key={chave} className="erp-aeronave">{movimento.aeronave || "—"}</td>;
       case "descricao":
         return <td key={chave} title={movimento.descricao || undefined}><span className="erp-descricao">{movimento.descricao || "Movimento sem descrição"}</span></td>;
       case "categoria":

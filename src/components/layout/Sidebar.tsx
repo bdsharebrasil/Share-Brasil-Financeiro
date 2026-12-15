@@ -8,6 +8,7 @@ import {
 } from "@/components/motion/animated-sidebar";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { classePapelPerfil } from "@/lib/papel-perfil";
 import { buscarPerfilColaborador, carregarArquivoColaborador, type PerfilColaboradorResponse } from "@/lib/colaborador-api";
 import { supabase } from "@/lib/supabase";
 import { menusAcessoRestrito, menusPorAmbiente, nomesAmbiente, type Ambiente, type ItemMenu } from "@/types/navegacao";
@@ -184,7 +185,7 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, restrito, aberta
               <div className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#0b4a78] ring-2 ring-primary/10">
                 <img src={avatar} alt="Avatar do perfil" className="h-full w-full object-cover" />
               </div>
-              <div className="min-w-0"><p className="truncate text-xs font-bold text-sidebar-foreground">{nome}</p><p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-primary">{funcao}</p></div>
+              <div className="min-w-0"><p className="truncate text-xs font-bold text-sidebar-foreground">{nome}</p><p className={cn("mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider", classePapelPerfil(funcao))}>{funcao}</p></div>
             </div>
           </AnimatedSidebarFooter>
         </AnimatedSidebar>

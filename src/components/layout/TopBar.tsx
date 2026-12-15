@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { NotificationBell } from "@/components/motion/notification-bell";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
+import { classePapelPerfil } from "@/lib/papel-perfil";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 
@@ -521,7 +522,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
               {perfilInfo && (
                 <div className="mb-1 border-b border-border px-3 py-2">
                   <p className="truncate text-xs font-bold text-foreground">{perfilInfo.nome}</p>
-                  <p className="mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider text-primary">
+                  <p className={cn("mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider", classePapelPerfil(perfilInfo.papel))}>
                     {perfilInfo.papel.replace(/_/g, " ")}
                   </p>
                 </div>

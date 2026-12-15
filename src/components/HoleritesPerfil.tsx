@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Eye, FileCheck2, FileText, PenLine, ShieldCheck } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Eye, FileCheck2, FileText, PenLine, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -11,6 +11,8 @@ import {
   type CienciaHoleriteColaborador,
   type PagamentoFolhaColaborador,
 } from "@/lib/colaborador-api";
+import { IconePasta } from "@/components/colaboradores/DocumentosColaborador";
+import "./colaboradores/documentos-colaborador.css";
 
 type DocumentoHolerite = { key: string; url: string; ciencia: CienciaHoleriteColaborador | null };
 type GrupoCompetencia = { ano: number; mes: number; pagamentos: PagamentoFolhaColaborador[]; holerites: DocumentoHolerite[] };
@@ -56,6 +58,7 @@ export default function HoleritesPerfil() {
   const [carregando, setCarregando] = useState(true);
   const [versaoAtualizacao, setVersaoAtualizacao] = useState(0);
   const [anoSelecionado, setAnoSelecionado] = useState("todos");
+  const [chaveAberta, setChaveAberta] = useState<string | null>(null);
   const [documentoAlvo, setDocumentoAlvo] = useState<(DocumentoHolerite & { ano: number; mes: number }) | null>(null);
   const [aceitou, setAceitou] = useState(false);
   const [salvandoCiencia, setSalvandoCiencia] = useState(false);
@@ -89,11 +92,13 @@ export default function HoleritesPerfil() {
       }
     }
     return [...mapa.values()]
+      .filter((grupo) => grupo.holerites.length > 0)
       .filter((grupo) => anoSelecionado === "todos" || String(grupo.ano) === anoSelecionado)
       .sort((a, b) => b.ano - a.ano || b.mes - a.mes);
   }, [pagamentos, anoSelecionado]);
 
   const anos = [...new Set(pagamentos.map((item) => Number(item.competencia_ano)).filter(Number.isInteger))].sort((a, b) => b - a);
+  const grupoAberto = grupos.find((grupo) => `${grupo.ano}-${String(grupo.mes).padStart(2, "0")}` === chaveAberta);
 
   const abrirArquivo = (url: string, nome: string) => setArquivoAberto({ url, nome, pessoal: true });
 
@@ -135,7 +140,45 @@ export default function HoleritesPerfil() {
         </div>
       </div>
 
-      {!grupos.length ? <div className="rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">Nenhum registro encontrado para este ano.</div> : grupos.map((grupo) => {
+      {!grupos.length ? <div className="rounded-lg border border-border p-6 text-center text-xs text-muted-foreground">Nenhum registro encontrado para este ano.</div> : grupoAberto ? (
+        <div className="space-y-3">
+          <Button type="button" variant="outline" size="sm" onClick={() => setChaveAberta(null)}>
+            <ChevronLeft size={15} /> Voltar
+          </Button>
+          {renderizarGrupo(grupoAberto)}
+        </div>
+      ) : (
+        <div className="rh-folder-list rh-enter">
+          {grupos.map((grupo) => {
+            const chave = `${grupo.ano}-${String(grupo.mes).padStart(2, "0")}`;
+            return (
+              <button type="button" className="rh-folder-item" key={chave} onClick={() => setChaveAberta(chave)}>
+                <IconePasta tom={3} />
+                <span>
+                  <strong className="capitalize">{competenciaLabel(grupo.ano, grupo.mes)}</strong>
+                  <small>{`${grupo.holerites.length} ${grupo.holerites.length === 1 ? "holerite" : "holerites"} · ${grupo.pagamentos.length} ${grupo.pagamentos.length === 1 ? "rubrica" : "rubricas"}`}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <VisualizadorArquivoPerfil arquivo={arquivoAberto} onClose={() => setArquivoAberto(null)} />
+      <Dialog open={Boolean(documentoAlvo)} onOpenChange={(aberto) => { if (!aberto && !salvandoCiencia) { setDocumentoAlvo(null); setAceitou(false); } }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Confirmar ciência do holerite</DialogTitle><DialogDescription>O registro fica vinculado ao hash do arquivo e guarda usuário, data/hora, endereço IP e navegador para auditoria.</DialogDescription></DialogHeader>
+          {documentoAlvo && <div className="space-y-4 rounded-lg border border-border bg-secondary/20 p-4">
+            <p className="text-xs leading-relaxed">Ao confirmar, registro que tive acesso e estou ciente do conteúdo do holerite de {competenciaLabel(documentoAlvo.ano, documentoAlvo.mes)}. Esta confirmação registra ciência/recebimento do documento; <strong>não constitui declaração de quitação nem comprova depósito do salário</strong>.</p>
+            <div className="flex items-start gap-2"><Checkbox id="ciencia-holerite" checked={aceitou} onCheckedChange={(checked) => setAceitou(checked === true)} /><label htmlFor="ciencia-holerite" className="cursor-pointer text-xs leading-relaxed">Li o holerite e confirmo eletronicamente minha ciência e recebimento deste documento.</label></div>
+          </div>}
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setDocumentoAlvo(null)} disabled={salvandoCiencia}>Cancelar</Button><Button type="button" onClick={() => void registrarCiencia()} disabled={!aceitou || salvandoCiencia}><CheckCircle2 size={14} className="mr-1.5" />{salvandoCiencia ? "Registrando..." : "Confirmar ciência"}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+
+  function renderizarGrupo(grupo: GrupoCompetencia) {
         const total = grupo.pagamentos.reduce((soma, item) => soma + Number(item.valor_centavos || 0), 0);
         const pagos = grupo.pagamentos.filter((item) => item.status.toUpperCase() === "PAGO").length;
         return (
@@ -173,19 +216,5 @@ export default function HoleritesPerfil() {
             </div>
           </section>
         );
-      })}
-
-      <VisualizadorArquivoPerfil arquivo={arquivoAberto} onClose={() => setArquivoAberto(null)} />
-      <Dialog open={Boolean(documentoAlvo)} onOpenChange={(aberto) => { if (!aberto && !salvandoCiencia) { setDocumentoAlvo(null); setAceitou(false); } }}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>Confirmar ciência do holerite</DialogTitle><DialogDescription>O registro fica vinculado ao hash do arquivo e guarda usuário, data/hora, endereço IP e navegador para auditoria.</DialogDescription></DialogHeader>
-          {documentoAlvo && <div className="space-y-4 rounded-lg border border-border bg-secondary/20 p-4">
-            <p className="text-xs leading-relaxed">Ao confirmar, registro que tive acesso e estou ciente do conteúdo do holerite de {competenciaLabel(documentoAlvo.ano, documentoAlvo.mes)}. Esta confirmação registra ciência/recebimento do documento; <strong>não constitui declaração de quitação nem comprova depósito do salário</strong>.</p>
-            <div className="flex items-start gap-2"><Checkbox id="ciencia-holerite" checked={aceitou} onCheckedChange={(checked) => setAceitou(checked === true)} /><label htmlFor="ciencia-holerite" className="cursor-pointer text-xs leading-relaxed">Li o holerite e confirmo eletronicamente minha ciência e recebimento deste documento.</label></div>
-          </div>}
-          <DialogFooter><Button type="button" variant="outline" onClick={() => setDocumentoAlvo(null)} disabled={salvandoCiencia}>Cancelar</Button><Button type="button" onClick={() => void registrarCiencia()} disabled={!aceitou || salvandoCiencia}><CheckCircle2 size={14} className="mr-1.5" />{salvandoCiencia ? "Registrando..." : "Confirmar ciência"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+  }
 }

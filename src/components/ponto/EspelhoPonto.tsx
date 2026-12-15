@@ -1,5 +1,6 @@
 import {
   type EspelhoPonto as DadosEspelho,
+  type FeriadoPonto,
   horasPonto,
   rotulosPonto,
   dataPonto,
@@ -85,13 +86,25 @@ export function exportarEspelhoPonto(
 }
 export default function EspelhoPonto({
   dados,
+  feriados = [],
   conferir,
   mostrarOcorrencias = false,
 }: {
   dados: DadosEspelho;
+  feriados?: FeriadoPonto[];
   conferir?: () => void;
   mostrarOcorrencias?: boolean;
 }) {
+  const feriadosPorData = new Map(
+    feriados.map((feriado) => [feriado.data.slice(0, 10), feriado.nome]),
+  );
+  const feriadosRecorrentes = new Map(
+    feriados
+      .filter((feriado) => feriado.recorrente_anual)
+      .map((feriado) => [feriado.data.slice(5, 10), feriado.nome]),
+  );
+  const diasSemana = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-card">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
@@ -142,54 +155,91 @@ export default function EspelhoPonto({
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {dados.dias.map((d) => (
-              <tr key={d.data}>
-                <td className="px-3 py-3">
-                  <span className="font-medium">{dataPonto(d.data)}</span>
-                  <p className="mt-1 text-[10px] text-muted-foreground">
-                    {d.escala
-                      ? d.escala.tipo === "FOLGA"
-                        ? "Folga"
-                        : `${d.escala.entrada}–${d.escala.saida}${d.escala.tipo === "SOBREAVISO" ? " · sobreaviso" : ""}`
-                      : "Sem escala"}
-                  </p>
-                </td>
-                <td className="px-3 font-mono">
-                  {d.linha?.entrada_hora || "—"}
-                  {d.original?.entrada_hora !== d.linha?.entrada_hora && (
-                    <span
-                      className="ml-1 text-primary"
-                      title={`Original: ${d.original?.entrada_hora || "não registrado"}`}
-                    >
-                      *
+            {dados.dias.map((d) => {
+              const diaSemana = new Date(`${d.data}T12:00:00`).getDay();
+              const fimDeSemana = diaSemana === 0 || diaSemana === 6;
+              const feriado =
+                feriadosPorData.get(d.data) ||
+                feriadosRecorrentes.get(d.data.slice(5));
+              const folga = fimDeSemana;
+              const escalaComHorario =
+                d.escala?.entrada && d.escala?.saida
+                  ? `${d.escala.entrada}–${d.escala.saida}${d.escala.tipo === "SOBREAVISO" ? " · sobreaviso" : ""}`
+                  : null;
+              const escalaNaoLocalizada =
+                !fimDeSemana &&
+                !feriado &&
+                !escalaComHorario &&
+                (d.previstos_min ?? 0) > 0;
+              return (
+                <tr
+                  key={d.data}
+                  className={
+                    feriado
+                      ? "bg-red-500/[0.07]"
+                      : fimDeSemana
+                        ? "bg-amber-500/[0.07]"
+                        : undefined
+                  }
+                >
+                  <td className="px-3 py-3">
+                    <span className="font-medium">
+                      {dataPonto(d.data)} · {diasSemana[diaSemana]}
                     </span>
-                  )}
-                </td>
-                <td className="whitespace-nowrap px-3 font-mono">
-                  {d.linha?.inicio_almoco || "—"} → {d.linha?.fim_almoco || "—"}
-                </td>
-                <td className="px-3 font-mono">{d.linha?.saida_hora || "—"}</td>
-                <td className="px-3 font-mono">
-                  {horasPonto(d.previstos_min)}
-                </td>
-                <td className="px-3 font-mono">
-                  {horasPonto(d.trabalhados_min)}
-                </td>
-                <td className="px-3 font-mono">{horasPonto(d.extras_min)}</td>
-                {mostrarOcorrencias && (
-                  <td className="min-w-48 px-3 py-2">
-                    <div className="flex flex-wrap gap-1">
-                      {d.alertas.map((a) => (
-                        <EtiquetaPonto key={a} valor={a} />
-                      ))}
-                      {!d.alertas.length && (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </div>
+                    <p className="mt-1 text-[10px] text-muted-foreground">
+                      {feriado
+                        ? `Feriado · ${feriado}`
+                        : folga
+                          ? "Folga"
+                            : escalaComHorario
+                              ? escalaComHorario
+                              : escalaNaoLocalizada
+                                ? "Escala não localizada"
+                                : "Sem escala"}
+                    </p>
                   </td>
-                )}
-              </tr>
-            ))}
+                  <td className="px-3 font-mono">
+                    {d.linha?.entrada_hora || "—"}
+                    {d.original?.entrada_hora !== d.linha?.entrada_hora && (
+                      <span
+                        className="ml-1 text-primary"
+                        title={`Original: ${d.original?.entrada_hora || "não registrado"}`}
+                      >
+                        *
+                      </span>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-3 font-mono">
+                    {d.linha?.inicio_almoco || "—"} →{" "}
+                    {d.linha?.fim_almoco || "—"}
+                  </td>
+                  <td className="px-3 font-mono">
+                    {d.linha?.saida_hora || "—"}
+                  </td>
+                  <td className="px-3 font-mono">
+                    {horasPonto(d.previstos_min)}
+                  </td>
+                  <td className="px-3 font-mono">
+                    {horasPonto(d.trabalhados_min)}
+                  </td>
+                  <td className="px-3 font-mono">
+                    {horasPonto(d.extras_min)}
+                  </td>
+                  {mostrarOcorrencias && (
+                    <td className="min-w-48 px-3 py-2">
+                      <div className="flex flex-wrap gap-1">
+                        {d.alertas.map((a) => (
+                          <EtiquetaPonto key={a} valor={a} />
+                        ))}
+                        {!d.alertas.length && (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

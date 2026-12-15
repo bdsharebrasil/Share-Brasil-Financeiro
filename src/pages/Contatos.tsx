@@ -77,7 +77,7 @@ export default function Contatos() {
       setSaving(true);
       if (editing) await atualizarContatoShare(editing.id, form);
       else await criarContatoShare(form);
-      toast({ title: editing ? "Contato atualizado" : "Contato cadastrado", description: "As informações foram salvas no D1." });
+      toast({ title: editing ? "Contato atualizado" : "Contato cadastrado", description: "As informações foram salvas." });
       setDialogOpen(false);
       await load();
     } catch (err) {
@@ -317,7 +317,7 @@ export default function Contatos() {
           <div className="px-6 py-5 border-b border-border/60">
             <DialogHeader>
               <DialogTitle className="text-xl font-bold">{editing ? "Editar contato" : "Novo contato"}</DialogTitle>
-              <DialogDescription className="text-xs mt-1">Preencha as informações do contato. Os dados são salvos no banco D1 do portal.</DialogDescription>
+              <DialogDescription className="text-xs mt-1">Preencha as informações do contato.</DialogDescription>
             </DialogHeader>
           </div>
 

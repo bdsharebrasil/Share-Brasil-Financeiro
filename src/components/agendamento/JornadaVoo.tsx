@@ -59,7 +59,7 @@ type PernaForm = { origem: string; destino: string; numero_passageiros: string; 
 const pernaVazia = (): PernaForm => ({ origem: "", destino: "", numero_passageiros: "0", horario_ac: "", horario_dep: "", horario_pouso: "", horario_corte: "" });
 
 function AeroportoCampo({ label, value, aerodromos, carregando, onChange }: { label: string; value: string; aerodromos: AerodromoOption[]; carregando: boolean; onChange: (value: string) => void }) {
-  return <Campo label={label}><SearchableCombobox items={aerodromos.map((aero) => ({ id: aero.id, label: aero.label || `${aero.id} · ${aero.name}` }))} value={value} onChange={onChange} placeholder={carregando ? "Carregando aeródromos..." : "Selecione o aeródromo"} searchPlaceholder="Buscar por nome ou ICAO" emptyMessage="Nenhum aeródromo encontrado no D1." disabled={carregando} /></Campo>;
+  return <Campo label={label}><SearchableCombobox items={aerodromos.map((aero) => ({ id: aero.id, label: aero.label || `${aero.id} · ${aero.name}` }))} value={value} onChange={onChange} placeholder={carregando ? "Carregando aeródromos..." : "Selecione o aeródromo"} searchPlaceholder="Buscar por nome ou ICAO" emptyMessage="Nenhum aeródromo encontrado." disabled={carregando} /></Campo>;
 }
 function minutosArmazenados(valor: unknown) {
   if (valor === null || valor === undefined || valor === "" || (typeof valor !== "number" && typeof valor !== "string")) return null;

@@ -1,5 +1,5 @@
 import type { Lancamento } from "@/components/financeiro-share/tipos";
-import type { MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
+import type { MovimentoHoldingPendente, RateioCaixaHolding } from "@/lib/financeiro-share-api";
 
 export type FiltroCaixaHolding = "todos" | "banco" | "banco-entradas" | "despesas" | "socios" | "pendentes";
 export type FiltroFluxoHolding = "todos" | "entradas" | "saidas";
@@ -120,6 +120,77 @@ export function resumirCaixaHolding(linhas: LinhaCaixaHolding[]) {
   return { saldoBanco: entradas - despesasBanco, aportes, entradas, despesasBanco, pagamentosSocios };
 }
 
+export type ResumoSocioHolding = {
+  chave: string;
+  nome: string;
+  aportesPeriodo: number;
+  saidasPeriodo: number;
+  aportesAcumulado: number;
+  saidasAcumulado: number;
+};
+
+type ParcelaSocio = { chave: string; nome: string; centavos: number };
+
+function parcelasDaSaida(linha: LinhaCaixaHolding, rateios: RateioCaixaHolding[] | undefined): ParcelaSocio[] {
+  const m = linha.movimento;
+  const socioDoLancamento = [{ chave: m.socio_id || m.socio_nome || "", nome: m.socio_nome || "", centavos: linha.valorBancoCentavos }];
+  const linhasBanco = (rateios ?? []).filter((rateio) => rateio.socio_id && Number(rateio.pago_diretamente) !== 1);
+  const base = linhasBanco.reduce((total, rateio) => total + rateio.valor_rateado_centavos, 0);
+  if (!linhasBanco.length || base <= 0) return socioDoLancamento;
+  let restante = linha.valorBancoCentavos;
+  return linhasBanco.map((rateio, indice) => {
+    const centavos = indice === linhasBanco.length - 1
+      ? restante
+      : Math.floor(linha.valorBancoCentavos * rateio.valor_rateado_centavos / base);
+    restante -= centavos;
+    return { chave: rateio.socio_id, nome: rateio.socio_nome || "", centavos };
+  });
+}
+
+export function resumirSociosHolding(
+  linhas: LinhaCaixaHolding[],
+  rateiosPorMovimento: Map<string, RateioCaixaHolding[]>,
+  modoData: ModoData,
+  noPeriodo: (data: string) => boolean,
+  ate: string | null,
+): ResumoSocioHolding[] {
+  const resumos = new Map<string, ResumoSocioHolding>();
+  const obter = ({ chave, nome }: ParcelaSocio) => {
+    const existente = resumos.get(chave) ?? { chave, nome, aportesPeriodo: 0, saidasPeriodo: 0, aportesAcumulado: 0, saidasAcumulado: 0 };
+    resumos.set(chave, existente);
+    return existente;
+  };
+
+  for (const linha of linhas) {
+    if (linha.valorBancoCentavos <= 0) continue;
+    const tipo = linha.aporte ? "aporte" : linha.entrada ? null : "saida";
+    if (!tipo) continue;
+    const data = dataDoMovimento(linha, modoData);
+    if (!data) continue;
+    const noPeriodoAtual = noPeriodo(data);
+    const noAcumulado = !ate || data <= ate;
+    if (!noPeriodoAtual && !noAcumulado) continue;
+
+    const parcelas = tipo === "aporte"
+      ? [{ chave: linha.movimento.socio_id || linha.movimento.socio_nome || "", nome: linha.movimento.socio_nome || "", centavos: linha.valorBancoCentavos }]
+      : parcelasDaSaida(linha, rateiosPorMovimento.get(linha.movimento.id));
+
+    for (const parcela of parcelas) {
+      if (!parcela.centavos) continue;
+      const resumo = obter(parcela);
+      if (tipo === "aporte") {
+        if (noPeriodoAtual) resumo.aportesPeriodo += parcela.centavos;
+        if (noAcumulado) resumo.aportesAcumulado += parcela.centavos;
+      } else {
+        if (noPeriodoAtual) resumo.saidasPeriodo += parcela.centavos;
+        if (noAcumulado) resumo.saidasAcumulado += parcela.centavos;
+      }
+    }
+  }
+
+  return [...resumos.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
 export function correspondeAoDock(linha: LinhaCaixaHolding, filtro: FiltroCaixaHolding) {
   switch (filtro) {
     case "todos": return true;
@@ -155,6 +226,14 @@ export function contaDoMovimento(linha: LinhaCaixaHolding) {
   if (!linha.entrada && (linha.pagoDireto || Number(m.pago_direto_centavos) > 0)) return "SÓCIO";
   if (!linha.entrada && !m.receita_share_lancamento_id && m.conta_tipo_caixa?.toUpperCase() === "SHARE") return "SHARE";
   return "HOLD";
+}
+
+/** Despesa dividida entre sócios (parcela menor que o total) mostra a holding, não o sócio da parcela. */
+export function clienteDoMovimento(linha: LinhaCaixaHolding) {
+  const m = linha.movimento;
+  const rateadaEntreSocios = !linha.entrada && Number(m.rateado_centavos) > 0 && Number(m.rateado_centavos) < Number(m.valor_centavos);
+  if (rateadaEntreSocios && m.holding_nome) return m.holding_nome;
+  return m.socio_nome || "";
 }
 
 export function documentoDoMovimento(linha: LinhaCaixaHolding) {

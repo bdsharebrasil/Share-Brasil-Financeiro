@@ -20,9 +20,9 @@ import {
 } from "@/lib/cadastro-colaborador";
 import type { FichaColaborador } from "@/lib/colaborador-api";
 import { DocumentosColaborador } from "@/components/colaboradores/DocumentosColaborador";
+import { ExtratoBancarioColaborador } from "@/components/colaboradores/ExtratoBancarioColaborador";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  brl,
   dataBr,
   formatarFuncao,
   hojeLocal,
@@ -164,7 +164,7 @@ export function FichaColaboradorAbas({
               <CalendarDays size={15} /> Férias
             </TabsTrigger>
             <TabsTrigger value="extrato" className="rh-profile-tab">
-              <WalletCards size={15} /> Extrato recebido
+              <WalletCards size={15} /> Extrato bancário
             </TabsTrigger>
           </TabsList>
         </section>
@@ -398,98 +398,7 @@ export function FichaColaboradorAbas({
           </section>
         </TabsContent>
         <TabsContent value="extrato" className="rh-profile-content rh-enter">
-          <section className="rh-panel">
-            <header className="rh-panel-head">
-              <div>
-                <h2>Extrato do colaborador</h2>
-                <p>Últimos {ficha.recebimentos.length} registros disponíveis</p>
-              </div>
-              <WalletCards size={17} className="rh-text-muted" />
-            </header>
-            {ficha.recebimentos.length ? (
-              <div className="rh-table-wrap">
-                <table className="rh-table">
-                  <thead>
-                    <tr>
-                      <th>Descrição</th>
-                      <th>Vencimento</th>
-                      <th>Pagamento</th>
-                      <th>Situação</th>
-                      <th style={{ textAlign: "right" }}>Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ficha.recebimentos.map((r) => {
-                      const status = String(r.status || "").toLowerCase();
-                      const pago =
-                        Boolean(r.data_pagamento) || status === "pago";
-                      return (
-                        <tr key={r.id}>
-                          <td>
-                            <strong>
-                              {r.descricao || r.tipo || "Recebimento"}
-                            </strong>
-                            {r.observacoes && (
-                              <p className="rh-inline-meta">{r.observacoes}</p>
-                            )}
-                          </td>
-                          <td style={{ whiteSpace: "nowrap" }}>
-                            {dataBr(
-                              String(
-                                r.data_vencimento ||
-                                  r.vencimento ||
-                                  r.data ||
-                                  "",
-                              ),
-                            )}
-                          </td>
-                          <td style={{ whiteSpace: "nowrap" }}>
-                            {dataBr(r.data_pagamento)}
-                          </td>
-                          <td>
-                            <StatusColaborador
-                              tom={
-                                status === "cancelado"
-                                  ? "neutro"
-                                  : pago
-                                    ? "verde"
-                                    : "ambar"
-                              }
-                            >
-                              {status === "cancelado"
-                                ? "Cancelado"
-                                : pago
-                                  ? "Pago"
-                                  : status === "pendente"
-                                    ? "Pendente"
-                                    : String(r.status || "Registrado").replace(
-                                        /_/g,
-                                        " ",
-                                      )}
-                            </StatusColaborador>
-                          </td>
-                          <td
-                            style={{
-                              textAlign: "right",
-                              whiteSpace: "nowrap",
-                              fontWeight: 600,
-                            }}
-                          >
-                            {brl(r.valor)}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <VazioColaboradores
-                titulo="Nenhum recebimento disponível"
-                detalhe="Os registros financeiros vinculados ao colaborador aparecerão aqui."
-              />
-            )}
-          </section>
+          <ExtratoBancarioColaborador colaboradorId={perfil.id} />
         </TabsContent>
       </Tabs>
     </div>

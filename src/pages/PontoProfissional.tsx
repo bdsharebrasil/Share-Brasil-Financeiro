@@ -47,6 +47,7 @@ import {
   baixarComprovantePonto,
   capturarLocalizacaoPonto,
   carregarEspelhoPonto,
+  carregarConfiguracaoPonto,
   carregarGestaoPonto,
   contextoPonto,
   dataPonto,
@@ -59,6 +60,7 @@ import {
   type ComprovantePonto,
   type ContextoPonto,
   type EspelhoPonto as DadosEspelho,
+  type FeriadoPonto,
   type MembroPonto,
   type SolicitacaoPonto,
 } from "@/lib/ponto-api";
@@ -97,6 +99,7 @@ export default function PontoProfissional({
   const [secaoPessoal, setSecaoPessoal] = useState("registro");
   const [diaSelecionado, setDiaSelecionado] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<DadosEspelho | null>(null);
+  const [feriados, setFeriados] = useState<FeriadoPonto[]>([]);
   const sequencia = useRef(0);
 
   useEffect(() => {
@@ -117,6 +120,18 @@ export default function PontoProfissional({
       ativo = false;
     };
   }, [gestaoInicial]);
+
+  useEffect(() => {
+    let ativo = true;
+    void carregarConfiguracaoPonto()
+      .then((configuracao) => {
+        if (ativo) setFeriados(configuracao.feriados || []);
+      })
+      .catch((e) => {
+        if (ativo) setErro(mensagemErroPonto(e));
+      });
+    return () => { ativo = false; };
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => {
@@ -212,7 +227,7 @@ export default function PontoProfissional({
 
   const abas: Array<{ id: Aba; nome: string; icon: typeof Clock3 }> = [
     { id: "meu", nome: "Meu ponto", icon: Clock3 },
-    ...(contexto?.permissoes.gestor
+    ...(contexto?.permissoes.gestor || (gestaoInicial && !contexto)
       ? [
         { id: "vivo" as Aba, nome: "Ao vivo", icon: Activity },
         { id: "pedidos" as Aba, nome: "Solicitações", icon: Bell },
@@ -426,6 +441,7 @@ export default function PontoProfissional({
                       solicitacoes={
                         espelho?.competencia === mes ? espelho.solicitacoes : []
                       }
+                      feriados={feriados}
                       mudarMes={(valor) => {
                         setMes(valor);
                         setDiaSelecionado(null);
@@ -577,6 +593,7 @@ export default function PontoProfissional({
                   {espelho && espelho.competencia === mes && (
                     <EspelhoPonto
                       dados={espelho}
+                      feriados={feriados}
                       mostrarOcorrencias={contexto.permissoes.gestor}
                       conferir={
                         contexto.elegivel && !ocupado
@@ -708,7 +725,7 @@ export default function PontoProfissional({
                 <CabecalhoSecao
                   icon={<FileCheck2 size={15} />}
                   title="Fechamento colaborativo"
-                  detail="Colaborador confere, gestor aprova e DP recebe o espelho. O fechamento automático no dia 1 respeita as regras validadas."
+                  detail=""
                 />
                 <div className="divide-y divide-border">
                   {equipe.map((m) => (
@@ -814,7 +831,13 @@ export default function PontoProfissional({
           <DialogHeader>
             <DialogTitle>Espelho da equipe</DialogTitle>
           </DialogHeader>
-          {detalhe && <EspelhoPonto dados={detalhe} mostrarOcorrencias />}
+          {detalhe && (
+            <EspelhoPonto
+              dados={detalhe}
+              feriados={feriados}
+              mostrarOcorrencias
+            />
+          )}
         </DialogContent>
       </Dialog>
 

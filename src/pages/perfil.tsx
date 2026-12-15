@@ -27,14 +27,27 @@ import {
 import { cartaoDashboard } from "@/components/dashboard/ComponentesDashboard";
 import HoleritesPerfil from "@/components/HoleritesPerfil";
 import { DeleteButton } from "@/components/motion/delete-button";
+import { PasswordReveal } from "@/components/motion/micro-interactions/password-reveal";
 import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
-import RelatorioPagamentosExtrato from "@/components/RelatorioPagamentosExtrato";
+import { ExtratoBancarioColaborador } from "@/components/colaboradores/ExtratoBancarioColaborador";
 
 type AbaPerfil = "dados" | "extrato" | "documentos" | "ferias";
 type Tema = "dark" | "light";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
 const TAMANHO_MAXIMO_FOTO = 10 * 1024 * 1024;
+const ESTADOS_BRASILEIRO = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"];
+const TIPOS_CONTA_PERFIL = [
+  { value: "corrente", label: "Conta corrente" },
+  { value: "poupanca", label: "Poupança" },
+  { value: "salario", label: "Conta salário" },
+];
+const TIPOS_CHAVE_PIX_PERFIL = [
+  { value: "aleatoria", label: "Chave aleatória" },
+  { value: "cpf", label: "CPF" },
+  { value: "telefone", label: "Número celular" },
+  { value: "email", label: "E-mail" },
+];
 
 type AreaCortada = { x: number; y: number; width: number; height: number };
 
@@ -124,8 +137,22 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
   const [telefone, setTelefone] = useState("");
+  const [rg, setRg] = useState("");
+  const [canac, setCanac] = useState("");
+  const [dataNascimento, setDataNascimento] = useState("");
+  const [endereco, setEndereco] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [uf, setUf] = useState("");
+  const [nomeBanco, setNomeBanco] = useState("");
+  const [tipoConta, setTipoConta] = useState("");
+  const [agencia, setAgencia] = useState("");
+  const [conta, setConta] = useState("");
+  const [tipoChavePix, setTipoChavePix] = useState("");
+  const [pix, setPix] = useState("");
+  const [editandoDados, setEditandoDados] = useState(false);
   const [tipoDocumento, setTipoDocumento] = useState("RG");
   const [documentoAberto, setDocumentoAberto] = useState<ArquivoPerfil | null>(null);
+  const [documentoDialogAberto, setDocumentoDialogAberto] = useState(false);
   const [enviandoDocumento, setEnviandoDocumento] = useState(false);
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -157,6 +184,18 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
       setNome(response?.perfil?.nome_completo || "");
       setCpf(response?.perfil?.cpf || "");
       setTelefone(response?.perfil?.telefone || "");
+      setRg(response?.perfil?.rg || "");
+      setCanac(response?.perfil?.canac || "");
+      setDataNascimento(response?.perfil?.data_nascimento?.slice(0, 10) || "");
+      setEndereco(response?.perfil?.endereco || "");
+      setCidade(response?.perfil?.cidade || "");
+      setUf(response?.perfil?.uf || "");
+      setNomeBanco(response?.perfil?.nome_banco || "");
+      setTipoConta(response?.perfil?.tipo_conta || "");
+      setAgencia(response?.perfil?.agencia_numero || "");
+      setConta(response?.perfil?.conta_numero || "");
+      setTipoChavePix(response?.perfil?.tipo_chave_pix || "");
+      setPix(response?.perfil?.pix || "");
     } catch {
       toast({ title: "Não foi possível carregar o perfil", description: "Tente atualizar a página.", variant: "destructive" });
     } finally {
@@ -193,14 +232,51 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     if (!nome.trim()) return;
     setSalvando(true);
     try {
-      const response = await atualizarPerfilColaborador({ nome_completo: nome.trim(), cpf: cpf.trim() || null, telefone: telefone.trim() || null });
+      const response = await atualizarPerfilColaborador({
+        nome_completo: nome.trim(),
+        cpf: cpf.trim() || null,
+        telefone: telefone.trim() || null,
+        rg: rg.trim() || null,
+        canac: canac.trim() || null,
+        data_nascimento: dataNascimento || null,
+        endereco: endereco.trim() || null,
+        cidade: cidade.trim() || null,
+        uf: uf.trim() || null,
+        nome_banco: nomeBanco.trim() || null,
+        tipo_conta: tipoConta.trim() || null,
+        agencia_numero: agencia.trim() || null,
+        conta_numero: conta.trim() || null,
+        tipo_chave_pix: tipoChavePix.trim() || null,
+        pix: pix.trim() || null,
+      });
       setDados((current) => current ? { ...current, perfil: response.perfil } : current);
+      setEditandoDados(false);
       toast({ title: "Perfil atualizado", description: "Seus dados foram salvos." });
     } catch {
       toast({ title: "Falha ao salvar", description: "Não foi possível atualizar seus dados.", variant: "destructive" });
     } finally {
       setSalvando(false);
     }
+  };
+
+  const cancelarEdicaoDados = () => {
+    if (!dados) return;
+    setNome(dados.perfil.nome_completo || "");
+    setCpf(dados.perfil.cpf || "");
+    setTelefone(dados.perfil.telefone || "");
+    setRg(dados.perfil.rg || "");
+    setCanac(dados.perfil.canac || "");
+    setDataNascimento(dados.perfil.data_nascimento?.slice(0, 10) || "");
+    setEndereco(dados.perfil.endereco || "");
+    setCidade(dados.perfil.cidade || "");
+    setUf(dados.perfil.uf || "");
+    setNomeBanco(dados.perfil.nome_banco || "");
+    setTipoConta(dados.perfil.tipo_conta || "");
+    setAgencia(dados.perfil.agencia_numero || "");
+    setConta(dados.perfil.conta_numero || "");
+    setTipoChavePix(dados.perfil.tipo_chave_pix || "");
+    setPix(dados.perfil.pix || "");
+    setEditandoDados(false);
   };
 
   useEffect(() => {
@@ -312,6 +388,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     try {
       await enviarDocumentoPessoal(tipoDocumento, arquivo);
       await carregar();
+      setDocumentoDialogAberto(false);
       toast({ title: "Documento enviado", description: "O documento está em análise." });
     } catch {
       toast({ title: "Falha ao enviar documento", description: "Aceitamos PDF, JPG, PNG ou WEBP até 10 MB.", variant: "destructive" });
@@ -429,7 +506,40 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
         {abas.map((item) => <button key={item.id} type="button" onClick={() => setAba(item.id)} className={`overflow-hidden whitespace-nowrap rounded-[9px] px-3.5 py-2.5 text-[11px] font-bold transition-colors ${aba === item.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{item.label}</button>)}
       </nav>
 
-      {aba === "dados" && <section className={cartaoDashboard}><div className="flex items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><UserRound size={16} className="text-primary" /><div><h2 className="text-sm font-bold tracking-tight">Dados pessoais</h2><p className="mt-0.5 text-xs text-muted-foreground">Informações cadastrais do colaborador.</p></div></div><div className="grid gap-4 p-4 sm:p-5 md:grid-cols-2"><div className="space-y-2"><Label htmlFor="perfil-nome">Nome completo</Label><Input id="perfil-nome" value={nome} onChange={(event) => setNome(event.target.value)} /></div><div className="space-y-2"><Label htmlFor="perfil-email">E-mail corporativo</Label><Input id="perfil-email" value={perfil.email} disabled /></div><div className="space-y-2"><Label htmlFor="perfil-cpf">CPF</Label><Input id="perfil-cpf" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder="Não informado" /></div><div className="space-y-2"><Label htmlFor="perfil-telefone">Telefone</Label><Input id="perfil-telefone" value={telefone} onChange={(event) => setTelefone(event.target.value)} placeholder="Não informado" /></div><div className="space-y-2"><Label>Tipo de usuário</Label><Input value={perfil.tipo_user || "Não informado"} disabled /></div><div className="space-y-2"><Label>Data de admissão</Label><Input value={formatarData(perfil.data_admissao)} disabled /></div><div className="space-y-2"><Label>Data de nascimento</Label><Input value={formatarData(perfil.data_nascimento)} disabled /></div><div className="space-y-2"><Label>RG</Label><Input value={perfil.rg || "Não informado"} disabled /></div><div className="space-y-2"><Label>CANAC</Label><Input value={perfil.canac || "Não informado"} disabled /></div><div className="space-y-2"><Label>Status</Label><Input value={perfil.status || "Não informado"} disabled /></div><div className="space-y-2 md:col-span-2"><Label htmlFor="perfil-endereco">Endereço</Label><Input id="perfil-endereco" value={perfil.endereco || "Não informado"} disabled /></div><div className="space-y-2"><Label>Cidade</Label><Input value={perfil.cidade || "Não informado"} disabled /></div><div className="space-y-2"><Label>UF</Label><Input value={perfil.uf || "Não informado"} disabled /></div><div className="space-y-2"><Label>Departamento</Label><Input value={perfil.departamento || "Não informado"} disabled /></div><div className="space-y-2"><Label>Banco</Label><Input value={perfil.nome_banco || "Não informado"} disabled /></div><div className="space-y-2"><Label>Tipo de conta</Label><Input value={perfil.tipo_conta || "Não informado"} disabled /></div><div className="space-y-2"><Label>Agência</Label><Input value={perfil.agencia_numero || "Não informado"} disabled /></div><div className="space-y-2"><Label>Conta</Label><Input value={perfil.conta_numero || "Não informado"} disabled /></div><div className="space-y-2"><Label>{perfil.tipo_chave_pix ? `Chave ${perfil.tipo_chave_pix}` : "Chave Pix"}</Label><Input value={perfil.pix || "Não informado"} disabled /></div></div><div className="mt-5 flex justify-end px-3.5"><Button type="button" onClick={() => void salvarDados()} disabled={salvando || !nome.trim()}>{salvando ? "Salvando..." : "Salvar alterações"}</Button></div><form className="mt-6 border-t border-border/70 pt-5" onSubmit={alterarSenha}><div className="mb-4 flex items-center gap-2 px-[23px]"><KeyRound size={15} className="text-primary" /><div><h3 className="text-xs font-bold">Trocar senha</h3><p className="text-[11px] text-muted-foreground">Use pelo menos 6 caracteres.</p></div></div><div className="grid gap-4 px-3.5 md:grid-cols-2"><div className="space-y-2"><Label htmlFor="nova-senha">Nova senha</Label><Input id="nova-senha" type="password" value={novaSenha} onChange={(event) => setNovaSenha(event.target.value)} minLength={6} required /></div><div className="space-y-2"><Label htmlFor="confirmacao-senha">Confirmar nova senha</Label><Input id="confirmacao-senha" type="password" value={confirmacaoSenha} onChange={(event) => setConfirmacaoSenha(event.target.value)} minLength={6} required /></div></div><div className="mt-4 flex justify-end px-[27px] py-3"><Button type="submit" disabled={salvandoSenha}>{salvandoSenha ? "Atualizando..." : "Atualizar senha"}</Button></div></form></section>}
+      {aba === "dados" && <section className={cartaoDashboard}>
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+          <div className="flex items-center gap-2.5"><UserRound size={16} className="text-primary" /><div><h2 className="text-sm font-bold tracking-tight">Dados pessoais</h2><p className="mt-0.5 text-xs text-muted-foreground">Informações cadastrais do colaborador.</p></div></div>
+          {!editandoDados && <Button type="button" size="sm" variant="outline" onClick={() => setEditandoDados(true)}><Pencil size={15} />Editar dados</Button>}
+        </div>
+        <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="perfil-nome">Nome completo</Label><Input id="perfil-nome" value={nome} onChange={(event) => setNome(event.target.value)} disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-email">E-mail corporativo</Label><Input id="perfil-email" value={perfil.email} disabled /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-cpf">CPF</Label><Input id="perfil-cpf" value={cpf} onChange={(event) => setCpf(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-telefone">Telefone</Label><Input id="perfil-telefone" value={telefone} onChange={(event) => setTelefone(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label>Data de admissão</Label><Input value={formatarData(perfil.data_admissao)} disabled /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-nascimento">Data de nascimento</Label><Input id="perfil-nascimento" type="date" value={dataNascimento} onChange={(event) => setDataNascimento(event.target.value)} disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-rg">RG</Label><Input id="perfil-rg" value={rg} onChange={(event) => setRg(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-canac">CANAC</Label><Input id="perfil-canac" value={canac} onChange={(event) => setCanac(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2 md:col-span-2"><Label htmlFor="perfil-endereco">Endereço</Label><Input id="perfil-endereco" value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-cidade">Cidade</Label><Input id="perfil-cidade" value={cidade} onChange={(event) => setCidade(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-uf">UF</Label><Select value={uf} onValueChange={setUf} disabled={!editandoDados}><SelectTrigger id="perfil-uf" className="h-10"><SelectValue placeholder="Selecione o estado" /></SelectTrigger><SelectContent>{ESTADOS_BRASILEIRO.map((estado) => <SelectItem key={estado} value={estado}>{estado}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="perfil-banco">Banco</Label><Input id="perfil-banco" value={nomeBanco} onChange={(event) => setNomeBanco(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-tipo-conta">Tipo de conta</Label><Select value={tipoConta} onValueChange={setTipoConta} disabled={!editandoDados}><SelectTrigger id="perfil-tipo-conta" className="h-10"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger><SelectContent>{TIPOS_CONTA_PERFIL.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="perfil-agencia">Agência</Label><Input id="perfil-agencia" value={agencia} onChange={(event) => setAgencia(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-conta">Conta</Label><Input id="perfil-conta" value={conta} onChange={(event) => setConta(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-tipo-pix">Tipo da chave Pix</Label><Select value={tipoChavePix} onValueChange={setTipoChavePix} disabled={!editandoDados}><SelectTrigger id="perfil-tipo-pix" className="h-10"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger><SelectContent>{TIPOS_CHAVE_PIX_PERFIL.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+          <div className="space-y-2"><Label htmlFor="perfil-pix">Chave Pix</Label><Input id="perfil-pix" value={pix} onChange={(event) => setPix(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+        </div>
+        {editandoDados && <div className="flex justify-end gap-2 px-4 pb-4 sm:px-5"><Button type="button" variant="outline" onClick={cancelarEdicaoDados}>Cancelar</Button><Button type="button" onClick={() => void salvarDados()} disabled={salvando || !nome.trim()}>{salvando ? "Salvando..." : "Salvar alterações"}</Button></div>}
+        <form className="mt-6 border-t border-border/70 pt-5" onSubmit={alterarSenha}>
+          <div className="mb-4 flex items-center gap-2 px-[23px]"><KeyRound size={15} className="text-primary" /><div><h3 className="text-xs font-bold">Trocar senha</h3><p className="text-[11px] text-muted-foreground">Use pelo menos 6 caracteres.</p></div></div>
+          <div className="grid gap-4 px-3.5 md:grid-cols-2">
+            <div className="space-y-2"><Label htmlFor="nova-senha">Nova senha</Label><PasswordReveal id="nova-senha" value={novaSenha} onValueChange={setNovaSenha} autoComplete="new-password" minLength={6} required labels={{ password: "Nova senha", show: "Mostrar nova senha", hide: "Ocultar nova senha" }} inputClassName="h-10 rounded-lg" /></div>
+            <div className="space-y-2"><Label htmlFor="confirmacao-senha">Confirmar nova senha</Label><PasswordReveal id="confirmacao-senha" value={confirmacaoSenha} onValueChange={setConfirmacaoSenha} autoComplete="new-password" minLength={6} required labels={{ password: "Confirmar nova senha", show: "Mostrar confirmação da senha", hide: "Ocultar confirmação da senha" }} inputClassName="h-10 rounded-lg" /></div>
+          </div>
+          <div className="mt-4 flex justify-end px-[27px] py-3"><Button type="submit" disabled={salvandoSenha}>{salvandoSenha ? "Atualizando..." : "Atualizar senha"}</Button></div>
+        </form>
+      </section>}
 
       {aba === "extrato" && <section className={cartaoDashboard}>
         <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Extrato bancário</h2><p className="mt-0.5 text-xs text-muted-foreground">Consulte suas movimentações e holerites.</p></div>
@@ -437,10 +547,26 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
           <button type="button" onClick={() => setAbaExtrato("movimentacoes")} aria-pressed={abaExtrato === "movimentacoes"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Movimentações</button>
           <button type="button" onClick={() => setAbaExtrato("holerites")} aria-pressed={abaExtrato === "holerites"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "holerites" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Holerites</button>
         </nav>
-        {abaExtrato === "holerites" ? <HoleritesPerfil /> : dados && <RelatorioPagamentosExtrato colaboradorId={dados.perfil.id} />}
+        {abaExtrato === "holerites" ? <HoleritesPerfil /> : dados && <ExtratoBancarioColaborador colaboradorId={dados.perfil.id} />}
       </section>}
 
-      {aba === "documentos" && <div className="grid gap-5 xl:grid-cols-[.8fr_1.2fr]"><section className={cartaoDashboard}><div className="flex items-center gap-2.5 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><Upload size={16} className="text-primary" /><div><h2 className="text-sm font-bold tracking-tight">Anexar documento</h2><p className="mt-0.5 text-xs text-muted-foreground">PDF, JPG, PNG ou WEBP até 10 MB.</p></div></div><div className="space-y-4 p-4 sm:p-5"><div className="space-y-2"><Label htmlFor="tipo-documento">Tipo do documento</Label><Select value={tipoDocumento} onValueChange={setTipoDocumento}><SelectTrigger id="tipo-documento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="RG">RG</SelectItem><SelectItem value="CPF">CPF</SelectItem><SelectItem value="CNH">CNH</SelectItem><SelectItem value="Comprovante de residência">Comprovante de residência</SelectItem><SelectItem value="Certidão">Certidão</SelectItem><SelectItem value="Outro">Outro</SelectItem></SelectContent></Select></div><label htmlFor="arquivo-documento" className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center hover:bg-primary/10"><FileText size={23} className="mb-2 text-primary" /><span className="text-xs font-bold">{enviandoDocumento ? "Enviando..." : "Clique para selecionar o arquivo"}</span><span className="mt-1 text-[11px] text-muted-foreground">O documento será enviado para análise</span><input id="arquivo-documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={anexarDocumento} disabled={enviandoDocumento} /></label></div></section><section className={cartaoDashboard}><div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Meus documentos</h2><p className="mt-0.5 text-xs text-muted-foreground">Acompanhe os arquivos enviados.</p></div>{documentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum documento enviado.</div> : <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-4">{documentos.map((documento) => <div key={documento.id} className="flex min-w-0 flex-col items-center rounded-lg p-3 text-center"><button type="button" onClick={() => void abrirDocumentoPessoal(documento)} className="flex min-w-0 w-full flex-col items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Abrir ${documento.nome_arquivo}`}><PastaDocumento /><span className="mt-2 line-clamp-2 w-full break-words text-xs font-medium" title={documento.nome_arquivo}>{documento.nome_arquivo}</span></button><DeleteButton className="mt-2" labels={{ delete: "Excluir documento", confirm: "Confirmar exclusão", cancel: "Cancelar", deleting: "Excluindo", deleted: "Excluído" }} onDelete={() => removerDocumentoPessoal(documento)} /></div>)}</div>}</section></div>}
+      {aba === "documentos" && <section className={cartaoDashboard}>
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-3.5">
+          <div><h2 className="text-sm font-bold tracking-tight">Meus documentos</h2><p className="mt-0.5 text-xs text-muted-foreground">Acompanhe os arquivos enviados.</p></div>
+          <Button type="button" size="sm" onClick={() => setDocumentoDialogAberto(true)}><Upload size={15} />Adicionar novo documento</Button>
+        </div>
+        {documentos.length === 0 ? <div className="p-8 text-center text-xs text-muted-foreground">Nenhum documento enviado.</div> : <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 xl:grid-cols-4">{documentos.map((documento) => <div key={documento.id} className="flex min-w-0 flex-col items-center rounded-lg p-3 text-center"><button type="button" onClick={() => void abrirDocumentoPessoal(documento)} className="flex min-w-0 w-full flex-col items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={`Abrir ${documento.nome_arquivo}`}><PastaDocumento /><span className="mt-2 line-clamp-2 w-full break-words text-xs font-medium" title={documento.nome_arquivo}>{documento.nome_arquivo}</span></button><DeleteButton className="mt-2" labels={{ delete: "Excluir documento", confirm: "Confirmar exclusão", cancel: "Cancelar", deleting: "Excluindo", deleted: "Excluído" }} onDelete={() => removerDocumentoPessoal(documento)} /></div>)}</div>}
+      </section>}
+
+      <Dialog open={documentoDialogAberto} onOpenChange={(aberto) => { if (!enviandoDocumento) setDocumentoDialogAberto(aberto); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Adicionar novo documento</DialogTitle><DialogDescription>Envie PDF, JPG, PNG ou WEBP de até 10 MB.</DialogDescription></DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="tipo-documento">Tipo do documento</Label><Select value={tipoDocumento} onValueChange={setTipoDocumento}><SelectTrigger id="tipo-documento" className="h-10"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="RG">RG</SelectItem><SelectItem value="CPF">CPF</SelectItem><SelectItem value="CNH">CNH</SelectItem><SelectItem value="Comprovante de residência">Comprovante de residência</SelectItem><SelectItem value="Certidão">Certidão</SelectItem><SelectItem value="Outro">Outro</SelectItem></SelectContent></Select></div>
+            <label htmlFor="arquivo-documento" className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-primary/40 bg-primary/5 px-4 py-8 text-center hover:bg-primary/10"><FileText size={23} className="mb-2 text-primary" /><span className="text-xs font-bold">{enviandoDocumento ? "Enviando..." : "Clique para selecionar o arquivo"}</span><span className="mt-1 text-[11px] text-muted-foreground">O documento será enviado para análise</span><input id="arquivo-documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={anexarDocumento} disabled={enviandoDocumento} /></label>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <VisualizadorArquivoPerfil arquivo={documentoAberto} onClose={() => setDocumentoAberto(null)} />
 

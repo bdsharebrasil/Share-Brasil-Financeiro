@@ -1396,7 +1396,9 @@ export type CriarMovimentoHoldingInput = {
   fornecedor_nome?: string | null;
   pago_diretamente?: boolean;
   conta_bancaria_id?: string;
+  forma_pagamento?: string;
   observacoes?: string | null;
+  anexos_json?: unknown;
   rateios?: Array<{
     cotista_id?: string;
     socio_id?: string;
@@ -1759,7 +1761,9 @@ export type RateioCaixaHolding = {
 
 export function buscarOpcoesCaixaHolding() {
   return financeiroRequest<{
-    holdings: Array<{ id: string; nome: string; conta_bancaria?: string | null }>;
+    holdings: Array<{ id: string; nome: string; conta_bancaria?: string | null; socios?: Array<{ id?: string; socio_id?: string; cotista_id?: string; nome?: string; nome_completo?: string; nome_socio?: string; holding_id?: string | null; holdingId?: string | null }> }>;
+    hold_socios?: Array<{ id?: string; socio_id?: string; socioId?: string; cotista_id?: string; cotistaId?: string; nome?: string; nome_completo?: string; nome_socio?: string; holding_id?: string | null; holdingId?: string | null }>;
+    socios?: Array<{ id?: string; socio_id?: string; socioId?: string; cotista_id?: string; cotistaId?: string; nome?: string; nome_completo?: string; nome_socio?: string; holding_id?: string | null; holdingId?: string | null }>;
     contas_bancarias: ContaBancaria[];
   }>("/api/financeiro/movimentos-holding/opcoes");
 }

@@ -9,19 +9,72 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
+import AnexosDinamicosField, { type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
-import { buscarOpcoesCaixaHolding, criarMovimentoHolding } from "@/lib/financeiro-share-api";
+import { buscarOpcoesCaixaHolding, criarMovimentoHolding, type ContaBancaria } from "@/lib/financeiro-share-api";
+import { buscarOpcoesEnvioPagamento } from "@/lib/colaborador-api";
+import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { userFacingMessage } from "@/lib/errors";
 import { parseReaisToCentavos } from "@/lib/money";
+import { opcoesFormaPagamento, opcoesPeriodicidade } from "@/data/opcoes";
 
 type Props = { aberto: boolean; aoFechar: () => void; aoSalvar: () => Promise<void> };
 type Holding = { id: string; nome: string; conta_bancaria?: string | null };
+type HoldSocio = { id: string; nome: string; holding_id?: string | null };
+type HoldSocioBruto = {
+  id?: string;
+  socio_id?: string;
+  socioId?: string;
+  cotista_id?: string;
+  cotistaId?: string;
+  nome?: string;
+  nome_completo?: string;
+  nome_socio?: string;
+  holding_id?: string | null;
+  holdingId?: string | null;
+};
 const hoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
-const FLUXOS = ["SAIDA", "ENTRADA", "APORTE", "ESTORNO", "REEMBOLSO"] as const;
+const FLUXOS = ["SAIDA", "ENTRADA", "APORTE", "ESTORNO"] as const;
 type FluxoHolding = (typeof FLUXOS)[number];
 const LABEL_CLASS = "text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground";
 const INPUT_CLASS = "h-10 rounded-xl border-input bg-background text-xs font-semibold tracking-wide text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-primary/20";
 const SELECT_CLASS = "h-10 rounded-xl border-input bg-background text-xs font-semibold tracking-wide text-foreground focus:ring-primary/20";
+
+function normalizarSociosHolding(
+  opcoes: {
+    hold_socios?: HoldSocioBruto[];
+    socios?: HoldSocioBruto[];
+    holdings?: Array<{ id: string; socios?: HoldSocioBruto[] }>;
+  },
+): HoldSocio[] {
+  const sociosAninhados = (opcoes.holdings || []).flatMap((holding) =>
+    (holding.socios || []).map((socio) => ({
+      ...socio,
+      holding_id: socio.holding_id || socio.holdingId || holding.id,
+    })),
+  );
+  const normalizados = [
+    ...(opcoes.hold_socios || []),
+    ...(opcoes.socios || []),
+    ...sociosAninhados,
+  ].map((socio) => ({
+      id:
+        socio.id ||
+        socio.socio_id ||
+        socio.socioId ||
+        socio.cotista_id ||
+        socio.cotistaId ||
+        "",
+      nome:
+        socio.nome ||
+        socio.nome_completo ||
+        socio.nome_socio ||
+        "",
+      holding_id: socio.holding_id || socio.holdingId || null,
+    }))
+    .filter((socio) => socio.id && socio.nome);
+  return [...new Map(normalizados.map((socio) => [socio.id, socio])).values()];
+}
 
 function SecaoFormulario({ titulo, icone: Icon, children }: { titulo: string; icone: LucideIcon; children: ReactNode }) {
   return (
@@ -40,14 +93,26 @@ function SecaoFormulario({ titulo, icone: Icon, children }: { titulo: string; ic
 export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props) {
   const chaveCriacao = useRef<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
+  const [contas, setContas] = useState<ContaBancaria[]>([]);
   const [holdingId, setHoldingId] = useState("");
+  const [socios, setSocios] = useState<HoldSocio[]>([]);
+  const [socioId, setSocioId] = useState("");
+  const [contaId, setContaId] = useState("");
+  const [tipoCaixa, setTipoCaixa] = useState<"HOLDING" | "SOCIO" | "SHARE">("HOLDING");
   const [data, setData] = useState(hoje);
   const [vencimento, setVencimento] = useState(hoje);
   const [descricao, setDescricao] = useState("");
   const [fluxo, setFluxo] = useState<FluxoHolding>("SAIDA");
   const [valor, setValor] = useState("");
-  const [categoria, setCategoria] = useState("");
-  const [fornecedor, setFornecedor] = useState("");
+  const [periodicidade, setPeriodicidade] = useState("EVENTUAL");
+  const [formaPagamento, setFormaPagamento] = useState("");
+  const [categoriaId, setCategoriaId] = useState("");
+  const [categoriaNome, setCategoriaNome] = useState("");
+  const [fornecedorId, setFornecedorId] = useState("");
+  const [fornecedorNome, setFornecedorNome] = useState("");
+  const [categoriasCliente, setCategoriasCliente] = useState<Array<{ id: string; nome: string }>>([]);
+  const [fornecedores, setFornecedores] = useState<Array<{ id: string; label: string }>>([]);
+  const [anexos, setAnexos] = useState<AnexoLinha[]>([]);
   const [observacoes, setObservacoes] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -58,10 +123,23 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
     let ativo = true;
     setErro(null);
     setCarregando(true);
-    void buscarOpcoesCaixaHolding().then(opcoes => {
+    void Promise.all([
+      buscarOpcoesCaixaHolding(),
+      buscarOpcoesEnvioPagamento(),
+    ]).then(([opcoes, opcoesEnvio]) => {
       if (!ativo) return;
       setHoldings(opcoes.holdings);
+      setContas(opcoes.contas_bancarias || []);
       setHoldingId(atual => opcoes.holdings.some(h => h.id === atual) ? atual : opcoes.holdings[0]?.id ?? "");
+      setSocios(normalizarSociosHolding(opcoes));
+      setCategoriasCliente(opcoesEnvio.categorias_cliente || []);
+      setFornecedores([
+        ...(opcoesEnvio.fornecedores || []),
+        ...(opcoesEnvio.fornecedores_combustivel || []).map(item => ({
+          id: String(item.id || ""),
+          label: String(item.nome_fornecedor || item.nome || item.label || ""),
+        })).filter(item => item.id && item.label),
+      ]);
     }).catch(cause => {
       if (ativo) setErro(userFacingMessage(cause, "Não foi possível carregar as holdings."));
     }).finally(() => { if (ativo) setCarregando(false); });
@@ -75,6 +153,7 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
     if (!descricao.trim()) return setErro("Informe a descrição do movimento.");
     if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return setErro("Informe um valor maior que zero.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return setErro("Informe uma data válida.");
+    if (anexos.some(anexo => anexo.file && !anexo.url)) return setErro("Aguarde o envio dos anexos.");
     setSalvando(true);
     setErro(null);
     try {
@@ -82,13 +161,30 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
       await criarMovimentoHolding({
         idempotency_key: chaveCriacao.current,
         holding_id: holdingId,
+        socio_id: socioId || undefined,
+        conta_bancaria_id: contaId || undefined,
+        tipo_caixa: tipoCaixa,
         data_emissao: data,
-        data_vencimento: vencimento || data,
+        data_vencimento:
+          fluxo === "ENTRADA" || fluxo === "APORTE"
+            ? undefined
+            : vencimento || data,
         descricao: descricao.trim(),
         fluxo,
         valor_centavos: valorCentavos,
-        categoria_nome: categoria.trim() || null,
-        fornecedor_nome: fornecedor.trim() || null,
+        periodicidade,
+        forma_pagamento: formaPagamento || undefined,
+        categoria_id: categoriaId || null,
+        categoria_nome: categoriaNome.trim() || null,
+        fornecedor_id: fornecedorId || undefined,
+        fornecedor_nome: fornecedorNome.trim() || null,
+        anexos_json: anexos
+          .filter(anexo => anexo.url)
+          .map(anexo => ({
+            tipo: anexo.tipo,
+            numero: anexo.numero.trim() || null,
+            url: anexo.url,
+          })),
         observacoes: observacoes.trim() || null,
       });
       toast.success("Movimento da holding criado.");
@@ -103,6 +199,20 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   }
 
   const opcoesHolding = holdings.map(holding => ({ id: holding.id, label: holding.nome }));
+  const opcoesConta = contas
+    .filter(conta => !conta.tipo_caixa || conta.tipo_caixa.toUpperCase() === tipoCaixa)
+    .map(conta => ({
+      id: conta.id,
+      label: [conta.banco, conta.nome, conta.numero_conta].filter(Boolean).join(" · "),
+    }));
+  const opcoesSocio = socios
+    .filter(socio => !socio.holding_id || socio.holding_id === holdingId)
+    .map(socio => ({ id: socio.id, label: socio.nome }));
+  const opcoesCategoria = categoriasCliente.map(categoria => ({
+    id: categoria.id,
+    label: categoria.nome,
+  }));
+  const entradaOuAporte = fluxo === "ENTRADA" || fluxo === "APORTE";
 
   return (
     <Dialog open={aberto} onOpenChange={valorAberto => { if (!valorAberto && !salvando) aoFechar(); }}>
@@ -118,22 +228,9 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
 
         <div className="space-y-4 bg-muted/30 px-4 py-4 sm:px-6">
           <SecaoFormulario titulo="Holding e classificação" icone={Building2}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="novo-holding-id" className={LABEL_CLASS}>HOLDING *</Label>
-                <SearchableCombobox
-                  id="novo-holding-id"
-                  items={opcoesHolding}
-                  value={holdingId}
-                  onChange={setHoldingId}
-                  placeholder={carregando ? "Carregando holdings..." : "Selecione a holding"}
-                  searchPlaceholder="Buscar holding..."
-                  emptyMessage="Nenhuma holding encontrada."
-                  disabled={carregando || salvando}
-                  className={`${SELECT_CLASS} w-full`}
-                />
-              </div>
-              <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-fluxo" className={LABEL_CLASS}>TIPO DE MOVIMENTO *</Label>
                 <Select value={fluxo} onValueChange={(value) => {
                   const fluxoValido = FLUXOS.find((opcao) => opcao === value);
@@ -149,6 +246,93 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                   </SelectContent>
                 </Select>
               </div>
+              <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="novo-holding-id" className={LABEL_CLASS}>HOLDING *</Label>
+                  <SearchableCombobox
+                    id="novo-holding-id"
+                    items={opcoesHolding}
+                    value={holdingId}
+                    onChange={setHoldingId}
+                    placeholder={carregando ? "Carregando holdings..." : "Selecione a holding"}
+                    searchPlaceholder="Buscar holding..."
+                    emptyMessage="Nenhuma holding encontrada."
+                    disabled={carregando || salvando}
+                    className={`${SELECT_CLASS} w-full`}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="novo-holding-socio" className={LABEL_CLASS}>SÓCIO DA HOLDING</Label>
+                  <SearchableCombobox
+                    id="novo-holding-socio"
+                    items={opcoesSocio}
+                    value={socioId}
+                    onChange={setSocioId}
+                    placeholder={holdingId ? "Selecione o sócio" : "Selecione a holding primeiro"}
+                    searchPlaceholder="Buscar sócio..."
+                    emptyMessage="Nenhum sócio encontrado para esta holding."
+                    disabled={carregando || salvando || !holdingId}
+                    clearable
+                    className={`${SELECT_CLASS} w-full`}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="novo-holding-tipo-caixa" className={LABEL_CLASS}>TIPO DA CONTA</Label>
+                  <Select value={tipoCaixa} onValueChange={value => {
+                    setTipoCaixa(value as "HOLDING" | "SOCIO" | "SHARE");
+                    setContaId("");
+                  }} disabled={salvando}>
+                    <SelectTrigger id="novo-holding-tipo-caixa" className={SELECT_CLASS}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="HOLDING">HOLDING</SelectItem>
+                      <SelectItem value="SOCIO">SÓCIO</SelectItem>
+                      <SelectItem value="SHARE">SHARE</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="novo-holding-conta" className={LABEL_CLASS}>CONTA</Label>
+                  <SearchableCombobox
+                    id="novo-holding-conta"
+                    items={opcoesConta}
+                    value={contaId}
+                    onChange={setContaId}
+                    placeholder="Selecione a conta"
+                    searchPlaceholder="Buscar conta..."
+                    emptyMessage="Nenhuma conta encontrada."
+                    disabled={carregando || salvando}
+                    clearable
+                    className={`${SELECT_CLASS} w-full`}
+                  />
+                </div>
+              </div>
+            </div>
+            </div>
+          </SecaoFormulario>
+
+          <SecaoFormulario titulo="Datas do lançamento" icone={CalendarDays}>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <DataLancamentoField
+                id="novo-holding-data"
+                label={entradaOuAporte ? "DATA" : "DATA DE EMISSÃO"}
+                value={data}
+                onChange={setData}
+                required
+                disabled={salvando}
+                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+              />
+              {!entradaOuAporte && (
+                <DataLancamentoField
+                  id="novo-holding-vencimento"
+                  label="VENCIMENTO"
+                  value={vencimento}
+                  onChange={setVencimento}
+                  disabled={salvando}
+                  inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
+                />
+              )}
               <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-valor" className={LABEL_CLASS}>VALOR (R$) *</Label>
                 <div className="relative flex items-center">
@@ -164,28 +348,35 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                   />
                 </div>
               </div>
-            </div>
-          </SecaoFormulario>
-
-          <SecaoFormulario titulo="Datas do lançamento" icone={CalendarDays}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <DataLancamentoField
-                id="novo-holding-data"
-                label="DATA DE EMISSÃO"
-                value={data}
-                onChange={setData}
-                required
-                disabled={salvando}
-                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-              />
-              <DataLancamentoField
-                id="novo-holding-vencimento"
-                label="VENCIMENTO"
-                value={vencimento}
-                onChange={setVencimento}
-                disabled={salvando}
-                inputClassName={`${INPUT_CLASS} min-w-0 flex-1 tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-              />
+              <div className="space-y-1.5">
+                <Label htmlFor="novo-holding-periodicidade" className={LABEL_CLASS}>PERIODICIDADE</Label>
+                <SearchableCombobox
+                  id="novo-holding-periodicidade"
+                  items={opcoesPeriodicidade}
+                  value={periodicidade}
+                  onChange={setPeriodicidade}
+                  placeholder="Selecione a periodicidade"
+                  searchPlaceholder="Buscar periodicidade..."
+                  emptyMessage="Nenhuma periodicidade encontrada."
+                  disabled={salvando}
+                  className={`${SELECT_CLASS} w-full`}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="novo-holding-forma-pagamento" className={LABEL_CLASS}>FORMA DE PAGAMENTO</Label>
+                <SearchableCombobox
+                  id="novo-holding-forma-pagamento"
+                  items={opcoesFormaPagamento}
+                  value={formaPagamento}
+                  onChange={setFormaPagamento}
+                  placeholder="Selecione a forma"
+                  searchPlaceholder="Buscar forma..."
+                  emptyMessage="Nenhuma forma encontrada."
+                  disabled={salvando}
+                  clearable
+                  className={`${SELECT_CLASS} w-full`}
+                />
+              </div>
             </div>
           </SecaoFormulario>
 
@@ -201,15 +392,59 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                 disabled={salvando}
               />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-categoria" className={LABEL_CLASS}>CATEGORIA</Label>
-                <Input id="novo-holding-categoria" className={INPUT_CLASS} value={categoria} onChange={e => setCategoria(e.target.value)} disabled={salvando} />
+                <SearchableCombobox
+                  id="novo-holding-categoria"
+                  items={opcoesCategoria}
+                  value={categoriaId}
+                  onChange={(id, label) => {
+                    setCategoriaId(id);
+                    setCategoriaNome(label);
+                  }}
+                  placeholder="Selecione a categoria"
+                  searchPlaceholder="Buscar categoria..."
+                  emptyMessage="Nenhuma categoria cliente encontrada."
+                  disabled={salvando || carregando}
+                  className={`${SELECT_CLASS} w-full`}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-fornecedor" className={LABEL_CLASS}>FORNECEDOR</Label>
-                <Input id="novo-holding-fornecedor" className={INPUT_CLASS} value={fornecedor} onChange={e => setFornecedor(e.target.value)} disabled={salvando} />
+                <SearchableCombobox
+                  id="novo-holding-fornecedor"
+                  items={fornecedores}
+                  value={fornecedorId}
+                  onChange={(id, label) => {
+                    setFornecedorId(id);
+                    setFornecedorNome(label);
+                  }}
+                  placeholder="Selecione o fornecedor"
+                  searchPlaceholder="Buscar fornecedor..."
+                  emptyMessage="Nenhum fornecedor encontrado."
+                  disabled={salvando || carregando}
+                  className={`${SELECT_CLASS} w-full`}
+                />
               </div>
+              </div>
+              <AnexosDinamicosField
+                anexos={anexos}
+                onChange={setAnexos}
+                uploadFile={async (arquivo, id) =>
+                  (
+                    await enviarAnexoDocumentoSaida(arquivo, arquivo.name, {
+                      origem: "lancamento",
+                      idempotencyKey: id,
+                    })
+                  ).url
+                }
+                heading="Documentos do lançamento"
+                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                maxSizeMb={10}
+                filaAnimada
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="novo-holding-observacoes" className={LABEL_CLASS}>OBSERVAÇÕES</Label>

@@ -1,5 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -20,6 +20,10 @@ import {
   validarReferenciaPonto,
   type ConfiguracaoPonto as DadosConfiguracao,
 } from "@/lib/ponto-api";
+import {
+  AvailabilityScheduler,
+  type WeekAvailability,
+} from "@/components/motion/availability-scheduler";
 const box = "rounded-xl border border-border bg-card p-4";
 const modelosEscala = [
   ["12X36", "12 × 36"],
@@ -28,6 +32,59 @@ const modelosEscala = [
   ["ROTATIVA", "Turnos rotativos"],
   ["SOBREAVISO", "Sobreaviso"],
 ];
+const diasSemana = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+
+function semanaDaEscala(
+  ciclo: Array<{
+    tipo: string;
+    entrada?: string;
+    saida?: string;
+    intervalo_min?: number;
+  }>,
+): WeekAvailability {
+  return Object.fromEntries(
+    diasSemana.map((dia, indice) => {
+      const item = ciclo[indice];
+      const enabled = item?.tipo !== "FOLGA";
+      return [
+        dia,
+        {
+          enabled,
+          ranges: [
+            {
+              id: `${dia}-0`,
+              start: item?.entrada || "08:00",
+              end: item?.saida || "17:30",
+            },
+          ],
+        },
+      ];
+    }),
+  ) as WeekAvailability;
+}
+
+function cicloDaSemana(
+  semana: WeekAvailability,
+  cicloAtual: Array<{
+    tipo: string;
+    entrada?: string;
+    saida?: string;
+    intervalo_min?: number;
+  }>,
+) {
+  return diasSemana.map((dia, indice) => {
+    const atual = cicloAtual[indice];
+    const disponibilidade = semana[dia];
+    if (!disponibilidade.enabled) return { tipo: "FOLGA" };
+    const faixa = disponibilidade.ranges[0];
+    return {
+      tipo: "TRABALHO",
+      entrada: faixa?.start || atual?.entrada || "08:00",
+      saida: faixa?.end || atual?.saida || "17:30",
+      intervalo_min: atual?.intervalo_min || 0,
+    };
+  });
+}
 const labels: Record<string, string> = {
   dsr_noturno_percentual: "DSR sobre adicional noturno (%)",
   extra_util_percentual: "Adicional de extra em dia útil (%)",
@@ -83,6 +140,7 @@ export default function ConfiguracaoPonto({
   const [parametros, setParametros] = useState<
     Record<string, string | number | boolean>
   >({});
+  const semanaEscala = useMemo(() => semanaDaEscala(ciclo), [ciclo]);
   const carregar = useCallback(async () => {
     const d = await carregarConfiguracaoPonto();
     setDados(d);
@@ -567,6 +625,61 @@ export default function ConfiguracaoPonto({
                   </Select>
                 </Field>
               </div>
+              {tipo === "5X2" && ciclo.length === 7 ? (
+                <div className="mt-4 space-y-4">
+                  <AvailabilityScheduler
+                    value={semanaEscala}
+                    step={30}
+                    onChange={(semana) =>
+                      setCiclo((atual) => cicloDaSemana(semana, atual))
+                    }
+                    labels={{
+                      toggleDay: "Ativar ou desativar {day}",
+                      unavailable: "Folga",
+                      addTime: "Adicionar horário",
+                      addRange: "Adicionar horário a {day}",
+                      remove: "Remover",
+                      removeRange: "Remover horário",
+                      copyTimes: "Copiar horários",
+                      copyDay: "Copiar horários de {day}",
+                      copyTo: "Copiar para",
+                      everyDay: "Todos os dias",
+                      apply: "Aplicar",
+                    }}
+                  />
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                    {ciclo.map((dia, indice) =>
+                      dia.tipo === "FOLGA" ? null : (
+                        <Field key={indice} className="gap-1">
+                          <FieldLabel className="text-[11px] text-muted-foreground">
+                            Intervalo · dia {indice + 1}
+                          </FieldLabel>
+                          <Input
+                            aria-label={`Intervalo do dia ${indice + 1}`}
+                            type="number"
+                            min={0}
+                            value={String(dia.intervalo_min ?? 0)}
+                            onChange={(evento) =>
+                              setCiclo((atual) =>
+                                atual.map((item, itemIndice) =>
+                                  itemIndice === indice
+                                    ? {
+                                        ...item,
+                                        intervalo_min: Number(
+                                          evento.target.value,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                        </Field>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ) : (
               <div className="mt-4 space-y-2">
                 {ciclo.map((dia, indice) => (
                   <div
@@ -642,6 +755,7 @@ export default function ConfiguracaoPonto({
                   </div>
                 ))}
               </div>
+              )}
               <div className="mt-3 flex justify-between gap-2">
                 {tipo === "ROTATIVA" && (
                   <Button

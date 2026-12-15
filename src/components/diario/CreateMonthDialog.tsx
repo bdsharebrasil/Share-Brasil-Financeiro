@@ -176,7 +176,7 @@ export function CreateMonthDialog({
         setAerodromes([]);
       }
     } catch (error) {
-      console.error("Falha ao carregar aeródromos do D1:", error);
+      console.error("Falha ao carregar aeródromos:", error);
       setAerodromesError("Não foi possível carregar a lista de aeródromos.");
       setAerodromes([]);
     }

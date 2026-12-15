@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaHolding } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
 import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimentoHolding";
 import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
-import { contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
+import { ResumoSociosHolding } from "@/components/caixa-holding/ResumoSociosHolding";
+import { clienteDoMovimento, contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
 import { exportarExtratoHolding } from "@/components/caixa-holding/relatorio";
 import { AbaSolicitacoesPagamento } from "@/components/financeiro-share/AbaSolicitacoesPagamento";
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
@@ -14,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
-import { buscarCaixaEmpresa, buscarContasAReceber, buscarMovimentosHolding, buscarOpcoesFinanceiroShare, darBaixaContaAReceber } from "@/lib/financeiro-share-api";
+import { buscarCaixaEmpresa, buscarContasAReceber, buscarMovimentosHolding, buscarOpcoesFinanceiroShare, buscarRateiosMovimentoHolding, darBaixaContaAReceber, type RateioCaixaHolding } from "@/lib/financeiro-share-api";
 
 const CLASSE_ABA_HOLDING = "inline-flex min-h-[30px] items-center rounded-[5px] px-3 text-[11.5px] font-semibold text-[color:var(--app-muted)] hover:text-[color:var(--app-text)] data-[active=true]:text-[color:var(--app-text)]";
 type VisaoHolding = "extrato" | "solicitacoes";
@@ -83,6 +84,22 @@ export default function CaixaHolding() {
   });
   const hoje = DATA_HOJE.format();
   const linhas = useMemo(() => montarExtratoHolding(movimentos.data ?? [], legados.data ?? [], hoje), [movimentos.data, legados.data, hoje]);
+  const saidasDoBanco = useMemo(() => linhas.filter((linha) => !linha.entrada && !linha.legado && linha.valorBancoCentavos > 0), [linhas]);
+  const consultasRateios = useQueries({
+    queries: saidasDoBanco.map((linha) => ({
+      queryKey: ["caixa-holding", "rateios", linha.movimento.id],
+      queryFn: () => buscarRateiosMovimentoHolding(linha.movimento.id),
+    })),
+  });
+  const rateiosPorMovimento = useMemo(() => {
+    const mapa = new Map<string, RateioCaixaHolding[]>();
+    saidasDoBanco.forEach((linha, indice) => {
+      const dados = consultasRateios[indice]?.data;
+      if (dados) mapa.set(linha.movimento.id, dados);
+    });
+    return mapa;
+  }, [saidasDoBanco, consultasRateios]);
+  const rateiosCarregando = consultasRateios.some((consulta) => consulta.isPending);
 
   const [filtro, setFiltro] = useState<FiltroCaixaHolding>("todos");
   const [filtroFluxo, setFiltroFluxo] = useState<FiltroFluxoHolding>("todos");
@@ -109,7 +126,7 @@ export default function CaixaHolding() {
       if (!correspondeAoFluxo(linha, filtroFluxo)) return false;
       if (filtro !== "pendentes" && filtrarPorMes && !datasDoMovimento(linha, modoData).some((data) => mesesSelecionados.includes(data.slice(0, 7)))) return false;
       const m = linha.movimento;
-      return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, m.aeronave, documentoDoMovimento(linha), contaDoMovimento(linha)]
+      return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, documentoDoMovimento(linha), contaDoMovimento(linha)]
         .some((valor) => valor?.toLocaleLowerCase("pt-BR").includes(termo));
     });
     return selecionadas.sort((a, b) => {
@@ -117,10 +134,9 @@ export default function CaixaHolding() {
         const movimento = linha.movimento;
         switch (chave) {
           case "data": return dataDoMovimento(linha, modoData);
-          case "socio": return movimento.socio_nome || "";
+          case "socio": return clienteDoMovimento(linha);
           case "periodicidade": return movimento.periodicidade || "";
           case "documento": return documentoDoMovimento(linha);
-          case "aeronave": return movimento.aeronave || "";
           case "descricao": return movimento.descricao || "";
           case "categoria": return movimento.categoria_nome || "";
           case "fluxo": return movimento.fluxo || "";
@@ -181,6 +197,11 @@ export default function CaixaHolding() {
   function filtrar(visao: FiltroCaixaHolding) {
     setFiltro(visao);
     setPagina(1);
+  }
+
+  function abrirExtratoComFiltro(visao: FiltroCaixaHolding) {
+    setVisaoHolding("extrato");
+    filtrar(visao);
   }
 
   function ordenar(chave: ChaveColunaCaixaHolding) {
@@ -296,7 +317,7 @@ export default function CaixaHolding() {
       <label>
         <select aria-label="Ordenar extrato" value={ordem.chave} onChange={(e) => ordenar(e.target.value as ChaveColunaCaixaHolding)}>
           <option value="data">Ordenar por: Data</option><option value="socio">Ordenar por: Sócio</option><option value="periodicidade">Ordenar por: Periodicidade</option>
-          <option value="documento">Ordenar por: Documento</option><option value="aeronave">Ordenar por: Aeronave</option><option value="descricao">Ordenar por: Descrição</option>
+          <option value={"documento\">Ordenar por: Documento</option>option value=\"descricao"}>Ordenar por: Descrição</option>
           <option value="categoria">Ordenar por: Categoria</option><option value="fluxo">Ordenar por: Fluxo</option><option value="favorecido">Ordenar por: Favorecido / fornecedor</option>
           <option value="contaBancaria">Ordenar por: Origem do pagamento</option><option value="situacao">Ordenar por: Situação</option><option value="valor">Ordenar por: Valor</option>
         </select>
@@ -311,7 +332,7 @@ export default function CaixaHolding() {
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
           </div>
-          <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); filtrar(visao); }} />
+          <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); abrirExtratoComFiltro(visao); }} />
         </div>
       </header>
 
@@ -331,6 +352,11 @@ export default function CaixaHolding() {
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setMarcados([])}>Limpar seleção</Button>
           </div>
+        )}
+
+        {visaoBanco && !movimentos.isError && !legados.isError && (
+          <ResumoSociosHolding linhas={linhas} rateiosPorMovimento={rateiosPorMovimento} carregando={carregando || rateiosCarregando}
+            modoData={modoData} hoje={hoje} filtrarPorMes={filtrarPorMes} mesesSelecionados={mesesSelecionados} />
         )}
 
         {(movimentos.isError || legados.isError) && (
@@ -373,7 +399,7 @@ export default function CaixaHolding() {
         ? <BaixaVinculada key={acao.linha.movimento.id} linha={acao.linha} aoFechar={fecharAcao} aoSalvar={concluir} />
         : <ModalMovimentoHolding key={acao.linha.movimento.id} movimento={acao.linha.movimento} legado={acao.linha.legado}
             modo={acao.modo} caixaOrigem="HOLDING" aoFechar={fecharAcao} aoSalvar={concluir} />)}
-      <CaixaHoldingDock filtro={filtro} aoFiltrar={filtrar} />
+      <CaixaHoldingDock filtro={filtro} aoFiltrar={abrirExtratoComFiltro} />
     </section>
   );
 }

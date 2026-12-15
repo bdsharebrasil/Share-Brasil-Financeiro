@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { buscarConfiguracoesFinanceiras, excluirConfiguracao, salvarConfiguracao, type ConfiguracaoFinanceira, type ConfiguracoesFinanceiras } from '@/lib/configuracoes-financeiras-api';
 import { IndicadorPagina } from '@/components/dashboard/ComponentesDashboard';
+import { Collapsible, CollapsibleContent, CollapsibleIndicator, CollapsibleTrigger } from '@/components/motion/collapsible';
 
 const TIPOS = [{ value: 'receita', label: 'RECEITA' }, { value: 'despesa', label: 'DESPESA' }, { value: 'entrada', label: 'ENTRADA' }, { value: 'saida', label: 'SAÍDA' }];
 const FORNECEDOR_CATEGORIAS = [{ value: 'share', label: 'SHARE' }, { value: 'particular', label: 'PARTICULAR' }, { value: 'ambos', label: 'AMBOS' }, { value: 'nenhum', label: 'NENHUM' }];
@@ -123,16 +124,19 @@ export default function ConfiguracoesGestor() {
       {aba === 'fornecedores' && <Panel icon={<Truck size={17} />} title="Fornecedores favoritos" count={dados.fornecedores.length} color="amber" onAdd={() => abrir('fornecedores')}><div className="mb-3 relative"><Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" /><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Pesquisar fornecedor" className="h-8 pl-8 text-[10px]" /></div>{fornecedores.map((item) => <Row key={item.id} text={display(item, 'fornecedores')} meta={item.categoria_fornecedor} onEdit={() => abrir('fornecedores', item)} onDelete={() => void remover('fornecedores', item.id)} />)}</Panel>}
       {aba === 'contas' && <Panel icon={<Landmark size={17} />} title="Contas bancárias" count={dados.contas_bancarias.length} color="blue" onAdd={() => abrir('contas_bancarias')}>{dados.contas_bancarias.map((item) => <Row key={item.id} text={display(item, 'contas_bancarias')} meta={item.tipo_caixa} onEdit={() => abrir('contas_bancarias', item)} onDelete={() => void remover('contas_bancarias', item.id)} />)}</Panel>}
       {aba === 'caixa_share' && <Panel icon={<Tag size={17} />} title="Caixa Share" count={dados.categorias_share.length} color="violet" onAdd={() => abrir('categorias_share')}>
-        {categoriasShareAgrupadas.map(({ grupo, categorias, tipos }) => <section key={grupo} aria-label={`Grupo ${grupo}`} className="finance-config-group space-y-2 rounded-xl border border-violet-500/20 bg-violet-500/[.025] p-3">
-          <header className="finance-config-group-header flex items-center justify-between gap-2 rounded-lg border-b border-violet-500/20 pb-2">
+        {categoriasShareAgrupadas.map(({ grupo, categorias, tipos }) => <Collapsible key={grupo} defaultOpen aria-label={`Grupo ${grupo}`} className="finance-config-group space-y-2 rounded-xl border border-violet-500/20 bg-violet-500/[.025] p-3">
+          <CollapsibleTrigger className="finance-config-group-header min-h-0 rounded-lg border-b border-violet-500/20 pb-2 hover:bg-violet-500/[.04]">
             <h3 className="text-[11px] font-black uppercase tracking-wide text-violet-600 dark:text-violet-300">{grupo}</h3>
             <span className="text-[9px] text-muted-foreground">{categorias.length} categoria(s)</span>
-          </header>
-          {tipos.map(([tipo, itens]) => <div key={`${grupo}-${tipo}`} className="space-y-1.5">
-            <h4 className="pt-1 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{tipo} · {itens.length}</h4>
-            {itens.sort((a, b) => String(a.nome ?? '').localeCompare(String(b.nome ?? ''), 'pt-BR')).map((item) => <Row key={item.id} text={String(item.nome ?? '')} meta={tipo} onEdit={() => abrir('categorias_share', item)} onDelete={() => void remover('categorias_share', item.id)} />)}
-          </div>)}
-        </section>)}
+            <CollapsibleIndicator />
+          </CollapsibleTrigger>
+          <CollapsibleContent contentClassName="space-y-2">
+            {tipos.map(([tipo, itens]) => <div key={`${grupo}-${tipo}`} className="space-y-1.5">
+              <h4 className="pt-1 text-[9px] font-bold uppercase tracking-wide text-muted-foreground">{tipo} · {itens.length}</h4>
+              {itens.sort((a, b) => String(a.nome ?? '').localeCompare(String(b.nome ?? ''), 'pt-BR')).map((item) => <Row key={item.id} text={String(item.nome ?? '')} meta={tipo} onEdit={() => abrir('categorias_share', item)} onDelete={() => void remover('categorias_share', item.id)} />)}
+            </div>)}
+          </CollapsibleContent>
+        </Collapsible>)}
       </Panel>}
       {aba === 'cliente' && <Panel icon={<ReceiptText size={17} />} title="Caixa Cliente" count={dados.categorias_cliente.length} color="green" onAdd={() => abrir('categorias_cliente')}>
         {categoriasClienteOrdenadas.map((item) => {
@@ -140,17 +144,27 @@ export default function ConfiguracoesGestor() {
             const valor = String(item[`subcategoria_${numero}`] ?? '').trim();
             return valor ? [{ numero, valor }] : [];
           });
-          return <section key={item.id} aria-label={`Categoria ${String(item.nome ?? '')}`} className="finance-config-group finance-config-group--client space-y-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[.025] p-3">
-            <header className="finance-config-client-heading border-b border-emerald-500/20 pb-2">
-              <Row text={String(item.nome ?? '')} meta={`${subcategorias.length} subcategoria(s)`} onEdit={() => abrir('categorias_cliente', item)} onDelete={() => void remover('categorias_cliente', item.id)} />
-            </header>
-            {subcategorias.length ? <div className="space-y-1 pl-2">
-              {subcategorias.map(({ numero, valor }) => <div key={numero} className="flex items-center gap-2 rounded-md border border-emerald-500/10 bg-background/60 px-3 py-2 text-[10px]">
+          return <Collapsible key={item.id} defaultOpen aria-label={`Categoria ${String(item.nome ?? '')}`} className="finance-config-group finance-config-group--client space-y-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[.025] p-3">
+            <div className="flex items-center gap-2 border-b border-emerald-500/20 pb-2">
+              <CollapsibleTrigger className="min-h-0 flex-1 rounded-lg px-2 py-1 hover:bg-emerald-500/[.04]">
+                <span className="min-w-0">
+                  <strong className="block truncate text-[10px] font-semibold">{String(item.nome ?? '')}</strong>
+                  <small className="mt-0.5 block text-[8px] uppercase tracking-wide text-muted-foreground">{subcategorias.length} subcategoria(s)</small>
+                </span>
+                <CollapsibleIndicator />
+              </CollapsibleTrigger>
+              <div className="flex shrink-0 items-center gap-2">
+                <button type="button" onClick={() => abrir('categorias_cliente', item)} className="text-orange-400" title="Editar"><Pencil size={13} /></button>
+                <button type="button" onClick={() => void remover('categorias_cliente', item.id)} className="text-red-400" title="Excluir"><Trash2 size={13} /></button>
+              </div>
+            </div>
+            <CollapsibleContent contentClassName="space-y-1 pl-2">
+              {subcategorias.length ? subcategorias.map(({ numero, valor }) => <div key={numero} className="flex items-center gap-2 rounded-md border border-emerald-500/10 bg-background/60 px-3 py-2 text-[10px]">
                 <span className="shrink-0 font-semibold text-emerald-700 dark:text-emerald-300">Subcategoria {numero}</span>
                 <span className="min-w-0 truncate text-foreground">{valor}</span>
-              </div>)}
-            </div> : <p className="pl-2 text-[9px] italic text-muted-foreground">Nenhuma subcategoria cadastrada.</p>}
-          </section>;
+              </div>) : <p className="text-[9px] italic text-muted-foreground">Nenhuma subcategoria cadastrada.</p>}
+            </CollapsibleContent>
+          </Collapsible>;
         })}
       </Panel>}
     </div>}

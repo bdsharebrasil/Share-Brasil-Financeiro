@@ -24,16 +24,16 @@ const nomesMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", 
 
 type PagamentoNoPeriodo = { pagamento: PagamentoExtratoBancario; data: string; ano: string; mes: string };
 
-function rotuloTipoPagamento(tipo: string) {
+export function rotuloTipoPagamento(tipo: string) {
   return rotulosTipoPagamento[tipo] ?? tipo.toLowerCase().replace(/_/g, " ");
 }
 
-function formatarData(value: string) {
+export function formatarData(value: string) {
   const date = new Date(`${value}T00:00:00`);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("pt-BR");
 }
 
-function formatarCentavos(centavos: number) {
+export function formatarCentavos(centavos: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(centavos / 100);
 }
 

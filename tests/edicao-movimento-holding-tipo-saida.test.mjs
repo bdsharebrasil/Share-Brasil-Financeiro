@@ -40,6 +40,76 @@ test('o caixa Holding permite pagamento direto na baixa e criação de movimento
   assert.match(pendentes, /Pagamento direto pela conta do sócio/);
 });
 
+test('novo lançamento da Holding usa tipo primeiro e comboboxes de categoria e fornecedor', () => {
+  assert.match(novo, /const FLUXOS = \["SAIDA", "ENTRADA", "APORTE", "ESTORNO"\]/);
+  assert.match(novo, /buscarOpcoesEnvioPagamento\(\)/);
+  assert.match(novo, /categorias_cliente/);
+  assert.match(novo, /fornecedores_combustivel/);
+  assert.match(novo, /categoria_id: categoriaId/);
+  assert.match(novo, /fornecedor_id: fornecedorId/);
+  assert.match(novo, /fluxo === "ENTRADA" \|\| fluxo === "APORTE/);
+  assert.match(novo, /!entradaOuAporte && \(/);
+});
+
+test('novo lançamento da Holding seleciona sócios da holding', () => {
+  assert.match(novo, /hold_socios/);
+  assert.match(novo, /socio_id: socioId \|\| undefined/);
+  assert.match(novo, /socio\.holding_id === holdingId/);
+  assert.match(novo, /<Label htmlFor="novo-holding-socio"/);
+});
+
+test('sócios da holding aceitam nomes e identificadores retornados pela API', () => {
+  assert.match(novo, /function normalizarSociosHolding/);
+  assert.match(novo, /socio\.nome_completo/);
+  assert.match(novo, /socio\.nome_socio/);
+  assert.match(novo, /socio\.socio_id[\s\S]*?socio\.cotista_id/);
+  assert.match(novo, /socio\.socioId[\s\S]*?socio\.cotistaId/);
+  assert.match(novo, /setSocios\(normalizarSociosHolding\(opcoes\)\)/);
+  assert.match(novo, /sociosAninhados/);
+});
+
+test('holding e sócio ficam na mesma linha', () => {
+  assert.match(novo, /grid gap-4 sm:col-span-2 sm:grid-cols-2/);
+  assert.match(novo, /<Label htmlFor="novo-holding-id"[\s\S]*?<Label htmlFor="novo-holding-socio"/);
+});
+
+test('tipo da conta e conta ficam na mesma linha', () => {
+  assert.match(novo, /<Label htmlFor="novo-holding-tipo-caixa"[\s\S]*?<Label htmlFor="novo-holding-conta"/);
+  assert.match(novo, /grid gap-4 sm:col-span-2 sm:grid-cols-2[\s\S]*?novo-holding-tipo-caixa/);
+});
+
+test('valor fica junto aos campos de data do lançamento', () => {
+  assert.match(novo, /<SecaoFormulario titulo="Datas do lançamento"[\s\S]*?<Label htmlFor="novo-holding-valor"/);
+  const classificacao = novo.slice(
+    novo.indexOf('<SecaoFormulario titulo="Holding e classificação"'),
+    novo.indexOf('<SecaoFormulario titulo="Datas do lançamento"'),
+  );
+  assert.doesNotMatch(classificacao, /novo-holding-valor/);
+});
+
+test('novo lançamento inclui conta, tipo de caixa, periodicidade, forma e anexos', () => {
+  assert.match(novo, /tipoCaixa, setTipoCaixa/);
+  assert.match(novo, /conta_bancaria_id: contaId/);
+  assert.match(novo, /tipo_caixa: tipoCaixa/);
+  assert.match(novo, /periodicidade, setPeriodicidade/);
+  assert.match(novo, /forma_pagamento: formaPagamento/);
+  assert.match(novo, /<AnexosDinamicosField/);
+  assert.match(novo, /enviarAnexoDocumentoSaida/);
+  assert.match(novo, /anexos_json: anexos/);
+});
+
+test('forma de pagamento inclui débito automático', async () => {
+  const opcoes = await readFile(new URL('../src/data/opcoes.ts', import.meta.url), 'utf8');
+  assert.match(opcoes, /id: 'Débito automático', label: 'Débito automático'/);
+});
+
+test('detalhes do lançamento alinham categoria e fornecedor à esquerda dos documentos', () => {
+  assert.match(novo, /<div className="grid gap-4 sm:grid-cols-2">[\s\S]*?<Label htmlFor="novo-holding-categoria"/);
+  assert.match(novo, /<Label htmlFor="novo-holding-categoria"[\s\S]*?<Label htmlFor="novo-holding-fornecedor"/);
+  assert.match(novo, /<Label htmlFor="novo-holding-fornecedor"[\s\S]*?<AnexosDinamicosField/);
+  assert.match(novo, /<AnexosDinamicosField[\s\S]*?<div className="space-y-1\.5">[\s\S]*?novo-holding-observacoes/);
+});
+
 test('a edição do Caixa Holding carrega rateios e permite ajustar tipo, percentuais e valor por sócio', () => {
   assert.match(source, /buscarRateiosMovimentoHolding\(movimento\.id\)/);
   assert.match(source, /Tipo de rateio/);

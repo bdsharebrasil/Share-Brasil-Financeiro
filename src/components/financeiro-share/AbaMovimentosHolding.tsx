@@ -442,9 +442,7 @@ export function AbaMovimentosHolding() {
       {/* Cabeçalho padrão Lançamentos Unificados */}
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[.12em] text-muted-foreground">
-            Financeiro · Holdings · Lançamentos Unificados
-          </p>
+          
           <h2 id="holding-unificado-titulo" className="mt-1 text-base font-bold tracking-tight">
             {tituloMenu}
           </h2>

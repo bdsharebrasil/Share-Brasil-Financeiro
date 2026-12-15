@@ -1615,7 +1615,7 @@ export default function GerenciarCotistas({
       {ehHolding ? (
         <SecaoBloco
           numero="2"
-          titulo="Primeiro Sócio Fundador"
+          titulo="Primeiro Sócio"
           descricao="Toda holding exige ao menos um sócio vinculado para rateio inicial da aeronave."
         >
           <div className="grid gap-4 sm:grid-cols-6">

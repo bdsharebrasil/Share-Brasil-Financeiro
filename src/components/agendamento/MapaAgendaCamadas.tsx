@@ -39,5 +39,5 @@ export function SeletorMapaAgenda({ modo, aoMudar }: { modo: ModoMapaAgenda; aoM
 export function AvisoCartaAgenda({ modo, erro }: { modo: ModoMapaAgenda; erro?: boolean }) {
   if ((modo !== "alta" && modo !== "baixa") || !erro) return null;
   const nome = modo === "alta" ? "ENRC-H" : "ENRC-L";
-  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg border border-[color:var(--app-warning-line)] bg-[var(--app-warning-soft)] p-3 text-xs text-[color:var(--app-warning)]">Não foi possível carregar a carta {nome}. Consulte a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">GeoAISWEB</a>.</div>;
+  return <div role="status" className="absolute inset-x-3 top-12 z-10 rounded-lg border border-[color:var(--app-warning-line)] bg-[var(--app-warning-soft)] p-3 text-xs text-[color:var(--app-warning)]">Não foi possível carregar a camada {nome}. Como alternativa, consulte as cartas individuais em <strong>Plano de Voo → Aeródromos</strong> ou acesse a carta vigente no <a href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">GeoAISWEB</a>.</div>;
 }

@@ -81,6 +81,7 @@ const FORM_VAZIO: Registro = {
   email_principal: "",
   emails: "",
   conta_bancaria: "",
+  fluxo_financeiro: "share",
   endereco: "",
   cep: "",
   cidade: "",
@@ -281,6 +282,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           .filter((email) => email !== selecionado.email_principal)
           .join(", "),
         conta_bancaria: selecionado.conta_bancaria || "",
+        fluxo_financeiro: String(selecionado.fluxo_financeiro || "share").toLowerCase(),
       }),
     );
   }, [selecionado]);
@@ -439,7 +441,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         const holding = await criarHoldingShare(
           normalizarCadastro({
             nome: form.razao_social,
-            conta_bancaria: form.conta_bancaria || form.codigo_cliente,
+            conta_bancaria: form.fluxo_financeiro === "propria" ? null : (form.conta_bancaria || form.codigo_cliente),
+            fluxo_financeiro: form.fluxo_financeiro || "share",
             cnpj: form.cnpj,
             ...identidadesAdicionais,
             inscricao_estadual: form.inscricao_estadual,
@@ -476,7 +479,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         setAba("documentos");
       } else if (aberto) {
         const payload = normalizarCadastro({ ...form, ...identidadesAdicionais, emails });
-        if (selecionado?.holding) await atualizarHoldingShare(aberto, payload);
+        if (selecionado?.holding) await atualizarHoldingShare(aberto, {
+          ...payload,
+          fluxo_financeiro: form.fluxo_financeiro || "share",
+          ...(form.fluxo_financeiro === "propria" ? { conta_bancaria: null } : {}),
+        });
         else await atualizarClienteShare(aberto, payload);
         exibirSucesso("Cadastro atualizado.");
       }
@@ -813,7 +820,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               placeholder="Separados por vírgula"
             />
           </Campo>
-          {ehHolding && texto("conta_bancaria", "Conta bancária")}
+          {ehHolding && form.fluxo_financeiro !== "propria" && texto("conta_bancaria", "Conta bancária")}
         </div>
       );
 
@@ -1033,6 +1040,28 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         </section>
         {texto("inscricao_estadual", "Inscrição estadual")}
         {texto("proprietario", "Responsável / proprietário", { className: "sm:col-span-2" })}
+
+        {ehHolding && (
+          <div className="grid gap-2 rounded-xl border border-border bg-secondary/20 p-4 sm:col-span-2">
+            <Campo label="Administração financeira da holding">
+              <Select
+                value={String(form.fluxo_financeiro || "share")}
+                onValueChange={(valor) => setForm((atual) => ({
+                  ...atual,
+                  fluxo_financeiro: valor,
+                  ...(valor === "propria" ? { conta_bancaria: "" } : {}),
+                }))}
+              >
+                <SelectTrigger className={inputCls}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="share">Share Brasil</SelectItem>
+                  <SelectItem value="propria">Própria · cada sócio paga sua despesa</SelectItem>
+                </SelectContent>
+              </Select>
+            </Campo>
+            <p className="text-xs text-muted-foreground">Share Brasil usa a conta e o extrato da holding. No fluxo próprio, a holding segue o acerto dos cotistas e não precisa de conta bancária própria.</p>
+          </div>
+        )}
 
         {novo && ehHolding && (
           <div className="grid gap-4 rounded-xl border border-[var(--gc)]/25 bg-[var(--gc-soft)]/40 p-4 dark:bg-white/[.03] sm:col-span-2 sm:grid-cols-2">

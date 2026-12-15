@@ -536,7 +536,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     if (ambiente === "share-brasil" && menuAtivo === "ponto") return <PontoShareBrasil />;
     if (ambiente === "share-brasil" && menuAtivo === "documentos") return <DocumentosShareBrasil />;
     if (ambiente === "share-brasil" && menuAtivo === "senhas") return <SenhasPastas />;
-    if (ambiente === "share-brasil" && menuAtivo === "tarefas") return <TarefasShareBrasil usuarioId={usuarioSessaoId} />;
+    if (ambiente === "share-brasil" && menuAtivo === "tarefas") return <TarefasShareBrasil usuarioId={usuarioSessaoId} podeAtribuir={podeAcessarMenuGestor} />;
     if (ambiente === "share-brasil" && menuAtivo === "contatos-clientes") return <ContatosClientesShareBrasil />;
     if (ambiente === "share-brasil" && (menuAtivo === "cotistas" || menuAtivo === "gerenciar-cotistas")) return <GerenciarCotistas aoVoltar={() => setMenuAtivo("overview")} />;
     if (ambiente === "share-brasil" && menuAtivo === "apps-share-brasil") return <AppsShareBrasil aoVoltar={() => selecionarMenu("overview")} />;

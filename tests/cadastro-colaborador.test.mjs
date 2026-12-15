@@ -6,24 +6,38 @@ import {
   formatarTelefone,
   aplicarMascara,
 } from "../src/lib/cadastro-colaborador.ts";
-test("cadastro oferece Serviços Gerais sem remover departamentos e envia valor normalizado", async () => {
+test("cadastro e edição usam listas distintas para departamento e função", async () => {
   const source = await readFile(
     new URL("../src/components/colaboradores/FormularioColaborador.tsx", import.meta.url),
     "utf8",
   );
-  const opcoes = source.match(/const departamentos = \[([\s\S]*?)\n\];/)?.[1] ?? "";
-  for (const departamento of [
-    "Serviços Gerais",
-    "Operações",
+  const lista = (nome) => {
+    const opcoes = source.match(new RegExp(`export const ${nome} = \\[([\\s\\S]*?)\\n\\];`))?.[1] ?? "";
+    return [...opcoes.matchAll(/"([^"]+)"/g)].map(([, valor]) => valor);
+  };
+  assert.deepEqual(lista("departamentos"), [
     "Coordenador de Voo",
+    "CTM",
     "Tripulante",
+    "Financeiro",
     "Piloto Chefe",
+    "Serviços Gerais",
+    "Auxiliar Administrativo",
+  ]);
+  assert.deepEqual(lista("funcoes"), [
+    "Coordenador de Voo",
+    "CTM",
+    "Tripulante",
     "Financeiro",
     "Financeiro Master",
-    "Administrativo",
-  ]) assert.ok(opcoes.includes(`"${departamento}"`), `${departamento} deve continuar disponível`);
+    "Piloto Chefe",
+    "Serviços Gerais",
+    "Auxiliar Administrativo",
+  ]);
   assert.match(source, /values\.departamento = departamento\.toUpperCase\(\)/);
   assert.match(source, /values\.departamentos_email = departamento\.toUpperCase\(\)/);
+  assert.match(source, /name="funcao"/);
+  assert.match(source, /opcoesFuncao\(funcao\)/);
 });
 test("confirmação inline de descarte não dispara toast duplicado", async () => {
   const source = await readFile(

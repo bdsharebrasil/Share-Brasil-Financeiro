@@ -75,21 +75,40 @@ const etapas = [
   "Revisão",
 ];
 export const departamentos = [
-  "Operações",
-  "Serviços Gerais",
   "Coordenador de Voo",
+  "CTM",
   "Tripulante",
+  "Financeiro",
   "Piloto Chefe",
+  "Serviços Gerais",
+  "Auxiliar Administrativo",
+];
+export const funcoes = [
+  "Coordenador de Voo",
+  "CTM",
+  "Tripulante",
   "Financeiro",
   "Financeiro Master",
-  "Administrativo",
+  "Piloto Chefe",
+  "Serviços Gerais",
+  "Auxiliar Administrativo",
 ];
+const maiusculasOpcao = (value: string) => value.trim().toLocaleUpperCase("pt-BR");
 export function opcoesDepartamento(atual: string) {
   return [
     ...new Set(
-      [...departamentos, atual].filter(Boolean).map((d) => d.toUpperCase()),
+      [...departamentos, atual].filter(Boolean).map(maiusculasOpcao),
     ),
   ];
+}
+export function departamentoLegado(atual: string) {
+  return !departamentos.some((item) => maiusculasOpcao(item) === maiusculasOpcao(atual));
+}
+export function opcoesFuncao(atual: string) {
+  return [...new Set([...funcoes, atual].filter(Boolean).map(maiusculasOpcao))];
+}
+export function funcaoLegada(atual: string) {
+  return !funcoes.some((item) => maiusculasOpcao(item) === maiusculasOpcao(atual));
 }
 const estados = [
   "AC",
@@ -155,6 +174,9 @@ export function FormularioColaborador({
   );
   const [departamento, setDepartamento] = useState(
     (inicial?.departamentos_email || inicial?.departamento || "").toUpperCase(),
+  );
+  const [funcao, setFuncao] = useState(
+    (inicial?.funcao || "").toLocaleUpperCase("pt-BR"),
   );
   const [tipoPix, setTipoPix] = useState(
     String(inicial?.tipo_chave_pix || "").toLowerCase(),
@@ -709,14 +731,35 @@ export function FormularioColaborador({
                         <SelectContent>
                           <SelectItem value="__NONE__">Selecione o departamento</SelectItem>
                           {opcoesDepartamento(departamento).map((d) => (
-                            <SelectItem key={d} value={d}>{d}</SelectItem>
+                            <SelectItem key={d} value={d} disabled={departamentoLegado(d)}>
+                              {departamentoLegado(d) ? `${d} (LEGADO)` : d}
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                     </Campo>
-                    {field("funcao", "Função", {
-                      placeholder: "Ex.: Piloto, Assistente, Analista",
-                    })}
+                    <Campo nome="funcao" titulo="Função">
+                      <Select
+                        name="funcao"
+                        value={funcao || "__NONE__"}
+                        onValueChange={(v) => {
+                          setFuncao(v === "__NONE__" ? "" : v.toLocaleUpperCase("pt-BR"));
+                          dirtyRef.current = true;
+                        }}
+                      >
+                        <SelectTrigger id="rh-funcao">
+                          <SelectValue placeholder="Selecione a função" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__NONE__">Sem função</SelectItem>
+                          {opcoesFuncao(funcao).map((f) => (
+                            <SelectItem key={f} value={f} disabled={funcaoLegada(f)}>
+                              {funcaoLegada(f) ? `${f} (LEGADO)` : f}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Campo>
                   </fieldset>
                 </AnimatedStepPanel>
                 {!inicial && (

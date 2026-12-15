@@ -12,7 +12,13 @@ import {
 import { TransientNotice } from "@/components/ui/transient-notice";
 import type { ColaboradorGestao } from "@/lib/colaborador-api";
 import { AvisoGestao } from "./ComponentesColaboradores";
-import { Campo, opcoesDepartamento } from "./FormularioColaborador";
+import {
+  Campo,
+  departamentoLegado,
+  funcaoLegada,
+  opcoesDepartamento,
+  opcoesFuncao,
+} from "./FormularioColaborador";
 
 export function EditarVinculoProfissional({
   perfil,
@@ -33,7 +39,9 @@ export function EditarVinculoProfissional({
   const [status, setStatus] = useState(
     String(perfil.status || "ativo").toLowerCase(),
   );
-  const [funcao, setFuncao] = useState(perfil.funcao || "");
+  const [funcao, setFuncao] = useState(
+    (perfil.funcao || "").toLocaleUpperCase("pt-BR"),
+  );
   const [erros, setErros] = useState<Record<string, string>>({});
   const tripulante =
     departamento === "TRIPULANTE" ||
@@ -119,22 +127,31 @@ export function EditarVinculoProfissional({
                           Selecione o departamento
                         </SelectItem>
                         {opcoesDepartamento(departamento).map((d) => (
-                          <SelectItem key={d} value={d}>
-                            {d}
+                          <SelectItem key={d} value={d} disabled={departamentoLegado(d)}>
+                            {departamentoLegado(d) ? `${d} (LEGADO)` : d}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </Campo>
                   <Campo nome="funcao" titulo="Função">
-                    <Input
-                      id="rh-funcao"
+                    <Select
                       name="funcao"
-                      value={funcao}
-                      onChange={(event) => setFuncao(event.currentTarget.value.toLocaleUpperCase("pt-BR"))}
-                      placeholder="Ex.: Piloto, Assistente, Analista"
-                      className="rh-input"
-                    />
+                      value={funcao || "__NONE__"}
+                      onValueChange={(value) => setFuncao(value === "__NONE__" ? "" : value.toLocaleUpperCase("pt-BR"))}
+                    >
+                      <SelectTrigger id="rh-funcao">
+                        <SelectValue placeholder="Selecione a função" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__NONE__">Sem função</SelectItem>
+                        {opcoesFuncao(funcao).map((item) => (
+                          <SelectItem key={item} value={item} disabled={funcaoLegada(item)}>
+                            {funcaoLegada(item) ? `${item} (LEGADO)` : item}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </Campo>
                   <Campo nome="data_admissao" titulo="Data de admissão">
                     <Input

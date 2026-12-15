@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
 import { buscarRateiosMovimentoHolding, carregarDocumentoFinanceiro, formatarCentavos, formatarData } from "@/lib/financeiro-share-api";
+import { userFacingMessage } from "@/lib/errors";
 import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
 
 export async function abrirDocumento(url: string) {
@@ -14,8 +15,8 @@ export async function abrirDocumento(url: string) {
     link.rel = "noopener noreferrer";
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(href), 60_000);
-  } catch {
-    toast.error("Não foi possível abrir o documento.");
+  } catch (error) {
+    toast.error(userFacingMessage(error, "Não foi possível abrir o documento."));
   }
 }
 

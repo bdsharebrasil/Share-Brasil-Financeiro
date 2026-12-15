@@ -12,7 +12,7 @@ import {
 import { TransientNotice } from "@/components/ui/transient-notice";
 import type { ColaboradorGestao } from "@/lib/colaborador-api";
 import { AvisoGestao } from "./ComponentesColaboradores";
-import { Campo, departamentos } from "./FormularioColaborador";
+import { Campo, opcoesDepartamento } from "./FormularioColaborador";
 
 export function EditarVinculoProfissional({
   perfil,
@@ -35,7 +35,7 @@ export function EditarVinculoProfissional({
   );
   const [erros, setErros] = useState<Record<string, string>>({});
   const tripulante =
-    departamento === "Tripulante" ||
+    departamento === "TRIPULANTE" ||
     perfil.funcoes?.some((f) => f.toLowerCase() === "tripulante");
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -112,14 +112,9 @@ export function EditarVinculoProfissional({
                         <SelectItem value="__NONE__">
                           Selecione o departamento
                         </SelectItem>
-                        {[
-                          ...new Set([
-                            ...departamentos,
-                            ...(departamento ? [departamento] : []),
-                          ]),
-                        ].map((d) => (
+                        {opcoesDepartamento(departamento).map((d) => (
                           <SelectItem key={d} value={d}>
-                            {d.toUpperCase()}
+                            {d}
                           </SelectItem>
                         ))}
                       </SelectContent>

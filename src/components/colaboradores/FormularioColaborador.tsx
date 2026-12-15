@@ -81,8 +81,14 @@ export const departamentos = [
   "Financeiro",
   "Financeiro Master",
   "Administrativo",
-  "Serviços Gerais",
 ];
+export function opcoesDepartamento(atual: string) {
+  return [
+    ...new Set(
+      [...departamentos, atual].filter(Boolean).map((d) => d.toUpperCase()),
+    ),
+  ];
+}
 const estados = [
   "AC",
   "AL",
@@ -252,7 +258,7 @@ export function FormularioColaborador({
           errors.senha = "Use pelo menos 6 caracteres.";
       }
       if (
-        departamento === "Tripulante" ||
+        departamento.toUpperCase() === "TRIPULANTE" ||
         inicial?.funcoes?.some((f) => f.toLowerCase() === "tripulante")
       )
         required("canac", "Informe o CANAC do tripulante.");
@@ -670,14 +676,9 @@ export function FormularioColaborador({
                           <SelectItem value="__NONE__">
                             Selecione o departamento
                           </SelectItem>
-                          {[
-                            ...new Set([
-                              ...departamentos,
-                              ...(departamento ? [departamento] : []),
-                            ]),
-                          ].map((d) => (
+                          {opcoesDepartamento(departamento).map((d) => (
                             <SelectItem key={d} value={d}>
-                              {d.toUpperCase()}
+                              {d}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -688,7 +689,7 @@ export function FormularioColaborador({
                     })}
                     {field(
                       "canac",
-                      `CANAC${departamento === "Tripulante" ? " *" : ""}`,
+                      `CANAC${departamento.toUpperCase() === "TRIPULANTE" ? " *" : ""}`,
                       { help: "Obrigatório para tripulantes." },
                     )}
                     <div className="rh-field-wide rh-form-divider">

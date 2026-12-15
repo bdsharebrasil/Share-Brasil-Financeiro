@@ -110,6 +110,8 @@ import {
   criarCategoriaCalendario,
   buscarLembretesCalendario,
   criarLembreteCalendario,
+  atualizarLembreteCalendario,
+  excluirLembreteCalendario,
   type PontoLancamento,
   type PastaDocumento,
   type DocumentoInterno,
@@ -119,7 +121,7 @@ import {
   type TipoTarefa,
   excluirTarefaShare,
 } from "@/lib/colaborador-api";
-import { PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE } from "@/types/navegacao";
+import { CALENDARIO_NOTIFICADO_EVENTO, CALENDARIO_NOTIFICADO_STORAGE, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE } from "@/types/navegacao";
 import { copyText } from "@/lib/utils";
 import { montarTelefone, separarTelefone, validarTelefone } from "@/lib/cadastro-colaborador";
 import HoteisShareBrasil from "@/pages/HoteisShareBrasil";
@@ -2112,7 +2114,7 @@ function diasDoMes(month: string) {
   });
 }
 
-export function TarefasShareBrasil() {
+export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   const [view, setView] = useState<"kanban" | "lista" | "calendario">("kanban");
   const [editingTask, setEditingTask] = useState<TarefaShare | null>(null);
   const [formType, setFormType] = useState<TipoTarefa | null>(null);
@@ -2143,7 +2145,7 @@ export function TarefasShareBrasil() {
     publico: false,
     atribuido_para: "",
   });
-  const [eventForm, setEventForm] = useState({
+  const eventFormInicial = () => ({
     titulo: "",
     descricao: "",
     data: tarefaDateKey(new Date()),
@@ -2151,6 +2153,8 @@ export function TarefasShareBrasil() {
     visibilidade: "PRIVADO",
     cor_categoria_id: "",
   });
+  const [eventForm, setEventForm] = useState(eventFormInicial);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [categoryName, setCategoryName] = useState("");
   const [categoryColor, setCategoryColor] = useState("#2fb9a7");
   const [error, setError] = useState<string | null>(null);
@@ -2206,6 +2210,16 @@ export function TarefasShareBrasil() {
       );
     }
   }, [month]);
+  useEffect(() => {
+    const abrirCalendarioNotificado = () => {
+      if (!window.sessionStorage.getItem(CALENDARIO_NOTIFICADO_STORAGE)) return;
+      window.sessionStorage.removeItem(CALENDARIO_NOTIFICADO_STORAGE);
+      setView("calendario");
+    };
+    abrirCalendarioNotificado();
+    window.addEventListener(CALENDARIO_NOTIFICADO_EVENTO, abrirCalendarioNotificado);
+    return () => window.removeEventListener(CALENDARIO_NOTIFICADO_EVENTO, abrirCalendarioNotificado);
+  }, []);
   useEffect(() => {
     void refreshTasks();
     void buscarUsuariosTarefas()
@@ -2385,23 +2399,55 @@ export function TarefasShareBrasil() {
     if (!eventForm.titulo.trim() || !eventForm.data)
       { setError("Informe título e data do lembrete."); return false; }
     try {
-      await criarLembreteCalendario({
-        ...eventForm,
-        cor_categoria_id: eventForm.cor_categoria_id || null,
-      });
-      setOk(
-        eventForm.visibilidade === "TODOS"
-          ? "Evento criado; todos os usuários foram notificados."
-          : "Evento privado criado.",
-      );
+      const payload = { ...eventForm, cor_categoria_id: eventForm.cor_categoria_id || null };
+      if (editingEventId) {
+        await atualizarLembreteCalendario(editingEventId, payload);
+        setOk("Lembrete atualizado.");
+      } else {
+        await criarLembreteCalendario(payload);
+        setOk(
+          eventForm.visibilidade === "TODOS"
+            ? "Evento criado; todos os usuários foram notificados."
+            : "Evento privado criado.",
+        );
+      }
       await refreshCalendar();
+      setEditingEventId(null);
       setEventForm((current) => ({ ...current, titulo: "", descricao: "", hora: "" }));
       return true;
     } catch (e) {
       setError(
-        userFacingMessage(e, "Não foi possível criar o evento."),
+        userFacingMessage(
+          e,
+          editingEventId ? "Não foi possível atualizar o lembrete." : "Não foi possível criar o evento.",
+        ),
       );
       return false;
+    }
+  };
+  const startEditEvent = (event: import("@/lib/colaborador-api").LembreteCalendario) => {
+    setEditingEventId(event.id);
+    setEventForm({
+      titulo: event.titulo,
+      descricao: event.descricao || "",
+      data: event.data,
+      hora: event.hora?.slice(0, 5) || "",
+      visibilidade: event.visibilidade,
+      cor_categoria_id: event.cor_categoria_id || "",
+    });
+  };
+  const cancelEditEvent = () => {
+    setEditingEventId(null);
+    setEventForm(eventFormInicial());
+  };
+  const deleteEvent = async (event: import("@/lib/colaborador-api").LembreteCalendario) => {
+    if (!window.confirm(`Excluir o lembrete "${event.titulo}"?`)) return;
+    try {
+      await excluirLembreteCalendario(event.id);
+      setOk("Lembrete excluído.");
+      await refreshCalendar();
+    } catch (e) {
+      setError(userFacingMessage(e, "Não foi possível excluir o lembrete."));
     }
   };
   return (
@@ -2733,6 +2779,11 @@ export function TarefasShareBrasil() {
             })
           }
           onCreate={createEvent}
+          editingEventId={editingEventId}
+          usuarioId={usuarioId}
+          onEdit={startEditEvent}
+          onCancelEdit={cancelEditEvent}
+          onDelete={deleteEvent}
           categoryName={categoryName}
           categoryColor={categoryColor}
           setCategoryName={setCategoryName}
@@ -2810,6 +2861,11 @@ function CalendarPanel({
   onPrevious,
   onNext,
   onCreate,
+  editingEventId,
+  usuarioId,
+  onEdit,
+  onCancelEdit,
+  onDelete,
   categoryName,
   categoryColor,
   setCategoryName,
@@ -2833,6 +2889,11 @@ function CalendarPanel({
   onPrevious: () => void;
   onNext: () => void;
   onCreate: () => Promise<boolean>;
+  editingEventId: string | null;
+  usuarioId: string;
+  onEdit: (event: import("@/lib/colaborador-api").LembreteCalendario) => void;
+  onCancelEdit: () => void;
+  onDelete: (event: import("@/lib/colaborador-api").LembreteCalendario) => Promise<void>;
   categoryName: string;
   categoryColor: string;
   setCategoryName: (value: string) => void;
@@ -2917,11 +2978,11 @@ function CalendarPanel({
             })}
           </div>
         </div>
-        <CenterMorphModal open={creating} onOpenChange={setCreating} labels={{ close: "Fechar", dismiss: "Fechar formulário" }}>
+        <CenterMorphModal open={creating} onOpenChange={(open) => { setCreating(open); if (!open && editingEventId) onCancelEdit(); }} labels={{ close: "Fechar", dismiss: "Fechar formulário" }}>
           <CenterMorphModalTrigger><Button type="button" className="w-fit">Novo evento</Button></CenterMorphModalTrigger>
           <CenterMorphModalContent ariaLabel="Criar evento" closeButtonLabel="Fechar" className="event-modal max-h-[calc(100dvh-3rem)] w-full min-w-0 max-w-xl overflow-x-hidden overflow-y-auto">
           <div className="min-w-0 p-4 sm:p-6">
-          <h2 className="pr-10 text-lg font-semibold">Novo evento</h2>
+          <h2 className="pr-10 text-lg font-semibold">{editingEventId ? "Editar lembrete" : "Novo evento"}</h2>
           <div className="event-form mt-4 grid min-w-0 gap-3">
             <Input
               aria-label="Título do evento"
@@ -3005,7 +3066,7 @@ function CalendarPanel({
               }}
               className="h-9 w-full text-xs"
             >
-              <CalendarDays size={14} className="mr-1.5" /> Salvar lembrete
+              <CalendarDays size={14} className="mr-1.5" /> {editingEventId ? "Salvar alterações" : "Salvar lembrete"}
             </Button>
           </div>
           <div className="mt-4 border-t border-border pt-3">
@@ -3046,6 +3107,10 @@ function CalendarPanel({
             {selectedEvent.origem !== "ANIVERSARIO" && <p>{selectedEvent.categoria_nome || "Sem categoria"}</p>}
             <p>{selectedEvent.visibilidade === "TODOS" ? "Público" : "Privado"}</p>
             {selectedEvent.origem === "ANIVERSARIO" && <p>Recorrência anual</p>}
+            {selectedEvent.origem !== "ANIVERSARIO" && selectedEvent.usuario_id === usuarioId && <div className="flex gap-2 pt-2">
+              <Button type="button" variant="outline" className="h-8 text-xs" onClick={() => { onEdit(selectedEvent); setSelectedEvent(null); setCreating(true); }}>Editar</Button>
+              <Button type="button" variant="destructive" className="h-8 text-xs" onClick={() => { const evento = selectedEvent; setSelectedEvent(null); void onDelete(evento); }}>Excluir</Button>
+            </div>}
           </div>}
         </DialogContent>
       </Dialog>

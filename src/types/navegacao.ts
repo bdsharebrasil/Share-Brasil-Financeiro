@@ -58,6 +58,8 @@ export type Tema = "dark" | "light";
 
 export const PONTO_ATIVO_EVENTO = "share-brasil:ponto-status";
 export const PONTO_ATIVO_STORAGE = "share-brasil:ponto-ativo";
+export const CALENDARIO_NOTIFICADO_STORAGE = "share:calendario-notificacao";
+export const CALENDARIO_NOTIFICADO_EVENTO = "share:abrir-calendario";
 
 export type ItemMenu = {
   id: string;
@@ -108,7 +110,6 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
     { id: "aniversarios", label: "Aniversários", icon: Cake },
     { id: "aeronaves", label: "Aeronaves", icon: Plane },
-    { id: "balanco-cotista", label: "Fechamento Balanço", icon: CircleDollarSign },
     { id: "centro-treinamento", label: "CENTRO TREINAMENTO", icon: GraduationCap },
     { id: "apps-share-brasil", label: "APPs SHARE BRASIL", icon: Grid2X2 },
     { id: "ponto", label: "Ponto e jornada", icon: Clock3 },

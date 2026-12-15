@@ -117,7 +117,7 @@ const SOCIO_VAZIO: Registro = {
   endereco: "",
   cidade: "",
   uf: "",
-  cliente_id: null,
+  holding_id: null,
 };
 
 function parseListaJson(value: unknown): string[] {

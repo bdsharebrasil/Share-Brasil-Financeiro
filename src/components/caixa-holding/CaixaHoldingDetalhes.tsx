@@ -36,6 +36,7 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
     ["Boleto", movimento.url_boleto],
     ["Demonstrativo", movimento.url_demonstrativo],
   ];
+  const documentosComUrl = documentos.filter((documento): documento is [string, string] => Boolean(documento[1]));
 
   return (
     <div className="space-y-3 bg-muted/40 p-3 sm:p-4">
@@ -44,9 +45,9 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
           <div className="min-w-0" key={rotulo}><dt className="text-muted-foreground">{rotulo}</dt><dd className="break-words font-medium">{valor}</dd></div>
         ))}
       </dl>
-      {documentos.some(([, url]) => url) && (
+      {documentosComUrl.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {documentos.map(([rotulo, url]) => url && (
+          {documentosComUrl.map(([rotulo, url]) => (
             <button key={rotulo} type="button" onClick={() => setArquivoAberto({ url, nome: rotulo, pessoal: false, direto: /^https:\/\//i.test(url) && !rotaProxyDocumentoPublico(url) })}
               className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
               <FileText size={14} aria-hidden="true" />{rotulo}

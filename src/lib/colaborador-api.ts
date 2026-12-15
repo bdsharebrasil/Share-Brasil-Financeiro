@@ -1085,6 +1085,13 @@ export function salvarPlanoVoo(payload: Record<string, unknown>) {
   });
 }
 
+export function registrarProtocoloPlnPlano(id: string, messageId: string, plano: Record<string, unknown>) {
+  return colaboradorRequest<{ id: string; messageId: string }>(`/api/interno/planos-voo/${encodeURIComponent(id)}/protocolo-pln`, {
+    method: "POST",
+    body: JSON.stringify({ messageId, plano }),
+  });
+}
+
 export function buscarChecklistPlanoVoo(id: string) {
   return colaboradorRequest<ChecklistPlanoVoo | null>(`/api/interno/planos-voo/${encodeURIComponent(id)}/checklist`);
 }

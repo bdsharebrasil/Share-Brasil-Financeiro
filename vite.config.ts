@@ -25,6 +25,12 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const apiTarget = (env.VITE_API_PROXY_TARGET || env.VITE_API_URL || apiOriginPadrao).trim().replace(/\/+$/, '');
   const apiProxy = {
+    '/pln': {
+      target: apiTarget,
+      changeOrigin: true,
+      secure: true,
+      ws: false,
+    },
     '/api': {
       target: apiTarget,
       changeOrigin: true,

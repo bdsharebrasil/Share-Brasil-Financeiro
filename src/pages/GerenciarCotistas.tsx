@@ -2879,10 +2879,7 @@ export default function GerenciarCotistas({
               <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">
                 Cotistas e Holdings
               </h1>
-              <p className="text-xs text-muted-foreground">
-                Gestão de proprietários diretos, holdings compartilhadas e
-                rateio societário.
-              </p>
+              
             </div>
           </div>
         </header>

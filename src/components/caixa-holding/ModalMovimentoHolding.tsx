@@ -17,6 +17,7 @@ import {
   darBaixaMovimentoHolding,
   buscarRateiosMovimentoHolding,
   editarLancamento,
+  formatarCentavos,
   editarMovimentoHolding,
   type ContaBancaria,
   type MovimentoHoldingPendente,
@@ -25,7 +26,7 @@ import {
 import { parseReaisToCentavos } from "@/lib/money";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { movimentoEhEntradaHolding } from "./movimentos";
-import { abrirDocumento } from "./CaixaHoldingDetalhes";
+import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 
 type Props = {
   movimento: MovimentoHoldingPendente;
@@ -90,7 +91,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const mudouDireto = !legado && caixaConta === "HOLDING" && saidaDireta !== diretoOriginal;
 
   useEffect(() => {
-    if (!editando || legado) return;
+    if (legado) return;
     let ativo = true;
     setCarregandoRateios(true);
     void buscarRateiosMovimentoHolding(movimento.id).then((linhas) => {
@@ -106,7 +107,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
       if (ativo) setErro(userFacingMessage(cause, "Não foi possível carregar o rateio por sócio."));
     }).finally(() => { if (ativo) setCarregandoRateios(false); });
     return () => { ativo = false; };
-  }, [editando, legado, movimento.id]);
+  }, [legado, movimento.id]);
 
   useEffect(() => {
     if (modo !== "baixa" || entrada || caixaOrigem !== "HOLDING") return;
@@ -329,13 +330,32 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
                 {anexosDocumento.length ? (
                   <div className="flex flex-wrap gap-2">
                     {anexosDocumento.map((anexo) => (
-                      <button key={anexo.url} type="button" onClick={() => void abrirDocumento(anexo.url)}
+                      <button key={anexo.url} type="button" onClick={() => setArquivoAberto({ url: anexo.url, nome: anexo.rotulo, pessoal: false, direto: /^https:\/\//i.test(anexo.url) && !rotaProxyDocumentoPublico(anexo.url) })}
                         className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
                         <FileText size={14} aria-hidden="true" />{anexo.rotulo}
                       </button>
                     ))}
                   </div>
                 ) : <p className="text-xs text-muted-foreground">Nenhum anexo vinculado.</p>}
+              </div>
+            </section>
+          )}
+
+          {!editando && !legado && rateios.length > 0 && (
+            <section aria-label="Rateio entre sócios" className="baixa-campo-inteiro space-y-2 rounded-xl border border-border bg-background/40 p-3">
+              <div>
+                <span className="baixa-rotulo">Tipo de rateio</span>
+                <p className="text-sm font-medium">{TIPOS_RATEIO[tipoRateio as keyof typeof TIPOS_RATEIO] ?? tipoRateio}</p>
+              </div>
+              <div className="space-y-1.5">
+                {rateios.map((linha) => (
+                  <div key={linha.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="font-medium">{linha.socio_nome || "Sócio"}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {Number(linha.percentualTexto.replace(",", ".")).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% · {formatarCentavos(linha.valor_rateado_centavos)}
+                    </span>
+                  </div>
+                ))}
               </div>
             </section>
           )}

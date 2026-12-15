@@ -6,7 +6,7 @@ import { carregarDocumentoFinanceiro } from "@/lib/financeiro-share-api";
 import { carregarArquivoColaborador } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
 
-export type ArquivoPerfil = { url: string; nome: string; pessoal?: boolean };
+export type ArquivoPerfil = { url: string; nome: string; pessoal?: boolean; direto?: boolean };
 
 export default function VisualizadorArquivoPerfil({ arquivo, onClose }: { arquivo: ArquivoPerfil | null; onClose: () => void }) {
   const [recurso, setRecurso] = useState<{ url: string; mime: string; origem: string } | null>(null);
@@ -16,6 +16,10 @@ export default function VisualizadorArquivoPerfil({ arquivo, onClose }: { arquiv
     setRecurso(null);
     setErro("");
     if (!arquivo) return;
+    if (arquivo.direto) {
+      setRecurso({ url: arquivo.url, mime: "", origem: arquivo.url });
+      return;
+    }
     let ativo = true;
     let objectUrl: string | undefined;
     const controller = new AbortController();
@@ -40,8 +44,8 @@ export default function VisualizadorArquivoPerfil({ arquivo, onClose }: { arquiv
         : !atual ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Carregando documento...</p>
         : <>
           <div className="min-h-0 overflow-auto rounded-lg border border-border bg-muted/30">
-            {atual.mime === "application/pdf" ? <iframe title={arquivo?.nome || "PDF"} src={atual.url} className="h-[68dvh] w-full" />
-              : <img src={atual.url} alt={arquivo?.nome || "Documento"} className="mx-auto max-h-[68dvh] max-w-full object-contain" />}
+            {atual.mime.startsWith("image/") ? <img src={atual.url} alt={arquivo?.nome || "Documento"} className="mx-auto max-h-[68dvh] max-w-full object-contain" />
+              : <iframe title={arquivo?.nome || "PDF"} src={atual.url} className="h-[68dvh] w-full" />}
           </div>
           <a className="inline-flex items-center gap-2 self-end text-sm font-semibold text-primary" href={atual.url} download={arquivo?.nome}><Download size={15} />Baixar arquivo</a>
         </>}

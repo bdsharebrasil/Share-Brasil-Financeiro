@@ -6,7 +6,7 @@ import { userFacingMessage } from "@/lib/errors";
 import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { contaDoMovimento, type LinhaCaixaHolding } from "./movimentos";
 
-export async function abrirDocumento(url: string) {
+async function abrirDocumento(url: string) {
   if (/^https:\/\//i.test(url) && !rotaProxyDocumentoPublico(url)) {
     window.open(url, "_blank", "noopener,noreferrer");
     return;

@@ -571,12 +571,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     const nome = String(socioForm.nome || "").trim();
     const documento = String(socioForm.cpf || "").trim();
     if (!nome || !documento) { exibirErro("Informe o nome/razão social e CPF ou CNPJ do sócio."); return; }
-    if (!aeronaveId) { exibirErro("Selecione a aeronave e informe a participação do sócio."); return; }
     const pct = Number(percentual);
     if (!Number.isFinite(pct) || pct <= 0 || pct > 100) { exibirErro("Informe um percentual maior que 0 e menor ou igual a 100."); return; }
     setSalvando(true);
     try {
-      await criarSocioHoldingShare(aberto, normalizarCadastro({ ...socioForm, cpf: documento, aeronave_id: aeronaveId, percentual_sociedade: pct, emails: emailsParaSalvar(socioForm.emails) }));
+      await criarSocioHoldingShare(aberto, normalizarCadastro({ ...socioForm, cpf: documento, percentual_sociedade: pct, emails: emailsParaSalvar(socioForm.emails) }));
       exibirSucesso("Sócio criado e participação da holding rateada.");
       setSocioId(undefined);
       setSocioForm({});
@@ -1013,7 +1012,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                   {(socioAtual || socioId === "__novo__") && (
                     <div className="grid gap-4 rounded-xl border border-border p-4">
                       {socioId === "__novo__" && (
-                        <p className="text-xs text-muted-foreground">O documento é armazenado na coluna existente <code>hold_socios.cpf</code> e pode ser CPF ou CNPJ. A seleção abaixo copia os dados do cliente para o cadastro do sócio, sem criar uma coluna de relacionamento.</p>
+                        <p className="text-xs text-muted-foreground">A aeronave já vinculada à holding será usada automaticamente. Informe somente o percentual da cota deste sócio. O documento é armazenado na coluna existente <code>hold_socios.cpf</code> e pode ser CPF ou CNPJ.</p>
                       )}
                       {socioId === "__novo__" && (
                         <Campo label="Usar dados de cliente existente (opcional)">
@@ -1070,17 +1069,16 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                           {socioInativo ? "Reativar" : "Tornar inativo"}
                         </Button>
                       </div>
-                      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-                        {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => void vincular("socio")}
-                          className="h-10 text-xs"
-                        >
-                          Vincular ao sócio
-                        </Button>
-                      </div>
+                      {socioId === "__novo__" ? (
+                        <Campo label="Percentual da cota da aeronave na holding" obrigatorio>
+                          <Input type="number" min="0.01" max="100" step="0.01" value={percentual} onChange={(e) => setPercentual(e.target.value)} className={inputCls} />
+                        </Campo>
+                      ) : (
+                        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                          {seletorAeronave(aeronaveId, setAeronaveId, percentual, setPercentual)}
+                          <Button type="button" variant="outline" onClick={() => void vincular("socio")} className="h-10 text-xs">Vincular ao sócio</Button>
+                        </div>
+                      )}
                       <div className="grid gap-2">
                         {vinculosDoSocio.map((item) => (
                           <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">

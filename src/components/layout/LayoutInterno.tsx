@@ -504,7 +504,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const abrirPerfil = () => { navegacaoManual.current = true; setMenuAtivo("perfil"); if (rotaEmailPessoal || rotaRecibo || rotaFinanceiroShare || rotaFinanceiroCotista || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
   const abrirEmailPessoal = () => { setMenuAberto(false); navegar("/meu-email"); resetarRolagem(); };
   const abrirRelatorioNotificado = (id: string) => { navegacaoManual.current = true; window.sessionStorage.setItem("share:relatorio-notificacao", id); setAmbiente("financeiro"); setMenuAtivo("despesas"); setMenuAberto(false); if (rotaRecibo || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
-  const abrirCalendarioNotificado = () => { navegacaoManual.current = true; window.sessionStorage.setItem(CALENDARIO_NOTIFICADO_STORAGE, "1"); setAmbiente("share-brasil"); setMenuAtivo("tarefas"); setMenuAberto(false); window.dispatchEvent(new Event(CALENDARIO_NOTIFICADO_EVENTO)); if (rotaRecibo || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
+  const abrirCalendarioNotificado = (lembreteId?: string | null, data?: string | null) => { navegacaoManual.current = true; window.sessionStorage.setItem(CALENDARIO_NOTIFICADO_STORAGE, JSON.stringify({ id: lembreteId || null, data: data || null })); setAmbiente("share-brasil"); setMenuAtivo("tarefas"); setMenuAberto(false); window.dispatchEvent(new Event(CALENDARIO_NOTIFICADO_EVENTO)); if (rotaRecibo || rotaEnviarPagamento || rotaMovimentacoes) navegar("/"); };
   const sair = async () => { limparNavegacao(window.sessionStorage); await supabase.auth.signOut({ scope: "local" }).catch(() => undefined); navegar("/login", { replace: true }); };
 
   const renderConteudo = () => {

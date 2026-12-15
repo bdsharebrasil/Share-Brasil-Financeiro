@@ -2136,6 +2136,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   >([]);
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [selectedTask, setSelectedTask] = useState<string | null>(null);
+  const [calendarEventToOpenId, setCalendarEventToOpenId] = useState<string | null>(null);
   const [comment, setComment] = useState("");
   const [taskForm, setTaskForm] = useState({
     titulo: "",
@@ -2212,8 +2213,16 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   }, [month]);
   useEffect(() => {
     const abrirCalendarioNotificado = () => {
-      if (!window.sessionStorage.getItem(CALENDARIO_NOTIFICADO_STORAGE)) return;
+      const targetRaw = window.sessionStorage.getItem(CALENDARIO_NOTIFICADO_STORAGE);
+      if (!targetRaw) return;
       window.sessionStorage.removeItem(CALENDARIO_NOTIFICADO_STORAGE);
+      let target: { id?: unknown; data?: unknown } = {};
+      try {
+        const parsed = JSON.parse(targetRaw);
+        if (parsed && typeof parsed === "object") target = parsed;
+      } catch { /* versões anteriores guardavam apenas "1" */ }
+      if (typeof target.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(target.data)) setMonth(target.data.slice(0, 7));
+      setCalendarEventToOpenId(typeof target.id === "string" ? target.id : null);
       setView("calendario");
     };
     abrirCalendarioNotificado();
@@ -2229,6 +2238,7 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
   useEffect(() => {
     void refreshCalendar();
   }, [refreshCalendar]);
+  const clearCalendarEventToOpen = useCallback(() => setCalendarEventToOpenId(null), []);
   const createTask = async () => {
     if (!formType) return;
     if (!taskForm.titulo.trim()) return setError("Informe o título da tarefa.");
@@ -2780,6 +2790,8 @@ export function TarefasShareBrasil({ usuarioId }: { usuarioId: string }) {
           }
           onCreate={createEvent}
           editingEventId={editingEventId}
+          openEventId={calendarEventToOpenId}
+          onNotifiedEventOpened={clearCalendarEventToOpen}
           usuarioId={usuarioId}
           onEdit={startEditEvent}
           onCancelEdit={cancelEditEvent}
@@ -2862,6 +2874,8 @@ function CalendarPanel({
   onNext,
   onCreate,
   editingEventId,
+  openEventId,
+  onNotifiedEventOpened,
   usuarioId,
   onEdit,
   onCancelEdit,
@@ -2890,6 +2904,8 @@ function CalendarPanel({
   onNext: () => void;
   onCreate: () => Promise<boolean>;
   editingEventId: string | null;
+  openEventId: string | null;
+  onNotifiedEventOpened: () => void;
   usuarioId: string;
   onEdit: (event: import("@/lib/colaborador-api").LembreteCalendario) => void;
   onCancelEdit: () => void;
@@ -2903,6 +2919,13 @@ function CalendarPanel({
   const [selectedEvent, setSelectedEvent] = useState<import("@/lib/colaborador-api").LembreteCalendario | null>(null);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!openEventId) return;
+    const event = events.find((item) => item.id === openEventId);
+    if (!event) return;
+    setSelectedEvent(event);
+    onNotifiedEventOpened();
+  }, [events, onNotifiedEventOpened, openEventId]);
   return (
     <section className={`${card} p-4`}>
       <div className="flex flex-wrap items-center justify-between gap-3">

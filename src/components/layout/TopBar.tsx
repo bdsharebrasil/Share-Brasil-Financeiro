@@ -123,7 +123,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: () => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: (lembreteId?: string | null, data?: string | null) => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const ambientesVisiveis: Ambiente[] = restrito
     ? ["share-brasil"]
@@ -203,9 +203,9 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
       void marcarNotificacaoLida(item.id, item.origem_notificacao).then(
         atualizarNotificacoes,
       );
-    if (item.lembrete_calendario_id) {
+    if (item.lembrete_calendario_id || item.tarefa_origem === "CALENDARIO") {
       setNotificacoesAbertas(false);
-      aoAbrirCalendario();
+      aoAbrirCalendario(item.lembrete_calendario_id, item.lembrete_calendario_data);
       return;
     }
     const reportId =
@@ -452,6 +452,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                         </p>
                         <p className="mt-1 text-[9px] text-slate-700 dark:text-muted-foreground">
                           {new Date(item.criado_em).toLocaleString("pt-BR")}
+                          {item.lembrete_calendario_data && ` · Evento ${item.lembrete_calendario_data.split("-").reverse().join("/")}${item.lembrete_calendario_hora ? ` às ${item.lembrete_calendario_hora.slice(0, 5)}` : ""}`}
                           {item.lembrete_calendario_id
                             ? " · Abrir calendário"
                             : item.relatorio_id ||

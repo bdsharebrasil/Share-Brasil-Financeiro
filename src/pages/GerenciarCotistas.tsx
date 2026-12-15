@@ -185,7 +185,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const [documentos, setDocumentos] = useState<ClienteShare[]>([]);
 
   const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<"todos" | "ativos" | "inativos">("todos");
+  const [situacao, setSituacao] = useState<"ativos" | "inativos">("ativos");
   const [visualizacao, setVisualizacao] = useState<"lista" | "grade">("lista");
   // undefined = lista · null = novo cadastro · string = cotista aberto
   const [aberto, setAberto] = useState<string | null | undefined>(undefined);
@@ -299,14 +299,24 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     );
   }, [socioAtual]);
 
-  const visiveis = clientes.filter(
-    (item) =>
-      (filtro === "todos" ||
-        (filtro === "ativos" ? item.status !== "inativo" : item.status === "inativo")) &&
-      `${item.razao_social || ""} ${item.cnpj || ""} ${item.codigo_cliente || ""}`
-        .toLowerCase()
-        .includes(busca.trim().toLowerCase()),
+  const cotistasFiltrados = clientes.filter((item) =>
+    `${item.razao_social || ""} ${item.cnpj || ""} ${item.codigo_cliente || ""}`
+      .toLowerCase()
+      .includes(busca.trim().toLowerCase()),
   );
+  const grupos = {
+    ativos: {
+      titulo: "Ativos",
+      itens: cotistasFiltrados.filter((item) => item.status !== "inativo"),
+      vazio: "Nenhum cotista ativo encontrado.",
+    },
+    inativos: {
+      titulo: "Inativos",
+      itens: cotistasFiltrados.filter((item) => item.status === "inativo"),
+      vazio: "Nenhum cotista inativo encontrado.",
+    },
+  };
+  const grupo = grupos[situacao];
 
   const set = (campo: string, valor: string) =>
     setForm((atual) => ({
@@ -627,27 +637,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
-            aria-label="Filtrar por situação"
-            className="flex rounded-lg border border-border bg-card p-1"
-          >
-            {(["todos", "ativos", "inativos"] as const).map((valor) => (
-              <button
-                key={valor}
-                type="button"
-                aria-pressed={filtro === valor}
-                onClick={() => setFiltro(valor)}
-                className={`rounded-md px-3 py-1.5 text-[11px] font-bold capitalize ${
-                  filtro === valor
-                    ? "bg-[var(--app-action)] text-[var(--app-action-text)]"
-                    : "text-muted-foreground"
-                }`}
-              >
-                {valor}
-              </button>
-            ))}
-          </div>
-          <div
-            role="group"
             aria-label="Modo de visualização"
             className="flex rounded-lg border border-border bg-card p-1"
           >
@@ -684,10 +673,31 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       </div>
 
       <section className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border px-4 py-3 text-xs font-bold">
-          {visiveis.length} {visiveis.length === 1 ? "cotista" : "cotistas"}
+        <div className="flex items-center border-b border-border px-4 py-3">
+          <div
+            role="tablist"
+            aria-label="Situação dos cotistas"
+            className="flex rounded-lg border border-border bg-background p-1"
+          >
+            {(["ativos", "inativos"] as const).map((valor) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={situacao === valor}
+                onClick={() => setSituacao(valor)}
+                className={`rounded-md px-3 py-1.5 text-[11px] font-bold ${
+                  situacao === valor
+                    ? "bg-[var(--app-action)] text-[var(--app-action-text)]"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {grupos[valor].titulo} ({grupos[valor].itens.length})
+              </button>
+            ))}
+          </div>
         </div>
-        {visiveis.length ? (
+        {grupo.itens.length ? (
           <ul
             className={
               grade
@@ -695,7 +705,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                 : "m-0 divide-y divide-border p-0"
             }
           >
-            {visiveis.map((item) => {
+            {grupo.itens.map((item) => {
               const aeronavesDoItem = vinculos.filter((v) => v.cliente_id === item.id);
               return (
                 <li key={item.id} className="min-w-0 list-none">
@@ -760,7 +770,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           </ul>
         ) : (
           <p className="p-10 text-center text-sm text-muted-foreground">
-            Nenhum cotista encontrado.
+            {grupo.vazio}
           </p>
         )}
       </section>
@@ -1216,14 +1226,8 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
               <ChevronLeft size={16} />
             </Button>
           )}
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-[var(--gc-soft)] text-[var(--gc)]">
-            <UserRound size={26} />
-          </span>
           <div className="min-w-0">
             <h1 className="text-2xl font-extrabold tracking-[-.04em]">Gerenciar cotistas</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Cadastros, sócios, aeronaves e documentos dos cotistas.
-            </p>
           </div>
         </header>
       )}

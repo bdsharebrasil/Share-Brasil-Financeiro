@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Cropper from "react-easy-crop";
-import { FileText, KeyRound, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
+import { FileText, KeyRound, Loader2, LogOut, Moon, Pencil, Sun, Upload, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,7 @@ import { DeleteButton } from "@/components/motion/delete-button";
 import { PasswordReveal } from "@/components/motion/micro-interactions/password-reveal";
 import VisualizadorArquivoPerfil, { type ArquivoPerfil } from "@/components/VisualizadorArquivoPerfil";
 import { ExtratoBancarioColaborador } from "@/components/colaboradores/ExtratoBancarioColaborador";
+import { consultarCep, formatarCep } from "@/lib/cep";
 
 type AbaPerfil = "dados" | "extrato" | "documentos" | "ferias";
 type Tema = "dark" | "light";
@@ -134,6 +135,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const fotoOrigemUrlRef = useRef<string | null>(null);
   const fotoPreviewUrlRef = useRef<string | null>(null);
+  const cepControllerRef = useRef<AbortController | null>(null);
   const [nome, setNome] = useState("");
   const [cpf, setCpf] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -141,6 +143,8 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   const [canac, setCanac] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [endereco, setEndereco] = useState("");
+  const [cep, setCep] = useState("");
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [cidade, setCidade] = useState("");
   const [uf, setUf] = useState("");
   const [nomeBanco, setNomeBanco] = useState("");
@@ -188,6 +192,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
       setCanac(response?.perfil?.canac || "");
       setDataNascimento(response?.perfil?.data_nascimento?.slice(0, 10) || "");
       setEndereco(response?.perfil?.endereco || "");
+      setCep(formatarCep(response?.perfil?.cep || ""));
       setCidade(response?.perfil?.cidade || "");
       setUf(response?.perfil?.uf || "");
       setNomeBanco(response?.perfil?.nome_banco || "");
@@ -208,6 +213,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
   useEffect(() => () => {
     if (fotoOrigemUrlRef.current) URL.revokeObjectURL(fotoOrigemUrlRef.current);
     if (fotoPreviewUrlRef.current) URL.revokeObjectURL(fotoPreviewUrlRef.current);
+    cepControllerRef.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -240,6 +246,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
         canac: canac.trim() || null,
         data_nascimento: dataNascimento || null,
         endereco: endereco.trim() || null,
+        cep: cep.trim() || null,
         cidade: cidade.trim() || null,
         uf: uf.trim() || null,
         nome_banco: nomeBanco.trim() || null,
@@ -259,7 +266,33 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     }
   };
 
+  const aoMudarCep = async (valor: string) => {
+    const formatado = formatarCep(valor);
+    setCep(formatado);
+    cepControllerRef.current?.abort();
+    if (formatado.replace(/\D/g, "").length !== 8) {
+      setBuscandoCep(false);
+      return;
+    }
+    const controller = new AbortController();
+    cepControllerRef.current = controller;
+    setBuscandoCep(true);
+    try {
+      const resultado = await consultarCep(formatado, controller.signal);
+      if (!resultado || controller.signal.aborted) return;
+      setCep(resultado.cep);
+      setEndereco([resultado.logradouro, resultado.bairro].filter(Boolean).join(", ").toLocaleUpperCase("pt-BR"));
+      setCidade(resultado.cidade.toLocaleUpperCase("pt-BR"));
+      setUf(resultado.uf.toUpperCase());
+    } finally {
+      if (cepControllerRef.current === controller) setBuscandoCep(false);
+    }
+  };
+
   const cancelarEdicaoDados = () => {
+    cepControllerRef.current?.abort();
+    cepControllerRef.current = null;
+    setBuscandoCep(false);
     if (!dados) return;
     setNome(dados.perfil.nome_completo || "");
     setCpf(dados.perfil.cpf || "");
@@ -268,6 +301,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
     setCanac(dados.perfil.canac || "");
     setDataNascimento(dados.perfil.data_nascimento?.slice(0, 10) || "");
     setEndereco(dados.perfil.endereco || "");
+    setCep(formatarCep(dados.perfil.cep || ""));
     setCidade(dados.perfil.cidade || "");
     setUf(dados.perfil.uf || "");
     setNomeBanco(dados.perfil.nome_banco || "");
@@ -520,6 +554,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
           <div className="space-y-2"><Label htmlFor="perfil-nascimento">Data de nascimento</Label><Input id="perfil-nascimento" type="date" value={dataNascimento} onChange={(event) => setDataNascimento(event.target.value)} disabled={!editandoDados} /></div>
           <div className="space-y-2"><Label htmlFor="perfil-rg">RG</Label><Input id="perfil-rg" value={rg} onChange={(event) => setRg(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
           <div className="space-y-2"><Label htmlFor="perfil-canac">CANAC</Label><Input id="perfil-canac" value={canac} onChange={(event) => setCanac(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
+          <div className="space-y-2"><Label htmlFor="perfil-cep">CEP</Label><div className="relative"><Input id="perfil-cep" inputMode="numeric" autoComplete="postal-code" maxLength={9} value={cep} onChange={(event) => void aoMudarCep(event.target.value)} placeholder="00000-000" disabled={!editandoDados} className="pr-9 font-mono" />{buscandoCep && <Loader2 size={15} aria-label="Buscando CEP" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}</div></div>
           <div className="space-y-2 md:col-span-2"><Label htmlFor="perfil-endereco">Endereço</Label><Input id="perfil-endereco" value={endereco} onChange={(event) => setEndereco(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
           <div className="space-y-2"><Label htmlFor="perfil-cidade">Cidade</Label><Input id="perfil-cidade" value={cidade} onChange={(event) => setCidade(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
           <div className="space-y-2"><Label htmlFor="perfil-uf">UF</Label><Select value={uf} onValueChange={setUf} disabled={!editandoDados}><SelectTrigger id="perfil-uf" className="h-10"><SelectValue placeholder="Selecione o estado" /></SelectTrigger><SelectContent>{ESTADOS_BRASILEIRO.map((estado) => <SelectItem key={estado} value={estado}>{estado}</SelectItem>)}</SelectContent></Select></div>
@@ -530,7 +565,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
           <div className="space-y-2"><Label htmlFor="perfil-tipo-pix">Tipo da chave Pix</Label><Select value={tipoChavePix} onValueChange={setTipoChavePix} disabled={!editandoDados}><SelectTrigger id="perfil-tipo-pix" className="h-10"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger><SelectContent>{TIPOS_CHAVE_PIX_PERFIL.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}</SelectContent></Select></div>
           <div className="space-y-2"><Label htmlFor="perfil-pix">Chave Pix</Label><Input id="perfil-pix" value={pix} onChange={(event) => setPix(event.target.value)} placeholder="Não informado" disabled={!editandoDados} /></div>
         </div>
-        {editandoDados && <div className="flex justify-end gap-2 px-4 pb-4 sm:px-5"><Button type="button" variant="outline" onClick={cancelarEdicaoDados}>Cancelar</Button><Button type="button" onClick={() => void salvarDados()} disabled={salvando || !nome.trim()}>{salvando ? "Salvando..." : "Salvar alterações"}</Button></div>}
+        {editandoDados && <div className="flex justify-end gap-2 px-4 pb-4 sm:px-5"><Button type="button" variant="outline" onClick={cancelarEdicaoDados}>Cancelar</Button><Button type="button" onClick={() => void salvarDados()} disabled={salvando || buscandoCep || !nome.trim()}>{salvando ? "Salvando..." : buscandoCep ? "Buscando CEP..." : "Salvar alterações"}</Button></div>}
         <form className="mt-6 border-t border-border/70 pt-5" onSubmit={alterarSenha}>
           <div className="mb-4 flex items-center gap-2 px-[23px]"><KeyRound size={15} className="text-primary" /><div><h3 className="text-xs font-bold">Trocar senha</h3><p className="text-[11px] text-muted-foreground">Use pelo menos 6 caracteres.</p></div></div>
           <div className="grid gap-4 px-3.5 md:grid-cols-2">

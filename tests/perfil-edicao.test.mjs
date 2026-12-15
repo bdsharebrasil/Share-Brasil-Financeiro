@@ -22,6 +22,6 @@ test('perfil permite editar dados pessoais, endereço e dados bancários', () =>
   assert.doesNotMatch(profile, /<Label>Tipo de usuário<\/Label>/);
   assert.doesNotMatch(profile, /<Label>Status<\/Label>/);
   assert.doesNotMatch(profile, /<Label>Departamento<\/Label>/);
-  assert.match(api, /"endereco" \| "cidade" \| "uf"/);
+  assert.match(api, /"endereco" \| "cep" \| "cidade" \| "uf"/);
   assert.match(api, /"rg" \| "canac" \| "data_nascimento"/);
 });

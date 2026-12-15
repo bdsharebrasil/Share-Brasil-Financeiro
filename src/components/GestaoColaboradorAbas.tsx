@@ -208,6 +208,9 @@ export function FichaColaboradorAbas({
                     valor={formatarTelefone(perfil.telefone || "")}
                   />
                   <div className="rh-field-wide">
+                    <DadoFicha titulo="CEP" valor={perfil.cep || ""} />
+                  </div>
+                  <div className="rh-field-wide">
                     <DadoFicha titulo="Endereço" valor={perfil.endereco} />
                   </div>
                   <DadoFicha

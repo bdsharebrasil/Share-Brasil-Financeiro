@@ -14,6 +14,7 @@ export type PerfilColaborador = {
   foto_url: string | null;
   url_avatar?: string | null;
   endereco: string | null;
+  cep?: string | null;
   cidade: string | null;
   uf: string | null;
   telefone: string | null;
@@ -238,7 +239,7 @@ export async function baixarAnexoMensagem(mensagemId: string, anexoId: string) {
 
 export function atualizarPerfilColaborador(dados: Partial<Pick<PerfilColaborador,
   "nome_completo" | "cpf" | "telefone" | "rg" | "canac" | "data_nascimento" |
-  "endereco" | "cidade" | "uf" | "nome_banco" | "tipo_conta" | "agencia_numero" |
+  "endereco" | "cep" | "cidade" | "uf" | "nome_banco" | "tipo_conta" | "agencia_numero" |
   "conta_numero" | "tipo_chave_pix" | "pix"
 >>) {
   return colaboradorRequest<{ perfil: PerfilColaborador }>("/api/colaborador/perfil", {
@@ -357,7 +358,7 @@ export function criarHotelShare(payload: Partial<HotelShare>) { return colaborad
 export function atualizarHotelShare(id: string, payload: Partial<HotelShare>) { return colaboradorRequest<HotelShare>(`/api/sharebrasil/hoteis/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function excluirHotelShare(id: string) { return colaboradorRequest<{ success: boolean }>(`/api/sharebrasil/hoteis/${id}`, { method: "DELETE" }); }
 export function reservarHotelShare(id: string, payload: ReservaHotelPayload) { return colaboradorRequest<{ success: boolean; id: string; destinatario_email: string }>(`/api/sharebrasil/hoteis/${id}/reservar`, { method: "POST", body: JSON.stringify(payload) }); }
-export type ColaboradorGestao = { endereco?: string | null; nome_banco?: string | null; tipo_conta?: string | null; conta_numero?: string | null; agencia_numero?: string | null; tipo_chave_pix?: string | null; pix?: string | null; url_avatar?: string | null; id: string; email: string; nome_completo: string; nome_exibicao: string | null; telefone: string | null; cidade: string | null; uf: string | null; data_nascimento: string | null; data_admissao: string | null; cpf: string | null; rg: string | null; canac: string | null; status: string | null; tipo_user: string | null; departamento: string | null; departamentos_email: string | null; funcao?: string | null; funcoes?: string[]; exame_admissional_realizado: number | boolean | null; exame_admissional_data: string | null; exame_admissional_local: string | null; exame_admissional_empresa: string | null; exame_admissional_prazo: string | null; exame_admissional_documento_id: string | null; data_criacao: string | null; data_atualizacao: string | null };
+export type ColaboradorGestao = { endereco?: string | null; cep?: string | null; nome_banco?: string | null; tipo_conta?: string | null; conta_numero?: string | null; agencia_numero?: string | null; tipo_chave_pix?: string | null; pix?: string | null; url_avatar?: string | null; id: string; email: string; nome_completo: string; nome_exibicao: string | null; telefone: string | null; cidade: string | null; uf: string | null; data_nascimento: string | null; data_admissao: string | null; cpf: string | null; rg: string | null; canac: string | null; status: string | null; tipo_user: string | null; departamento: string | null; departamentos_email: string | null; funcao?: string | null; funcoes?: string[]; exame_admissional_realizado: number | boolean | null; exame_admissional_data: string | null; exame_admissional_local: string | null; exame_admissional_empresa: string | null; exame_admissional_prazo: string | null; exame_admissional_documento_id: string | null; data_criacao: string | null; data_atualizacao: string | null };
 export type EmpresaMedicinaTrabalho = { id: string; nome: string; email: string; telefone: string | null; endereco: string | null };
 export function carregarFotoGestao(colaboradorId: string) { return carregarArquivoColaborador(`/api/gestor/gestao-colaborador/${encodeURIComponent(colaboradorId)}/foto`); }
 export function enviarFotoGestao(colaboradorId: string, foto: File) { const body = new FormData(); body.append("foto", foto, foto.name); return colaboradorRequest<{ foto_url?: string }>(`/api/gestor/gestao-colaborador/${encodeURIComponent(colaboradorId)}/foto`, { method: "POST", body }); }

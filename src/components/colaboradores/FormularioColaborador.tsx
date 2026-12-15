@@ -12,6 +12,7 @@ import {
   Camera,
   Eye,
   EyeOff,
+  Loader2 as SpinnerIcon,
   Plus,
   Save,
   ShieldCheck,
@@ -57,6 +58,7 @@ import {
   DadoFicha,
 } from "./ComponentesColaboradores";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
+import { consultarCep, formatarCep } from "@/lib/cep";
 
 export type CadastroColaborador = {
   values: Record<string, unknown>;
@@ -137,6 +139,7 @@ export function FormularioColaborador({
   const [etapa, setEtapa] = useState(0);
   const totalEtapas = inicial ? 1 : etapas.length;
   const [erros, setErros] = useState<Record<string, string>>({});
+  const [buscandoCep, setBuscandoCep] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [empresasMedicina, setEmpresasMedicina] = useState<EmpresaMedicinaTrabalho[]>([]);
   const [empresaMedicinaId, setEmpresaMedicinaId] = useState("");
@@ -161,6 +164,7 @@ export function FormularioColaborador({
   );
   const [descartar, setDescartar] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const cepControllerRef = useRef<AbortController | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const dirtyRef = useRef(false);
   const valoresIniciais = useRef<Record<string, unknown> | null>(null);
@@ -187,6 +191,7 @@ export function FormularioColaborador({
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
   }, [etapa]);
+  useEffect(() => () => cepControllerRef.current?.abort(), []);
   const fechar = () => {
     if (salvando) return;
     if (dirtyRef.current && !parcial) setDescartar(true);
@@ -407,6 +412,31 @@ export function FormularioColaborador({
       }),
     });
   }
+  async function aoMudarCep(input: HTMLInputElement) {
+    input.value = formatarCep(input.value);
+    dirtyRef.current = true;
+    cepControllerRef.current?.abort();
+    if (input.value.replace(/\D/g, "").length !== 8) {
+      setBuscandoCep(false);
+      return;
+    }
+    const controller = new AbortController();
+    cepControllerRef.current = controller;
+    setBuscandoCep(true);
+    try {
+      const endereco = await consultarCep(input.value, controller.signal);
+      if (!endereco || controller.signal.aborted) return;
+      const campo = (name: string) => formRef.current?.elements.namedItem(name) as HTMLInputElement | null;
+      const enderecoInput = campo("endereco");
+      const cidadeInput = campo("cidade");
+      if (enderecoInput) enderecoInput.value = [endereco.logradouro, endereco.bairro].filter(Boolean).join(", ").toLocaleUpperCase("pt-BR");
+      if (cidadeInput) cidadeInput.value = endereco.cidade.toLocaleUpperCase("pt-BR");
+      setUf(endereco.uf.toUpperCase());
+      requestAnimationFrame(() => enderecoInput?.focus());
+    } finally {
+      if (cepControllerRef.current === controller) setBuscandoCep(false);
+    }
+  }
   const field = (
     name: string,
     titulo: string,
@@ -618,6 +648,22 @@ export function FormularioColaborador({
                       mascara: formatarTelefone,
                       inputMode: "tel",
                     })}
+                    <Campo nome="cep" titulo="CEP">
+                      <div className="relative">
+                        <Input
+                          id="rh-cep"
+                          name="cep"
+                          inputMode="numeric"
+                          autoComplete="postal-code"
+                          maxLength={9}
+                          defaultValue={formatarCep(String(inicial?.cep || ""))}
+                          placeholder="00000-000"
+                          className="rh-input pr-9 font-mono"
+                          onChange={(event) => void aoMudarCep(event.currentTarget)}
+                        />
+                        {buscandoCep && <SpinnerIcon size={15} aria-label="Buscando CEP" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />}
+                      </div>
+                    </Campo>
                     {field("endereco", "Endereço", {
                       wide: true,
                       autoComplete: "street-address",
@@ -1036,6 +1082,10 @@ export function FormularioColaborador({
                         <DadoFicha
                           titulo="CPF"
                           valor={String(revisao.cpf || "")}
+                        />
+                        <DadoFicha
+                          titulo="CEP"
+                          valor={String(revisao.cep || "")}
                         />
                         <DadoFicha
                           titulo="Endereço"

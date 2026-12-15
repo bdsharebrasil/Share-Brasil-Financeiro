@@ -1,10 +1,11 @@
 // src/pages/GerenciarCotistas.tsx
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   FileText,
   FolderOpen,
   LayoutGrid,
+  Loader2,
   List,
   MapPin,
   MoreHorizontal,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { userFacingMessage } from "@/lib/errors";
+import { consultarCep, formatarCep } from "@/lib/cep";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -80,12 +82,36 @@ const FORM_VAZIO: Registro = {
   emails: "",
   conta_bancaria: "",
   endereco: "",
+  cep: "",
   cidade: "",
   uf: "",
   observacoes: "",
+  identidadesAdicionais: [] as Array<{ razao_social: string; cnpj: string }>,
   holding: false,
 };
-const SOCIO_VAZIO = { nome: "", cpf: "", email_principal: "", telefone: "" };
+const SOCIO_VAZIO = {
+  nome: "", cpf: "", email_principal: "", telefone: "", cep: "", endereco: "", cidade: "", uf: "",
+};
+
+function parseListaJson(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item ?? ""));
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map((item) => String(item ?? "")) : [];
+  } catch {
+    return [];
+  }
+}
+
+function identidadesDaEmpresa(registro: Registro) {
+  const cnpjs = parseListaJson(registro.cnpjs);
+  const razoes = parseListaJson(registro.razao_socials);
+  return Array.from({ length: Math.max(cnpjs.length, razoes.length) }, (_, index) => ({
+    cnpj: cnpjs[index] || "",
+    razao_social: razoes[index] || "",
+  }));
+}
 
 const inputCls =
   "h-10 rounded-lg border-border bg-card text-sm read-only:cursor-default read-only:border-transparent read-only:bg-secondary/40 read-only:shadow-none";
@@ -166,6 +192,20 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
 
   const [form, setForm] = useState<Registro>(FORM_VAZIO);
   const [socioInicial, setSocioInicial] = useState<Registro>(SOCIO_VAZIO);
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [buscandoCepSocio, setBuscandoCepSocio] = useState(false);
+  const enderecoInputRef = useRef<HTMLInputElement>(null);
+  const enderecoSocioInputRef = useRef<HTMLInputElement>(null);
+  const cepControllerRef = useRef<AbortController | null>(null);
+  const cepSocioControllerRef = useRef<AbortController | null>(null);
+  const cancelarBuscasCep = () => {
+    cepControllerRef.current?.abort();
+    cepSocioControllerRef.current?.abort();
+    cepControllerRef.current = null;
+    cepSocioControllerRef.current = null;
+    setBuscandoCep(false);
+    setBuscandoCepSocio(false);
+  };
   const [novaAeronaveId, setNovaAeronaveId] = useState("");
   const [novoPercentual, setNovoPercentual] = useState("100");
   const [socioId, setSocioId] = useState<string>();
@@ -226,11 +266,17 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     carregar();
   }, [carregar]);
 
+  useEffect(() => () => {
+    cepControllerRef.current?.abort();
+    cepSocioControllerRef.current?.abort();
+  }, []);
+
   useEffect(() => {
     if (!selecionado) return;
     setForm(
       normalizarCadastro({
         ...selecionado,
+        identidadesAdicionais: identidadesDaEmpresa(selecionado),
         emails: emailsCadastrados(selecionado)
           .filter((email) => email !== selecionado.email_principal)
           .join(", "),
@@ -271,7 +317,84 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       [campo]: campo.startsWith("email") ? valor : textoMaiusculo(valor),
     }));
 
+  const aoMudarCep = async (valor: string) => {
+    const cep = formatarCep(valor);
+    set("cep", cep);
+    cepControllerRef.current?.abort();
+    if (cep.replace(/\D/g, "").length !== 8) {
+      setBuscandoCep(false);
+      return;
+    }
+    const controller = new AbortController();
+    cepControllerRef.current = controller;
+    setBuscandoCep(true);
+    try {
+      const endereco = await consultarCep(cep, controller.signal);
+      if (!endereco || controller.signal.aborted) return;
+      setForm((atual) => ({
+        ...atual,
+        cep: endereco.cep,
+        endereco: textoMaiusculo([endereco.logradouro, endereco.bairro].filter(Boolean).join(", ")),
+        cidade: textoMaiusculo(endereco.cidade),
+        uf: textoMaiusculo(endereco.uf),
+      }));
+      requestAnimationFrame(() => enderecoInputRef.current?.focus());
+    } finally {
+      if (cepControllerRef.current === controller) setBuscandoCep(false);
+    }
+  };
+
+  const aoMudarCepSocio = async (valor: string) => {
+    const cep = formatarCep(valor);
+    setSocioInicial((atual) => ({ ...atual, cep }));
+    cepSocioControllerRef.current?.abort();
+    if (cep.replace(/\D/g, "").length !== 8) {
+      setBuscandoCepSocio(false);
+      return;
+    }
+    const controller = new AbortController();
+    cepSocioControllerRef.current = controller;
+    setBuscandoCepSocio(true);
+    try {
+      const endereco = await consultarCep(cep, controller.signal);
+      if (!endereco || controller.signal.aborted) return;
+      setSocioInicial((atual) => ({
+        ...atual,
+        cep: endereco.cep,
+        endereco: textoMaiusculo([endereco.logradouro, endereco.bairro].filter(Boolean).join(", ")),
+        cidade: textoMaiusculo(endereco.cidade),
+        uf: textoMaiusculo(endereco.uf),
+      }));
+      requestAnimationFrame(() => enderecoSocioInputRef.current?.focus());
+    } finally {
+      if (cepSocioControllerRef.current === controller) setBuscandoCepSocio(false);
+    }
+  };
+
+  const alterarIdentidadeAdicional = (index: number, campo: "razao_social" | "cnpj", valor: string) =>
+    setForm((atual) => ({
+      ...atual,
+      identidadesAdicionais: (Array.isArray(atual.identidadesAdicionais) ? atual.identidadesAdicionais : []).map((item: Registro, i: number) =>
+        i === index ? { ...item, [campo]: campo === "razao_social" ? textoMaiusculo(valor) : valor } : item,
+      ),
+    }));
+
+  const payloadIdentidadesAdicionais = () => {
+    const linhas = (Array.isArray(form.identidadesAdicionais) ? form.identidadesAdicionais : []) as Array<{ razao_social?: string; cnpj?: string }>;
+    const preenchidas = linhas.map((item) => ({
+      razao_social: String(item.razao_social || "").trim(),
+      cnpj: String(item.cnpj || "").trim(),
+    }));
+    if (preenchidas.some((item) => Boolean(item.razao_social) !== Boolean(item.cnpj))) return null;
+    const validas = preenchidas.filter((item) => item.razao_social && item.cnpj);
+    return {
+      razao_socials: validas.map((item) => textoMaiusculo(item.razao_social)),
+      cnpjs: validas.map((item) => item.cnpj),
+    };
+  };
+
   const abrir = (id: string | null) => {
+    cancelarBuscasCep();
     setAberto(id);
     setAba("gerais");
     setSocioId(undefined);
@@ -284,6 +407,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const fechar = () => {
+    cancelarBuscasCep();
     setAberto(undefined);
     setSocioId(undefined);
   };
@@ -300,6 +424,12 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       setAba("gerais");
       return;
     }
+    const identidadesAdicionais = payloadIdentidadesAdicionais();
+    if (!identidadesAdicionais) {
+      exibirErro("Preencha razão social e CNPJ em cada cadastro adicional, ou remova a linha incompleta.");
+      setAba("gerais");
+      return;
+    }
     setSalvando(true);
     try {
       const emails = emailsParaSalvar(form.emails);
@@ -311,9 +441,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
             nome: form.razao_social,
             conta_bancaria: form.conta_bancaria || form.codigo_cliente,
             cnpj: form.cnpj,
+            ...identidadesAdicionais,
             inscricao_estadual: form.inscricao_estadual,
             proprietario: form.proprietario,
             endereco: form.endereco,
+            cep: form.cep,
             cidade: form.cidade,
             uf: form.uf,
             emails,
@@ -321,6 +453,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         );
         await criarSocioHoldingShare(holding.id, normalizarCadastro(socioInicial));
         exibirSucesso("Holding e sócio criados. Vincule o sócio às aeronaves na aba Outros.");
+        cancelarBuscasCep();
         setAberto(holding.id);
         setAba("outros");
       } else if (novo) {
@@ -330,6 +463,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         const criado = await criarClienteShare(
           normalizarCadastro({
             ...form,
+            ...identidadesAdicionais,
             emails,
             holding: 0,
             aeronave_id: novaAeronaveId || null,
@@ -337,10 +471,11 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           }),
         );
         exibirSucesso("Cotista criado. Agora você pode anexar documentos.");
+        cancelarBuscasCep();
         setAberto(criado.id);
         setAba("documentos");
       } else if (aberto) {
-        const payload = normalizarCadastro({ ...form, emails });
+        const payload = normalizarCadastro({ ...form, ...identidadesAdicionais, emails });
         if (selecionado?.holding) await atualizarHoldingShare(aberto, payload);
         else await atualizarClienteShare(aberto, payload);
         exibirSucesso("Cadastro atualizado.");
@@ -400,6 +535,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   ) => (
     <Campo label={label} obrigatorio={props.obrigatorio} className={props.className}>
       <Input
+        ref={campo === "endereco" ? enderecoInputRef : undefined}
         className={inputCls}
         placeholder={props.placeholder}
         value={String(form[campo] ?? "")}
@@ -628,13 +764,28 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const conteudoAba = () => {
     if (aba === "endereco")
       return (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-6">
+          <Campo label="CEP" className="sm:col-span-2">
+            <div className="relative">
+              <Input
+                inputMode="numeric"
+                maxLength={9}
+                className={`${inputCls} pr-9 font-mono`}
+                placeholder="00000-000"
+                value={String(form.cep ?? "")}
+                onChange={(event) => void aoMudarCep(event.target.value)}
+              />
+              {buscandoCep && (
+                <Loader2 size={15} aria-label="Buscando CEP" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted-foreground" />
+              )}
+            </div>
+          </Campo>
           {texto("endereco", "Endereço", {
-            className: "sm:col-span-2",
-            placeholder: "Rua, avenida ou estrada",
+            className: "sm:col-span-4",
+            placeholder: "Rua, avenida, número e bairro",
           })}
-          {texto("cidade", "Cidade")}
-          {texto("uf", "UF")}
+          {texto("cidade", "Cidade", { className: "sm:col-span-4" })}
+          {texto("uf", "UF", { className: "sm:col-span-2", placeholder: "SP" })}
         </div>
       );
 
@@ -782,6 +933,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         {textoSocio("telefone", "Telefone")}
                         {textoSocio("contato_financeiro", "Contato financeiro")}
                         {textoSocio("telefone_financeiro", "Telefone financeiro")}
+                        {textoSocio("cep", "CEP")}
                         {textoSocio("endereco", "Endereço")}
                         {textoSocio("cidade", "Cidade")}
                         {textoSocio("uf", "UF")}
@@ -842,6 +994,43 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         {texto("codigo_cliente", "Código do cliente")}
         {texto("razao_social", "Razão social", { obrigatorio: true, className: "sm:col-span-2" })}
         {texto("cnpj", "CNPJ", { placeholder: "00.000.000/0000-00" })}
+        <section className="grid gap-3 rounded-xl border border-border bg-secondary/20 p-4 sm:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold">Outros CNPJs e razões sociais</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Permanecem vinculados a este cadastro principal e não criam outro cotista no balanço.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-9 gap-2 text-xs"
+              onClick={() => setForm((atual) => ({
+                ...atual,
+                identidadesAdicionais: [...(Array.isArray(atual.identidadesAdicionais) ? atual.identidadesAdicionais : []), { razao_social: "", cnpj: "" }],
+              }))}
+            >
+              <Plus size={14} /> Adicionar cadastro
+            </Button>
+          </div>
+          {(Array.isArray(form.identidadesAdicionais) ? form.identidadesAdicionais : []).map((item: Registro, index: number) => (
+            <div key={index} className="grid gap-3 rounded-lg border border-border bg-card p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+              <Campo label={`Razão social adicional ${index + 1}`}>
+                <Input className={inputCls} value={String(item.razao_social ?? "")} onChange={(event) => alterarIdentidadeAdicional(index, "razao_social", event.target.value)} />
+              </Campo>
+              <Campo label="CNPJ">
+                <Input className={inputCls} inputMode="numeric" maxLength={18} placeholder="00.000.000/0000-00" value={String(item.cnpj ?? "")} onChange={(event) => alterarIdentidadeAdicional(index, "cnpj", event.target.value)} />
+              </Campo>
+              <Button type="button" variant="outline" aria-label={`Remover cadastro adicional ${index + 1}`} className="h-10 text-xs" onClick={() => setForm((atual) => ({
+                ...atual,
+                identidadesAdicionais: (Array.isArray(atual.identidadesAdicionais) ? atual.identidadesAdicionais : []).filter((_: Registro, i: number) => i !== index),
+              }))}>
+                <X size={14} />
+              </Button>
+            </div>
+          ))}
+        </section>
         {texto("inscricao_estadual", "Inscrição estadual")}
         {texto("proprietario", "Responsável / proprietário", { className: "sm:col-span-2" })}
 
@@ -868,6 +1057,30 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
                         : textoMaiusculo(e.target.value),
                     }))
                   }
+                />
+              </Campo>
+            ))}
+            <div className="relative">
+              <Campo label="CEP">
+                <Input
+                  inputMode="numeric"
+                  maxLength={9}
+                  className={`${inputCls} pr-9 font-mono`}
+                  placeholder="00000-000"
+                  value={String(socioInicial.cep ?? "")}
+                  onChange={(event) => void aoMudarCepSocio(event.target.value)}
+                />
+              </Campo>
+              {buscandoCepSocio && <Loader2 size={15} aria-label="Buscando CEP do sócio" className="pointer-events-none absolute right-3 top-8 animate-spin text-muted-foreground" />}
+            </div>
+            {(["endereco", "cidade", "uf"] as const).map((campo) => (
+              <Campo key={campo} label={campo === "endereco" ? "Endereço" : campo === "cidade" ? "Cidade" : "UF"} className={campo === "endereco" ? "sm:col-span-2" : ""}>
+                <Input
+                  ref={campo === "endereco" ? enderecoSocioInputRef : undefined}
+                  className={inputCls}
+                  placeholder={campo === "endereco" ? "Rua, avenida, número e bairro" : campo === "uf" ? "SP" : undefined}
+                  value={String(socioInicial[campo] ?? "")}
+                  onChange={(event) => setSocioInicial((atual) => ({ ...atual, [campo]: textoMaiusculo(event.target.value) }))}
                 />
               </Campo>
             ))}

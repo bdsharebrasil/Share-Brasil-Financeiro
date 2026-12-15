@@ -184,6 +184,7 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
   const [documentos, setDocumentos] = useState<ClienteShare[]>([]);
 
   const [busca, setBusca] = useState("");
+  const [situacao, setSituacao] = useState<"ativos" | "inativos">("ativos");
   const [visualizacao, setVisualizacao] = useState<"lista" | "grade">("lista");
   // undefined = lista · null = novo cadastro · string = cotista aberto
   const [aberto, setAberto] = useState<string | null | undefined>(undefined);
@@ -301,18 +302,19 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
       .toLowerCase()
       .includes(busca.trim().toLowerCase()),
   );
-  const grupos = [
-    {
+  const grupos = {
+    ativos: {
       titulo: "Ativos",
       itens: cotistasFiltrados.filter((item) => item.status !== "inativo"),
       vazio: "Nenhum cotista ativo encontrado.",
     },
-    {
+    inativos: {
       titulo: "Inativos",
       itens: cotistasFiltrados.filter((item) => item.status === "inativo"),
       vazio: "Nenhum cotista inativo encontrado.",
     },
-  ];
+  };
+  const grupo = grupos[situacao];
 
   const set = (campo: string, valor: string) =>
     setForm((atual) => ({
@@ -663,11 +665,30 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
         </div>
       </div>
 
-      <div className="space-y-4">
-      {grupos.map((grupo) => (
-      <section key={grupo.titulo} className="overflow-hidden rounded-xl border border-border bg-card">
-        <div className="border-b border-border px-4 py-3 text-xs font-bold">
-          {grupo.titulo} ({grupo.itens.length})
+      <section className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="flex items-center border-b border-border px-4 py-3">
+          <div
+            role="tablist"
+            aria-label="Situação dos cotistas"
+            className="flex rounded-lg border border-border bg-background p-1"
+          >
+            {(["ativos", "inativos"] as const).map((valor) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={situacao === valor}
+                onClick={() => setSituacao(valor)}
+                className={`rounded-md px-3 py-1.5 text-[11px] font-bold ${
+                  situacao === valor
+                    ? "bg-[var(--app-action)] text-[var(--app-action-text)]"
+                    : "text-muted-foreground"
+                }`}
+              >
+                {grupos[valor].titulo} ({grupos[valor].itens.length})
+              </button>
+            ))}
+          </div>
         </div>
         {grupo.itens.length ? (
           <ul
@@ -746,8 +767,6 @@ export default function GerenciarCotistas({ aoVoltar }: { aoVoltar?: () => void 
           </p>
         )}
       </section>
-      ))}
-      </div>
     </>
   );
 

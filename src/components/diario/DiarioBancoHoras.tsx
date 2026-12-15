@@ -36,8 +36,8 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
   const totalCotistas = horasCotistas.reduce((total, item) => total + Number(item.horas_voo || 0), 0);
 
   return (
-    <section className="db-hours-grid">
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+    <section className="mx-auto flex items-center justify-center gap-[15px] overflow-auto">
+      <div className="flex flex-col items-start justify-center overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <span className="rounded-xl bg-amber-300/10 p-2 text-[var(--app-warning)]"><History size={16} /></span>
@@ -101,7 +101,7 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
         )}
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card shadow-sm">
+      <div className="flex flex-col items-start justify-center overflow-hidden rounded-lg border border-border bg-card shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5">
             <span className="rounded-xl bg-cyan-400/10 p-2 text-primary"><Users size={16} /></span>

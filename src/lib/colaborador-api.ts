@@ -298,7 +298,15 @@ export function excluirContatoShare(id: string) { return colaboradorRequest<Reco
 export function buscarClientesShare() { return colaboradorRequest<{ clientes: ClienteShare[]; holdings?: ClienteShare[]; socios: ClienteShare[]; vinculos: ClienteShare[]; documentos: ClienteShare[]; documentos_socios?: ClienteShare[]; aeronaves: ClienteShare[] }>("/api/sharebrasil/clientes"); }
 export function criarClienteShare(payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>("/api/sharebrasil/clientes", { method: "POST", body: JSON.stringify(payload) }); }
 export function criarHoldingShare(payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>("/api/sharebrasil/holdings", { method: "POST", body: JSON.stringify(payload) }); }
-export function criarSocioHoldingShare(holdingId: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/holdings/${holdingId}/socios`, { method: "POST", body: JSON.stringify(payload) }); }
+export function criarSocioHoldingShare(holdingId: string, payload: Record<string, any>) {
+  // O vínculo da holding é definido pela URL. Não encaminhar IDs de cadastros
+  // de cliente/holding vindos de estados antigos ou formulários reutilizados.
+  const { cliente_id: _clienteId, holding_id: _holdingId, ...dadosSocio } = payload;
+  return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/holdings/${holdingId}/socios`, {
+    method: "POST",
+    body: JSON.stringify(dadosSocio),
+  });
+}
 export function vincularAeronaveSocioShare(socioId: string, payload: { aeronave_id: string; percentual_sociedade: number }) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/socios/${socioId}/aeronave`, { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarClienteShare(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/clientes/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
 export function atualizarHoldingShare(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/holdings/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }

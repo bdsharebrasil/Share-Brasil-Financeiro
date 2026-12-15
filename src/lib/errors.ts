@@ -57,10 +57,14 @@ export function httpError(
     habilitacao_mlte_necessaria: "O comandante precisa possuir habilitação MLTE com validade cadastrada.",
     habilitacao_mlte_vencida: "A habilitação MLTE do comandante está fora do prazo de tolerância. Atualize o cadastro ou selecione outro comandante.",
   };
+  const mensagensOperacionais: Record<string, string> = {
+    banco_em_importacao: "O banco de dados está ocupado processando uma importação. Aguarde alguns segundos e tente criar o lançamento novamente.",
+  };
   const credencial = status === 409 && codeCandidate ? mensagensCredenciais[codeCandidate] : undefined;
   const mensagemCredencial = credencial ? (typeof body?.detail === "string" && body.detail.trim() ? body.detail : credencial) : undefined;
+  const mensagemOperacional = codeCandidate ? mensagensOperacionais[codeCandidate] : undefined;
   return new UserFacingError(
-    friendlyMessage ?? mensagemCredencial ?? messageForStatus(status),
+    friendlyMessage ?? mensagemCredencial ?? mensagemOperacional ?? messageForStatus(status),
     status,
     codeCandidate,
     rawDetails || undefined,

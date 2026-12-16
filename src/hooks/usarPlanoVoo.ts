@@ -1117,30 +1117,42 @@ export function usePlanoVoo() {
 
         const sugestao = dados.flightplan.sugestao_icao;
 
+        // Quando o AISWEB não publica rota para o trecho (ou os limites da
+        // aeronave não estão cadastrados), usa a rota calculada pelo backend
+        // (preferencial AISWEB ou direta), para o item 15 nunca sair vazio.
+        const rotaEfetiva = sugestao?.rota || dados.flightplan.route;
+        const usouRotaPublicada =
+          Boolean(sugestao?.rota) ||
+          dados.flightplan.route_source === "AISWEB/DECEA";
+
         setRotaAisweb({
           adep,
           ades,
 
-          routes: sugestao?.rota
+          routes: rotaEfetiva
             ? [
                 {
-                  route: sugestao.rota,
-                  level: sugestao.nivel,
-                  remarks: sugestao.observacoes,
-                  source: "AISWEB/DECEA",
+                  route: rotaEfetiva,
+                  level: sugestao?.nivel ?? "",
+                  remarks:
+                    sugestao?.observacoes ||
+                    "Rota direta entre origem e destino; confirme nível, aerovias e restrições pelas cartas.",
+                  source: usouRotaPublicada ? "AISWEB/DECEA" : "fallback",
                 },
               ]
             : [],
 
-          preferred_available: Boolean(sugestao?.rota),
+          preferred_available: usouRotaPublicada,
 
-          source: dados.flightplan.route_source,
+          source: usouRotaPublicada ? "AISWEB/DECEA" : "fallback",
 
-          rota_direta: sugestao?.rota_direta,
+          rota_direta: sugestao?.rota_direta ?? !sugestao?.rota,
 
           warning:
             sugestao?.aviso ??
-            "Sugestão de rota e nível indisponível. Preencha o item 15 pelas cartas.",
+            (rotaEfetiva
+              ? "Sem rota publicada no AISWEB para este trecho; usando rota direta. Confirme nível e restrições pelas cartas."
+              : "Sugestão de rota e nível indisponível. Preencha o item 15 pelas cartas."),
         });
 
         setCoordenadas((atual) => ({
@@ -1159,7 +1171,7 @@ export function usePlanoVoo() {
           },
         }));
 
-        if (sugestao) {
+        if (sugestao || rotaEfetiva) {
           setFormulario((atual) => {
             if (
               atual.adep.trim().toUpperCase() !== adep ||
@@ -1169,13 +1181,11 @@ export function usePlanoVoo() {
               return atual;
             }
 
-            const rota = atual.rota || sugestao.rota;
+            const rota = atual.rota || rotaEfetiva;
 
             const nivel =
               atual.nivel ||
-              (rota === sugestao.rota
-                ? sugestao.nivel
-                : "");
+              (sugestao && rota === sugestao.rota ? sugestao.nivel : "");
 
             return {
               ...atual,

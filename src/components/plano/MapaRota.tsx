@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapaLibre } from "maplibre-gl";
-import { CloudRain, CloudSun } from "lucide-react";
+import { CloudRain, CloudSun, Satellite } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
@@ -14,6 +14,7 @@ import {
 } from "@/lib/navegacao";
 import { formatarNumero, formatarProa, minutosParaHoraMinuto } from "@/lib/format";
 import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
+import { buscarQuadrosClima, type QuadroClima } from "@/lib/camadas-clima";
 import { formatarObservacaoMeteo, type CamadaMeteoObservada } from "@/lib/meteo-mapa";
 import { garantirCamadasLinha, type ColecaoLinhasGeoJSON } from "@/lib/mapa-linhas";
 import { criarUrlMapaWindy, type WindyOverlay } from "@/lib/windy-embed";
@@ -72,20 +73,19 @@ interface Props {
   aoRepetirConsultaCoordenadas?: () => void;
 }
 
-async function obterUrlTilesRadarRainViewer(): Promise<string | null> {
+const COR_CONDICAO_METEO: Record<string, string> = {
+  clear: "#22c55e",
+  cloudy: "#94a3b8",
+  rain: "#3b82f6",
+  storm: "#ef4444",
+  snow: "#e0f2fe",
+};
+
+async function obterQuadrosClima(produto: "radar" | "satelite"): Promise<QuadroClima[]> {
   try {
-    const resposta = await fetch("https://api.rainviewer.com/public/weather-maps.json");
-    if (!resposta.ok) return null;
-    const dados = (await resposta.json()) as {
-      host?: string;
-      radar?: { past?: Array<{ path?: string }> };
-    };
-    const ultimo = dados.radar?.past?.at(-1)?.path;
-    if (!ultimo) return null;
-    const host = dados.host || "https://tilecache.rainviewer.com";
-    return `${host}${ultimo}/256/{z}/{x}/{y}/2/1_1.png`;
+    return await buscarQuadrosClima(produto);
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -114,7 +114,10 @@ export default function MapaRota({
   const [estilo, setEstilo] = useState<EstiloBaseMapa>("padrao");
   const [estiloCarregado, setEstiloCarregado] = useState(false);
   const [radarAtivo, setRadarAtivo] = useState(false);
-  const [urlRadar, setUrlRadar] = useState<string | null>(null);
+  const [sateliteAtivo, setSateliteAtivo] = useState(false);
+  const [quadrosClima, setQuadrosClima] = useState<QuadroClima[]>([]);
+  const [indiceQuadro, setIndiceQuadro] = useState(0);
+  const [semQuadrosClima, setSemQuadrosClima] = useState(false);
   const [opacidadeRadar, setOpacidadeRadar] = useState(0.65);
 
   const [reguaAtiva, setReguaAtiva] = useState(false);
@@ -255,6 +258,9 @@ export default function MapaRota({
 
     instancia.on("load", aoCarregarEstilo);
     instancia.on("style.load", aoCarregarEstilo);
+    // "idle" como rede de segurança: o estilo pode resolver antes/depois dos
+    // eventos acima conforme cache da base; sem este sinal nenhum traço desenha
+    instancia.on("idle", aoCarregarEstilo);
     instancia.on("sourcedata", aoCarregarFonte);
     instancia.on("error", aoErroMapa);
 
@@ -271,6 +277,7 @@ export default function MapaRota({
       enquadramento.current = "";
       instancia.off("load", aoCarregarEstilo);
       instancia.off("style.load", aoCarregarEstilo);
+      instancia.off("idle", aoCarregarEstilo);
       instancia.off("sourcedata", aoCarregarFonte);
       instancia.off("error", aoErroMapa);
       instancia.remove();
@@ -289,21 +296,38 @@ export default function MapaRota({
     instancia.setStyle(provedorGratuito.estiloBase(estilo), { diff: false });
   }, [estilo]);
 
-  // Busca tiles gratuitos de radar quando a camada de radar é ativada
+  // Quadros ao vivo de radar/satélite (RainViewer, sem chave) + animação
   useEffect(() => {
-    if (!radarAtivo) return;
+    const produto = radarAtivo ? "radar" : sateliteAtivo ? "satelite" : null;
+    if (!produto) {
+      setQuadrosClima([]);
+      setIndiceQuadro(0);
+      setSemQuadrosClima(false);
+      return;
+    }
     let vivo = true;
-    const atualizarRadar = async () => {
-      const url = await obterUrlTilesRadarRainViewer();
-      if (vivo && url) setUrlRadar(url);
+    const carregar = async () => {
+      const quadros = await obterQuadrosClima(produto);
+      if (!vivo) return;
+      setQuadrosClima(quadros);
+      setIndiceQuadro(0);
+      setSemQuadrosClima(quadros.length === 0);
     };
-    void atualizarRadar();
-    const timer = window.setInterval(() => void atualizarRadar(), 5 * 60 * 1000);
+    void carregar();
+    const atualizar = window.setInterval(() => void carregar(), 5 * 60 * 1000);
     return () => {
       vivo = false;
-      window.clearInterval(timer);
+      window.clearInterval(atualizar);
     };
-  }, [radarAtivo]);
+  }, [radarAtivo, sateliteAtivo]);
+
+  useEffect(() => {
+    if (quadrosClima.length < 2) return;
+    const animar = window.setInterval(() => {
+      setIndiceQuadro((atual: number) => (atual + 1) % quadrosClima.length);
+    }, 900);
+    return () => window.clearInterval(animar);
+  }, [quadrosClima.length]);
 
   // Observações pontuais METAR/TAF AISWEB/DECEA
   useEffect(() => {
@@ -386,10 +410,20 @@ export default function MapaRota({
       },
     ]);
 
+    const urlQuadroClima =
+      quadrosClima.length > 0 ? (quadrosClima[indiceQuadro % quadrosClima.length]?.url ?? null) : null;
+
     sincronizarCamadaRaster(
       instancia,
       "radar_chuva",
-      radarAtivo ? urlRadar : null,
+      radarAtivo ? urlQuadroClima : null,
+      opacidadeRadar,
+      "rota-linha-contorno",
+    );
+    sincronizarCamadaRaster(
+      instancia,
+      "satelite_nuvens",
+      sateliteAtivo ? urlQuadroClima : null,
       opacidadeRadar,
       "rota-linha-contorno",
     );
@@ -429,7 +463,7 @@ export default function MapaRota({
         layout: { "line-cap": "round", "line-join": "round" },
       },
     ]);
-  }, [pontos, medidas, estiloCarregado, radarAtivo, urlRadar, opacidadeRadar]);
+  }, [pontos, medidas, estiloCarregado, radarAtivo, sateliteAtivo, quadrosClima, indiceQuadro, opacidadeRadar]);
 
   // Marcadores dos pontos da rota
   useEffect(() => {
@@ -525,6 +559,8 @@ export default function MapaRota({
         const el = document.createElement("div");
         el.className = "marcador marcador--meteo";
         el.textContent = `${icao} · ${valores.join(" · ")}`;
+        const corCondicao = COR_CONDICAO_METEO[observacao.weather_condition ?? ""];
+        if (corCondicao) el.style.borderColor = corCondicao;
         el.title = [
           `${icao} · ${observacao.source || "AISWEB/DECEA"}`,
           observacao.observed_at ? `Horário do relatório (UTC): ${observacao.observed_at}` : "",
@@ -666,7 +702,10 @@ export default function MapaRota({
             <button
               type="button"
               aria-pressed={radarAtivo}
-              onClick={() => setRadarAtivo((v) => !v)}
+              onClick={() => {
+                setSateliteAtivo(false);
+                setRadarAtivo((v) => !v);
+              }}
               className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 radarAtivo
                   ? "bg-primary text-primary-foreground"
@@ -674,6 +713,22 @@ export default function MapaRota({
               }`}
             >
               <CloudRain size={14} /> Radar
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={sateliteAtivo}
+              onClick={() => {
+                setRadarAtivo(false);
+                setSateliteAtivo((v) => !v);
+              }}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                sateliteAtivo
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              <Satellite size={14} /> Satélite
             </button>
 
             <CardExpand
@@ -850,11 +905,16 @@ export default function MapaRota({
           </p>
         )}
 
-        {(meteoAtiva || radarAtivo) && (
+        {(meteoAtiva || radarAtivo || sateliteAtivo) && (
           <div className="pointer-events-auto absolute bottom-8 left-3 max-w-[min(22rem,75%)] rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium text-card-foreground">
-            {radarAtivo && (
+            {(radarAtivo || sateliteAtivo) && (
               <span>
-                Radar de precipitação (RainViewer) · Sobreposição visual complementar.{" "}
+                {radarAtivo ? "Radar de precipitação animado" : "Satélite infravermelho"} (RainViewer, ao vivo) · Sobreposição visual complementar.{" "}
+              </span>
+            )}
+            {semQuadrosClima && (
+              <span className="block text-destructive">
+                Camada ao vivo indisponível no momento. Tente de novo em instantes.
               </span>
             )}
             {meteoAtiva && (

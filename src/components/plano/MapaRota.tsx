@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MapaLibre } from "maplibre-gl";
-import { CloudSun } from "lucide-react";
+import { CloudRain, CloudSun } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
@@ -17,7 +17,11 @@ import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
 import { formatarObservacaoMeteo, type CamadaMeteoObservada } from "@/lib/meteo-mapa";
 import { garantirCamadasLinha } from "@/lib/mapa-linhas";
 import { criarUrlMapaWindy, type WindyOverlay } from "@/lib/windy-embed";
-import { provedorContingencia, type EstiloMapa } from "./provedor";
+import {
+  provedorGratuito,
+  sincronizarCamadaRaster,
+  type EstiloBaseMapa,
+} from "./provedor";
 import type { PontoRota } from "@/lib/tipos";
 import { CardExpand } from "@/components/ui/card-expand/Component";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,12 +38,10 @@ const CAMADAS_METEOROLOGICAS: { id: CamadaMeteorologica; rotulo: string }[] = [
   { id: "visibilidade", rotulo: "Visibilidade" },
 ];
 
-const ESTILOS: { id: EstiloMapa; rotulo: string }[] = [
+const ESTILOS_BASE: { id: EstiloBaseMapa; rotulo: string }[] = [
   { id: "padrao", rotulo: "Terrestre" },
   { id: "terreno", rotulo: "Terreno" },
   { id: "satelite", rotulo: "Satélite" },
-  { id: "aeronautico", rotulo: "Alta (ENRC-H)" },
-  { id: "baixa", rotulo: "Baixa (ENRC-L)" },
 ];
 
 const CAMADAS_WINDY: { id: WindyOverlay; rotulo: string }[] = [
@@ -64,12 +66,44 @@ interface Props {
   aoRepetirConsultaCoordenadas?: () => void;
 }
 
-export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPonto, icaos = [], carregandoCoordenadas = false, erroCoordenadas = false, aoRepetirConsultaCoordenadas }: Props) {
+async function obterUrlTilesRadarRainViewer(): Promise<string | null> {
+  try {
+    const resposta = await fetch("https://api.rainviewer.com/public/weather-maps.json");
+    if (!resposta.ok) return null;
+    const dados = (await resposta.json()) as {
+      host?: string;
+      radar?: { past?: Array<{ path?: string }> };
+    };
+    const ultimo = dados.radar?.past?.at(-1)?.path;
+    if (!ultimo) return null;
+    const host = dados.host || "https://tilecache.rainviewer.com";
+    return `${host}${ultimo}/256/{z}/{x}/{y}/2/1_1.png`;
+  } catch {
+    return null;
+  }
+}
+
+export default function MapaRota({
+  pontos,
+  velocidadeKt,
+  altura,
+  aoAdicionarPonto,
+  icaos = [],
+  carregandoCoordenadas = false,
+  erroCoordenadas = false,
+  aoRepetirConsultaCoordenadas,
+}: Props) {
   const [modoPonto, setModoPonto] = useState(false);
   const container = useRef<HTMLDivElement | null>(null);
   const mapa = useRef<MapaLibre | null>(null);
   const marcadores = useRef<maplibregl.Marker[]>([]);
-  const [estilo, setEstilo] = useState<EstiloMapa>("padrao");
+
+  const [estilo, setEstilo] = useState<EstiloBaseMapa>("padrao");
+  const [estiloCarregado, setEstiloCarregado] = useState(false);
+  const [radarAtivo, setRadarAtivo] = useState(false);
+  const [urlRadar, setUrlRadar] = useState<string | null>(null);
+  const [opacidadeRadar, setOpacidadeRadar] = useState(0.65);
+
   const [reguaAtiva, setReguaAtiva] = useState(false);
   const [painelMedicaoRecolhido, setPainelMedicaoRecolhido] = useState(false);
   const [windyAberto, setWindyAberto] = useState(false);
@@ -80,40 +114,53 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
   const [carregandoAisweb, setCarregandoAisweb] = useState(false);
   const [erroAisweb, setErroAisweb] = useState(false);
   const [medidas, setMedidas] = useState<Coordenada[]>([]);
-  const [revisaoEstilo, setRevisaoEstilo] = useState(0);
   const [erroBase, setErroBase] = useState(false);
-  const [erroCarta, setErroCarta] = useState(false);
-  const estiloPronto = useRef(false);
+  const [erroMapa, setErroMapa] = useState<string | null>(null);
+
   const enquadramento = useRef("");
-  const estiloAplicado = useRef(`${provedorContingencia.id}:padrao`);
+  const estiloAplicado = useRef<EstiloBaseMapa>("padrao");
   const acoes = useRef({ reguaAtiva, modoPonto, aoAdicionarPonto });
   acoes.current = { reguaAtiva, modoPonto, aoAdicionarPonto };
-  const chaveIcaosSolicitados = icaos.map(icao => icao.trim().toUpperCase()).join("|");
+
+  const chaveIcaosSolicitados = icaos.map((icao) => icao.trim().toUpperCase()).join("|");
   const codigosIcao = useMemo(() => {
     const solicitados = new Set(chaveIcaosSolicitados.split("|").filter(Boolean));
-    return [...new Set(pontos
-      .map(ponto => ponto.nome.trim().toUpperCase())
-      .filter(icao => solicitados.has(icao)))];
+    return [...new Set(pontos.map((ponto) => ponto.nome.trim().toUpperCase()).filter((icao) => solicitados.has(icao)))];
   }, [chaveIcaosSolicitados, pontos]);
+
   const camadaDisponivel = codigosIcao.length > 0;
   const consultaAiswebAtiva = meteoAtiva && codigosIcao.length > 0;
-  const origemRota = pontos.find(ponto => ponto.tipo === "adep");
-  const destinoRota = pontos.find(ponto => ponto.tipo === "ades");
+  const origemRota = pontos.find((ponto) => ponto.tipo === "adep");
+  const destinoRota = pontos.find((ponto) => ponto.tipo === "ades");
   const meioRotaWindy = origemRota && destinoRota ? arcoCirculoMaximo(origemRota, destinoRota, 48)[24] : null;
   const centroWindy = meioRotaWindy ? { lat: meioRotaWindy[1], lon: meioRotaWindy[0] } : null;
   const distanciaRotaNM = origemRota && destinoRota ? distanciaNM(origemRota, destinoRota) : null;
-  const zoomWindy = distanciaRotaNM == null ? 5 : distanciaRotaNM > 900 ? 3 : distanciaRotaNM > 400 ? 4 : distanciaRotaNM > 150 ? 5 : distanciaRotaNM > 60 ? 6 : 7;
-  const urlWindy = centroWindy ? criarUrlMapaWindy({ ...centroWindy, overlay: camadaWindy, zoom: zoomWindy, marker: false }) : "";
+  const zoomWindy =
+    distanciaRotaNM == null
+      ? 5
+      : distanciaRotaNM > 900
+        ? 3
+        : distanciaRotaNM > 400
+          ? 4
+          : distanciaRotaNM > 150
+            ? 5
+            : distanciaRotaNM > 60
+              ? 6
+              : 7;
+  const urlWindy = centroWindy
+    ? criarUrlMapaWindy({ ...centroWindy, overlay: camadaWindy, zoom: zoomWindy, marker: false })
+    : "";
+
   const medir = (ponto: Coordenada) => {
     if (acoes.current.modoPonto && acoes.current.aoAdicionarPonto) acoes.current.aoAdicionarPonto(ponto);
-    else if (acoes.current.reguaAtiva) setMedidas(atuais => atuais.length >= 2 ? [ponto] : [...atuais, ponto]);
+    else if (acoes.current.reguaAtiva) setMedidas((atuais) => (atuais.length >= 2 ? [ponto] : [...atuais, ponto]));
   };
-  const [erroMapa, setErroMapa] = useState<string | null>(null);
-  const provedor = useMemo(() => provedorContingencia, []);
-  const estiloRef = useRef(estilo);
-  estiloRef.current = estilo;
+
+  const estiloInicial = useRef(estilo);
+  estiloInicial.current = estilo;
   const classeAltura = altura ?? "h-[360px] min-h-[280px] sm:h-[390px]";
-  // Criação do mapa (uma única vez; o estilo é trocado sem recriar o mapa)
+
+  // Criação única da instância MapLibre
   useEffect(() => {
     const alvo = container.current;
     if (!alvo || mapa.current) return;
@@ -121,7 +168,7 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
     try {
       instancia = new maplibregl.Map({
         container: alvo,
-        style: provedorContingencia.estilo(estiloRef.current),
+        style: provedorGratuito.estiloBase(estiloInicial.current),
         center: [-47.9, -15.8],
         zoom: 3.4,
         attributionControl: { compact: true },
@@ -130,53 +177,75 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
       setErroMapa("Este navegador não conseguiu abrir o mapa (aceleração gráfica indisponível).");
       return;
     }
+
     instancia.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
     instancia.addControl(new maplibregl.FullscreenControl(), "bottom-right");
     instancia.addControl(new maplibregl.ScaleControl({ unit: "nautical" }), "bottom-left");
     instancia.touchZoomRotate.enable();
-    instancia.on("style.load", () => {
-      estiloPronto.current = true;
-      setRevisaoEstilo(atual => atual + 1);
-    });
-    instancia.on("sourcedata", evento => {
-      if (evento.sourceDataType !== "content") return;
-      if (evento.sourceId === "carta") setErroCarta(false);
-      if (evento.sourceId === "base" || evento.sourceId === "imagem") setErroBase(false);
-    });
-    instancia.on("error", (evento: { sourceId?: string; error?: { name?: string; message?: string; status?: number } }) => {
-      if (evento.error?.name === "AbortError") return;
-      if (evento.sourceId === "carta") { setErroCarta(true); return; }
-      if (evento.sourceId === "base" || evento.sourceId === "imagem" || evento.sourceId === "rotulos") setErroBase(true);
-    });
-    mapa.current = instancia;
 
-    // Garante o tamanho correto quando o cartão termina de abrir
+    const aoCarregarEstilo = () => {
+      setErroBase(false);
+      setEstiloCarregado(true);
+    };
+
+    instancia.on("load", aoCarregarEstilo);
+    instancia.on("style.load", aoCarregarEstilo);
+    instancia.on("sourcedata", (evento) => {
+      if (evento.sourceDataType === "content" && (evento.sourceId === "base" || evento.sourceId === "imagem")) {
+        setErroBase(false);
+      }
+    });
+    instancia.on("error", (evento: { sourceId?: string; error?: { name?: string } }) => {
+      if (evento.error?.name === "AbortError") return;
+      if (evento.sourceId === "base" || evento.sourceId === "imagem" || evento.sourceId === "rotulos") {
+        setErroBase(true);
+      }
+    });
+
+    mapa.current = instancia;
     const observador = new ResizeObserver(() => instancia.resize());
     observador.observe(alvo);
 
     return () => {
       observador.disconnect();
-      marcadores.current.forEach(m => m.remove());
+      marcadores.current.forEach((m) => m.remove());
       marcadores.current = [];
-      estiloPronto.current = false;
+      setEstiloCarregado(false);
       enquadramento.current = "";
+      instancia.off("load", aoCarregarEstilo);
+      instancia.off("style.load", aoCarregarEstilo);
       instancia.remove();
       mapa.current = null;
     };
   }, []);
 
-  // Troca de estilo / provedor
+  // Troca de mapa base sem recriar a instância
   useEffect(() => {
     if (!mapa.current) return;
-    const chave = `${provedor.id}:${estilo}`;
-    if (estiloAplicado.current === chave) return;
-    estiloAplicado.current = chave;
-    estiloPronto.current = false;
+    if (estiloAplicado.current === estilo) return;
+    estiloAplicado.current = estilo;
+    setEstiloCarregado(false);
     setErroBase(false);
-    setErroCarta(false);
-    mapa.current.setStyle(provedor.estilo(estilo), { diff: false });
-  }, [estilo, provedor]);
+    mapa.current.setStyle(provedorGratuito.estiloBase(estilo), { diff: false });
+  }, [estilo]);
 
+  // Busca tiles gratuitos de radar quando a camada de radar é ativada
+  useEffect(() => {
+    if (!radarAtivo) return;
+    let vivo = true;
+    const atualizarRadar = async () => {
+      const url = await obterUrlTilesRadarRainViewer();
+      if (vivo && url) setUrlRadar(url);
+    };
+    void atualizarRadar();
+    const timer = window.setInterval(() => void atualizarRadar(), 5 * 60 * 1000);
+    return () => {
+      vivo = false;
+      window.clearInterval(timer);
+    };
+  }, [radarAtivo]);
+
+  // Observações pontuais METAR/TAF AISWEB/DECEA
   useEffect(() => {
     if (!consultaAiswebAtiva) {
       setCarregandoAisweb(false);
@@ -186,10 +255,15 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
     const consultar = async () => {
       setCarregandoAisweb(true);
       setErroAisweb(false);
-      const resultados = await Promise.all(codigosIcao.map(async icao => {
-        try { return [icao, await buscarClima(icao)] as const; }
-        catch { return [icao, null] as const; }
-      }));
+      const resultados = await Promise.all(
+        codigosIcao.map(async (icao) => {
+          try {
+            return [icao, await buscarClima(icao)] as const;
+          } catch {
+            return [icao, null] as const;
+          }
+        }),
+      );
       if (!vivo) return;
       setObservacoesAisweb(Object.fromEntries(resultados));
       setErroAisweb(resultados.some(([, observacao]) => !observacao));
@@ -197,181 +271,186 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
     };
     void consultar();
     const intervalo = window.setInterval(() => void consultar(), 5 * 60 * 1000);
-    return () => { vivo = false; window.clearInterval(intervalo); };
+    return () => {
+      vivo = false;
+      window.clearInterval(intervalo);
+    };
   }, [consultaAiswebAtiva, codigosIcao]);
 
-  // Rota, pontos, camadas e medições
+  // Desenho de sobreposições raster, rota, régua e marcadores
   useEffect(() => {
     const instancia = mapa.current;
-    if (!instancia) return;
+    if (!instancia || !estiloCarregado) return;
 
-    const desenhar = () => {
-      if (!estiloPronto.current) return;
-      marcadores.current.forEach((m) => m.remove());
-      marcadores.current = [];
+    marcadores.current.forEach((m) => m.remove());
+    marcadores.current = [];
 
-      const pontosRota = pontos.filter((ponto) => ponto.tipo !== "alternado");
-      const linha: [number, number][] = [];
-      for (let i = 0; i < pontosRota.length - 1; i += 1) {
-        const a = pontosRota[i]!;
-        const b = pontosRota[i + 1]!;
-        linha.push(...arcoCirculoMaximo(a, b, 48));
-      }
+    const pontosRota = pontos.filter((ponto) => ponto.tipo !== "alternado");
+    const linha: [number, number][] = [];
+    for (let i = 0; i < pontosRota.length - 1; i += 1) {
+      const a = pontosRota[i]!;
+      const b = pontosRota[i + 1]!;
+      linha.push(...arcoCirculoMaximo(a, b, 48));
+    }
 
-      const geojsonRota = {
-        type: "FeatureCollection" as const,
-        features: linha.length
-          ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: linha } }]
+    const geojsonRota = {
+      type: "FeatureCollection" as const,
+      features: linha.length
+        ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: linha } }]
+        : [],
+    };
+
+    garantirCamadasLinha(instancia, "rota", geojsonRota, [
+      {
+        id: "rota-linha-contorno",
+        type: "line",
+        source: "rota",
+        paint: { "line-color": "#07131f", "line-width": 8, "line-opacity": 0.85 },
+        layout: { "line-cap": "round", "line-join": "round" },
+      },
+      {
+        id: "rota-linha",
+        type: "line",
+        source: "rota",
+        paint: { "line-color": "#17c3a2", "line-width": 5, "line-opacity": 1, "line-dasharray": [2.5, 1.5] },
+        layout: { "line-cap": "round", "line-join": "round" },
+      },
+    ]);
+
+    sincronizarCamadaRaster(
+      instancia,
+      "radar_chuva",
+      radarAtivo ? urlRadar : null,
+      opacidadeRadar,
+      "rota-linha-contorno",
+    );
+
+    const coordenadasRegua = medidas.length === 2 ? arcoCirculoMaximo(medidas[0]!, medidas[1]!, 48) : [];
+    const distanciaRegua = medidas.length === 2 ? distanciaNM(medidas[0]!, medidas[1]!) : null;
+    const geojsonRegua = {
+      type: "FeatureCollection" as const,
+      features:
+        medidas.length === 2
+          ? [{ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: coordenadasRegua } }]
           : [],
-      };
+    };
 
-      garantirCamadasLinha(instancia, "rota", geojsonRota, [
-        {
-          id: "rota-linha-contorno",
-          type: "line",
-          source: "rota",
-          paint: { "line-color": "#07131f", "line-width": 8, "line-opacity": 0.82 },
-          layout: { "line-cap": "round", "line-join": "round" },
-        },
-        {
-          id: "rota-linha",
-          type: "line",
-          source: "rota",
-          paint: { "line-color": "#17c3a2", "line-width": 5, "line-opacity": 1, "line-dasharray": [2.5, 1.5] },
-          layout: { "line-cap": "round", "line-join": "round" },
-        },
-      ]);
+    garantirCamadasLinha(instancia, "regua", geojsonRegua, [
+      {
+        id: "regua-linha-contorno",
+        type: "line",
+        source: "regua",
+        paint: { "line-color": "#111827", "line-width": 8, "line-opacity": 0.9 },
+        layout: { "line-cap": "round", "line-join": "round" },
+      },
+      {
+        id: "regua-linha",
+        type: "line",
+        source: "regua",
+        paint: { "line-color": "#ffc247", "line-width": 5, "line-opacity": 1, "line-dasharray": [3, 1.5] },
+        layout: { "line-cap": "round", "line-join": "round" },
+      },
+    ]);
 
-      const coordenadasRegua = medidas.length === 2
-        ? arcoCirculoMaximo(medidas[0]!, medidas[1]!, 48)
-        : [];
-      const distanciaRegua = medidas.length === 2 ? distanciaNM(medidas[0]!, medidas[1]!) : null;
-      const geojsonRegua = {
-        type: "FeatureCollection" as const,
-        features:
-          medidas.length === 2
-            ? [
-                {
-                  type: "Feature" as const,
-                  properties: {},
-                  geometry: {
-                    type: "LineString" as const,
-                    coordinates: coordenadasRegua,
-                  },
-                },
-              ]
-            : [],
-      };
-      garantirCamadasLinha(instancia, "regua", geojsonRegua, [
-        {
-          id: "regua-linha-contorno",
-          type: "line",
-          source: "regua",
-          paint: { "line-color": "#111827", "line-width": 8, "line-opacity": 0.9 },
-          layout: { "line-cap": "round", "line-join": "round" },
-        },
-        {
-          id: "regua-linha",
-          type: "line",
-          source: "regua",
-          paint: { "line-color": "#ffc247", "line-width": 5, "line-opacity": 1, "line-dasharray": [3, 1.5] },
-          layout: { "line-cap": "round", "line-join": "round" },
-        },
-      ]);
-
-      pontos.forEach((ponto) => {
-        const el = document.createElement("div");
-        el.className = `marcador marcador--${ponto.tipo}`;
-        el.textContent = ponto.nome;
-        el.style.pointerEvents = "auto";
-        el.addEventListener("click", event => { if (acoes.current.reguaAtiva || acoes.current.modoPonto) { event.stopPropagation(); medir(ponto); } });
-        const marcador = new maplibregl.Marker({ element: el })
-          .setLngLat([ponto.lon, ponto.lat])
-          .addTo(instancia);
-        marcadores.current.push(marcador);
+    pontos.forEach((ponto) => {
+      const el = document.createElement("div");
+      el.className = `marcador marcador--${ponto.tipo}`;
+      el.textContent = ponto.nome;
+      el.style.pointerEvents = "auto";
+      el.addEventListener("click", (event) => {
+        if (acoes.current.reguaAtiva || acoes.current.modoPonto) {
+          event.stopPropagation();
+          medir(ponto);
+        }
       });
+      marcadores.current.push(new maplibregl.Marker({ element: el }).setLngLat([ponto.lon, ponto.lat]).addTo(instancia));
+    });
 
-      medidas.forEach((ponto) => {
+    medidas.forEach((ponto, indice) => {
+      const el = document.createElement("div");
+      el.className = "marcador marcador--regua";
+      el.textContent = indice === 0 ? "A" : "B";
+      el.style.pointerEvents = "none";
+      marcadores.current.push(new maplibregl.Marker({ element: el }).setLngLat([ponto.lon, ponto.lat]).addTo(instancia));
+    });
+
+    if (distanciaRegua !== null && coordenadasRegua.length) {
+      const rotulo = document.createElement("div");
+      rotulo.className = "marcador marcador--regua-distancia";
+      rotulo.textContent = `${formatarNumero(distanciaRegua)} NM`;
+      rotulo.setAttribute("aria-label", `Distância da régua: ${formatarNumero(distanciaRegua)} milhas náuticas`);
+      rotulo.style.pointerEvents = "none";
+      const meio = coordenadasRegua[Math.floor(coordenadasRegua.length / 2)]!;
+      marcadores.current.push(new maplibregl.Marker({ element: rotulo }).setLngLat(meio).addTo(instancia));
+    }
+
+    if (consultaAiswebAtiva) {
+      const camadasObservadas = CAMADAS_METEOROLOGICAS.filter((camada) => camadasMeteorologicas.has(camada.id));
+      codigosIcao.forEach((icao) => {
+        const ponto = pontos.find((item) => item.nome.trim().toUpperCase() === icao);
+        const observacao = observacoesAisweb[icao];
+        if (!ponto || !observacao) return;
+        const valores = camadasObservadas
+          .map((camada) => formatarObservacaoMeteo(camada.id, observacao))
+          .filter((valor): valor is string => Boolean(valor));
+        if (!valores.length) return;
         const el = document.createElement("div");
-        el.className = "marcador marcador--regua";
-        el.textContent = medidas.indexOf(ponto) === 0 ? "A" : "B";
-        el.style.pointerEvents = "none";
+        el.className = "marcador marcador--meteo";
+        el.textContent = `${icao} · ${valores.join(" · ")}`;
+        el.title = [
+          `${icao} · ${observacao.source || "AISWEB/DECEA"}`,
+          observacao.observed_at ? `Horário do relatório (UTC): ${observacao.observed_at}` : "",
+          observacao.metar ? `METAR ${observacao.metar}` : "METAR indisponível",
+          observacao.taf ? `TAF ${observacao.taf}` : "TAF indisponível",
+        ]
+          .filter(Boolean)
+          .join("\n");
+        el.setAttribute("aria-label", `${icao}: ${valores.join(", ")}. Fonte: Departamento de Controle do Espaço Aéreo - DECEA`);
+        el.style.pointerEvents = "auto";
         marcadores.current.push(
-          new maplibregl.Marker({ element: el }).setLngLat([ponto.lon, ponto.lat]).addTo(instancia),
+          new maplibregl.Marker({ element: el, offset: [0, -26] }).setLngLat([ponto.lon, ponto.lat]).addTo(instancia),
         );
       });
+    }
+  }, [
+    pontos,
+    medidas,
+    estiloCarregado,
+    radarAtivo,
+    urlRadar,
+    opacidadeRadar,
+    camadasMeteorologicas,
+    consultaAiswebAtiva,
+    codigosIcao,
+    observacoesAisweb,
+  ]);
 
-      if (distanciaRegua !== null && coordenadasRegua.length) {
-        const rotulo = document.createElement("div");
-        rotulo.className = "marcador marcador--regua-distancia";
-        rotulo.textContent = `${formatarNumero(distanciaRegua)} NM`;
-        rotulo.setAttribute("aria-label", `Distância da régua: ${formatarNumero(distanciaRegua)} milhas náuticas`);
-        rotulo.style.pointerEvents = "none";
-        const meio = coordenadasRegua[Math.floor(coordenadasRegua.length / 2)]!;
-        marcadores.current.push(new maplibregl.Marker({ element: rotulo }).setLngLat(meio).addTo(instancia));
-      }
-
-      if (consultaAiswebAtiva) {
-        const camadasObservadas = CAMADAS_METEOROLOGICAS.filter(camada => camadasMeteorologicas.has(camada.id));
-        codigosIcao.forEach(icao => {
-          const ponto = pontos.find(item => item.nome.trim().toUpperCase() === icao);
-          const observacao = observacoesAisweb[icao];
-          if (!ponto || !observacao) return;
-          const valores = camadasObservadas
-            .map(camada => formatarObservacaoMeteo(camada.id, observacao))
-            .filter((valor): valor is string => Boolean(valor));
-          if (!valores.length) return;
-          const el = document.createElement("div");
-          el.className = "marcador marcador--meteo";
-          el.textContent = `${icao} · ${valores.join(" · ")}`;
-          el.title = [
-            `${icao} · ${observacao.source || "AISWEB/DECEA"}`,
-            observacao.observed_at ? `Horário do relatório (UTC): ${observacao.observed_at}` : "",
-            observacao.metar ? `METAR ${observacao.metar}` : "METAR indisponível",
-            observacao.taf ? `TAF ${observacao.taf}` : "TAF indisponível",
-          ].filter(Boolean).join("\n");
-          el.setAttribute("aria-label", `${icao}: ${valores.join(", ")}. Fonte: Departamento de Controle do Espaço Aéreo - DECEA`);
-          el.style.pointerEvents = "auto";
-          marcadores.current.push(new maplibregl.Marker({ element: el, offset: [0, -26] }).setLngLat([ponto.lon, ponto.lat]).addTo(instancia));
-        });
-      }
-
-    };
-    desenhar();
-  }, [pontos, medidas, revisaoEstilo, camadasMeteorologicas, consultaAiswebAtiva, codigosIcao, observacoesAisweb]);
-
-  // A câmera acompanha mudanças da rota, nunca cliques da régua ou troca de estilo.
+  // Enquadramento automático apenas quando os pontos da rota mudam
   useEffect(() => {
     const instancia = mapa.current;
-    if (!instancia || !estiloPronto.current) return;
-    const cartaAerea = estilo === "aeronautico" || estilo === "baixa";
-    const chave = pontos.map(p => `${p.nome}:${p.lat}:${p.lon}`).join("|");
+    if (!instancia || !estiloCarregado) return;
+    const chave = pontos.map((p) => `${p.nome}:${p.lat}:${p.lon}`).join("|");
     if (enquadramento.current === chave) return;
     enquadramento.current = chave;
     if (pontos.length >= 2) {
       const limites = new maplibregl.LngLatBounds();
-      pontos.forEach(p => limites.extend([p.lon, p.lat]));
-      instancia.fitBounds(limites, { padding: 70, maxZoom: cartaAerea ? 6 : 8, duration: 600 });
-    } else if (pontos.length === 1) instancia.easeTo({ center: [pontos[0]!.lon, pontos[0]!.lat], zoom: cartaAerea ? 6 : 9 });
-  }, [pontos, revisaoEstilo, estilo]);
-
-  useEffect(() => {
-    const instancia = mapa.current;
-    if (!instancia || (estilo !== "aeronautico" && estilo !== "baixa")) return;
-    if (instancia.getZoom() > 6) instancia.easeTo({ zoom: 6, duration: 450 });
-  }, [estilo, revisaoEstilo]);
+      pontos.forEach((p) => limites.extend([p.lon, p.lat]));
+      instancia.fitBounds(limites, { padding: 70, maxZoom: 8, duration: 600 });
+    } else if (pontos.length === 1) {
+      instancia.easeTo({ center: [pontos[0]!.lon, pontos[0]!.lat], zoom: 9 });
+    }
+  }, [pontos, estiloCarregado]);
 
   useEffect(() => {
     if (medidas.length === 2) setPainelMedicaoRecolhido(false);
   }, [medidas]);
 
-  // Régua de navegação
+  // Clique para régua ou inclusão de ponto
   useEffect(() => {
     const instancia = mapa.current;
     if (!instancia) return;
     const aoClicar = (evento: maplibregl.MapMouseEvent) => {
-      const ponto = { lat: evento.lngLat.lat, lon: evento.lngLat.lng };
-      medir(ponto);
+      medir({ lat: evento.lngLat.lat, lon: evento.lngLat.lng });
     };
     instancia.on("click", aoClicar);
     if (reguaAtiva || modoPonto) instancia.doubleClickZoom.disable();
@@ -394,232 +473,313 @@ export default function MapaRota({ pontos, velocidadeKt, altura, aoAdicionarPont
             dLat: medidas[1]!.lat - medidas[0]!.lat,
             dLon: medidas[1]!.lon - medidas[0]!.lon,
           };
-      })()
+        })()
       : null;
+
   const rotaComCoordenadas = Boolean(origemRota && destinoRota);
 
   return (
     <div className="grid min-w-0 gap-2">
-    <div className={`plano-mapa relative w-full overflow-hidden rounded-xl border border-border ${classeAltura}`}>
-      <div data-superficie-mapa ref={container} className="h-full w-full" />
+      <div className={`plano-mapa relative w-full overflow-hidden rounded-xl border border-border ${classeAltura}`}>
+        <div data-superficie-mapa ref={container} className="h-full w-full" />
 
-      <div data-ferramentas-mapa className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-2 sm:p-3">
-        <div className="pointer-events-auto flex flex-wrap gap-1 rounded-lg bg-card/90 p-1 backdrop-blur">
-          {ESTILOS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={estilo === item.id}
-              onClick={() => setEstilo(item.id)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                estilo === item.id
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              }`}
-            >
-              {item.rotulo}
-            </button>
-          ))}
-
-        </div>
-
-        <div className="pointer-events-auto flex gap-1 rounded-lg bg-card/90 p-1 backdrop-blur">
-          {aoAdicionarPonto && (
-            <button
-              type="button"
-              onClick={() => {
-                setModoPonto((v) => !v);
-                setReguaAtiva(false);
-              }}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                modoPonto ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
-              }`}
-            >
-              Incluir ponto
-            </button>
-          )}
-          <CardExpand
-            label="Observações METAR/TAF AISWEB"
-            className="w-[124px] grid-cols-1 gap-0"
-            items={[{
-              id: "meteorologia",
-              title: "METAR/TAF AISWEB",
-              summary: <span className={`block text-[10px] ${meteoAtiva ? "text-primary" : "text-muted-foreground"}`}>{meteoAtiva ? `${camadasMeteorologicas.size} observação(ões)` : "Observações pontuais"}</span>,
-              description: "Valores observados nos aeródromos da rota. Isto não é uma grade meteorológica nem substitui o briefing aeronáutico.",
-              detail: (
-                <div className="grid gap-2">
-                  <p className="text-xs text-muted-foreground">Os marcadores exibem apenas informações publicadas nos relatórios METAR/TAF do AISWEB/DECEA, sem interpolação.</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {CAMADAS_METEOROLOGICAS.map((camada) => (
-                      <label key={camada.id} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-foreground">
-                        <Checkbox
-                          checked={camadasMeteorologicas.has(camada.id)}
-                          disabled={!camadaDisponivel}
-                          onCheckedChange={(marcada) => {
-                            setCamadasMeteorologicas((atuais) => {
-                              const proximas = new Set(atuais);
-                              if (marcada === true) proximas.add(camada.id);
-                              else proximas.delete(camada.id);
-                              return proximas;
-                            });
-                          }}
-                          aria-label={camada.rotulo}
-                        />
-                        <span>{camada.rotulo}<small className="block text-muted-foreground">{camadaDisponivel ? "METAR AISWEB · por aeródromo" : "Sem aeródromo com coordenadas na rota"}</small></span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ),
-            }]}
-          />
-          <button
-            type="button"
-            onClick={() => setWindyAberto(true)}
-            disabled={!centroWindy}
-            title={centroWindy ? "Abrir mapa Windy em tela cheia" : "Aguarde as coordenadas oficiais de ADEP e ADES"}
-            aria-label="Abrir mapa meteorológico Windy em tela cheia"
-            className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <CloudSun size={14} /> Windy
-          </button>
-          <button
-            type="button"
-            aria-pressed={reguaAtiva}
-            onClick={() => {
-              setReguaAtiva((v) => !v);
-              setModoPonto(false);
-            }}
-            className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              reguaAtiva ? "bg-warning text-warning-foreground" : "text-muted-foreground hover:bg-accent"
-            }`}
-          >
-            Régua
-          </button>
-          <button
-            type="button"
-            onClick={() => setMedidas([])}
-            className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-accent"
-          >
-            Limpar
-          </button>
-        </div>
-      </div>
-
-      {modoPonto && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-3">
-          <p className="rounded-full bg-primary/90 px-3 py-1.5 text-xs font-semibold text-primary-foreground backdrop-blur">
-            Toque no mapa para incluir pontos da rota
-          </p>
-        </div>
-      )}
-
-      {reguaAtiva && medidas.length < 2 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-3">
-          <p className="rounded-full bg-card/90 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur">
-            {medidas.length ? "Selecione o segundo ponto para medir" : "Selecione dois pontos no mapa para medir"}
-          </p>
-        </div>
-      )}
-
-      {!rotaComCoordenadas && (
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-3">
-          <div role="status" className="pointer-events-auto max-w-md rounded-xl border border-border bg-card/95 p-3 text-center shadow-lg backdrop-blur">
-            <p className="text-sm font-semibold text-foreground">
-              {carregandoCoordenadas ? "Consultando coordenadas oficiais de ADEP e ADES…" : erroCoordenadas ? "Não foi possível resolver as coordenadas oficiais da rota." : "Aguardando as coordenadas de origem e destino…"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">A linha só será traçada com coordenadas válidas do AISWEB/ROTAER; nenhuma posição é estimada.</p>
-            {erroCoordenadas && aoRepetirConsultaCoordenadas && (
-              <button type="button" onClick={aoRepetirConsultaCoordenadas} className="pointer-events-auto mt-2 min-h-10 rounded-md border border-primary/40 px-3 text-xs font-semibold text-primary hover:bg-primary/10">Tentar novamente</button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {erroCarta && (
-        <p role="status" className="absolute left-3 top-24 max-w-[20rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">Não foi possível carregar a carta {estilo === "baixa" ? "ENRC-L" : "ENRC-H"}. Consulte a carta vigente no <a className="underline" href="https://geoaisweb.decea.mil.br/" target="_blank" rel="noopener noreferrer">GeoAISWEB</a>.</p>
-      )}
-      {erroBase && !erroMapa && (
-        <p role="status" className="absolute left-3 top-24 max-w-[18rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">
-          Não foi possível carregar esta base do mapa. Selecione outra visualização.
-        </p>
-      )}
-
-      {meteoAtiva && (
-        <div className="pointer-events-auto absolute bottom-8 left-3 max-w-[min(22rem,75%)] rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium text-card-foreground">
-          {CAMADAS_METEOROLOGICAS.filter(c => camadasMeteorologicas.has(c.id)).map(c => c.rotulo).join(" · ")} · Consulta complementar
-          {consultaAiswebAtiva && <span className="block">METAR/TAF AISWEB/DECEA por aeródromo, sem interpolação. Fonte: Departamento de Controle do Espaço Aéreo - DECEA.</span>}
-          {carregandoAisweb && <span className="block">Atualizando observações AISWEB…</span>}
-          {erroAisweb && <span role="status" className="block text-destructive">Dados AISWEB indisponíveis para um ou mais aeródromos. Consulte o briefing oficial.</span>}
-        </div>
-      )}
-
-      {erroMapa && (
-        <div className="absolute inset-0 grid place-items-center bg-card/95 p-6 text-center">
-          <p className="max-w-sm text-sm text-muted-foreground">{erroMapa}</p>
-        </div>
-      )}
-    </div>
-    {medicao && (
-      <section className="rounded-xl border border-border bg-card p-3" aria-label="Resultado da régua">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Medição da régua</p>
-            <p className="font-mono text-sm font-bold text-primary">{formatarNumero(medicao.nm)} NM</p>
-          </div>
-          <button
-            type="button"
-            aria-expanded={!painelMedicaoRecolhido}
-            onClick={() => setPainelMedicaoRecolhido(atual => !atual)}
-            className="min-h-10 rounded-md border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-accent"
-          >
-            {painelMedicaoRecolhido ? "Mostrar medidas" : "Recolher medidas"}
-          </button>
-        </header>
-        {!painelMedicaoRecolhido && (
-          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-            <Medida rotulo="Em km" valor={`${formatarNumero(medicao.km)} km`} />
-            <Medida rotulo="Proa verdadeira" valor={formatarProa(medicao.proa)} />
-            <Medida rotulo="Tempo estimado" valor={minutosParaHoraMinuto(medicao.minutos)} />
-            <Medida rotulo="Ponto A · lat, long" valor={`${formatarNumero(medidas[0]!.lat, 4)}, ${formatarNumero(medidas[0]!.lon, 4)}`} />
-            <Medida rotulo="Ponto B · lat, long" valor={`${formatarNumero(medidas[1]!.lat, 4)}, ${formatarNumero(medidas[1]!.lon, 4)}`} />
-            <Medida rotulo="Δ Lat" valor={`${formatarNumero(medicao.dLat, 3)}°`} />
-            <Medida rotulo="Δ Long" valor={`${formatarNumero(medicao.dLon, 3)}°`} />
-          </div>
-        )}
-      </section>
-    )}
-    <Dialog open={windyAberto} onOpenChange={setWindyAberto}>
-      {windyAberto && (
-        <DialogContent className="!fixed !inset-0 !m-0 !h-[100dvh] !max-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !border-0 !bg-background !p-0 !flex flex-col gap-2 overflow-hidden">
-          <DialogHeader className="shrink-0 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-12 text-left sm:text-left">
-            <DialogTitle>Mapa meteorológico Windy</DialogTitle>
-            <DialogDescription>Visualização em tela cheia centrada na rota. O Windy é um iframe independente; a linha e a régua MapLibre não são sobrepostas a este mapa. Feche para voltar à rota.</DialogDescription>
-          </DialogHeader>
-          <div className="flex shrink-0 flex-wrap gap-2 px-3" role="group" aria-label="Camadas meteorológicas Windy">
-            {CAMADAS_WINDY.map(camada => (
+        <div data-ferramentas-mapa className="pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-start justify-between gap-2 p-2 sm:p-3">
+          <div className="pointer-events-auto flex flex-wrap gap-1 rounded-lg bg-card/90 p-1 backdrop-blur">
+            {ESTILOS_BASE.map((item) => (
               <button
-                key={camada.id}
+                key={item.id}
                 type="button"
-                aria-pressed={camadaWindy === camada.id}
-                onClick={() => setCamadaWindy(camada.id)}
-                className={`min-h-10 rounded-md px-3 text-xs font-semibold ${camadaWindy === camada.id ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
+                aria-pressed={estilo === item.id}
+                onClick={() => setEstilo(item.id)}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  estilo === item.id
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                }`}
               >
-                {camada.rotulo}
+                {item.rotulo}
               </button>
             ))}
           </div>
-          <iframe
-            key={urlWindy}
-            src={urlWindy}
-            title="Mapa meteorológico Windy da rota"
-            allowFullScreen
-            loading="eager"
-            className="min-h-0 flex-1 border-0"
-          />
-        </DialogContent>
+
+          <div className="pointer-events-auto flex flex-wrap gap-1 rounded-lg bg-card/90 p-1 backdrop-blur">
+            {aoAdicionarPonto && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModoPonto((v) => !v);
+                  setReguaAtiva(false);
+                }}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  modoPonto ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+                }`}
+              >
+                Incluir ponto
+              </button>
+            )}
+
+            <button
+              type="button"
+              aria-pressed={radarAtivo}
+              onClick={() => setRadarAtivo((v) => !v)}
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                radarAtivo ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              <CloudRain size={14} /> Radar
+            </button>
+
+            <CardExpand
+              label="Observações METAR/TAF AISWEB"
+              className="w-[124px] grid-cols-1 gap-0"
+              items={[
+                {
+                  id: "meteorologia",
+                  title: "METAR/TAF AISWEB",
+                  summary: (
+                    <span className={`block text-[10px] ${meteoAtiva ? "text-primary" : "text-muted-foreground"}`}>
+                      {meteoAtiva ? `${camadasMeteorologicas.size} observação(ões)` : "Observações pontuais"}
+                    </span>
+                  ),
+                  description:
+                    "Valores observados nos aeródromos da rota. Isto não é uma grade meteorológica nem substitui o briefing aeronáutico.",
+                  detail: (
+                    <div className="grid gap-2">
+                      <p className="text-xs text-muted-foreground">
+                        Os marcadores exibem apenas informações publicadas nos relatórios METAR/TAF do AISWEB/DECEA, sem interpolação.
+                      </p>
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {CAMADAS_METEOROLOGICAS.map((camada) => (
+                          <label
+                            key={camada.id}
+                            className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-foreground"
+                          >
+                            <Checkbox
+                              checked={camadasMeteorologicas.has(camada.id)}
+                              disabled={!camadaDisponivel}
+                              onCheckedChange={(marcada) => {
+                                setCamadasMeteorologicas((atuais) => {
+                                  const proximas = new Set(atuais);
+                                  if (marcada === true) proximas.add(camada.id);
+                                  else proximas.delete(camada.id);
+                                  return proximas;
+                                });
+                              }}
+                              aria-label={camada.rotulo}
+                            />
+                            <span>
+                              {camada.rotulo}
+                              <small className="block text-muted-foreground">
+                                {camadaDisponivel ? "METAR AISWEB · por aeródromo" : "Sem aeródromo com coordenadas na rota"}
+                              </small>
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ),
+                },
+              ]}
+            />
+
+            <button
+              type="button"
+              onClick={() => setWindyAberto(true)}
+              disabled={!centroWindy}
+              title={centroWindy ? "Abrir mapa Windy em tela cheia" : "Aguarde as coordenadas oficiais de ADEP e ADES"}
+              aria-label="Abrir mapa meteorológico Windy em tela cheia"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-accent disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <CloudSun size={14} /> Windy
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={reguaAtiva}
+              onClick={() => {
+                setReguaAtiva((v) => !v);
+                setModoPonto(false);
+              }}
+              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                reguaAtiva ? "bg-warning text-warning-foreground" : "text-muted-foreground hover:bg-accent"
+              }`}
+            >
+              Régua
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMedidas([])}
+              className="rounded-md px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-accent"
+            >
+              Limpar
+            </button>
+          </div>
+        </div>
+
+        {radarAtivo && (
+          <div className="pointer-events-auto absolute bottom-8 right-3 flex items-center gap-2 rounded-md border border-border bg-card/95 px-2.5 py-1.5 text-[11px] backdrop-blur">
+            <span className="font-semibold text-foreground">Radar</span>
+            <input
+              type="range"
+              min={0.15}
+              max={0.95}
+              step={0.05}
+              value={opacidadeRadar}
+              onChange={(e) => setOpacidadeRadar(Number(e.target.value))}
+              aria-label="Opacidade do radar meteorológico"
+              className="h-1.5 w-20 cursor-pointer accent-primary"
+            />
+          </div>
+        )}
+
+        {modoPonto && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-3">
+            <p className="rounded-full bg-primary/90 px-3 py-1.5 text-xs font-semibold text-primary-foreground backdrop-blur">
+              Toque no mapa para incluir pontos da rota
+            </p>
+          </div>
+        )}
+
+        {reguaAtiva && medidas.length < 2 && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-16 flex justify-center px-3">
+            <p className="rounded-full bg-card/90 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur">
+              {medidas.length ? "Selecione o segundo ponto para medir" : "Selecione dois pontos no mapa para medir"}
+            </p>
+          </div>
+        )}
+
+        {!rotaComCoordenadas && (
+          <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center px-3">
+            <div role="status" className="pointer-events-auto max-w-md rounded-xl border border-border bg-card/95 p-3 text-center shadow-lg backdrop-blur">
+              <p className="text-sm font-semibold text-foreground">
+                {carregandoCoordenadas
+                  ? "Consultando coordenadas oficiais de ADEP e ADES…"
+                  : erroCoordenadas
+                    ? "Não foi possível resolver as coordenadas oficiais da rota."
+                    : "Aguardando as coordenadas de origem e destino…"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                A linha só será traçada com coordenadas válidas do AISWEB/ROTAER; nenhuma posição é estimada.
+              </p>
+              {erroCoordenadas && aoRepetirConsultaCoordenadas && (
+                <button
+                  type="button"
+                  onClick={aoRepetirConsultaCoordenadas}
+                  className="pointer-events-auto mt-2 min-h-10 rounded-md border border-primary/40 px-3 text-xs font-semibold text-primary hover:bg-primary/10"
+                >
+                  Tentar novamente
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {erroBase && !erroMapa && (
+          <p role="status" className="absolute left-3 top-24 max-w-[18rem] rounded-md bg-card/95 px-3 py-2 text-xs text-foreground">
+            Não foi possível carregar esta base do mapa. Selecione outra visualização.
+          </p>
+        )}
+
+        {(meteoAtiva || radarAtivo) && (
+          <div className="pointer-events-auto absolute bottom-8 left-3 max-w-[min(22rem,75%)] rounded-md bg-card/95 px-2 py-1 text-[10px] font-medium text-card-foreground">
+            {radarAtivo && <span>Radar de precipitação (RainViewer) · Sobreposição visual complementar. </span>}
+            {meteoAtiva && (
+              <>
+                {CAMADAS_METEOROLOGICAS.filter((c) => camadasMeteorologicas.has(c.id))
+                  .map((c) => c.rotulo)
+                  .join(" · ")}{" "}
+                · Consulta complementar
+                {consultaAiswebAtiva && (
+                  <span className="block">
+                    METAR/TAF AISWEB/DECEA por aeródromo, sem interpolação. Fonte: Departamento de Controle do Espaço Aéreo - DECEA.
+                  </span>
+                )}
+                {carregandoAisweb && <span className="block">Atualizando observações AISWEB…</span>}
+                {erroAisweb && (
+                  <span role="status" className="block text-destructive">
+                    Dados AISWEB indisponíveis para um ou mais aeródromos. Consulte o briefing oficial.
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {erroMapa && (
+          <div className="absolute inset-0 grid place-items-center bg-card/95 p-6 text-center">
+            <p className="max-w-sm text-sm text-muted-foreground">{erroMapa}</p>
+          </div>
+        )}
+      </div>
+
+      {medicao && (
+        <section className="rounded-xl border border-border bg-card p-3" aria-label="Resultado da régua">
+          <header className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Medição da régua</p>
+              <p className="font-mono text-sm font-bold text-primary">{formatarNumero(medicao.nm)} NM</p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={!painelMedicaoRecolhido}
+              onClick={() => setPainelMedicaoRecolhido((atual) => !atual)}
+              className="min-h-10 rounded-md border border-border px-3 text-xs font-semibold text-muted-foreground hover:bg-accent"
+            >
+              {painelMedicaoRecolhido ? "Mostrar medidas" : "Recolher medidas"}
+            </button>
+          </header>
+          {!painelMedicaoRecolhido && (
+            <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+              <Medida rotulo="Em km" valor={`${formatarNumero(medicao.km)} km`} />
+              <Medida rotulo="Proa verdadeira" valor={formatarProa(medicao.proa)} />
+              <Medida rotulo="Tempo estimado" valor={minutosParaHoraMinuto(medicao.minutos)} />
+              <Medida rotulo="Ponto A · lat, long" valor={`${formatarNumero(medidas[0]!.lat, 4)}, ${formatarNumero(medidas[0]!.lon, 4)}`} />
+              <Medida rotulo="Ponto B · lat, long" valor={`${formatarNumero(medidas[1]!.lat, 4)}, ${formatarNumero(medidas[1]!.lon, 4)}`} />
+              <Medida rotulo="Δ Lat" valor={`${formatarNumero(medicao.dLat, 3)}°`} />
+              <Medida rotulo="Δ Long" valor={`${formatarNumero(medicao.dLon, 3)}°`} />
+            </div>
+          )}
+        </section>
       )}
-    </Dialog>
+
+      <Dialog open={windyAberto} onOpenChange={setWindyAberto}>
+        {windyAberto && (
+          <DialogContent className="!fixed !inset-0 !m-0 !h-[100dvh] !max-h-[100dvh] !w-screen !max-w-none !translate-x-0 !translate-y-0 !rounded-none !border-0 !bg-background !p-0 !flex flex-col gap-2 overflow-hidden">
+            <DialogHeader className="shrink-0 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pr-12 text-left sm:text-left">
+              <DialogTitle>Mapa meteorológico Windy</DialogTitle>
+              <DialogDescription>
+                Visualização em tela cheia centrada na rota. O Windy é um iframe independente; a linha e a régua MapLibre não são sobrepostas a este mapa. Feche para voltar à rota.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex shrink-0 flex-wrap gap-2 px-3" role="group" aria-label="Camadas meteorológicas Windy">
+              {CAMADAS_WINDY.map((camada) => (
+                <button
+                  key={camada.id}
+                  type="button"
+                  aria-pressed={camadaWindy === camada.id}
+                  onClick={() => setCamadaWindy(camada.id)}
+                  className={`min-h-10 rounded-md px-3 text-xs font-semibold ${
+                    camadaWindy === camada.id
+                      ? "bg-primary text-primary-foreground"
+                      : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {camada.rotulo}
+                </button>
+              ))}
+            </div>
+            <iframe
+              key={urlWindy}
+              src={urlWindy}
+              title="Mapa meteorológico Windy da rota"
+              allowFullScreen
+              loading="eager"
+              className="min-h-0 flex-1 border-0"
+            />
+          </DialogContent>
+        )}
+      </Dialog>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, MoreHorizontal, Paperclip } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, MoreHorizontal, Paperclip, Plane } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -55,6 +55,7 @@ import {
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
+import TransactionList from "@/components/animata/list/transaction-list";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -727,12 +728,15 @@ export function FechamentoBalancoReferencia({
                   {viagensExpandidas && <div id="fb-viagem-categorias" className="fb-viagem-detalhes">
                     <h3>Média por categoria</h3>
                     {mediasViagem.categorias.length > 0 ? <>
-                      <div className="fb-viagem-linhas">
-                        {mediasViagem.categorias.map(c => <div key={c.nome} className="fb-viagem-linha">
-                          <span>{c.nome}</span><b>{money(c.mediaCentavos)}</b>
-                          <div className="fb-viagem-barra" aria-hidden><i style={{width: `${Math.max(0, Math.min(100, c.mediaCentavos / Math.max(1,...mediasViagem.categorias.map(x=>x.mediaCentavos)) * 100))}%`}} /></div>
-                        </div>)}
-                      </div>
+                      <TransactionList
+                        transactions={mediasViagem.categorias.map((c) => ({
+                          id: c.nome,
+                          name: c.nome,
+                          type: "Média por relatório",
+                          amount: c.mediaCentavos / 100,
+                          icon: <Plane aria-hidden />,
+                        }))}
+                      />
                       <small>{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto.</small>
                       <small>Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>
                     </> : <small>{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}

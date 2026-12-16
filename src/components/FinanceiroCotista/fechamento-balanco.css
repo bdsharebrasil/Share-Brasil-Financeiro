@@ -1116,9 +1116,3 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
 .fb .fb-viagem-toggle .fb-viagem-link { color: var(--app-info); font-weight: 650; }
 .fb .fb-viagem-detalhes { display: grid; gap: 10px; border-top: 1px solid var(--app-line); padding: 14px; min-width: 0; }
 .fb .fb-viagem-detalhes h3 { font-size: var(--app-font-small); font-weight: 700; color: var(--app-text); }
-.fb .fb-viagem-linhas { display: grid; gap: 10px; }
-.fb .fb-viagem-linha { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 10px; align-items: center; }
-.fb .fb-viagem-linha span { color: var(--app-text); overflow-wrap: anywhere; }
-.fb .fb-viagem-linha b { color: var(--app-text); font-size: var(--app-font-small); font-variant-numeric: tabular-nums; }
-.fb .fb-viagem-barra { grid-column: 1 / -1; height: 4px; border-radius: 4px; background: var(--app-line); overflow: hidden; }
-.fb .fb-viagem-barra i { display: block; height: 100%; border-radius: inherit; background: var(--app-info); }

@@ -20,10 +20,11 @@ import {
   vooVisivelForaDoPeriodo,
   ordenarPorDataHorario,
   rotuloStatusAgenda,
+  urgenciaVoo,
 } from "@/components/agendamento/agendamentoFluxo";
 import { precisaConcluirChecklist } from "./agendamentoCardFlow";
 import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, List, Plane, Plus, Search } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Hourglass, List, Plane, Plus, Search, X } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 
 type CalendarioAgendamentoProps = {
@@ -45,15 +46,16 @@ type CalendarioAgendamentoProps = {
   buscaVoo: string;
   aoMudarBuscaVoo: (busca: string) => void;
   aoNavegarParaData: (data: string) => void;
-  aoAbrir: (item: SolicitacaoVooInterna) => void;
+  aoAbrir: (item: SolicitacaoVooInterna, acao?: "aprovar" | "horarios" | null) => void;
+  aoRecusar: (item: SolicitacaoVooInterna) => void;
   /** Abre o cadastro de novo agendamento; recebe a data quando o clique veio de um dia do calendário. */
   aoNovoAgendamento: (data?: string) => void;
 };
 
 export type VisaoEscala = "semanal" | "mensal";
-type FiltroPeriodoAgenda = "Hoje" | "Amanhã" | "Próximos 7 dias" | "Esta semana" | "Em aberto";
+type FiltroPeriodoAgenda = "Pendentes" | "Hoje" | "Amanhã" | "Próximos 7 dias" | "Esta semana" | "Em aberto";
 
-const PERIODOS: FiltroPeriodoAgenda[] = ["Hoje", "Amanhã", "Próximos 7 dias", "Esta semana", "Em aberto"];
+const PERIODOS: FiltroPeriodoAgenda[] = ["Pendentes", "Hoje", "Amanhã", "Próximos 7 dias", "Esta semana", "Em aberto"];
 const PERIODOS_VISIVEIS = PERIODOS;
 const nomesMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const nomesDias = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
@@ -140,7 +142,7 @@ function LinhaRotaTracejada({ compacto = false }: { compacto?: boolean }) {
   return <span aria-hidden="true" className={`relative flex min-w-10 flex-1 items-center justify-center text-primary ${compacto ? "mx-1" : "mx-2"}`}>
     <span className="size-2 shrink-0 rounded-full bg-current" />
     <span className="w-full border-t-2 border-dotted border-current opacity-45" />
-    <Plane size={16} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[rgba(255,255,255,0.08)]" />
+    <Plane size={16} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45" />
     <span className="size-2 shrink-0 rounded-full bg-current" />
   </span>;
 }
@@ -191,6 +193,7 @@ export function CalendarioAgendamento({
   aoMudarSemana,
   aoMudarVisao,
   aoAbrir,
+  aoRecusar,
   aoNovoAgendamento,
 }: CalendarioAgendamentoProps) {
   const [modoExibicao, setModoExibicao] = useState<"lista-periodos" | "grade-calendario">("lista-periodos");
@@ -233,10 +236,16 @@ export function CalendarioAgendamento({
   const voosPorPeriodo = useMemo(() => {
     const resultado = {} as Record<FiltroPeriodoAgenda, SolicitacaoVooInterna[]>;
     PERIODOS.forEach((periodo) => {
+      if (periodo === "Pendentes") {
+        resultado[periodo] = ordenarPorDataHorario(
+          todosVoos.filter((voo) => voo.status === "pendente" && !voo.solicitacao_origem_id),
+        );
+        return;
+      }
       const [de, ate] = intervaloDoPeriodo(periodo);
       const filtrados = periodo === "Em aberto"
-        ? todosVoos.filter(vooNaoEncerradoAgenda)
-        : todosVoos.filter((voo) => vooVisivelNoPeriodo(voo, de, ate));
+        ? todosVoos.filter((voo) => voo.status !== "pendente" && vooNaoEncerradoAgenda(voo))
+        : todosVoos.filter((voo) => voo.status !== "pendente" && vooVisivelNoPeriodo(voo, de, ate));
       resultado[periodo] = ordenarPorDataHorario(filtrados);
     });
     return resultado;
@@ -244,6 +253,8 @@ export function CalendarioAgendamento({
   }, [todosVoos, hoje]);
 
   const voosDoPeriodo = voosPorPeriodo[periodoFiltro];
+  const abrirVooProgramado = (voo: SolicitacaoVooInterna) =>
+    aoAbrir(voo, voo.status === "pendente" ? "aprovar" : null);
   const { data: planos = [] } = useQuery({ queryKey: ["agenda-shell-planos"], queryFn: buscarPlanosVoo, staleTime: 30_000 });
   function chegadaPrevista(voo: SolicitacaoVooInterna) {
     const trecho = trechoExibidoAgenda(voo);
@@ -266,6 +277,11 @@ export function CalendarioAgendamento({
     const base = futurosOuHoje.length ? futurosOuHoje : aprovados;
     return ordenarPorDataHorario(base).slice(0, 4);
   }, [todosVoos, hoje]);
+
+  const voosPendentes = useMemo(
+    () => ordenarPorDataHorario(todosVoos.filter((voo) => voo.status === "pendente" && !voo.solicitacao_origem_id)),
+    [todosVoos],
+  );
 
   const eventosPorDia = useMemo(() => {
     const mapa = new Map<string, SolicitacaoVooInterna[]>();
@@ -392,8 +408,13 @@ export function CalendarioAgendamento({
               <div>
                 <h2 className="text-sm font-bold tracking-tight text-foreground">Voos programados</h2>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  {voosDoPeriodo.length} {voosDoPeriodo.length === 1 ? "voo" : "voos"}{" "}
-                  {periodoFiltro === "Hoje"
+                  {voosDoPeriodo.length}{" "}
+                  {periodoFiltro === "Pendentes"
+                    ? voosDoPeriodo.length === 1 ? "solicitação pendente" : "solicitações pendentes"
+                    : voosDoPeriodo.length === 1 ? "voo" : "voos"}{" "}
+                  {periodoFiltro === "Pendentes"
+                    ? "aguardando aprovação"
+                    : periodoFiltro === "Hoje"
                     ? "para hoje"
                     : periodoFiltro === "Amanhã"
                       ? "para amanhã"
@@ -558,7 +579,137 @@ export function CalendarioAgendamento({
           </div>
         )}
 
-        {modoExibicao === "lista-periodos" && (
+        {modoExibicao === "lista-periodos" && periodoFiltro === "Pendentes" && (
+          <section aria-labelledby="agenda-solicitacoes-pendentes" className="border-b border-border">
+            <div className="flex items-start justify-between gap-3 px-3.5 py-3 sm:px-4">
+              <div>
+                <h3 id="agenda-solicitacoes-pendentes" className="text-sm font-bold tracking-tight text-foreground">
+                  Solicitações pendentes
+                </h3>
+              </div>
+              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                {voosPendentes.length} pendentes
+              </span>
+            </div>
+
+            {voosPendentes.length ? (
+              <div className="overflow-x-auto border-t border-border">
+                <table className="w-full min-w-[900px] border-collapse text-left">
+                  <thead className="bg-muted text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="px-3.5 py-2.5">Data</th>
+                      <th className="px-3.5 py-2.5">Solicitação</th>
+                      <th className="px-3.5 py-2.5">Rota</th>
+                      <th className="px-3.5 py-2.5">Partida</th>
+                      <th className="px-3.5 py-2.5">Tripulação</th>
+                      <th className="px-3.5 py-2.5 text-right">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/70">
+                    {voosPendentes.map((flight) => {
+                      const trecho = trechoExibidoAgenda(flight);
+                      const titular = flight.socio_nome || flight.cliente_razao_social || "Titular não informado";
+                      const equipe = [
+                        { id: flight.piloto_id, nome: nomeTripulante(flight.piloto_id, flight.piloto_nome) },
+                        { id: flight.copiloto_id, nome: nomeTripulante(flight.copiloto_id, flight.copiloto_nome) },
+                      ].filter((tripulante) => tripulante.nome);
+                      const urgencia = urgenciaVoo(flight.data_agendada, hoje);
+                      const horaPrevista = flight.horario_previsto_agendamento
+                        ? horaAgenda(flight.horario_previsto_agendamento)
+                        : "";
+                      const prazo = urgencia.atrasado
+                        ? urgencia.rotulo
+                        : urgencia.rotulo === "Voo hoje"
+                          ? `hoje${horaPrevista ? ` ${horaPrevista}` : ""}`
+                          : urgencia.rotulo === "Voo amanhã"
+                            ? `amanhã${horaPrevista ? ` ${horaPrevista}` : ""}`
+                            : `${formatarData(flight.data_agendada)}${horaPrevista ? ` ${horaPrevista}` : ""}`;
+                      return (
+                        <tr key={flight.id} className="text-xs">
+                          <td className="whitespace-nowrap px-3.5 py-3 font-medium text-foreground">
+                            {formatarData(flight.data_agendada)}
+                          </td>
+                          <td className="max-w-[240px] px-3.5 py-3">
+                            <strong className="block truncate text-sm text-foreground">{titular}</strong>
+                            <span className="block truncate text-[10px] text-muted-foreground">
+                              {flight.numero_passageiros} pax · {flight.modelo || flight.matricula_registro || "Aeronave a definir"}
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3.5 py-3">
+                            <span className="flex items-center gap-1 font-semibold text-foreground">
+                              <span>{trecho.origem || "—"}</span>
+                              <LinhaRotaTracejada compacto />
+                              <span>{trecho.destino || "—"}</span>
+                            </span>
+                          </td>
+                          <td className="whitespace-nowrap px-3.5 py-3 font-bold tabular-nums text-foreground">
+                            {horaAgenda(flight.horario_previsto_agendamento || trecho.dep)}
+                          </td>
+                          <td className="px-3.5 py-3">
+                            {equipe.length ? (
+                              <span className="flex items-center gap-2">
+                                <span className="flex shrink-0 -space-x-1.5">
+                                  {equipe.map((tripulante, index) => (
+                                    <AvatarTripulanteMini
+                                      key={`${flight.id}-${tripulante.id || index}`}
+                                      id={tripulante.id}
+                                      nome={tripulante.nome}
+                                      tripulantes={tripulantes}
+                                    />
+                                  ))}
+                                </span>
+                                <span className="text-xs text-foreground">
+                                  {equipe.map((tripulante) => tripulante.nome.trim().split(/\s+/)[0]).join(" · ")}
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">A definir</span>
+                            )}
+                          </td>
+                          <td className="px-3.5 py-2.5">
+                            <div className="flex flex-col items-end gap-1">
+                              <span className="flex items-center gap-1.5">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  aria-label="Recusar solicitação"
+                                  title="Recusar solicitação"
+                                  className="size-8 border-border text-muted-foreground hover:border-destructive/40 hover:text-destructive"
+                                  onClick={() => aoRecusar(flight)}
+                                >
+                                  <X size={15} aria-hidden />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  className="h-8 px-3 text-xs"
+                                  onClick={() => aoAbrir(flight, "aprovar")}
+                                >
+                                  Aprovar
+                                </Button>
+                              </span>
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-medium ${urgencia.urgente || urgencia.atrasado ? "text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}>
+                                <Hourglass size={11} aria-hidden />
+                                {prazo}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="border-t border-border px-4 py-5 text-center text-xs font-medium text-muted-foreground">
+                Nenhuma solicitação aguardando aprovação.
+              </p>
+            )}
+          </section>
+        )}
+
+        {modoExibicao === "lista-periodos" && periodoFiltro !== "Pendentes" && (
           <div className="my-[9px] overflow-x-auto py-[2px]">
             {voosDoPeriodo.length ? (
               <>
@@ -568,7 +719,7 @@ export function CalendarioAgendamento({
                   const raiz = [...confirmados, ...pendentes].find(item => item.id === (flight.solicitacao_origem_id || flight.id)) ?? flight;
                   const acoes = acoesVooProgramado(flight, raiz);
                   return <article key={flight.id} className="agenda-voo-mobile">
-                    <button type="button" className="agenda-voo-mobile-main" onClick={() => aoAbrir(flight)}>
+                    <button type="button" className="agenda-voo-mobile-main" onClick={() => abrirVooProgramado(flight)}>
                       <span className="agenda-voo-mobile-meta"><strong>{flight.numero_voo || "Voo a gerar"}</strong><span>{flight.matricula_registro || "A definir"}</span></span>
                       <span className="agenda-voo-mobile-titular">{flight.socio_nome || flight.cliente_razao_social || "Titular não informado"}</span>
                       <RotaAgenda {...trecho} pouso={trecho.pouso || chegadaPrevista(flight)} /><span className="flex flex-wrap justify-between gap-2 text-xs text-foreground"><span>{nomeTripulante(flight.piloto_id, flight.piloto_nome).trim().split(/\s+/)[0] || "Tripulação a definir"}{nomeTripulante(flight.copiloto_id, flight.copiloto_nome) ? ` · ${nomeTripulante(flight.copiloto_id, flight.copiloto_nome).trim().split(/\s+/)[0]}` : ""}</span></span>
@@ -576,7 +727,7 @@ export function CalendarioAgendamento({
                     </button>
                     <div className="agenda-voo-mobile-acoes">
                       {acoes.escalar && <button type="button" className="agenda-control" onClick={() => aoEscalar(flight)}>Escalar</button>}
-                      <MenuOpcoesAgenda aoNovaPerna={acoes.agendarProxima ? () => aoNovoTrecho(raiz) : undefined} aoEncerrarOperacao={acoes.encerrarOperacao ? () => aoEncerrarOperacao(raiz) : undefined} aoRegistrarHorarios={acoes.registrarHorarios ? () => aoHorarios(flight) : undefined} aoAtualizarHorarios={acoes.atualizarHorarios ? () => aoHorarios(flight) : undefined} aoVerVoo={() => aoAbrir(flight)} />
+                      <MenuOpcoesAgenda aoNovaPerna={acoes.agendarProxima ? () => aoNovoTrecho(raiz) : undefined} aoEncerrarOperacao={acoes.encerrarOperacao ? () => aoEncerrarOperacao(raiz) : undefined} aoRegistrarHorarios={acoes.registrarHorarios ? () => aoHorarios(flight) : undefined} aoAtualizarHorarios={acoes.atualizarHorarios ? () => aoHorarios(flight) : undefined} aoVerVoo={() => abrirVooProgramado(flight)} />
                     </div>
                   </article>;
                 })}
@@ -613,7 +764,7 @@ export function CalendarioAgendamento({
                         <td className="px-3.5 py-2.5">
                           <button
                             type="button"
-                            onClick={() => aoAbrir(flight)}
+                            onClick={() => abrirVooProgramado(flight)}
                             className="flex items-center gap-2.5 text-left"
                           >
                             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
@@ -649,7 +800,7 @@ export function CalendarioAgendamento({
                               aoEncerrarOperacao={acoes.encerrarOperacao ? () => aoEncerrarOperacao(operacaoRaiz) : undefined}
                               aoRegistrarHorarios={acoes.registrarHorarios ? () => aoHorarios(flight) : undefined}
                               aoAtualizarHorarios={acoes.atualizarHorarios ? () => aoHorarios(flight) : undefined}
-                              aoVerVoo={() => aoAbrir(flight)}
+                              aoVerVoo={() => abrirVooProgramado(flight)}
                             />
                           </div>
                         </td>
@@ -664,7 +815,9 @@ export function CalendarioAgendamento({
               <div className="flex flex-col items-center justify-center p-10 text-center">
                 <CalendarDays size={28} className="text-muted-foreground/40" />
                 <strong className="mt-2.5 block text-sm font-bold text-foreground">
-                  {buscaVoo.trim() ? "Nenhum voo encontrado para a busca" : `Nenhum voo agendado em “${periodoFiltro}”`}
+                  {buscaVoo.trim()
+                    ? "Nenhum voo encontrado para a busca"
+                    : `Nenhum voo agendado em “${periodoFiltro}”`}
                 </strong>
                 <span className="mt-1 text-xs text-muted-foreground">
                   Escolha outro período acima ou cadastre um novo agendamento.

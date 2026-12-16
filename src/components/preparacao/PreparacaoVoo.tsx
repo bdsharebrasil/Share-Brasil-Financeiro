@@ -2112,19 +2112,7 @@ export default function PreparacaoVoo({
           >
             {pendencias} pendência(s) · {mostrarPendencias ? 'Ocultar detalhes' : 'Revisar pendências'}
           </button>}
-          <button
-            type="button"
-            onClick={() =>
-              void api
-                .json(`${root}/versoes`)
-                .then(setVersoes)
-                .catch((e) => setErro(mensagemErro(e)))
-            }
-            className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
-          >
-            <FileText size={13} />
-            Versões do briefing
-          </button>
+         
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">

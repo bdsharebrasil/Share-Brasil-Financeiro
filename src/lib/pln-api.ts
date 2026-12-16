@@ -42,5 +42,6 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const buscarStatusCredenciaisPln = () => request<StatusCredencialPln>('/pln/credenciais')
+export const conectarAoPln = () => request<{ conectado: boolean }>('/pln/conectar', { method: 'POST' })
 export const validarNoPln = (formulario: FormularioIcao, awareDcerta: boolean) => request<ResultadoValidacaoPln>('/pln/validar', { method: 'POST', body: JSON.stringify({ formulario, confirmacoes: { awareDcerta } }) })
 export const enviarAoPln = (formulario: FormularioIcao, payloadHash: string, awareDcerta: boolean) => request<ResultadoEnvioPln>('/pln/enviar', { method: 'POST', body: JSON.stringify({ formulario, payloadHash, confirmacoes: { awareDcerta, revisadoPeloPiloto: true } }) })

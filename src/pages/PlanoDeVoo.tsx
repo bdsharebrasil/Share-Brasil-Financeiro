@@ -1,23 +1,48 @@
-import { Aviso } from "@/components/plano/AvisoPlano";
-import { CriarRotas, ConsultaAerodromo } from "@/components/plano/ConsultasPlano";
-import "@/styles/plano-de-voo.css";
-import { MorphingTabs, type MorphingTabsItem } from "@/components/motion/morphing-tabs";
-import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CloudSun, FilePlus2, FolderOpen, MapPin, Save, Plane, ClipboardList, FileText, Send, ShieldCheck } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardList,
+  CloudSun,
+  FilePlus2,
+  FileText,
+  FolderOpen,
+  MapPin,
+  Plane,
+  Save,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 
-import { codigoAerodromoValido } from "@/lib/plano-voo";
-import { TrechosDoVoo } from "@/components/plano/TrechosDoVoo";
+import { Aviso } from "@/components/plano/AvisoPlano";
 import { BuscaVoo } from "@/components/plano/BuscaVoo";
+import ConsultaMeteorologia from "@/components/plano/ConsultaMeteorologia";
+import { ConsultaAerodromo, CriarRotas } from "@/components/plano/ConsultasPlano";
 import { PlanoIcao } from "@/components/plano/PlanoIcao";
+import PlanosVooSalvos from "@/components/plano/PlanosVooSalvos";
 import { ResumoVoo } from "@/components/plano/ResumoVoo";
 import { Secao, TituloPlano } from "@/components/plano/Secao";
+import { TrechosDoVoo } from "@/components/plano/TrechosDoVoo";
+import { MorphingTabs, type MorphingTabsItem } from "@/components/motion/morphing-tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { usePlanoVoo } from "@/hooks/usarPlanoVoo";
 import { usePln } from "@/hooks/usePln";
-import PlanosVooSalvos from "@/components/plano/PlanosVooSalvos";
-import ConsultaMeteorologia from "@/components/plano/ConsultaMeteorologia";
-import { buscarPlanosVoo, salvarPlanoVoo, registrarProtocoloPlnPlano, type PlanoVooSalvo } from "@/lib/colaborador-api";
+import {
+  buscarPlanosVoo,
+  registrarProtocoloPlnPlano,
+  salvarPlanoVoo,
+  type PlanoVooSalvo,
+} from "@/lib/colaborador-api";
+import { userFacingMessage } from "@/lib/errors";
+import { codigoAerodromoValido } from "@/lib/plano-voo";
+import "@/styles/plano-de-voo.css";
 
 type AbaPlano = "completo" | "aerodromo" | "meteorologia" | "salvos";
 type AbaCompleto = "formulario" | "rotas";
@@ -29,14 +54,17 @@ const MENU_PLANO: { id: AbaPlano; label: string; icon: typeof FilePlus2 }[] = [
   { id: "salvos", label: "Planos salvos", icon: FolderOpen },
 ];
 
-export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicialId?: string } = {}) {
+export default function PlanoDeVoo({
+  agendamentoInicialId,
+}: { agendamentoInicialId?: string } = {}) {
   const plano = usePlanoVoo();
   const pln = usePln();
   const { buscarVoo, pronto } = plano;
-  // Aguarda a sessão e a restauração do rascunho antes de buscar o voo solicitado.
+
   useEffect(() => {
     if (pronto && agendamentoInicialId) void buscarVoo(agendamentoInicialId, true);
   }, [pronto, agendamentoInicialId, buscarVoo]);
+
   const [aba, setAba] = useState<AbaPlano>("completo");
   const [abaCompleto, setAbaCompleto] = useState<AbaCompleto>("formulario");
   const [planosSalvos, setPlanosSalvos] = useState<PlanoVooSalvo[]>([]);
@@ -69,6 +97,9 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
   }, [aba, carregarPlanosSalvos]);
 
   const icaos = plano.icaosDoVoo;
+  const adepAtual = plano.formulario.adep.trim().toUpperCase();
+  const adesAtual = plano.formulario.ades.trim().toUpperCase();
+  const validacaoAtiva = pln.validacaoVigente(plano.formulario, awareDcerta);
 
   const iniciarNovo = () => {
     plano.resetar();
@@ -83,8 +114,8 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
 
   const payloadPlanoAtual = () => ({
     numero_voo: plano.formulario.identificacao || null,
-    adep: plano.formulario.adep.trim().toUpperCase(),
-    ades: plano.formulario.ades.trim().toUpperCase(),
+    adep: adepAtual,
+    ades: adesAtual,
     data_voo: plano.formulario.dataVoo || null,
     eobt: plano.formulario.eobt || null,
     form: plano.formulario,
@@ -109,13 +140,11 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
 
   const salvar = async () => {
     setSalvo(false);
-    const adep = plano.formulario.adep.trim().toUpperCase();
-    const ades = plano.formulario.ades.trim().toUpperCase();
-    if (!codigoAerodromoValido(adep) || !codigoAerodromoValido(ades)) {
+    if (!codigoAerodromoValido(adepAtual) || !codigoAerodromoValido(adesAtual)) {
       setMensagem("Informe ADEP e ADES com códigos de aeródromo com quatro letras ou números antes de salvar.");
       return;
     }
-    if (adep === ades) {
+    if (adepAtual === adesAtual) {
       setMensagem("ADEP e ADES precisam ser aeródromos diferentes.");
       return;
     }
@@ -123,7 +152,10 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
     setSalvando(true);
     setMensagem(null);
     try {
-      const saved = await salvarPlanoVoo({ ...payloadPlanoAtual(), ...(pln.resultado ? { pln_message_id: pln.resultado.messageId } : {}) });
+      const saved = await salvarPlanoVoo({
+        ...payloadPlanoAtual(),
+        ...(pln.resultado ? { pln_message_id: pln.resultado.messageId } : {}),
+      });
       setPlanoSalvoId(saved.id);
       setSalvo(true);
       setMensagem("Plano de voo salvo com sucesso.");
@@ -149,7 +181,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
   };
 
   const confirmarEnvioPln = async () => {
-    if (!revisadoPeloPiloto || !pln.validacaoVigente(plano.formulario, awareDcerta)) return;
+    if (!revisadoPeloPiloto || !validacaoAtiva) return;
     const enviado = await pln.enviar(plano.formulario, awareDcerta);
     if (!enviado) return;
     setModalEnvio(false);
@@ -158,13 +190,18 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
       if (planoSalvoId) {
         await registrarProtocoloPlnPlano(planoSalvoId, enviado.messageId, payloadPlanoAtual());
       } else {
-        const salvoAgora = await salvarPlanoVoo({ ...payloadPlanoAtual(), pln_message_id: enviado.messageId });
+        const salvoAgora = await salvarPlanoVoo({
+          ...payloadPlanoAtual(),
+          pln_message_id: enviado.messageId,
+        });
         setPlanoSalvoId(salvoAgora.id);
       }
       setSalvo(true);
       setMensagem(`Plano enviado ao PLN. Protocolo: ${enviado.messageId}`);
     } catch {
-      setMensagem(`Envio confirmado pelo PLN (protocolo ${enviado.messageId}), mas não foi possível atualizar o plano salvo. Salve o plano novamente para registrar o protocolo.`);
+      setMensagem(
+        `Envio confirmado pelo PLN (protocolo ${enviado.messageId}), mas não foi possível atualizar o plano salvo. Salve o plano novamente para registrar o protocolo.`
+      );
     }
   };
 
@@ -180,7 +217,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               selecionado={plano.contexto?.solicitacao.id}
               aoRecarregar={plano.recarregarVoos}
               erro={plano.erro}
-              resumo={plano.contexto ? `${plano.formulario.adep} → ${plano.formulario.ades}` : null}
+              resumo={plano.contexto ? `${adepAtual} → ${adesAtual}` : null}
               sugestoes={plano.sugestoes}
               aoBuscar={(numero) => {
                 setSalvo(false);
@@ -189,6 +226,7 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               }}
             />
           </div>
+
           <div className="plano-colunas">
             <div className="plano-contexto">
               <TrechosDoVoo
@@ -202,7 +240,8 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
               />
               {plano.contexto && (
                 <Secao
-                  titulo="Resumo do voo consultado" icone={ClipboardList}
+                  titulo="Resumo do voo consultado"
+                  icone={ClipboardList}
                   descricao="Dados do agendamento usados para auxiliar o preenchimento"
                 >
                   <ResumoVoo
@@ -213,9 +252,11 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
                 </Secao>
               )}
             </div>
+
             <div className="plano-editor">
               <Secao
-                titulo="Formulário de plano de voo ICAO" icone={FileText}
+                titulo="Formulário de plano de voo ICAO"
+                icone={FileText}
                 descricao="Itens 7 a 19 · revise e confirme os dados antes de encaminhar ao órgão AIS"
               >
                 {plano.erroCadastroIcao && (
@@ -232,50 +273,185 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
                   oferecerRotaDireta={plano.rotaAisweb?.rota_direta}
                 />
               </Secao>
-              <section aria-labelledby="pln-title" className="mt-4 space-y-3 rounded-xl border border-border bg-card p-4">
-                <div className="flex items-start gap-3">
-                  <ShieldCheck size={19} className="mt-0.5 text-primary" />
-                  <div className="min-w-0 flex-1">
-                    <h3 id="pln-title" className="text-sm font-bold text-foreground">Validação e envio ao PLN/SIGMA</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {pln.carregandoCredenciais ? "Consultando configuração segura do Worker…" : pln.credenciais?.cadastrado
-                        ? `SIGMA configurado no Worker${pln.credenciais.usuarioMascarado ? ` (${pln.credenciais.usuarioMascarado})` : ""}. A senha não é exposta nesta tela.`
-                        : "As credenciais SIGMA globais ainda não estão configuradas como secrets no Worker."}
+
+              {/* Card PLN/SIGMA usando a mesma estrutura section.rounded-xl de <Secao> */}
+              <section
+                aria-labelledby="pln-title"
+                className="overflow-hidden rounded-xl border border-border bg-card"
+              >
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck size={17} className="shrink-0 text-primary" />
+                    <h3 id="pln-title" className="text-sm font-bold text-foreground">
+                      Validação e envio ao PLN/SIGMA
+                    </h3>
+                  </div>
+
+                  {!pln.carregandoCredenciais && (
+                    <span
+                      className={`inline-flex items-center rounded border px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                        pln.credenciais?.cadastrado
+                          ? pln.credenciais.envioHabilitado
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                            : "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                          : "border-border bg-muted/50 text-muted-foreground"
+                      }`}
+                    >
+                      {pln.credenciais?.cadastrado
+                        ? pln.credenciais.envioHabilitado
+                          ? "ENVIO ATIVO"
+                          : "MODO SEGURO"
+                        : "SEM CREDENCIAIS"}
+                    </span>
+                  )}
+                </header>
+
+                <div className="space-y-3 p-4">
+                 
+
+                  {pln.credenciais?.cadastrado && !pln.credenciais.envioHabilitado && (
+                    <p className="flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                      <AlertTriangle size={14} className="shrink-0" />
+                      Modo seguro: envio real desabilitado.
                     </p>
-                    {pln.credenciais?.cadastrado && !pln.credenciais.envioHabilitado && (
-                      <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300"><AlertTriangle size={13} />Modo seguro: envio real desabilitado no Worker.</p>
-                    )}
+                  )}
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void pln.conectar()}
+                      disabled={pln.conectando || pln.conectado || pln.carregandoCredenciais}
+                      className={`inline-flex h-9 items-center gap-2 rounded-lg border px-4 text-xs font-bold transition-colors disabled:opacity-45 ${
+                        pln.conectado
+                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                          : "border-primary/40 bg-primary/5 text-primary hover:bg-primary/10"
+                      }`}
+                    >
+                      {pln.conectado ? <CheckCircle2 size={15} /> : <ShieldCheck size={15} />}
+                      {pln.conectando
+                        ? "Conectando…"
+                        : pln.conectado
+                          ? "Conectado ao SIGMA/PLN"
+                          : "Conectar ao SIGMA/PLN"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void validarPln()}
+                      disabled={
+                        pln.validando ||
+                        pln.carregandoCredenciais ||
+                        !pln.credenciais?.cadastrado
+                      }
+                      className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-45"
+                    >
+                      <ShieldCheck size={15} />
+                      {pln.validando ? "Validando…" : "Validar no PLN"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevisadoPeloPiloto(false);
+                        setModalEnvio(true);
+                      }}
+                      disabled={
+                        modalConformidade ||
+                        pln.enviando ||
+                        !pln.credenciais?.envioHabilitado ||
+                        !validacaoAtiva
+                      }
+                      className="inline-flex h-9 items-center gap-2 rounded-lg bg-destructive px-4 text-xs font-bold text-destructive-foreground transition-opacity hover:opacity-90 disabled:opacity-45"
+                    >
+                      <Send size={15} />
+                      {pln.enviando ? "Enviando…" : "Enviar ao PLN"}
+                    </button>
                   </div>
+
+                  {pln.erro && <Aviso erro>{pln.erro}</Aviso>}
+
+                  {pln.validacao && (
+                    <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-xs dark:bg-[#0b0f18]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-bold text-foreground">
+                          Resultado da validação:{" "}
+                          <span className="font-mono uppercase text-primary">
+                            {pln.validacao.status}
+                          </span>
+                        </p>
+                        {validacaoAtiva && (
+                          <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400">
+                            <CheckCircle2 size={13} /> Validação vigente
+                          </span>
+                        )}
+                      </div>
+
+                      {pln.validacao.erros?.map((item, i) => (
+                        <p key={`${item.campo}-${i}`} className="font-medium text-destructive">
+                          {item.campo}: {item.mensagem}
+                        </p>
+                      ))}
+
+                      {pln.validacao.warnings?.map((item, i) => (
+                        <p key={i} className="text-amber-700 dark:text-amber-300">
+                          Aviso:{" "}
+                          {typeof item === "string"
+                            ? item
+                            : item.message || JSON.stringify(item)}
+                        </p>
+                      ))}
+
+                      {pln.validacao.notificationMessages?.map((item, i) => (
+                        <p key={`n-${i}`} className="text-muted-foreground">
+                          {item}
+                        </p>
+                      ))}
+
+                      {pln.validacao.showComplianceModal && (
+                        <p className="font-semibold text-amber-700 dark:text-amber-300">
+                          O SIGMA solicitou confirmação de conformidade do piloto.
+                        </p>
+                      )}
+
+                      {pln.validacao.textoIcao && (
+                        <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded border border-border bg-background p-3 font-mono text-[11px] leading-relaxed dark:bg-[#070a10] dark:text-slate-200">
+                          {pln.validacao.textoIcao}
+                        </pre>
+                      )}
+
+                      {pln.validacao.payloadHash && (
+                        <p className="break-all font-mono text-[10px] text-muted-foreground">
+                          Hash validado: {pln.validacao.payloadHash}
+                        </p>
+                      )}
+
+                      {!validacaoAtiva && (
+                        <p className="font-semibold text-destructive">
+                          O formulário ou as confirmações mudaram. Valide novamente antes de enviar.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {pln.resultado && (
+                    <Aviso sucesso>Protocolo PLN: {pln.resultado.messageId}</Aviso>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => void validarPln()} disabled={pln.validando || pln.carregandoCredenciais || !pln.credenciais?.cadastrado} className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary/40 px-4 text-xs font-bold text-primary disabled:opacity-50">
-                    <ShieldCheck size={15} />{pln.validando ? "Validando…" : "Validar no PLN"}
-                  </button>
-                  <button type="button" onClick={() => { setRevisadoPeloPiloto(false); setModalEnvio(true); }} disabled={modalConformidade || pln.enviando || !pln.credenciais?.envioHabilitado || !pln.validacaoVigente(plano.formulario, awareDcerta)} className="inline-flex h-10 items-center gap-2 rounded-lg bg-destructive px-4 text-xs font-bold text-destructive-foreground disabled:opacity-50">
-                    <Send size={15} />{pln.enviando ? "Enviando…" : "Enviar ao PLN"}
-                  </button>
-                </div>
-                {pln.erro && <Aviso erro>{pln.erro}</Aviso>}
-                {pln.validacao && (
-                  <div className="space-y-2 rounded-lg bg-muted/40 p-3 text-xs">
-                    <p className="font-bold">Resultado da validação: {pln.validacao.status}</p>
-                    {pln.validacao.erros?.map((item, i) => <p key={`${item.campo}-${i}`} className="text-destructive">{item.campo}: {item.mensagem}</p>)}
-                    {pln.validacao.warnings?.map((item, i) => <p key={i} className="text-amber-700 dark:text-amber-300">Aviso: {typeof item === "string" ? item : item.message || JSON.stringify(item)}</p>)}
-                    {pln.validacao.notificationMessages?.map((item, i) => <p key={`n-${i}`} className="text-muted-foreground">{item}</p>)}
-                    {pln.validacao.showComplianceModal && <p className="font-semibold text-amber-700 dark:text-amber-300">O SIGMA solicitou confirmação de conformidade do piloto.</p>}
-                    {pln.validacao.textoIcao && <pre className="max-h-44 overflow-auto whitespace-pre-wrap rounded border border-border bg-background p-3 font-mono text-[11px]">{pln.validacao.textoIcao}</pre>}
-                    {pln.validacao.payloadHash && <p className="break-all font-mono text-[10px] text-muted-foreground">Hash validado: {pln.validacao.payloadHash}</p>}
-                    {!pln.validacaoVigente(plano.formulario, awareDcerta) && <p className="font-semibold text-destructive">O formulário ou as confirmações mudaram. Valide novamente antes de enviar.</p>}
-                  </div>
-                )}
-                {pln.resultado && <Aviso sucesso>Protocolo PLN: {pln.resultado.messageId}</Aviso>}
               </section>
+
               {mensagem && (
                 <Aviso erro={!salvo} sucesso={salvo}>
                   {mensagem}
                 </Aviso>
               )}
-              <div className="flex justify-end border-t border-border pt-4">
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {planoSalvoId
+                    ? `ID salvo: ${planoSalvoId}`
+                    : "Rascunho não salvo no histórico"}
+                </span>
+
                 <button
                   type="button"
                   onClick={() => void salvar()}
@@ -322,9 +498,17 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
         </div>
       );
     } else if (id === "aerodromo") {
-      content = <div className="plano-moldura"><ConsultaAerodromo plano={plano} icaos={icaos} /></div>;
+      content = (
+        <div className="plano-moldura">
+          <ConsultaAerodromo plano={plano} icaos={icaos} />
+        </div>
+      );
     } else if (id === "meteorologia") {
-      content = <div className="plano-moldura"><ConsultaMeteorologia /></div>;
+      content = (
+        <div className="plano-moldura">
+          <ConsultaMeteorologia />
+        </div>
+      );
     } else {
       content = (
         <div className="plano-moldura">
@@ -332,9 +516,9 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
             planos={planosSalvos}
             carregando={carregandoPlanos}
             erro={erroPlanos}
-            aoAbrir={(salvo) => {
-              plano.abrirSalvo(salvo.payload);
-              setPlanoSalvoId(salvo.id);
+            aoAbrir={(item) => {
+              plano.abrirSalvo(item.payload);
+              setPlanoSalvoId(item.id);
               setAwareDcerta(false);
               setAba("completo");
               setAbaCompleto("formulario");
@@ -355,16 +539,51 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
     };
   });
 
-  if (!plano.pronto) return <p role="status" className="p-4 text-sm text-muted-foreground">Carregando plano de voo…</p>;
+  if (!plano.pronto) {
+    return (
+      <p role="status" className="p-4 text-sm text-muted-foreground">
+        Carregando plano de voo…
+      </p>
+    );
+  }
 
   return (
     <div className="plano-pagina">
       <header className="plano-cabecalho">
-        <div className="plano-aba-titulo plano-faixa-cabecalho"><TituloPlano nivel="h1" titulo="Plano de voo" descricao="Planejamento, rotas e consultas aeronáuticas" icone={Plane} /></div>
-        <button type="button" onClick={iniciarNovo} className="plano-novo">
-          <FilePlus2 size={17} aria-hidden /> Novo plano
-        </button>
+        <div className="plano-aba-titulo plano-faixa-cabecalho">
+          <TituloPlano
+            nivel="h1"
+            titulo="Plano de voo"
+            descricao="Planejamento, rotas e consultas aeronáuticas"
+            icone={Plane}
+          />
+        </div>
+
+        <div className="plano-cabecalho-acoes">
+          {(plano.formulario.identificacao || adepAtual || adesAtual) && (
+            <div className="plano-status-voo" aria-label="Resumo operacional ativo">
+              <span className="font-bold">
+                {plano.formulario.identificacao || "SEM IND."}
+              </span>
+              <span className="opacity-40">·</span>
+              <span>
+                {adepAtual || "----"} → {adesAtual || "----"}
+              </span>
+              {plano.formulario.eobt && (
+                <>
+                  <span className="opacity-40">·</span>
+                  <span>{plano.formulario.eobt}Z</span>
+                </>
+              )}
+            </div>
+          )}
+
+          <button type="button" onClick={iniciarNovo} className="plano-novo">
+            <FilePlus2 size={16} aria-hidden /> Novo plano
+          </button>
+        </div>
       </header>
+
       <MorphingTabs
         className="plano-tabs-main"
         ariaLabel="Menu do plano de voo"
@@ -382,38 +601,123 @@ export default function PlanoDeVoo({ agendamentoInicialId }: { agendamentoInicia
           content: "plano-tabs-conteudo",
         }}
       />
+
       <Dialog open={modalConformidade} onOpenChange={setModalConformidade}>
-        <DialogContent>
+        <DialogContent className="dark:border-[#283449] dark:bg-[#151c2a] dark:text-slate-100">
           <DialogHeader>
             <DialogTitle>Ciência de conformidade do voo</DialogTitle>
-            <DialogDescription>O SIGMA apresentou uma solicitação de conformidade. Esta decisão pertence ao piloto. O Worker só incluirá `awareDcerta: true` no payload se você marcar a caixa abaixo e confirmar.</DialogDescription>
+            <DialogDescription className="dark:text-slate-400">
+              O SIGMA apresentou uma solicitação de conformidade. Esta decisão pertence ao piloto.{" "}
+              <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs dark:bg-[#0b0f18]">
+                awareDcerta: true
+              </code>{" "}
+              no payload se você marcar a caixa abaixo e confirmar.
+            </DialogDescription>
           </DialogHeader>
-          {pln.validacao?.currentField18 && <pre className="whitespace-pre-wrap rounded border border-border bg-muted/40 p-3 font-mono text-xs">{pln.validacao.currentField18}</pre>}
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmarCiencia} onChange={e => setConfirmarCiencia(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" /><span>Li o aviso e confirmo minha ciência como piloto.</span></label>
+          {pln.validacao?.currentField18 && (
+            <pre className="whitespace-pre-wrap rounded border border-border bg-muted/40 p-3 font-mono text-xs dark:border-[#283449] dark:bg-[#0b0f18]">
+              {pln.validacao.currentField18}
+            </pre>
+          )}
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={confirmarCiencia}
+              onChange={(e) => setConfirmarCiencia(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-primary"
+            />
+            <span>Li o aviso e confirmo minha ciência como piloto.</span>
+          </label>
           <DialogFooter>
-            <button type="button" onClick={() => void confirmarConformidade(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Continuar sem declarar ciência</button>
-            <button type="button" disabled={!confirmarCiencia || pln.validando} onClick={() => void confirmarConformidade(true)} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{pln.validando ? "Revalidando…" : "Confirmar ciência e revalidar"}</button>
+            <button
+              type="button"
+              onClick={() => void confirmarConformidade(false)}
+              className="rounded-lg border border-border px-4 py-2 text-sm dark:border-[#283449] dark:hover:bg-[#1e293b]"
+            >
+              Continuar sem declarar ciência
+            </button>
+            <button
+              type="button"
+              disabled={!confirmarCiencia || pln.validando}
+              onClick={() => void confirmarConformidade(true)}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {pln.validando ? "Revalidando…" : "Confirmar ciência e revalidar"}
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog open={modalEnvio} onOpenChange={open => { setModalEnvio(open); if (!open) setRevisadoPeloPiloto(false); }}>
-        <DialogContent className="sm:max-w-2xl">
+
+      <Dialog
+        open={modalEnvio}
+        onOpenChange={(open) => {
+          setModalEnvio(open);
+          if (!open) setRevisadoPeloPiloto(false);
+        }}
+      >
+        <DialogContent className="dark:border-[#283449] dark:bg-[#151c2a] dark:text-slate-100 sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>Confirmação final — envio real ao PLN/AFTN</DialogTitle>
-            <DialogDescription>Este comando pode transmitir o plano à rede aeronáutica. Confira novamente os dados, o destino e o texto ICAO. A confirmação é exigida a cada envio.</DialogDescription>
+            <DialogDescription className="dark:text-slate-400">
+              Este comando pode transmitir o plano à rede aeronáutica. Confira novamente os dados, o destino e o texto ICAO. A confirmação é exigida a cada envio.
+            </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 text-sm">
-            <span>Indicativo</span><strong>{plano.formulario.identificacao || "—"}</strong>
-            <span>Rota</span><strong>{plano.formulario.adep} → {plano.formulario.ades}</strong>
-            <span>Data / EOBT UTC</span><strong>{plano.formulario.dataVoo} · {plano.formulario.eobt}</strong>
-            <span>Regra / tipo</span><strong>{plano.formulario.regraVoo} / {plano.formulario.tipoVoo}</strong>
+          <div className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-muted/40 p-3 text-sm dark:border-[#283449] dark:bg-[#0b0f18]">
+            <span className="text-muted-foreground">Indicativo</span>
+            <strong className="font-mono">{plano.formulario.identificacao || "—"}</strong>
+            <span className="text-muted-foreground">Rota</span>
+            <strong className="font-mono">
+              {adepAtual || "----"} → {adesAtual || "----"}
+            </strong>
+            <span className="text-muted-foreground">Data / EOBT UTC</span>
+            <strong className="font-mono">
+              {plano.formulario.dataVoo} · {plano.formulario.eobt}
+            </strong>
+            <span className="text-muted-foreground">Regra / tipo</span>
+            <strong className="font-mono">
+              {plano.formulario.regraVoo} / {plano.formulario.tipoVoo}
+            </strong>
           </div>
-          {pln.validacao?.textoIcao && <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-background p-3 font-mono text-xs">{pln.validacao.textoIcao}</pre>}
-          <label className="flex items-start gap-2 rounded-lg border border-destructive/40 p-3 text-sm font-semibold"><input type="checkbox" checked={revisadoPeloPiloto} onChange={e => setRevisadoPeloPiloto(e.target.checked)} className="mt-1 h-4 w-4 accent-destructive" /><span>Revisei e confirmo o envio deste plano de voo real ao PLN/AFTN.</span></label>
-          {!pln.credenciais?.envioHabilitado && <p className="text-sm font-semibold text-amber-700">Envio indisponível: o modo seguro permanece desligado no Worker.</p>}
+          {pln.validacao?.textoIcao && (
+            <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded border border-border bg-background p-3 font-mono text-xs dark:border-[#283449] dark:bg-[#070a10]">
+              {pln.validacao.textoIcao}
+            </pre>
+          )}
+          <label className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={revisadoPeloPiloto}
+              onChange={(e) => setRevisadoPeloPiloto(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-destructive"
+            />
+            <span>Revisei e confirmo o envio deste plano de voo real ao PLN/AFTN.</span>
+          </label>
+          {!pln.credenciais?.envioHabilitado && (
+            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
+              Envio indisponível: o modo seguro permanece desligado.
+            </p>
+          )}
           <DialogFooter>
-            <button type="button" onClick={() => setModalEnvio(false)} className="rounded-lg border border-border px-4 py-2 text-sm">Cancelar</button>
-            <button type="button" disabled={!revisadoPeloPiloto || pln.enviando || !pln.credenciais?.envioHabilitado || !pln.validacaoVigente(plano.formulario, awareDcerta)} onClick={() => void confirmarEnvioPln()} className="rounded-lg bg-destructive px-4 py-2 text-sm font-bold text-destructive-foreground disabled:opacity-50">{pln.enviando ? "Enviando…" : "Confirmar e enviar ao PLN"}</button>
+            <button
+              type="button"
+              onClick={() => setModalEnvio(false)}
+              className="rounded-lg border border-border px-4 py-2 text-sm dark:border-[#283449] dark:hover:bg-[#1e293b]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={
+                !revisadoPeloPiloto ||
+                pln.enviando ||
+                !pln.credenciais?.envioHabilitado ||
+                !validacaoAtiva
+              }
+              onClick={() => void confirmarEnvioPln()}
+              className="rounded-lg bg-destructive px-4 py-2 text-sm font-bold text-destructive-foreground disabled:opacity-50"
+            >
+              {pln.enviando ? "Enviando…" : "Confirmar e enviar ao PLN"}
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -661,7 +661,7 @@ export function DetalhesSolicitacao({
             )}
 
             {/* Empréstimo da Aeronave */}
-            {!podeConfirmar || (aeronaveDoTitular && !edicao.emprestimo) ? (
+            {!podeConfirmar ? (
               <CampoLeitura
                 rotulo="Empréstimo da aeronave"
                 valor={

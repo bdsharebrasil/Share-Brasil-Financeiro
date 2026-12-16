@@ -715,6 +715,10 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
               aoMudarSemana={mudarSemanaCalendario}
               aoMudarVisao={mudarVisaoCalendario}
               aoAbrir={abrirSolicitacao}
+              aoRecusar={(item) => {
+                setMotivo("");
+                setRecusa(item);
+              }}
               aoNovoAgendamento={abrirNovoAgendamento}
             />
           </div>

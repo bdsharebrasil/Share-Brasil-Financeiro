@@ -46,12 +46,26 @@ export function CaixaHoldingDetalhes({ linha }: { linha: LinhaCaixaHolding }) {
       </dl>
       {documentos.some(([, url]) => url) && (
         <div className="flex flex-wrap gap-2">
-          {documentos.map(([rotulo, url]) => url && (
-            <button key={rotulo} type="button" onClick={() => setArquivoAberto({ url, nome: rotulo, pessoal: false, direto: /^https:\/\//i.test(url) && !rotaProxyDocumentoPublico(url) })}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent">
-              <FileText size={14} aria-hidden="true" />{rotulo}
-            </button>
-          ))}
+          {documentos.map(([rotulo, url]) => {
+            const arquivoUrl = typeof url === "string" ? url : "";
+            const nomeArquivo = typeof rotulo === "string" ? rotulo : "";
+            if (!arquivoUrl || !nomeArquivo) return null;
+            return (
+              <button
+                key={nomeArquivo}
+                type="button"
+                onClick={() => setArquivoAberto({
+                  url: arquivoUrl,
+                  nome: nomeArquivo,
+                  pessoal: false,
+                  direto: /^https:\/\//i.test(arquivoUrl) && !rotaProxyDocumentoPublico(arquivoUrl),
+                })}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-medium hover:bg-accent"
+              >
+                <FileText size={14} aria-hidden="true" />{nomeArquivo}
+              </button>
+            );
+          })}
         </div>
       )}
       {!linha.legado && (

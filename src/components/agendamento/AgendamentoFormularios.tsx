@@ -188,7 +188,7 @@ export type DadosDisponibilidade = {
   tripulante_id: string;
   data_inicio: string;
   data_fim: string;
-  status: "aviso" | "ferias" | "folga" | "atestado_medico" | "treinamento" | "acompanhando_manutencao" | "disponivel";
+  status: "aviso" | "ferias" | "folga" | "atestado_medico" | "treinamento" | "cma" | "acompanhando_manutencao" | "disponivel";
   observacoes: string;
 };
 
@@ -207,7 +207,7 @@ export function FormularioDisponibilidade({ emDialogo = false, dados, tripulacao
     <CabecalhoSecao icon={<Users size={15} />} title="Criar escala" detail="Selecione o tripulante, período e status da escala" />
     <form onSubmit={aoEnviar} className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:gap-5 sm:p-6 xl:grid-cols-4">
       <div className="space-y-1.5 xl:col-span-2"><Label htmlFor="escala-tripulante" className="text-[11px]">Tripulante</Label><SearchableCombobox id="escala-tripulante" items={tripulacao.map((item) => ({ id: item.id, label: `${item.nome_completo} · CANAC ${item.canac} · ${item.origem === "freelancer" ? "Freelancer" : "Tripulação"}` }))} value={dados.tripulante_id} onChange={(valor) => aoAlterar("tripulante_id", valor)} placeholder="Selecione o piloto" searchPlaceholder="Digite o nome ou CANAC" emptyMessage="Nenhum tripulante encontrado." icon={<Users size={14} />} /></div>
-      <div className="space-y-1.5"><Label htmlFor="status-disponibilidade" className="text-[11px]">Status</Label><Select value={dados.status} onValueChange={(value) => aoAlterar("status", value)}><SelectTrigger id="status-disponibilidade" className="h-10 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="aviso">Sob aviso</SelectItem><SelectItem value="ferias">Férias</SelectItem><SelectItem value="folga">Folga</SelectItem><SelectItem value="atestado_medico">Atestado médico</SelectItem><SelectItem value="treinamento">Treinamento</SelectItem><SelectItem value="acompanhando_manutencao">Acompanhando manutenção</SelectItem><SelectItem value="disponivel">Disponível</SelectItem></SelectContent></Select></div>
+      <div className="space-y-1.5"><Label htmlFor="status-disponibilidade" className="text-[11px]">Status</Label><Select value={dados.status} onValueChange={(value) => aoAlterar("status", value)}><SelectTrigger id="status-disponibilidade" className="h-10 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="aviso">Sob aviso</SelectItem><SelectItem value="revalidacao_cht">Revalidação CHT</SelectItem><SelectItem value="ferias">Férias</SelectItem><SelectItem value="folga">Folga</SelectItem><SelectItem value="atestado_medico">Atestado médico</SelectItem><SelectItem value="treinamento">Treinamento</SelectItem><SelectItem value="cma">CMA</SelectItem><SelectItem value="acompanhando_manutencao">Acompanhando manutenção</SelectItem><SelectItem value="disponivel">Disponível</SelectItem></SelectContent></Select></div>
       <DataAgendamento valor={dados.data_inicio} aoAlterar={(valor) => aoAlterar("data_inicio", valor)} />
       <DataAgendamento valor={dados.data_fim} aoAlterar={(valor) => aoAlterar("data_fim", valor)} />
       <div className="space-y-1.5 sm:col-span-2 xl:col-span-4"><Label htmlFor="observacoes-disponibilidade" className="text-[11px]">Observações</Label><Textarea id="observacoes-disponibilidade" value={dados.observacoes} onChange={(event) => aoAlterar("observacoes", event.target.value)} placeholder="Observações da coordenação" className="min-h-16 text-xs" /></div>

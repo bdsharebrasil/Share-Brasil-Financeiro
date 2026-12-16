@@ -8,8 +8,8 @@ export const MIN_CORTE = 30;         // corte após o pouso
 export const DURACAO_PADRAO_MIN = 120; // usado só quando não há pouso previsto
 
 export const ROTULO_STATUS: Record<string, string> = {
-  aviso: "Sob aviso", ferias: "Férias", folga: "Folga", atestado_medico: "Atestado médico",
-  treinamento: "Treinamento", acompanhando_manutencao: "Acompanhando manutenção",
+  aviso: "Sob aviso", revalidacao_cht: "Revalidação CHT", ferias: "Férias", folga: "Folga", atestado_medico: "Atestado médico",
+  treinamento: "Treinamento", cma: "CMA", acompanhando_manutencao: "Acompanhando manutenção",
 };
 
 export type BlocoEscala = {

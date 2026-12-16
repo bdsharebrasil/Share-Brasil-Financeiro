@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { EVENTO_NOVA_VERSAO } from "@/lib/verificar-versao";
+import { EVENTO_NOVA_VERSAO, haNovaVersaoDisponivel } from "@/lib/verificar-versao";
 
 export function AvisoNovaVersao() {
-  const [visivel, setVisivel] = useState(false);
+  const [visivel, setVisivel] = useState(() => haNovaVersaoDisponivel());
 
   useEffect(() => {
     const mostrar = () => setVisivel(true);

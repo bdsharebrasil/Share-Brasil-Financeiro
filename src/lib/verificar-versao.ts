@@ -1,4 +1,9 @@
 export const EVENTO_NOVA_VERSAO = "share:nova-versao";
+let novaVersaoDetectada = false;
+
+export function haNovaVersaoDisponivel() {
+  return novaVersaoDetectada;
+}
 
 // Lista dos arquivos /assets/ referenciados no HTML (entrada + preloads)
 const assetsDe = (html: string) =>
@@ -23,6 +28,7 @@ export function instalarVerificacaoVersao() {
       const novo = assetsDe(await resposta.text());
       if (novo && novo !== atual) {
         avisado = true;
+        novaVersaoDetectada = true;
         window.dispatchEvent(new CustomEvent(EVENTO_NOVA_VERSAO));
       }
     } catch {
@@ -33,5 +39,6 @@ export function instalarVerificacaoVersao() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void verificar();
   });
-  window.setInterval(verificar, 5 * 60 * 1000);
+  window.setTimeout(() => void verificar(), 1000);
+  window.setInterval(verificar, 60 * 1000);
 }

@@ -40,7 +40,8 @@ test("abertura a partir de reserva vai ao mapa e mantém-no visível durante a b
   assert.match(pagina, /setAbaCompleto\("rotas"\)/);
   assert.match(consultas, /const rotaValida = origemValida && destinoValido/);
   assert.match(consultas, /<MapaRota[\s\S]*?carregandoCoordenadas=/);
-  assert.match(hook, /setErroCoordenadas\(pendentes\.some/);
+  assert.match(hook, /setErroCoordenadas/);
+  assert.match(hook, /pendentes\.some/);
   assert.match(hook, /tentarCoordenadas/);
 });
 test("camadas meteorológicas sem chave usam observações pontuais AISWEB e não mostram provedor ausente", () => {

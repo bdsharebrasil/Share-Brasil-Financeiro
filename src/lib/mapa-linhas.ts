@@ -5,14 +5,8 @@ export type ColecaoLinhasGeoJSON = FeatureCollection<LineString>;
 
 type MapaDesenhavel = Pick<
   MapLibreMap,
-  "getSource" | "addSource" | "getLayer" | "addLayer"
-> &
-  Partial<Pick<MapLibreMap, "isStyleLoaded" | "once">>;
-
-interface DesenhoPendente {
-  dados: ColecaoLinhasGeoJSON;
-  camadas: readonly Omit<LineLayerSpecification, "source">[];
-}
+  "getSource" | "addSource" | "getLayer" | "addLayer" | "on" | "off" | "isStyleLoaded"
+>;
 
 const COLECAO_VAZIA: ColecaoLinhasGeoJSON = {
   type: "FeatureCollection",
@@ -20,33 +14,23 @@ const COLECAO_VAZIA: ColecaoLinhasGeoJSON = {
 };
 
 /**
- * Último desenho pedido por fonte, usado quando o estilo ainda não carregou.
- * Garante que nenhum traço se perca se o pedido chegar antes do estilo estar
- * pronto (estilo em cache, troca de base, aba recém-aberta).
+ * Garante que uma fonte GeoJSON exista e as camadas de linha sejam adicionadas.
+ * Função idempotentes: se fonte ou camada já existirem, atualiza em vez de criar.
+ * Se o estilo ainda não estiver carregado, aguarda o próximo 'idle' e tenta novamente.
  */
-const pendentes = new WeakMap<MapaDesenhavel, Map<string, DesenhoPendente>>();
-
 export function garantirCamadasLinha(
   mapa: MapaDesenhavel,
   idFonte: string,
   dados: ColecaoLinhasGeoJSON | null | undefined,
   camadas: readonly Omit<LineLayerSpecification, "source">[],
 ): void {
-  const estiloPronto =
-    typeof mapa.isStyleLoaded === "function" ? mapa.isStyleLoaded() : true;
+  const estiloPronto = mapa.isStyleLoaded();
   if (!estiloPronto) {
-    if (typeof mapa.once !== "function") return;
-    let porFonte = pendentes.get(mapa);
-    if (!porFonte) {
-      porFonte = new Map();
-      pendentes.set(mapa, porFonte);
-    }
-    porFonte.set(idFonte, { dados: dados ?? COLECAO_VAZIA, camadas });
-    mapa.once?.("idle", () => {
-      const atual = pendentes.get(mapa)?.get(idFonte);
-      pendentes.get(mapa)?.delete(idFonte);
-      if (atual) garantirCamadasLinha(mapa, idFonte, atual.dados, atual.camadas);
-    });
+    const handler = () => {
+      mapa.off("idle", handler);
+      garantirCamadasLinha(mapa, idFonte, dados, camadas);
+    };
+    mapa.on("idle", handler);
     return;
   }
 

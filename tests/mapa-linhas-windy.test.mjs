@@ -5,6 +5,8 @@ import { criarUrlMapaWindy } from "../src/lib/windy-embed.ts";
 
 function mapaFalso(fontes = new Map(), camadas = new Map()) {
   const novasCamadas = [];
+  let styleLoaded = true; // começa carregado
+  const handlers = new Map();
   return {
     fontes,
     camadas,
@@ -16,6 +18,11 @@ function mapaFalso(fontes = new Map(), camadas = new Map()) {
       novasCamadas.push({ id: camada.id, antesDe });
       camadas.set(camada.id, camada);
     },
+    isStyleLoaded: () => styleLoaded,
+    on: (event, handler) => handlers.set(event, handler),
+    off: (event, handler) => { if (handlers.get(event) === handler) handlers.delete(event); },
+    triggerIdle: () => { styleLoaded = true; const h = handlers.get("idle"); if (h) { handlers.delete("idle"); h(); } },
+    setStyleLoading: () => { styleLoaded = false; },
   };
 }
 
@@ -64,4 +71,16 @@ test("constrói URL Windy com camada, unidades aeronáuticas e posição da rota
 test("recusa coordenadas fora da faixa geográfica antes de construir o iframe", () => {
   assert.throws(() => criarUrlMapaWindy({ lat: 91, lon: 0, overlay: "temp" }), RangeError);
   assert.throws(() => criarUrlMapaWindy({ lat: 0, lon: Number.NaN, overlay: "temp" }), RangeError);
+});
+
+test("aguarda style load quando mapa ainda não está pronto", () => {
+  const mapa = mapaFalso();
+  mapa.setStyleLoading(); // força a ficar esperando
+  garantirCamadasLinha(mapa, "rota", dados, camadas);
+  // nada adicionado ainda
+  assert.equal(mapa.novasCamadas.length, 0);
+  // dispara o idle que resolve
+  mapa.triggerIdle();
+  assert.equal(mapa.novasCamadas.length, 2);
+  assert.equal(mapa.fontes.get("rota").dados, dados);
 });

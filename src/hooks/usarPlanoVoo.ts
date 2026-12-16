@@ -323,37 +323,68 @@ export function usePlanoVoo() {
   );
 
   // Uma consulta resolve todos os aeródromos, sem cancelar a atualização a cada coordenada.
+  
+  const coordenadasRef = useRef(coordenadas);
+  coordenadasRef.current = coordenadas;
+
   useEffect(() => {
     let ativo = true;
-    const pendentes = icaosDeInteresse.filter(icao => !coordenadas[icao]);
+    const atuais = coordenadasRef.current;
+    const pendentes = icaosDeInteresse.filter((icao) => !atuais[icao]);
+
     if (!pendentes.length) {
       setCarregandoCoordenadas(false);
       setErroCoordenadas(false);
       return;
     }
+
     setCarregandoCoordenadas(true);
     setErroCoordenadas(false);
+
     void (async () => {
       const { aerodromos } = await buscarAerodromos().catch(() => ({ aerodromos: [] }));
-      const novas: typeof coordenadas = {};
-      await Promise.all(pendentes.map(async icao => {
-        const achado = aerodromos.find(a => a.id.toUpperCase() === icao);
-        const coord = interpretarCoordenadas(achado?.coordenadas);
-        if (achado && coord) { novas[icao] = { ...coord, nome: achado.name }; return; }
-        try {
-          const { airport } = await buscarRotaer(icao);
-          const lat = airport.coordinates?.lat, lon = airport.coordinates?.lng;
-          if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) novas[icao] = { lat, lon, nome: airport.name || icao };
-        } catch { /* A ficha pode ficar indisponível; não inventa coordenadas. */ }
-      }));
+      const novas: Record<string, { lat: number; lon: number; nome: string }> = {};
+
+      await Promise.all(
+        pendentes.map(async (icao) => {
+          const achado = aerodromos.find((a) => a.id.toUpperCase() === icao);
+          const coord = interpretarCoordenadas(achado?.coordenadas);
+          if (achado && coord) {
+            novas[icao] = { ...coord, nome: achado.name };
+            return;
+          }
+          try {
+            const { airport } = await buscarRotaer(icao);
+            const lat = airport.coordinates?.lat;
+            const lon = airport.coordinates?.lng;
+            if (
+              lat != null &&
+              lon != null &&
+              Number.isFinite(lat) &&
+              Number.isFinite(lon) &&
+              Math.abs(lat) <= 90 &&
+              Math.abs(lon) <= 180
+            ) {
+              novas[icao] = { lat, lon, nome: airport.name || icao };
+            }
+          } catch {
+            // Sem coordenada oficial disponível; nunca inventa posição.
+          }
+        }),
+      );
+
       if (!ativo) return;
-      if (Object.keys(novas).length) setCoordenadas(atual => ({ ...novas, ...atual }));
-      setErroCoordenadas(pendentes.some(icao => !novas[icao] && !coordenadas[icao]));
+      if (Object.keys(novas).length) {
+        setCoordenadas((prev) => ({ ...prev, ...novas }));
+      }
+      setErroCoordenadas(pendentes.some((icao) => !novas[icao] && !coordenadasRef.current[icao]));
       setCarregandoCoordenadas(false);
     })();
-    return () => { ativo = false; };
-  }, [coordenadas, icaosDeInteresse, revisaoPlano, revisaoCoordenadas]);
 
+    return () => {
+      ativo = false;
+    };
+  }, [icaosDeInteresse, revisaoPlano, revisaoCoordenadas]);
   useEffect(() => {
     if (!idAeronave) return;
     let ativo = true;

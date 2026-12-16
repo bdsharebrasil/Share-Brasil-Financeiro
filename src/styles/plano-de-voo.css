@@ -95,7 +95,33 @@
   font-size: 0.8125rem;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
+.marcador--regua-distancia {
+  background: #0f172a;
+  color: #ffc247;
+  border: 1.5px solid #ffc247;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  z-index: 6;
+}
 
+.marcador--regua {
+  background: #ffc247;
+  color: #0f172a;
+  border: 1.5px solid #0f172a;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  z-index: 6;
+}
 .plano-novo:hover {
   background: var(--plano-acao-hover);
 }

@@ -39,10 +39,6 @@ function Badge({ item }: { item: ItemHistorico }) {
   return <span className={`hp-badge hp-badge--${classe}`}>{item.status}</span>;
 }
 
-function Metrica({ titulo, valor }: { titulo: string; valor: number }) {
-  return <div className="hp-metric"><dt>{titulo}</dt><dd>{valor}</dd></div>;
-}
-
 function Info({ titulo, children }: { titulo: string; children: ReactNode }) {
   return <div><dt>{titulo}</dt><dd>{children || "Não informado"}</dd></div>;
 }
@@ -117,9 +113,9 @@ function Pasta({ grupo, aberto, onAlternar, onAbrirAeronave, selecao, onSelecion
       <span className="hp-folder-total">{moeda(grupo.totalCentavos)}</span>
     </button></h3>
     <div id={painel} hidden={navegacao || !aberto} className="hp-folder-content"><ul>
-      {grupo.itens.map(item => <li key={item.id}>
+      {grupo.itens.map(item => <li key={item.id} className={`hp-card ${selecao === item.id ? "hp-card--selected" : ""}`}>
         <button id={`${uid}-${item.id}`} type="button" className={`hp-row ${selecao === item.id ? "hp-row--selected" : ""}`} aria-expanded={selecao === item.id} onClick={() => onSelecionar(item.id)}>
-          <span className="hp-row-main"><span className="hp-row-title">{item.descricao}</span><span className="hp-row-subtitle">{item.fornecedor}</span><span className="hp-row-meta">{item.origem === "rascunho" ? `Atualizado ${dataHistorico(item.atualizadoEm)}` : `Venc. ${dataHistorico(item.vencimento)}`} · {item.responsavel}</span></span>
+          <span className="hp-row-main"><span className="hp-row-title">{item.descricao}</span><span className="hp-row-subtitle">{item.fornecedor}</span><span className="hp-row-meta">{item.origem === "rascunho" ? `Atualizado ${dataHistorico(item.atualizadoEm)}` : `Venc. ${dataHistorico(item.vencimento)}`} · {item.responsavel}</span><span className="hp-row-cotista">{item.cliente}</span><span className="hp-row-doc">{item.documentos.length ? `Doc. ${item.documentos.join(" · ")}` : "Sem documento anexado"}</span></span>
           <span className="hp-row-side"><span className="hp-row-value">{moeda(item.valorCentavos)}</span><Badge item={item} /><span className="hp-row-signals">{item.lancamentoId && <span title="Lançamento vinculado"><Send size={12} aria-label="Lançamento vinculado" /></span>}<ChevronRight size={14} aria-hidden="true" /></span></span>
         </button>
         {item.origem === "envio" && <div className="hp-row-email">{item.emailEnviado ? <span className="hp-badge hp-badge--email-enviado">E-mail enviado</span> : item.programacaoFeita ? <button type="button" className="hp-badge hp-badge--email-pendente hp-email-action" disabled={emailPendenteOcupado} onClick={() => item.envio && void onEnviarEmailPendente(item.envio)}>E-mail pendente · Enviar</button> : <span className="hp-badge hp-badge--email-pendente">E-mail pendente</span>}</div>}
@@ -158,14 +154,6 @@ export function HistoricoEnvios(props: HistoricoEnviosProps) {
   const grupos = useMemo(() => aeronaveSelecionada && aba === "historico" ? agruparHistoricoPorMes(visiveis) : aba === "historico" ? agruparHistoricoPorAeronave(visiveis) : agruparHistorico(visiveis), [visiveis, aeronaveSelecionada, aba]);
   const selecao = visiveis.find(item => item.id === selecionado) ?? null;
   const filtrosAtivos = Boolean(termo || filtro !== "todos");
-  const historicoResumo = useMemo(() => aeronaveSelecionada ? historico.filter(item => item.aeronaveGrupoId === aeronaveSelecionada) : historico, [historico, aeronaveSelecionada]);
-  const resumo = useMemo(() => ({
-    total: historicoResumo.filter(item => item.situacao !== "cancelado").reduce((total, item) => total + item.valorCentavos, 0),
-    aberto: historicoResumo.filter(item => item.situacao === "pendente").reduce((total, item) => total + item.valorCentavos, 0),
-    clientes: new Set(historicoResumo.flatMap(item => item.clienteIds)).size,
-    share: historicoResumo.filter(item => item.tipo === "share" || item.tipo === "reembolso").length,
-    emails: historicoResumo.filter(item => item.emailEnviado).length,
-  }), [historicoResumo]);
 
   useEffect(() => { cabecalho.current?.focus({ preventScroll: true }); }, [aeronaveSelecionada]);
   useEffect(() => { setFechadosNaBusca(new Set()); }, [termo, filtro, aba]);
@@ -200,15 +188,6 @@ export function HistoricoEnvios(props: HistoricoEnviosProps) {
   return <div className="hp-root" ref={raiz}>
     <div className="hp-page" aria-busy={props.carregando}>
       <header className="hp-page-header"><button type="button" className="hp-icon-button hp-back" onClick={aeronaveSelecionada ? voltarAeronaves : props.onVoltar} aria-label={aeronaveSelecionada ? "Voltar para lista de aeronaves" : "Voltar para programar pagamento"}><ArrowLeft size={18} /></button><div className="hp-page-heading"><h1 ref={cabecalho} tabIndex={-1}>{aeronaveSelecionada ? aeronaveAtual?.nome ?? "Histórico da aeronave" : "Histórico de lançamentos"}</h1>{aeronaveSelecionada && <p>Envios por mês e ano</p>}</div><button type="button" className="hp-button hp-refresh" onClick={() => void props.onAtualizar()} disabled={props.carregando} aria-label="Atualizar histórico"><RefreshCw size={15} className={props.carregando ? "hp-spin" : ""} /><span>Atualizar</span></button></header>
-
-      <section className="hp-summary" aria-label={aeronaveSelecionada ? "Resumo do histórico da aeronave" : "Resumo geral do histórico"}>
-        <div className="hp-summary-value">
-          <p className="hp-eyebrow">Total programado</p>
-          <p className="hp-total">{moeda(resumo.total)}</p>
-          {resumo.aberto > 0 && <p className="hp-open">Em aberto · {moeda(resumo.aberto)}</p>}
-        </div>
-        <dl className="hp-summary-metrics"><Metrica titulo="Clientes" valor={resumo.clientes} /><Metrica titulo="Programações" valor={historicoResumo.length} /><Metrica titulo="Caixa Share" valor={resumo.share} /><Metrica titulo="Com e-mail" valor={resumo.emails} /></dl>
-      </section>
 
       {!aeronaveSelecionada && <nav className="hp-sections" aria-label="Seção de pagamentos"><button type="button" aria-current={aba === "historico" ? "page" : undefined} onClick={() => trocarAba("historico")}><History size={15} /> Histórico <span>{historico.length}</span></button><button type="button" aria-current={aba === "rascunhos" ? "page" : undefined} onClick={() => trocarAba("rascunhos")}><FileText size={15} /> Rascunhos <span>{rascunhos.length}</span></button></nav>}
 

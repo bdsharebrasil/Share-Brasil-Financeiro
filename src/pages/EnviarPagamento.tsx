@@ -8,7 +8,8 @@ import { SeletorCotistaEmail } from "@/components/envio-pagamento/SeletorCotista
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, HandCoins, History, Info, Mail, Plus, Send, Users, WalletCards } from "lucide-react";
-import { toast } from "sonner";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -120,25 +121,6 @@ function anexoAplicaAoCotista(anexo: AnexoLinha, cotistaId: string) {
   return filtrarAnexosDoCotista([anexo], cotistaId).length > 0;
 }
 
-function notificarEnvioCliente(tipo: "success" | "error" | "warning", mensagem: string) {
-  const opcoes = {
-    duration: 5000,
-    position: "top-center" as const,
-    richColors: true,
-    style: {
-      position: "fixed" as const,
-      top: "50%",
-      left: "50%",
-      transform: "translate(-50%, -50%)",
-      margin: 0,
-      zIndex: 10000,
-    },
-  };
-  if (tipo === "success") toast.success(mensagem, opcoes);
-  else if (tipo === "warning") toast.warning(mensagem, opcoes);
-  else toast.error(mensagem, opcoes);
-}
-
 // Data local (evita virar o dia seguinte à noite por causa do UTC)
 const hoje = () => new Date().toLocaleDateString("en-CA");
 const inicial: Formulario = {
@@ -247,17 +229,13 @@ function converterValor(valor: string) {
   return parseReaisToCentavos(valor) / 100;
 }
 
-function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[], tipoRateio?: string) {
-  // Usa o percentual_sociedade real da tabela cotista_aeronave, sem arredondar:
-  // os centavos do rateio dependem da precisão integral do percentual.
+function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[]) {
   const percentuais = cotistaIds.map((id) => Number(cotistas.find((cotista) => cotista.id === id)?.percentual_sociedade || 0));
   const somaSociedade = percentuais.reduce((total, percentual) => total + percentual, 0);
   return cotistaIds.map((cotistaId, index) => ({
     cotista_id: cotistaId,
-    percentual: tipoRateio === "FIXO"
-      ? String(cotistaIds.length === 1 ? 100 : percentuais[index])
-      : somaSociedade > 0
-        ? String(percentuais[index] / somaSociedade * 100)
+    percentual: somaSociedade > 0
+      ? String(percentuais[index] / somaSociedade * 100)
       : String(100 / (cotistaIds.length || 1)),
   }));
 }
@@ -303,6 +281,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   );
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState<{ id: number; status: AnimatedBadgeStatus; texto: string } | null>(null);
+  const avisoTimerRef = useRef<number | undefined>(undefined);
+  const reduzirMovimento = useReducedMotion();
+  const avisar = (status: AnimatedBadgeStatus, texto: string) => {
+    window.clearTimeout(avisoTimerRef.current);
+    setAviso({ id: Date.now(), status, texto });
+    avisoTimerRef.current = window.setTimeout(() => setAviso(null), 5000);
+  };
   const anexos = form.anexos;
   const [fontesAnexos, setFontesAnexos] = useState<OpcoesAnexosEnvioPagamento>({ recibos: [], relatorios: [], abastecimentos: [] });
   const [dialogoAnexos, setDialogoAnexos] = useState(false);
@@ -483,7 +469,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       else abrirHistorico();
       void carregar();
     } catch {
-      toast.error("Não foi possível salvar o preenchimento atual. Tente abrir o histórico novamente.");
+      avisar("danger", "Não foi possível salvar o preenchimento atual. Tente abrir o histórico novamente.");
     } finally {
       setAbrindoHistorico(false);
     }
@@ -527,7 +513,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         });
       }
       await carregar();
-      toast.success("Programação financeira concluída. E-mail não enviado.");
+      avisar("success", "Programação financeira concluída. E-mail não enviado.");
     } catch (cause) {
       setErro(userFacingMessage(cause, "Não foi possível concluir a programação financeira."));
     } finally {
@@ -563,9 +549,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     try {
       await converterEnvioPagamento(envio.id);
       await carregar();
-      toast.success("Rateio da despesa do cliente criado.");
+      avisar("success", "Rateio da despesa do cliente criado.");
     } catch (cause) {
-      toast.error(userFacingMessage(cause, "Não foi possível criar o rateio da despesa."));
+      avisar("danger", userFacingMessage(cause, "Não foi possível criar o rateio da despesa."));
     } finally {
       setConvertendoEnvioId(null);
     }
@@ -603,7 +589,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const salvarAoSairRef = useRef<() => void>(() => undefined);
   salvarAoSairRef.current = () => {
     if ((!tipo && !envioRecemCriado) || rascunhoConcluido || restaurandoRascunho) return;
-    void persistirRascunho().catch(() => toast.error("Não foi possível salvar o rascunho."));
+    void persistirRascunho().catch(() => avisar("danger", "Não foi possível salvar o rascunho."));
   };
   useEffect(() => () => salvarAoSairRef.current(), []);
 
@@ -669,7 +655,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       : atual.cotista_ids.includes(id)
         ? atual.cotista_ids.filter((cotistaId) => cotistaId !== id)
         : [...atual.cotista_ids, id];
-    const linhas = rateioProporcional(ids, cotistas, atual.tipo_rateio);
+    const linhas = rateioProporcional(ids, cotistas);
     return { ...atual, cotista_ids: ids, rateio_linhas: linhas };
   });
 
@@ -691,12 +677,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     const linhas = montarRateioLinhas();
     const percentuaisInformados = form.rateio_linhas.map((linha) => Number(linha.percentual));
     const percentual = percentuaisInformados.reduce((total, item) => total + (Number.isFinite(item) ? item : 0), 0);
-    const rateioFixoValido = form.tipo_rateio !== "FIXO" || (
-      form.cotista_ids.length === 1
-        ? Math.abs(percentual - 100) < 0.01
-        : form.cotista_ids.length === cotistas.length && linhas.every((linha) =>
-            Math.abs(linha.percentual - Number(cotistas.find((cotista) => cotista.id === linha.cotista_id)?.percentual_sociedade || 0)) < 0.001,
-          )
+    const somaSociedade = linhas.reduce((total, linha) => total + linha.percentual_sociedade, 0);
+    const rateioFixoValido = form.tipo_rateio !== "FIXO" || form.cotista_ids.length === 1 || somaSociedade <= 0 || linhas.every((linha) =>
+      Math.abs(linha.percentual - (linha.percentual_sociedade / somaSociedade) * 100) < 0.01,
     );
     const valor = linhas.reduce((total, linha) => total + linha.valor_centavos, 0);
     const anexosValidos = tipo !== "cliente" || form.anexos.every((anexo) => !anexo.cotista_id || idsValidos.has(anexo.cotista_id));
@@ -734,10 +717,10 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       const nomeFornecedor = String(item.apelido || item.nome_completo || item.nome_fornecedor || item.nome || nome);
       setForm((atual) => ({ ...atual, fornecedor_id: id, fornecedor: nomeFornecedor }));
       void refetchFornecedores();
-      notificarEnvioCliente("success", tipoFornecedor === "agenda" ? "Fornecedor registrado na agenda." : "Fornecedor de combustível salvo com sucesso.");
+      avisar("success", tipoFornecedor === "agenda" ? "Fornecedor registrado na agenda." : "Fornecedor de combustível salvo com sucesso.");
       setDialogoFornecedor(false);
     } catch (error) {
-      notificarEnvioCliente("error", userFacingMessage(error, "Erro ao salvar fornecedor."));
+      avisar("danger", userFacingMessage(error, "Erro ao salvar fornecedor."));
     } finally {
       setSalvandoFornecedor(false);
     }
@@ -845,7 +828,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       setModalEmail(false);
       fecharHistorico();
     } catch (cause) {
-      toast.error(userFacingMessage(cause, "Não foi possível abrir o rascunho."));
+      avisar("danger", userFacingMessage(cause, "Não foi possível abrir o rascunho."));
     } finally {
       setRestaurandoRascunho(false);
     }
@@ -872,17 +855,17 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         setStatusSalvamento("ocioso");
       }
       setRascunhoParaExcluir(null);
-      toast.success("Rascunho excluído.");
+      avisar("success", "Rascunho excluído.");
     } catch (cause) {
       rascunhosExcluidosRef.current.delete(rascunho.id);
-      toast.error(userFacingMessage(cause, "Não foi possível excluir o rascunho."));
+      avisar("danger", userFacingMessage(cause, "Não foi possível excluir o rascunho."));
     } finally {
       setExcluindoRascunhoId(null);
     }
   };
 
   const retomarEnvioHistorico = async (envio: EnvioPagamento, abrirEmail = false) => {
-    if (envio.solicitacao_relatorio_id && abrirEmail) { toast.info("O reembolso será enviado pelo relatório de viagem."); return; }
+    if (envio.solicitacao_relatorio_id && abrirEmail) { avisar("info", "O reembolso será enviado pelo relatório de viagem."); return; }
     if (envioEmRestauracaoId) return;
     setEnvioEmRestauracaoId(envio.id);
     try {
@@ -1012,9 +995,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         if (!contatos.length) void carregarContatosEmail();
       }
       fecharHistorico();
-      toast.success(abrirEmail ? "Envio de e-mail aberto." : "Envio pendente aberto com os dados salvos.");
+      avisar("success", abrirEmail ? "Envio de e-mail aberto." : "Envio pendente aberto com os dados salvos.");
     } catch (cause) {
-      toast.error(userFacingMessage(cause, "Não foi possível retomar o envio pendente."));
+      avisar("danger", userFacingMessage(cause, "Não foi possível retomar o envio pendente."));
     } finally {
       setEnvioEmRestauracaoId(null);
     }
@@ -1083,9 +1066,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     try {
       const resposta = await buscarDespesasOrigemEnvio(form.aeronave_id, form.numero_voo || undefined, origem);
       setDespesasOrigem(resposta.registros);
-      if (!resposta.registros.length) toast.info(`Não há despesas dessa origem para ${form.numero_voo ? "este voo e " : ""}esta aeronave.`);
+      if (!resposta.registros.length) avisar("info", `Não há despesas dessa origem para ${form.numero_voo ? "este voo e " : ""}esta aeronave.`);
     } catch (cause) {
-      toast.error(userFacingMessage(cause, "Não foi possível buscar as despesas da origem."));
+      avisar("danger", userFacingMessage(cause, "Não foi possível buscar as despesas da origem."));
     } finally {
       setCarregandoOrigem(false);
     }
@@ -1130,21 +1113,21 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     }
     const proximaEtapa = Math.min(totalEtapas, etapa + 1);
     setEtapa(proximaEtapa);
-    if (tipo) await persistirRascunho({ etapa: proximaEtapa }).catch(() => toast.error("Não foi possível salvar o rascunho."));
+    if (tipo) await persistirRascunho({ etapa: proximaEtapa }).catch(() => avisar("danger", "Não foi possível salvar o rascunho."));
   };
 
   const anterior = async () => {
     setErro("");
     const etapaAnterior = Math.max(0, etapa - 1);
     setEtapa(etapaAnterior);
-    if (tipo) await persistirRascunho({ etapa: etapaAnterior }).catch(() => toast.error("Não foi possível salvar o rascunho."));
+    if (tipo) await persistirRascunho({ etapa: etapaAnterior }).catch(() => avisar("danger", "Não foi possível salvar o rascunho."));
   };
 
   const enviar = async () => {
     if (envioRecemCriado) {
       if (envioRecemCriado.solicitacao_relatorio_id) { await concluirProgramacaoSemEmail(); return; }
       if (envioRecemCriado.tipo === "share") {
-        toast.info("Esta solicitação já foi registrada e permanece pendente de aprovação. Nenhum novo envio foi criado.");
+        avisar("info", "Esta solicitação já foi registrada e permanece pendente de aprovação. Nenhum novo envio foi criado.");
         return;
       }
       setModalEmail(true);
@@ -1411,12 +1394,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         dados: { ...construirDadosRascunho(), cotistasEmail: selecionados, envioConvertido: true, statusEmailCotista: statusConfirmados } });
       setRascunhoConcluido(true);
       setRascunhos(atuais => atuais.filter(r => r.id !== idRascunhoAtual));
-      notificarEnvioCliente("success", "Envio concluído para todos os cotistas selecionados.");
+      avisar("success", "Envio concluído para todos os cotistas selecionados.");
       fecharModalEmail();
     } catch (cause) {
       const mensagem = `O e-mail já foi enviado. Use “Concluir registro do envio” para atualizar o registro sem reenviar: ${userFacingMessage(cause, "erro desconhecido")}`;
       setErroEmail(mensagem);
-      notificarEnvioCliente("warning", mensagem);
+      avisar("warning", mensagem);
     } finally {
       finalizandoEmailRef.current = false;
       setEnviandoEmail(false);
@@ -1436,6 +1419,25 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
 
   return (
     <div className={`despesas-theme envio-pagamento route-enter mx-auto min-h-[113px] min-w-0 w-full max-w-full ${historico ? "" : "space-y-3 px-3 py-2 sm:space-y-4 sm:px-4 sm:py-3 xl:max-w-[1280px]"}`}>
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4">
+        <AnimatePresence mode="wait">
+          {aviso && (
+            <motion.div
+              key={aviso.id}
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: reduzirMovimento ? 0 : -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: reduzirMovimento ? 0 : -8 }}
+              transition={{ duration: 0.2 }}
+            >
+              <AnimatedBadge status={aviso.status} className="h-auto max-w-lg whitespace-normal rounded-xl py-1.5 text-left shadow-lg">
+                {aviso.texto}
+              </AnimatedBadge>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       {!historico && <>
       <header className="envio-pagina-header relative overflow-hidden rounded-2xl border border-border dark:border-border bg-card dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(56,189,248,.13),_transparent_48%),linear-gradient(135deg,#0b1422,#080d16_62%,#0b1523)] px-4 py-3 shadow-[0_18px_45px_rgba(0,0,0,.22)] sm:px-6 sm:py-4" style={{ backgroundColor: "var(--light-surface, rgb(16, 20, 39))" }}>
         <div className="relative z-10 max-w-3xl">
@@ -1543,8 +1545,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
                       {vincularDespesaExistente && origemDespesa && <Campo label="Despesa encontrada" className="sm:col-span-2"><SearchableCombobox items={despesasOrigem.map((item) => ({ id: item.id, label: [item.descricao || item.numero_recibo || item.numero_relatorio || origemDespesa, item.numero_voo ? `Voo ${item.numero_voo}` : "", item.data_despesa ? dataBr(item.data_despesa) : "", item.valor != null ? formatarValor(Number(item.valor)) : "", item.fornecedor].filter(Boolean).join(" · ") }))} value="" onChange={selecionarDespesaOrigem} placeholder={carregandoOrigem ? "Buscando despesas…" : "Selecione uma despesa para preencher o formulário"} searchPlaceholder="Buscar por descrição, data ou valor" emptyMessage="Nenhuma despesa encontrada para esta aeronave." disabled={carregandoOrigem || !despesasOrigem.length} /></Campo>}
                     </>}
                     {(tipo === "cliente" || tipo === "reembolso") && <Campo label="Valor da despesa" obrigatorio><input type="text" inputMode="decimal" value={form.valor} onChange={(e) => alterar("valor", e.target.value)} placeholder="0,00" className="campo font-mono" /></Campo>}
-                    {tipo !== "share" && !vinculoRelatorio && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = id as Formulario["tipo_rateio"]; setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas, tipoRateio) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
-                    {tipo !== "share" && !vinculoRelatorio && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{form.tipo_rateio === "FIXO" && form.cotista_ids.length > 1 && form.cotista_ids.length !== cotistas.length && <p className="mt-1 text-right text-[10px] text-amber-600">Rateio fixo exige todos os cotistas e seus percentuais de sociedade.</p>}{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
+                    {tipo !== "share" && !vinculoRelatorio && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = id as Formulario["tipo_rateio"]; setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
+                    {tipo !== "share" && !vinculoRelatorio && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
                   </>}
                 </div>
               )}
@@ -1771,7 +1773,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           const textos = { ...rascunhosEmailPorCotista, [id]: { assunto: rascunho.assunto, mensagem: rascunho.mensagem } };
           setEmailsPorCotista(emails);
           setRascunhosEmailPorCotista(textos);
-          void persistirRascunho({ dados: { ...construirDadosRascunho(), emailsPorCotista: emails, rascunhosEmailPorCotista: textos } }).catch(() => toast.error("Não foi possível salvar a revisão do e-mail."));
+          void persistirRascunho({ dados: { ...construirDadosRascunho(), emailsPorCotista: emails, rascunhosEmailPorCotista: textos } }).catch(() => avisar("danger", "Não foi possível salvar a revisão do e-mail."));
         }}
         referencias={envioEmailAtual ? [`envio_despesa:${envioEmailAtual.id}`] : []}
         envioExtra={cotistaEmailDialogo ? {

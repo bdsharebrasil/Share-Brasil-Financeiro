@@ -13,6 +13,7 @@ async function modulo(path, substituir = {}) {
 const format = await modulo('src/lib/format.ts');
 const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
+const { formatarObservacaoMeteo } = await import(await modulo('src/lib/meteo-mapa.ts'));
 
 
 test('localiza por ID e normaliza o número sem escolher um agendamento ambíguo', () => {
@@ -55,6 +56,26 @@ test('régua mede também pontos no mesmo meridiano e mantém os extremos do tra
   assert.equal(interpretarCoordenadas('91 00 S / 046 28 W'), null);
   assert.equal(interpretarCoordenadas('23 99 S / 046 28 W'), null);
 });
+
+test('camadas METAR AISWEB mostram somente valores observados no relatório', () => {
+  const metar = 'METAR SBGR 161200Z 27005G12KT 9999 SCT020 BKN080 20/15 Q1013 +RA';
+  const observacao = {
+    metar,
+    temperature_c: 20,
+    wind: { direction_deg: 270, speed_kt: 5, gust_kt: 12, variable: false },
+    qnh_hpa: 1013,
+  };
+  assert.equal(formatarObservacaoMeteo('temperatura', observacao), 'T 20 °C');
+  assert.equal(formatarObservacaoMeteo('vento', observacao), 'V 270° 5 kt G12');
+  assert.equal(formatarObservacaoMeteo('pressao', observacao), 'QNH 1013 hPa');
+  assert.equal(formatarObservacaoMeteo('nuvens', observacao), 'Nuvens SCT020 BKN080');
+  assert.equal(formatarObservacaoMeteo('visibilidade', observacao), 'Vis 9999');
+  assert.equal(formatarObservacaoMeteo('chuva', observacao), 'METAR +RA');
+  assert.equal(formatarObservacaoMeteo('nuvens', { metar: 'METAR SBRJ 161200Z 00000KT 9999 CAVOK 22/18 Q1012' }), 'Nuvens CAVOK');
+  assert.equal(formatarObservacaoMeteo('vento', { metar, wind: { variable: true, speed_kt: 4 } }), 'V VRB 4 kt');
+  assert.equal(formatarObservacaoMeteo('pressao', { metar }), null);
+});
+
 test('bases e cartas de alta e baixa selecionam as fontes correspondentes', async (t) => {
   const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
   t.after(() => server.close());

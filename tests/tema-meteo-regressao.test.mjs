@@ -10,13 +10,28 @@ test("tema padrão escuro e preferência isolada pelo identificador autenticado"
   assert.match(tema, /return "dark"/);
   assert.doesNotMatch(ler("../src/components/layout/LayoutInterno.tsx"), /share-brasil-theme-v2/);
 });
-test("meteorologia é camada raster, não iframe, e mantém a rota em primeiro plano", () => {
+test("meteorologia do mapa mostra observações pontuais AISWEB e não simula uma grade meteorológica", () => {
   const mapa = ler("../src/components/plano/MapaRota.tsx");
   assert.doesNotMatch(mapa, /<iframe|embed\.windy\.com/);
-  assert.match(mapa, /type: "raster", source: fonteId/);
-  assert.match(mapa, /getLayer\("rota-linha"\) \? "rota-linha"/);
-  assert.match(mapa, /removeLayer\(camadaId\)/);
-  assert.match(mapa, /removeSource\(fonteId\)/);
+  assert.match(mapa, /buscarClima\(icao\)/);
+  assert.match(mapa, /marcador--meteo/);
+  assert.match(mapa, /sem interpolação ou cobertura contínua/);
+  assert.doesNotMatch(mapa, /rainviewer\.com|openweathermap\.org|type: "raster", source: fonteId/);
+});
+test("rota e régua são tracejadas e a distância NM fica no meio do traçado", () => {
+  const mapa = ler("../src/components/plano/MapaRota.tsx");
+  assert.match(mapa, /id: "rota-linha"[\s\S]*?"line-dasharray": \[2, 1\.5\]/);
+  assert.match(mapa, /id: "regua-linha"[\s\S]*?"line-dasharray": \[2, 1\.5\]/);
+  assert.match(mapa, /marcador--regua-distancia/);
+  assert.match(mapa, /formatarNumero\(distanciaRegua\)} NM/);
+  assert.match(mapa, /distanciaNM\(medidas\[0\]!, medidas\[1\]!\)/);
+});
+test("camadas meteorológicas sem chave usam observações pontuais AISWEB e não mostram provedor ausente", () => {
+  const mapa = ler("../src/components/plano/MapaRota.tsx");
+  assert.match(mapa, /buscarClima\(icao\)/);
+  assert.match(mapa, /formatarObservacaoMeteo/);
+  assert.match(mapa, /Fonte: Departamento de Controle do Espaço Aéreo - DECEA/);
+  assert.doesNotMatch(mapa, /VITE_OPENWEATHER_MAP_KEY|VITE_METEO_VISIBILIDADE_TILES|Provedor não configurado/);
 });
 test("tema claro não força cor de todos os títulos nem sombra branca sobre texto", () => {
   const css = ler("../src/styles/theme-unificado.css");

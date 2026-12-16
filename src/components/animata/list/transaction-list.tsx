@@ -27,7 +27,13 @@ const spring = {
 const formatarValor = (valor: number) =>
   Math.abs(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export default function TransactionList({ transactions }: { transactions: Transaction[] }) {
+export default function TransactionList({
+  transactions,
+  header,
+}: {
+  transactions: Transaction[];
+  header?: React.ReactNode;
+}) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = transactions.find((t) => t.id === selectedId) ?? null;
 
@@ -38,6 +44,7 @@ export default function TransactionList({ transactions }: { transactions: Transa
         className="w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm"
         transition={spring}
       >
+        {header && <div className="border-b border-dashed border-border px-4 pb-4 pt-4">{header}</div>}
         <AnimatePresence mode="popLayout">
           {!selected ? (
             <motion.div

@@ -134,7 +134,6 @@ export function FechamentoBalancoReferencia({
   aoAtualizar,
 }: Props) {
   const [aba, setAba] = useState<Aba>("balanco");
-  const [viagensExpandidas, setViagensExpandidas] = useState(false);
   const [horasProjetadas, setHorasProjetadas] = useState(10);
   const [fatorFixo, setFatorFixo] = useState(1);
   const [tipoData, setTipoData] = useState<TipoData>("emissao");
@@ -717,31 +716,26 @@ export function FechamentoBalancoReferencia({
                 <h2>Indicadores de viagem e combustível</h2>
               </div>
               <div className="fb-exec-indicadores">
-                <div className="fb-exec-indicador fb-viagem-indicador">
-                  <button type="button" className="fb-viagem-toggle" aria-expanded={viagensExpandidas} aria-controls="fb-viagem-categorias" onClick={() => setViagensExpandidas(v => !v)}>
-                    <span>Despesas de viagem ({indicadoresDespesas.viagens.quantidade})</span>
-                    {viagensExpandidas ? <ChevronUp size={16} aria-hidden /> : <ChevronDown size={16} aria-hidden />}
-                    <strong>{money(indicadoresDespesas.viagens.totalCentavos)}</strong>
-                    <small>Ticket médio: {money(indicadoresDespesas.viagens.ticketMedioCentavos)}</small>
-                    <small className="fb-viagem-link">{viagensExpandidas ? "Recolher categorias" : "Ver médias por categoria"}</small>
-                  </button>
-                  {viagensExpandidas && <div id="fb-viagem-categorias" className="fb-viagem-detalhes">
-                    <h3>Média por categoria</h3>
-                    {mediasViagem.categorias.length > 0 ? <>
-                      <TransactionList
-                        transactions={mediasViagem.categorias.map((c) => ({
-                          id: c.nome,
-                          name: c.nome,
-                          type: "Média por relatório",
-                          amount: c.mediaCentavos / 100,
-                          icon: <Plane aria-hidden />,
-                        }))}
-                      />
-                      <small>{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto.</small>
-                      <small>Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>
-                    </> : <small>{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
-                    {mediasViagem.semDetalhamento > 0 && <small role="status">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
-                  </div>}
+                <div className="grid gap-2 min-w-0">
+                  <TransactionList
+                    header={
+                      <div className="grid gap-1">
+                        <span className="text-[13px] text-muted-foreground">Ticket médio despesa de viagem</span>
+                        <strong className="text-[28px] font-semibold leading-tight tabular-nums text-foreground">{money(indicadoresDespesas.viagens.ticketMedioCentavos)}</strong>
+                        <span className="text-[12px] text-muted-foreground">{indicadoresDespesas.viagens.quantidade} despesa(s) de viagem</span>
+                      </div>
+                    }
+                    transactions={mediasViagem.categorias.map((c) => ({
+                      id: c.nome,
+                      name: c.nome,
+                      type: "Média por relatório",
+                      amount: c.mediaCentavos / 100,
+                      icon: <Plane aria-hidden />,
+                    }))}
+                  />
+                  {mediasViagem.categorias.length > 0 && <small className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto. Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>}
+                  {mediasViagem.categorias.length === 0 && <small className="text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
+                  {mediasViagem.semDetalhamento > 0 && <small role="status" className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
                 </div>
                 <div className="fb-exec-indicador">
                   <span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span>

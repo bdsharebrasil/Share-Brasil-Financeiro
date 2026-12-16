@@ -1,5 +1,16 @@
+
+/* =========================================================
+   PLANO DE VOO — ESTILIZAÇÃO COMPLETA
+   Layout responsivo | Light / Dark | React
+   ========================================================= */
+
+/* =========================================================
+   1. CONTAINER PRINCIPAL
+   ========================================================= */
+
 .plano-pagina {
   container-type: inline-size;
+  container-name: plano;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -8,28 +19,39 @@
   border-radius: 1rem;
   background: #102136;
   font-family: Inter, system-ui, sans-serif;
-  color: var(--app-text);
+  color: var(--app-text, #1e293b);
+  overflow-wrap: break-word;
+
   --mk-dur-enter: 200ms;
   --mk-dur-exit: 140ms;
+
   --plano-acao: #26538a;
   --plano-acao-hover: #1e4473;
+
   --plano-superficie: #e9ecf1;
   --plano-superficie-interna: #f7f8fa;
   --plano-borda: #cbd5e1;
+
   --plano-cabecalho-fundo: #13263e;
   --plano-cabecalho-titulo: #e2e8f0;
   --plano-cabecalho-subtitulo: #cbd5e1;
   --plano-cabecalho-icone: #93c5fd;
   --plano-cabecalho-borda: #2d4666;
+
+  --plano-foco: #3b82f6;
 }
 
 .dark .plano-pagina {
   background: #080b11;
+  color: #e2e8f0;
+
   --plano-acao: #2563eb;
   --plano-acao-hover: #1d4ed8;
+
   --plano-superficie: #101520;
   --plano-superficie-interna: #151c2a;
   --plano-borda: #283449;
+
   --plano-cabecalho-fundo: #0d131f;
   --plano-cabecalho-titulo: #f1f5f9;
   --plano-cabecalho-subtitulo: #94a3b8;
@@ -37,7 +59,10 @@
   --plano-cabecalho-borda: #222e42;
 }
 
-/* Cabeçalho superior */
+/* =========================================================
+   2. CABEÇALHO SUPERIOR
+   ========================================================= */
+
 .plano-cabecalho {
   display: flex;
   align-items: center;
@@ -45,6 +70,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   padding: 0.25rem 0.5rem 0.875rem;
+  min-width: 0;
 }
 
 .plano-cabecalho-acoes {
@@ -59,7 +85,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  height: 2.25rem;
+  min-height: 2.25rem;
   padding: 0 0.75rem;
   border-radius: 0.5rem;
   background: var(--plano-cabecalho-fundo);
@@ -74,6 +100,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  min-width: 0;
   padding: 0.625rem 1rem;
   border: 1px solid var(--plano-cabecalho-borda);
   border-radius: 0.75rem;
@@ -84,6 +111,7 @@
 .plano-novo {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
   min-height: 2.25rem;
   padding: 0.5rem 1rem;
@@ -93,37 +121,24 @@
   color: #fff;
   font-weight: 600;
   font-size: 0.8125rem;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-.marcador--regua-distancia {
-  background: #0f172a;
-  color: #ffc247;
-  border: 1.5px solid #ffc247;
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-  z-index: 6;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.marcador--regua {
-  background: #ffc247;
-  color: #0f172a;
-  border: 1.5px solid #0f172a;
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-  z-index: 6;
-}
 .plano-novo:hover {
   background: var(--plano-acao-hover);
+}
+
+.plano-novo:active {
+  transform: scale(0.98);
+}
+
+.plano-pagina .plano-novo:focus-visible {
+  outline: 2px solid var(--plano-cabecalho-icone);
+  outline-offset: 2px;
 }
 
 .dark .plano-pagina .plano-novo {
@@ -137,17 +152,52 @@
   border-color: #3b82f6;
 }
 
-.plano-pagina .plano-novo:focus-visible {
-  outline: 2px solid var(--plano-cabecalho-icone);
-  outline-offset: 2px;
+/* =========================================================
+   3. MARCADORES DE DISTÂNCIA
+   ========================================================= */
+
+.marcador--regua-distancia {
+  position: relative;
+  z-index: 6;
+  background: #0f172a;
+  color: #ffc247;
+  border: 1.5px solid #ffc247;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
-/* Navegação MorphingTabs (principal e secundária) */
+.marcador--regua {
+  position: relative;
+  z-index: 6;
+  background: #ffc247;
+  color: #0f172a;
+  border: 1.5px solid #0f172a;
+  border-radius: 999px;
+  padding: 1px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   4. NAVEGAÇÃO PRINCIPAL — MORPHING TABS
+   ========================================================= */
+
 .plano-tabs-main {
   margin-top: 0;
 }
 
-.plano-pagina :is(.plano-tabs-main, .plano-tabs-inline) {
+.plano-pagina :is(
+  .plano-tabs-main,
+  .plano-tabs-inline
+) {
   overflow: visible;
   background: transparent;
   color: var(--app-text);
@@ -223,8 +273,13 @@
   color: var(--app-muted);
 }
 
+/* =========================================================
+   5. CONTEÚDO DAS ABAS
+   ========================================================= */
+
 .plano-pagina .plano-tabs-conteudo {
   min-height: 0;
+  min-width: 0;
   overflow: visible;
   border-radius: 1.25rem;
   background: var(--plano-superficie);
@@ -247,17 +302,23 @@
 
 .plano-pagina .plano-tabs-conteudo > div {
   min-height: 0;
+  min-width: 0;
 }
 
 .plano-moldura {
+  min-width: 0;
   padding: 1rem;
 }
 
-/* Cards e seções internas (Secao + bloco PLN) */
+/* =========================================================
+   6. CARDS E SEÇÕES INTERNAS
+   ========================================================= */
+
 .plano-pagina section.rounded-xl {
   border-radius: 10px;
   border-color: var(--app-line);
   background: var(--app-surface);
+  min-width: 0;
 }
 
 .dark .plano-pagina section.rounded-xl {
@@ -298,24 +359,55 @@
   border-radius: 10px;
 }
 
-/* Inputs, selects e poços de código no dark mode */
-.dark .plano-pagina :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+/* =========================================================
+   7. CAMPOS E FORMULÁRIOS
+   ========================================================= */
+
+.plano-pagina input,
+.plano-pagina select,
+.plano-pagina textarea {
+  max-width: 100%;
+  min-width: 0;
+  font-family: inherit;
+}
+
+.dark .plano-pagina :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+) {
   background-color: #0b0f18;
   border-color: #2b384f;
   color: #f1f5f9;
 }
 
-.dark .plano-pagina :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)::placeholder {
+.dark .plano-pagina :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+)::placeholder {
   color: #64748b;
 }
 
-.dark .plano-pagina :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+.dark .plano-pagina :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+):focus {
   border-color: #3b82f6;
   outline: none;
   box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
 }
 
-/* Empilhamento vertical em largura total (contexto/resumo horizontal acima, editor abaixo) */
+.plano-pagina :is(input, select, textarea, button):focus-visible {
+  outline-color: var(--plano-foco);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   8. GRID E ORGANIZAÇÃO DO EDITOR
+   ========================================================= */
+
 .plano-colunas,
 .plano-contexto,
 .plano-editor,
@@ -327,7 +419,10 @@
 }
 
 .plano-campos {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, 12rem), 1fr)
+  );
 }
 
 .plano-rota-form {
@@ -351,97 +446,33 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container (min-width: 36rem) {
-  .plano-rota-form {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
-  }
+/* =========================================================
+   9. MAPA E FERRAMENTAS
+   ========================================================= */
 
-  .plano-rota-icone {
-    display: block;
-  }
-
-  .plano-metricas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.plano-mapa {
+  position: relative;
+  min-width: 0;
+  width: 100%;
 }
 
-@container (max-width: 37rem) {
-  .plano-pagina :is(input:not([type="checkbox"]), select, textarea) {
-    font-size: 1rem;
-    min-width: 0;
-  }
-
-  .plano-editor button:has(svg) {
-    min-height: 44px;
-  }
-
-  .plano-editor > div:last-child > button {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .plano-pagina .plano-aba-titulo {
-    padding: 0.65rem 0.75rem;
-    max-width: 100%;
-  }
-
-  .plano-pagina .plano-cabecalho {
-    padding-inline: 0;
-  }
-
-  .plano-pagina .plano-cabecalho-acoes {
-    width: 100%;
-    margin-left: 0;
-  }
+.plano-mapa [data-superficie-mapa] {
+  min-width: 0;
+  width: 100%;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .plano-corpo {
-    animation: plano-abrir 0.16s ease-out;
-  }
+.plano-mapa [data-ferramentas-mapa] {
+  z-index: 10;
 }
 
-@keyframes plano-abrir {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.plano-mapa [data-ferramentas-mapa] button {
+  cursor: pointer;
 }
 
-@container (max-width: 37rem) {
-  .plano-mapa {
-    display: flex;
-    flex-direction: column;
-  }
+/* =========================================================
+   10. CABEÇALHOS DE SEÇÃO
+   ========================================================= */
 
-  .plano-mapa [data-ferramentas-mapa] {
-    position: static;
-    order: -1;
-    background: var(--app-surface);
-    border-bottom: 1px solid var(--app-line);
-  }
-
-  .plano-mapa [data-ferramentas-mapa] > div {
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .plano-mapa [data-ferramentas-mapa] button {
-    min-height: 44px;
-  }
-
-  .plano-mapa [data-superficie-mapa] {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-  }
-}
-
-/* Contraste explícito de cabeçalhos escuros nos dois temas (TituloPlano / Secao) */
 .plano-pagina .plano-faixa-cabecalho {
   background: var(--plano-cabecalho-fundo);
   color: var(--plano-cabecalho-titulo);
@@ -524,3 +555,174 @@
 .plano-pagina .plano-aba-titulo .plano-titulo-texto {
   font-size: clamp(1.125rem, 2.4cqi, 1.5rem);
 }
+
+/* =========================================================
+   11. ANIMAÇÕES
+   ========================================================= */
+
+@media (prefers-reduced-motion: no-preference) {
+  .plano-corpo {
+    animation: plano-abrir 0.16s ease-out;
+  }
+}
+
+@keyframes plano-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   12. RESPONSIVIDADE — TABLETS E DESKTOP
+   ========================================================= */
+
+@container plano (min-width: 36rem) {
+  .plano-rota-form {
+    grid-template-columns:
+      minmax(0, 1fr)
+      auto
+      minmax(0, 1fr)
+      auto;
+  }
+
+  .plano-rota-icone {
+    display: block;
+  }
+
+  .plano-metricas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   13. RESPONSIVIDADE — MOBILE
+   ========================================================= */
+
+@container plano (max-width: 37rem) {
+  .plano-pagina :is(
+    input:not([type="checkbox"]),
+    select,
+    textarea
+  ) {
+    font-size: 1rem;
+    min-width: 0;
+  }
+
+  .plano-editor button:has(svg) {
+    min-height: 44px;
+  }
+
+  .plano-editor > div:last-child > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .plano-pagina .plano-aba-titulo {
+    padding: 0.65rem 0.75rem;
+    max-width: 100%;
+  }
+
+  .plano-pagina .plano-cabecalho {
+    padding-inline: 0;
+  }
+
+  .plano-pagina .plano-cabecalho-acoes {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .plano-pagina .plano-novo {
+    min-height: 44px;
+  }
+
+  .plano-moldura {
+    padding: 0.65rem;
+  }
+
+  .plano-pagina .plano-tabs-conteudo {
+    border-radius: 0.875rem;
+  }
+
+  .plano-mapa {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .plano-mapa [data-ferramentas-mapa] {
+    position: static;
+    order: -1;
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-line);
+  }
+
+  .plano-mapa [data-ferramentas-mapa] > div {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .plano-mapa [data-ferramentas-mapa] button {
+    min-height: 44px;
+  }
+
+  .plano-mapa [data-superficie-mapa] {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+  }
+}
+
+/* =========================================================
+   14. PROTEÇÃO CONTRA OVERFLOW
+   ========================================================= */
+
+.plano-pagina,
+.plano-pagina * {
+  box-sizing: border-box;
+}
+
+.plano-pagina img,
+.plano-pagina svg,
+.plano-pagina canvas {
+  max-width: 100%;
+}
+
+.plano-pagina table {
+  max-width: 100%;
+}
+
+.plano-pagina :is(
+  .overflow-x-auto,
+  [data-radix-scroll-area-viewport]
+) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.plano-pagina [role="tabpanel"] {
+  min-width: 0;
+}
+
+/* =========================================================
+   15. ACESSIBILIDADE
+   ========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .plano-pagina *,
+  .plano-pagina *::before,
+  .plano-pagina *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+   FIM — PLANO DE VOO
+   ========================================================= */

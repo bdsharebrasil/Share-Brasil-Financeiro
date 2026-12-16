@@ -134,6 +134,7 @@ export default function MapaRota({
   const [medidas, setMedidas] = useState<Coordenada[]>([]);
   const [erroBase, setErroBase] = useState(false);
   const [erroMapa, setErroMapa] = useState<string | null>(null);
+  const [modoNavegacao, setModoNavegacao] = useState<"alta" | "baixa">("alta");
 
   const enquadramento = useRef("");
   const estiloAplicado = useRef<EstiloBaseMapa>(estilo);
@@ -202,7 +203,7 @@ export default function MapaRota({
     if (ativoPonto && incluir) {
       incluir(ponto);
     } else if (ativaRegua) {
-      setMedidas((atuais) => (atuais.length >= 2 ? [ponto] : [...atuais, ponto]));
+      setMedidas((atuais) => [...atuais, ponto]);
     }
   }, []);
 

@@ -1,4 +1,9 @@
 import { AnimatedBadge } from "@/components/motion/animated-badge";
+import { CenterMorphModal, CenterMorphModalContent, CenterMorphModalTrigger } from "@/components/motion/center-morph-modal";
+import { Combobox as MotionCombobox } from "@/components/ui/motion/combobox/context";
+import { ComboboxContent as MotionComboboxContent } from "@/components/ui/motion/combobox/content";
+import { ComboboxInput as MotionComboboxInput, ComboboxTrigger as MotionComboboxTrigger, ComboboxValue as MotionComboboxValue } from "@/components/ui/motion/combobox/trigger";
+import { ComboboxEmpty as MotionComboboxEmpty, ComboboxItem as MotionComboboxItem, ComboboxList as MotionComboboxList } from "@/components/ui/motion/combobox/list";
 import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
@@ -1204,7 +1209,7 @@ export default function PreparacaoVoo({
         
       };
     });
-    return <ChecklistPerguntas key={chave} questions={questions} answers={answers} readonly={readonly}
+    return <ChecklistPerguntas key={chave} questions={questions} answers={answers} readonly={readonly} etapaNome={chave === 'coordenacao' ? 'coordenação' : 'aeronave'}
       onAnswersChange={(next) => alterar(d => {
         for (const i of itens) {
           if (i.id === 'abastecimento') continue;
@@ -1735,27 +1740,49 @@ export default function PreparacaoVoo({
                       <FieldLabel className="text-xs font-semibold text-muted-foreground">
                         Cadastro de hangar / FBO
                       </FieldLabel>
-                      <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><SearchableCombobox
-                        items={opcoes.fornecedores
-                          .filter(
-                            (x: any) =>
-                              !x.codigo_icao ||
-                              !eHotel.icao ||
-                              String(x.codigo_icao).toUpperCase() === String(eHotel.icao).toUpperCase(),
-                          )
-                          .map((x: any) => ({
-                            id: `${x.origem}:${x.id}`,
-                            label: String(x.nome || 'Fornecedor'),
-                            descricao: [x.cidade, x.codigo_icao].filter(Boolean).join(' · '),
-                          }))}
-                        value={hangarServico?.cadastro_id ? `${hangarServico.origem}:${hangarServico.cadastro_id}` : ''}
-                        onChange={(id) => id ? selecionar(hangarServico, id) : limparCadastro(hangarServico)}
-                        placeholder="Selecione o cadastro do aeródromo"
-                        searchPlaceholder="Buscar por fornecedor ou ICAO"
-                        disabled={readonly}
-                        clearable
-                      /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hangar" title="Cadastrar hangar" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HANGAR',servicoId:hangarServico.id,nome:'',cidade:eHotel.cidade||'',icao:eHotel.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
-                      {formularioCadastro('HANGAR')}
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <MotionCombobox
+                            value={hangarServico?.cadastro_id ? `${hangarServico.origem}:${hangarServico.cadastro_id}` : ''}
+                            onValueChange={(id) => selecionar(hangarServico, id)}
+                            disabled={readonly}
+                          >
+                            <MotionComboboxTrigger className="h-11 rounded-lg sm:h-10">
+                              <MotionComboboxValue placeholder="Buscar hangar ou FBO" />
+                              <MotionComboboxInput aria-label="Buscar hangar por nome, cidade ou ICAO" placeholder="Buscar por nome, cidade ou ICAO" className="h-8 border-0 bg-transparent p-0 text-sm outline-none" />
+                            </MotionComboboxTrigger>
+                            <MotionComboboxContent className="max-h-72 overflow-y-auto">
+                              <MotionComboboxList>
+                                {opcoes.fornecedores
+                                  .filter((x: any) => !x.codigo_icao || !eHotel.icao || String(x.codigo_icao).toUpperCase() === String(eHotel.icao).toUpperCase())
+                                  .map((x: any) => (
+                                    <MotionComboboxItem
+                                      key={`${x.origem}:${x.id}`}
+                                      value={`${x.origem}:${x.id}`}
+                                      textValue={String(x.nome || 'Fornecedor')}
+                                      keywords={[x.cidade, x.codigo_icao, x.nome].filter(Boolean).map(String)}
+                                    >
+                                      <span className="flex min-w-0 flex-col"><span className="truncate font-medium">{x.nome || 'Fornecedor'}</span><span className="truncate text-[11px] text-muted-foreground">{[x.cidade, x.codigo_icao].filter(Boolean).join(' · ')}</span></span>
+                                    </MotionComboboxItem>
+                                  ))}
+                                <MotionComboboxEmpty>Nenhum hangar encontrado neste destino.</MotionComboboxEmpty>
+                              </MotionComboboxList>
+                            </MotionComboboxContent>
+                          </MotionCombobox>
+                        </div>
+                        <CenterMorphModal
+                          open={Boolean(novoCadastro?.tipo === 'HANGAR')}
+                          onOpenChange={(open) => { if (!open && novoCadastro?.tipo === 'HANGAR') setNovoCadastro(null); }}
+                          labels={{ close: 'Fechar', dismiss: 'Fechar cadastro de hangar' }}
+                        >
+                          <CenterMorphModalTrigger>
+                            <Button type="button" variant="outline" size="icon" aria-label="Cadastrar hangar" title="Cadastrar hangar" disabled={readonly || !!ocupado || offline} onClick={() => setNovoCadastro({tipo:'HANGAR',servicoId:hangarServico.id,nome:'',cidade:eHotel.cidade||'',icao:eHotel.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button>
+                          </CenterMorphModalTrigger>
+                          <CenterMorphModalContent ariaLabel="Cadastrar hangar ou FBO" closeButtonLabel="Fechar" className="max-h-[calc(100dvh-3rem)] w-full max-w-2xl overflow-y-auto">
+                            {formularioCadastro('HANGAR')}
+                          </CenterMorphModalContent>
+                        </CenterMorphModal>
+                      </div>
                     </Field>
                     {campo('Cidade do aeródromo', eHotel.cidade, (v) =>
                       alterar((d) => {
@@ -1791,7 +1818,7 @@ export default function PreparacaoVoo({
                                     : 'border-border bg-background text-foreground hover:bg-secondary',
                                 )}
                               >
-                                Feito
+                                Concluir {label.toLowerCase()}
                               </button>
                               <button
                                 type="button"
@@ -1809,6 +1836,27 @@ export default function PreparacaoVoo({
                               </button>
                             </div>
                           </div>
+                          <div className="grid grid-cols-3 gap-1.5 rounded-lg bg-secondary/35 p-1.5">
+                            {[
+                              ['DISPONIVEL', 'Disponível', 'CONCLUIDO'],
+                              ['NAO_DISPONIVEL', 'Não disponível', 'NAO_REALIZADO'],
+                              ['NAO_NECESSARIO', 'Não se aplica', 'NAO_APLICAVEL'],
+                            ].map(([valor, texto, estado]) => (
+                              <button
+                                key={valor}
+                                type="button"
+                                disabled={readonly}
+                                aria-pressed={s.dados.disponibilidade === valor}
+                                onClick={() => { servico(s.id, { disponibilidade: valor }, true); servico(s.id, { estado }); }}
+                                className={cn(
+                                  'min-h-9 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
+                                  s.dados.disponibilidade === valor ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-background hover:text-foreground',
+                                )}
+                              >
+                                {texto}
+                              </button>
+                            ))}
+                          </div>
                           <div className="grid gap-2.5 sm:grid-cols-2">
                             {campo('Disponibilidade', s.dados.disponibilidade, (v) =>
                               servico(s.id, { disponibilidade: v }, true),
@@ -1825,7 +1873,10 @@ export default function PreparacaoVoo({
                                 <Select
                                   value={s.dados.balizamento || 'PENDENTE'}
                                   disabled={readonly}
-                                  onValueChange={(v) => servico(s.id, { balizamento: v }, true)}
+                                  onValueChange={(v) => {
+                                    servico(s.id, { balizamento: v }, true);
+                                    servico(s.id, { estado: v === 'NAO_NECESSARIO' ? 'NAO_APLICAVEL' : v === 'PENDENTE' ? 'PENDENTE' : 'CONCLUIDO' });
+                                  }}
                                 >
                                   <SelectTrigger aria-label="Balizamento" className="h-11 rounded-lg text-sm sm:h-10 sm:text-xs">
                                     <SelectValue />

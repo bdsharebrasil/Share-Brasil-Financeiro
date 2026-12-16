@@ -60,12 +60,14 @@ export function ChecklistPerguntas({
   onAnswersChange,
   readonly,
   aoSalvar,
+  etapaNome = "etapa",
 }: {
   questions: ApprovalCardQuestion[];
   answers: ApprovalCardAnswers;
   onAnswersChange: (answers: ApprovalCardAnswers) => void;
   readonly: boolean;
   aoSalvar: () => Promise<boolean>;
+  etapaNome?: string;
 }) {
   const [aberta, setAberta] = useState<string | undefined>(() =>
     questions.find((q) => !(answers[q.id]?.selected?.length || (q.canContinue && !q.options?.length)))?.id,
@@ -245,7 +247,7 @@ export function ChecklistPerguntas({
                           onClick={() => void salvarPergunta(question)}
                           className="group flex h-11 w-full items-center justify-between rounded-full border border-border bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          <span className="pl-2">{salvando === question.id ? "Salvando…" : "Confirmar item"}</span>
+                          <span className="pl-2">{salvando === question.id ? "Salvando…" : `Concluir ${etapaNome}`}</span>
                           <BotaoSetaCircular />
                         </button>
                       </ClickBurst>

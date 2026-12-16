@@ -4,6 +4,7 @@ import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/age
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { CheckCircle2, Circle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ClickBurst } from "@/components/motion/click-burst";
 
 export const ROTULOS_CHECKLIST = {
   previousQuestion: "Pergunta anterior",
@@ -237,15 +238,17 @@ export function ChecklistPerguntas({
                           className="min-h-20 w-full rounded-xl border border-border bg-background p-3 text-sm outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring"
                         />
                       )}
-                      <button
-                        type="button"
-                        disabled={readonly || !(question.canContinue ?? Boolean(selected)) || Boolean(salvando)}
-                        onClick={() => void salvarPergunta(question)}
-                        className="group flex h-11 w-full items-center justify-between rounded-full border border-border bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <span className="pl-2">{salvando === question.id ? "Salvando…" : "Salvar resposta"}</span>
-                        <BotaoSetaCircular />
-                      </button>
+                      <ClickBurst enabled={!readonly && !salvando && Boolean(question.canContinue ?? Boolean(selected))} className="w-full">
+                        <button
+                          type="button"
+                          disabled={readonly || !(question.canContinue ?? Boolean(selected)) || Boolean(salvando)}
+                          onClick={() => void salvarPergunta(question)}
+                          className="group flex h-11 w-full items-center justify-between rounded-full border border-border bg-background px-3 text-sm font-semibold text-foreground shadow-sm transition-all hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <span className="pl-2">{salvando === question.id ? "Salvando…" : "Confirmar item"}</span>
+                          <BotaoSetaCircular />
+                        </button>
+                      </ClickBurst>
                     </motion.div>
                   </AnimatePresence>
                 </AccordionContent>

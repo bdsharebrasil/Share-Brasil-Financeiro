@@ -3,10 +3,8 @@ import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
 import { ChecklistPerguntas } from "./ChecklistPerguntas";
 import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
-import { TransientNotice } from "@/components/ui/transient-notice";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
   ArrowUpDown,
   Building2,
   Check,
@@ -38,6 +36,7 @@ import { mesclar } from './mesclar';
 import './preparacao.css';
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 import { EnviarEmailClienteDialog } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
+import { MultiSelect, MultiSelectContent, MultiSelectEmpty, MultiSelectInput, MultiSelectItem, MultiSelectList, MultiSelectTrigger, MultiSelectValue } from "@/components/motion/multi-select";
 
 export type TransportePreparacao = {
   json: (path: string, body?: unknown) => Promise<any>;
@@ -46,7 +45,7 @@ export type TransportePreparacao = {
   identidade: () => Promise<string | null>;
 };
 
-type AbaPreparacao = 'aeronave' | 'coordenacao' | 'combustivel' | 'resumo';
+type AbaPreparacao = 'aeronave' | 'coordenacao' | 'resumo';
 
 const ROTULOS: Record<string, string> = {
   PENDENTE: 'Pendente',
@@ -119,7 +118,7 @@ const mensagemErro = (e: unknown) =>
 
 function normalizarAbaInicial(aba?: string): AbaPreparacao {
   if (aba === 'tripulacao' || aba === 'coordenacao') return 'coordenacao';
-  if (aba === 'combustivel') return 'combustivel';
+  if (aba === 'combustivel') return 'aeronave';
   if (aba === 'resumo') return 'resumo';
   return aba === 'aeronave' ? 'aeronave' : 'coordenacao';
 }
@@ -182,6 +181,7 @@ export default function PreparacaoVoo({
   const carregouRascunho = useRef(false);
   const pendenciasRef = useRef<HTMLElement>(null);
   const reqEmail = useRef<Record<string, { assinatura: string; id: string }>>({});
+  const emailReservaRef = useRef<any>(null);
 
   useEffect(() => {
     vivo.current = true;
@@ -424,7 +424,7 @@ export default function PreparacaoVoo({
   const readonly = offline || Boolean(registro?.somente_leitura) || Boolean(ocupado && ocupado !== 'salvar');
   const eOrigem = dados?.escalas?.find((e: any) => e.id === dados?.trechos?.[0]?.origem_escala_id) || dados?.escalas?.[0];
   const destinos = (dados?.escalas || []).filter((e: any) => e.id !== eOrigem?.id && dados?.trechos?.some((t: any) => t.destino_escala_id === e.id));
-  const eAtual = aba === 'combustivel' ? destinos.find((e: any) => e.id === escala) || destinos[0] : dados?.escalas?.find((e: any) => e.id === escala) || dados?.escalas?.[0];
+  const eAtual = dados?.escalas?.find((e: any) => e.id === escala) || dados?.escalas?.[0];
   const eHotel = dados?.trechos?.[0]?.destino_escala_id
     ? dados.escalas.find((e: any) => e.id === dados.trechos[0].destino_escala_id)
     : dados?.escalas?.[dados.escalas.length - 1];
@@ -706,14 +706,19 @@ export default function PreparacaoVoo({
     const nomes = String(s.dados?.hospedes || '').split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
     if (nomes.length) return nomes.map((nome) => ({ nome, cpf: '' }));
     return [
-      ['piloto', registro?.voo?.piloto_nome, registro?.voo?.piloto_cpf],
-      ['copiloto', registro?.voo?.copiloto_nome, registro?.voo?.copiloto_cpf],
-    ].filter(([, nome]) => nome).map(([, nome, cpf]) => ({ nome, cpf: cpf || '' }));
+      ['piloto', registro?.voo?.piloto_nome, registro?.voo?.piloto_cpf, registro?.voo?.piloto_telefone],
+      ['copiloto', registro?.voo?.copiloto_nome, registro?.voo?.copiloto_cpf, registro?.voo?.copiloto_telefone],
+    ].filter(([, nome]) => nome).map(([id, nome, cpf, telefone]) => ({ id, nome, cpf: cpf || '', telefone: telefone || '' }));
   };
 
   const salvarHospedes = (s: any, lista: any[]) => {
-    const validos = lista.map((x) => ({ nome: String(x.nome || '').trim(), cpf: String(x.cpf || '').trim() })).filter((x) => x.nome || x.cpf);
+    const validos = lista.map((x) => ({ id: x.id || undefined, nome: String(x.nome || '').trim(), cpf: String(x.cpf || '').trim(), telefone: String(x.telefone || '').trim() })).filter((x) => x.nome || x.cpf);
     servico(s.id, { hospedes_json: JSON.stringify(validos), hospedes: validos.map((x) => [x.nome, x.cpf].filter(Boolean).join(' — ')).join('\n'), quantidade_hospedes: String(validos.length) }, true);
+  };
+
+  const limparCadastro = (s: any) => {
+    servico(s.id, { cadastro_id: '', origem: '' });
+    servico(s.id, { nome: '', telefone: '', email: '', endereco: '', cidade: '', icao: '', cadastro_copiado_em: '' }, true);
   };
 
   async function reservar(s: any) {
@@ -748,18 +753,21 @@ export default function PreparacaoVoo({
         s.dados.observacoes ? `Observações: ${s.dados.observacoes}` : '', '',
         'Favor confirmar disponibilidade, tarifa e condições da reserva.', 'Atenciosamente,', 'Share Brasil',
       ].filter(Boolean).join('\n');
-      setEmailReserva({ s: clone(s), escalaId: eHotel.id, requisicaoId: req.id, assinatura, destinatario: s.dados.email || '', assunto: `Solicitação de reserva — ${s.dados.nome || 'Hotel'} — Voo ${registro.voo.numero_voo || ''}`, mensagem: linhas });
+      const rascunho = { s: clone(s), escalaId: eHotel.id, requisicaoId: req.id, assinatura, destinatario: s.dados.email || '', assunto: `Solicitação de reserva — ${s.dados.nome || 'Hotel'} — Voo ${registro.voo.numero_voo || ''}`, mensagem: linhas };
+      emailReservaRef.current = rascunho;
+      setEmailReserva(rascunho);
     });
   }
 
   async function confirmarReservaEmail(emailId: string) {
-    const p = emailReserva;
+    const p = emailReservaRef.current || emailReserva;
     if (!p) return;
     try {
       await api.json(`${root}/reservar-hotel/confirmar`, { requisicao_id: p.requisicaoId, escala_id: p.escalaId, servico_id: p.s.id, versao: atual.current.versao, email_id: emailId, destinatario: p.destinatario, assunto: p.assunto, mensagem: p.mensagem });
       const r = await api.json(root);
       aplicar(r);
       servico(p.s.id, { estado: 'EM_ANDAMENTO', observacao: 'Solicitação enviada; aguardando confirmação do hotel.' });
+      emailReservaRef.current = null;
       setEmailReserva(null);
       setAviso('Solicitação enviada. A confirmação do hotel continua pendente.');
     } catch (e) { setErro(mensagemErro(e)); }
@@ -929,8 +937,7 @@ export default function PreparacaoVoo({
     : `${resolvidosCheck}/${totalItensCheck} verificados`;
 
   const hotelServico = eHotel?.servicos?.find((s: any) => s.tipo === 'HOTEL');
-  const hangarServico = eAtual?.servicos?.find((s: any) => s.tipo === 'HANGAR');
-  const combustivelServico = eAtual?.servicos?.find((s: any) => s.tipo === 'COMBUSTIVEL');
+  const hangarServico = eHotel?.servicos?.find((s: any) => s.tipo === 'HANGAR');
   const outrosServicosEscala = (eAtual?.servicos || []).filter(
     (s: any) =>
       !['PLANO_VOO', 'METEO_NOTAM', 'HOTEL', 'HANGAR', 'GPU', 'AR_CONDICIONADO', 'TRANSFER', 'BALIZAMENTO', 'COMBUSTIVEL'].includes(
@@ -972,7 +979,7 @@ export default function PreparacaoVoo({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {(aba === 'combustivel' ? destinos : dados.escalas).map((esc: any) => {
+          {dados.escalas.map((esc: any) => {
             const idx = dados.escalas.findIndex((e: any) => e.id === esc.id);
             const ativa = esc.id === eAtual?.id;
             const papel = papelAerodromo(esc, idx, dados.escalas.length);
@@ -1256,20 +1263,11 @@ export default function PreparacaoVoo({
         </div>
       </header>
 
-      {erro && (
-        <TransientNotice status="error"><div className="flex items-center gap-2.5 rounded-xl border border-red-500/35 bg-red-500/10 p-3 text-xs font-medium text-red-700 dark:text-red-300" role="alert">
-          <AlertCircle size={16} className="shrink-0" />
-          <span>{erro}</span>
-        </div></TransientNotice>
-      )}
-      {aviso && (
-        <TransientNotice status="info"><div className="flex items-center gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-medium text-amber-800 dark:text-amber-300" role="status">
-          <AlertCircle size={16} className="shrink-0" />
-          <span>{aviso}</span>
-        </div></TransientNotice>
-      )}
+      {erro && <AnimatedBadge status="danger" size="md" className="mb-3 max-w-full whitespace-normal" role="alert" contentKey={erro}>{erro}</AnimatedBadge>}
+      {aviso && <AnimatedBadge status="info" size="md" className="mb-3 max-w-full whitespace-normal" role="status" contentKey={aviso}>{aviso}</AnimatedBadge>}
       {conflito && (
-        <TransientNotice status="error"><div className="space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs" role="alert">
+        <div className="mb-3 space-y-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-xs" role="alert">
+          <AnimatedBadge status="warning" size="sm">Conflito de alterações</AnimatedBadge>
           <p className="font-semibold text-amber-900 dark:text-amber-200">
             {conflito.total} campo(s) foram alterados também por outro coordenador. Campos diferentes já foram combinados.
           </p>
@@ -1281,7 +1279,7 @@ export default function PreparacaoVoo({
               Usar alterações da equipe
             </Button>
           </div>
-        </div></TransientNotice>
+        </div>
       )}
 
       <Tabs sound variant="pill" value={aba} onValueChange={(value) => {
@@ -1296,7 +1294,6 @@ export default function PreparacaoVoo({
                 {([
                   ['coordenacao', 'Coordenação', coordenacaoItens.filter((i: any) => !resolvido(i.record)).length, coordenacaoItens.length],
                   ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0), secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.length, 0) + 1],
-                  ['combustivel', 'Abastecimento', dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL' && !resolvido(s) && !servicoOpcionalNaoSolicitado(s)).length, Math.max(1, dados.escalas.flatMap((e: any) => e.servicos).filter((s: any) => s.tipo === 'COMBUSTIVEL').length)],
                   ['resumo', 'Pendências', pendencias, Math.max(1, pendencias)],
                 ] as const).map(([id, label, faltam, total]) => {
                   const corStatus =
@@ -1450,6 +1447,13 @@ export default function PreparacaoVoo({
                         );
                     const itensHotel =
                       hotelAtual && !visiveis.some((h: any) => h.id === hotelAtual.id) ? [hotelAtual, ...visiveis] : visiveis;
+                    const tripulantes = [
+                      { id: 'piloto', nome: registro.voo.piloto_nome, cpf: registro.voo.piloto_cpf || '', telefone: registro.voo.piloto_telefone || '' },
+                      { id: 'copiloto', nome: registro.voo.copiloto_nome, cpf: registro.voo.copiloto_cpf || '', telefone: registro.voo.copiloto_telefone || '' },
+                    ].filter((x: any) => x.nome);
+                    const hospedesAtuais = hospedesDoServico(hotelServico);
+                    const tripulantesSelecionados = hospedesAtuais.map((x: any) => x.id || tripulantes.find((t: any) => t.nome === x.nome)?.id).filter(Boolean);
+                    const hospedesManuais = hospedesAtuais.filter((x: any) => !x.id && !tripulantes.some((t: any) => t.nome === x.nome));
 
                     return (
                       <div className="space-y-4">
@@ -1472,7 +1476,7 @@ export default function PreparacaoVoo({
                             <div className="flex items-center gap-2"><div className="min-w-0 flex-1"><SearchableCombobox
                               items={itensHotel}
                               value={String(hotelServico.cadastro_id || '')}
-                              onChange={(id) => selecionar(hotelServico, id)}
+                              onChange={(id) => id ? selecionar(hotelServico, id) : limparCadastro(hotelServico)}
                               placeholder="Selecione um hotel"
                               selectedLabel={hotelServico.dados.nome || undefined}
                               searchPlaceholder="Buscar hotel por nome, cidade ou ICAO"
@@ -1480,6 +1484,7 @@ export default function PreparacaoVoo({
                                 `${it.label} ${it.descricao || ''}`.toLocaleLowerCase().includes(q.toLocaleLowerCase())
                               }
                               disabled={readonly}
+                              clearable
                             /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hotel" title="Cadastrar hotel" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HOTEL',servicoId:hotelServico.id,nome:'',cidade:eHotel.cidade||'',icao:eHotel.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
                             {formularioCadastro('HOTEL')}
                           </Field>
@@ -1596,31 +1601,32 @@ export default function PreparacaoVoo({
 
                         <Field className="gap-1.5 sm:col-span-2">
                           <FieldLabel className="text-xs font-semibold text-muted-foreground">
-                            Hóspedes nominados
+                            Tripulação e hóspedes
                           </FieldLabel>
+                          <MultiSelect value={tripulantesSelecionados as string[]} disabled={readonly} onValueChange={(ids) => {
+                            const selecionados = ids.map((id) => tripulantes.find((t: any) => t.id === id)).filter(Boolean);
+                            const adicionais = hospedesManuais;
+                            salvarHospedes(hotelServico, [...selecionados, ...adicionais]);
+                            const telefone = selecionados.find((x: any) => x.telefone)?.telefone;
+                            if (telefone) servico(hotelServico.id, { telefone_hospede: telefone }, true);
+                          }}>
+                            <MultiSelectTrigger className="rounded-lg"><MultiSelectValue placeholder="Selecione a tripulação" /></MultiSelectTrigger>
+                            <MultiSelectContent><MultiSelectInput showIcon placeholder="Buscar tripulante" /><MultiSelectList ariaLabel="Tripulação escalada">
+                              {tripulantes.map((t: any) => <MultiSelectItem key={t.id} value={t.id} textValue={t.nome} keywords={[t.cpf, t.telefone].filter(Boolean)}>{t.nome}{t.cpf ? ` · CPF ${t.cpf}` : ''}</MultiSelectItem>)}
+                              {!tripulantes.length && <MultiSelectEmpty>Nenhum tripulante vinculado.</MultiSelectEmpty>}
+                            </MultiSelectList></MultiSelectContent>
+                          </MultiSelect>
                           <div className="space-y-2">
-                            {hospedesDoServico(hotelServico).map((h: any, i: number, lista: any[]) => <div key={`${i}-${h.nome}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-                              <Input value={h.nome || ''} disabled={readonly} placeholder="Nome completo" onChange={(ev) => { const n = [...lista]; n[i] = { ...n[i], nome: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
-                              <Input value={h.cpf || ''} disabled={readonly} placeholder="CPF (opcional)" onChange={(ev) => { const n = [...lista]; n[i] = { ...n[i], cpf: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
-                              <Button type="button" variant="outline" size="icon" aria-label="Remover hóspede" disabled={readonly} onClick={() => salvarHospedes(hotelServico, lista.filter((_, j) => j !== i))}><X size={14} /></Button>
+                            {hospedesManuais.map((h: any, i: number) => <div key={`${i}-${h.nome}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                              <Input value={h.nome || ''} disabled={readonly} placeholder="Nome completo" onChange={(ev) => { const n = [...hospedesAtuais]; const idx = n.indexOf(h); n[idx] = { ...n[idx], nome: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
+                              <Input value={h.cpf || ''} disabled={readonly} placeholder="CPF (opcional)" onChange={(ev) => { const n = [...hospedesAtuais]; const idx = n.indexOf(h); n[idx] = { ...n[idx], cpf: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
+                              <Button type="button" variant="outline" size="icon" aria-label="Remover hóspede" disabled={readonly} onClick={() => salvarHospedes(hotelServico, hospedesAtuais.filter((x: any) => x !== h))}><X size={14} /></Button>
                             </div>)}
-                            <Button type="button" variant="outline" disabled={readonly} onClick={() => salvarHospedes(hotelServico, [...hospedesDoServico(hotelServico), { nome: '', cpf: '' }])} className="h-9 gap-1.5 text-xs"><Plus size={14} /> Adicionar hóspede</Button>
+                            <Button type="button" variant="outline" disabled={readonly} onClick={() => salvarHospedes(hotelServico, [...hospedesAtuais, { nome: '', cpf: '' }])} className="h-9 gap-1.5 text-xs"><Plus size={14} /> Adicionar hóspede</Button>
                           </div>
                         </Field>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={readonly}
-                            onClick={() => salvarHospedes(hotelServico, [
-                              { nome: registro.voo.piloto_nome, cpf: registro.voo.piloto_cpf || '' },
-                              { nome: registro.voo.copiloto_nome, cpf: registro.voo.copiloto_cpf || '' },
-                            ].filter((x) => x.nome))}
-                            className="h-10 text-xs"
-                          >
-                            Usar tripulação escalada
-                          </Button>
                           <Button
                             type="button"
                             disabled={readonly || !!ocupado || !hotelServico.cadastro_id}
@@ -1685,7 +1691,7 @@ export default function PreparacaoVoo({
           )}
 
           {/* Card expansível inline: Hangar e Serviços de Solo na Escala Ativa */}
-          {eAtual && hangarServico && (
+          {eHotel && hangarServico && (
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <button
                 type="button"
@@ -1700,7 +1706,7 @@ export default function PreparacaoVoo({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-foreground">
-                        Hangar e apoio de solo ({papelAerodromoAtual}: {eAtual.icao || 'Aeródromo'})
+                        Hangar e apoio de solo (Destino: {eHotel.icao || eHotel.cidade || 'Aeródromo'})
                       </span>
                       <span
                         className={cn(
@@ -1734,8 +1740,8 @@ export default function PreparacaoVoo({
                           .filter(
                             (x: any) =>
                               !x.codigo_icao ||
-                              !eAtual.icao ||
-                              String(x.codigo_icao).toUpperCase() === String(eAtual.icao).toUpperCase(),
+                              !eHotel.icao ||
+                              String(x.codigo_icao).toUpperCase() === String(eHotel.icao).toUpperCase(),
                           )
                           .map((x: any) => ({
                             id: `${x.origem}:${x.id}`,
@@ -1743,23 +1749,24 @@ export default function PreparacaoVoo({
                             descricao: [x.cidade, x.codigo_icao].filter(Boolean).join(' · '),
                           }))}
                         value={hangarServico?.cadastro_id ? `${hangarServico.origem}:${hangarServico.cadastro_id}` : ''}
-                        onChange={(id) => selecionar(hangarServico, id)}
+                        onChange={(id) => id ? selecionar(hangarServico, id) : limparCadastro(hangarServico)}
                         placeholder="Selecione o cadastro do aeródromo"
                         searchPlaceholder="Buscar por fornecedor ou ICAO"
                         disabled={readonly}
-                      /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hangar" title="Cadastrar hangar" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HANGAR',servicoId:hangarServico.id,nome:'',cidade:eAtual.cidade||'',icao:eAtual.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
+                        clearable
+                      /></div><Button type="button" variant="outline" size="icon" aria-label="Cadastrar hangar" title="Cadastrar hangar" disabled={readonly || !!ocupado || offline} onClick={()=>setNovoCadastro({tipo:'HANGAR',servicoId:hangarServico.id,nome:'',cidade:eHotel.cidade||'',icao:eHotel.icao||'',telefone:'',email:'',endereco:''})}><Plus size={16}/></Button></div>
                       {formularioCadastro('HANGAR')}
                     </Field>
-                    {campo('Cidade do aeródromo', eAtual.cidade, (v) =>
+                    {campo('Cidade do aeródromo', eHotel.cidade, (v) =>
                       alterar((d) => {
-                        d.escalas.find((x: any) => x.id === eAtual.id).cidade = v;
+                        d.escalas.find((x: any) => x.id === eHotel.id).cidade = v;
                       }),
                     )}
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-2">
                     {(['HANGAR', 'GPU', 'AR_CONDICIONADO', 'TRANSFER'] as const).map((tipo) => {
-                      const s = eAtual.servicos.find((x: any) => x.tipo === tipo);
+                      const s = eHotel.servicos.find((x: any) => x.tipo === tipo);
                       if (!s) return null;
                       const label = {
                         HANGAR: 'Hangar',
@@ -1860,159 +1867,6 @@ export default function PreparacaoVoo({
               ))}
             </div>
           )}
-        </div>
-        </TabsContent>
-
-      {/* BLOCO 3: ABASTECIMENTO (previsão com fornecedor + realizado em um único fluxo) */}
-        <TabsContent value="combustivel" className="mt-4 min-w-0">
-        <div className="space-y-5">
-          {seletorAerodromo('Aeródromo de abastecimento')}
-
-          {combustivelServico && (
-            <article className="space-y-4 rounded-xl border border-border bg-card p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h4 className="text-sm font-bold text-foreground">Fornecedor e previsão de combustível</h4>
-                  <p className="text-xs text-muted-foreground">
-                    Selecione o fornecedor em {eAtual?.icao || papelAerodromoAtual} ou confirme que não haverá abastecimento.
-                  </p>
-                </div>
-                {situacao(combustivelServico, (estado) => servico(combustivelServico.id, { estado }))}
-              </div>
-
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                <Field className="flex-1 gap-1.5">
-                  <FieldLabel className="text-xs font-semibold text-muted-foreground">Fornecedor</FieldLabel>
-                  <SearchableCombobox
-                    items={opcoes.fornecedores
-                      .filter((f: any) => f.origem === 'combustivel')
-                      .map((f: any) => ({
-                        id: `combustivel:${f.id}`,
-                        label: String(f.nome || f.nome_fornecedor),
-                        descricao: [f.codigo_icao, f.cidade || f.nome_cidade].filter(Boolean).join(' · '),
-                      }))}
-                    value={combustivelServico.cadastro_id ? `${combustivelServico.origem}:${combustivelServico.cadastro_id}` : ''}
-                    selectedLabel={combustivelServico.dados.nome_fornecedor || undefined}
-                    onChange={(id) => selecionar(combustivelServico, id)}
-                    placeholder="Selecione o fornecedor"
-                    searchPlaceholder="Buscar fornecedor, ICAO ou cidade"
-                    emptyMessage="Nenhum fornecedor cadastrado."
-                    disabled={readonly}
-                  />
-                </Field>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={readonly}
-                  onClick={() =>
-                    setNovoFornecedor({
-                      nome_cidade: eAtual?.cidade || '',
-                      codigo_icao: eAtual?.icao || '',
-                      nome_fornecedor: '',
-                      pessoa_contato: '',
-                      telefone: '',
-                      preco_avgas: '',
-                      preco_jet: '',
-                    })
-                  }
-                  className="h-10 gap-1.5 text-xs"
-                >
-                  <Plus size={14} />
-                  Novo fornecedor
-                </Button>
-              </div>
-
-              {novoFornecedor && (
-                <div className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-4">
-                  <div className="flex items-center justify-between">
-                    <h5 className="text-sm font-bold text-foreground">Cadastrar fornecedor de combustível</h5>
-                    <button
-                      type="button"
-                      onClick={() => setNovoFornecedor(null)}
-                      aria-label="Cancelar cadastro"
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"
-                    >
-                      <X size={15} />
-                    </button>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {[
-                      ['nome_fornecedor', 'Nome do fornecedor', 'text'],
-                      ['nome_cidade', 'Cidade', 'text'],
-                      ['codigo_icao', 'Código ICAO', 'text'],
-                      ['pessoa_contato', 'Pessoa de contato', 'text'],
-                      ['telefone', 'Telefone', 'tel'],
-                      ['preco_avgas', 'Preço Avgas', 'number'],
-                      ['preco_jet', 'Preço Jet', 'number'],
-                    ].map(([k, l, t]) =>
-                      campo(
-                        String(l),
-                        novoFornecedor[k],
-                        (v) => setNovoFornecedor({ ...novoFornecedor, [k]: v }),
-                        String(t),
-                      ),
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      type="button"
-                      disabled={readonly || !!ocupado || !novoFornecedor.nome_fornecedor?.trim()}
-                      onClick={() => void cadastrarFornecedor()}
-                      className="h-10 gap-1.5 text-xs"
-                    >
-                      {ocupado === 'fornecedor' ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                      Salvar fornecedor
-                    </Button>
-                    <Button type="button" variant="outline" onClick={() => setNovoFornecedor(null)} className="h-10 text-xs">
-                      Cancelar
-                    </Button>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {campo('Código ICAO', combustivelServico.dados.codigo_icao, (v) =>
-                  servico(combustivelServico.id, { codigo_icao: v.toUpperCase() }, true),
-                )}
-                {campo('Nome do fornecedor', combustivelServico.dados.nome_fornecedor, (v) =>
-                  servico(combustivelServico.id, { nome_fornecedor: v }, true),
-                )}
-                {campo('Pessoa de contato', combustivelServico.dados.pessoa_contato, (v) =>
-                  servico(combustivelServico.id, { pessoa_contato: v }, true),
-                )}
-                {campo(
-                  'Telefone',
-                  combustivelServico.dados.telefone,
-                  (v) => servico(combustivelServico.id, { telefone: v }, true),
-                  'tel',
-                )}
-                {campo(
-                  'Preço Avgas',
-                  combustivelServico.dados.preco_avgas,
-                  (v) => servico(combustivelServico.id, { preco_avgas: v }, true),
-                  'number',
-                )}
-                {campo(
-                  'Preço Jet',
-                  combustivelServico.dados.preco_jet,
-                  (v) => servico(combustivelServico.id, { preco_jet: v }, true),
-                  'number',
-                )}
-              </div>
-
-              <Field className="gap-1.5">
-                <FieldLabel className="text-xs font-semibold text-muted-foreground">Observações do abastecimento</FieldLabel>
-                <Textarea
-                  value={combustivelServico.observacao || ''}
-                  disabled={readonly}
-                  onChange={(e) => servico(combustivelServico.id, { observacao: e.target.value })}
-                  className="min-h-[56px] rounded-lg text-xs"
-                />
-              </Field>
-            </article>
-          )}
-
-          {eAtual ? renderAbastecimento(eAtual) : <p className="text-sm text-muted-foreground">Nenhum destino disponível.</p>}
         </div>
         </TabsContent>
 
@@ -2201,12 +2055,15 @@ export default function PreparacaoVoo({
       )}
       <EnviarEmailClienteDialog
         open={Boolean(emailReserva)}
-        onOpenChange={(open) => { if (!open) setEmailReserva(null); }}
+        onOpenChange={(open) => { if (!open) { emailReservaRef.current = null; setEmailReserva(null); } }}
         destinatarioInicial={emailReserva?.destinatario || ''}
         assuntoSugerido={emailReserva?.assunto || ''}
         mensagemSugerida={emailReserva?.mensagem || ''}
         referencias={[vooId]}
-        onDraftChange={(rascunho) => setEmailReserva((atual) => atual ? { ...atual, ...rascunho } : atual)}
+        onDraftChange={(rascunho) => {
+          emailReservaRef.current = emailReservaRef.current ? { ...emailReservaRef.current, ...rascunho } : emailReservaRef.current;
+          setEmailReserva((atual: any) => atual ? { ...atual, ...rascunho } : atual);
+        }}
         onSent={(emailId) => void confirmarReservaEmail(emailId)}
       />
     </section>

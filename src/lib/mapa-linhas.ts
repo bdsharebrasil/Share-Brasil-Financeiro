@@ -8,12 +8,15 @@ export function garantirCamadasLinha(
   camadas: readonly LineLayerSpecification[],
 ): void {
   const fonte = mapa.getSource(idFonte) as GeoJSONSource | undefined;
-  if (fonte) fonte.setData(dados);
-  else mapa.addSource(idFonte, { type: "geojson", data: dados });
+  if (fonte) {
+    fonte.setData(dados);
+  } else {
+    mapa.addSource(idFonte, { type: "geojson", data: dados });
+  }
 
-  camadas.forEach((camada, indice) => {
-    if (mapa.getLayer(camada.id)) return;
-    const proximaCamadaExistente = camadas.slice(indice + 1).find(proxima => mapa.getLayer(proxima.id));
-    mapa.addLayer(camada, proximaCamadaExistente?.id);
+  camadas.forEach((camada) => {
+    if (!mapa.getLayer(camada.id)) {
+      mapa.addLayer(camada);
+    }
   });
 }

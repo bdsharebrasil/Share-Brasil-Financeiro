@@ -2,7 +2,6 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   CircleDollarSign,
-  Clock3,
   CreditCard,
   FileBarChart,
   FolderOpen,
@@ -10,7 +9,6 @@ import {
   Receipt,
   RefreshCw,
   Send,
-  TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -246,7 +244,6 @@ export default function DashboardFinanceiro({
       .catch(() => undefined);
   }, [carregar]);
 
-  const resumo = dados?.resumo;
   const operacoes = useMemo(() => agruparOperacoes(dados?.movimentacoes ?? []), [dados?.movimentacoes]);
   const operacoesNaoEnviadas = operacoes.filter((operacao) =>
     operacao.pernas.some(
@@ -345,21 +342,6 @@ export default function DashboardFinanceiro({
           detail={abaMovimentacoes === "abastecimentos_pendentes" ? "Registros do checklist pré-voo que aguardam dados fiscais." : mostrarPendencias ? "Despesas sem e-mail enviado." : "Últimos registros lançados."}
           action={
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-                <button
-                  type="button"
-                  aria-pressed={mostrarPendencias}
-                  onClick={() => setMostrarPendencias((atual) => !atual)}
-                  className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-1 py-1 transition-colors hover:text-amber-600 dark:hover:text-amber-300 ${mostrarPendencias ? "text-amber-600 dark:text-amber-300" : ""}`}
-                  title="Filtrar despesas sem e-mail enviado"
-                >
-                  <Clock3 size={12} /> {carregando ? "—" : operacoesNaoEnviadas.length} sem envio
-                </button>
-                <span className="inline-flex items-center gap-1 whitespace-nowrap" title="Valores pendentes de recebimento">
-                  <TrendingUp size={12} className="text-emerald-600 dark:text-emerald-400" />
-                  A receber {carregando ? "—" : formatarMoeda(Number(resumo?.total_a_receber ?? 0))}
-                </span>
-              </div>
               <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
               <Button
                 type="button"

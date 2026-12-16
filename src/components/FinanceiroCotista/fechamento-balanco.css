@@ -743,7 +743,7 @@ html:not(.dark) .fb .fb-scroll {
 }
 
 .fb .fb-analysis .fb-legend {
-  margin-top: auto;
+  margin-top: 41.6px;
 }
 
 .fb .acc-credit { color: var(--fb-ok) !important; }

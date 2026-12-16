@@ -63,6 +63,9 @@ export function usePlanoVoo() {
   const [formulario, setFormulario] = useState<FormularioIcao>(FORMULARIO_INICIAL);
 
   const [coordenadas, setCoordenadas] = useState<Record<string, { lat: number; lon: number; nome: string }>>({});
+  const [carregandoCoordenadas, setCarregandoCoordenadas] = useState(false);
+  const [erroCoordenadas, setErroCoordenadas] = useState(false);
+  const [revisaoCoordenadas, setRevisaoCoordenadas] = useState(0);
   const [rotaAisweb, setRotaAisweb] = useState<RespostaRotas | null>(null);
   const [consultandoRota, setConsultandoRota] = useState(false);
   const [revisaoRota, setRevisaoRota] = useState(0);
@@ -94,6 +97,8 @@ export function usePlanoVoo() {
     const agendamento = painelRef.current?.agendamentos.find(item => item.id === contextoSalvo?.solicitacao.id);
     setContexto(contextoSalvo ? { ...contextoSalvo, ...(agendamento ? vinculosDoAgendamento(agendamento) : {}) } : null);
     setCoordenadas(dados?.coordenadas ?? {});
+    setCarregandoCoordenadas(false);
+    setErroCoordenadas(false);
     setRotaAisweb(dados?.rotaAisweb ?? null);
     setPernas(ordenarPernas(dados?.pernas ?? []));
     setPernaSelecionadaId(dados?.pernaSelecionadaId ?? "");
@@ -321,7 +326,13 @@ export function usePlanoVoo() {
   useEffect(() => {
     let ativo = true;
     const pendentes = icaosDeInteresse.filter(icao => !coordenadas[icao]);
-    if (!pendentes.length) return;
+    if (!pendentes.length) {
+      setCarregandoCoordenadas(false);
+      setErroCoordenadas(false);
+      return;
+    }
+    setCarregandoCoordenadas(true);
+    setErroCoordenadas(false);
     void (async () => {
       const { aerodromos } = await buscarAerodromos().catch(() => ({ aerodromos: [] }));
       const novas: typeof coordenadas = {};
@@ -335,10 +346,13 @@ export function usePlanoVoo() {
           if (lat != null && lon != null && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) novas[icao] = { lat, lon, nome: airport.name || icao };
         } catch { /* A ficha pode ficar indisponível; não inventa coordenadas. */ }
       }));
-      if (ativo) setCoordenadas(atual => ({ ...novas, ...atual }));
+      if (!ativo) return;
+      if (Object.keys(novas).length) setCoordenadas(atual => ({ ...novas, ...atual }));
+      setErroCoordenadas(pendentes.some(icao => !novas[icao] && !coordenadas[icao]));
+      setCarregandoCoordenadas(false);
     })();
     return () => { ativo = false; };
-  }, [coordenadas, icaosDeInteresse, revisaoPlano]);
+  }, [coordenadas, icaosDeInteresse, revisaoPlano, revisaoCoordenadas]);
 
   useEffect(() => {
     if (!idAeronave) return;
@@ -402,6 +416,7 @@ export function usePlanoVoo() {
   }, [origem, destino, regraVoo, dataVoo, idAeronave, pernaSelecionadaId, contexto?.solicitacao.id, minutosReserva, revisaoRota, revisaoPlano]);
 
   const consultarRotaAisweb = () => setRevisaoRota(atual => atual + 1);
+  const tentarCoordenadas = () => setRevisaoCoordenadas(atual => atual + 1);
 
   const pontos: PontoRota[] = useMemo(() => {
     const lista: PontoRota[] = [];
@@ -507,6 +522,9 @@ export function usePlanoVoo() {
     resetar,
     buscarVoo,
     coordenadas,
+    carregandoCoordenadas,
+    erroCoordenadas,
+    tentarCoordenadas,
     pontos,
     segmentos,
     distanciaTotalNM,

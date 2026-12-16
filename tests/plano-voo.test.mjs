@@ -150,5 +150,5 @@ test('abertura pela agenda mantém o trecho e data selecionados, sem trocar por 
 });
 test('preload aguarda hidratação e usa ID exato', async () => {
   const pagina = await readFile(new URL('../src/pages/PlanoDeVoo.tsx',import.meta.url),'utf8');
-  assert.match(pagina,/if \(pronto && agendamentoInicialId\) void buscarVoo\(agendamentoInicialId, true\)/);
+  assert.match(pagina,/if \(pronto && agendamentoInicialId\) \{[\s\S]*?setAbaCompleto\("rotas"\);[\s\S]*?void buscarVoo\(agendamentoInicialId, true\);/);
 });

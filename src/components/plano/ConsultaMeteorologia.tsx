@@ -2,6 +2,7 @@ import { TituloPlano } from "./Secao";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
+import { criarUrlMapaWindy } from "@/lib/windy-embed";
 import { useState } from "react";
 import { CloudSun, Map, MapPin, Wind, CalendarDays, type LucideIcon } from "lucide-react";
 
@@ -49,22 +50,7 @@ export default function ConsultaMeteorologia() {
 
   const coordenadas = dados?.aeroporto.coordinates;
   const mapaUrl = dados && coordenadas
-    ? `https://embed.windy.com/embed.html?${new URLSearchParams({
-        type: "map",
-        location: "coordinates",
-        metricRain: "mm",
-        metricTemp: "°C",
-        metricWind: "kt",
-        zoom: "8",
-        overlay: camada,
-        product: "ecmwf",
-        level: "surface",
-        lat: String(coordenadas.lat),
-        lon: String(coordenadas.lng),
-        detailLat: String(coordenadas.lat),
-        detailLon: String(coordenadas.lng),
-        marker: "true",
-      }).toString()}`
+    ? criarUrlMapaWindy({ lat: coordenadas.lat, lon: coordenadas.lng, overlay: camada })
     : "";
 
   return (

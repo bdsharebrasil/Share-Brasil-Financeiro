@@ -10,21 +10,38 @@ test("tema padrão escuro e preferência isolada pelo identificador autenticado"
   assert.match(tema, /return "dark"/);
   assert.doesNotMatch(ler("../src/components/layout/LayoutInterno.tsx"), /share-brasil-theme-v2/);
 });
-test("meteorologia do mapa mostra observações pontuais AISWEB e não simula uma grade meteorológica", () => {
+test("meteorologia separa observações pontuais AISWEB do mapa Windy em tela cheia", () => {
   const mapa = ler("../src/components/plano/MapaRota.tsx");
-  assert.doesNotMatch(mapa, /<iframe|embed\.windy\.com/);
+  assert.match(mapa, /criarUrlMapaWindy/);
+  assert.match(mapa, /Mapa meteorológico Windy/);
+  assert.match(mapa, /iframe independente; a linha e a régua MapLibre não são sobrepostas/);
+  assert.match(mapa, /!fixed !inset-0 !m-0 !h-\[100dvh\]/);
   assert.match(mapa, /buscarClima\(icao\)/);
   assert.match(mapa, /marcador--meteo/);
-  assert.match(mapa, /sem interpolação ou cobertura contínua/);
+  assert.match(mapa, /sem interpolação/);
   assert.doesNotMatch(mapa, /rainviewer\.com|openweathermap\.org|type: "raster", source: fonteId/);
 });
-test("rota e régua são tracejadas e a distância NM fica no meio do traçado", () => {
+test("rota e régua têm contorno contrastante, traçado tracejado e distância NM no meio", () => {
   const mapa = ler("../src/components/plano/MapaRota.tsx");
-  assert.match(mapa, /id: "rota-linha"[\s\S]*?"line-dasharray": \[2, 1\.5\]/);
-  assert.match(mapa, /id: "regua-linha"[\s\S]*?"line-dasharray": \[2, 1\.5\]/);
+  assert.match(mapa, /id: "rota-linha-contorno"/);
+  assert.match(mapa, /id: "rota-linha"[\s\S]*?"line-dasharray": \[2\.5, 1\.5\]/);
+  assert.match(mapa, /id: "regua-linha-contorno"/);
+  assert.match(mapa, /id: "regua-linha"[\s\S]*?"line-dasharray": \[3, 1\.5\]/);
   assert.match(mapa, /marcador--regua-distancia/);
   assert.match(mapa, /formatarNumero\(distanciaRegua\)} NM/);
   assert.match(mapa, /distanciaNM\(medidas\[0\]!, medidas\[1\]!\)/);
+  assert.match(mapa, /Recolher medidas/);
+  assert.doesNotMatch(mapa, /absolute bottom-3 left-3 right-3 grid grid-cols-2/);
+});
+test("abertura a partir de reserva vai ao mapa e mantém-no visível durante a busca de coordenadas", () => {
+  const pagina = ler("../src/pages/PlanoDeVoo.tsx");
+  const consultas = ler("../src/components/plano/ConsultasPlano.tsx");
+  const hook = ler("../src/hooks/usarPlanoVoo.ts");
+  assert.match(pagina, /setAbaCompleto\("rotas"\)/);
+  assert.match(consultas, /const rotaValida = origemValida && destinoValido/);
+  assert.match(consultas, /<MapaRota[\s\S]*?carregandoCoordenadas=/);
+  assert.match(hook, /setErroCoordenadas\(pendentes\.some/);
+  assert.match(hook, /tentarCoordenadas/);
 });
 test("camadas meteorológicas sem chave usam observações pontuais AISWEB e não mostram provedor ausente", () => {
   const mapa = ler("../src/components/plano/MapaRota.tsx");

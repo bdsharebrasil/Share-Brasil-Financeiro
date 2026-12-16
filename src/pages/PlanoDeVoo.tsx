@@ -62,7 +62,11 @@ export default function PlanoDeVoo({
   const { buscarVoo, pronto } = plano;
 
   useEffect(() => {
-    if (pronto && agendamentoInicialId) void buscarVoo(agendamentoInicialId, true);
+    if (pronto && agendamentoInicialId) {
+      setAba("completo");
+      setAbaCompleto("rotas");
+      void buscarVoo(agendamentoInicialId, true);
+    }
   }, [pronto, agendamentoInicialId, buscarVoo]);
 
   const [aba, setAba] = useState<AbaPlano>("completo");

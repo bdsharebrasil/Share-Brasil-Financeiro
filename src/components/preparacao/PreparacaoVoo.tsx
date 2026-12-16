@@ -169,6 +169,7 @@ export default function PreparacaoVoo({
   const [todos, setTodos] = useState(false);
   const [mostrarPendencias, setMostrarPendencias] = useState(abrirPendenciasInicial);
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
+  const [hospedesTripulacao, setHospedesTripulacao] = useState<any[]>([]);
   const [hotelAberto, setHotelAberto] = useState(false);
   const [hangarAberto, setHangarAberto] = useState(false);
   const [emailReserva, setEmailReserva] = useState<any>(null);
@@ -515,13 +516,21 @@ export default function PreparacaoVoo({
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Situação do item">
         {ROTULOS_CURTOS.map((op) => {
           const ativo = (estadoAtual || 'PENDENTE') === op.id;
+          const handleClick = (e: React.MouseEvent) => {
+            onChange(op.id);
+            // Efeito click-burst: mudar fundo temporariamente
+            const el = e.currentTarget as HTMLElement;
+            el.style.transition = 'background 0.15s';
+            el.style.background = 'rgba(255,255,255,0.1)';
+            setTimeout(() => { el.style.background = ''; }, 150);
+          };
           return (
             <button
               key={op.id}
               type="button"
               disabled={readonly}
               aria-pressed={ativo}
-              onClick={() => onChange(op.id)}
+              onClick={handleClick}
               className={cn(
                 'inline-flex min-h-[38px] items-center justify-center rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:min-h-[34px]',
                 ativo

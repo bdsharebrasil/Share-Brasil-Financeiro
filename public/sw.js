@@ -1,5 +1,5 @@
-const CACHE_ESTATICOS='share-brasil-static-v4';
-const CACHE_PAGINAS='share-brasil-pages-v4';
+const CACHE_ESTATICOS='share-brasil-static-v5';
+const CACHE_PAGINAS='share-brasil-pages-v5';
 const VERSOES_ATUAIS=new Set([CACHE_ESTATICOS,CACHE_PAGINAS]);
 self.addEventListener('install',event=>{event.waitUntil(self.skipWaiting());});
 self.addEventListener('activate',event=>{event.waitUntil((async()=>{

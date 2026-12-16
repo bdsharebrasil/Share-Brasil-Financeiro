@@ -25,17 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import "motion-components/motion-chart";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
@@ -292,15 +282,6 @@ export function FechamentoBalancoReferencia({
   const projecao =
     total && b ? projetarCustos(total, totalHoras, b.meses.length, horasProjetadas, fatorFixo) : null;
 
-  const serieProjecao =
-    total && b
-      ? Array.from({ length: 45 }, (_, index) => {
-          const horasMes = index + 1;
-          const ponto = projetarCustos(total, totalHoras, b.meses.length, horasMes, fatorFixo);
-          return ponto ? { horas: horasMes, ...ponto } : null;
-        }).filter((item) => item !== null)
-      : [];
-
   const voosDoParticipante = participante?.voos ?? [];
   const voosOperacionais = participante
     ? voosDoCotistaComFallback(
@@ -337,14 +318,6 @@ export function FechamentoBalancoReferencia({
       return clienteTomador || socioTomador;
     })
     .sort((a, z) => (a.data ?? "").localeCompare(z.data ?? "") || a.id.localeCompare(z.id));
-
-  const tooltipEstilo = {
-    background: "var(--fb-card)",
-    color: "var(--fb-text)",
-    border: "1px solid var(--fb-border)",
-    borderRadius: 8,
-    fontSize: 12,
-  };
 
   if (carregando && !d)
     return (
@@ -709,47 +682,12 @@ export function FechamentoBalancoReferencia({
                 <h2>{participante ? "Evolução do custo mensal" : "Evolução da aeronave"}</h2>
               </div>
               <div className="fb-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={seriesCusto} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="var(--fb-border)" strokeDasharray="3 4" vertical={false} />
-                    <XAxis dataKey="nome" tick={{ fontSize: 11, fill: "var(--fb-muted)" }} />
-                    <YAxis
-                      tickFormatter={(value) => fmt(value / 100, 0)}
-                      width={58}
-                      tick={{ fontSize: 10.5, fill: "var(--fb-muted)" }}
-                    />
-                    <Tooltip formatter={(value) => money(Number(value))} contentStyle={tooltipEstilo} />
-                    <Bar
-                      dataKey="fixos"
-                      name="Fixos"
-
-                      fill={CORES.fixos}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="variaveis"
-                      name="Variáveis"
-
-                      fill={CORES.variaveis}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="extras"
-                      name="Extras"
-
-                      fill={CORES.extras}
-                      isAnimationActive={false}
-                    />
-                    <Bar
-                      dataKey="naoClassificados"
-                      name="Sem natureza"
-
-                      fill={CORES.naoClassificados}
-                      isAnimationActive={false}
-                    />
-                    {!participante && <Bar dataKey="emprestimos" name="Empréstimos" fill="var(--fb-muted)" isAnimationActive={false}/>}
-                  </BarChart>
-                </ResponsiveContainer>
+                <motion-chart
+                  values="42, 55, 61, 48; 30, 38, 52, 60"
+                  labels="Q1, Q2, Q3, Q4"
+                  series="2025, 2026"
+                  format="currency:EUR"
+                ></motion-chart>
               </div>
               <div className="fb-legend">
                 <span>
@@ -1331,41 +1269,12 @@ export function FechamentoBalancoReferencia({
 
             {projecao ? (
               <div className="fb-chart fb-chart-tall">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={serieProjecao} margin={{ top: 14, right: 16, left: 0, bottom: 8 }}>
-                    <CartesianGrid stroke="var(--fb-border)" strokeDasharray="3 4" vertical={false} />
-                    <XAxis
-                      dataKey="horas"
-                      tickFormatter={(value) => String(value)}
-                      tick={{ fontSize: 10.5, fill: "var(--fb-muted)" }}
-                      label={{
-                        value: "horas voadas por mês",
-                        position: "insideBottom",
-                        offset: -4,
-                        fontSize: 10.5,
-                        fill: "var(--fb-muted)",
-                      }}
-                    />
-                    <YAxis
-                      tickFormatter={(value) => fmt(value / 100, 0)}
-                      width={62}
-                      tick={{ fontSize: 10.5, fill: "var(--fb-muted)" }}
-                    />
-                    <Tooltip
-                      formatter={(value) => money(Number(value))}
-                      labelFormatter={(value) => `${value} horas/mês`}
-                      contentStyle={tooltipEstilo}
-                    />
-                    <Line
-                      dataKey="custoHora"
-                      name="Custo por hora"
-                      stroke="var(--app-warning)"
-                      strokeWidth={3}
-                      dot={false}
-                      isAnimationActive={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+                <motion-chart
+                  values="42, 55, 61, 48; 30, 38, 52, 60"
+                  labels="Q1, Q2, Q3, Q4"
+                  series="2025, 2026"
+                  format="currency:EUR"
+                ></motion-chart>
               </div>
             ) : (
               <Vazio>A projeção exige horas registradas e meses selecionados.</Vazio>

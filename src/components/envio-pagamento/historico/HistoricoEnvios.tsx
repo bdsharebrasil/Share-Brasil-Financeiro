@@ -113,9 +113,9 @@ function Pasta({ grupo, aberto, onAlternar, onAbrirAeronave, selecao, onSelecion
       <span className="hp-folder-total">{moeda(grupo.totalCentavos)}</span>
     </button></h3>
     <div id={painel} hidden={navegacao || !aberto} className="hp-folder-content"><ul>
-      {grupo.itens.map(item => <li key={item.id}>
+      {grupo.itens.map(item => <li key={item.id} className={`hp-card ${selecao === item.id ? "hp-card--selected" : ""}`}>
         <button id={`${uid}-${item.id}`} type="button" className={`hp-row ${selecao === item.id ? "hp-row--selected" : ""}`} aria-expanded={selecao === item.id} onClick={() => onSelecionar(item.id)}>
-          <span className="hp-row-main"><span className="hp-row-title">{item.descricao}</span><span className="hp-row-subtitle">{item.fornecedor}</span><span className="hp-row-meta">{item.origem === "rascunho" ? `Atualizado ${dataHistorico(item.atualizadoEm)}` : `Venc. ${dataHistorico(item.vencimento)}`} · {item.responsavel}</span></span>
+          <span className="hp-row-main"><span className="hp-row-title">{item.descricao}</span><span className="hp-row-subtitle">{item.fornecedor}</span><span className="hp-row-meta">{item.origem === "rascunho" ? `Atualizado ${dataHistorico(item.atualizadoEm)}` : `Venc. ${dataHistorico(item.vencimento)}`} · {item.responsavel}</span><span className="hp-row-cotista">{item.cliente}</span><span className="hp-row-doc">{item.documentos.length ? `Doc. ${item.documentos.join(" · ")}` : "Sem documento anexado"}</span></span>
           <span className="hp-row-side"><span className="hp-row-value">{moeda(item.valorCentavos)}</span><Badge item={item} /><span className="hp-row-signals">{item.lancamentoId && <span title="Lançamento vinculado"><Send size={12} aria-label="Lançamento vinculado" /></span>}<ChevronRight size={14} aria-hidden="true" /></span></span>
         </button>
         {item.origem === "envio" && <div className="hp-row-email">{item.emailEnviado ? <span className="hp-badge hp-badge--email-enviado">E-mail enviado</span> : item.programacaoFeita ? <button type="button" className="hp-badge hp-badge--email-pendente hp-email-action" disabled={emailPendenteOcupado} onClick={() => item.envio && void onEnviarEmailPendente(item.envio)}>E-mail pendente · Enviar</button> : <span className="hp-badge hp-badge--email-pendente">E-mail pendente</span>}</div>}

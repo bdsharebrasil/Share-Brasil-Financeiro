@@ -37,6 +37,7 @@ import { errorCode, userFacingMessage } from '@/lib/errors';
 import { mesclar } from './mesclar';
 import './preparacao.css';
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
+import { EnviarEmailClienteDialog } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
 
 export type TransportePreparacao = {
   json: (path: string, body?: unknown) => Promise<any>;
@@ -166,6 +167,7 @@ export default function PreparacaoVoo({
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
   const [hotelAberto, setHotelAberto] = useState(false);
   const [hangarAberto, setHangarAberto] = useState(false);
+  const [emailReserva, setEmailReserva] = useState<any>(null);
 
   const ref = useRef<any>(null);
   const atual = useRef<any>(null);
@@ -551,6 +553,7 @@ export default function PreparacaoVoo({
       endereco: x.endereco || '',
       cidade: x.cidade || x.nome_cidade || '',
       contato: x.contato || '',
+      icao: x.codigo_icao || '',
       cadastro_copiado_em: new Date().toISOString(),
     };
     if (hotel) {
@@ -695,6 +698,24 @@ export default function PreparacaoVoo({
     });
   }
 
+  const hospedesDoServico = (s: any) => {
+    try {
+      const parsed = JSON.parse(s.dados?.hospedes_json || 'null');
+      if (Array.isArray(parsed)) return parsed.filter((x: any) => x && (x.nome || x.cpf));
+    } catch {}
+    const nomes = String(s.dados?.hospedes || '').split(/\n+/).map((x: string) => x.trim()).filter(Boolean);
+    if (nomes.length) return nomes.map((nome) => ({ nome, cpf: '' }));
+    return [
+      ['piloto', registro?.voo?.piloto_nome, registro?.voo?.piloto_cpf],
+      ['copiloto', registro?.voo?.copiloto_nome, registro?.voo?.copiloto_cpf],
+    ].filter(([, nome]) => nome).map(([, nome, cpf]) => ({ nome, cpf: cpf || '' }));
+  };
+
+  const salvarHospedes = (s: any, lista: any[]) => {
+    const validos = lista.map((x) => ({ nome: String(x.nome || '').trim(), cpf: String(x.cpf || '').trim() })).filter((x) => x.nome || x.cpf);
+    servico(s.id, { hospedes_json: JSON.stringify(validos), hospedes: validos.map((x) => [x.nome, x.cpf].filter(Boolean).join(' — ')).join('\n'), quantidade_hospedes: String(validos.length) }, true);
+  };
+
   async function reservar(s: any) {
     await acao('reserva', async () => {
       const assinatura = JSON.stringify([
@@ -710,26 +731,38 @@ export default function PreparacaoVoo({
       if (!req || req.assinatura !== assinatura) req = { assinatura, id: crypto.randomUUID() };
       reqEmail.current[s.id] = req;
       sessionStorage.setItem(cacheKey, JSON.stringify(req));
-      const envio = await api.json(`${root}/reservar-hotel`, {
-        requisicao_id: req.id,
-        escala_id: eAtual.id,
-        servico_id: s.id,
-        versao: atual.current.versao,
-      });
+      const lista = hospedesDoServico(s);
+      const qtd = Number(s.dados.quantidade_hospedes || lista.length || 0);
+      if (!s.dados.checkin || !s.dados.checkout || s.dados.checkout <= s.dados.checkin || !lista.length || !Number.isInteger(qtd) || qtd < 1 || !s.dados.telefone_hospede) {
+        throw new Error('reserva_incompleta');
+      }
+      const linhas = [
+        'Olá,', '', 'Solicitamos a reserva de hospedagem abaixo:',
+        `Hotel: ${s.dados.nome || 'Não informado'}`,
+        `Voo: ${registro.voo.numero_voo || 'Não informado'} · Destino: ${eHotel?.icao || eHotel?.cidade || 'Não informado'}`,
+        `Check-in: ${dataBR(s.dados.checkin)} · Check-out: ${dataBR(s.dados.checkout)}`,
+        `Tipo de quarto: ${s.dados.tipo_quarto || 'Não informado'} · Quartos: ${s.dados.quartos || '1'}`,
+        `Hóspedes (${qtd}):`, ...lista.map((x: any) => `- ${x.nome}${x.cpf ? ` — CPF: ${x.cpf}` : ''}`),
+        `Telefone para contato: ${s.dados.telefone_hospede}`,
+        `Café da manhã: ${CAFES[s.dados.cafe_estado] || 'A confirmar'}`,
+        s.dados.observacoes ? `Observações: ${s.dados.observacoes}` : '', '',
+        'Favor confirmar disponibilidade, tarifa e condições da reserva.', 'Atenciosamente,', 'Share Brasil',
+      ].filter(Boolean).join('\n');
+      setEmailReserva({ s: clone(s), escalaId: eHotel.id, requisicaoId: req.id, assinatura, destinatario: s.dados.email || '', assunto: `Solicitação de reserva — ${s.dados.nome || 'Hotel'} — Voo ${registro.voo.numero_voo || ''}`, mensagem: linhas });
+    });
+  }
+
+  async function confirmarReservaEmail(emailId: string) {
+    const p = emailReserva;
+    if (!p) return;
+    try {
+      await api.json(`${root}/reservar-hotel/confirmar`, { requisicao_id: p.requisicaoId, escala_id: p.escalaId, servico_id: p.s.id, versao: atual.current.versao, email_id: emailId, destinatario: p.destinatario, assunto: p.assunto, mensagem: p.mensagem });
       const r = await api.json(root);
       aplicar(r);
-      if (!envio.repetido) {
-        servico(s.id, {
-          estado: 'EM_ANDAMENTO',
-          observacao: s.observacao || 'Solicitação enviada; aguardando confirmação do hotel.',
-        });
-      }
-      setAviso(
-        envio.repetido
-          ? 'Esta solicitação já foi enviada.'
-          : 'Solicitação enviada. A confirmação do hotel continua pendente.',
-      );
-    });
+      servico(p.s.id, { estado: 'EM_ANDAMENTO', observacao: 'Solicitação enviada; aguardando confirmação do hotel.' });
+      setEmailReserva(null);
+      setAviso('Solicitação enviada. A confirmação do hotel continua pendente.');
+    } catch (e) { setErro(mensagemErro(e)); }
   }
 
   async function briefing() {
@@ -1399,14 +1432,21 @@ export default function PreparacaoVoo({
                       id: String(h.id),
                       label: String(h.nome || 'Hotel'),
                       descricao: [h.cidade || h.nome_cidade, h.codigo_icao].filter(Boolean).join(' · '),
+                      cidade: h.cidade || h.nome_cidade || '',
+                      icao: h.codigo_icao || '',
                     }));
                     const hotelAtual = hotelItems.find((h) => h.id === String(hotelServico.cadastro_id || ''));
                     const visiveis = todos
                       ? hotelItems
                       : hotelItems.filter(
-                          (h: any) =>
-                            !eHotel.cidade ||
-                            String(h.descricao || '').toLocaleLowerCase().includes(String(eHotel.cidade).toLocaleLowerCase()),
+                          (h: any) => {
+                            const cidadeDestino = String(eHotel.cidade || '').trim().toLocaleLowerCase();
+                            const icaoDestino = String(eHotel.icao || '').trim().toLocaleLowerCase();
+                            return Boolean(cidadeDestino || icaoDestino) && [h.cidade, h.icao].some((v: any) => {
+                              const valor = String(v || '').trim().toLocaleLowerCase();
+                              return valor && (valor === cidadeDestino || valor === icaoDestino);
+                            });
+                          },
                         );
                     const itensHotel =
                       hotelAtual && !visiveis.some((h: any) => h.id === hotelAtual.id) ? [hotelAtual, ...visiveis] : visiveis;
@@ -1476,9 +1516,14 @@ export default function PreparacaoVoo({
                             (v) => servico(hotelServico.id, { checkout: v }, true),
                             'date',
                           )}
-                          {campo('Tipo de quarto', hotelServico.dados.tipo_quarto, (v) =>
-                            servico(hotelServico.id, { tipo_quarto: v }, true),
-                          )}
+                          <Field className="gap-1.5">
+                            <FieldLabel className="text-xs font-semibold text-muted-foreground">Tipo de quarto</FieldLabel>
+                            <Select value={['Single / Individual','Casal / Duplo','Casal / individual','Triplo'].includes(hotelServico.dados.tipo_quarto) ? hotelServico.dados.tipo_quarto : hotelServico.dados.tipo_quarto ? 'Outro (escrever)' : ''} disabled={readonly} onValueChange={(v) => servico(hotelServico.id, { tipo_quarto: v === 'Outro (escrever)' ? '' : v, tipo_quarto_outro: v === 'Outro (escrever)' ? hotelServico.dados.tipo_quarto_outro || '' : '' }, true)}>
+                              <SelectTrigger className="h-11 rounded-lg text-sm sm:h-10 sm:text-xs"><SelectValue placeholder="Selecione o tipo" /></SelectTrigger>
+                              <SelectContent>{['Single / Individual','Casal / Duplo','Casal / individual','Triplo','Outro (escrever)'].map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent>
+                            </Select>
+                          </Field>
+                          {(!['Single / Individual','Casal / Duplo','Casal / individual','Triplo'].includes(hotelServico.dados.tipo_quarto) || hotelServico.dados.tipo_quarto_outro) && campo('Outro tipo de quarto', hotelServico.dados.tipo_quarto_outro, (v) => servico(hotelServico.id, { tipo_quarto: v, tipo_quarto_outro: v }, true))}
                           {campo(
                             'Quantidade de quartos',
                             hotelServico.dados.quartos,
@@ -1549,16 +1594,18 @@ export default function PreparacaoVoo({
                             )}
                         </div>
 
-                        <Field className="gap-1.5">
+                        <Field className="gap-1.5 sm:col-span-2">
                           <FieldLabel className="text-xs font-semibold text-muted-foreground">
                             Hóspedes nominados
                           </FieldLabel>
-                          <Textarea
-                            value={hotelServico.dados.hospedes || ''}
-                            disabled={readonly}
-                            onChange={(ev) => servico(hotelServico.id, { hospedes: ev.target.value }, true)}
-                            className="min-h-[68px] rounded-lg text-xs"
-                          />
+                          <div className="space-y-2">
+                            {hospedesDoServico(hotelServico).map((h: any, i: number, lista: any[]) => <div key={`${i}-${h.nome}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                              <Input value={h.nome || ''} disabled={readonly} placeholder="Nome completo" onChange={(ev) => { const n = [...lista]; n[i] = { ...n[i], nome: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
+                              <Input value={h.cpf || ''} disabled={readonly} placeholder="CPF (opcional)" onChange={(ev) => { const n = [...lista]; n[i] = { ...n[i], cpf: ev.target.value }; salvarHospedes(hotelServico, n); }} className="h-10 rounded-lg text-xs" />
+                              <Button type="button" variant="outline" size="icon" aria-label="Remover hóspede" disabled={readonly} onClick={() => salvarHospedes(hotelServico, lista.filter((_, j) => j !== i))}><X size={14} /></Button>
+                            </div>)}
+                            <Button type="button" variant="outline" disabled={readonly} onClick={() => salvarHospedes(hotelServico, [...hospedesDoServico(hotelServico), { nome: '', cpf: '' }])} className="h-9 gap-1.5 text-xs"><Plus size={14} /> Adicionar hóspede</Button>
+                          </div>
                         </Field>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -1566,17 +1613,10 @@ export default function PreparacaoVoo({
                             type="button"
                             variant="outline"
                             disabled={readonly}
-                            onClick={() => {
-                              const lista = [registro.voo.piloto_nome, registro.voo.copiloto_nome].filter(Boolean);
-                              servico(
-                                hotelServico.id,
-                                {
-                                  hospedes: lista.join('\n'),
-                                  quantidade_hospedes: String(lista.length),
-                                },
-                                true,
-                              );
-                            }}
+                            onClick={() => salvarHospedes(hotelServico, [
+                              { nome: registro.voo.piloto_nome, cpf: registro.voo.piloto_cpf || '' },
+                              { nome: registro.voo.copiloto_nome, cpf: registro.voo.copiloto_cpf || '' },
+                            ].filter((x) => x.nome))}
                             className="h-10 text-xs"
                           >
                             Usar tripulação escalada
@@ -2159,6 +2199,16 @@ export default function PreparacaoVoo({
           ))}
         </ul>
       )}
+      <EnviarEmailClienteDialog
+        open={Boolean(emailReserva)}
+        onOpenChange={(open) => { if (!open) setEmailReserva(null); }}
+        destinatarioInicial={emailReserva?.destinatario || ''}
+        assuntoSugerido={emailReserva?.assunto || ''}
+        mensagemSugerida={emailReserva?.mensagem || ''}
+        referencias={[vooId]}
+        onDraftChange={(rascunho) => setEmailReserva((atual) => atual ? { ...atual, ...rascunho } : atual)}
+        onSent={(emailId) => void confirmarReservaEmail(emailId)}
+      />
     </section>
   );
 }

@@ -105,6 +105,7 @@ import type {
   OpcoesLancamento,
   DashboardCotista,
   LancamentoEconomico,
+  ContaBancaria,
 } from "@/lib/financeiro-share-api";
 import {
   documentoDoLancamento,
@@ -119,7 +120,7 @@ import {
 } from "@/lib/financeiro-cotista-lancamentos";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { allocateCentavos } from "@/lib/money";
-import { opcoesPeriodicidade } from "@/data/opcoes";
+import { opcoesFormaPagamento, opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
 import {
   buscarAeronavesShare,
@@ -547,6 +548,21 @@ export function NovoLancamentoCotistaDialog({
     "APORTE" | "DESPESA"
   >("DESPESA");
   const [pagoDiretamenteHold, setPagoDiretamenteHold] = useState(false);
+  const [pagoPorSocioAporteId, setPagoPorSocioAporteId] = useState("");
+  const [contaBancariaAporteId, setContaBancariaAporteId] = useState("");
+  const [formaPagamentoAporte, setFormaPagamentoAporte] = useState("");
+
+  const socioAporte = sociosDaHolding.find(
+    (cotista) => cotista.id === pagoPorSocioAporteId,
+  );
+  const contasBancariasAporte: ContaBancaria[] = (
+    opcoes?.contas_bancarias ?? []
+  ).filter(
+    (conta) =>
+      (!conta.tipo_caixa ||
+        ["HOLD", "HOLDING"].includes(conta.tipo_caixa.toUpperCase())) &&
+      (!conta.holding_id || conta.holding_id === holdingId),
+  );
 
   const inicializado = useRef<string | null>(null);
   const salvandoRef = useRef(false);
@@ -585,6 +601,13 @@ export function NovoLancamentoCotistaDialog({
     setTipoMovimentoHold("DESPESA");
     setPagoDiretamenteCliente(false);
     setPagoDiretamenteHold(false);
+    setPagoPorSocioAporteId(
+      cotistasHolding.find(
+        (cotista) => cotista.holding_id === holdingsAeronave[0]?.id,
+      )?.id || "",
+    );
+    setContaBancariaAporteId("");
+    setFormaPagamentoAporte("");
     setCategoriaId(modoInicial === "HOLDING" ? (categoriasHolding[0]?.id || "") : (opcoes.categorias[0]?.id || ""));
     setPagoPorCotista(cotistasCliente[0]?.id || "");
     setHoldingId(holdingsAeronave[0]?.id || "");
@@ -644,6 +667,9 @@ export function NovoLancamentoCotistaDialog({
     if (salvandoRef.current) return;
     const categoria = opcoes?.categorias?.find((c) => c.id === categoriaId);
     const categoriaHolding = categoriasHolding.find((c) => c.id === categoriaId);
+    const categoriaAporte = categoriasHolding.find(
+      (c) => c.label.trim().toLocaleUpperCase("pt-BR") === "ENTRADA BANCARIA",
+    );
     const valorCentavos = parseValorReais(valor);
 
     setErroLocal(null);
@@ -656,12 +682,25 @@ export function NovoLancamentoCotistaDialog({
     if (!descricao.trim()) return setErroLocal("Informe a descrição.");
     if (!Number.isInteger(valorCentavos) || valorCentavos <= 0)
       return setErroLocal("Valor inválido.");
+    const aporteHolding =
+      modo === "HOLDING" && tipoMovimentoHold === "APORTE";
     if (modo === "CLIENTE" && !categoria) return setErroLocal("Selecione uma categoria.");
-    if (modo === "HOLDING" && !categoriaHolding) return setErroLocal("Selecione uma categoria da Holding.");
+    if (modo === "HOLDING" && !aporteHolding && !categoriaHolding)
+      return setErroLocal("Selecione uma categoria da Holding.");
     if (modo === "CLIENTE" && !pagoPorCotista)
       return setErroLocal("Informe o pagador.");
     if (modo === "HOLDING" && !holdingId)
       return setErroLocal("Selecione a Holding.");
+    if (aporteHolding && !socioAporte)
+      return setErroLocal("Selecione o sócio que fez o aporte.");
+    if (aporteHolding && !socioAporte?.socio_id)
+      return setErroLocal("O sócio selecionado não está vinculado a esta aeronave.");
+    if (aporteHolding && !aeronaveId)
+      return setErroLocal("Selecione uma aeronave para registrar o aporte.");
+    if (aporteHolding && !contaBancariaAporteId)
+      return setErroLocal("Selecione a conta bancária do aporte.");
+    if (aporteHolding && !formaPagamentoAporte)
+      return setErroLocal("Selecione a forma de pagamento do aporte.");
 
     if (
       modo === "CLIENTE" ||
@@ -696,30 +735,52 @@ export function NovoLancamentoCotistaDialog({
         ? await criarMovimentoHolding({
             idempotency_key: idempotencyKey,
             holding_id: holdingId,
-            socio_id: cotistasAeronave.find((item) => item.id === rateios[0]?.cotista)?.socio_id || undefined,
+            socio_id: aporteHolding
+              ? socioAporte?.socio_id || undefined
+              : cotistasAeronave.find((item) => item.id === rateios[0]?.cotista)?.socio_id || undefined,
             aeronave_id: aeronaveId || undefined,
             data_emissao: data,
             data_vencimento: data,
             descricao: descricao.trim(),
             fluxo: tipoMovimentoHold === "APORTE" ? "APORTE" : "SAIDA",
             valor_centavos: valorCentavos,
-            categoria_id: categoriaHolding?.id ?? null,
-            categoria_nome: categoriaHolding?.label ?? null,
-            tipo_rateio: "EXTRA",
+            categoria_id: aporteHolding
+              ? categoriaAporte?.id ?? null
+              : categoriaHolding?.id ?? null,
+            categoria_nome: aporteHolding
+              ? "ENTRADA BANCARIA"
+              : categoriaHolding?.label ?? null,
+            grupo_categoria: aporteHolding ? "APORTE CLIENTE" : undefined,
+            tipo_rateio: aporteHolding ? "FIXO" : "EXTRA",
             periodicidade,
-            tipo_caixa: "HOLD",
+            tipo_caixa: "HOLDING",
+            conta_bancaria_id: aporteHolding
+              ? contaBancariaAporteId
+              : undefined,
+            forma_pagamento: aporteHolding
+              ? formaPagamentoAporte
+              : undefined,
             fornecedor_id: fornecedorId || undefined,
             fornecedor_nome: fornecedoresHolding.find((f) => f.id === fornecedorId)?.label || undefined,
             pago_diretamente: pagoDiretamenteHold,
             observacoes: observacoes.trim() || undefined,
-            rateios: tipoMovimentoHold === "DESPESA"
-              ? rateios.map((r, i) => ({
+            rateios: aporteHolding && socioAporte
+              ? [
+                  {
+                    cotista_id: socioAporte.id,
+                    socio_id: socioAporte.socio_id || undefined,
+                    percentual: 100,
+                    valor_centavos: valorCentavos,
+                  },
+                ]
+              : tipoMovimentoHold === "DESPESA"
+                ? rateios.map((r, i) => ({
                   cotista_id: r.cotista,
                   socio_id: cotistasAeronave.find((item) => item.id === r.cotista)?.socio_id || undefined,
                   percentual: percentualNumerico(r.percentual),
                   valor_centavos: valorPreviewRateios?.[i] ?? 0,
                 }))
-              : [],
+                : [],
           })
         : await criarLancamentoEconomico({
                 idempotency_key: idempotencyKey,
@@ -939,23 +1000,32 @@ export function NovoLancamentoCotistaDialog({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="min-w-0 space-y-2">
-                    <Label htmlFor="lancamento-categoria">
-                      Categoria <span className="text-primary">*</span>
-                    </Label>
-                    <SearchableCombobox
-                      id="lancamento-categoria"
-                      items={modo === "HOLDING"
-                        ? categoriasHolding.map((categoria) => ({ id: categoria.id, label: categoria.label }))
-                        : (opcoes?.categorias ?? []).map((categoria) => ({ id: categoria.id, label: categoria.nome }))}
-                      value={categoriaId}
-                      onChange={setCategoriaId}
-                      placeholder="Selecione a categoria"
-                      searchPlaceholder="Buscar categoria..."
-                      className="h-12 rounded-xl"
-                      popoverClassName="despesas-theme despesa-dialog"
-                    />
-                  </div>
+                  {modo === "HOLDING" && tipoMovimentoHold === "APORTE" ? (
+                    <div className="min-w-0 space-y-2">
+                      <Label>Categoria do aporte</Label>
+                      <div className="flex h-12 items-center rounded-xl border border-border bg-muted/20 px-3 text-sm font-semibold">
+                        ENTRADA BANCARIA · APORTE CLIENTE
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="min-w-0 space-y-2">
+                      <Label htmlFor="lancamento-categoria">
+                        Categoria <span className="text-primary">*</span>
+                      </Label>
+                      <SearchableCombobox
+                        id="lancamento-categoria"
+                        items={modo === "HOLDING"
+                          ? categoriasHolding.map((categoria) => ({ id: categoria.id, label: categoria.label }))
+                          : (opcoes?.categorias ?? []).map((categoria) => ({ id: categoria.id, label: categoria.nome }))}
+                        value={categoriaId}
+                        onChange={setCategoriaId}
+                        placeholder="Selecione a categoria"
+                        searchPlaceholder="Buscar categoria..."
+                        className="h-12 rounded-xl"
+                        popoverClassName="despesas-theme despesa-dialog"
+                      />
+                    </div>
+                  )}
                   {modo === "HOLDING" && (
                     <div className="min-w-0 space-y-2">
                       <Label htmlFor="lancamento-fornecedor">Fornecedor</Label>
@@ -1098,6 +1168,11 @@ export function NovoLancamentoCotistaDialog({
                       value={holdingId}
                       onChange={(value) => {
                         setHoldingId(value);
+                        setPagoPorSocioAporteId(
+                          cotistasHolding.find(
+                            (cotista) => cotista.holding_id === value,
+                          )?.id || "",
+                        );
                         setRateios(dividirPorSociedade(cotistasHolding.filter((cotista) => cotista.holding_id === value).map((cotista) => cotista.id), cotistasAeronave));
                       }}
                       placeholder="Selecione a Holding"
@@ -1137,6 +1212,71 @@ export function NovoLancamentoCotistaDialog({
                       }
                       className="mt-1 shrink-0"
                     />
+                  </div>
+                )}
+                {modo === "HOLDING" && tipoMovimentoHold === "APORTE" && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="lancamento-socio-aporte">
+                        Sócio que depositou
+                      </Label>
+                      <SearchableCombobox
+                        id="lancamento-socio-aporte"
+                        items={sociosDaHolding.map((cotista) => ({
+                          id: cotista.id,
+                          label: cotista.nome,
+                        }))}
+                        value={pagoPorSocioAporteId}
+                        onChange={setPagoPorSocioAporteId}
+                        placeholder="Selecione o sócio"
+                        searchPlaceholder="Buscar sócio..."
+                        className="h-12 rounded-xl"
+                        popoverClassName="despesas-theme despesa-dialog"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lancamento-conta-aporte">
+                        Conta bancária
+                      </Label>
+                      <SearchableCombobox
+                        id="lancamento-conta-aporte"
+                        items={contasBancariasAporte.map((conta) => ({
+                          id: conta.id,
+                          label: [
+                            conta.banco,
+                            conta.nome,
+                            conta.numero_conta,
+                          ]
+                            .filter(Boolean)
+                            .join(" · "),
+                        }))}
+                        value={contaBancariaAporteId}
+                        onChange={setContaBancariaAporteId}
+                        placeholder="Selecione a conta"
+                        searchPlaceholder="Buscar conta..."
+                        className="h-12 rounded-xl"
+                        popoverClassName="despesas-theme despesa-dialog"
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="lancamento-forma-pagamento-aporte">
+                        Forma de pagamento
+                      </Label>
+                      <SearchableCombobox
+                        id="lancamento-forma-pagamento-aporte"
+                        items={opcoesFormaPagamento}
+                        value={formaPagamentoAporte}
+                        onChange={setFormaPagamentoAporte}
+                        placeholder="Selecione a forma de pagamento"
+                        searchPlaceholder="Buscar forma..."
+                        className="h-12 rounded-xl"
+                        popoverClassName="despesas-theme despesa-dialog"
+                      />
+                    </div>
+                    <div className="rounded-xl border border-primary/20 bg-primary/[.04] p-3 text-sm sm:col-span-2">
+                      O aporte será registrado como entrada de 100% para{" "}
+                      <strong>{socioAporte?.nome || "o sócio selecionado"}</strong>.
+                    </div>
                   </div>
                 )}
               </section>

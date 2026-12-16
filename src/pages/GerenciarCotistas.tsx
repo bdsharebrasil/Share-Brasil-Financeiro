@@ -58,9 +58,10 @@ import {
   criarHoldingShare,
   criarSocioHoldingShare,
   atualizarVinculoAeronaveShare,
-  excluirVinculoAeronaveShare,
   vincularAeronaveHolding,
   vincularAeronaveCliente,
+  vincularAeronaveSocioShare,
+  excluirParticipacaoCotista,
   type ClienteShare,
 } from "@/lib/colaborador-api";
 import {
@@ -708,6 +709,23 @@ export default function GerenciarCotistas({
       setAba("gerais");
       return;
     }
+    if (novo && ehHolding && !novaAeronaveId) {
+      exibirErro("Selecione a aeronave da holding e a cota do primeiro sócio.");
+      setAba("gerais");
+      return;
+    }
+    if (novo && ehHolding) {
+      const percentualInicial = Number(novoPercentual);
+      if (
+        !Number.isFinite(percentualInicial) ||
+        percentualInicial <= 0 ||
+        percentualInicial > 100
+      ) {
+        exibirErro("Informe a cota do primeiro sócio entre 0,01 e 100%.");
+        setAba("gerais");
+        return;
+      }
+    }
     setSalvando(true);
     try {
       const emails = emailsParaSalvar(form.emails);
@@ -715,8 +733,8 @@ export default function GerenciarCotistas({
         const emailsHolding = emailsParaSalvar(
           [form.email_principal, form.emails].filter(Boolean).join(","),
         );
-        const holding = await criarHoldingShare(
-          apenasCampos(
+        const holding = await criarHoldingShare({
+          ...apenasCampos(
             normalizarCadastro({
               ...form,
               nome: form.razao_social,
@@ -730,7 +748,8 @@ export default function GerenciarCotistas({
             }),
             CAMPOS_HOLDING,
           ),
-        );
+          aeronave_id: novaAeronaveId,
+        });
         exibirSucesso(
           "Holding cadastrada. Agora vincule o primeiro sócio e a aeronave.",
         );
@@ -738,8 +757,8 @@ export default function GerenciarCotistas({
         setAberto(holding.id);
         setSocioId("__novo__");
         setSocioForm({ ...SOCIO_VAZIO });
-        setAeronaveId("");
-        setPercentual("100");
+        setAeronaveId(novaAeronaveId);
+        setPercentual(novoPercentual);
         setAba("socios");
       } else if (novo) {
         const pct = Number(novoPercentual);
@@ -849,14 +868,10 @@ export default function GerenciarCotistas({
       return;
     }
     const pct = Number(percentual);
-    if (!Number.isFinite(pct) || pct <= 0 || pct > 100) {
+    if (!ehHolding && (!Number.isFinite(pct) || pct <= 0 || pct > 100)) {
       exibirErro("Informe um percentual entre 0,01 e 100.");
       return;
     }
-    const dados = {
-      aeronave_id: aeronaveId,
-      percentual_sociedade: pct,
-    };
     if (ehHolding && sociosDoCotista.length === 0) {
       setSocioId("__novo__");
       setSocioForm({ ...SOCIO_VAZIO });
@@ -868,10 +883,46 @@ export default function GerenciarCotistas({
     }
     try {
       if (aberto && ehHolding) {
-        await vincularAeronaveHolding(aberto, dados);
+        const participacoes = sociosDoCotista
+          .filter((socio) => socio.status !== "inativo")
+          .map((socio) => ({
+            socio,
+            percentual: Number(
+              vinculosDoCotista.find((v) => v.socio_id === socio.id)
+                ?.percentual_sociedade ?? socio.percentual_sociedade,
+            ),
+          }));
+        const soma = participacoes.reduce(
+          (total, participacao) => total + participacao.percentual,
+          0,
+        );
+        if (
+          participacoes.length === 0 ||
+          participacoes.some(
+            (participacao) =>
+              !Number.isFinite(participacao.percentual) ||
+              participacao.percentual <= 0,
+          ) ||
+          Math.abs(soma - 100) > 0.0001
+        ) {
+          throw new Error(
+            "Defina as cotas dos sócios para totalizar 100% antes de vincular outra aeronave.",
+          );
+        }
+        await vincularAeronaveHolding(aberto, {
+          aeronave_id: aeronaveId,
+          percentual_sociedade: 100,
+        });
+        for (const participacao of participacoes) {
+          await vincularAeronaveSocioShare(participacao.socio.id, {
+            aeronave_id: aeronaveId,
+            percentual_sociedade: participacao.percentual,
+          });
+        }
       } else if (aberto) {
         await vincularAeronaveCliente(aberto, {
-          ...dados,
+          aeronave_id: aeronaveId,
+          percentual_sociedade: pct,
           codigo_cliente: form.codigo_cliente || null,
         });
       } else {
@@ -890,7 +941,9 @@ export default function GerenciarCotistas({
     if (!ehHolding || !aberto || novo) return;
     setSocioId("__novo__");
     setSocioForm({ ...SOCIO_VAZIO });
-    setAeronaveId("");
+    setAeronaveId(
+      Array.from(new Set(vinculosDoCotista.map((v) => v.aeronave_id)))[0] || "",
+    );
     setPercentual("100");
     setAba("socios");
   };
@@ -908,9 +961,8 @@ export default function GerenciarCotistas({
       exibirErro("Informe um percentual maior que 0 e menor ou igual a 100.");
       return;
     }
-    const primeiroSocio = sociosDoCotista.length === 0;
-    if (primeiroSocio && !aeronaveId) {
-      exibirErro("Selecione a aeronave do primeiro sócio da holding.");
+    if (!aeronaveId) {
+      exibirErro("Selecione a aeronave vinculada à participação deste sócio.");
       return;
     }
     setSalvando(true);
@@ -924,7 +976,15 @@ export default function GerenciarCotistas({
           }),
           CAMPOS_SOCIO,
         ),
-        ...(primeiroSocio ? { aeronave_id: aeronaveId } : {}),
+        aeronave_id: aeronaveId,
+        codigo_cliente:
+          clientes.find((cliente) => cliente.id === socioForm.cliente_id)
+            ?.codigo_cliente ||
+          form.codigo_cliente ||
+          null,
+        modelo_aeronave:
+          aeronaves.find((aeronave) => aeronave.id === aeronaveId)?.modelo ||
+          null,
         percentual_sociedade: pct,
       });
       exibirSucesso("Sócio adicionado e participação da holding rateada.");
@@ -997,7 +1057,7 @@ export default function GerenciarCotistas({
 
   const confirmarExclusaoVinculo = async (vinculoId: string) => {
     try {
-      await excluirVinculoAeronaveShare(vinculoId);
+      await excluirParticipacaoCotista(vinculoId);
       exibirSucesso("Vínculo da aeronave removido.");
       setConfirmandoExclusaoId(null);
       carregar();
@@ -1356,6 +1416,7 @@ export default function GerenciarCotistas({
                               >
                                 <Plane size={10} className="text-[var(--gc)]" />
                                 {String(mat)}
+                                {ehItemHolding ? " · 100% holding" : ""}
                               </span>
                             ))
                           ) : (
@@ -1425,15 +1486,24 @@ export default function GerenciarCotistas({
                         </span>
                       )}
                       {aeronavesDoItem.length > 0 ? (
-                        aeronavesDoItem.slice(0, 3).map((v) => (
+                        (ehItemHolding
+                      ? Array.from(
+                          new Map(
+                            aeronavesDoItem.map((v) => [v.aeronave_id, v]),
+                          ).values(),
+                        )
+                      : aeronavesDoItem
+                        ).slice(0, 3).map((v) => (
                           <span
-                            key={v.id}
+                        key={v.aeronave_id || v.id}
                             className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] font-medium"
                           >
                             <Plane size={10} className="text-[var(--gc)]" />
                             {v.matricula_registro || "Aeronave"}
-                            {!ehItemHolding && v.percentual_sociedade
-                              ? ` (${formatarPercentual(v.percentual_sociedade)})`
+                        {ehItemHolding
+                          ? " (100% da holding)"
+                          : v.percentual_sociedade
+                            ? ` (${formatarPercentual(v.percentual_sociedade)})`
                               : ""}
                           </span>
                         ))
@@ -1577,7 +1647,7 @@ export default function GerenciarCotistas({
             <div className="grid gap-3 rounded-lg border border-border bg-secondary/20 p-3.5 sm:col-span-6 sm:grid-cols-2">
               <Campo label="Administração financeira da holding" obrigatorio>
                 <Select
-                  value={String(form.fluxo_financeiro || "share")}
+                  value={String(form.fluxo_financeiro || "share").toLowerCase()}
                   onValueChange={(valor) =>
                     setForm((atual) => ({
                       ...atual,
@@ -2132,23 +2202,16 @@ export default function GerenciarCotistas({
                       </Campo>
                     ) : (
                       <Campo
-                        label="Percentual da cota na aeronave da holding"
+                        label="Aeronave vinculada e percentual da cota"
                         obrigatorio
                       >
-                        <div className="relative">
-                          <Input
-                            type="number"
-                            min="0.01"
-                            max="100"
-                            step="0.01"
-                            value={percentual}
-                            onChange={(e) => setPercentual(e.target.value)}
-                            className={`${inputCls} pr-7 font-mono tabular-nums`}
-                          />
-                          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted-foreground">
-                            %
-                          </span>
-                        </div>
+                        {seletorAeronave(
+                          aeronaveId,
+                          setAeronaveId,
+                          percentual,
+                          setPercentual,
+                          false,
+                        )}
                       </Campo>
                     )}
 
@@ -2368,15 +2431,16 @@ export default function GerenciarCotistas({
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               {ehHolding
-                ? "Adicione uma aeronave operada por esta holding e defina o percentual de participação."
+                ? "A aeronave será vinculada como 100% da holding; as cotas atuais dos sócios serão aplicadas."
                 : "Adicione uma aeronave vinculada a este cotista e informe seu percentual de participação."}
             </p>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               {seletorAeronave(
                 aeronaveId,
                 setAeronaveId,
-                percentual,
+                ehHolding ? "100" : percentual,
                 setPercentual,
+                ehHolding,
               )}
               <Button
                 type="button"
@@ -2391,7 +2455,11 @@ export default function GerenciarCotistas({
           {/* Lista estruturada de aeronaves vinculadas */}
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="border-b border-border bg-secondary/20 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Participações registradas ({vinculosDoCotista.length})
+              Aeronaves e cotas dos sócios (
+              {ehHolding
+                ? new Set(vinculosDoCotista.map((v) => v.aeronave_id)).size
+                : vinculosDoCotista.length}
+              )
             </div>
             {vinculosDoCotista.length === 0 ? (
               <p className="p-8 text-center text-sm text-muted-foreground">
@@ -2403,6 +2471,11 @@ export default function GerenciarCotistas({
                   const socioVinculado = ehHolding
                     ? sociosDoCotista.find((s) => s.id === item.socio_id)
                     : undefined;
+                  const primeiroVinculoDaAeronave =
+                    !ehHolding ||
+                    vinculosDoCotista.find(
+                      (v) => v.aeronave_id === item.aeronave_id,
+                    )?.id === item.id;
                   const estaEditando = editandoVinculoId === item.id;
                   const estaConfirmandoExclusao =
                     confirmandoExclusaoId === item.id;
@@ -2413,26 +2486,39 @@ export default function GerenciarCotistas({
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--gc-soft)] text-[var(--gc)]">
-                          <Plane size={16} />
-                        </span>
+                        {primeiroVinculoDaAeronave ? (
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[var(--gc-soft)] text-[var(--gc)]">
+                            <Plane size={16} />
+                          </span>
+                        ) : (
+                          <span className="size-9 shrink-0" />
+                        )}
                         <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <strong className="font-mono text-sm font-bold text-foreground">
-                              {item.matricula_registro || "Aeronave"}
-                            </strong>
-                            <span className="text-xs text-muted-foreground">
-                              {[item.fabricante, item.modelo]
-                                .filter(Boolean)
-                                .join(" ")}
-                            </span>
-                          </div>
+                          {primeiroVinculoDaAeronave && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <strong className="font-mono text-sm font-bold text-foreground">
+                                {item.matricula_registro || "Aeronave"}
+                              </strong>
+                              <span className="text-xs text-muted-foreground">
+                                {[item.fabricante, item.modelo]
+                                  .filter(Boolean)
+                                  .join(" ")}
+                              </span>
+                              {ehHolding && (
+                                <span className="rounded-md bg-[var(--gc-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--gc)]">
+                                  100% da holding
+                                </span>
+                              )}
+                            </div>
+                          )}
                           {socioVinculado && (
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              Sócio titular:{" "}
+                              Cota do sócio:{" "}
                               <strong className="font-semibold text-foreground">
                                 {socioVinculado.nome}
                               </strong>
+                              {" · "}
+                              {formatarPercentual(item.percentual_sociedade)}
                             </p>
                           )}
                         </div>
@@ -2653,7 +2739,7 @@ export default function GerenciarCotistas({
             <div className="grid gap-3 rounded-xl border border-border bg-secondary/20 p-4 sm:col-span-6 sm:grid-cols-2">
               <Campo label="Administração financeira da holding">
                 <Select
-                  value={String(form.fluxo_financeiro || "share")}
+                  value={String(form.fluxo_financeiro || "share").toLowerCase()}
                   onValueChange={(valor) =>
                     setForm((atual) => ({
                       ...atual,

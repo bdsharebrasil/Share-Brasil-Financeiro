@@ -161,7 +161,8 @@ function montarItem(fonte: EnvioPagamento | RascunhoEnvioPagamento, origem: "env
   const emailEm = texto(dados.email_enviado_em, dados.data_envio_email, email.enviado_em, email.enviadoEm);
   const emailEnviado = dados.email_enviado === true || dados.email_enviado === 1 || String(dados.email_enviado).toLowerCase() === "true" || chave(dados.status_email) === "enviado" || chave(dados.status) === "email_enviado" || Boolean(emailEm);
   const programacaoFeita = origem === "envio" && (Boolean(dados.lancamento_id) || chave(dados.status) === "convertido" || chave(dados.status_pagamento) === "programacao_feita");
-  const documentos = [...new Set([...(Array.isArray(dados.anexos) ? dados.anexos : []), ...(Array.isArray(form.anexos) ? form.anexos : [])].map(anexo => texto(registro(anexo).numero)).filter(Boolean))];
+  const anexosEnvio = lerJson(dados.anexos ?? dados.anexos_json);
+  const documentos = [...new Set([...(Array.isArray(anexosEnvio) ? anexosEnvio : []), ...(Array.isArray(form.anexos) ? form.anexos : [])].map(anexo => texto(registro(anexo).numero)).filter(Boolean))];
   const item: ItemHistorico = {
     id: `${origem}:${String(dados.id)}`,
     origem,

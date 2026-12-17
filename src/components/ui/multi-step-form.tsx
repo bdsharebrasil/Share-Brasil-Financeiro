@@ -21,14 +21,14 @@ function useHydratedReducedMotion() {
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-export type MultiStepSelectOption = { value: string; label: string };
-
-export type MultiStepChoiceOption = {
+export type MultiStepOption = {
   value: string;
   label: string;
   description?: string;
   disabled?: boolean;
 };
+
+const MAX_OPCOES_EM_CARTOES = 4;
 
 type FieldBase = {
   id: string;
@@ -46,11 +46,11 @@ export type MultiStepField =
   | (FieldBase & {
       type: "select";
       placeholder?: string;
-      options: MultiStepSelectOption[];
+      options: MultiStepOption[];
     })
   | (FieldBase & {
       type: "choice";
-      options: MultiStepChoiceOption[];
+      options: MultiStepOption[];
     });
 
 export type MultiStepStep = {
@@ -61,6 +61,8 @@ export type MultiStepStep = {
   content?: React.ReactNode;
   /** Quando false, o botão de avançar fica desabilitado nesta etapa. */
   canAdvance?: boolean;
+  /** Marca a etapa como respondida na barra de progresso; sem valor, usa as etapas já percorridas. */
+  answered?: boolean;
   fields: MultiStepField[];
 };
 
@@ -438,37 +440,32 @@ export function MultiStepForm({
 
           <ol className="flex items-center gap-2">
             {steps.map((currentStep, currentIndex) => {
-              const complete = currentIndex < atual;
+              const answered = currentStep.answered ?? currentIndex < atual;
               const active = currentIndex === atual;
               return (
                 <li key={currentStep.id} className="flex min-w-0 flex-1">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (currentIndex < atual) goTo(currentIndex);
-                    }}
-                    disabled={saving || currentIndex >= atual}
+                    onClick={() => goTo(currentIndex)}
+                    disabled={saving}
                     aria-current={active ? "step" : undefined}
                     aria-label={`Etapa ${currentIndex + 1}: ${currentStep.title}`}
                     className={cn(
-                      "group flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors",
-                      currentIndex < atual
-                        ? "cursor-pointer text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        : "cursor-default",
+                      "group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default",
                       active ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
                     <span
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold tabular-nums transition-colors",
-                        complete
+                        answered && !active
                           ? "border-primary bg-primary text-primary-foreground"
                           : active
                             ? "border-primary text-primary"
                             : "border-border text-muted-foreground",
                       )}
                     >
-                      {complete ? (
+                      {answered && !active ? (
                         <Check className="size-3" aria-hidden="true" />
                       ) : (
                         currentIndex + 1
@@ -482,7 +479,7 @@ export function MultiStepForm({
                     <span
                       className={cn(
                         "my-auto h-px w-3 shrink-0 sm:w-5",
-                        complete ? "bg-primary/50" : "bg-border",
+                        answered ? "bg-primary/50" : "bg-border",
                       )}
                       aria-hidden="true"
                     />
@@ -549,7 +546,7 @@ export function MultiStepForm({
                   .filter(Boolean)
                   .join(" ");
 
-                if (field.type === "choice") {
+                if (field.type === "choice" && field.options.length <= MAX_OPCOES_EM_CARTOES) {
                   return (
                     <fieldset
                       key={field.id}
@@ -645,7 +642,7 @@ export function MultiStepForm({
                       {field.required ? <RequiredMark /> : null}
                     </label>
 
-                    {field.type === "select" ? (
+                    {field.type === "select" || field.type === "choice" ? (
                       <select
                         ref={(node) => {
                           fieldRefs.current[field.id] = node;
@@ -670,10 +667,18 @@ export function MultiStepForm({
                         }}
                       >
                         <option value="" disabled>
-                          {field.placeholder ?? "Selecione uma opção"}
+                          {field.type === "select" && field.placeholder
+                            ? field.placeholder
+                            : field.type === "select"
+                              ? "Selecione uma opção"
+                              : "Selecione uma resposta"}
                         </option>
                         {field.options.map((option) => (
-                          <option key={option.value} value={option.value}>
+                          <option
+                            key={option.value}
+                            value={option.value}
+                            disabled={option.disabled}
+                          >
                             {option.label}
                           </option>
                         ))}
@@ -767,18 +772,20 @@ export function MultiStepForm({
           {backLabel}
         </button>
 
-        <button
-          type="submit"
-          disabled={saving || bloqueado}
-          className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
-        >
-          {saving ? "Salvando…" : isLast ? submitLabel : nextLabel}
-          {isLast ? (
-            <Check className="size-4" aria-hidden="true" />
-          ) : (
-            <ArrowRight className="size-4" aria-hidden="true" />
-          )}
-        </button>
+        {readOnly && isLast ? null : (
+          <button
+            type="submit"
+            disabled={saving || bloqueado}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+          >
+            {saving ? "Salvando…" : isLast ? submitLabel : nextLabel}
+            {isLast ? (
+              <Check className="size-4" aria-hidden="true" />
+            ) : (
+              <ArrowRight className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
     </form>
   );

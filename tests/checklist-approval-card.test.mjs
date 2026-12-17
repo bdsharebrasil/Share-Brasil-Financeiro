@@ -12,10 +12,15 @@ test("checklist usa MultiStepForm por etapa, salva ao avançar e respeita soment
  assert.match(f, /i\.id === 'abastecimento'[\s\S]*?content: renderAbastecimento\(eOrigem\)/);
  assert.match(f, /oleo && o.value === 'CONCLUIDO'/);
  assert.match(f, /onBeforeNext=\{async \(\) => !dirty\.current \|\| Boolean\(await salvar\(false\)\)\}/);
- assert.match(f, /readOnly=\{readonly\}/);
+ assert.match(f, /readOnly=\{readonly \|\| concluida\}/);
+ assert.match(f, /onComplete=\{\(\) => concluirSecao\(chave\)\}/);
+ assert.match(f, /d\.checklist_concluido = /);
+ assert.match(f, /secaoConcluida\('coordenacao'\)/);
  assert.doesNotMatch(f, /Marcar todos como feitos/);
  assert.match(m, /saved = await onBeforeNext\(current, values\)/);
  assert.match(m, /disabled=\{readOnly\}/);
+ assert.match(m, /MAX_OPCOES_EM_CARTOES/);
+ assert.match(m, /onClick=\{\(\) => goTo\(currentIndex\)\}/);
 });
 test("ApprovalCard aceita campos específicos, condição de avanço e observação sem apagar seleção", () => {
  const f=ler("../src/components/agents/approval-card/index.tsx");

@@ -168,6 +168,7 @@ export default function PreparacaoVoo({
   const [todos, setTodos] = useState(false);
   const [mostrarPendencias, setMostrarPendencias] = useState(abrirPendenciasInicial);
   const [reordenandoEtapa, setReordenandoEtapa] = useState(false);
+  const [checklistsAbertos, setChecklistsAbertos] = useState<Record<string, boolean>>({});
   const [hospedesTripulacao, setHospedesTripulacao] = useState<any[]>([]);
   const [hotelAberto, setHotelAberto] = useState(false);
   const [hangarAberto, setHangarAberto] = useState(false);
@@ -1189,6 +1190,23 @@ export default function PreparacaoVoo({
     );
   };
 
+  const secaoConcluida = (chave: string) => Boolean(dados.checklist_concluido?.[chave]);
+
+  const concluirSecao = (chave: string) => {
+    alterar((d) => {
+      d.checklist_concluido = { ...(d.checklist_concluido || {}), [chave]: new Date().toISOString() };
+    });
+    setChecklistsAbertos((v) => ({ ...v, [chave]: false }));
+    void salvar(false);
+  };
+
+  const reabrirSecao = (chave: string) => {
+    alterar((d) => {
+      delete d.checklist_concluido?.[chave];
+    });
+    setChecklistsAbertos((v) => ({ ...v, [chave]: false }));
+  };
+
   const renderPerguntas = (itens: any[], chave: string) => {
     const opcoesResposta = [
       { value: 'CONCLUIDO', label: 'Sim, conferido' },
@@ -1209,17 +1227,24 @@ export default function PreparacaoVoo({
       ]),
     );
     const nivelOleoPendente = !String(dados.nivel_oleo || '').trim();
-    const steps: MultiStepStep[] = itens.map((i) => {
+    const faltantes = itens.filter((i) => !respondida(i));
+    const concluida = secaoConcluida(chave);
+    const expandida = Boolean(checklistsAbertos[chave]);
+    const steps: MultiStepStep[] = itens.map((i, indice) => {
       const r = dados.itens[i.id];
+      const ultima = indice === itens.length - 1;
+      const answered = respondida(i);
       const description = r?.responsavel ? `Última atualização: ${r.responsavel} · ${momento(r.atualizado_em)}` : undefined;
       if (i.id === 'abastecimento') {
-        return { id: i.id, title: i.label, description, content: renderAbastecimento(eOrigem), canAdvance: resolvido(r), fields: [] };
+        return { id: i.id, title: i.label, description, answered, content: renderAbastecimento(eOrigem), canAdvance: ultima ? faltantes.length === 0 : resolvido(r), fields: [] };
       }
       const oleo = i.tipo === 'oleo';
       return {
         id: i.id,
         title: i.label,
         description,
+        answered,
+        canAdvance: ultima ? faltantes.length === 0 : undefined,
         content: oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, (v) => alterar((d) => { d.nivel_oleo = v; })) : undefined,
         fields: [
           {
@@ -1234,7 +1259,7 @@ export default function PreparacaoVoo({
       };
     });
 
-    return (
+    const formulario = (
       <MultiStepForm
         key={chave}
         steps={steps}
@@ -1250,8 +1275,9 @@ export default function PreparacaoVoo({
           }
         })}
         onBeforeNext={async () => !dirty.current || Boolean(await salvar(false))}
+        onComplete={() => concluirSecao(chave)}
         initialStep={Math.max(0, itens.findIndex((i) => !respondida(i)))}
-        readOnly={readonly}
+        readOnly={readonly || concluida}
         nextLabel="Próxima pergunta"
         backLabel="Pergunta anterior"
         submitLabel={`Concluir ${chave === 'coordenacao' ? 'coordenação' : 'aeronave'}`}
@@ -1260,6 +1286,51 @@ export default function PreparacaoVoo({
         successDescription="As respostas desta etapa foram salvas."
         className="max-w-none gap-4 border-0 bg-transparent p-0 shadow-none sm:p-0"
       />
+    );
+
+    if (concluida) {
+      const cabecalho = (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+            <CheckCircle2 size={16} aria-hidden="true" />
+            <span>Checklist concluído</span>
+            <span className="text-xs font-normal text-muted-foreground">{momento(dados.checklist_concluido[chave])}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={expandida}
+              onClick={() => setChecklistsAbertos((v) => ({ ...v, [chave]: !expandida }))}
+              className="gap-1.5"
+            >
+              <ChevronDown size={14} aria-hidden="true" className={cn('transition-transform', expandida && 'rotate-180')} />
+              {expandida ? 'Recolher respostas' : 'Ver respostas'}
+            </Button>
+            <Button type="button" variant="outline" size="sm" disabled={readonly} onClick={() => reabrirSecao(chave)}>
+              Reabrir
+            </Button>
+          </div>
+        </div>
+      );
+      return expandida ? (
+        <div className="space-y-4">
+          {cabecalho}
+          {formulario}
+        </div>
+      ) : cabecalho;
+    }
+
+    return (
+      <>
+        {faltantes.length > 0 && (
+          <p role="status" className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+            Faltam {faltantes.length} pergunta(s) para concluir: {faltantes.map((i) => i.label).join(', ')}.
+          </p>
+        )}
+        {formulario}
+      </>
     );
   };
 
@@ -1341,11 +1412,15 @@ export default function PreparacaoVoo({
                   ['aeronave', 'Aeronave', secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.filter((i: any) => !resolvido(dados.itens[i.id])).length, 0) + (!String(dados.nivel_oleo || '').trim() ? 1 : 0), secoesAeronave.reduce((total: number, sec: any) => total + sec.itens.length, 0) + 1],
                   ['resumo', 'Pendências', pendencias, Math.max(1, pendencias)],
                 ] as const).map(([id, label, faltam, total]) => {
+                  const concluidaAba =
+                    id === 'coordenacao'
+                      ? secaoConcluida('coordenacao')
+                      : id === 'aeronave' && secoesAeronave.length > 0 && secoesAeronave.every((s: any) => secaoConcluida(s.id));
                   const corStatus =
-                    faltam === 0
-                      ? 'bg-emerald-500'
-                      : id === 'resumo'
-                        ? 'bg-blue-500'
+                    id === 'resumo'
+                      ? faltam === 0 ? 'bg-emerald-500' : 'bg-blue-500'
+                      : concluidaAba
+                        ? 'bg-emerald-500'
                         : faltam < total
                           ? 'bg-orange-500'
                           : 'bg-amber-400';
@@ -1372,6 +1447,7 @@ export default function PreparacaoVoo({
               const ativa = etapaSelecionada?.id === s.id;
               const label = s.id === 'despachante' ? 'Check externo' : s.id === 'interno' ? 'Check interno' : 'Segurança';
               const Icon = s.id === 'despachante' ? Wrench : s.id === 'interno' ? Plane : ClipboardList;
+              const concluida = secaoConcluida(s.id);
               return (
                 <button
                   key={s.id}
@@ -1383,11 +1459,14 @@ export default function PreparacaoVoo({
                     'inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors sm:flex-none',
                     ativa
                       ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-primary/5',
+                      : concluida
+                        ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300'
+                        : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-primary/5',
                   )}
                 >
                   <Icon size={15} aria-hidden="true" />
                   <span>{label}</span>
+                  {concluida && <Check size={13} aria-hidden="true" />}
                 </button>
               );
             })}

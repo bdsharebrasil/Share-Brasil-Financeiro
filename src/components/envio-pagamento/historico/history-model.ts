@@ -119,7 +119,7 @@ function identificarCliente(dados: Registro, form: Registro, tipo: string, nomes
   const rateio = lerJson(dados.rateio_linhas_json ?? dados.rateio_linhas ?? form.rateio_linhas);
   const idsRateio = Array.isArray(rateio) ? rateio.map(linha => texto(registro(linha).cotista_id)).filter(Boolean) : [];
   const idsFormulario = Array.isArray(form.cotista_ids) ? form.cotista_ids.filter((id): id is string => typeof id === "string" && Boolean(id)) : [];
-  const ids = [...new Set([texto(dados.cotista_aeronave_id, dados.cotista_id, cotista.id), ...idsRateio, ...idsFormulario].filter(Boolean))].sort();
+  const ids = [...new Set([texto(dados.cotista_id, dados.cotista_id, cotista.id), ...idsRateio, ...idsFormulario].filter(Boolean))].sort();
   if (clienteDireto) return { grupoId: `cliente:${clienteDireto}`, cliente: nome || nomes[clienteDireto] || "Cliente não informado", clienteIds: [clienteDireto] };
   if (ids.length > 1) {
     const conhecidos = ids.map(id => nomes[id]).filter(Boolean);

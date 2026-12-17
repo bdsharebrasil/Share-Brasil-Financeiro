@@ -119,7 +119,7 @@ async function criarLancamentoClienteReembolsavel(payload: {
     categoria_id: payload.categoriaId, categoria_nome: payload.categoriaNome,
     grupo_categoria: payload.grupoCategoria, aeronave_id: payload.aeronaveId,
     valor_centavos: payload.valorTotalCentavos, reembolsavel: true,
-    pago_diretamente: false, cotista_aeronave_id: payload.rateios[0]?.cotistaAeronaveId,
+    pago_diretamente: false, cotista_id: payload.rateios[0]?.cotistaAeronaveId,
     conta_bancaria_id: payload.contaBancariaId,
     rateios: payload.rateios.map((line) => ({
       cotista_id: line.cotistaAeronaveId, percentual: line.percentual,
@@ -144,7 +144,7 @@ async function criarRateioClienteDireto(payload: {
     idempotency_key: payload.idempotencyKey,
     fluxo: "SAIDA", data_emissao: payload.dataEmissao, descricao: payload.descricaoDespesa,
     categoria_id: payload.categoriaId, categoria_nome: payload.categoriaNome,
-    aeronave_id: payload.aeronaveId, cotista_aeronave_id: payload.cotistaAeronaveId,
+    aeronave_id: payload.aeronaveId, cotista_id: payload.cotistaAeronaveId,
     valor_centavos: payload.valorTotalCentavos, pago_diretamente: true,
     tipo_rateio: "EXTRA", periodicidade: "ÚNICO",
     rateios: [{ cotista_id: payload.cotistaAeronaveId, percentual: 100, valor_centavos: payload.valorTotalCentavos, pago_por: payload.cotistaAeronaveId }],

@@ -207,7 +207,7 @@ function contaDaSolicitacao(item: SolicitacaoPagamento, id: string): ContaAPagar
     aeronaveId: item.aeronave_id ?? null,
     fornecedor: item.lancamento_fornecedor_nome ?? item.fornecedor_nome ?? item.fornecedor ?? null,
     fornecedorId: item.fornecedor_id ?? null,
-    cotistaId: item.cotista_aeronave_id ?? null,
+    cotistaId: item.cotista_id ?? null,
     boletoUrl: item.url_boleto ?? null,
     nfUrl: item.url_nf ?? null,
     dataPagamento: item.data_pagamento ?? null,

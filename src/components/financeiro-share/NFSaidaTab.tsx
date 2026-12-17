@@ -77,7 +77,7 @@ type NFSaida = DocumentoSaida;
 
 interface FormState {
   numero: string;
-  cotista_aeronave_id: string;
+  cotista_id: string;
   // preenchidos automaticamente ao selecionar o cotista (uso: exibição e PDF do recibo)
   cliente_nome: string;
   cliente_cnpj: string;
@@ -107,7 +107,7 @@ type ReciboPreviewPayload = {
 
 const todayLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const emptyForm: FormState = {
-  numero: "", cotista_aeronave_id: "", cliente_nome: "", cliente_cnpj: "", cliente_endereco: "", cliente_cidade: "", cliente_uf: "",
+  numero: "", cotista_id: "", cliente_nome: "", cliente_cnpj: "", cliente_endereco: "", cliente_cidade: "", cliente_uf: "",
   aircraft_id: "", aeronave: "", categoria_receita_id: "", categoria: "",
   categoria_despesa_id: "", categoria_despesa_subcategoria: "",
   data_criacao: todayLocal(),
@@ -431,7 +431,7 @@ export default function NFSaidaTab() {
     id: n.id,
     origem: "nf_saida",
     numero: n.numero ?? null,
-    cotista_aeronave_id: n.cotista_aeronave_id ?? null,
+    cotista_id: n.cotista_id ?? null,
     cliente_id: n.cliente_id ?? null,
     socio_id: n.socio_id ?? null,
     holding_id: n.holding_id ?? null,
@@ -460,7 +460,7 @@ export default function NFSaidaTab() {
     id: r.id,
     origem: "recibo_saida",
     numero: r.numero_recibo ?? null,
-    cotista_aeronave_id: r.cotista_id ?? null,
+    cotista_id: r.cotista_id ?? null,
     cliente_id: r.cliente_id ?? null,
     socio_id: r.socio_id ?? null,
     holding_id: r.holding_id ?? null,
@@ -579,7 +579,7 @@ export default function NFSaidaTab() {
       return;
     }
     setForm({
-      numero: n.numero ?? "", cotista_aeronave_id: n.cotista_aeronave_id ?? "",
+      numero: n.numero ?? "", cotista_id: n.cotista_id ?? "",
       cliente_nome: n.cliente_nome ?? "", cliente_cnpj: n.cliente_cnpj ?? "",
       cliente_endereco: n.cliente_endereco ?? "", cliente_cidade: n.cliente_cidade ?? "", cliente_uf: n.cliente_uf ?? "",
       aircraft_id: n.aircraft_id ?? "", aeronave: n.aeronave ?? "",
@@ -597,14 +597,14 @@ export default function NFSaidaTab() {
   // Ao escolher o cotista, deriva automaticamente aeronave/cliente_nome/cliente_cnpj —
   // no D1 cada linha de cotista_aeronave já é o par (cliente ou sócio, aeronave).
   const selecionarCotista = (cotistaAeronaveId: string) => {
-    const cotista = cotistas.find((c) => c.cotista_aeronave_id === cotistaAeronaveId);
+    const cotista = cotistas.find((c) => c.cotista_id === cotistaAeronaveId);
     if (!cotista) {
-      setForm((current) => ({ ...current, cotista_aeronave_id: "" }));
+      setForm((current) => ({ ...current, cotista_id: "" }));
       return;
     }
     setForm((current) => ({
       ...current,
-      cotista_aeronave_id: cotista.cotista_aeronave_id,
+      cotista_id: cotista.cotista_id,
       aircraft_id: cotista.aeronave_id,
       aeronave: matriculaPorAeronave.get(cotista.aeronave_id) || "",
       cliente_nome: cotista.nome,
@@ -625,7 +625,7 @@ export default function NFSaidaTab() {
     } finally { setUploading(false); }
   };
 
-  const cotistaSelecionado = cotistas.find(c => c.cotista_aeronave_id === form.cotista_aeronave_id);
+  const cotistaSelecionado = cotistas.find(c => c.cotista_id === form.cotista_id);
   const pagamentoNaCriacao = documentType === "nota" && !editingId && form.status === "PAGO";
 
   const uploadComprovanteInicial = async (file: File) => {
@@ -639,7 +639,7 @@ export default function NFSaidaTab() {
 
   const save = async () => {
     if (documentType === "nota" && !form.numero.trim()) { setToast({ type: "err", text: "Informe o número da nota." }); return; }
-    if (!form.cotista_aeronave_id) { setToast({ type: "err", text: "Selecione o cotista (cliente ou sócio)." }); return; }
+    if (!form.cotista_id) { setToast({ type: "err", text: "Selecione o cotista (cliente ou sócio)." }); return; }
     if (!form.categoria_receita_id && !editingId) { setToast({ type: "err", text: "Selecione a categoria." }); return; }
     if (!form.categoria_despesa_id && !editingId) { setToast({ type: "err", text: "Selecione a categoria de despesa do cliente (perna 'cliente' do lançamento)." }); return; }
     if (!form.data_criacao) { setToast({ type: "err", text: "Informe a data de emissão." }); return; }
@@ -687,7 +687,7 @@ export default function NFSaidaTab() {
         if (editingId) {
           await nfSaidaApi.atualizarNotaSaida(editingId, {
             numero: form.numero.trim(),
-            cotista_aeronave_id: form.cotista_aeronave_id,
+            cotista_id: form.cotista_id,
             aeronave_id: form.aircraft_id,
             data_emissao: form.data_criacao,
             data_vencimento: dataVencimentoFinal,
@@ -701,7 +701,7 @@ export default function NFSaidaTab() {
           notaIdempotencyKey.current ??= crypto.randomUUID();
           const { nota } = await nfSaidaApi.criarNotaSaida({
             numero: form.numero.trim(),
-            cotista_aeronave_id: form.cotista_aeronave_id,
+            cotista_id: form.cotista_id,
             aeronave_id: form.aircraft_id,
             categoria_receita_id: form.categoria_receita_id,
             categoria_receita_nome: form.categoria,
@@ -748,7 +748,7 @@ export default function NFSaidaTab() {
       }
 
       const idempotencyKey = notaIdempotencyKey.current ??= crypto.randomUUID();
-      const { recibo } = receiptCreated.current ? { recibo: receiptCreated.current } : await nfSaidaApi.criarReciboSaida({ idempotency_key: idempotencyKey, cotista_aeronave_id: form.cotista_aeronave_id, aeronave_id: form.aircraft_id, categoria_receita_id: form.categoria_receita_id, categoria_receita_nome: form.categoria, categoria_despesa_id: categoriaDespesaId, categoria_despesa_subcategoria: categoriaDespesaSubcategoria, data_emissao: form.data_criacao, data_vencimento: dataVencimentoFinal, valor_total: Number(form.valor) || 0, descricao_servico: descricaoServico, status: form.status });
+      const { recibo } = receiptCreated.current ? { recibo: receiptCreated.current } : await nfSaidaApi.criarReciboSaida({ idempotency_key: idempotencyKey, cotista_id: form.cotista_id, aeronave_id: form.aircraft_id, categoria_receita_id: form.categoria_receita_id, categoria_receita_nome: form.categoria, categoria_despesa_id: categoriaDespesaId, categoria_despesa_subcategoria: categoriaDespesaSubcategoria, data_emissao: form.data_criacao, data_vencimento: dataVencimentoFinal, valor_total: Number(form.valor) || 0, descricao_servico: descricaoServico, status: form.status });
       if (!recibo?.id) throw new Error("O servidor não confirmou a criação do recibo de saída.");
       receiptCreated.current = recibo;
       const numeroRecibo = String(recibo.numero_recibo || "");
@@ -837,7 +837,7 @@ export default function NFSaidaTab() {
         pagamentos: [{
           idempotency_key: chavePagamento,
           tipo_pagador: baixaTarget.socio_id && baixaForm.saida_pagamento === "DGA_BRADESCO" ? "HOLDING" : "COTISTA",
-          pagador_cotista_id: baixaTarget.socio_id && baixaForm.saida_pagamento === "DGA_BRADESCO" ? null : baixaTarget.cotista_aeronave_id,
+          pagador_cotista_id: baixaTarget.socio_id && baixaForm.saida_pagamento === "DGA_BRADESCO" ? null : baixaTarget.cotista_id,
           pagador_holding_id: baixaTarget.socio_id && baixaForm.saida_pagamento === "DGA_BRADESCO" ? baixaTarget.holding_id ?? null : null,
           ...(baixaTarget.socio_id ? { saida_pagamento: baixaForm.saida_pagamento } : {}),
           valor_centavos: Math.round(Number(baixaTarget.valor ?? 0) * 100),
@@ -969,7 +969,7 @@ export default function NFSaidaTab() {
         {editingId && <p className="nf-info">Esta edição altera o documento. Os lançamentos financeiros já vinculados não são recalculados.</p>}
         <fieldset disabled={formBusy} className="nf-fieldset"><legend><span>01</span> Documento e cotista</legend><div className="nf-form-grid">
           <Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Número {documentType === 'nota' && '*'}</FieldLabel><Input required={documentType === 'nota'} readOnly={documentType === 'recibo'} value={documentType === 'recibo' ? 'Gerado ao finalizar' : form.numero} onChange={e => formField('numero', e.target.value)} className="h-10" /></Field>
-          <Field className="span-2 gap-1.5"><FieldLabel className="text-xs font-medium">Cotista / aeronave *</FieldLabel><SearchableCombobox items={cotistas.map(c => ({id: c.cotista_aeronave_id, label: `${c.nome} · ${matriculaPorAeronave.get(c.aeronave_id) || 'Sem matrícula'}`}))} value={form.cotista_aeronave_id} onChange={selecionarCotista} placeholder="Selecione o cotista" searchPlaceholder="Buscar cotista..." emptyMessage="Nenhum cotista encontrado." /></Field>
+          <Field className="span-2 gap-1.5"><FieldLabel className="text-xs font-medium">Cotista / aeronave *</FieldLabel><SearchableCombobox items={cotistas.map(c => ({id: c.cotista_id, label: `${c.nome} · ${matriculaPorAeronave.get(c.aeronave_id) || 'Sem matrícula'}`}))} value={form.cotista_id} onChange={selecionarCotista} placeholder="Selecione o cotista" searchPlaceholder="Buscar cotista..." emptyMessage="Nenhum cotista encontrado." /></Field>
           <Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Aeronave</FieldLabel><Input readOnly value={form.aeronave} placeholder="Vinculada ao cotista" className="h-10" /></Field>
           <Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Emissão *</FieldLabel><Input required type="date" value={form.data_criacao} onChange={e => formField('data_criacao', e.target.value)} className="h-10" /></Field>
           <Field className="gap-1.5"><FieldLabel className="text-xs font-medium">Vencimento</FieldLabel><Input type="date" value={form.data_vencimento} onChange={e => formField('data_vencimento', e.target.value)} className="h-10" /><small className="text-[11px] text-muted-foreground">Se vazio, utiliza a data de emissão.</small></Field>

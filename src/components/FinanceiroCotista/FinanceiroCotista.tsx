@@ -795,7 +795,7 @@ export function NovoLancamentoCotistaDialog({
                 valor_centavos: valorCentavos,
                 observacoes: observacoes.trim() || undefined,
                 aeronave_id: aeronaveId || undefined,
-                cotista_aeronave_id: pagoPorCotista,
+                cotista_id: pagoPorCotista,
                 pago_diretamente: pagoDiretamenteCliente,
                 rateios: rateios.map((r, i) => ({
                   cotista_id: r.cotista,

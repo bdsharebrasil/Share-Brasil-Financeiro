@@ -40,6 +40,7 @@ type Props = {
   onVisualizarPdf: (recibo: ReciboFinanceiro) => void | Promise<void>;
   onProgramarEmail: (recibo: ReciboFinanceiro) => void;
   pdfAbrindoId?: string | null;
+  programandoReciboId?: string | null;
 };
 
 type PastaMes = {
@@ -133,6 +134,7 @@ export default function HistoricoRecibos({
   onVisualizarPdf,
   onProgramarEmail,
   pdfAbrindoId,
+  programandoReciboId,
 }: Props) {
   const [filtros, setFiltros] = useState<FiltrosHistoricoRecibos>({
     q: "",
@@ -541,7 +543,10 @@ export default function HistoricoRecibos({
                       <span className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">
                         <CheckCircle2 size={13} /> {recibo.holding_id || recibo.tipo_recibo === "recibo_pagamento" ? "Despesa rateada" : "Despesa programada"}
                       </span>
-                    ) : !recibo.elegivel_custo_emprestimo && ![
+                    ) : !recibo.elegivel_custo_emprestimo && (
+                      recibo.tipo_recibo !== "recibo_colaborador" ||
+                      ["EMITIDO", "EMAIL_ENVIADO"].includes(String(recibo.status).toUpperCase())
+                    ) && ![
                       "CANCELADO",
                       "cancelado",
                       "REEMBOLSADO",
@@ -551,9 +556,15 @@ export default function HistoricoRecibos({
                         type="button"
                         variant="outline"
                         onClick={() => onProgramarEmail(recibo)}
+                        disabled={Boolean(programandoReciboId)}
                         className="h-8 gap-1.5 rounded-lg px-2.5 text-[11px]"
                       >
-                        {recibo.tipo_recibo === "recibo_colaborador" || recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.tipo_recibo === "recibo_colaborador" ? "Programar despesa Share" : recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
+                        {programandoReciboId === recibo.id
+                          ? <Loader2 size={13} className="animate-spin" />
+                          : recibo.tipo_recibo === "recibo_colaborador" || recibo.tipo_recibo === "recibo_pagamento"
+                            ? <Send size={13} />
+                            : <Mail size={13} />}
+                        {recibo.tipo_recibo === "recibo_colaborador" ? "Enviar para programação Share" : recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
                       </Button>
                     )}
                     {recibo.elegivel_custo_emprestimo && !recibo.custo_emprestimo_registrado && !recibo.despesa_programada && recibo.tipo_recibo === "recibo_pagamento" && recibo.pagador_tipo === "cotista_aeronave" && recibo.aeronave_id && !recibo.rateado && ["EMAIL_ENVIADO","EMITIDO"].includes(String(recibo.status).toUpperCase()) && <Button type="button" variant="outline" size="sm" onClick={()=>void abrirEmprestimo(recibo)}>Vincular voo empréstimo</Button>}

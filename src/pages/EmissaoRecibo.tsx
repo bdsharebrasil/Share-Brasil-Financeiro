@@ -67,6 +67,7 @@ import {
   atualizarStatusRecibo,
   criarFornecedorCombustivel,
   criarContatoShare,
+  programarContaAPagarRecibo,
   type CotistaRecibo,
   type OpcoesRecibos,
   type NumeroVooOpcao,
@@ -380,6 +381,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   const [pdfPreviewNome, setPdfPreviewNome] = useState("recibo.pdf");
   const [reciboPdfPreview, setReciboPdfPreview] = useState<ReciboFinanceiro | null>(null);
   const [pdfAbrindoId, setPdfAbrindoId] = useState<string | null>(null);
+  const [programandoReciboId, setProgramandoReciboId] = useState<string | null>(null);
   const [estadoEmissao, setEstadoEmissao] = useState<
     | "CRIADO"
     | "ANEXO_PENDENTE"
@@ -1070,27 +1072,52 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     }
   };
 
-  const categoriasProgramacao = (() => {
-    const alvo = reciboRateio ?? reciboProgramacao;
-    if (alvo?.tipo_recibo === "recibo_colaborador" && alvo.natureza_despesa === "empresa") {
-      return opcoes.categorias.map((categoria) => ({
-        id: categoria.id,
-        nome: categoria.nome,
-        subcategoria_1: null,
-        subcategoria_2: null,
-        subcategoria_3: null,
-        subcategoria_4: null,
-      }));
+  const enviarParaProgramacaoShare = async (recibo: ReciboFinanceiro) => {
+    const dataVencimento = String(recibo.data_vencimento ?? "").slice(0, 10);
+    const categoriaId = recibo.categoria_movimentacao_id ?? recibo.categoria_id ?? "";
+    if (!dataVencimento || !categoriaId) {
+      mostrarFeedback("erro", "O recibo precisa ter vencimento e categoria antes de ser enviado para programação.");
+      return;
     }
-    return opcoes.categorias_cliente;
-  })();
+    if (programandoReciboId) return;
+
+    setProgramandoReciboId(recibo.id);
+    try {
+      const resultado = await programarContaAPagarRecibo(recibo.id, {
+        idempotency_key: `programar-recibo-colaborador:${recibo.id}`,
+        aeronave_id: recibo.aeronave_id,
+        data_vencimento: dataVencimento,
+        categoria_id: categoriaId,
+        tipo_rateio: "FIXO",
+        observacoes: recibo.observacoes,
+        linhas: [],
+      });
+      setRecibos((atual) => atual.map((item) => item.id === recibo.id
+        ? { ...item, conta_pagar_id: resultado.conta_pagar_id, despesa_programada: true }
+        : item));
+      mostrarFeedback("sucesso", "RECIBO ENVIADO PARA PROGRAMAÇÃO FINANCEIRA SHARE");
+    } catch (cause) {
+      mostrarFeedback("erro", userFacingMessage(cause, "Não foi possível enviar o recibo para programação Share."));
+    } finally {
+      setProgramandoReciboId(null);
+    }
+  };
+
+  const categoriasProgramacao = opcoes.categorias_cliente;
+  const reciboProgramacaoAtivo = reciboRateio ?? reciboProgramacao;
+  const dialogProgramacaoAberto = Boolean(
+    reciboProgramacaoAtivo &&
+    reciboProgramacaoAtivo.tipo_recibo !== "recibo_colaborador",
+  );
 
   const programarEmail = (recibo: ReciboFinanceiro) => {
     if (recibo.tipo_recibo === "recibo_colaborador") {
       setRateioAposEmail(null);
+      setReciboRateio(null);
+      setReciboProgramacao(null);
       setReciboEmail(null);
       setModalEmail(false);
-      setReciboProgramacao(recibo);
+      void enviarParaProgramacaoShare(recibo);
       return;
     }
     if (recibo.holding_id) {
@@ -1244,6 +1271,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           onBuscar={buscarHistorico}
           onVisualizarPdf={visualizarPdf}
           pdfAbrindoId={pdfAbrindoId}
+          programandoReciboId={programandoReciboId}
           onConfirmarReembolso={confirmarReembolso}
           onProgramarEmail={programarEmail}
           onCancelar={cancelar}
@@ -1272,8 +1300,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         referencias={reciboEmail ? [`recibo:${reciboEmail.id}`] : []}
       />
       <ProgramarContaAPagarDialog
-        open={Boolean(reciboProgramacao || reciboRateio)}
-        recibo={reciboRateio ?? reciboProgramacao}
+        open={dialogProgramacaoAberto}
+        recibo={reciboProgramacaoAtivo}
         aeronaves={opcoes.aeronaves}
         categorias={categoriasProgramacao}
         onRequestEmail={(recibo, payload) => {
@@ -2390,7 +2418,9 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2 sm:px-5">
             <p className="hidden text-[11px] text-muted-foreground sm:block">
               {reciboPdfPreview
-                ? "PDF salvo. Continue para o envio e rateio."
+                ? reciboPdfPreview.tipo_recibo === "recibo_colaborador"
+                  ? "PDF salvo. Envie o recibo para programação financeira Share."
+                  : "PDF salvo. Continue para o envio e rateio."
                 : "Pré-visualização do recibo"}
             </p>
             <div className="ml-auto flex flex-wrap justify-end gap-2">
@@ -2408,7 +2438,9 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   onClick={continuarFluxoPdf}
                   className="h-9 gap-1.5 px-3 text-[11px] font-bold"
                 >
-                  Continuar para envio e rateio <ArrowRight size={14} />
+                  {reciboPdfPreview.tipo_recibo === "recibo_colaborador"
+                    ? "Enviar para programação Share"
+                    : "Continuar para envio e rateio"} <ArrowRight size={14} />
                 </Button>
               )}
             </div>

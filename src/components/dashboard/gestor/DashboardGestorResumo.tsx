@@ -215,7 +215,7 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPend
 /*  Componente principal                                                      */
 /* -------------------------------------------------------------------------- */
 
-export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu: string, aba?: string) => void }) {
+export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFinanceira = false }: { aoNavegar: (menu: string, aba?: string) => void; podeVerNotificacaoFinanceira?: boolean }) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -535,7 +535,7 @@ export default function DashboardGestorResumo({ aoNavegar }: { aoNavegar: (menu:
 
           <div className="min-w-0">
             {modulo === "entrada" && <LancamentosUnificados key={location.search} fluxo="ENTRADA" filtroInicial={filtroInicial} />}
-            {modulo === "saida" && <LancamentosUnificados key={location.search} fluxo="SAIDA" filtroInicial={filtroInicial} />}
+            {modulo === "saida" && <LancamentosUnificados key={location.search} fluxo="SAIDA" filtroInicial={filtroInicial} contaPagarInicialId={query.get("contaPagarId") || undefined} podeAgendarPagamento={podeVerNotificacaoFinanceira} />}
             {modulo === "baixas" && (
               <AbaSolicitacoesBaixaPortal
                 solicitacoes={baixas}

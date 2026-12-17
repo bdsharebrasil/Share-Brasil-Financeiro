@@ -553,7 +553,7 @@ export default function HistoricoRecibos({
                         onClick={() => onProgramarEmail(recibo)}
                         className="h-8 gap-1.5 rounded-lg px-2.5 text-[11px]"
                       >
-                        {recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
+                        {recibo.tipo_recibo === "recibo_colaborador" || recibo.tipo_recibo === "recibo_pagamento" ? <Send size={13} /> : <Mail size={13} />} {recibo.tipo_recibo === "recibo_colaborador" ? "Programar despesa Share" : recibo.holding_id ? (recibo.envio_email_registrado ? "Concluir rateio" : "Enviar e ratear despesa") : recibo.tipo_recibo === "recibo_pagamento" ? "Enviar despesa rateio" : String(recibo.status).toUpperCase() === "EMAIL_ENVIADO" ? "Programar contas a pagar" : "Programar e enviar email"}
                       </Button>
                     )}
                     {recibo.elegivel_custo_emprestimo && !recibo.custo_emprestimo_registrado && !recibo.despesa_programada && recibo.tipo_recibo === "recibo_pagamento" && recibo.pagador_tipo === "cotista_aeronave" && recibo.aeronave_id && !recibo.rateado && ["EMAIL_ENVIADO","EMITIDO"].includes(String(recibo.status).toUpperCase()) && <Button type="button" variant="outline" size="sm" onClick={()=>void abrirEmprestimo(recibo)}>Vincular voo empréstimo</Button>}

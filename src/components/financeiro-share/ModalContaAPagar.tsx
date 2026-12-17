@@ -6,6 +6,7 @@ import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import { useRef, useState } from "react";
 import {
   ArrowDownToLine,
+  CalendarClock,
   CheckCircle2,
   CircleDollarSign,
 } from "lucide-react";
@@ -47,6 +48,7 @@ interface ModalContaAPagarProps {
   aberto: boolean;
   onFechar: () => void;
   onConfirmar: (dados: DadosBaixa) => Promise<void>;
+  onAgendarPagamento?: (dataVencimento: string) => Promise<void>;
   contasBancarias: ContaBancaria[];
   progresso?: string;
 }
@@ -76,6 +78,7 @@ export function ModalContaAPagar({
   aberto,
   onFechar,
   onConfirmar,
+  onAgendarPagamento,
   contasBancarias,
   progresso,
 }: ModalContaAPagarProps) {
@@ -85,6 +88,7 @@ export function ModalContaAPagar({
     ?? contasBancarias.find((item) => nomeConta(item) === conta.bancoPagamento);
   const ehLancamentoDireto = conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
   const [dataPagamento, setDataPagamento] = useState(hoje);
+  const [dataNovoVencimento, setDataNovoVencimento] = useState(conta.dataVencimento?.slice(0, 10) || hoje());
   const [contaBancariaId, setContaBancariaId] = useState(contaInicial?.id ?? "");
   const [formaPagamento, setFormaPagamento] = useState("PIX");
   const [comprovanteUrl, setComprovanteUrl] = useState(conta.comprovantePagamentoUrl ?? "");
@@ -99,6 +103,7 @@ export function ModalContaAPagar({
   const formatarCentavos = (valor: number) => (valor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [enviando, setEnviando] = useState(false);
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
+  const [agendando, setAgendando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const trava = useRef(false);
   const contas = contasBancarias
@@ -179,7 +184,29 @@ export function ModalContaAPagar({
     }
   }
 
-  const ocupada = enviando || enviandoComprovante;
+  async function agendarPagamento() {
+    if (!onAgendarPagamento) return;
+    const dataValida = new Date(`${dataNovoVencimento}T12:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataNovoVencimento) || !Number.isFinite(dataValida.getTime()) || dataValida.toISOString().slice(0, 10) !== dataNovoVencimento) {
+      setErro("Informe uma data prevista válida.");
+      return;
+    }
+    if (dataNovoVencimento === conta.dataVencimento?.slice(0, 10)) {
+      setErro("Escolha uma data diferente do vencimento atual.");
+      return;
+    }
+    setAgendando(true);
+    setErro(null);
+    try {
+      await onAgendarPagamento(dataNovoVencimento);
+    } catch (error) {
+      setErro(userFacingMessage(error, "Não foi possível agendar o pagamento."));
+    } finally {
+      setAgendando(false);
+    }
+  }
+
+  const ocupada = enviando || enviandoComprovante || agendando;
 
   return (
     <Dialog open={aberto} onOpenChange={(valor) => { if (!valor && !ocupada) onFechar(); }}>
@@ -197,6 +224,26 @@ export function ModalContaAPagar({
 
         <div className="baixa-body">
           <BaixaResumo descricao={conta.descricao || conta.categoriaNome || (ehEntrada ? "Entrada a receber" : "Conta a pagar")} detalhe={conta.fornecedor || "Fornecedor não informado"} valor={moeda} rotuloValor={ehEntrada ? "Valor da entrada" : "Valor da saída"} vencimento={dataLegivel(conta.dataVencimento)} categoria={conta.categoriaNome || "—"} situacao={conta.status || "Em aberto"}/>
+          {!ehEntrada && onAgendarPagamento && (
+            <section className="baixa-secao space-y-3">
+              <div className="flex items-start gap-2">
+                <CalendarClock size={17} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <h3 className="text-sm font-semibold text-foreground">Não vai pagar hoje?</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Agende outra data. A despesa continuará em aberto e não será baixada.</p>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Label htmlFor={`novo-vencimento-${conta.id}`} className="baixa-rotulo">Nova data prevista</Label>
+                  <Input id={`novo-vencimento-${conta.id}`} type="date" min={hoje()} value={dataNovoVencimento} onChange={(evento) => setDataNovoVencimento(evento.target.value)} disabled={ocupada} className="min-h-11 bg-card text-foreground" />
+                </div>
+                <Button type="button" variant="outline" onClick={() => void agendarPagamento()} disabled={ocupada || !dataNovoVencimento} className="min-h-11 shrink-0">
+                  {agendando ? "Salvando..." : "Agendar outra data"}
+                </Button>
+              </div>
+            </section>
+          )}
           <fieldset disabled={ocupada} className="min-w-0 space-y-3">
             <section className="baixa-secao space-y-4">
               <h3 className="text-sm font-semibold text-foreground">Dados do {acao}</h3>

@@ -139,6 +139,7 @@ function Secao({ titulo, descricao, acao, children }: { titulo: string; descrica
 export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, categorias, onOpenChange, onSaved, onRequestEmail }: Props) {
   const { data: fornecedores = [], refetch: recarregarFornecedores } = useFornecedores({ includeFavorites: true, includeHotels: true, enabled: open });
   const rateioDireto = recibo?.tipo_recibo === "recibo_pagamento";
+  const colaboradorShare = recibo?.tipo_recibo === "recibo_colaborador";
   const [aeronaveId, setAeronaveId] = useState("");
   const [dataVencimento, setDataVencimento] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
@@ -233,8 +234,9 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
 
   /* Carrega cotistas da aeronave */
   useEffect(() => {
-    if (!open || !aeronaveId) {
+    if (!open || !aeronaveId || colaboradorShare) {
       setCotistas([]);
+      setCarregandoCotistas(false);
       return;
     }
     let cancelado = false;
@@ -255,7 +257,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     return () => {
       cancelado = true;
     };
-  }, [open, aeronaveId, reciboId, rateioDireto]);
+  }, [open, aeronaveId, reciboId, rateioDireto, colaboradorShare]);
 
   /* Cotistas elegíveis (rateio direto filtra por tipo de pagador) */
   const cotistasParaRateio = useMemo(() => {
@@ -383,8 +385,14 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     setSalvando(true);
     setErro("");
     try {
-      if (!aeronaveId || !dataVencimento || !selecionados.length || !percentualOk) {
-        setErro("Informe aeronave, vencimento e percentuais dos cotistas somando 100%.");
+      if (!dataVencimento || (!colaboradorShare && (!aeronaveId || !selecionados.length || !percentualOk))) {
+        setErro(colaboradorShare
+          ? "Informe a data de vencimento."
+          : "Informe aeronave, vencimento e percentuais dos cotistas somando 100%.");
+        return;
+      }
+      if (colaboradorShare && !categoriaSelecionada) {
+        setErro("Selecione uma categoria válida para a despesa da Share.");
         return;
       }
       const subcategoriasPayload = montarSubcategorias();
@@ -430,7 +438,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         const boletoSalvo = boleto ? await enviarAnexoRecibo(boleto, recibo.id, `${idempotencyKey}:boleto`) : null;
         await programarContaAPagarRecibo(recibo.id, {
           idempotency_key: idempotencyKey,
-          aeronave_id: aeronaveId,
+          aeronave_id: aeronaveId || null,
           data_vencimento: dataVencimento,
           categoria_id: categoriaId || recibo.categoria_id || recibo.categoria_movimentacao_id || null,
           categoria_nome: categoriaSelecionada?.nome || null,
@@ -441,7 +449,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
           periodicidade,
           observacoes: observacoes.trim() || null,
           boleto_url: boletoSalvo?.url || null,
-          linhas: selecionados.map((cotista) => ({ cotista_id: cotista.id, percentual_uso: Number(percentuais[cotista.id]) })),
+          linhas: colaboradorShare ? [] : selecionados.map((cotista) => ({ cotista_id: cotista.id, percentual_uso: Number(percentuais[cotista.id]) })),
         });
       }
       onSaved();
@@ -459,6 +467,9 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
   const fornecedorManual = fornecedorNome.trim() && !fornecedorId;
   const barra = totalPercentual > 100.01 ? "bg-red-500" : percentualOk ? "bg-emerald-500" : "bg-amber-500";
   const textoTotal = totalPercentual > 100.01 ? "text-red-600" : percentualOk ? "text-emerald-600" : "text-amber-600";
+  const prontoParaProgramar = colaboradorShare
+    ? Boolean(dataVencimento && categoriaSelecionada)
+    : percentualOk;
 
   return (
     <div
@@ -472,7 +483,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <h2 id="titulo-programar-conta" className="text-lg font-semibold leading-tight">
-              {rateioDireto ? "Enviar despesa para rateio" : "Programar conta a pagar"}
+              {colaboradorShare ? "Programar despesa Share" : rateioDireto ? "Enviar despesa para rateio" : "Programar conta a pagar"}
             </h2>
             <p className="mt-1 truncate text-[13px] text-muted-foreground">
               Recibo {recibo.numero_recibo} · {valor}
@@ -493,22 +504,31 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
             {/* Resumo (topo no mobile, lateral fixa no desktop) */}
             <aside className="space-y-4 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-0 lg:self-start">
-              <section className="rounded-xl border border-border bg-card/40 p-4">
-                <div className="flex items-baseline justify-between">
-                  <h3 className="text-sm font-semibold">Total do rateio</h3>
-                  <span className={`font-mono text-sm font-semibold ${textoTotal}`}>{totalPercentual.toFixed(2)}%</span>
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-                  <div className={`h-full rounded-full transition-all ${barra}`} style={{ width: `${Math.min(totalPercentual, 100)}%` }} />
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">
-                  {percentualOk
-                    ? `${selecionados.length} cotista(s) selecionado(s). Distribuição completa.`
-                    : totalPercentual > 100
-                      ? `Excede em ${(totalPercentual - 100).toFixed(2)}%. Reduza os percentuais.`
-                      : `Faltam ${(100 - totalPercentual).toFixed(2)}% para completar 100%.`}
-                </p>
-              </section>
+              {colaboradorShare ? (
+                <section className="rounded-xl border border-primary/30 bg-primary/[.06] p-4">
+                  <h3 className="text-sm font-semibold">Despesa do caixa Share</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                    A programação será criada sem rateio por cotista. Se necessário, a distribuição será definida ao dar baixa no pagamento.
+                  </p>
+                </section>
+              ) : (
+                <section className="rounded-xl border border-border bg-card/40 p-4">
+                  <div className="flex items-baseline justify-between">
+                    <h3 className="text-sm font-semibold">Total do rateio</h3>
+                    <span className={`font-mono text-sm font-semibold ${textoTotal}`}>{totalPercentual.toFixed(2)}%</span>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className={`h-full rounded-full transition-all ${barra}`} style={{ width: `${Math.min(totalPercentual, 100)}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {percentualOk
+                      ? `${selecionados.length} cotista(s) selecionado(s). Distribuição completa.`
+                      : totalPercentual > 100
+                        ? `Excede em ${(totalPercentual - 100).toFixed(2)}%. Reduza os percentuais.`
+                        : `Faltam ${(100 - totalPercentual).toFixed(2)}% para completar 100%.`}
+                  </p>
+                </section>
+              )}
 
               {rateioDireto && (
                 <section className="rounded-xl border border-primary/30 bg-primary/[.06] p-4">
@@ -529,12 +549,12 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
             <div className="space-y-5 lg:col-start-1 lg:row-start-1">
               <Secao titulo="Dados da despesa" descricao="Informações usadas para gerar o lançamento financeiro.">
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  <Campo rotulo="Aeronave" htmlFor="pcp-aeronave">
+                  {!colaboradorShare && <Campo rotulo="Aeronave" htmlFor="pcp-aeronave">
                     <select id="pcp-aeronave" value={aeronaveId} onChange={(event) => setAeronaveId(event.target.value)} className={controle}>
                       <option value="">Selecione a aeronave</option>
                       {aeronaves.map((aeronave) => <option key={aeronave.id} value={aeronave.id}>{aeronave.matricula_registro}</option>)}
                     </select>
-                  </Campo>
+                  </Campo>}
 
                   <Campo rotulo="Vencimento" htmlFor="pcp-vencimento">
                     <div className="relative">
@@ -567,7 +587,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                     />
                   </Campo>
 
-                  {!rateioDireto ? (
+                  {!rateioDireto && !colaboradorShare ? (
                     <Campo rotulo="Tipo de rateio" htmlFor="pcp-tipo-rateio">
                       <select id="pcp-tipo-rateio" value={tipoRateio} onChange={(event) => setTipoRateio(event.target.value as (typeof tipos)[number])} className={controle}>
                         {tipos.map((tipo) => <option key={tipo} value={tipo}>{rotulosTipoRateio[tipo]}</option>)}
@@ -593,7 +613,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                     </div>
                   )}
 
-                  <Campo rotulo={rateioDireto ? "Categoria" : "Categoria do cliente"} className={subcategorias.length ? "" : "sm:col-span-2"}>
+                  <Campo rotulo={rateioDireto || colaboradorShare ? "Categoria" : "Categoria do cliente"} className={subcategorias.length ? "" : "sm:col-span-2"}>
                     <SearchableCombobox
                       items={categorias.map((categoria) => ({ id: categoria.id, label: categoria.nome }))}
                       value={categoriaId}
@@ -625,7 +645,11 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                 </Secao>
               )}
 
-              <Secao
+              {colaboradorShare ? (
+                <Secao titulo="Rateio na baixa" descricao="A programação financeira Share não distribuirá o valor. Se aplicável, os cotistas e percentuais serão definidos quando o pagamento for baixado.">
+                  <p className="text-sm text-muted-foreground">A despesa será programada integralmente no caixa Share, sem rateio para o cliente.</p>
+                </Secao>
+              ) : <Secao
                 titulo="Cotistas e percentual de uso"
                 descricao={rateioDireto ? "Informe o percentual de cada cotista. A soma deve ser 100%." : "Distribua o custo entre os cotistas. O pagador do reembolso é independente do rateio."}
                 acao={
@@ -687,7 +711,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                     </ul>
                   </div>
                 )}
-              </Secao>
+              </Secao>}
 
               <Secao titulo="Observações">
                 <textarea
@@ -704,13 +728,13 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
         {/* Rodapé */}
         <div className="flex shrink-0 flex-col gap-3 border-t border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p role={erro ? "alert" : undefined} className={`min-h-5 text-sm ${erro ? "font-medium text-red-600" : "text-muted-foreground"}`}>
-            {erro || (percentualOk ? "Pronto para gravar." : "Complete 100% de rateio para continuar.")}
+            {erro || (prontoParaProgramar ? "Pronto para gravar." : colaboradorShare ? "Informe vencimento e categoria." : "Complete 100% de rateio para continuar.")}
           </p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={salvando}>Cancelar</Button>
             <Button type="button" onClick={() => void salvar()} disabled={salvando || carregandoCotistas} className="gap-2">
               {salvando ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-              {rateioDireto ? (enviarEmailAntes ? "Continuar para e-mail" : "Enviar despesa para rateio") : "Gravar programação"}
+              {colaboradorShare ? "Enviar para programação Share" : rateioDireto ? (enviarEmailAntes ? "Continuar para e-mail" : "Enviar despesa para rateio") : "Gravar programação"}
             </Button>
           </div>
         </div>

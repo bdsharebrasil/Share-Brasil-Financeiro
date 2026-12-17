@@ -2331,6 +2331,36 @@ export function agendarContaAPagar(id: string, dados: { observacoes?: string } =
 
 }
 
+export type NotificacaoDespesaShare = {
+  id: string;
+  valor_centavos: number;
+  data_vencimento: string | null;
+  descricao: string | null;
+  categoria_nome: string | null;
+  lancamento_descricao: string | null;
+  aeronave: string | null;
+  socio_nome: string | null;
+  beneficiario: string | null;
+};
+
+export function buscarNotificacoesDespesasShare() {
+  return financeiroRequest<{ despesas: NotificacaoDespesaShare[] }>("/api/financeiro/notificacoes");
+}
+
+export function adiarNotificacaoDespesaShare(id: string) {
+  return financeiroRequest<{ success: boolean; conta_pagar_id: string; lembrete_em: string }>(
+    `/api/financeiro/notificacoes/${encodeURIComponent(id)}/lembrar`,
+    { method: "POST" },
+  );
+}
+
+export function agendarDataPagamentoDespesaShare(id: string, dataVencimento: string) {
+  return financeiroRequest<{ success: boolean; conta_pagar_id: string; data_vencimento: string }>(
+    `/api/financeiro/notificacoes/${encodeURIComponent(id)}/agendar-pagamento`,
+    { method: "PATCH", body: JSON.stringify({ data_vencimento: dataVencimento }) },
+  );
+}
+
 export type AnexoCotistaEditavel = { url: string; nome: string; numero: string | null; compartilhado: boolean };
 export type ContextoAnexosCotista = { anexos: AnexoCotistaEditavel[]; versao: string };
 

@@ -7,6 +7,7 @@ import { buscarClima, type WeatherResponse } from "@/lib/flightplan-api";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { supabase } from "@/lib/supabase";
 import { NotificationBell } from "@/components/motion/notification-bell";
+import { NotificacaoDespesaShare } from "@/components/financeiro-share/NotificacaoDespesaShare";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { classePapelPerfil } from "@/lib/papel-perfil";
@@ -123,7 +124,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: (lembreteId?: string | null, data?: string | null) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, podeVerNotificacaoFinanceira, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoAbrirDespesaShare, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; podeVerNotificacaoFinanceira: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: (lembreteId?: string | null, data?: string | null) => void; aoAbrirDespesaShare: (id: string) => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const ambientesVisiveis: Ambiente[] = restrito
     ? ["share-brasil"]
@@ -430,6 +431,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, re
                     Limpar todas
                   </button>
                 )}
+                <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirConta={aoAbrirDespesaShare} />
               </header>
               <div className="max-h-[min(65vh,460px)] overflow-y-auto">
                 {notificacoes.length === 0 ? (

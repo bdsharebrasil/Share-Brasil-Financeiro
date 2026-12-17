@@ -71,6 +71,7 @@ import {
   darBaixaContaAPagar,
   darBaixaContaAReceber,
   darBaixaFinanceiroShare,
+  agendarDataPagamentoDespesaShare,
   excluirLancamento,
   formatarData,
   formatarMoeda,
@@ -122,6 +123,8 @@ type Props = {
   segmentoFixo?: SegmentoCaixaShare;
   ocultarSolicitacoesSaida?: boolean;
   filtroInicial?: { situacao?: SituacaoLinha; inicio?: string; fim?: string };
+  contaPagarInicialId?: string;
+  podeAgendarPagamento?: boolean;
   obterDetalhes?: (linha: LinhaConta) => DetalhesLancamento;
   espelhoCotista?: boolean;
 };
@@ -536,7 +539,7 @@ function BotaoNovoLancamento({ aoClicar, rotulo = "Novo" }: { aoClicar: () => vo
   );
 }
 
-export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, obterDetalhes, espelhoCotista }: Props) {
+export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, contaPagarInicialId, podeAgendarPagamento = false, obterDetalhes, espelhoCotista }: Props) {
   const [revisaoSaidasShare, setRevisaoSaidasShare] = useState(0);
   const [lancamentosSaidasShareMes, setLancamentosSaidasShareMes] = useState<Lancamento[]>([]);
   const [carregandoSaidasShareMes, setCarregandoSaidasShareMes] = useState(false);
@@ -770,12 +773,25 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
+  const contaNotificadaProcessada = useRef<string | null>(null);
   const [loteBaixa, setLoteBaixa] = useState<{ total: number; fila: LinhaConta[] } | null>(null);
   const [lancamentoEditando, setLancamentoEditando] = useState<LancamentoEdicao | null>(null);
   const contaBaixaReal = useMemo(
     () => contaBaixa ? contaAPagarDaLinha(contaBaixa, pagar.contas) : null,
     [contaBaixa, pagar.contas],
   );
+  useEffect(() => {
+    if (!contaPagarInicialId || fluxo !== "SAIDA" || pagar.carregando || carregandoSaidasShareMes) return;
+    if (contaNotificadaProcessada.current === contaPagarInicialId) return;
+
+    const linha = lancamentos.find((item) => item.id === contaPagarInicialId);
+    contaNotificadaProcessada.current = contaPagarInicialId;
+    if (!linha || !podeBaixar(linha)) {
+      toast.error("A despesa notificada não está mais disponível para pagamento.");
+      return;
+    }
+    setContaBaixa(linha);
+  }, [contaPagarInicialId, fluxo, pagar.carregando, carregandoSaidasShareMes, lancamentos]);
   const [movimentoEditando, setMovimentoEditando] = useState<MovimentoHoldingPendente | null>(null);
   const movimentoDaLinha = (linha: LinhaConta) => movimentosHoldingShare.find(m => m.id === (linha.raw as ContaAPagar).movimentoHoldingId);
   const movimentoBaixa = contaBaixa ? movimentoDaLinha(contaBaixa) : undefined;
@@ -1928,6 +1944,11 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       )}
       {contaBaixa && !movimentoBaixa && contaBaixaReal && fluxoRelatorio(contaBaixa) === "SAIDA" && <ModalContaAPagar key={contaBaixaReal.id} conta={contaBaixaReal} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
         progresso={progressoBaixa}
+        onAgendarPagamento={podeAgendarPagamento && !ehLancamentoDireto(contaBaixaReal) ? async (dataVencimento) => {
+          await agendarDataPagamentoDespesaShare(contaBaixaReal.id, dataVencimento);
+          await pagar.recarregar();
+          toast.success("Data de pagamento atualizada. A despesa continua em aberto.");
+        } : undefined}
         onConfirmar={async (dados) => {
           const conta = contaBaixaReal;
           if (ehLancamentoDireto(conta)) {

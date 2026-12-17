@@ -1070,7 +1070,29 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     }
   };
 
+  const categoriasProgramacao = (() => {
+    const alvo = reciboRateio ?? reciboProgramacao;
+    if (alvo?.tipo_recibo === "recibo_colaborador" && alvo.natureza_despesa === "empresa") {
+      return opcoes.categorias.map((categoria) => ({
+        id: categoria.id,
+        nome: categoria.nome,
+        subcategoria_1: null,
+        subcategoria_2: null,
+        subcategoria_3: null,
+        subcategoria_4: null,
+      }));
+    }
+    return opcoes.categorias_cliente;
+  })();
+
   const programarEmail = (recibo: ReciboFinanceiro) => {
+    if (recibo.tipo_recibo === "recibo_colaborador") {
+      setRateioAposEmail(null);
+      setReciboEmail(null);
+      setModalEmail(false);
+      setReciboProgramacao(recibo);
+      return;
+    }
     if (recibo.holding_id) {
       if (recibo.envio_email_registrado || String(recibo.status).toUpperCase() === "EMAIL_ENVIADO") {
         void confirmarEnvioHolding(recibo);
@@ -1253,7 +1275,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         open={Boolean(reciboProgramacao || reciboRateio)}
         recibo={reciboRateio ?? reciboProgramacao}
         aeronaves={opcoes.aeronaves}
-        categorias={opcoes.categorias_cliente}
+        categorias={categoriasProgramacao}
         onRequestEmail={(recibo, payload) => {
           setRateioAposEmail({ recibo, payload });
           setReciboEmail(recibo);

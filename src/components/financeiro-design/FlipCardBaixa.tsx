@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnexosDinamicos } from "@/components/ui/AnexosDinamicos";
+import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { cn } from "@/lib/utils";
 
@@ -181,8 +181,8 @@ function FlipCardBaixa({ conta, onSalvar, userId, userNomeExibicao }: FlipCardBa
             {/* Resumo das percentuais */}
             <div className="verso-resumo">
               <strong>Total:</strong> {Object.values(dadosForm.rateio.percentuais || {}).reduce(
-                (sum: number, p: string) => sum + (parseFloat(p) || 0),
-                0
+                (sum: number, p: string | number) => sum + (Number(p) || 0),
+                0 as number
               ).toFixed(1)}%
             </div>
 

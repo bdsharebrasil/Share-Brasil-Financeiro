@@ -1,4 +1,3 @@
-import { TransientNotice } from "@/components/ui/transient-notice";
 import "@/styles/documentos-despesas.css";
 import "@/styles/emissao-recibo.css";
 import { userFacingMessage } from "@/lib/errors";
@@ -701,6 +700,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       form.descricao_servico.trim() &&
       valorReciboCentavos > 0 &&
       categoriaValida &&
+      (!['recibo_colaborador', 'recibo_pagamento'].includes(form.tipo) || form.data_vencimento) &&
       (!form.holding_id || holdingSelecionada) &&
       (form.tipo === "recibo_colaborador"
         ? form.colaborador_id
@@ -871,6 +871,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
             ? form.abastecimentos_id || null
             : null,
         rateado: false as const,
+        natureza_despesa:
+          form.tipo === "recibo_colaborador" && form.natureza_despesa
+            ? form.natureza_despesa
+            : null,
         ...dadosPagador,
         holding_id:
           form.tipo === "recibo_colaborador"
@@ -889,7 +893,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         numero_voo: vooSelecionadoId || null,
         tipo_caixa: tipoCaixaPara(form),
         categoria_movimentacao_id: form.categoria_id,
-        categoria_nome: form.categoria_nome || null,
+        categoria_nome:
+          form.categoria_id === CATEGORIA_OUTRO_ID
+            ? form.categoria_nome_manual.trim() || form.categoria_nome || null
+            : form.categoria_nome || null,
         categoria_despesa_subcategoria:
           form.tipo === "recibo_pagamento" || form.tipo === "recibo_reembolso"
             ? form.categoria_despesa_subcategoria || null
@@ -1088,7 +1095,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
         aeronave_id: recibo.aeronave_id,
         data_vencimento: dataVencimento,
         categoria_id: categoriaId,
-        tipo_rateio: "FIXO",
+        sem_rateio: true,
         observacoes: recibo.observacoes,
         linhas: [],
       });
@@ -1211,12 +1218,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   return (
     <div className="route-enter documentos-despesas emissao-recibo">
       {feedback && (
-        <TransientNotice status="info"><div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className={`flex w-full max-w-md items-center gap-4 rounded-2xl border px-6 py-5 text-center shadow-2xl animate-in zoom-in-95 duration-200 ${feedback.tipo === "sucesso" ? "border-emerald-400/40 bg-emerald-950/95 text-emerald-50" : "border-red-400/40 bg-red-950/95 text-red-50"}`}>
             {feedback.tipo === "sucesso" ? <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-300" /> : <XCircle className="h-8 w-8 shrink-0 text-red-300" />}
             <p className="flex-1 text-sm font-extrabold tracking-[.08em]">{feedback.texto}</p>
           </div>
-        </div></TransientNotice>
+        </div>
       )}
       {abaAtiva !== "rateio" && (
       <>
@@ -1741,7 +1748,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                 </Campo>
                 <Campo
                   label="Vencimento"
-                  obrigatorio={form.tipo === "recibo_pagamento"}
+                  obrigatorio={form.tipo === "recibo_pagamento" || form.tipo === "recibo_colaborador"}
                 >
                   <Input
                     type="date"
@@ -2030,12 +2037,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
               </div>
 
               {erro && (
-                <TransientNotice status="error"><div
+                <div
                   role="alert"
                   className="mt-5 rounded-sm border border-red-400/30 bg-red-400/10 p-3 text-[11px] text-red-600 dark:text-red-200"
                 >
                   {erro}
-                </div></TransientNotice>
+                </div>
               )}
               {mensagem && !erro && (
                 <div

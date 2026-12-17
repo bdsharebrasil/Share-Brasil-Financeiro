@@ -60,11 +60,18 @@ export function httpError(
   const mensagensOperacionais: Record<string, string> = {
     banco_em_importacao: "O banco de dados está ocupado processando uma importação. Aguarde alguns segundos e tente criar o lançamento novamente.",
   };
+  const mensagensFinanceiras: Record<string, string> = {
+    categoria_share_vinculada_nao_encontrada: "A categoria Cliente selecionada não está vinculada a uma categoria do Caixa Share. Peça ao financeiro para configurar esse vínculo e tente novamente.",
+    categoria_cliente_nao_encontrada: "A categoria Cliente selecionada não foi encontrada. Atualize as categorias e tente novamente.",
+    categoria_share_nao_encontrada: "A categoria Share selecionada não foi encontrada. Atualize as categorias e tente novamente.",
+    categoria_share_invalida: "A categoria Share está incompleta ou inválida. Peça ao financeiro para revisar o cadastro.",
+  };
   const credencial = status === 409 && codeCandidate ? mensagensCredenciais[codeCandidate] : undefined;
   const mensagemCredencial = credencial ? (typeof body?.detail === "string" && body.detail.trim() ? body.detail : credencial) : undefined;
   const mensagemOperacional = codeCandidate ? mensagensOperacionais[codeCandidate] : undefined;
+  const mensagemFinanceira = codeCandidate ? mensagensFinanceiras[codeCandidate] : undefined;
   return new UserFacingError(
-    friendlyMessage ?? mensagemCredencial ?? mensagemOperacional ?? messageForStatus(status),
+    friendlyMessage ?? mensagemCredencial ?? mensagemOperacional ?? mensagemFinanceira ?? messageForStatus(status),
     status,
     codeCandidate,
     rawDetails || undefined,

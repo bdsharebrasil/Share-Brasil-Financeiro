@@ -34,8 +34,7 @@ import {
   criarEntradaAvulsa,
   buscarPagadoresEntradaShare,
   type PagadorEntradaShare,
-  darBaixaPagamentoShare,
-  darBaixaRecebimentoShare,
+  darBaixaFinanceiroShare,
   editarLancamento,
   emitirReceita,
   type CategoriaCaixaShare,
@@ -577,9 +576,9 @@ export function NovoLancamentoShareDialog({
             pagoPor: pagoPor.trim() || (novaEntrada ? fornecedorFinal || undefined : undefined),
           };
           if (fluxo === "entrada") {
-            await darBaixaRecebimentoShare(lancamento.id, dadosBaixa);
+            await darBaixaFinanceiroShare({ id: lancamento.id, fluxo: "recebimento", dados: dadosBaixa });
           } else {
-            await darBaixaPagamentoShare(lancamento.id, dadosBaixa);
+            await darBaixaFinanceiroShare({ id: lancamento.id, fluxo: "pagamento", dados: dadosBaixa });
           }
         } catch (erro) {
           erroBaixaInicial = userFacingMessage(erro, "Não foi possível confirmar a baixa.");

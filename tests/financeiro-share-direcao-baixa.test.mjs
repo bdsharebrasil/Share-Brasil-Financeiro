@@ -9,9 +9,10 @@ import {
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 test.after(() => vite.close());
-const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaPagamentoShare, darBaixaRecebimentoShare, emitirReceita, criarEntradaAvulsa }] = await Promise.all([
+const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaFinanceiroShare, emitirReceita, criarEntradaAvulsa }, baixaCotista] = await Promise.all([
   vite.ssrLoadModule("/src/lib/supabase.ts"),
   vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
+  vite.ssrLoadModule("/src/lib/baixa-conciliada-api.ts"),
 ]);
 
 const baseConta = {
@@ -69,14 +70,14 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
     descricao: "Reembolso",
     data_emissao: "2026-12-01",
   });
-  await darBaixaRecebimentoShare("receita/1", {
+  await darBaixaFinanceiroShare({ id: "receita/1", fluxo: "recebimento", dados: {
     dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
     formaPagamento: "PIX", comprovantePagamentoUrl: "/recibo.pdf", pagoPor: "CLIENTE",
-  });
-  await darBaixaPagamentoShare("despesa/1", {
+  } });
+  await darBaixaFinanceiroShare({ id: "despesa/1", fluxo: "pagamento", dados: {
     dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
     formaPagamento: "PIX", comprovantePagamentoUrl: "/pagamento.pdf", pagoPor: "HOLDING",
-  });
+  } });
 
   assert.equal(chamadas[0].url.endsWith("/api/financeiro/lancamentos/despesa"), true);
   assert.equal(chamadas[0].method, "POST");
@@ -95,6 +96,75 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
     data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/pagamento.pdf",
     forma_pagamento: "PIX", pago_por: "HOLDING",
   });
+});
+
+test("baixa da Share centralizada preserva a baixa de despesas rateadas do cotista", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ success: true });
+  });
+
+  await darBaixaFinanceiroShare({
+    id: "lancamento-cotista",
+    fluxo: "despesa-cotista",
+    dados: {
+      idempotency_key: "share-fornecedor-key",
+      rateio_id: "rateio-1",
+      valor_centavos: 12000,
+      data_pagamento: "2026-12-06",
+      conta_bancaria_id: "conta-share",
+      forma_pagamento: "PIX",
+      status_reembolso: "PENDENTE",
+    },
+  });
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/cotista/lancamentos/lancamento-cotista/baixa-share"));
+  assert.equal(chamadas[0].body.conta_bancaria_id, "conta-share");
+  assert.equal(chamadas[0].body.status_reembolso, "PENDENTE");
+});
+
+test("baixa direta de cotista usa a rota correspondente, inclusive no fechamento", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ success: true });
+  });
+  const pagamento = {
+    idempotency_key: "cotista-idempotencia",
+    tipo_pagador: "COTISTA",
+    pagador_cotista_id: "cotista-1",
+    valor_centavos: 12000,
+    data_pagamento: "2026-12-06",
+    forma_pagamento: "PIX",
+    rateios: [{ rateio_id: "rateio-1", valor_centavos: 12000 }],
+  };
+
+  await baixaCotista.confirmarBaixaCotista("lancamento/1", pagamento);
+  await baixaCotista.confirmarBaixaCotista("rateio/1", pagamento, "rateio_despesas");
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/lancamentos/lancamento%2F1/baixa-conciliada"));
+  assert.deepEqual(chamadas[0].body, { pagamentos: [pagamento] });
+  assert.ok(chamadas[1].url.endsWith("/api/financeiro/fechamento-cotista/baixa/rateio_despesas/rateio%2F1"));
+  assert.deepEqual(chamadas[1].body, { pagamentos: [pagamento] });
+});
+
+test("contexto de baixa de cotista usa a rota unificada e mantém o caminho do fechamento", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), method: init.method || "GET" });
+    return Response.json({ natureza: "PAGAMENTO_DIRETO", conta_id: null, cotista_id: "cotista-1", lancamento: { descricao: "Despesa", aeronave_id: "aeronave-1" }, rateios: [] });
+  });
+
+  await baixaCotista.buscarContextoBaixa("lancamento/1");
+  await baixaCotista.buscarContextoBaixa("rateio/1", "rateio_despesas");
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/lancamentos/lancamento%2F1/contexto-baixa"));
+  assert.ok(chamadas[1].url.endsWith("/api/financeiro/fechamento-cotista/baixa/rateio_despesas/rateio%2F1"));
+  assert.deepEqual(chamadas.map(chamada => chamada.method), ["GET", "GET"]);
 });
 
 test("entrada avulsa usa endpoint próprio e não carrega vínculos do cliente", async t => {

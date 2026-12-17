@@ -10,7 +10,7 @@ import {
   buscarSolicitacoesPagamento,
   darBaixaMovimentoHolding,
   darBaixaContaAPagar,
-  darBaixaPagamentoShare,
+  darBaixaFinanceiroShare,
   carregarDocumentoFinanceiro,
   formatarData,
   formatarMoeda,
@@ -716,7 +716,7 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
         contasBancarias={contasParaPagamento}
         onConfirmar={async (dados) => {
           if (baixaHolding) await darBaixaMovimentoHolding(baixaHolding.id, { dataPagamento: dados.dataPagamento, contaBancariaId: dados.contaBancariaId, formaPagamento: dados.formaPagamento, comprovanteUrl: dados.comprovantePagamentoUrl });
-          else if (contaBaixa.fonteLancamento) await darBaixaPagamentoShare(contaBaixa.lancamentoId || contaBaixa.id, dados);
+          else if (contaBaixa.fonteLancamento) await darBaixaFinanceiroShare({ id: contaBaixa.lancamentoId || contaBaixa.id, fluxo: "pagamento", dados });
           else await darBaixaContaAPagar(contaBaixa.id, dados);
           toast.success("Baixa registrada.");
           const [proximo, ...restante] = filaBaixa;

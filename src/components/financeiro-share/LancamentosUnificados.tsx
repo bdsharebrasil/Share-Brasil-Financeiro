@@ -70,8 +70,7 @@ import {
   carregarDocumentoFinanceiro,
   darBaixaContaAPagar,
   darBaixaContaAReceber,
-  darBaixaPagamentoShare,
-  darBaixaRecebimentoShare,
+  darBaixaFinanceiroShare,
   excluirLancamento,
   formatarData,
   formatarMoeda,
@@ -1919,7 +1918,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           contasBancarias={contasBancarias}
           progresso={progressoBaixa}
           onConfirmar={async (dados) => {
-            await darBaixaRecebimentoShare((contaBaixa.raw as unknown as ContaAPagar).lancamentoId || contaBaixa.id, dados);
+            await darBaixaFinanceiroShare({ id: (contaBaixa.raw as unknown as ContaAPagar).lancamentoId || contaBaixa.id, fluxo: "recebimento", dados });
             setSelecionados((atuais) => atuais.filter((item) => item !== contaBaixa.id));
             concluirBaixa();
             await recarregar();
@@ -1932,7 +1931,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         onConfirmar={async (dados) => {
           const conta = contaBaixaReal;
           if (ehLancamentoDireto(conta)) {
-            await darBaixaPagamentoShare(conta.lancamentoId || conta.id, dados);
+            await darBaixaFinanceiroShare({ id: conta.lancamentoId || conta.id, fluxo: "pagamento", dados });
           } else {
             await darBaixaContaAPagar(conta.id, dados);
           }

@@ -29,11 +29,7 @@ import "@/components/financeiro-design/baixa-dialog.css";
 import {
   avisarAtualizacaoFinanceiro,
   buscarContextoBaixa,
-  buscarContextoBaixaFechamento,
-  confirmarBaixaConciliada,
-  confirmarBaixaFechamento,
-  confirmarBaixaFornecedorShare,
-  type BaixaFornecedorShare,
+  confirmarBaixaCotista,
   type ContextoBaixa,
   type PagamentoConciliado,
   type RateioBaixa,
@@ -43,8 +39,10 @@ import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborad
 import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
+  darBaixaFinanceiroShare,
   editarLancamento,
   formatarCentavos,
+  type BaixaFornecedorShare,
   type DocumentoVinculado,
   type LancamentoEconomico,
   type OpcoesLancamento,
@@ -426,7 +424,7 @@ export function DarBaixaCotistaDialog({
     setSelecionado("");
     tentativas.current = {};
 
-    const carregar = tabela ? buscarContextoBaixaFechamento(tabela, lancamentoId) : buscarContextoBaixa(lancamentoId);
+    const carregar = buscarContextoBaixa(lancamentoId, tabela);
     const carregarOpcoes =
       !tabela || podeOferecerShare
         ? buscarOpcoesLancamento().catch((erro) => {
@@ -619,7 +617,7 @@ export function DarBaixaCotistaDialog({
 
   async function atualizar(tipo: "share" | "cotista", id: string) {
     if (tipo === "cotista") {
-      const ctx = await (tabela ? buscarContextoBaixaFechamento(tabela, id) : buscarContextoBaixa(id));
+      const ctx = await buscarContextoBaixa(id, tabela);
       const abertos = ctx.rateios.filter(pendente);
       setPagarOutrasPartes(false);
       setContexto(ctx);
@@ -720,7 +718,7 @@ export function DarBaixaCotistaDialog({
             }),
           };
           salvar(pagamento);
-          await confirmarBaixaFornecedorShare(lancamentoId, pagamento);
+          await darBaixaFinanceiroShare({ id: lancamentoId, fluxo: "despesa-cotista", dados: pagamento });
           tipo = "share";
         } else {
           if (!pessoas.some((p) => p.id === parcela.pagador)) throw new UserFacingError("Selecione quem pagou.");
@@ -746,8 +744,7 @@ export function DarBaixaCotistaDialog({
             })(),
           };
           salvar(pagamento);
-          if (tabela) await confirmarBaixaFechamento(tabela, lancamentoId, pagamento);
-          else await confirmarBaixaConciliada(lancamentoId, pagamento);
+          await confirmarBaixaCotista(lancamentoId, pagamento, tabela);
           tipo = "cotista";
         }
         delete tentativas.current[rateio.id];

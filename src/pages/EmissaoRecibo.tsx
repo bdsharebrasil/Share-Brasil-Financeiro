@@ -241,8 +241,8 @@ function dataPorExtenso(valor: string) {
 // Determina tipo_caixa (coluna obrigatória da tabela) a partir da regra de
 // negócio de cada tipo de recibo.
 function tipoCaixaPara(form: Formulario): "share" | "cliente" | "holding" {
-  if (form.holding_id) return "holding";
   if (form.tipo === "recibo_colaborador") return "share";
+  if (form.holding_id) return "holding";
   if (form.tipo === "recibo_reembolso") return "cliente";
   // recibo_pagamento: segue quem está pagando
   return form.pagador_tipo === "cotista_aeronave" || form.pagador_tipo === "cliente" ? "cliente" : "share";
@@ -870,7 +870,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
             : null,
         rateado: false as const,
         ...dadosPagador,
-        holding_id: holdingSelecionada?.id || null,
+        holding_id:
+          form.tipo === "recibo_colaborador"
+            ? null
+            : holdingSelecionada?.id || null,
         cliente_id: form.pagador_tipo === "cliente" && !holdingSelecionada ? form.pagador_id : null,
         codigo_cliente: holdingSelecionada ? holdingSelecionada.codigo_cliente || null : form.pagador_tipo === "cliente" ? clientePagadorSelecionado?.codigo_cliente || null : null,
         valor_centavos: valorReciboCentavos,
@@ -1860,21 +1863,15 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       <>
                         <Campo label="Categoria" obrigatorio>
                           <SearchableCombobox
-                            items={opcoes.categorias
-                              .filter(
-                                (item) =>
-                                  item.grupo_categoria.toUpperCase() ===
-                                  "DESPESAS REEMBOLSÁVEIS",
-                              )
-                              .map((item) => ({
-                                id: item.id,
-                                label: item.nome,
-                              }))}
+                            items={opcoes.categorias_cliente.map((item) => ({
+                              id: item.id,
+                              label: item.nome,
+                            }))}
                             value={form.categoria_id}
                             onChange={selecionaCategoria}
                             placeholder="Selecione a categoria"
                             searchPlaceholder="Buscar categoria..."
-                            emptyMessage="Nenhuma despesa reembolsável encontrada."
+                            emptyMessage="Nenhuma categoria de despesa do cliente encontrada."
                           />
                         </Campo>
                         <Campo label="Aeronave" obrigatorio>
@@ -1894,20 +1891,6 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           />
                         </Campo>
                       </>
-                    )}
-                    {form.natureza_despesa === "aeronave" && (
-                      <Campo label="Holding para rateio (opcional)">
-                        <SearchableCombobox
-                          items={opcoesHolding}
-                          value={form.holding_id}
-                          onChange={(id) => alterar("holding_id", id)}
-                          placeholder={form.aeronave_id ? "Selecione a holding" : "Selecione a aeronave primeiro"}
-                          searchPlaceholder="Buscar holding..."
-                          emptyMessage="Nenhuma holding vinculada à aeronave."
-                          disabled={!form.aeronave_id}
-                          clearable
-                        />
-                      </Campo>
                     )}
                     {form.natureza_despesa === "empresa" && (
                       <Campo label="Categoria" obrigatorio>

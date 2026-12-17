@@ -21,32 +21,18 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   if (!response.ok) throw await httpErrorFromResponse(response, `Baixa financeira ${path}`);
   return await response.json() as T;
 }
-export const buscarContextoBaixa = (id: string) => request<ContextoBaixa>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/contexto-baixa`);
-export const confirmarBaixaConciliada = (id: string, pagamento: PagamentoConciliado) => request(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/baixa-conciliada`, { pagamentos: [pagamento] });
-export interface BaixaFornecedorShare {
-  idempotency_key: string;
-  rateio_id: string;
-  valor_centavos: number;
-  data_pagamento: string;
-  conta_bancaria_id: string;
-  forma_pagamento: string;
-  comprovante_url?: string;
-  observacoes?: string;
-  status_reembolso: 'PENDENTE' | 'PAGO';
-  data_recebimento?: string;
-  conta_recebimento_id?: string;
-  forma_recebimento?: string;
-  comprovante_recebimento_url?: string;
-}
-export const confirmarBaixaFornecedorShare = (id: string, pagamento: BaixaFornecedorShare) =>
-  request(`/api/financeiro/cotista/lancamentos/${encodeURIComponent(id)}/baixa-share`, pagamento);
 export type TabelaBaixaFechamento = 'rateio_despesas' | 'rateio_hold';
 const caminhoBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string) =>
   `/api/financeiro/fechamento-cotista/baixa/${tabela}/${encodeURIComponent(id)}`;
-export const buscarContextoBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string) =>
-  request<ContextoBaixa>(caminhoBaixaFechamento(tabela, id));
-export const confirmarBaixaFechamento = (tabela: TabelaBaixaFechamento, id: string, pagamento: PagamentoConciliado) =>
-  request(caminhoBaixaFechamento(tabela, id), { pagamentos: [pagamento] });
+const caminhoBaixaCotista = (id: string, tabela: TabelaBaixaFechamento | undefined, operacao: 'contexto' | 'confirmacao') => {
+  if (tabela) return caminhoBaixaFechamento(tabela, id);
+  const endpoint = operacao === 'contexto' ? 'contexto-baixa' : 'baixa-conciliada';
+  return `/api/financeiro/lancamentos/${encodeURIComponent(id)}/${endpoint}`;
+};
+export const buscarContextoBaixa = (id: string, tabela?: TabelaBaixaFechamento) =>
+  request<ContextoBaixa>(caminhoBaixaCotista(id, tabela, 'contexto'));
+export const confirmarBaixaCotista = (id: string, pagamento: PagamentoConciliado, tabela?: TabelaBaixaFechamento) =>
+  request(caminhoBaixaCotista(id, tabela, 'confirmacao'), { pagamentos: [pagamento] });
 export function avisarAtualizacaoFinanceiro() {
   window.dispatchEvent(new Event('financeiro-atualizado'));
   try { localStorage.setItem('financeiro-atualizado', `${Date.now()}-${crypto.randomUUID()}`); } catch { /* Same-tab refresh still works. */ }

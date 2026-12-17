@@ -752,6 +752,64 @@ export async function buscarContasAPagar(filtros: FiltrosContasAPagar = {}): Pro
   return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
+type BaixaLancamentoShare = {
+  dataPagamento: string;
+  bancoPagamento: string;
+  contaBancariaId?: string;
+  comprovantePagamentoUrl?: string;
+  formaPagamento?: string;
+  valorEfetivoBaixaCentavos?: number;
+  motivoDivergenciaBaixa?: string;
+  observacoes?: string;
+  pagoPor?: string;
+};
+
+export interface BaixaFornecedorShare {
+  idempotency_key: string;
+  rateio_id: string;
+  valor_centavos: number;
+  data_pagamento: string;
+  conta_bancaria_id: string;
+  forma_pagamento: string;
+  comprovante_url?: string;
+  observacoes?: string;
+  status_reembolso: "PENDENTE" | "PAGO";
+  data_recebimento?: string;
+  conta_recebimento_id?: string;
+  forma_recebimento?: string;
+  comprovante_recebimento_url?: string;
+}
+
+type BaixaFinanceiroShareInput =
+  | { id: string; fluxo: "pagamento" | "recebimento"; dados: BaixaLancamentoShare }
+  | { id: string; fluxo: "despesa-cotista"; dados: BaixaFornecedorShare };
+
+export function darBaixaFinanceiroShare(input: BaixaFinanceiroShareInput): Promise<Record<string, unknown>> {
+  if (input.fluxo === "despesa-cotista") {
+    return financeiroRequest<Record<string, unknown>>(`/api/financeiro/cotista/lancamentos/${encodeURIComponent(input.id)}/baixa-share`, {
+      method: "POST",
+      body: JSON.stringify(input.dados),
+    });
+  }
+
+  const endpoint = input.fluxo === "pagamento" ? "pagamento-share" : "recebimento-share";
+  const pagamento = input.dados;
+  return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(input.id)}/${endpoint}`, {
+    method: "POST",
+    body: JSON.stringify({
+      data_pagamento: pagamento.dataPagamento,
+      conta_bancaria_id: pagamento.contaBancariaId || pagamento.bancoPagamento,
+      comprovante_url: pagamento.comprovantePagamentoUrl,
+      forma_pagamento: pagamento.formaPagamento,
+      observacoes: pagamento.observacoes,
+      valor_efetivo_baixa_centavos: pagamento.valorEfetivoBaixaCentavos,
+      motivo_divergencia_baixa: pagamento.motivoDivergenciaBaixa,
+      motivo: pagamento.observacoes,
+      pago_por: pagamento.pagoPor,
+    }),
+  });
+}
+
 export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string }): Promise<ContaAPagar> {
 
   const resposta = await financeiroRequest<Record<string, unknown>>(`/api/financeiro/contas-apagar/${encodeURIComponent(id)}/baixa`, {
@@ -764,23 +822,6 @@ export async function darBaixaContaAPagar(id: string, dados: { dataPagamento: st
 
   return normalizarContaFinanceira(resposta);
 
-}
-
-/** Confirma o pagamento da despesa Share pelo lançamento, com ou sem conta legada. */
-export function darBaixaPagamentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string; pagoPor?: string }) {
-  return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/pagamento-share`, {
-    method: "POST",
-    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento,
-      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, motivo: dados.observacoes, pago_por: dados.pagoPor }),
-  });
-}
-
-export function darBaixaRecebimentoShare(id: string, dados: { dataPagamento: string; bancoPagamento: string; contaBancariaId?: string; comprovantePagamentoUrl?: string; formaPagamento?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; observacoes?: string; pagoPor?: string }) {
-  return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}/recebimento-share`, {
-    method: "POST",
-    body: JSON.stringify({ data_pagamento: dados.dataPagamento, conta_bancaria_id: dados.contaBancariaId || dados.bancoPagamento,
-      comprovante_url: dados.comprovantePagamentoUrl, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, pago_por: dados.pagoPor }),
-  });
 }
 
 export async function buscarContasAReceber(filtros: FiltrosContasAReceber & { movimentoHoldingId?: string } = {}): Promise<ContaAReceber[]> {

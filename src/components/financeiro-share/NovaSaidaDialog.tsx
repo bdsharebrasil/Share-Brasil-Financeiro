@@ -29,7 +29,7 @@ import type { Lancamento } from "@/components/financeiro-share/tipos";
 import {
   anexarDocumentoLancamento,
   criarDespesa,
-  darBaixaPagamentoShare,
+  darBaixaFinanceiroShare,
   editarLancamento,
   type CategoriaCaixaShare,
   type ContaBancaria,
@@ -359,13 +359,13 @@ export function NovaSaidaDialog({
       let erroBaixa: string | null = null;
       if (pago) {
         try {
-          await darBaixaPagamentoShare(lancamento.id, {
+          await darBaixaFinanceiroShare({ id: lancamento.id, fluxo: "pagamento", dados: {
             dataPagamento,
             bancoPagamento: contaBancariaId,
             contaBancariaId,
             formaPagamento: formaPagamento === "nenhuma" ? undefined : formaPagamento,
             pagoPor: pagoPorFinal || undefined,
-          });
+          } });
         } catch (erro) {
           erroBaixa = userFacingMessage(erro, "Não foi possível confirmar o pagamento.");
         }

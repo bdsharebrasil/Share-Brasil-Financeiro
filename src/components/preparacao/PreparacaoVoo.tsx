@@ -6,8 +6,7 @@ import { ComboboxInput as MotionComboboxInput, ComboboxTrigger as MotionCombobox
 import { ComboboxEmpty as MotionComboboxEmpty, ComboboxItem as MotionComboboxItem, ComboboxList as MotionComboboxList } from "@/components/ui/motion/combobox/list";
 import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
-import { ChecklistPerguntas } from "./ChecklistPerguntas";
-import type { ApprovalCardQuestion, ApprovalCardAnswers } from "@/components/agents/approval-card";
+import { MultiStepForm, type MultiStepStep } from "@/components/ui/multi-step-form";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpDown,
@@ -1191,45 +1190,77 @@ export default function PreparacaoVoo({
   };
 
   const renderPerguntas = (itens: any[], chave: string) => {
-    const options = [
+    const opcoesResposta = [
       { value: 'CONCLUIDO', label: 'Sim, conferido' },
       { value: 'NAO_REALIZADO', label: 'Não realizado' },
       { value: 'EM_ANDAMENTO', label: 'Em andamento' },
       { value: 'NAO_APLICAVEL', label: 'Não se aplica' },
       { value: 'PENDENTE', label: 'Deixar pendente' },
     ];
-    const answers: ApprovalCardAnswers = Object.fromEntries(itens.map(i => {
+    const respostaDe = (i: any) => {
       const r = dados.itens[i.id];
-      return [i.id, { selected: r?.estado && r.estado !== 'PENDENTE' ? [r.estado] : r?.observacao ? ['PENDENTE'] : [], custom: r?.observacao || '' }];
-    }));
-    const questions: ApprovalCardQuestion[] = itens.map(i => {
+      return r?.estado && r.estado !== 'PENDENTE' ? r.estado : r?.observacao ? 'PENDENTE' : '';
+    };
+    const respondida = (i: any) => (i.id === 'abastecimento' ? resolvido(dados.itens[i.id]) : Boolean(respostaDe(i)));
+    const valores: Record<string, string> = Object.fromEntries(
+      itens.flatMap((i) => [
+        [`estado-${i.id}`, respostaDe(i)],
+        [`observacao-${i.id}`, dados.itens[i.id]?.observacao || ''],
+      ]),
+    );
+    const nivelOleoPendente = !String(dados.nivel_oleo || '').trim();
+    const steps: MultiStepStep[] = itens.map((i) => {
       const r = dados.itens[i.id];
-      const especial = i.id === 'abastecimento';
+      const description = r?.responsavel ? `Última atualização: ${r.responsavel} · ${momento(r.atualizado_em)}` : undefined;
+      if (i.id === 'abastecimento') {
+        return { id: i.id, title: i.label, description, content: renderAbastecimento(eOrigem), canAdvance: resolvido(r), fields: [] };
+      }
       const oleo = i.tipo === 'oleo';
       return {
-        id: i.id, title: i.label,
-        description: r?.responsavel ? `Última atualização: ${r.responsavel} · ${momento(r.atualizado_em)}` : undefined,
-        options: especial ? undefined : options.map(o => ({ ...o, disabled: readonly || (oleo && o.value === 'CONCLUIDO' && !String(dados.nivel_oleo || '').trim()) })),
-        allowCustom: !especial && !readonly,
-        preserveSelectionOnCustom: true,
-        autoAdvance: false,
-        canContinue: readonly || (especial ? resolvido(r) : Boolean(answers[i.id]?.selected.length || r?.observacao)),
-        content: i.id === 'abastecimento' ? renderAbastecimento(eOrigem) : oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, v => alterar(d => { d.nivel_oleo = v; })) : undefined,
-        
+        id: i.id,
+        title: i.label,
+        description,
+        content: oleo ? campo('Nível de óleo LH / RH', dados.nivel_oleo, (v) => alterar((d) => { d.nivel_oleo = v; })) : undefined,
+        fields: [
+          {
+            id: `estado-${i.id}`,
+            type: 'choice',
+            label: 'Resposta',
+            required: true,
+            options: opcoesResposta.map((o) => ({ ...o, disabled: oleo && o.value === 'CONCLUIDO' && nivelOleoPendente })),
+          },
+          { id: `observacao-${i.id}`, type: 'textarea', label: 'Observação', placeholder: 'Observação ou motivo (opcional)' },
+        ],
       };
     });
-    return <ChecklistPerguntas key={chave} questions={questions} answers={answers} readonly={readonly} etapaNome={chave === 'coordenacao' ? 'coordenação' : 'aeronave'}
-      onAnswersChange={(next) => alterar(d => {
-        for (const i of itens) {
-          if (i.id === 'abastecimento') continue;
-          const a = next[i.id], anterior = answers[i.id];
-          if (!a || JSON.stringify(a) === JSON.stringify(anterior)) continue;
-          const estado = a.selected[0] || d.itens[i.id]?.estado || 'PENDENTE';
-          d.itens[i.id] = { ...d.itens[i.id], estado, observacao: a.custom || (estado === 'PENDENTE' ? 'Pendente de conferência' : '') };
-        }
-      })}
-      aoSalvar={async () => !dirty.current || Boolean(await salvar(false))}
-    />;
+
+    return (
+      <MultiStepForm
+        key={chave}
+        steps={steps}
+        values={valores}
+        onValuesChange={(next) => alterar((d) => {
+          for (const i of itens) {
+            if (i.id === 'abastecimento') continue;
+            const estadoNovo = next[`estado-${i.id}`];
+            const obsNova = next[`observacao-${i.id}`];
+            if (estadoNovo === valores[`estado-${i.id}`] && obsNova === valores[`observacao-${i.id}`]) continue;
+            const estado = estadoNovo || d.itens[i.id]?.estado || 'PENDENTE';
+            d.itens[i.id] = { ...d.itens[i.id], estado, observacao: obsNova || (estado === 'PENDENTE' ? 'Pendente de conferência' : '') };
+          }
+        })}
+        onBeforeNext={async () => !dirty.current || Boolean(await salvar(false))}
+        initialStep={Math.max(0, itens.findIndex((i) => !respondida(i)))}
+        readOnly={readonly}
+        nextLabel="Próxima pergunta"
+        backLabel="Pergunta anterior"
+        submitLabel={`Concluir ${chave === 'coordenacao' ? 'coordenação' : 'aeronave'}`}
+        restartLabel="Revisar perguntas"
+        successTitle="Etapa revisada"
+        successDescription="As respostas desta etapa foram salvas."
+        className="max-w-none gap-4 border-0 bg-transparent p-0 shadow-none sm:p-0"
+      />
+    );
   };
 
   return (

@@ -1207,7 +1207,7 @@ export default function PreparacaoVoo({
     setChecklistsAbertos((v) => ({ ...v, [chave]: false }));
   };
 
-  const renderPerguntas = (itens: any[], chave: string) => {
+  const renderPerguntas = (itens: any[], chave: string, passosPersonalizados?: MultiStepStep[]) => {
     const opcoesResposta = [
       { value: 'CONCLUIDO', label: 'Sim, conferido' },
       { value: 'NAO_REALIZADO', label: 'Não realizado' },
@@ -1227,13 +1227,20 @@ export default function PreparacaoVoo({
       ]),
     );
     const nivelOleoPendente = !String(dados.nivel_oleo || '').trim();
-    const faltantes = itens.filter((i) => !respondida(i));
+    const faltantes: Array<{ label: string }> = passosPersonalizados
+      ? passosPersonalizados.filter((p) => !p.answered).map((p) => ({ label: p.title }))
+      : itens.filter((i) => !respondida(i));
     const concluida = secaoConcluida(chave);
     const expandida = Boolean(checklistsAbertos[chave]);
-    const steps: MultiStepStep[] = itens.map((i, indice) => {
+    const steps: MultiStepStep[] = passosPersonalizados
+      ? passosPersonalizados.map((p, indice) => ({
+          ...p,
+          canAdvance: indice === passosPersonalizados.length - 1 ? faltantes.length === 0 : undefined,
+        }))
+      : itens.map((i, indice) => {
       const r = dados.itens[i.id];
       const ultima = indice === itens.length - 1;
-      const answered = respondida(i);
+      const answered = resolvido(r);
       const description = r?.responsavel ? `Última atualização: ${r.responsavel} · ${momento(r.atualizado_em)}` : undefined;
       if (i.id === 'abastecimento') {
         return { id: i.id, title: i.label, description, answered, content: renderAbastecimento(eOrigem), canAdvance: ultima ? faltantes.length === 0 : resolvido(r), fields: [] };
@@ -1276,11 +1283,11 @@ export default function PreparacaoVoo({
         })}
         onBeforeNext={async () => !dirty.current || Boolean(await salvar(false))}
         onComplete={() => concluirSecao(chave)}
-        initialStep={Math.max(0, itens.findIndex((i) => !respondida(i)))}
+        initialStep={Math.max(0, passosPersonalizados ? steps.findIndex((s) => !s.answered) : itens.findIndex((i) => !respondida(i)))}
         readOnly={readonly || concluida}
         nextLabel="Próxima pergunta"
         backLabel="Pergunta anterior"
-        submitLabel={`Concluir ${chave === 'coordenacao' ? 'coordenação' : 'aeronave'}`}
+        submitLabel={`Concluir ${chave === 'coordenacao' ? 'coordenação' : chave === 'destino' ? 'destino' : 'aeronave'}`}
         restartLabel="Revisar perguntas"
         successTitle="Etapa revisada"
         successDescription="As respostas desta etapa foram salvas."

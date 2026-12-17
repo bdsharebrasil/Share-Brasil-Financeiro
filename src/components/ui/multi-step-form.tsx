@@ -440,6 +440,7 @@ export function MultiStepForm({
 
           <ol className="flex items-center gap-2">
             {steps.map((currentStep, currentIndex) => {
+              const explicit = currentStep.answered !== undefined;
               const answered = currentStep.answered ?? currentIndex < atual;
               const active = currentIndex === atual;
               return (
@@ -458,14 +459,19 @@ export function MultiStepForm({
                     <span
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold tabular-nums transition-colors",
-                        answered && !active
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : active
-                            ? "border-primary text-primary"
-                            : "border-border text-muted-foreground",
+                        explicit
+                          ? answered
+                            ? "border-emerald-500 bg-emerald-500 text-white"
+                            : "border-orange-500 bg-orange-500 text-white"
+                          : answered && !active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : active
+                              ? "border-primary text-primary"
+                              : "border-border text-muted-foreground",
+                        explicit && active && "ring-2 ring-ring ring-offset-1 ring-offset-card",
                       )}
                     >
-                      {answered && !active ? (
+                      {!explicit && answered && !active ? (
                         <Check className="size-3" aria-hidden="true" />
                       ) : (
                         currentIndex + 1
@@ -479,7 +485,7 @@ export function MultiStepForm({
                     <span
                       className={cn(
                         "my-auto h-px w-3 shrink-0 sm:w-5",
-                        answered ? "bg-primary/50" : "bg-border",
+                        answered ? (explicit ? "bg-emerald-500/50" : "bg-primary/50") : "bg-border",
                       )}
                       aria-hidden="true"
                     />

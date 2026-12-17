@@ -2,21 +2,25 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const ler = p => readFileSync(new URL(p, import.meta.url), "utf8");
-test("checklists responsivos preservam respostas e avançam após salvar", () => {
+test("checklist usa MultiStepForm por etapa, salva ao avançar e respeita somente leitura", () => {
  const f=ler("../src/components/preparacao/PreparacaoVoo.tsx");
- const c=ler("../src/components/preparacao/ChecklistPerguntas.tsx");
- assert.match(c, /<Accordion\b/);
- assert.match(c, /ApprovalCardQuestion/);
- assert.match(c, /data-checklist-grid/);
- assert.match(c, /grid-cols-1[\s\S]*?md:grid-cols-2/);
- assert.match(c, /if \(await aoSalvar\(\)\) \{[\s\S]*?setAberta\(proximaPendente\?\.id\)/);
- assert.match(c, /onAnswersChange/);
+ const m=ler("../src/components/ui/multi-step-form.tsx");
+ assert.match(f, /from "@\/components\/ui\/multi-step-form"/);
  assert.match(f, /renderPerguntas\(itensOrdenados\(etapaSelecionada\), etapaSelecionada.id\)/);
  assert.match(f, /renderPerguntas\(coordenacaoItens, 'coordenacao'\)/);
  assert.match(f, /d\.itens\[i.id\] =/);
- assert.match(f, /i\.id === 'abastecimento' \? renderAbastecimento\(eOrigem\)/);
+ assert.match(f, /i\.id === 'abastecimento'[\s\S]*?content: renderAbastecimento\(eOrigem\)/);
  assert.match(f, /oleo && o.value === 'CONCLUIDO'/);
+ assert.match(f, /onBeforeNext=\{async \(\) => !dirty\.current \|\| Boolean\(await salvar\(false\)\)\}/);
+ assert.match(f, /readOnly=\{readonly \|\| concluida\}/);
+ assert.match(f, /onComplete=\{\(\) => concluirSecao\(chave\)\}/);
+ assert.match(f, /d\.checklist_concluido = /);
+ assert.match(f, /secaoConcluida\('coordenacao'\)/);
  assert.doesNotMatch(f, /Marcar todos como feitos/);
+ assert.match(m, /saved = await onBeforeNext\(current, values\)/);
+ assert.match(m, /disabled=\{readOnly\}/);
+ assert.match(m, /MAX_OPCOES_EM_CARTOES/);
+ assert.match(m, /onClick=\{\(\) => goTo\(currentIndex\)\}/);
 });
 test("ApprovalCard aceita campos específicos, condição de avanço e observação sem apagar seleção", () => {
  const f=ler("../src/components/agents/approval-card/index.tsx");

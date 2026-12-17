@@ -1,16 +1,12 @@
-import { useRef, useEffect, useState } from 'react'
-import { PreparacaoVoo } from '@/components/preparacao/PreparacaoVoo'
+import PreparacaoVoo, { type TransportePreparacao } from '@/components/preparacao/PreparacaoVoo'
+import { colaboradorRequest, carregarArquivoColaborador } from '@/lib/colaborador-api'
+import { supabase } from '@/lib/supabase'
 
-type PreparacaoVooProps = {
-  vooId: string
-  root: string
-  rootPath: string
-  onFinalizar: () => void
-  abaInicial?: string
-  abaUnica?: boolean
-  api?: any
-  aoSalvar?: () => void | Promise<void>
-  aoProgresso?: (n: number) => void
+const api: TransportePreparacao = {
+  json: (path, body) => colaboradorRequest(path, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) }),
+  arquivo: (path) => carregarArquivoColaborador(path),
+  enviar: (path, form) => colaboradorRequest(path, { method: 'POST', body: form }),
+  identidade: async () => (await supabase.auth.getSession()).data.session?.user.id ?? null,
 }
 
 export default function ChecklistPreVoo({
@@ -26,18 +22,14 @@ export default function ChecklistPreVoo({
   abaInicial?: string
   abaUnica?: boolean
 }) {
-  const defaultRootPath = '/preparacao'
-  const props: PreparacaoVooProps = {
-    vooId: item.id,
-    root: '/preparacao',
-    rootPath: defaultRootPath,
-    onFinalizar: aoConcluir || (() => {}),
-    abaInicial,
-    abaUnica,
-    api: undefined,
-    aoSalvar: aoConcluir,
-    aoProgresso: aoAtualizarProgresso,
-  }
-
-  return <PreparacaoVoo {...props} />
+  return (
+    <PreparacaoVoo
+      vooId={item.id}
+      api={api}
+      aoSalvar={aoConcluir}
+      aoProgresso={aoAtualizarProgresso}
+      abaInicial={abaInicial}
+      abaUnica={abaUnica}
+    />
+  )
 }

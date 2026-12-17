@@ -886,7 +886,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       const rateioSalvo = lerArrayPersistido(registro.rateio_linhas_json ?? registro.rateio_linhas);
       const anexosSalvos = lerArrayPersistido(registro.anexos_json ?? registro.anexos);
       const cotistaIds = rateioSalvo.map((linha) => String(linha.cotista_id || "")).filter(Boolean);
-      if (!cotistaIds.length && registro.cotista_aeronave_id) cotistaIds.push(String(registro.cotista_aeronave_id));
+      if (!cotistaIds.length && registro.cotista_id) cotistaIds.push(String(registro.cotista_id));
       const anexosRestaurados: AnexoLinha[] = anexosSalvos.map((anexo, index) => ({
         id: String(anexo.id || `anexo-${envio.id}-${index}`),
         tipo: String(anexo.tipo || "outro") as AnexoLinha["tipo"],
@@ -1164,13 +1164,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         tipo, descricao: form.descricao, valor_centavos: valorCentavos, data_despesa: form.data_despesa, data_vencimento: form.vencimento,
         fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id, categoria_id: form.categoria_id, categoria_cliente_id: null, colaborador_id: form.colaborador_id || null,
         categoria_nome: form.categoria_nome, grupo_categoria: categoriaShareSelecionada?.grupo_categoria || form.grupo_categoria, periodicidade: form.periodicidade,
-        aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_aeronave_id: form.cotista_ids[0] } : {}),
+        aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo, observacoes: form.observacoes, pago_por: form.pago_por || "share",
         anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id }) => ({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id })),
       } : {
         idempotency_key,
         tipo, descricao: form.descricao, valor_centavos: valorCentavos, data_despesa: form.data_despesa, data_vencimento: form.vencimento,
-        cliente_id: "", socio_id: "", aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_aeronave_id: form.cotista_ids[0] } : {}),
+        cliente_id: "", socio_id: "", aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo || null,
         solicitacao_relatorio_id: vinculoRelatorio ? form.solicitacao_relatorio_id : null,
         observacoes: form.observacoes,
@@ -1194,7 +1194,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           ...payload,
           idempotency_key: `${idempotency_key}:${cotistaId}`,
           valor_centavos: linha.valor_centavos,
-          cotista_aeronave_id: cotistaId,
+          cotista_id: cotistaId,
           // O percentual interno da solicitação é 100% do valor desta linha;
           // percentual_uso preserva a fração real do rateio original.
           rateio_linhas: [{ ...linha, percentual: 100, percentual_uso: Number(linha.percentual) }],

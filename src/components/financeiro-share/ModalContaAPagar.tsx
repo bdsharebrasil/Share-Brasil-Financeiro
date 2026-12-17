@@ -2,14 +2,9 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
-import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
+import { FlipCardBaixa } from "@/components/financeiro-design/FlipCardBaixa";
 import { useRef, useState } from "react";
-import {
-  ArrowDownToLine,
-  CalendarClock,
-  CheckCircle2,
-  CircleDollarSign,
-} from "lucide-react";
+import { ArrowDownToLine } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +25,13 @@ import {
 } from "@/lib/financeiro-share-api";
 import { enviarAnexoEnvioPagamento } from "@/lib/colaborador-api";
 import type { ContaAPagar } from "./tipos";
+
+interface FlipCardBaixaProps {
+  conta: any;
+  onSalvar: (dados: any) => Promise<void>;
+  userId?: string;
+  userNomeExibicao?: string;
+}
 
 interface DadosBaixa {
   dataPagamento: string;
@@ -97,32 +99,25 @@ export function ModalContaAPagar({
   const [valorEfetivo, setValorEfetivo] = useState(() => Number(conta.valor || 0).toFixed(2));
   const [motivoDivergencia, setMotivoDivergencia] = useState("");
   const originalCentavos = Math.round(Number(conta.valor || 0) * 100);
-  const efetivoCentavos = /^\d+(?:[.,]\d{1,2})?$/.test(valorEfetivo.trim()) ? Math.round(Number(valorEfetivo.replace(",", ".")) * 100) : NaN;
+  const efetivoCentavos = /^\d+(?:[.,]\d{1,2})?$/.test(valorEfetivo.trim())
+    ? Math.round(Number(valorEfetivo.replace(",", ".")) * 100)
+    : NaN;
   const diferencaCentavos = efetivoCentavos - originalCentavos;
   const valorValido = Number.isSafeInteger(efetivoCentavos) && efetivoCentavos > 0;
   const formatarCentavos = (valor: number) => (valor / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const [enviando, setEnviando] = useState(false);
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [agendando, setAgendando] = useState(false);
-  const [erro, setErro] = useState<string | null>(null);
   const trava = useRef(false);
-  const contas = contasBancarias
-    .filter((item) => item.ativo !== false && item.ativo !== 0)
-    .map((item) => ({ id: item.id, label: rotuloFinanceiro(nomeConta(item)) }));
-  const contaSelecionada = contasBancarias.find((item) => item.id === contaBancariaId);
-  const moeda = Number(conta.valor || 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
 
   async function selecionarComprovante(arquivoSelecionado?: File) {
     if (!arquivoSelecionado) return;
     if (!TIPOS_COMPROVANTE.includes(arquivoSelecionado.type)) {
-      setErro("O comprovante deve ser PDF, PNG, JPG ou WebP.");
+      setErro(`O comprovante deve ser ${TIPOS_COMPROVANTE.join(", ")}.`);
       return;
     }
     if (arquivoSelecionado.size > LIMITE_COMPROVANTE) {
-      setErro("O comprovante deve ter no máximo 10 MB.");
+      setErro(`O comprovante deve ter no máximo ${LIMITE_COMPROVANTE / (1024 * 1024)} MB.`);
       return;
     }
     setErro(null);
@@ -207,6 +202,14 @@ export function ModalContaAPagar({
   }
 
   const ocupada = enviando || enviandoComprovante || agendando;
+  const contas = contasBancarias
+    .filter((item) => item.ativo !== false && item.ativo !== 0)
+    .map((item) => ({ id: item.id, label: rotuloFinanceiro(nomeConta(item)) }));
+  const contaSelecionada = contasBancarias.find((item) => item.id === contaBancariaId);
+  const moeda = Number(conta.valor || 0).toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+  });
 
   return (
     <Dialog open={aberto} onOpenChange={(valor) => { if (!valor && !ocupada) onFechar(); }}>
@@ -223,7 +226,27 @@ export function ModalContaAPagar({
         </DialogHeader>
 
         <div className="baixa-body">
-          <BaixaResumo descricao={conta.descricao || conta.categoriaNome || (ehEntrada ? "Entrada a receber" : "Conta a pagar")} detalhe={conta.fornecedor || "Fornecedor não informado"} valor={moeda} rotuloValor={ehEntrada ? "Valor da entrada" : "Valor da saída"} vencimento={dataLegivel(conta.dataVencimento)} categoria={conta.categoriaNome || "—"} situacao={conta.status || "Em aberto"}/>
+          {/* O card de baixa agora é o FlipCardBaixa - substitui o BaixaResumo */}
+          <FlipCardBaixa
+            conta={conta}
+            onSalvar={async (dados) => {
+              // Mapear dados do flip card para o formato esperado por onConfirmar
+              const dadosFormatados = {
+                dataPagamento: dados.dataPagamento || today(),
+                bancoPagamento: dados.bancoPagamento || '',
+                contaBancariaId: conta.contaBancariaId || '',
+                formaPagamento: dados.formaPagamento || 'PIX',
+                comprovantePagamentoUrl: dados.comprovanteUrl || undefined,
+                observacoes: dados.observacoes || undefined,
+                valorEfetivoBaixaCentavos: undefined,
+                motivoDivergenciaBaixa: undefined,
+              };
+              await onConfirmar(dadosFormatados);
+            }}
+            userId={undefined}
+            userNomeExibicao={undefined}
+          />
+
           {!ehEntrada && onAgendarPagamento && (
             <section className="baixa-secao space-y-3">
               <div className="flex items-start gap-2">
@@ -276,7 +299,6 @@ export function ModalContaAPagar({
                     placeholder="Selecione a forma"
                     searchPlaceholder="Buscar forma…"
                     emptyMessage="Nenhuma forma encontrada."
-                    className="min-h-11 min-w-0 bg-card text-foreground"
                   />
                 </div>
               </div>
@@ -286,13 +308,8 @@ export function ModalContaAPagar({
               <h3 className="text-sm font-semibold text-foreground">Conciliação do valor</h3>
               <Label htmlFor={`valor-efetivo-${conta.id}`} className="baixa-rotulo">{ehEntrada ? "Valor efetivamente recebido (R$)" : "Valor efetivamente pago (R$)"}</Label>
               <Input id={`valor-efetivo-${conta.id}`} inputMode="decimal" value={valorEfetivo} onChange={(evento) => setValorEfetivo(evento.target.value)} className="bg-card text-foreground tabular-nums" />
-              {valorValido && diferencaCentavos !== 0 && <>
-                <p className="text-sm font-semibold text-foreground">{diferencaCentavos > 0 ? "Acréscimo" : "Desconto"}: {formatarCentavos(Math.abs(diferencaCentavos))}</p>
-                <Label htmlFor={`motivo-divergencia-${conta.id}`} className="baixa-rotulo">Motivo da divergência (obrigatório)</Label>
-                <Textarea id={`motivo-divergencia-${conta.id}`} value={motivoDivergencia} onChange={(evento) => setMotivoDivergencia(evento.target.value)} rows={2} placeholder="Ex.: taxa do boleto ou desconto à vista" required className="bg-card text-foreground" />
-                <p className="text-xs text-muted-foreground">O valor original permanece registrado; a baixa considera o valor efetivo.</p>
-              </>}
-            </section>
+              {valorValido && diferencaCentavos !== 0 && <>\n                <p className="text-sm font-semibold text-foreground">{diferencaCentavos > 0 ? "Acréscimo" : "Desconto"}: {formatarCentavos(Math.abs(diferencaCentavos))}</p>\n                <Label htmlFor={`motivo-divergencia-${conta.id}`} className="baixa-rotulo">Motivo da divergência (obrigatório)</Label>\n                <Textarea id={`motivo-divergencia-${conta.id}`} value={motivoDivergencia} onChange={(evento) => setMotivoDivergencia(evento.target.value)} rows={2} placeholder="Ex.: taxa do boleto ou desconto à vista" required className="bg-card text-foreground" />\n                <p className="text-xs text-muted-foreground">O valor original permanece registrado; a baixa considera o valor efetivo.</p>\n              </>}\n            </section>
+
             <AnexosDinamicos inline label="Comprovante" file={arquivo} disabled={ocupada} uploading={enviandoComprovante}
               existingUrl={comprovanteUrl || null} existingName={comprovanteUrl ? "Comprovante anexado" : null}
               accept={TIPOS_COMPROVANTE.join(",")} maxSizeMb={10}

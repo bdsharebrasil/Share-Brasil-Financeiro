@@ -101,7 +101,7 @@ export async function buscarDocumentoFinanceiro(path: string): Promise<Blob> {
 
 export type AcessoPortalCliente = {
 
-  cotista_aeronave_id: string;
+  cotista_id: string;
 
   cliente_id: string | null;
 
@@ -472,7 +472,7 @@ function normalizarLancamentoCaixa(row: RegistroApi): Lancamento {
   return {
     id: String(row.id ?? ""),
     aeronaveId: textoDaLinha(row, "aeronaveId", "aeronave_id"),
-    cotistaId: textoDaLinha(row, "cotistaId", "cotista_aeronave_id", "cotista_id"),
+    cotistaId: textoDaLinha(row, "cotistaId", "cotista_id", "cotista_id"),
     cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome"),
     cotista: textoDaLinha(row, "cotista", "cotista_nome"),
     colaboradorId: textoDaLinha(row, "colaboradorId", "colaborador_id"),
@@ -656,7 +656,6 @@ export type CriarLancamentoKernelInput = {
   reference_id?: string;
   descricao_servico?: string;
   aeronave_id?: string | null;
-  cotista_aeronave_id?: string | null;
   cotista_id?: string | null;
   socio_id?: string | null;
   holding_id?: string | null;
@@ -1400,7 +1399,7 @@ export type CriarLancamentoEconomicoInput = {
   tipo_rateio?: string;
   periodicidade?: string;
   aeronave_id?: string | null;
-  cotista_aeronave_id?: string | null;
+  cotista_id?: string | null;
   holding_id?: string | null;
   socio_id?: string | null;
   reembolsavel?: boolean;
@@ -1506,7 +1505,7 @@ export type CamposLancamento = {
 
   matricula_registro?: string | null;
 
-  cotista_aeronave_id?: string | null;
+  cotista_id?: string | null;
 
   cliente_razao_social?: string | null;
 

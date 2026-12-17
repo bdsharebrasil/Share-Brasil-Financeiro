@@ -2,17 +2,16 @@ import { colaboradorRequest } from "./colaborador-api";
 import type { CotistaAeronaveRef, DocumentoSaidaOrigem, StatusDocumentoSaida } from "../../shared/financeiro-contracts";
 export type { CotistaAeronaveRef, DocumentoSaidaOrigem, StatusDocumentoSaida } from "../../shared/financeiro-contracts";
 
-export interface CotistaOpcao { cotista_aeronave_id: string; aeronave_id: string; cliente_id: string | null; socio_id: string | null; codigo_cliente: string | null; nome: string; cnpj?: string | null; cpf?: string | null; documento?: string | null; endereco?: string | null; cidade?: string | null; uf?: string | null; tipo_cotista?: "cliente" | "socio_hold"; percentual_sociedade?: number; }
+export interface CotistaOpcao { cotista_id: string; aeronave_id: string; cliente_id: string | null; socio_id: string | null; codigo_cliente: string | null; nome: string; cnpj?: string | null; cpf?: string | null; documento?: string | null; endereco?: string | null; cidade?: string | null; uf?: string | null; tipo_cotista?: "cliente" | "socio_hold"; percentual_sociedade?: number; }
 export interface CategoriaOpcao { id: string; nome: string; grupo_categoria?: string | null; tipo?: string | null; }
 export interface CategoriaDespesaOpcao { id: string; nome: string; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; }
-export interface ContaBancariaOpcao { id: string; banco: string; numero_conta: string | null; }
+export interface FinanciadorOpcao { id: string; nome: string; cotista_id?: string | null; }
 export interface NotaOuReciboSaidaRow {
 	id: string;
 	origem?: DocumentoSaidaOrigem;
 	numero?: string | null;
 	numero_recibo?: string | null;
-	cotista_aeronave_id?: string | null;
-	cotista_id?: string | null;
+	cotista_id: string | null;
 	cliente_id: string | null;
 	socio_id: string | null;
 	holding_id?: string | null;
@@ -45,7 +44,7 @@ export interface DocumentoSaida {
 	id: string;
 	origem?: DocumentoSaidaOrigem;
 	numero: string | null;
-	cotista_aeronave_id: string | null;
+	cotista_id: string | null;
 	cliente_id: string | null;
 	socio_id: string | null;
 	holding_id?: string | null;
@@ -71,7 +70,7 @@ export interface DocumentoSaida {
 }
 export interface NotaSaidaPayload {
 	numero: string;
-	cotista_aeronave_id: string;
+	cotista_id: string;
 	aeronave_id: string;
 	categoria_receita_id: string;
 	categoria_receita_nome: string;
@@ -93,7 +92,7 @@ export interface NotaSaidaPayload {
 }
 export interface ReciboSaidaPayload {
 	idempotency_key: string;
-	cotista_aeronave_id: string;
+	cotista_id: string;
 	aeronave_id: string;
 	categoria_receita_id: string;
 	categoria_receita_nome: string;
@@ -101,7 +100,7 @@ export interface ReciboSaidaPayload {
 	categoria_despesa_subcategoria: string | null;
 	data_emissao: string;
 	data_vencimento: string;
-  valor_total: number;
+	valor_total: number;
 	descricao_servico: string;
 	status: StatusDocumentoSaida;
 }
@@ -138,8 +137,8 @@ const request = <T,>(path: string, init?: RequestInit) => colaboradorRequest<T>(
 export function buscarNotasSaida() { return request<{ notas: NotaOuReciboSaidaRow[]; recibos: NotaOuReciboSaidaRow[] }>("/api/financeiro/notas-saida"); }
 export function buscarOpcoesNotasSaida() { return request<OpcoesNotasSaida>("/api/financeiro/notas-saida/opcoes"); }
 function paraPayloadNotaSaida(payload: NotaSaidaPayload | AtualizarNotaSaidaPayload): Record<string, unknown> {
-	const { cotista_aeronave_id, ...resto } = payload;
-	return { ...resto, ...(cotista_aeronave_id !== undefined ? { cotista_id: cotista_aeronave_id } : {}) };
+	const { cotista_id, ...resto } = payload;
+	return { ...resto, ...(cotista_id !== undefined ? { cotista_id: cotista_id } : {}) };
 }
 export function criarNotaSaida(payload: NotaSaidaPayload) { return request<{ nota: NotaOuReciboSaidaRow }>("/api/financeiro/notas-saida", { method: "POST", body: JSON.stringify(paraPayloadNotaSaida(payload)) }); }
 export function atualizarNotaSaida(id: string, payload: AtualizarNotaSaidaPayload) { return request<{ nota: NotaOuReciboSaidaRow }>(`/api/financeiro/notas-saida/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(paraPayloadNotaSaida(payload)) }); }

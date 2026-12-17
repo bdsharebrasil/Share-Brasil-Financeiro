@@ -31,7 +31,7 @@ import {
   Check,
   ChevronDown,
   Flag,
-  Users, Fuel, ClipboardList, CalendarPlus, Download,
+  Users, ClipboardList, CalendarPlus, Download,
 } from "lucide-react";
 
 import {
@@ -1120,13 +1120,10 @@ function ConteudoAbaPerna({
   const itensChecklist = dados.consultaPreparacao.data?.dados?.itens;
   const itensDaSecoes = (ids: string[]) =>
     SECOES_CHECKLIST.filter((secao) => ids.includes(secao.id)).flatMap((secao) => secao.itens.map((item) => itensChecklist?.[item.id]));
-  const linhasCombustivelChecklist = (resumoChecklist?.linhas ?? []).filter((linha) =>
-    linha.tipo === "COMBUSTIVEL" && !(linha.estado === "PENDENTE" && !linha.cadastro_id && !linha.observacao?.trim() && !linha.dados?.nome_fornecedor));
   const etapasChecklist = [
     { label: "1. Coordenação e solo", icon: Users, id: "coordenacao", cor: corEtapaChecklist(itensDaSecoes(["coordenacao"])) },
     { label: "2. Aeronave", icon: Plane, id: "aeronave", cor: corEtapaChecklist(itensDaSecoes(["despachante", "interno", "seguranca"])) },
-    { label: "3. Abastecimento destino", icon: Fuel, id: "combustivel", cor: corEtapaChecklist(linhasCombustivelChecklist) },
-    ...(pendenciasChecklist > 0 ? [{ label: "4. Pendências", icon: ClipboardList, id: "resumo", cor: "amarelo" as const }] : []),
+    ...(pendenciasChecklist > 0 ? [{ label: "3. Pendências", icon: ClipboardList, id: "resumo", cor: "amarelo" as const }] : []),
   ];
 
   return (

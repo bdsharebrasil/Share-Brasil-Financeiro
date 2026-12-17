@@ -29,6 +29,17 @@
   --pv-erro: var(--paleta-salmon-71);
 }
 
+.dark .pv select,
+.pv[data-escuro="true"] select {
+  color-scheme: dark;
+}
+
+.dark .pv select option,
+.pv[data-escuro="true"] select option {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
 .pv * {
   box-sizing: border-box;
 }

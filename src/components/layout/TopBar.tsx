@@ -431,7 +431,6 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
                     Limpar todas
                   </button>
                 )}
-                <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirConta={aoAbrirDespesaShare} />
               </header>
               <div className="max-h-[min(65vh,460px)] overflow-y-auto">
                 {notificacoes.length === 0 ? (
@@ -573,6 +572,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           )}
         </div>
       </div>
+      <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirConta={aoAbrirDespesaShare} />
     </header>
   );
 }

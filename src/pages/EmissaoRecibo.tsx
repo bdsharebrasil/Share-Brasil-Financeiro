@@ -2135,13 +2135,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           if (!open && !salvando) setPreviewAberta(false);
         }}
       >
-        <DialogContent className="max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto bg-white p-4 text-slate-800 sm:p-6 [&>button:last-child]:text-slate-600">
+        <DialogContent className="max-w-3xl max-h-[calc(100dvh-2rem)] overflow-y-auto bg-background p-4 text-foreground sm:p-6 [&>button:last-child]:text-muted-foreground">
           <DialogTitle className="sr-only">
             Pré-visualização do recibo
           </DialogTitle>
           {form.tipo && (
             <div>
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
                 <img
                   src={logoShare}
                   alt="Share Brasil"
@@ -2151,25 +2151,25 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   <h2 className="text-2xl font-black tracking-wide underline">
                     RECIBO
                   </h2>
-                  <p className="mt-1 text-[11px] text-slate-500">
+                  <p className="mt-1 text-[11px] text-muted-foreground">
                     Pré-visualização antes da finalização
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-[11px] font-bold">Número do recibo</p>
-                  <p className="font-mono text-[11px] font-bold text-slate-500">
+                  <p className="font-mono text-[11px] font-bold text-muted-foreground">
                     Será gerado ao finalizar
                   </p>
-                  <p className="mt-2 border-2 border-slate-800 px-4 py-2 text-lg font-black tabular-nums">
+                  <p className="mt-2 border-2 border-border px-4 py-2 text-lg font-black tabular-nums">
                     {moeda(valorNumerico(form.valor))}
                   </p>
                 </div>
               </div>
 
-              <div className="grid gap-6 border-b border-slate-300 py-6 text-xs md:grid-cols-2">
+              <div className="grid gap-6 border-b border-border py-6 text-xs md:grid-cols-2">
                 {/* Lado esquerdo: quem RECEBE */}
                 <div>
-                  <p className="mb-1 text-[11px] font-bold uppercase text-slate-500">
+                  <p className="mb-1 text-[11px] font-bold uppercase text-muted-foreground">
                     Recebedor
                   </p>
                   {form.tipo === "recibo_pagamento" ? (
@@ -2200,7 +2200,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
 
                 {/* Lado direito: quem PAGA */}
                 <div>
-                  <p className="mb-1 text-[11px] font-bold uppercase text-slate-500">
+                  <p className="mb-1 text-[11px] font-bold uppercase text-muted-foreground">
                     Pagador
                   </p>
                   {form.tipo === "recibo_colaborador" ? (
@@ -2266,8 +2266,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   ? "grid-cols-[1fr_130px_100px]"
                   : "grid-cols-[1fr_100px]";
                 return (
-                  <div className="overflow-hidden border border-slate-300 text-xs">
-                    <div className={`grid ${cols} bg-slate-200 p-2 font-bold`}>
+                  <div className="overflow-hidden border border-border text-xs">
+                    <div className={`grid ${cols} bg-muted p-2 font-bold`}>
                       <span>Descrição do Serviço</span>
                       {temDoc && <span>Nº Documento</span>}
                       <span>Valor</span>
@@ -2284,21 +2284,21 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
               })()}
 
               {form.observacoes && (
-                <div className="mt-5 border border-slate-200 p-3 text-xs">
-                  <p className="mb-2 text-[11px] font-bold uppercase text-slate-500">
+                <div className="mt-5 border border-border p-3 text-xs">
+                  <p className="mb-2 text-[11px] font-bold uppercase text-muted-foreground">
                     Observações
                   </p>
                   <p className="whitespace-pre-wrap">{form.observacoes}</p>
                 </div>
               )}
 
-              <div className="mt-5 border-t border-slate-200 pt-4 text-center">
-                <p className="mb-4 text-[11px] font-semibold italic leading-relaxed text-slate-600">
+              <div className="mt-5 border-t border-border pt-4 text-center">
+                <p className="mb-4 text-[11px] font-semibold italic leading-relaxed text-muted-foreground">
                   Este recibo é emitido em caráter condicional, sendo sua
                   validade e eficácia jurídica condicionadas à regular
                   compensação do valor total
                 </p>
-                <p className="mb-2 text-[11px] text-slate-600">
+                <p className="mb-2 text-[11px] text-muted-foreground">
                   {dataPorExtenso(form.data_emissao)}
                 </p>
                 <img
@@ -2307,7 +2307,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                   className="mx-auto h-12 w-auto"
                 />
                 <p className="text-xs font-semibold">Rolffe de Lima Erbe</p>
-                <p className="text-[11px] text-slate-500">Gestor Responsável</p>
+                <p className="text-[11px] text-muted-foreground">Gestor Responsável</p>
               </div>
 
               <div className="mt-5 flex justify-end gap-2">

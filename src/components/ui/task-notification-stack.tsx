@@ -28,6 +28,7 @@ export interface TaskNotificationItem {
   id: string;
   title: string;
   subtitle: string;
+  metadata?: string;
   primaryLabel?: string;
   secondaryLabel?: string;
 }
@@ -537,7 +538,7 @@ export const TaskNotificationStack = React.forwardRef<
   const isLight = theme === "light";
 
   const outerShellClass = cn(
-    "rounded-[34px] p-[10px] transition-colors",
+    "rounded-[26px] p-2 transition-colors",
     isLight &&
       "bg-[#fefefe] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04]",
     isDark &&
@@ -548,7 +549,7 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const innerShellClass = cn(
-    "rounded-[24px] transition-colors",
+    "rounded-[19px] transition-colors",
     isLight && "bg-[#f4f4f4] [--task-icon-cutout:#f4f4f4]",
     isDark && "bg-[#18181b] [--task-icon-cutout:#18181b]",
     !isLight &&
@@ -557,14 +558,14 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const titleClass = cn(
-    "text-[23px] sm:text-[26px] font-semibold leading-[1.16] tracking-[-0.028em] truncate",
+    "whitespace-pre-wrap break-words text-[14px] font-semibold leading-snug",
     isLight && "text-[#1d1d1f]",
     isDark && "text-[#f4f4f5]",
     !isLight && !isDark && "text-[#1d1d1f] dark:text-[#f4f4f5]"
   );
 
   const subtitleClass = cn(
-    "text-[13px] sm:text-[14px] font-medium leading-[1.3] tracking-[-0.01em] tabular-nums truncate",
+    "whitespace-pre-wrap break-words text-[12px] font-medium leading-snug tabular-nums",
     isLight && "text-[#8e8e93]",
     isDark && "text-[#a1a1aa]",
     !isLight && !isDark && "text-[#8e8e93] dark:text-[#a1a1aa]"
@@ -595,7 +596,7 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const secondaryBtnClass = cn(
-    "inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] font-medium tracking-[-0.01em] transition-[transform,color,background-color] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458] focus-visible:ring-offset-2",
+    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight transition-[transform,color,background-color] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458] focus-visible:ring-offset-2",
     isLight &&
       "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] text-[#8a8a8e] border border-black/[0.05] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] hover:from-[#ffffff] hover:to-[#e9e9eb] hover:text-[#636366] active:scale-[0.98]",
     isDark &&
@@ -662,7 +663,7 @@ export const TaskNotificationStack = React.forwardRef<
         {statusMessage ?? ""}
       </div>
 
-      <div className="relative w-full h-[182px]">
+      <div className="relative grid w-full">
         <AnimatePresence initial={false}>
           {visibleCards.length > 0 ? (
             visibleCards.map((card, index) => {
@@ -786,10 +787,10 @@ export const TaskNotificationStack = React.forwardRef<
                     <div
                       className={cn(
                         innerShellClass,
-                        "h-[162px] px-5 sm:px-6 py-5 flex flex-col justify-between"
+                        "max-h-[calc(100vh-100px)] overflow-y-auto px-4 py-3 flex flex-col gap-3"
                       )}
                     >
-                      <div className="flex items-center gap-3.5 pr-6">
+                      <div className="flex items-start gap-3 pr-6">
                         <motion.div
                           className={cn("shrink-0 pt-0.5", iconColorClass)}
                           animate={
@@ -799,11 +800,12 @@ export const TaskNotificationStack = React.forwardRef<
                           }
                           transition={{ type: "spring", stiffness: 360, damping: 24 }}
                         >
-                          <TaskReceiptIcon className="h-[42px] w-[40px]" />
+                          <TaskReceiptIcon className="h-[30px] w-[29px]" />
                         </motion.div>
                         <div className="min-w-0 flex-1">
                           <p className={subtitleClass}>{card.subtitle}</p>
                           <h3 className={titleClass}>{card.title}</h3>
+                          {card.metadata && <p className={cn(subtitleClass, "mt-1")}>{card.metadata}</p>}
                         </div>
                       </div>
 
@@ -838,7 +840,7 @@ export const TaskNotificationStack = React.forwardRef<
                           tabIndex={isFront ? 0 : -1}
                           onClick={handleComplete}
                           className={cn(
-                            "inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] font-medium tracking-[-0.01em] text-white select-none transition-[transform,filter,box-shadow] duration-150",
+                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight text-white select-none transition-[transform,filter,box-shadow] duration-150",
                             "bg-gradient-to-b from-[#4fcf60] via-[#47c458] to-[#35b84e]",
                             "border border-[#2da343]/50",
                             "shadow-[0_6px_16px_-3px_rgba(54,185,79,0.44),inset_0_1px_1px_rgba(255,255,255,0.38)]",
@@ -881,7 +883,7 @@ export const TaskNotificationStack = React.forwardRef<
                   transition={springTransition}
                   aria-hidden={!isFront}
                   className={cn(
-                    "absolute inset-x-0 top-0 w-full origin-bottom",
+                    "col-start-1 row-start-1 w-full origin-bottom",
                     !isFront && "pointer-events-none"
                   )}
                 >
@@ -909,7 +911,7 @@ export const TaskNotificationStack = React.forwardRef<
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={springTransition}
-              className={cn("absolute inset-x-0 top-0 w-full", outerShellClass)}
+              className={cn("col-start-1 row-start-1 w-full", outerShellClass)}
             >
               <div
                 className={cn(

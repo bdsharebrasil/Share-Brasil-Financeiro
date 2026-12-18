@@ -8,8 +8,8 @@ export const opcoesCategoria: ComboboxItem[] = categorias.map((c) => ({
   label: c.nome,
   grupo: c.grupo,
   descricao: c.reembolsavel ?
-  'Despesa reembolsável — gera cobrança ao cotista depois da baixa.' :
-  'Despesa não reembolsável — entra direto no rateio da aeronave.'
+  'DESPESA REEMBOLSAVEL — gera cobrança ao cotista depois da baixa.' :
+  'DESPESA NÃO REEMBOLSAVEL — entra direto no rateio da aeronave.'
 }));
 
 export const opcoesAeronave: ComboboxItem[] = aeronaves.map((a) => ({
@@ -39,17 +39,17 @@ export function opcoesCotista(aeronaveId?: string): ComboboxItem[] {
 export const opcoesFluxo: {id: Fluxo;label: string;descricao: string;}[] = [
 {
   id: 'DESPESA',
-  label: 'Despesa',
+  label: 'DESPESA',
   descricao: 'Saída de caixa da empresa que será rateada entre os cotistas.'
 },
 {
   id: 'RECEITA',
-  label: 'Receita',
+  label: 'RECEITA',
   descricao: 'Entrada de caixa, como o recebimento do rateio mensal.'
 },
 {
   id: 'REEMBOLSO',
-  label: 'Reembolso',
+  label: 'REEMBOLSO',
   descricao: 'Despesa paga por alguém que será devolvida pela empresa ou pelo cotista.'
 }];
 
@@ -57,39 +57,39 @@ export const opcoesFluxo: {id: Fluxo;label: string;descricao: string;}[] = [
 export const opcoesRateio: {id: TipoRateio;label: string;descricao: string;}[] = [
 {
   id: 'FIXO',
-  label: 'Fixo — pela cota de sociedade',
+  label: 'FIXO PELA COTA DO COTISTA (não altera porcentagem)',
   descricao: 'Dividido pelo percentual de cota, independente das horas voadas.'
 },
 {
   id: 'VARIAVEL_POR_HORA',
-  label: 'Variável — por hora voada',
+  label: 'VARIAVEL POR HORA',
   descricao: 'Cada cotista paga na proporção das horas que voou no período.'
 },
 {
   id: 'VARIAVEL_POR_VOO',
-  label: 'Variável — por voo realizado',
+  label: 'VARIAVEL POR VOO',
   descricao: 'Dividido pela quantidade de voos de cada cotista no período.'
 },
 {
   id: 'VARIAVEL_POR_USO',
-  label: 'Variável — por uso',
+  label: 'VARIAVEL POR USO',
   descricao: 'Rateado conforme o percentual de uso definido para cada cotista.'
 },
 {
   id: 'EXTRA',
-  label: 'Extra — 100% do cotista',
+  label: 'Extra — 100% do cotista empréstimo',
   descricao: 'Cobrado integralmente do cotista responsável, sem divisão.'
 }];
 
 
 const periodicidadeLabels: Record<Periodicidade, string> = {
-  'ÚNICO': 'Único',
-  EVENTUAL: 'Eventual',
-  MENSAL: 'Mensal',
-  BIMESTRAL: 'Bimestral',
-  TRIMESTRAL: 'Trimestral',
-  SEMESTRAL: 'Semestral',
-  ANUAL: 'Anual',
+  'ÚNICO': 'ÚNICO',
+  EVENTUAL: 'EVENTUAL',
+  MENSAL: 'MENSAL',
+  BIMESTRAL: 'BIMESTRAL',
+  TRIMESTRAL: 'TRIMESTRAL',
+  SEMESTRAL: 'SEMESTRAL',
+  ANUAL: 'ANUAL',
   'A CADA 50 H': 'A cada 50 horas',
   'A CADA 100 H': 'A cada 100 horas',
 };
@@ -132,17 +132,17 @@ export const opcoesConta: ComboboxItem[] = [
 
 
 export const opcoesStatus: ComboboxItem[] = [
-{ id: 'TODOS', label: 'Todos os status', descricao: 'Sem filtro de situação.' },
-{ id: 'EM_ABERTO', label: 'Em Aberto', descricao: 'Ainda dentro do prazo de pagamento.' },
-{ id: 'EM_ATRASO', label: 'Em Atraso', descricao: 'Vencido e sem baixa registrada.' },
-{ id: 'PAGO', label: 'Pago', descricao: 'Despesa liquidada.' },
-{ id: 'RECEBIDO', label: 'Recebido', descricao: 'Receita já creditada em conta.' },
+{ id: 'TODOS', label: 'TODOS', descricao: 'Sem filtro de situação.' },
+{ id: 'EM_ABERTO', label: 'EM ABERTO', descricao: 'Ainda dentro do prazo de pagamento.' },
+{ id: 'EM_ATRASO', label: 'EM ATRASO', descricao: 'Vencido e sem baixa registrada.' },
+{ id: 'PAGO', label: 'PAGO', descricao: 'Despesa liquidada.' },
+{ id: 'RECEBIDO', label: 'RECEBIDO', descricao: 'Receita já creditada em conta.' },
 {
   id: 'AGUARDANDO_REEMBOLSO',
-  label: 'Aguardando Reembolso',
+  label: 'AGUARDANDO REEMBOLSO',
   descricao: 'Pago por terceiro, aguardando devolução.'
 },
-{ id: 'REEMBOLSADO', label: 'Reembolsado', descricao: 'Devolução já efetuada.' }];
+{ id: 'REEMBOLSADO', label: 'REEMBOLSADO', descricao: 'Devolução já efetuada.' }];
 
 
 export const opcoesFiltroAeronave: ComboboxItem[] = [
@@ -154,28 +154,28 @@ export const opcoesFiltroGrupo: ComboboxItem[] = [
 { id: 'todos', label: 'Todos os grupos de categoria', descricao: 'Sem filtro de grupo.' },
 {
   id: 'DESPESAS EMPRESA',
-  label: 'Despesas da empresa',
+  label: 'DESPESAS EMPRESA',
   descricao: 'Combustível, hangaragem, seguro, manutenção e taxas.'
 },
 {
   id: 'DESPESAS REEMBOLSÁVEIS',
-  label: 'Despesas reembolsáveis',
+  label: 'DESPESAS REEMBOLSÁVEIS',
   descricao: 'Gastos adiantados que serão devolvidos.'
 },
 {
   id: 'FOLHA DE PAGAMENTO',
-  label: 'Folha de pagamento',
+  label: 'FOLHA DE PAGAMENTO',
   descricao: 'Tripulação e equipe operacional.'
 },
-{ id: 'IMPOSTOS', label: 'Impostos e tributos', descricao: 'ISS, taxas e obrigações fiscais.' },
+{ id: 'IMPOSTOS', label: 'IMPOSTOS', descricao: 'ISS, taxas e obrigações fiscais.' },
 {
   id: 'RECEITAS OPERACIONAIS',
-  label: 'Receitas operacionais',
+  label: 'RECEITAS OPERACIONAIS',
   descricao: 'Rateio recebido dos cotistas.'
 },
 {
   id: 'ADM SHARE - RECIBO',
-  label: 'ADM Share — recibo',
+  label: 'ADM Share — RECIBO',
   descricao: 'Taxa de administração e recibos de saída.'
 }];
 

@@ -1,4 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
+import { CalculadorasFlutuantes } from "@/components/ui/CalculadorasFlutuantes";
 import { userFacingMessage } from "@/lib/errors";
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -535,7 +536,7 @@ export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFin
 
           <div className="min-w-0">
             {modulo === "entrada" && <LancamentosUnificados key={location.search} fluxo="ENTRADA" filtroInicial={filtroInicial} />}
-            {modulo === "saida" && <LancamentosUnificados key={location.search} fluxo="SAIDA" filtroInicial={filtroInicial} contaPagarInicialId={query.get("contaPagarId") || undefined} podeAgendarPagamento={podeVerNotificacaoFinanceira} />}
+            {modulo === "saida" && <LancamentosUnificados key={location.search} fluxo="SAIDA" filtroInicial={filtroInicial} contaPagarInicialId={query.get("contaPagarId") || undefined} abaInicial={query.get("aba") === "solicitacoes" ? "solicitacoes" : "lancamentos"} podeAgendarPagamento={podeVerNotificacaoFinanceira} />}
             {modulo === "baixas" && (
               <AbaSolicitacoesBaixaPortal
                 solicitacoes={baixas}
@@ -616,6 +617,7 @@ export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFin
           </div>
         </>
       )}
+      <CalculadorasFlutuantes />
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Calculator, Check, ChevronRight, CircleAlert, Landmark, Plus, RefreshCw, Scale, WalletCards, X } from "lucide-react";
 import { toast } from "sonner";
+import { CalculadorasFlutuantes } from "@/components/ui/CalculadorasFlutuantes";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -155,6 +156,7 @@ export default function DashboardGestorFinanceiro() {
       </section>
 
       <NovoLancamentoDialog aberto={novoAberto} aoFechar={() => setNovoAberto(false)} opcoes={opcoes} aoCriar={async () => { setNovoAberto(false); await carregar(true); }} />
+      <CalculadorasFlutuantes />
     </div>
   );
 }

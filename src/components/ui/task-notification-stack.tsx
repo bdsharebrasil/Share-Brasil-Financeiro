@@ -45,6 +45,8 @@ export interface TaskNotificationStackProps
   primaryLabel?: string;
   /** Default secondary snooze button label */
   secondaryLabel?: string;
+  /** Accessible label for the close button */
+  dismissButtonLabel?: string;
   /** Maximum number of visible stacked cards (1 to 4) */
   stackDepth?: number;
   /** Visual theme mode: "auto" follows Tailwind dark: class */
@@ -317,6 +319,7 @@ export const TaskNotificationStack = React.forwardRef<
     subtitle,
     primaryLabel = "Efetuar pagamento",
     secondaryLabel = "Lembrar em 30 min",
+    dismissButtonLabel,
     stackDepth = 3,
     theme = "auto",
     enableSwipe = true,
@@ -701,7 +704,7 @@ export const TaskNotificationStack = React.forwardRef<
 
                       <motion.button
                         type="button"
-                        aria-label={`Dispensar ${card.title}`}
+                        aria-label={dismissButtonLabel || `Dispensar ${card.title}`}
                         onClick={handleDismiss}
                         whileHover={
                           prefersReducedMotion

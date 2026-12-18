@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Plus, RefreshCw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaHoldingExtrato, type ChaveColunaCaixaHolding, type OrdenacaoCaixaHolding } from "@/components/caixa-holding/CaixaHoldingExtrato";
 import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding/CaixaHoldingResumo";
@@ -71,7 +71,7 @@ function BaixaVinculada({ linha, aoFechar, aoSalvar }: { linha: LinhaCaixaHoldin
   );
 }
 
-export default function CaixaHolding() {
+export default function CaixaHolding({ somenteEspelhoBanco = false }: { somenteEspelhoBanco?: boolean } = {}) {
   const client = useQueryClient();
   const [visaoHolding, setVisaoHolding] = useState<VisaoHolding>("extrato");
   const movimentos = useQuery({
@@ -101,7 +101,7 @@ export default function CaixaHolding() {
   }, [saidasDoBanco, consultasRateios]);
   const rateiosCarregando = consultasRateios.some((consulta) => consulta.isPending);
 
-  const [filtro, setFiltro] = useState<FiltroCaixaHolding>("todos");
+  const [filtro, setFiltro] = useState<FiltroCaixaHolding>(() => somenteEspelhoBanco ? "banco" : "todos");
   const [filtroFluxo, setFiltroFluxo] = useState<FiltroFluxoHolding>("todos");
   const [modoData, setModoData] = useState<ModoData>("emissao");
   const [mesesSelecionados, setMesesSelecionados] = useState<string[]>(() => [DATA_HOJE.format().slice(0, 7)]);
@@ -326,26 +326,41 @@ export default function CaixaHolding() {
   );
 
   return (
-    <section aria-label="Caixa Holding" className="min-w-0 space-y-3 pb-24">
+    <section aria-label={somenteEspelhoBanco ? "Banco da holding" : "Caixa Holding"} className={`min-w-0 space-y-3 ${somenteEspelhoBanco ? "pb-3" : "pb-24"}`}>
       <header className="space-y-2 border-b border-border pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
-          </div>
-          <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); abrirExtratoComFiltro(visao); }} />
+          {somenteEspelhoBanco ? (
+            <>
+              <div>
+                <h2 className="text-sm font-bold">Banco · Aportes e Saídas da Conta Holding</h2>
+              </div>
+              <Button type="button" variant="outline" onClick={() => void atualizar()} disabled={carregando}>
+                <RefreshCw size={14} className={carregando ? "animate-spin" : ""} aria-hidden="true" /> Atualizar
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button type="button" onClick={() => setNovo(true)}><Plus size={16} aria-hidden="true" />Novo movimento</Button>
+              </div>
+              <CaixaHoldingResumo totais={totais} aoFiltrar={(visao) => { setBusca(""); abrirExtratoComFiltro(visao); }} />
+            </>
+          )}
         </div>
       </header>
 
-      <nav aria-label="Visões do Caixa Holding" className="flex flex-wrap gap-1 rounded-[7px] border border-[color:var(--app-line)] bg-[color:var(--app-soft)] p-1">
+      {somenteEspelhoBanco && <CaixaHoldingResumo totais={totais} linhas={linhas} somenteLeitura />}
+
+      {!somenteEspelhoBanco && <nav aria-label="Visões do Caixa Holding" className="flex flex-wrap gap-1 rounded-[7px] border border-[color:var(--app-line)] bg-[color:var(--app-soft)] p-1">
         <TabsProvider defaultValue="extrato" value={visaoHolding} onValueChange={(valor) => setVisaoHolding(valor as VisaoHolding)}>
           <TabsBtn value="extrato" className={CLASSE_ABA_HOLDING}>Extrato da holding</TabsBtn>
           <TabsBtn value="solicitacoes" className={CLASSE_ABA_HOLDING}>SOLICITAÇÕES DE PAGAMENTO</TabsBtn>
         </TabsProvider>
-      </nav>
+      </nav>}
 
-      {visaoHolding === "solicitacoes" && <AbaSolicitacoesPagamento modo="holding" />}
-      {visaoHolding === "extrato" && <section aria-label="Extrato da holding" className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        {marcadosVisiveis.length > 0 && (
+      {!somenteEspelhoBanco && visaoHolding === "solicitacoes" && <AbaSolicitacoesPagamento modo="holding" />}
+      {(somenteEspelhoBanco || visaoHolding === "extrato") && <section aria-label={somenteEspelhoBanco ? "Movimentos bancários da holding" : "Extrato da holding"} className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+        {!somenteEspelhoBanco && marcadosVisiveis.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2 sm:px-4">
             <Button variant="outline" size="sm" onClick={() => iniciarBaixa(marcadosVisiveis)}>
               Baixar selecionados ({marcadosVisiveis.length})
@@ -366,7 +381,7 @@ export default function CaixaHolding() {
           </div>
         )}
         {carregando && !linhas.length ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Carregando extrato…</p>
-          : !movimentos.isError && !legados.isError ? <CaixaHoldingExtrato linhas={selecionadas} modoData={modoData} marcados={marcados}
+          : !movimentos.isError && !legados.isError ? <CaixaHoldingExtrato somenteLeitura={somenteEspelhoBanco} linhas={selecionadas} modoData={modoData} marcados={marcados}
               ordenacao={ordem} filtroFluxo={filtroFluxo} mostrarFiltroFluxo={filtro !== "pendentes"} toolbarInicio={toolbarInicio} painelFiltros={painelFiltros} filtrosAtivos={filtrosAtivos} aoOrdenar={ordenar}
               aoMudarModoData={(modo) => { setModoData(modo); setPagina(1); }}
               aoMudarFiltroFluxo={(proximo) => { setFiltroFluxo(proximo); setPagina(1); }}
@@ -394,12 +409,12 @@ export default function CaixaHolding() {
         </nav>}
       </section>}
 
-      {novo && <NovoMovimentoHoldingDialog aberto aoFechar={() => setNovo(false)} aoSalvar={concluir} />}
-      {acao && (acao.modo === "baixa" && acao.linha.movimento.receita_share_lancamento_id
+      {!somenteEspelhoBanco && novo && <NovoMovimentoHoldingDialog aberto aoFechar={() => setNovo(false)} aoSalvar={concluir} />}
+      {!somenteEspelhoBanco && acao && (acao.modo === "baixa" && acao.linha.movimento.receita_share_lancamento_id
         ? <BaixaVinculada key={acao.linha.movimento.id} linha={acao.linha} aoFechar={fecharAcao} aoSalvar={concluir} />
         : <ModalMovimentoHolding key={acao.linha.movimento.id} movimento={acao.linha.movimento} legado={acao.linha.legado}
             modo={acao.modo} caixaOrigem="HOLDING" aoFechar={fecharAcao} aoSalvar={concluir} />)}
-      <CaixaHoldingDock filtro={filtro} aoFiltrar={abrirExtratoComFiltro} />
+      {!somenteEspelhoBanco && <CaixaHoldingDock filtro={filtro} aoFiltrar={abrirExtratoComFiltro} />}
     </section>
   );
 }

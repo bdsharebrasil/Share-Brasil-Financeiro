@@ -1140,6 +1140,11 @@ export function LancamentosDespesaCotista({
       !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
         normalizarStatus(item.status),
       ));
+  const ehDespesaDeReembolso = (item: LancamentoEconomico) =>
+    item.reembolsavel ||
+    item.baixaShare ||
+    Boolean(item.reembolsoShare || item.reembolsosShare?.length) ||
+    ["AGUARDANDO_REEMBOLSO", "REEMBOLSADO"].includes(normalizarStatus(item.status));
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
     setAnexosNovos([]);
@@ -1932,12 +1937,18 @@ export function LancamentosDespesaCotista({
                                     <DropdownMenuItem disabled={item.id.startsWith('emprestimo:')} onSelect={() => abrirAcao("editar", item)}>
                                       <Pencil size={14} className="mr-2" /> Editar
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      disabled={!podeDarBaixa(item)}
-                                      onSelect={() => setBaixaSelecionada(item)}
-                                    >
-                                      <Coins size={14} className="mr-2" /> {item.reembolsavel && !podeDarBaixa(item) ? "Baixa Share" : "Dar baixa"}
-                                    </DropdownMenuItem>
+                                    {item.baixaShare || item.reembolsavel || item.reembolsoShare || item.reembolsosShare?.length ? (
+                                      <DropdownMenuItem disabled>
+                                        <Coins size={14} className="mr-2" /> Baixa pelo caixa Share
+                                      </DropdownMenuItem>
+                                    ) : !ehDespesaDeReembolso(item) && (
+                                      <DropdownMenuItem
+                                        disabled={!podeDarBaixa(item)}
+                                        onSelect={() => setBaixaSelecionada(item)}
+                                      >
+                                        <Coins size={14} className="mr-2" /> Dar baixa
+                                      </DropdownMenuItem>
+                                    )}
                                     <DropdownMenuItem
                                       className="text-destructive" disabled={item.id.startsWith('emprestimo:')}
                                       onSelect={() => abrirAcao("excluir", item)}

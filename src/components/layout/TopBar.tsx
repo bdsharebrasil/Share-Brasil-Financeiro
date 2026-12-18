@@ -124,7 +124,7 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
   return src ? <img src={src} alt="Imagem anexada à rejeição do relatório" className="mt-2 max-h-36 w-full rounded-lg border border-border object-contain object-left" /> : null;
 }
 
-export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, podeVerNotificacaoFinanceira, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoAbrirDespesaShare, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; podeVerNotificacaoFinanceira: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: (lembreteId?: string | null, data?: string | null) => void; aoAbrirDespesaShare: (id: string) => void; aoSair: () => void | Promise<void> }) {
+export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, podeVerNotificacaoFinanceira, restrito, tema, aoTrocarAmbiente, aoAlternarTema, aoAbrirMenu, aoAbrirPerfil, aoAbrirEmail, aoAbrirRelatorio, aoAbrirCalendario, aoAbrirSolicitacoesPagamento, aoSair }: { usuarioSessaoId: string; ambiente: Ambiente; podeAcessarGestor: boolean; podeVerNotificacaoFinanceira: boolean; restrito: boolean; tema: Tema; aoTrocarAmbiente: (ambiente: Ambiente) => void; aoAlternarTema: () => void; aoAbrirMenu: () => void; aoAbrirPerfil: () => void; aoAbrirEmail: () => void; aoAbrirRelatorio: (id: string) => void; aoAbrirCalendario: (lembreteId?: string | null, data?: string | null) => void; aoAbrirSolicitacoesPagamento: () => void; aoSair: () => void | Promise<void> }) {
   const { podeInstalar, jaInstalado, instalar } = useInstallPrompt();
   const ambientesVisiveis: Ambiente[] = restrito
     ? ["share-brasil"]
@@ -572,7 +572,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           )}
         </div>
       </div>
-      <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirConta={aoAbrirDespesaShare} />
+      <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirSolicitacoes={aoAbrirSolicitacoesPagamento} />
     </header>
   );
 }

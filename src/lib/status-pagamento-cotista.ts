@@ -28,6 +28,8 @@ export type ReembolsoVinculado = {
 type Pagamento = {
   status?: string;
   pagoDiretamente?: boolean;
+  reembolsavel?: boolean;
+  baixaShare?: boolean;
   reembolsoShare?: ReembolsoVinculado | null;
   reembolsosShare?: ReembolsoVinculado[];
 };
@@ -49,6 +51,8 @@ export function statusPagamentoCotista(item: Pagamento) {
       detalhe: recebido ? 'Reembolso recebido' : reembolsos.some(r => norm(r.status) === 'PARCIAL')
         ? 'Reembolso parcial' : 'Reembolso pendente' };
   }
+  if (item.reembolsavel || item.baixaShare)
+    return { ...neutro, rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
   if (status === 'PAGO_DIRETAMENTE' || (item.pagoDiretamente && ['PAGO','RECEBIDO'].includes(status)))
     return { tom: 'verde', rotulo: 'Pago diretamente', detalhe: 'Pagamento pelo cotista' };
   return neutro;

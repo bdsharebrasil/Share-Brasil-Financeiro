@@ -41,6 +41,7 @@ const ORDEM_PADRAO_COLUNAS: ChaveColunaCaixaHolding[] = [
 ];
 
 type Props = {
+  somenteLeitura?: boolean;
   linhas: LinhaCaixaHolding[];
   modoData: ModoData;
   marcados: string[];
@@ -76,7 +77,7 @@ function classeStatus(linha: LinhaCaixaHolding) {
 }
 
 export function CaixaHoldingExtrato({
-  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, mostrarFiltroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar, aoExportarPdf,
+  somenteLeitura = false, linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, mostrarFiltroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar, aoExportarPdf,
 }: Props) {
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
@@ -275,19 +276,19 @@ export function CaixaHoldingExtrato({
             suprimirCliqueRef.current = false;
           }}>
           <table className="erp-tabela min-w-[1450px]" style={{ zoom: zoom / 100 }}>
-            <caption className="sr-only">Lançamentos do movimento Holding</caption>
+            <caption className="sr-only">{somenteLeitura ? "Movimentos bancários da holding" : "Lançamentos do movimento Holding"}</caption>
             <colgroup>
-              <col style={{ width: 82 }} />
+            <col style={{ width: 82 }} />
               {colunasExibidas.map((coluna) => <col key={coluna.chave} style={{ width: larguras[coluna.chave] ?? (coluna.chave === "data" && modoData === "ambas" ? 190 : coluna.largura) }} />)}
             </colgroup>
             <thead>
               <tr>
                 <th scope="col" className="erp-th-acoes">
-                  <input type="checkbox" aria-label="Selecionar movimentos pendentes desta página"
+                  {!somenteLeitura && <input type="checkbox" aria-label="Selecionar movimentos pendentes desta página"
                     checked={selecionaveis.length > 0 && selecionaveis.every((linha) => marcados.includes(linha.movimento.id))}
                     disabled={!selecionaveis.length}
                     onChange={(evento) => selecionaveis.forEach((linha) => aoMarcar(linha.movimento.id, evento.target.checked))}
-                    className="h-3.5 w-3.5 accent-primary" />
+                    className="h-3.5 w-3.5 accent-primary" />}
                 </th>
                 {colunasExibidas.map((coluna) => <th key={coluna.chave} scope="col"
                   aria-sort={ordenacao.chave === coluna.chave ? ordenacao.crescente ? "ascending" : "descending" : "none"}
@@ -353,20 +354,22 @@ export function CaixaHoldingExtrato({
                           aria-expanded={aberto} onClick={() => alternarLinha(movimento.id)}>
                           <ChevronRight size={14} aria-hidden="true" />
                         </button>
-                        <input type="checkbox" className="h-3.5 w-3.5 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}
-                          disabled={!podeBaixar} checked={marcados.includes(movimento.id)}
-                          onChange={(evento) => aoMarcar(movimento.id, evento.target.checked)} />
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <button type="button" className="erp-botao-menu" aria-label={`Ações de ${movimento.descricao || "movimento"}`} title="Ações do movimento">
-                              <MoreVertical size={14} aria-hidden="true" />
-                            </button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" onClick={(evento) => evento.stopPropagation()}>
-                            <DropdownMenuItem onSelect={() => aoEditar(linha)}><Pencil size={14} />Editar</DropdownMenuItem>
-                            {podeBaixar && <DropdownMenuItem onSelect={() => aoBaixar(linha)}><Check size={14} />{linha.entrada ? "Registrar recebimento" : "Dar baixa"}</DropdownMenuItem>}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        {!somenteLeitura && <>
+                          <input type="checkbox" className="h-3.5 w-3.5 accent-primary" aria-label={`Selecionar ${movimento.descricao || "movimento"}`}
+                            disabled={!podeBaixar} checked={marcados.includes(movimento.id)}
+                            onChange={(evento) => aoMarcar(movimento.id, evento.target.checked)} />
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button type="button" className="erp-botao-menu" aria-label={`Ações de ${movimento.descricao || "movimento"}`} title="Ações do movimento">
+                                <MoreVertical size={14} aria-hidden="true" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start" onClick={(evento) => evento.stopPropagation()}>
+                              <DropdownMenuItem onSelect={() => aoEditar(linha)}><Pencil size={14} />Editar</DropdownMenuItem>
+                              {podeBaixar && <DropdownMenuItem onSelect={() => aoBaixar(linha)}><Check size={14} />{linha.entrada ? "Registrar recebimento" : "Dar baixa"}</DropdownMenuItem>}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </>}
                       </div>
                     </td>
                     {colunasExibidas.map((coluna) => exibirCelula(coluna.chave, linha))}

@@ -23,8 +23,8 @@ import { usePaginaHistorico } from "@/components/envio-pagamento/historico/usePa
 import AnexosDinamicosField, { type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
 import { registrarEmailEnvioPagamento, converterEnvioPagamento, buscarCentralEmail, buscarEnviosPagamento, buscarMinhaAssinatura, buscarOpcoesEnvioPagamento, buscarOpcoesAnexosEnvioPagamento, buscarCotistasAeronave, buscarOpcoesRecibos, criarEnvioPagamento, criarContatoShare, criarFornecedorCombustivel, enviarAnexoEnvioPagamento, buscarRascunhosEnvioPagamento, buscarRascunhoEnvioPagamento, excluirRascunhoEnvioPagamento, salvarRascunhoEnvioPagamento, type RascunhoEnvioPagamento, type DestinatarioRascunhoEnvio, type AssinaturaEmail, type ContatoEmail, type EnvioPagamento, type OpcaoEnvioPagamento, type OpcoesAnexosEnvioPagamento, type CotistaAeronave, buscarDespesasOrigemEnvio, type OrigemDespesaEnvio, type DespesaOrigemEnvio, type RecebedorRecibo } from "@/lib/colaborador-api";
 import { allocateCentavos, parseReaisToCentavos } from "@/lib/money";
-import { opcoesPeriodicidade } from "@/data/opcoes";
-import type { Periodicidade } from "@/types/financeiro";
+import { opcoesPeriodicidade, opcoesRateio } from "@/data/opcoes";
+import type { Periodicidade, TipoRateio } from "@/types/financeiro";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoEnvio = EnvioPagamento["tipo"];
@@ -51,7 +51,7 @@ type Formulario = {
   subcategoria_2: string;
   subcategoria_3: string;
   subcategoria_4: string;
-  tipo_rateio: "FIXO" | "VARIAVEL POR VOO" | "VARIAVEL POR HORA" | "VARIAVEL POR USO" | "EXTRA";
+  tipo_rateio: TipoRateio;
   rateio_linhas: Array<{ cotista_id: string; percentual: string; valor_centavos?: number }>;
   observacoes: string;
   grupo_categoria: Categoria;
@@ -227,6 +227,14 @@ function lerArrayPersistido(valor: unknown): Array<Record<string, unknown>> {
 
 function converterValor(valor: string) {
   return parseReaisToCentavos(valor) / 100;
+}
+
+function normalizarTipoRateio(valor: unknown): TipoRateio {
+  const texto = String(valor ?? "").trim();
+  const normalizado = (texto || "FIXO").toUpperCase().replace(/[\s-]+/g, "_");
+  const opcao = opcoesRateio.find((item) => item.id === normalizado);
+  if (!opcao) throw new Error("O tipo de rateio salvo não é reconhecido. Revise o envio antes de continuar.");
+  return opcao.id;
 }
 
 function rateioProporcional(cotistaIds: string[], cotistas: CotistaAeronave[]) {
@@ -787,7 +795,11 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       }
       setTipo(rascunho.tipo_envio);
       setEtapa(rascunho.etapa_atual);
-      setForm({ ...formSalvo, anexos: (formSalvo.anexos || []).map((anexo) => ({ ...anexo, file: null, uploading: false })) });
+      setForm({
+        ...formSalvo,
+        tipo_rateio: normalizarTipoRateio(formSalvo.tipo_rateio),
+        anexos: (formSalvo.anexos || []).map((anexo) => ({ ...anexo, file: null, uploading: false })),
+      });
       setVincularAeronave(dados.vincularAeronave ?? null);
       setModoNumeroVooCliente(dados.modoNumeroVooCliente ?? null);
       setModoConclusao(dados.modoConclusao ?? (dados.envioId || rascunho.envio_id ? "programar_email" : "programar"));
@@ -921,7 +933,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         subcategoria_2: String(registro.subcategoria_2 || ""),
         subcategoria_3: String(registro.subcategoria_3 || ""),
         subcategoria_4: String(registro.subcategoria_4 || ""),
-        tipo_rateio: String(registro.tipo_rateio || "FIXO") as Formulario["tipo_rateio"],
+        tipo_rateio: normalizarTipoRateio(registro.tipo_rateio),
         rateio_linhas: rateioSalvo.map((linha) => ({ cotista_id: String(linha.cotista_id || ""), percentual: String(Number(linha.percentual || 0)), valor_centavos: Number(linha.valor_centavos || 0) })),
         observacoes: String(envio.observacoes || ""),
         grupo_categoria: String(envio.grupo_categoria || (envio.tipo === "cliente" ? "CAIXA CLIENTE" : envio.tipo === "reembolso" ? "DESPESAS REEMBOLSÁVEIS" : "DESPESAS EMPRESA")) as Categoria,
@@ -1545,7 +1557,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
                       {vincularDespesaExistente && origemDespesa && <Campo label="Despesa encontrada" className="sm:col-span-2"><SearchableCombobox items={despesasOrigem.map((item) => ({ id: item.id, label: [item.descricao || item.numero_recibo || item.numero_relatorio || origemDespesa, item.numero_voo ? `Voo ${item.numero_voo}` : "", item.data_despesa ? dataBr(item.data_despesa) : "", item.valor != null ? formatarValor(Number(item.valor)) : "", item.fornecedor].filter(Boolean).join(" · ") }))} value="" onChange={selecionarDespesaOrigem} placeholder={carregandoOrigem ? "Buscando despesas…" : "Selecione uma despesa para preencher o formulário"} searchPlaceholder="Buscar por descrição, data ou valor" emptyMessage="Nenhuma despesa encontrada para esta aeronave." disabled={carregandoOrigem || !despesasOrigem.length} /></Campo>}
                     </>}
                     {(tipo === "cliente" || tipo === "reembolso") && <Campo label="Valor da despesa" obrigatorio><input type="text" inputMode="decimal" value={form.valor} onChange={(e) => alterar("valor", e.target.value)} placeholder="0,00" className="campo font-mono" /></Campo>}
-                    {tipo !== "share" && !vinculoRelatorio && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={["FIXO", "VARIAVEL POR VOO", "VARIAVEL POR HORA", "VARIAVEL POR USO", "EXTRA"].map((item) => ({ id: item, label: item }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = id as Formulario["tipo_rateio"]; setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
+                    {tipo !== "share" && !vinculoRelatorio && <Campo label="Tipo de rateio" obrigatorio><SearchableCombobox items={opcoesRateio.map(({ id, label }) => ({ id, label }))} value={form.tipo_rateio} onChange={(id) => { const tipoRateio = normalizarTipoRateio(id); setForm((atual) => ({ ...atual, tipo_rateio: tipoRateio, rateio_linhas: rateioProporcional(atual.cotista_ids, cotistas) })); }} placeholder="Selecione o tipo de rateio" searchPlaceholder="Buscar tipo de rateio" /></Campo>}
                     {tipo !== "share" && !vinculoRelatorio && cotistasSelecionados.length > 0 && <div className="rounded-sm border border-primary/25 bg-primary/[.05] p-4 sm:col-span-2"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-foreground">Rateio da despesa · {formatarValor(valorInformado)}</p><div className="mt-3 space-y-2">{cotistasSelecionados.map((cotista) => { const linha = form.rateio_linhas.find((item) => item.cotista_id === cotista.id); return <div key={cotista.id} className="grid grid-cols-[1fr_110px_auto_auto] items-center gap-2"><span className="truncate text-xs">{cotista.nome}</span><Input value={linha?.percentual ?? "0"} inputMode="decimal" readOnly={form.tipo_rateio === "FIXO"} onChange={(e) => alterarPercentual(cotista.id, e.target.value)} className="h-9 text-right" placeholder="%" /><span className="text-right text-xs text-muted-foreground">{formatarValor((linhasAlocadas.find((item) => item.cotista_id === cotista.id)?.valor_centavos ?? 0) / 100)}</span><button type="button" className="text-xs text-rose-500" onClick={() => atualizarSelecaoCotistas(cotista.id)} aria-label={`Retirar ${cotista.nome} do rateio`}>Retirar</button></div>; })}</div><p className={`mt-2 text-right text-[11px] font-bold ${Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"}`}>Total: {form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0).toFixed(2)}%</p>{Math.abs(form.rateio_linhas.reduce((s, l) => s + Number(l.percentual || 0), 0) - 100) >= 0.01 && <p className="mt-1 text-right text-[10px] text-amber-600">Ajuste os percentuais para totalizar 100%.</p>}</div>}
                   </>}
                 </div>

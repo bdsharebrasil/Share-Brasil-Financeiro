@@ -96,7 +96,6 @@ import {
   buscarDashboardCotista,
   formatarMoeda,
   formatarCentavos,
-  formatarData,
   editarLancamento,
   editarMovimentoHolding,
   excluirLancamento,
@@ -131,7 +130,7 @@ import {
 } from "@/lib/colaborador-api";
 import { PortalClienteTab } from "./PortalClienteTab";
 import { FechamentoBalancoReferencia } from "./FechamentoBalancoReferencia";
-import { AbaMovimentosHolding } from "@/components/financeiro-share/AbaMovimentosHolding";
+import CaixaHolding from "@/pages/CaixaHolding";
 import {
   mesAtualLocal,
   periodoDoMes,
@@ -2218,70 +2217,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 />
               )}
               {abaAtiva === "extrato" && possuiHolding && (
-                <div className="space-y-4">
-                  <AbaMovimentosHolding />
-                  <div className="financeiro-panel overflow-hidden">
-                  <div className="financeiro-panel-header">
-                    <div>
-                      <p className="text-sm font-bold">
-                        Extrato da conta Holding
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        Movimentos bancários e aportes; o rateio econômico
-                        permanece na aba de lançamentos.
-                      </p>
-                    </div>
-                  </div>
-                  {(dashboard?.movimentos_holding ?? []).length ? (
-                    <div className="divide-y divide-border">
-                      {dashboard!.movimentos_holding.map((movimento) => {
-                        const entrada = [
-                          "ENTRADA",
-                          "APORTE",
-                          "ESTORNO",
-                        ].includes(movimento.fluxo.toUpperCase());
-                        return (
-                          <div
-                            key={movimento.id}
-                            className="grid gap-2 px-3 py-3 text-xs sm:grid-cols-[90px_minmax(180px,1.5fr)_minmax(120px,1fr)_minmax(110px,1fr)_100px_120px] sm:items-center sm:px-4"
-                          >
-                            <div className="text-muted-foreground">
-                              {formatarData(movimento.data)}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="whitespace-pre-wrap break-words font-semibold leading-relaxed">
-                                {movimento.descricao}
-                              </p>
-                              <p className="mt-0.5 text-[10px] text-muted-foreground">
-                                {movimento.fornecedor || "Sem fornecedor"} · {movimento.categoria || "Sem categoria"} · {movimento.holdingNome || "Holding"}
-                              </p>
-                            </div>
-                            <div className="text-muted-foreground">
-                              {movimento.socioNome || "Sócio não informado"}
-                            </div>
-                            <div className="text-muted-foreground">
-                              {movimento.contaBancaria || "Conta não informada"}
-                            </div>
-                            <div className="text-[10px] text-muted-foreground">
-                              {movimento.status}
-                            </div>
-                            <div
-                              className={`text-right font-mono font-bold ${entrada ? "text-emerald-400" : "text-red-400"}`}
-                            >
-                              {entrada ? "+" : "−"}
-                              {formatarCentavos(movimento.valorCentavos)}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="px-4 py-12 text-center text-xs text-muted-foreground">
-                      Nenhum movimento bancário encontrado para esta aeronave.
-                    </div>
-                  )}
-                  </div>
-                </div>
+                <CaixaHolding somenteEspelhoBanco />
               )}
 
               {abaAtiva === "ranking" && (

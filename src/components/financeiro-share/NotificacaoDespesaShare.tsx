@@ -9,7 +9,7 @@ import {
 
 type Props = {
   habilitada: boolean;
-  aoAbrirConta: (id: string) => void;
+  aoAbrirSolicitacoes: () => void;
 };
 
 function valorEmReais(valorCentavos: number) {
@@ -22,7 +22,7 @@ function dataLegivel(data: string | null) {
   return Number.isNaN(parsed.getTime()) ? data : new Intl.DateTimeFormat("pt-BR").format(parsed);
 }
 
-export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
+export function NotificacaoDespesaShare({ habilitada, aoAbrirSolicitacoes }: Props) {
   const [despesas, setDespesas] = useState<DespesaShare[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [processandoId, setProcessandoId] = useState<string | null>(null);
@@ -49,11 +49,10 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
     return () => window.clearInterval(timer);
   }, [atualizar, habilitada]);
 
-  const lembrar = useCallback(async (despesa: DespesaShare, abrirConta: boolean) => {
+  const lembrar = useCallback(async (despesa: DespesaShare) => {
     if (processandoId) return;
     setProcessandoId(despesa.id);
     setErro(null);
-    if (abrirConta) aoAbrirConta(despesa.id);
     try {
       await adiarNotificacaoDespesaShare(despesa.id);
       setDespesas((atuais) => atuais.filter((item) => item.id !== despesa.id));
@@ -62,7 +61,7 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
     } finally {
       setProcessandoId(null);
     }
-  }, [aoAbrirConta, processandoId]);
+  }, [processandoId]);
 
   const tarefas = useMemo<TaskNotificationItem[]>(() => despesas.map((despesa) => {
     const descricao = despesa.descricao?.trim() || despesa.lancamento_descricao?.trim() || "Sem descrição";
@@ -83,24 +82,32 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
 
   const despesaPorId = useMemo(() => new Map(despesas.map((despesa) => [despesa.id, despesa])), [despesas]);
 
-  const tratarConclusao = useCallback((tarefa: TaskNotificationItem) => {
-    const despesa = despesaPorId.get(tarefa.id);
-    if (despesa) void lembrar(despesa, true);
-  }, [despesaPorId, lembrar]);
+  const tratarConclusao = useCallback(() => {
+    aoAbrirSolicitacoes();
+  }, [aoAbrirSolicitacoes]);
 
   const tratarAdiamento = useCallback((tarefa: TaskNotificationItem) => {
     const despesa = despesaPorId.get(tarefa.id);
-    if (despesa) void lembrar(despesa, false);
+    if (despesa) void lembrar(despesa);
   }, [despesaPorId, lembrar]);
 
-  const dispensarTodas = useCallback(() => {
+  const lembrarTodas = useCallback(async () => {
     const pendentes = [...despesas];
+    if (!pendentes.length) return;
     setDespesas([]);
-    void Promise.all(pendentes.map((despesa) => adiarNotificacaoDespesaShare(despesa.id)))
-      .catch((error) => {
-        setErro(userFacingMessage(error, "Não foi possível dispensar todas as notificações."));
-        void atualizar();
-      });
+    setErro(null);
+    const resultados = await Promise.allSettled(
+      pendentes.map((despesa) => adiarNotificacaoDespesaShare(despesa.id)),
+    );
+    const falha = resultados.find((resultado) => resultado.status === "rejected");
+    if (falha?.status === "rejected") {
+      await atualizar();
+      const falhas = resultados.filter((resultado) => resultado.status === "rejected").length;
+      setErro(userFacingMessage(
+        falha.reason,
+        `Não foi possível adiar ${falhas} de ${pendentes.length} lembretes.`,
+      ));
+    }
   }, [atualizar, despesas]);
 
   if (!habilitada || (!tarefas.length && !erro)) return null;
@@ -128,8 +135,9 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
           showUndoToast={false}
           onCompleteTask={tratarConclusao}
           onSnoozeTask={tratarAdiamento}
-          onDismissTask={tratarAdiamento}
-          onDismissAll={dispensarTodas}
+          onDismissTask={() => void lembrarTodas()}
+          onDismissAll={() => void lembrarTodas()}
+          dismissButtonLabel="Lembrar todas as despesas em 30 min"
           className="max-w-none"
         />
       )}

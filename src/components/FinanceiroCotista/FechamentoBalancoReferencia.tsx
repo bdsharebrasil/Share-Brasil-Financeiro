@@ -6,7 +6,7 @@ import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, MoreHorizontal, Paperclip, Plane } from "lucide-react";
+import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, Fuel, MoreHorizontal, Paperclip, Plane, ReceiptText, Utensils } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import "motion-components/motion-chart";
+import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
@@ -41,6 +41,7 @@ import {
   type OpcaoFornecedorLancamento,
 } from "@/lib/financeiro-cotista-lancamentos";
 import {
+  compacto,
   fmt,
   horas,
   horasAtribuidas,
@@ -112,12 +113,33 @@ const COLUNAS_LANCAMENTOS = {
   situacao: { largura: 180, minimo: 160 },
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
-const CORES = {
-  fixos: "var(--app-info)",
-  variaveis: "var(--app-success)",
-  extras: "var(--app-warning)",
-  naoClassificados: "var(--app-muted)",
-};
+const COR_CUSTOS = "var(--app-info)";
+
+function iconeCategoriaViagem(nome: string): ReactNode {
+  const categoria = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("pt-BR");
+  if (categoria.includes("HOSPED") || categoria.includes("HOTEL")) return <BedDouble aria-hidden />;
+  if (categoria.includes("ALIMENT") || categoria.includes("REFEIC")) return <Utensils aria-hidden />;
+  if (categoria.includes("COMBUST") || categoria.includes("ABASTEC")) return <Fuel aria-hidden />;
+  if (categoria.includes("TRANSPORT") || categoria.includes("TAXI")) return <BusFront aria-hidden />;
+  return <ReceiptText aria-hidden />;
+}
+
+function TooltipValorIsolado({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: Array<{ value?: unknown }>;
+}) {
+  if (!active || !payload?.length) return null;
+  const valor = Number(payload[0].value);
+  if (!Number.isFinite(valor)) return null;
+  return (
+    <div className="rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs font-semibold text-popover-foreground shadow-md">
+      {money(valor)}
+    </div>
+  );
+}
 
 export function FechamentoBalancoReferencia({
   dashboard,
@@ -357,11 +379,10 @@ export function FechamentoBalancoReferencia({
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
 
-  const custoNaoClassificado = total.naoClassificados;
-  const seriesCusto = meses.map((mes) => {
-    const emprestimo = participante ? undefined : b.mensais.find(m => m.mes === mes.mes)?.emprestimo;
-    return {...mes, fixos:mes.fixos-(emprestimo?.fixos??0), variaveis:mes.variaveis-(emprestimo?.variaveis??0), extras:mes.extras-(emprestimo?.extras??0), naoClassificados:mes.naoClassificados-(emprestimo?.naoClassificados??0), emprestimos:emprestimo?.total??0};
-  });
+  const dadosGraficoProjecao = MESES_PROJECAO.map((horasNoMes) => ({
+    horas: horasNoMes,
+    custoHora: projetarCustos(total, totalHoras, b.meses.length, horasNoMes, fatorFixo)?.custoHora ?? 0,
+  }));
 
   const larguraDaColuna = (chave: string, padrao: number) => larguras[chave] ?? padrao;
 
@@ -679,36 +700,31 @@ export function FechamentoBalancoReferencia({
           <div className="fb-grid fb-g2 fb-analysis">
             <section className="fb-card">
               <div className="fb-card-head">
-                <h2>{participante ? "Evolução do custo mensal" : "Evolução da aeronave"}</h2>
+                <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
               </div>
-              <div className="fb-chart">
-                <motion-chart
-                  values="42, 55, 61, 48; 30, 38, 52, 60"
-                  labels="Q1, Q2, Q3, Q4"
-                  series="2025, 2026"
-                  format="currency:EUR"
-                ></motion-chart>
-              </div>
-              <div className="fb-legend">
-                <span>
-                  <i style={{ background: CORES.fixos }} />
-                  Fixos: <b>{money(seriesCusto.reduce((s,m)=>s+m.fixos,0))}</b>
-                </span>
-                <span>
-                  <i style={{ background: CORES.variaveis }} />
-                  Variáveis: <b>{money(seriesCusto.reduce((s,m)=>s+m.variaveis,0))}</b>
-                </span>
-                <span>
-                  <i style={{ background: CORES.extras }} />
-                  Extras: <b>{money(seriesCusto.reduce((s,m)=>s+m.extras,0))}</b>
-                </span>
-                {!participante && <span><i style={{background:"var(--fb-muted)"}}/>Empréstimos: <b>{money(b.totalEmprestimos)}</b></span>}
-                {custoNaoClassificado > 0 && (
-                  <span>
-                    <i style={{ background: CORES.naoClassificados }} />
-                    Sem natureza: <b>{money(seriesCusto.reduce((s,m)=>s+m.naoClassificados,0))}</b>
-                  </span>
-                )}
+              <div className="fb-chart fb-chart-categorias">
+                {custoPorCategoria.length ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={custoPorCategoria} margin={{ top: 20, right: 12, left: 0, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--fb-border)" />
+                      <XAxis dataKey="nome" interval={0} angle={-30} textAnchor="end" height={70} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
+                      <YAxis tickFormatter={compacto} width={56} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
+                      <Tooltip shared={false} content={<TooltipValorIsolado />} />
+                      <Bar dataKey="valor" name="Valor" fill={COR_CUSTOS} isAnimationActive={false}>
+                        <LabelList
+                          dataKey="valor"
+                          position="top"
+                          formatter={(valor: unknown) => {
+                            const numero = Number(valor);
+                            return Number.isFinite(numero) ? money(numero) : "—";
+                          }}
+                          fill="var(--fb-text)"
+                          fontSize={10}
+                        />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : <Vazio>Não há despesas categorizadas no período.</Vazio>}
               </div>
             </section>
             <section className="fb-card fb-exec-card self-start">
@@ -730,7 +746,7 @@ export function FechamentoBalancoReferencia({
                       name: c.nome,
                       type: "Média por relatório",
                       amount: c.mediaCentavos / 100,
-                      icon: <Plane aria-hidden />,
+                      icon: iconeCategoriaViagem(c.nome),
                     }))}
                   />
                   {mediasViagem.categorias.length > 0 && <small className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto. Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>}
@@ -747,7 +763,7 @@ export function FechamentoBalancoReferencia({
           </div>
           <section className="fb-card fb-card-sem-recuo -mx-1">
             <div className="fb-card-head">
-              <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
+              <h2>Detalhamento por categoria</h2>
               <span className="fb-tag !px-4 mx-[11px]">{custoPorCategoria.length} categorias</span>
             </div>
             {custoPorCategoria.length ? (
@@ -1267,12 +1283,15 @@ export function FechamentoBalancoReferencia({
 
             {projecao ? (
               <div className="fb-chart fb-chart-tall">
-                <motion-chart
-                  values="42, 55, 61, 48; 30, 38, 52, 60"
-                  labels="Q1, Q2, Q3, Q4"
-                  series="2025, 2026"
-                  format="currency:EUR"
-                ></motion-chart>
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={dadosGraficoProjecao} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--fb-border)" />
+                    <XAxis dataKey="horas" tickFormatter={(horasNoMes) => `${horasNoMes} h`} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
+                    <YAxis tickFormatter={compacto} width={56} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
+                    <Tooltip content={<TooltipValorIsolado />} />
+                    <Line dataKey="custoHora" name="Custo por hora projetado" stroke={COR_CUSTOS} strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
               </div>
             ) : (
               <Vazio>A projeção exige horas registradas e meses selecionados.</Vazio>

@@ -124,6 +124,7 @@ type Props = {
   ocultarSolicitacoesSaida?: boolean;
   filtroInicial?: { situacao?: SituacaoLinha; inicio?: string; fim?: string };
   contaPagarInicialId?: string;
+  abaInicial?: "lancamentos" | "solicitacoes";
   podeAgendarPagamento?: boolean;
   obterDetalhes?: (linha: LinhaConta) => DetalhesLancamento;
   espelhoCotista?: boolean;
@@ -539,7 +540,7 @@ function BotaoNovoLancamento({ aoClicar, rotulo = "Novo" }: { aoClicar: () => vo
   );
 }
 
-export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, contaPagarInicialId, podeAgendarPagamento = false, obterDetalhes, espelhoCotista }: Props) {
+export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, contaPagarInicialId, abaInicial = "lancamentos", podeAgendarPagamento = false, obterDetalhes, espelhoCotista }: Props) {
   const [revisaoSaidasShare, setRevisaoSaidasShare] = useState(0);
   const [lancamentosSaidasShareMes, setLancamentosSaidasShareMes] = useState<Lancamento[]>([]);
   const [carregandoSaidasShareMes, setCarregandoSaidasShareMes] = useState(false);
@@ -800,13 +801,13 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     : undefined;
   const [menuLinhaId, setMenuLinhaId] = useState<string | null>(null);
   const [exclusaoPendente, setExclusaoPendente] = useState<{ linha: LinhaConta; lancamentoId: string }[] | null>(null);
-  const [abaSaida, setAbaSaida] = useState<"lancamentos" | "solicitacoes">("lancamentos");
+  const [abaSaida, setAbaSaida] = useState<"lancamentos" | "solicitacoes">(abaInicial);
   const [solicitacoesPendentes, setSolicitacoesPendentes] = useState(0);
 
   const atualizarSolicitacoesPendentes = useCallback((quantidade: number) => {
     setSolicitacoesPendentes(quantidade);
-    if (quantidade === 0) setAbaSaida("lancamentos");
-  }, []);
+    if (quantidade === 0 && abaInicial !== "solicitacoes") setAbaSaida("lancamentos");
+  }, [abaInicial]);
 
   useEffect(() => {
     let ativo = true;
@@ -1342,7 +1343,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       {!ehEntrada && !ehTodos && !ocultarSolicitacoesSaida && <nav className="erp-abas" aria-label="Registro de saída">
         <TabsProvider defaultValue="lancamentos" value={abaSaida} onValueChange={(valor) => setAbaSaida(valor as "lancamentos" | "solicitacoes")}>
           <TabsBtn value="lancamentos" className="inline-flex items-center gap-[7px] min-h-[30px] px-3 rounded-[5px] text-[11.5px] font-semibold text-[color:var(--erp-muted)] hover:text-[color:var(--erp-text)] data-[active=true]:text-[color:var(--erp-text)]">Lançamentos</TabsBtn>
-          {solicitacoesPendentes > 0 && <TabsBtn value="solicitacoes" className="inline-flex items-center gap-[7px] min-h-[30px] px-3 rounded-[5px] text-[11.5px] font-semibold text-[color:var(--erp-muted)] hover:text-[color:var(--erp-text)] data-[active=true]:text-[color:var(--erp-text)]">Solicitações de pagamento <span className="min-w-[18px] rounded-[9px] bg-[#e11d48] px-[5px] py-px text-center text-[10px] text-white">{solicitacoesPendentes}</span></TabsBtn>}
+          {(solicitacoesPendentes > 0 || abaSaida === "solicitacoes") && <TabsBtn value="solicitacoes" className="inline-flex items-center gap-[7px] min-h-[30px] px-3 rounded-[5px] text-[11.5px] font-semibold text-[color:var(--erp-muted)] hover:text-[color:var(--erp-text)] data-[active=true]:text-[color:var(--erp-text)]">Solicitações de pagamento {solicitacoesPendentes > 0 && <span className="min-w-[18px] rounded-[9px] bg-[#e11d48] px-[5px] py-px text-center text-[10px] text-white">{solicitacoesPendentes}</span>}</TabsBtn>}
         </TabsProvider>
       </nav>}
       {!ehEntrada && !ehTodos && !ocultarSolicitacoesSaida && <div style={{ display: abaSaida === "solicitacoes" ? "block" : "none" }}>

@@ -6,10 +6,11 @@ import {
   linhasDeContasAReceber,
   linhasDeLancamentosEntradaShare,
 } from "../src/components/financeiro-share/linhas-contas.ts";
+import { statusPagamentoCotista } from "../src/lib/status-pagamento-cotista.ts";
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 test.after(() => vite.close());
-const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaFinanceiroShare, editarLancamento, emitirReceita, criarEntradaAvulsa }, baixaCotista] = await Promise.all([
+const [{ supabase }, { anexarDocumentoLancamento, buscarDashboardCotista, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaFinanceiroShare, editarLancamento, emitirReceita, criarEntradaAvulsa }, baixaCotista] = await Promise.all([
   vite.ssrLoadModule("/src/lib/supabase.ts"),
   vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
   vite.ssrLoadModule("/src/lib/baixa-conciliada-api.ts"),
@@ -23,6 +24,47 @@ const baseConta = {
   descricao: "Relatório de despesa de viagem",
   status: "EM_ABERTO",
 };
+
+test("dashboard preserva a classificação financeira individual enviada em snake_case", async t => {
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async () => Response.json({
+    lancamentos: [
+      {
+        id: "cliente-em-aberto",
+        status: "EM_ABERTO",
+        tipo_caixa: "CLIENTE",
+        pago_diretamente: 0,
+        reembolsavel: 0,
+        baixa_direta: 1,
+        baixa_share: 0,
+      },
+      {
+        id: "reembolso-share",
+        status: "PAGO_DIRETAMENTE",
+        tipo_caixa: "SHARE",
+        pago_diretamente: 1,
+        reembolsavel: 1,
+        baixa_share: 1,
+      },
+    ],
+  }));
+
+  const { lancamentos } = await buscarDashboardCotista();
+  const cliente = lancamentos.find(item => item.id === "cliente-em-aberto");
+  const reembolso = lancamentos.find(item => item.id === "reembolso-share");
+
+  assert.equal(cliente.caixa, "CLIENTE");
+  assert.equal(cliente.pagoDiretamente, false);
+  assert.equal(cliente.reembolsavel, false);
+  assert.equal(cliente.baixaDireta, true);
+  assert.equal(cliente.baixaShare, false);
+  assert.equal(statusPagamentoCotista(cliente).tom, "neutro");
+
+  assert.equal(reembolso.reembolsavel, true);
+  assert.equal(reembolso.baixaShare, true);
+  assert.equal(statusPagamentoCotista(reembolso).rotulo, "Reembolso Share");
+  assert.equal(statusPagamentoCotista(reembolso).tom, "neutro");
+});
 
 test("classifica recebimentos Share e Cliente como entradas e contas a pagar como saída", () => {
   const entradaConta = linhasDeContasAReceber([{ ...baseConta, id: "receber-1", cotistaId: null }])[0];

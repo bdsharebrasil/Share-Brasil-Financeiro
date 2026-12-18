@@ -10,6 +10,11 @@ test('origem Share permanece após quitação e prevalece sobre flag direta do r
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('PENDENTE')}).tom,'roxo');
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('REEMBOLSADO')}).tom,'azul');
 });
+test('despesa marcada como reembolsável não é classificada como pagamento direto', () => {
+  const visual = status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,reembolsavel:true});
+  assert.equal(visual.rotulo,'Reembolso Share');
+  assert.equal(visual.tom,'neutro');
+});
 test('parciais e múltiplos reembolsos não aparecem como totalmente recebidos', () => {
   assert.equal(status({reembolsosShare:[share('REEMBOLSADO'),share('PARCIAL')]}).tom,'roxo');
   assert.equal(status({reembolsosShare:[share('REEMBOLSADO'),share('REEMBOLSADO')]}).tom,'azul');

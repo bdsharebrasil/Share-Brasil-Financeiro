@@ -1,4 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
+import { CalculadorasFlutuantes } from "@/components/ui/CalculadorasFlutuantes";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import {
   CircleDollarSign,
@@ -423,6 +424,7 @@ export default function DashboardFinanceiro({
       <div className="mt-5 w-full min-w-0">
         <RecadosPanel compact aoAbrir={() => aoNavegar("recados")} />
       </div>
+      <CalculadorasFlutuantes />
     </div>
   );
 }

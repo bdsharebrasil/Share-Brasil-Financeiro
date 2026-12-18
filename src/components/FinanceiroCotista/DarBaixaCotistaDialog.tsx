@@ -18,7 +18,7 @@ import {
   type RateioBaixa,
   type TabelaBaixaFechamento,
 } from "@/lib/baixa-conciliada-api";
-import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborador-api";
+import { buscarAeronavesShare, enviarAnexoEnvioPagamento, type AeronaveShare, type CotistaAeronave } from "@/lib/colaborador-api";
 import { UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
@@ -123,6 +123,8 @@ export function DarBaixaCotistaDialog({
 }: Props) {
   const [contexto, setContexto] = useState<ContextoBaixa | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
+  const [aeronaves, setAeronaves] = useState<AeronaveShare[]>([]);
+  const [erroAeronaves, setErroAeronaves] = useState("");
   const [contextoAnexos, setContextoAnexos] = useState<ContextoAnexosCotista | null>(null);
   const [erroAnexos, setErroAnexos] = useState("");
   const [erro, setErro] = useState("");
@@ -135,13 +137,17 @@ export function DarBaixaCotistaDialog({
   const lancamentoId = lancamento?.id;
   const tabela = fechamento?.tabela;
   const cotistas = fechamento?.cotistas ?? COTISTAS_VAZIOS;
-  const podeOferecerShare = permiteBaixaShare && Boolean(lancamento?.baixaShare) && tabela !== "rateio_hold";
+  const podeOferecerShare = permiteBaixaShare &&
+    Boolean(lancamento?.baixaShare || lancamento?.reembolsavel) &&
+    tabela !== "rateio_hold";
 
   useEffect(() => {
     const versao = ++sessao.current;
     if (!lancamentoId) return;
     setContexto(null);
     setOpcoes(null);
+    setAeronaves([]);
+    setErroAeronaves("");
     setContextoAnexos(null);
     setErroAnexos("");
     setErro("");
@@ -155,11 +161,22 @@ export function DarBaixaCotistaDialog({
           }
           return null;
         });
-    Promise.all([buscarContextoBaixa(lancamentoId, tabela), buscarOpcoesLancamento(), carregarAnexos])
-      .then(([ctx, opts, anexosCtx]) => {
+    const carregarAeronaves = Promise.allSettled([
+      buscarAeronavesShare("ativa"),
+      buscarAeronavesShare("inativa"),
+    ]).then((resultados) => {
+      const falha = resultados.find((resultado) => resultado.status === "rejected");
+      if (falha?.status === "rejected" && sessao.current === versao) {
+        setErroAeronaves(userFacingMessage(falha.reason, "Não foi possível carregar a matrícula da aeronave."));
+      }
+      return resultados.flatMap((resultado) => resultado.status === "fulfilled" ? resultado.value.aeronaves : []);
+    });
+    Promise.all([buscarContextoBaixa(lancamentoId, tabela), buscarOpcoesLancamento(), carregarAnexos, carregarAeronaves])
+      .then(([ctx, opts, anexosCtx, aeronavesCarregadas]) => {
         if (sessao.current !== versao) return;
         setContexto(ctx);
         setOpcoes(opts);
+        setAeronaves(aeronavesCarregadas);
         setContextoAnexos(anexosCtx);
       })
       .catch((error) => {
@@ -579,11 +596,34 @@ export function DarBaixaCotistaDialog({
     : podeOferecerShare
       ? "REEMBOLSO_SHARE"
       : null;
-  const direcionadaParaId = participantes.find((cotista) =>
-    [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].some((id) =>
-      [lancamento?.participanteId, lancamentoDadosAdicionais?.cotistaId].includes(id || ""),
-    ),
-  )?.id || "";
+  const rateiosPositivos = rateiosDoCard.filter((rateio) => Number(rateio.percentual || 0) > 0);
+  const rateioCotistaUnico = rateiosPositivos.length === 1 && Number(rateiosPositivos[0].percentual) >= 99.95
+    ? rateiosPositivos[0]
+    : null;
+  const idsCotistaRateioUnico = new Set(
+    [rateioCotistaUnico?.cotistaId, rateioCotistaUnico?.socioId].filter((id): id is string => Boolean(id)),
+  );
+  const cotistaRateioUnico = rateioCotistaUnico
+    ? participantes.find((cotista) =>
+        [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])]
+          .some((id) => Boolean(id && idsCotistaRateioUnico.has(id))),
+      )
+    : undefined;
+  const direcionadaPara = rateioCotistaUnico
+    ? cotistaRateioUnico?.nome || rateioCotistaUnico.nome
+    : lancamento?.participanteNome || "";
+  const aeronaveId = lancamento?.aeronaveId || contexto?.lancamento.aeronave_id;
+  const aeronaveMatricula = contaAeronaveMatricula?.matricula_registro?.trim()
+    || contaAeronaveMatricula?.aeronaveMatricula?.trim()
+    || aeronaves.find((aeronave) => aeronave.id === aeronaveId)?.matricula_registro?.trim()
+    || "";
+  const direcionadaParaId = rateioCotistaUnico
+    ? cotistaRateioUnico?.id || rateioCotistaUnico.cotistaId || ""
+    : participantes.find((cotista) =>
+        [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].some((id) =>
+          [lancamento?.participanteId, lancamentoDadosAdicionais?.cotistaId].includes(id || ""),
+        ),
+      )?.id || "";
 
   return (
     <Dialog
@@ -610,6 +650,11 @@ export function DarBaixaCotistaDialog({
               <Loader2 size={18} className="animate-spin" /> Carregando dados da obrigação…
             </div>
           )}
+          {erroAeronaves && aeronaveId && !aeronaveMatricula && (
+            <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+              Matrícula da aeronave indisponível: {erroAeronaves}
+            </p>
+          )}
           {lancamento && contexto && !carregando && (
             <>
               {todosQuitados ? (
@@ -627,9 +672,9 @@ export function DarBaixaCotistaDialog({
                     valorCentavos: valorTotalInicial || contexto.rateios.reduce((soma, rateio) => soma + Number(rateio.valor_rateado_centavos || 0), 0),
                     dataEmissao: lancamento.dataEmissao || lancamento.data,
                     dataVencimento: lancamento.prazo || contexto.rateios[0]?.data_vencimento,
-                    aeronave: lancamento.aeronaveId || contexto.lancamento.aeronave_id,
-                    aeronaveMatricula: contaAeronaveMatricula?.matricula_registro || contaAeronaveMatricula?.aeronaveMatricula,
-                    direcionadaPara: lancamento.participanteNome || "",
+                    aeronave: aeronaveMatricula || aeronaveId,
+                    aeronaveMatricula,
+                    direcionadaPara,
                     direcionadaParaId,
                     fornecedor: lancamento.fornecedor,
                     categoriaNome: lancamento.categoria,

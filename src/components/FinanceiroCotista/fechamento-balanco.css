@@ -1099,6 +1099,7 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
 .fb #fb-panel-balanco .fb-scroll :is(th,td) { padding: 8px 9px; border-color: var(--app-line); }
 .fb #fb-panel-balanco .fb-scroll thead th { background: var(--erp-table-head); color: var(--erp-table-text); }
 .fb #fb-panel-balanco .fb-chart { height: 205px; }
+.fb #fb-panel-balanco .fb-chart-categorias { height: 300px; }
 .fb #fb-panel-balanco .fb-legend { gap: 8px 12px; font-size: 11px; }
 .fb #fb-panel-periodo-voo .fb-period-tabs { background: var(--app-surface); border: 1px solid var(--app-line); padding: 3px; gap: 3px; height: auto; box-shadow: none; }
 .fb #fb-panel-periodo-voo .fb-period-tabs [role="tab"] { background: transparent; color: var(--app-text); min-height: 30px; border: 0; box-shadow: none; }

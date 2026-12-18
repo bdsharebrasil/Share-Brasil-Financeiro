@@ -1893,6 +1893,13 @@ type LancamentoBalancoBruto = LancamentoEconomico & {
   numero_recibo?: string | null;
   numero_boleto?: string | null;
   numero_demonstrativo?: string | null;
+  tipo_caixa?: string | null;
+  baixa_direta?: boolean | number | string | null;
+  baixa_share?: boolean | number | string | null;
+  pago_diretamente?: boolean | number | string | null;
+  reembolso_quitado?: boolean | number | null;
+  reembolso_share?: ReembolsoShareCotista | null;
+  reembolsos_share?: ReembolsoVinculado[];
 };
 
 function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined): BalancoEconomico {
@@ -1919,9 +1926,25 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
 
       numeroDemonstrativo: item.numeroDemonstrativo ?? item.numero_demonstrativo ?? null,
 
+      caixa: String(item.caixa ?? item.tipo_caixa ?? "SHARE").toUpperCase(),
+
+      baixaDireta: flagFinanceira(item.baixaDireta ?? item.baixa_direta),
+
+      baixaShare: flagFinanceira(item.baixaShare ?? item.baixa_share ?? item.reembolsavel),
+
+      pagoDiretamente: flagFinanceira(item.pagoDiretamente ?? item.pago_diretamente),
+
       reembolsavel: flagFinanceira(item.reembolsavel),
 
-      reembolsoQuitado: flagFinanceira(item.reembolsoQuitado),
+      reembolsoQuitado: flagFinanceira(item.reembolsoQuitado ?? item.reembolso_quitado),
+
+      reembolsoShare: item.reembolsoShare ?? item.reembolso_share ?? null,
+
+      reembolsosShare: Array.isArray(item.reembolsosShare)
+        ? item.reembolsosShare
+        : Array.isArray(item.reembolsos_share)
+          ? item.reembolsos_share
+          : [],
 
       rateios: Array.isArray(item.rateios) ? item.rateios : [],
 

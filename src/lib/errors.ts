@@ -61,6 +61,7 @@ export function httpError(
     banco_em_importacao: "O banco de dados está ocupado processando uma importação. Aguarde alguns segundos e tente criar o lançamento novamente.",
   };
   const mensagensFinanceiras: Record<string, string> = {
+    despesa_origem_ja_enviada: "Esta despesa já foi enviada para este cotista. O envio foi bloqueado para evitar duplicidade; selecione outra despesa ou confira o envio existente.",
     categoria_share_vinculada_nao_encontrada: "A categoria Cliente selecionada não está vinculada a uma categoria do Caixa Share. Peça ao financeiro para configurar esse vínculo e tente novamente.",
     categoria_cliente_nao_encontrada: "A categoria Cliente selecionada não foi encontrada. Atualize as categorias e tente novamente.",
     categoria_share_nao_encontrada: "A categoria Share selecionada não foi encontrada. Atualize as categorias e tente novamente.",

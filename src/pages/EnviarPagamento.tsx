@@ -1,6 +1,6 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
-import { userFacingMessage } from "@/lib/errors";
+import { errorCode, userFacingMessage } from "@/lib/errors";
 import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento/AnimatedStepper";
 import { anexosDoCotista as filtrarAnexosDoCotista, anexosSelecionadosDoCotista, cotistasDoEnvio } from "@/components/envio-pagamento/email-cotista";
 import "@/components/envio-pagamento/envio-pagamento.css";
@@ -46,6 +46,8 @@ type Formulario = {
   aeronave_id: string;
   numero_voo: string;
   solicitacao_relatorio_id?: string;
+  origem_tipo?: "ABASTECIMENTO" | "RECIBO" | "RELATORIO_VIAGEM" | "";
+  origem_id?: string;
   centro_custo: string;
   subcategoria_1: string;
   subcategoria_2: string;
@@ -140,6 +142,8 @@ const inicial: Formulario = {
   aeronave_id: "",
   numero_voo: "",
   solicitacao_relatorio_id: "",
+  origem_tipo: "",
+  origem_id: "",
   centro_custo: "",
   subcategoria_1: "",
   subcategoria_2: "",
@@ -309,7 +313,6 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const [envioConvertido, setEnvioConvertido] = useState(false);
   const [modalEmail, setModalEmail] = useState(false);
   const [rateiosDuplicados, setRateiosDuplicados] = useState<RateioDuplicado[]>([]);
-  const confirmarDuplicidadeRef = useRef(false);
   const [contatos, setContatos] = useState<ContatoEmail[]>([]);
   const [assinaturaEmail, setAssinaturaEmail] = useState<AssinaturaEmail | null>(null);
   const [destinatario, setDestinatario] = useState("");
@@ -622,6 +625,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     setForm(atual => ({ ...atual, solicitacao_relatorio_id: marcado ? vooRelatorio?.solicitacao_relatorio_id || "" : "",
       cotista_ids: marcado && cotistaRelatorio ? [cotistaRelatorio.id] : atual.cotista_ids,
       rateio_linhas: marcado && cotistaRelatorio ? [{ cotista_id: cotistaRelatorio.id, percentual: "100" }] : atual.rateio_linhas,
+      origem_tipo: "", origem_id: "",
       tipo_rateio: marcado ? "FIXO" : atual.tipo_rateio, categoria_id: marcado ? categoriaViagemShare?.id || "" : "", categoria_nome: marcado ? categoriaViagemShare?.nome || "" : "",
       grupo_categoria: marcado ? (categoriaViagemShare?.grupo_categoria || "DESPESAS REEMBOLSÁVEIS") as Categoria : atual.grupo_categoria,
       pago_por: marcado ? "share" : atual.pago_por,
@@ -1023,10 +1027,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     setVincularDespesaExistente(false);
     setOrigemDespesa("");
     setDespesasOrigem([]);
+    setForm((atual) => ({ ...atual, origem_tipo: "", origem_id: "" }));
     setErro("");
   };
 
   const selecionarVoo = (numeroVoo: string) => {
+    setOrigemDespesa("");
+    setDespesasOrigem([]);
     const voo = dadosOpcoes.voos.find((item) => item.numero_voo === numeroVoo);
     setForm((atual) => {
       const aeronaveMudou = Boolean(voo?.aeronave_id && voo.aeronave_id !== atual.aeronave_id);
@@ -1034,6 +1041,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         ...atual,
         numero_voo: numeroVoo,
         aeronave_id: voo?.aeronave_id || atual.aeronave_id,
+        origem_tipo: "", origem_id: "",
         cotista_ids: aeronaveMudou ? [] : atual.cotista_ids,
         rateio_linhas: aeronaveMudou ? [] : atual.rateio_linhas,
       };
@@ -1045,14 +1053,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     setDespesasOrigem([]);
     setCotistas([]);
     setModoNumeroVooCliente(null);
-    setForm((atual) => ({ ...atual, aeronave_id: aeronaveId, numero_voo: "", solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
+    setForm((atual) => ({ ...atual, aeronave_id: aeronaveId, numero_voo: "", solicitacao_relatorio_id: "", origem_tipo: "", origem_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
   };
 
   const selecionarModoNumeroVooCliente = (modo: "com_voo" | "sem_voo") => {
     setModoNumeroVooCliente(modo);
     setOrigemDespesa("");
     setDespesasOrigem([]);
-    setForm((atual) => ({ ...atual, numero_voo: "", solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], anexos: [] }));
+    setForm((atual) => ({ ...atual, numero_voo: "", solicitacao_relatorio_id: "", origem_tipo: "", origem_id: "", cotista_ids: [], rateio_linhas: [], anexos: [] }));
     if (modo === "sem_voo" && form.aeronave_id) void carregarCotistas(form.aeronave_id);
     else setCotistas([]);
   };
@@ -1060,7 +1068,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const selecionarVooCliente = async (numeroVoo: string) => {
     setOrigemDespesa("");
     setDespesasOrigem([]);
-    setForm((atual) => ({ ...atual, numero_voo: numeroVoo, solicitacao_relatorio_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
+    setForm((atual) => ({ ...atual, numero_voo: numeroVoo, solicitacao_relatorio_id: "", origem_tipo: "", origem_id: "", cotista_ids: [], rateio_linhas: [], valor: "", fornecedor: "", fornecedor_id: "", categoria_id: "", categoria_nome: "", anexos: [] }));
     if (!numeroVoo || !form.aeronave_id) return;
     try {
       const resposta = await buscarCotistasAeronave(form.aeronave_id);
@@ -1073,6 +1081,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const selecionarOrigemDespesa = async (origem: OrigemDespesaEnvio | "") => {
     setOrigemDespesa(origem);
     setDespesasOrigem([]);
+    setForm((atual) => ({ ...atual, origem_tipo: "", origem_id: "" }));
     if (!origem || !form.aeronave_id) return;
     setCarregandoOrigem(true);
     try {
@@ -1101,7 +1110,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     });
     const categoria = dadosOpcoes.categorias_cliente.find((opcao) => opcao.nome.toLocaleLowerCase() === String(item.grupo_categoria || item.categoria_nome || "").toLocaleLowerCase());
     const gruposValidos: Categoria[] = ["FOLHA DE PAGAMENTO", "DESPESAS EMPRESA", "DESPESAS EMPRESA-BANCO", "DESPESAS PARTICULARES", "IMPOSTOS", "RECEITAS OPERACIONAIS", "CAIXA CLIENTE", "DESPESAS REEMBOLSÁVEIS", "REEMBOLSOS ENTRADAS"];
-    setForm((atual) => ({ ...atual, descricao: String(item.descricao || (origemDespesa === "ABASTECIMENTO" ? "Abastecimento" : origemDespesa === "RECIBOS" ? "Recibo" : "Despesa de viagem")), valor: item.valor == null ? atual.valor : Number(item.valor).toFixed(2).replace(".", ","), data_despesa: item.data_despesa?.slice(0, 10) || atual.data_despesa, fornecedor: item.fornecedor || atual.fornecedor, fornecedor_id: "", categoria_id: categoria?.id || atual.categoria_id, categoria_nome: categoria?.nome || item.categoria_nome || atual.categoria_nome, grupo_categoria: gruposValidos.includes(item.grupo_categoria as Categoria) ? item.grupo_categoria as Categoria : atual.grupo_categoria, anexos: documentos.length ? documentos : atual.anexos }));
+    const origemTipo = origemDespesa === "ABASTECIMENTO" ? "ABASTECIMENTO" : origemDespesa === "RECIBOS" ? "RECIBO" : "RELATORIO_VIAGEM";
+    setForm((atual) => ({ ...atual, origem_tipo: origemTipo, origem_id: item.id, descricao: String(item.descricao || (origemDespesa === "ABASTECIMENTO" ? "Abastecimento" : origemDespesa === "RECIBOS" ? "Recibo" : "Despesa de viagem")), valor: item.valor == null ? atual.valor : Number(item.valor).toFixed(2).replace(".", ","), data_despesa: item.data_despesa?.slice(0, 10) || atual.data_despesa, fornecedor: item.fornecedor || atual.fornecedor, fornecedor_id: "", categoria_id: categoria?.id || atual.categoria_id, categoria_nome: categoria?.nome || item.categoria_nome || atual.categoria_nome, grupo_categoria: gruposValidos.includes(item.grupo_categoria as Categoria) ? item.grupo_categoria as Categoria : atual.grupo_categoria, anexos: documentos.length ? documentos : atual.anexos }));
   };
 
   const podeAvancar = () => {
@@ -1185,6 +1195,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         cliente_id: "", socio_id: "", aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo || null,
         solicitacao_relatorio_id: vinculoRelatorio ? form.solicitacao_relatorio_id : null,
+        ...(form.origem_tipo && form.origem_id ? { origem_tipo: form.origem_tipo, origem_id: form.origem_id } : {}),
         observacoes: form.observacoes,
         fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id,
         categoria_id: vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id, categoria_cliente_id: tipo === "cliente" ? form.categoria_id : undefined, categoria_nome: vinculoRelatorio ? categoriaViagemShare?.nome : form.categoria_nome, tipo_caixa: tipo === "cliente" ? "CLIENTE" : "SHARE", gera_rateio: exigeCliente, pago_diretamente: false,
@@ -1197,7 +1208,6 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         subcategoria_3: form.subcategoria_3,
         subcategoria_4: form.subcategoria_4,
         rateio_linhas: montarRateioLinhas(),
-        ...(confirmarDuplicidadeRef.current ? { confirmar_duplicidade: true } : {}),
       };
       const payloadDoCotista = (cotistaId: string) => {
         const linha = linhasAlocadas.find((item) => item.cotista_id === cotistaId)!;
@@ -1239,7 +1249,6 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           await persistirProgressoLote();
         }
       }
-      confirmarDuplicidadeRef.current = false;
       const registro = registros[0];
       setMensagem(vinculoRelatorio ? "Pagamento programado. A despesa será incluída no relatório após a baixa." : exigeCliente ? "Solicitação registrada. Revise os destinatários e anexos por cotista." : "Lançamento criado corretamente em movimentações.");
 
@@ -1305,13 +1314,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     } catch (cause) {
       const duplicados = (cause as Error & { rateiosDuplicados?: RateioDuplicado[] }).rateiosDuplicados;
       if (duplicados?.length) {
-        confirmarDuplicidadeRef.current = false;
         setRateiosDuplicados(duplicados);
         return;
       }
-      confirmarDuplicidadeRef.current = false;
       const criadosNaTentativa = cotistasParaCriar.filter((cotista) => criados[cotista.id]).length;
-      setErro(userFacingMessage(cause, "Não foi possível criar o lançamento.") + (criadosNaTentativa > 0 ? ` ${criadosNaTentativa} de ${cotistasParaCriar.length} lançamentos foram criados. Clique em Programar para criar os restantes.` : ""));
+      const mensagemErro = userFacingMessage(cause, "Não foi possível criar o lançamento.");
+      const mensagemComProgresso = mensagemErro + (criadosNaTentativa > 0 ? ` ${criadosNaTentativa} de ${cotistasParaCriar.length} lançamentos foram criados. Clique em Programar para criar os restantes.` : "");
+      setErro(mensagemComProgresso);
+      if (errorCode(cause) === "despesa_origem_ja_enviada") avisar("danger", mensagemErro);
     } finally {
       setSalvando(false);
     }
@@ -1545,12 +1555,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
                       {modoNumeroVooCliente === "sem_voo" && <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione um cotista ou todos" searchPlaceholder="Buscar cotista" disabled={!form.aeronave_id || !cotistas.length} emptyMessage="Nenhum cotista vinculado a esta aeronave." /></Campo>}
                     </> : <>
                       <Campo label="Número do voo" rotuloClassName="px-[6px]"><SearchableCombobox items={dadosOpcoes.voos.map((voo) => ({ id: voo.numero_voo, label: voo.numero_voo }))} value={form.numero_voo} onChange={(id) => selecionarVoo(id)} placeholder="Selecione ou busque o voo" searchPlaceholder="Buscar número do voo" emptyMessage="Nenhum voo encontrado em solicitações de reserva." allowFreeText /></Campo>
-                      <Campo label="Aeronave" obrigatorio><SearchableCombobox items={dadosOpcoes.aeronaves.map((a) => ({ id: a.id, label: `${a.matricula_registro} · ${a.modelo}` }))} value={form.aeronave_id} onChange={(id) => { setForm((f) => ({ ...f, aeronave_id: id, cotista_ids: [], rateio_linhas: [] })); }} placeholder="Selecione a aeronave" searchPlaceholder="Buscar matrícula ou modelo" emptyMessage="Nenhuma aeronave encontrada." /></Campo>
+                      <Campo label="Aeronave" obrigatorio><SearchableCombobox items={dadosOpcoes.aeronaves.map((a) => ({ id: a.id, label: `${a.matricula_registro} · ${a.modelo}` }))} value={form.aeronave_id} onChange={(id) => { setOrigemDespesa(""); setDespesasOrigem([]); setForm((f) => ({ ...f, aeronave_id: id, origem_tipo: "", origem_id: "", cotista_ids: [], rateio_linhas: [] })); }} placeholder="Selecione a aeronave" searchPlaceholder="Buscar matrícula ou modelo" emptyMessage="Nenhuma aeronave encontrada." /></Campo>
                       <Campo label="Cotista(s) da aeronave" obrigatorio><SearchableCombobox items={[{ id: "__todos__", label: "Todos os cotistas — ratear proporcionalmente" }, ...cotistas.map((c) => ({ id: c.id, label: `${c.nome} · ${Number(c.percentual_sociedade || 0).toFixed(2)}%${c.eh_holding ? " · Holding" : ""}` }))]} value={form.cotista_ids.length === cotistas.length && cotistas.length ? "__todos__" : form.cotista_ids.length ? "__selecionados__" : ""} selectedLabel={form.cotista_ids.length ? `${form.cotista_ids.length} cotista(s) selecionado(s)` : undefined} selectedValues={[...form.cotista_ids, ...(form.cotista_ids.length === cotistas.length && cotistas.length ? ["__todos__"] : [])]} onChange={atualizarSelecaoCotistas} placeholder="Selecione cotistas (adicione mais de um)" searchPlaceholder="Buscar cotista" emptyMessage="Nenhum cotista vinculado a esta aeronave." disabled={!form.aeronave_id} /></Campo>
                     </>}
                     {form.cotista_ids.length > 0 && !vinculoRelatorio && <>
                       <label className="sm:col-span-2 flex min-h-9 cursor-pointer items-center gap-2 text-[11px] font-semibold text-foreground">
-                        <input type="checkbox" checked={vincularDespesaExistente} onChange={(event) => { const marcado = event.target.checked; setVincularDespesaExistente(marcado); if (!marcado) { setOrigemDespesa(""); setDespesasOrigem([]); } }} className="h-4 w-4 accent-primary" />
+                        <input type="checkbox" checked={vincularDespesaExistente} onChange={(event) => { const marcado = event.target.checked; setVincularDespesaExistente(marcado); if (!marcado) { setOrigemDespesa(""); setDespesasOrigem([]); setForm((atual) => ({ ...atual, origem_tipo: "", origem_id: "" })); } }} className="h-4 w-4 accent-primary" />
                         Deseja vincular uma despesa existente?
                       </label>
                       {vincularDespesaExistente && <Campo label="Origem da despesa" className="sm:col-span-2"><SearchableCombobox items={[{ id: "ABASTECIMENTO", label: "ABASTECIMENTOS" }, { id: "RECIBOS", label: "RECIBOS" }, { id: "RELATORIOS DE VIAGEM", label: "RELATÓRIO DE VIAGEM" }]} value={origemDespesa} onChange={(id) => void selecionarOrigemDespesa(id as OrigemDespesaEnvio | "")} placeholder="Selecione a origem da despesa" searchPlaceholder="Buscar recibos, abastecimentos ou relatório" /></Campo>}
@@ -1731,9 +1741,9 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         </DialogContent>
       </Dialog>
 
-      <Dialog open={rateiosDuplicados.length > 0} onOpenChange={(open) => { if (!open) { setRateiosDuplicados([]); confirmarDuplicidadeRef.current = false; } }}>
+      <Dialog open={rateiosDuplicados.length > 0} onOpenChange={(open) => { if (!open) setRateiosDuplicados([]); }}>
         <DialogContent className="max-h-[85dvh] max-w-2xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Despesa já consta no rateio</DialogTitle><DialogDescription>Encontramos lançamento(s) com a mesma data de vencimento, categoria, valor total e números de documento/voo. Confira antes de continuar.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Despesa já consta no rateio</DialogTitle><DialogDescription>Encontramos lançamento(s) com a mesma data de vencimento, categoria, valor total e números de documento/voo. O envio foi bloqueado para evitar duplicidade; confira os registros abaixo.</DialogDescription></DialogHeader>
           <div className="space-y-3">{rateiosDuplicados.map((rateio) => {
             const imagens = [rateio.documento_url, rateio.url_nf, rateio.url_recibo, rateio.url_boleto, rateio.url_demonstrativo, rateio.url_doc].filter((url, index, all): url is string => Boolean(url) && all.indexOf(url) === index);
             return <section key={`${rateio.tabela}-${rateio.id}`} className="rounded-lg border border-border p-3 text-sm">
@@ -1742,7 +1752,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
               <details className="mt-2"><summary className="cursor-pointer text-xs font-medium text-primary">Ver lançamento e abrir resumo</summary><div className="mt-2 break-all text-xs">ID: {rateio.id}{imagens.length > 0 && <ul className="mt-2 list-inside list-disc">{imagens.map((url) => <li key={url}><a href={url} target="_blank" rel="noreferrer" className="text-primary underline">{/\.(?:png|jpe?g|webp|gif)(?:[?#]|$)/i.test(url) && <img src={url} alt="Imagem do comprovante" className="my-2 max-h-40 max-w-full rounded border border-border object-contain" />}Abrir comprovante/imagem</a></li>)}</ul>}</div></details>
             </section>;
           })}</div>
-          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" onClick={() => { setRateiosDuplicados([]); confirmarDuplicidadeRef.current = false; }}>Cancelar envio</Button><Button type="button" onClick={() => { setRateiosDuplicados([]); confirmarDuplicidadeRef.current = true; void enviar(); }}>Concluir envio mesmo assim</Button></div>
+          <div className="flex justify-end"><Button type="button" variant="outline" onClick={() => setRateiosDuplicados([])}>Fechar — envio cancelado</Button></div>
         </DialogContent>
       </Dialog>
       <SeletorCotistaEmail

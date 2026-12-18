@@ -96,7 +96,16 @@ export function FlipCardBaixa({ conta, onSalvar, onComprovante, contasBancarias 
     if (!cliqueInterativo(event.target)) virar();
   };
   const alterarRateio = (id: string, campo: "percentual" | "valorCentavos", value: string) => {
-    setRateios((lista) => lista.map((item) => ({ ...item, [campo]: campo === "percentual" ? Number(value.replace(",", ".")) || 0 : Math.round((Number(value.replace(",", ".")) || 0) * 100) })));
+    const numero = Number(value.replace(",", ".")) || 0;
+    setRateios((lista) => lista.map((item) => {
+      if (item.id !== id) return item;
+      if (campo === "percentual") {
+        const percentual = Math.max(0, Math.min(100, numero));
+        return { ...item, percentual, valorCentavos: Math.round(total * percentual / 100) };
+      }
+      const valorCentavos = Math.max(0, Math.round(numero * 100));
+      return { ...item, valorCentavos, percentual: total > 0 ? Number((valorCentavos / total * 100).toFixed(4)) : 0 };
+    }));
   };
   const salvar = async () => onSalvar({ descricao, dataPagamento, valorEfetivoBaixaCentavos: valorCentavos, bancoPagamento, contaBancariaId, formaPagamento, comprovanteUrl: comprovanteUrl || undefined, observacoes: observacoes || undefined, rateios });
 
@@ -155,7 +164,7 @@ export function FlipCardBaixa({ conta, onSalvar, onComprovante, contasBancarias 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"><Campo label="Data do pagamento"><Input type="date" className="border-white/20 bg-black/20 text-white" value={dataPagamento} onChange={(e) => setDataPagamento(e.target.value)} disabled={disabled} /></Campo><Campo label="Valor efetivamente pago (R$)"><Input inputMode="decimal" className="border-white/20 bg-black/20 text-white" value={valor} onChange={(e) => setValor(e.target.value)} disabled={disabled} /></Campo></div>
           <div className="mt-4"><AnexosDinamicos inline label="Comprovante de pagamento" existingUrl={comprovanteUrl || null} existingName={comprovanteUrl ? "Comprovante anexado" : null} accept="application/pdf,image/jpeg,image/png,image/webp" maxSizeMb={20} disabled={disabled} onFileChange={(file) => { if (file) void (onComprovante ? onComprovante(file).then((url) => { if (url) setComprovanteUrl(url); }) : Promise.resolve()); }} /></div>
           <div className="mt-3"><Label className="text-white">Observações</Label><Textarea className="border-white/20 bg-black/20 text-white" value={observacoes} onChange={(e) => setObservacoes(e.target.value)} disabled={disabled} rows={2} /></div>
-          <div className="mt-auto flex items-center justify-between gap-3 pt-6"><button type="button" onClick={virar} className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10">Voltar</button><button type="button" onClick={() => void salvar()} disabled={disabled || !contaBancariaId || valorCentavos <= 0} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-200 px-5 py-3 text-sm font-bold text-blue-700 shadow-lg"><FileUp size={16} /> {tituloBotao}</button></div>
+          <div className="mt-auto flex items-center justify-between gap-3 pt-6"><button type="button" onClick={virar} className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10">Voltar</button><button type="button" onClick={() => void salvar()} disabled={disabled || (["SHARE", "HOLDING"].includes(String(conta.tipoCaixa || "").toUpperCase()) && !contaBancariaId) || valorCentavos <= 0} className="inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-white to-slate-200 px-5 py-3 text-sm font-bold text-blue-700 shadow-lg"><FileUp size={16} /> {tituloBotao}</button></div>
         </article>
       </div>
     </section>

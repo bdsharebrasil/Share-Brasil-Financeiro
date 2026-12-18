@@ -3,18 +3,17 @@ import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
+import { FlipCardFlow } from "@/components/financeiro-design/FlipCardFlow";
 import { useId, useRef, useState } from 'react';
 import {
   AlertCircle,
-  ArrowDownToLine,
   Check,
   Plus,
   Trash2,
-  X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -397,136 +396,144 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
       onInteractOutside={(event) => event.preventDefault()}
       className="despesas-theme baixa-dialog [&>button]:hidden"
     >
-      <DialogHeader className="baixa-header relative pr-14">
-        <p className="baixa-kicker">Financeiro Share · Entrada{progresso ? ` · ${progresso}` : ""}</p>
-        <DialogTitle className="baixa-titulo"><ArrowDownToLine size={20}/>Registrar recebimento</DialogTitle>
-        <p id={descricaoId}>Informe o pagador e os dados do recebimento.</p>
-        <Button type="button" variant="ghost" size="icon" aria-label="Fechar" disabled={enviando} onClick={onFechar} className="absolute right-3 top-3 text-muted-foreground"><X size={18}/></Button>
-      </DialogHeader>
-
-      <div className="baixa-body">
-        <div className="min-w-0 space-y-3">
-          <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(efetivoCentavos)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
-          <dl className="baixa-totais">
-            <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
-            <div><dt className="text-muted-foreground">Já recebido</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
-            <div><dt className="text-muted-foreground">Saldo em aberto</dt><dd className="mt-1 font-semibold">{exibirValor(saldo)}</dd></div>
-          </dl>
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-foreground">Pagamentos</h3>
-              <span className="text-xs text-foreground">
-                {pagamentos.length} {pagamentos.length === 1 ? 'pagamento' : 'pagamentos'}
-              </span>
-            </div>
-
+      <DialogTitle className="sr-only">Registrar recebimento</DialogTitle>
+      <DialogDescription id={descricaoId} className="sr-only">
+        Informe o pagador, distribua os valores por rateio e confirme o recebimento.
+      </DialogDescription>
+      <FlipCardFlow
+        ariaLabel="Cartão de recebimento do Caixa Share"
+        kicker={`Financeiro Share · Entrada${progresso ? ` · ${progresso}` : ""}`}
+        title="Registrar recebimento"
+        backTitle="Dados do recebimento"
+        frontActionLabel="Informar dados do recebimento"
+        onClose={onFechar}
+        disabled={enviando}
+        closeDisabled={enviando}
+        front={
+          <>
+            <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(efetivoCentavos)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
+            <dl className="baixa-totais">
+              <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
+              <div><dt className="text-muted-foreground">Já recebido</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
+              <div><dt className="text-muted-foreground">Saldo em aberto</dt><dd className="mt-1 font-semibold">{exibirValor(saldo)}</dd></div>
+            </dl>
             {bloqueio && (
-              <TransientNotice status="error"><p role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-[hsl(var(--chart-3)/.55)] bg-[hsl(var(--chart-3)/.12)] p-3 text-sm text-foreground">
+              <TransientNotice status="error"><p role="alert" className="flex items-start gap-2 rounded-md border border-[hsl(var(--chart-3)/.55)] bg-[hsl(var(--chart-3)/.12)] p-3 text-sm text-foreground">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 break-words">{bloqueio}</span>
               </p></TransientNotice>
             )}
-
-            <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="min-w-0 baixa-pagamentos">
-              <legend className="sr-only">Dados dos pagamentos</legend>
-              {pagamentos.map((pagamento, index) => (
-                <EditorPagamento
-                  key={pagamento.chave}
-                  numero={index + 1}
-                  pagamento={pagamento}
-                  rateios={rateios}
-                  bancos={bancos}
-                  cotista={conta.cotistaId ? cotista : undefined}
-                  holding={conta.holdingId ? conta.holdingNome || 'Holding vinculada' : undefined}
-                  ehHoldSocio={ehHoldSocio}
-                  onAlterar={(patch) => atualizar(pagamento.chave, (atual) => ({ ...atual, ...patch }))}
-                  onRateio={(id, valor) => atualizar(pagamento.chave, (atual) => ({
-                    ...atual,
-                    rateios: { ...atual.rateios, [id]: valor },
-                  }))}
-                  onArquivo={(arquivo) => selecionarArquivo(pagamento.chave, arquivo)}
-                  onRemover={pagamentos.length > 1 ? () => {
-                    setErro('');
-                    setValorEfetivo('');
-                    setMotivoDivergencia('');
-                    setPagamentos((lista) => lista.filter((item) => item.chave !== pagamento.chave));
-                  } : undefined}
-                />
-              ))}
-              <Button
-                type="button"
-                variant="outline"
-                className="min-h-9 w-full gap-2 border-input bg-card text-foreground hover:bg-secondary sm:w-auto"
-                onClick={() => {
-                  const pagamento = criarPagamento(false);
-                  setErro('');
-                  setValorEfetivo('');
-                  setMotivoDivergencia('');
-                  setPagamentos((lista) => [...lista, pagamento]);
-                }}
-              >
-                <Plus size={16} aria-hidden="true" />
-                Adicionar pagamento
-              </Button>
-            </fieldset>
-            <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="baixa-secao mt-3 space-y-3">
-              <Label htmlFor={`${descricaoId}-obs`} className={rotulo}>Observações do recebimento</Label>
-              <Textarea id={`${descricaoId}-obs`} value={observacoes} onChange={e => setObservacoes(e.target.value)} rows={2} placeholder="Detalhes adicionais para conferência" className="bg-card text-foreground" />
-              {podeDivergir && <>
-                <Label htmlFor={`${descricaoId}-efetivo`} className={rotulo}>Valor efetivamente recebido (R$)</Label>
-                <Input id={`${descricaoId}-efetivo`} inputMode="decimal" value={valorEfetivo} onChange={e => setValorEfetivo(e.target.value)} placeholder={exibirValor(totalInformado, false)} className="bg-card text-foreground tabular-nums" />
-                {Number.isSafeInteger(diferenca) && diferenca !== 0 && <>
-                  <p className="text-sm font-semibold">{diferenca > 0 ? 'Acréscimo' : 'Desconto'}: {exibirValor(Math.abs(diferenca))}</p>
-                  <Label htmlFor={`${descricaoId}-motivo`} className={rotulo}>Motivo da divergência (obrigatório)</Label>
-                  <Textarea id={`${descricaoId}-motivo`} value={motivoDivergencia} onChange={e => setMotivoDivergencia(e.target.value)} rows={2} required placeholder="Ex.: taxa do boleto" className="bg-card text-foreground" />
-                </>}
-                <p className="text-xs text-muted-foreground">O rateio mantém o valor da obrigação. A diferença é registrada no caixa da Share.</p>
-              </>}
-            </fieldset>
-          </div>
-        </div>
-      </div>
-
-      <footer className="baixa-footer">
-        {erro && (
-          <TransientNotice status="error"><p role="alert" className="mb-2 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-foreground">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
-            <span className="max-h-[18dvh] min-w-0 overflow-y-auto break-words">{erro}</span>
-          </p></TransientNotice>
-        )}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 sm:block">
-            <p className="text-sm text-muted-foreground">{concluido ? 'Recebimento registrado' : 'Total informado'}</p>
-            <p className="baixa-total-rodape">
-              {exibirValor(efetivoCentavos)}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 sm:justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              className="min-h-9 border-input bg-card text-foreground hover:bg-secondary"
-              disabled={enviando}
-              onClick={onFechar}
-            >
-              {concluido ? 'Fechar' : 'Cancelar'}
-            </Button>
-            {!concluido && (
-              <Button
-                type="button"
-                className="financeiro-primary-action h-auto min-w-0 flex-1 gap-2 whitespace-normal bg-[color:color-mix(in_srgb,hsl(var(--primary)),hsl(var(--card))_18%)] px-3 py-2 text-primary-foreground hover:brightness-110 sm:flex-none sm:px-4 [.dark_&]:bg-primary"
-                onClick={confirmar}
-                disabled={enviando || Boolean(bloqueio)}
-              >
-                {enviando
-                  ? <Loader2 size={16} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-                  : <Check size={16} className="shrink-0" aria-hidden="true" />}
-                {enviando ? 'Registrando…' : 'Confirmar recebimento'}
-              </Button>
-            )}
-          </div>
-        </div>
-      </footer>
+          </>
+        }
+        back={
+          <>
+            <div className="min-w-0 space-y-3">
+              <div className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-foreground">Pagamentos</h3>
+                  <span className="text-xs text-foreground">
+                    {pagamentos.length} {pagamentos.length === 1 ? 'pagamento' : 'pagamentos'}
+                  </span>
+                </div>
+                <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="min-w-0 baixa-pagamentos">
+                  <legend className="sr-only">Dados dos pagamentos</legend>
+                  {pagamentos.map((pagamento, index) => (
+                    <EditorPagamento
+                      key={pagamento.chave}
+                      numero={index + 1}
+                      pagamento={pagamento}
+                      rateios={rateios}
+                      bancos={bancos}
+                      cotista={conta.cotistaId ? cotista : undefined}
+                      holding={conta.holdingId ? conta.holdingNome || 'Holding vinculada' : undefined}
+                      ehHoldSocio={ehHoldSocio}
+                      onAlterar={(patch) => atualizar(pagamento.chave, (atual) => ({ ...atual, ...patch }))}
+                      onRateio={(id, valor) => atualizar(pagamento.chave, (atual) => ({
+                        ...atual,
+                        rateios: { ...atual.rateios, [id]: valor },
+                      }))}
+                      onArquivo={(arquivo) => selecionarArquivo(pagamento.chave, arquivo)}
+                      onRemover={pagamentos.length > 1 ? () => {
+                        setErro('');
+                        setValorEfetivo('');
+                        setMotivoDivergencia('');
+                        setPagamentos((lista) => lista.filter((item) => item.chave !== pagamento.chave));
+                      } : undefined}
+                    />
+                  ))}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-9 w-full gap-2 border-input bg-card text-foreground hover:bg-secondary sm:w-auto"
+                    onClick={() => {
+                      const pagamento = criarPagamento(false);
+                      setErro('');
+                      setValorEfetivo('');
+                      setMotivoDivergencia('');
+                      setPagamentos((lista) => [...lista, pagamento]);
+                    }}
+                  >
+                    <Plus size={16} aria-hidden="true" />
+                    Adicionar pagamento
+                  </Button>
+                </fieldset>
+                <fieldset disabled={enviando || concluido || Boolean(bloqueio)} className="baixa-secao mt-3 space-y-3">
+                  <Label htmlFor={`${descricaoId}-obs`} className={rotulo}>Observações do recebimento</Label>
+                  <Textarea id={`${descricaoId}-obs`} value={observacoes} onChange={e => setObservacoes(e.target.value)} rows={2} placeholder="Detalhes adicionais para conferência" className="bg-card text-foreground" />
+                  {podeDivergir && <>
+                    <Label htmlFor={`${descricaoId}-efetivo`} className={rotulo}>Valor efetivamente recebido (R$)</Label>
+                    <Input id={`${descricaoId}-efetivo`} inputMode="decimal" value={valorEfetivo} onChange={e => setValorEfetivo(e.target.value)} placeholder={exibirValor(totalInformado, false)} className="bg-card text-foreground tabular-nums" />
+                    {Number.isSafeInteger(diferenca) && diferenca !== 0 && <>
+                      <p className="text-sm font-semibold">{diferenca > 0 ? 'Acréscimo' : 'Desconto'}: {exibirValor(Math.abs(diferenca))}</p>
+                      <Label htmlFor={`${descricaoId}-motivo`} className={rotulo}>Motivo da divergência (obrigatório)</Label>
+                      <Textarea id={`${descricaoId}-motivo`} value={motivoDivergencia} onChange={e => setMotivoDivergencia(e.target.value)} rows={2} required placeholder="Ex.: taxa do boleto" className="bg-card text-foreground" />
+                    </>}
+                    <p className="text-xs text-muted-foreground">O rateio mantém o valor da obrigação. A diferença é registrada no caixa da Share.</p>
+                  </>}
+                </fieldset>
+              </div>
+            </div>
+            <footer className="mt-4 space-y-2 border-t border-border pt-3">
+              {erro && (
+                <TransientNotice status="error"><p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-sm text-foreground">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0 text-destructive" aria-hidden="true" />
+                  <span className="max-h-[18dvh] min-w-0 overflow-y-auto break-words">{erro}</span>
+                </p></TransientNotice>
+              )}
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-2 sm:block">
+                  <p className="text-sm text-muted-foreground">{concluido ? 'Recebimento registrado' : 'Total informado'}</p>
+                  <p className="baixa-total-rodape">{exibirValor(efetivoCentavos)}</p>
+                </div>
+                <div className="flex flex-wrap gap-2 sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-9 border-input bg-card text-foreground hover:bg-secondary"
+                    disabled={enviando}
+                    onClick={onFechar}
+                  >
+                    {concluido ? 'Fechar' : 'Cancelar'}
+                  </Button>
+                  {!concluido && (
+                    <Button
+                      type="button"
+                      className="financeiro-primary-action h-auto min-w-0 flex-1 gap-2 whitespace-normal bg-[color:color-mix(in_srgb,hsl(var(--primary)),hsl(var(--card))_18%)] px-3 py-2 text-primary-foreground hover:brightness-110 sm:flex-none sm:px-4 [.dark_&]:bg-primary"
+                      onClick={confirmar}
+                      disabled={enviando || Boolean(bloqueio)}
+                    >
+                      {enviando
+                        ? <Loader2 size={16} className="shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                        : <Check size={16} className="shrink-0" aria-hidden="true" />}
+                      {enviando ? 'Registrando…' : 'Confirmar recebimento'}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </footer>
+          </>
+        }
+      />
     </DialogContent>
   );
 }

@@ -25,10 +25,10 @@ import {
   DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import "@/components/financeiro-design/baixa-dialog.css";
+import { FlipCardFlow } from "@/components/financeiro-design/FlipCardFlow";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -1029,112 +1029,148 @@ export function AbaMovimentosHolding() {
 
       {/* Modal de baixa / recebimento */}
       <Dialog open={Boolean(alvo)} onOpenChange={(aberto) => { if (!aberto && !salvando) setAlvo(null); }}>
-        <DialogContent className="despesas-theme baixa-dialog" aria-busy={salvando} onEscapeKeyDown={event => { if (salvando) event.preventDefault(); }} onPointerDownOutside={event => { if (salvando) event.preventDefault(); }}>
-          <DialogHeader className="baixa-header">
-            <DialogTitle className="baixa-titulo">
-              {movimentoEhEntrada(alvo)
-                ? "Registrar recebimento da holding"
-                : "Dar baixa no pagamento da holding"}
-            </DialogTitle>
-            <DialogDescription>
-              {pagamentoDireto
-                ? "Registre a despesa como paga diretamente pelo sócio, sem movimentar o caixa da holding."
-                : "Confirme a entrada ou saída na conta bancária da própria Holding."}
-            </DialogDescription>
-          </DialogHeader>
-          <fieldset disabled={salvando} className="baixa-body baixa-campos">
-            <div className="baixa-campo-inteiro rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] p-3.5">
-              <p className="break-words text-sm font-semibold">{alvo?.descricao}</p>
-              <p className="mt-1 text-xs text-[var(--fin-muted)]">
-                {alvo?.holding_nome} · {formatarCentavos(alvo?.valor_centavos ?? 0)}
-              </p>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="holding-data">
-                {movimentoEhEntrada(alvo) ? "Data do recebimento" : "Data do pagamento"}
-              </Label>
-              <Input
-                id="holding-data"
-                type="date"
-                value={data}
-                onChange={(event) => setData(event.target.value)}
-              />
-            </div>
-            {!movimentoEhEntrada(alvo) && (
-              <div className="grid gap-2">
-                <Label htmlFor="holding-tipo-saida">Tipo de saída</Label>
-                <Select
-                  value={pagamentoDireto ? "DIRETO" : "HOLDING"}
-                  onValueChange={(value) => setPagamentoDireto(value === "DIRETO")}
-                >
-                  <SelectTrigger id="holding-tipo-saida">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="HOLDING">Pagamento pela conta da holding</SelectItem>
-                    <SelectItem value="DIRETO">Pagamento direto pela conta do sócio</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            {(!pagamentoDireto || movimentoEhEntrada(alvo)) && (
-              <div className="grid gap-2">
-                <Label htmlFor="holding-conta">Conta bancária da holding</Label>
-                <Select value={contaId} onValueChange={setContaId}>
-                  <SelectTrigger id="holding-conta">
-                    <SelectValue placeholder="Selecione a conta" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {contas
-                      .filter((conta) => conta.holding_id === alvo?.holding_id)
-                      .map((conta) => (
-                        <SelectItem key={conta.id} value={conta.id}>
-                          {conta.banco}
-                          {conta.numero_conta ? ` · ${conta.numero_conta}` : ""}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <AnexosDinamicos inline className="baixa-campo-inteiro"
-              disabled={salvando}
-              file={comprovanteArquivo}
-              onFileChange={(file) => {
-                if (
-                  file &&
-                  (!tipoAnexoLancamentoPermitido(file) || file.size > LIMITE_COMPROVANTE)
-                ) {
-                  toast.error("Selecione um PDF ou imagem compatível de até 20 MB.");
-                  return;
-                }
-                setComprovanteArquivo(file);
-              }}
-              accept={ACEITOS_COMPROVANTE}
-              maxSizeMb={20}
-              label="Comprovante"
-              description="PDF ou imagem · até 20 MB"
-              existingUrl={alvo?.comprovante_url ?? null}
-              existingName={alvo?.comprovante_url ? "Comprovante já anexado" : null}
-              onView={(url) => { void abrirDocumentoFinanceiro(url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
-            />
-          </fieldset>
-          <DialogFooter className="baixa-footer">
-            <Button variant="outline" onClick={() => setAlvo(null)}>
-              Cancelar
-            </Button>
-            <Button
-              disabled={salvando || (!pagamentoDireto && !contaId)}
-              onClick={() => void confirmarBaixa()}
-            >
-              <CheckCircle2 size={15} className="mr-2" />
-              {salvando
-                ? "Salvando…"
-                : movimentoEhEntrada(alvo)
-                  ? "Confirmar recebimento"
-                  : "Confirmar baixa"}
-            </Button>
-          </DialogFooter>
+        <DialogContent className="despesas-theme baixa-dialog [&>button]:hidden" aria-busy={salvando} onEscapeKeyDown={event => { if (salvando) event.preventDefault(); }} onPointerDownOutside={event => { if (salvando) event.preventDefault(); }}>
+          <DialogTitle className="sr-only">
+            {movimentoEhEntrada(alvo)
+              ? "Registrar recebimento da holding"
+              : "Dar baixa no pagamento da holding"}
+          </DialogTitle>
+          <DialogDescription className="sr-only">
+            {pagamentoDireto
+              ? "Registre a despesa como paga diretamente pelo sócio, sem movimentar o caixa da holding."
+              : "Confirme a entrada ou saída na conta bancária da própria Holding."}
+          </DialogDescription>
+          <FlipCardFlow
+            ariaLabel="Cartão de baixa do Caixa Holding"
+            kicker={`Caixa Holding · ${movimentoEhEntrada(alvo) ? "Entrada" : "Saída"}`}
+            title={movimentoEhEntrada(alvo)
+              ? "Registrar recebimento da holding"
+              : "Dar baixa no pagamento da holding"}
+            backTitle={movimentoEhEntrada(alvo) ? "Dados do recebimento" : "Dados da baixa"}
+            frontActionLabel={movimentoEhEntrada(alvo)
+              ? "Informar dados do recebimento"
+              : "Informar dados da baixa"}
+            onClose={() => setAlvo(null)}
+            disabled={salvando}
+            closeDisabled={salvando}
+            front={
+              <>
+                <div className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] p-4">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--fin-muted)]">
+                    {movimentoEhEntrada(alvo) ? "Entrada pendente" : "Saída pendente"}
+                  </p>
+                  <p className="break-words text-base font-semibold text-foreground">{alvo?.descricao}</p>
+                  <p className="mt-1 text-sm text-[var(--fin-muted)]">{alvo?.holding_nome}</p>
+                </div>
+                <dl className="baixa-totais">
+                  <div>
+                    <dt className="text-muted-foreground">Valor do movimento</dt>
+                    <dd className="mt-1 font-semibold">{formatarCentavos(alvo?.valor_centavos ?? 0)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Tipo</dt>
+                    <dd className="mt-1 font-semibold">{movimentoEhEntrada(alvo) ? "Recebimento" : "Pagamento"}</dd>
+                  </div>
+                </dl>
+                {pagamentoDireto && (
+                  <p className="rounded-lg border border-border bg-card/70 p-3 text-sm text-muted-foreground">
+                    Registre a despesa como paga diretamente pelo sócio, sem movimentar o caixa da holding.
+                  </p>
+                )}
+              </>
+            }
+            back={
+              <>
+                <fieldset disabled={salvando} className="baixa-body baixa-campos">
+                  <div className="grid gap-2">
+                    <Label htmlFor="holding-data">
+                      {movimentoEhEntrada(alvo) ? "Data do recebimento" : "Data do pagamento"}
+                    </Label>
+                    <Input
+                      id="holding-data"
+                      type="date"
+                      value={data}
+                      onChange={(event) => setData(event.target.value)}
+                    />
+                  </div>
+                  {!movimentoEhEntrada(alvo) && (
+                    <div className="grid gap-2">
+                      <Label htmlFor="holding-tipo-saida">Tipo de saída</Label>
+                      <Select
+                        value={pagamentoDireto ? "DIRETO" : "HOLDING"}
+                        onValueChange={(value) => setPagamentoDireto(value === "DIRETO")}
+                      >
+                        <SelectTrigger id="holding-tipo-saida">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="HOLDING">Pagamento pela conta da holding</SelectItem>
+                          <SelectItem value="DIRETO">Pagamento direto pela conta do sócio</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  {(!pagamentoDireto || movimentoEhEntrada(alvo)) && (
+                    <div className="grid gap-2">
+                      <Label htmlFor="holding-conta">Conta bancária da holding</Label>
+                      <Select value={contaId} onValueChange={setContaId}>
+                        <SelectTrigger id="holding-conta">
+                          <SelectValue placeholder="Selecione a conta" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {contas
+                            .filter((conta) => conta.holding_id === alvo?.holding_id)
+                            .map((conta) => (
+                              <SelectItem key={conta.id} value={conta.id}>
+                                {conta.banco}
+                                {conta.numero_conta ? ` · ${conta.numero_conta}` : ""}
+                              </SelectItem>
+                            ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <AnexosDinamicos inline className="baixa-campo-inteiro"
+                    disabled={salvando}
+                    file={comprovanteArquivo}
+                    onFileChange={(file) => {
+                      if (
+                        file &&
+                        (!tipoAnexoLancamentoPermitido(file) || file.size > LIMITE_COMPROVANTE)
+                      ) {
+                        toast.error("Selecione um PDF ou imagem compatível de até 20 MB.");
+                        return;
+                      }
+                      setComprovanteArquivo(file);
+                    }}
+                    accept={ACEITOS_COMPROVANTE}
+                    maxSizeMb={20}
+                    label="Comprovante"
+                    description="PDF ou imagem · até 20 MB"
+                    existingUrl={alvo?.comprovante_url ?? null}
+                    existingName={alvo?.comprovante_url ? "Comprovante já anexado" : null}
+                    onView={(url) => { void abrirDocumentoFinanceiro(url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
+                  />
+                </fieldset>
+                <DialogFooter className="mt-4 border-t border-border pt-3">
+                  <Button variant="outline" onClick={() => setAlvo(null)}>
+                    Cancelar
+                  </Button>
+                  <Button
+                    disabled={salvando || (!pagamentoDireto && !contaId)}
+                    onClick={() => void confirmarBaixa()}
+                  >
+                    <CheckCircle2 size={15} className="mr-2" />
+                    {salvando
+                      ? "Salvando…"
+                      : movimentoEhEntrada(alvo)
+                        ? "Confirmar recebimento"
+                        : "Confirmar baixa"}
+                  </Button>
+                </DialogFooter>
+              </>
+            }
+          />
         </DialogContent>
       </Dialog>
 

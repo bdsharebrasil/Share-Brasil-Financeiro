@@ -65,7 +65,7 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
   }, [aoAbrirConta, processandoId]);
 
   const tarefas = useMemo<TaskNotificationItem[]>(() => despesas.map((despesa) => {
-    const descricao = despesa.descricao || despesa.lancamento_descricao || "Despesa Share";
+    const descricao = despesa.descricao?.trim() || despesa.lancamento_descricao?.trim() || "Sem descrição";
     const beneficiario = despesa.beneficiario || "Beneficiário não informado";
     const valor = valorEmReais(Number(despesa.valor_centavos) || 0);
     const vencimento = dataLegivel(despesa.data_vencimento);
@@ -74,7 +74,8 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
     return {
       id: despesa.id,
       title: `${descricao} · ${valor}`,
-      subtitle: `Nova conta a pagar • ${beneficiario} • vence ${vencimento}${aeronave}`,
+      subtitle: despesa.categoria_nome?.trim() || "Conta a pagar",
+      metadata: `${beneficiario} • vence ${vencimento}${aeronave}`,
       primaryLabel: "Efetuar pagamento",
       secondaryLabel: "Lembrar em 30 min",
     };
@@ -106,7 +107,7 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirConta }: Props) {
 
   return (
     <aside
-      className="fixed bottom-4 right-3 z-[1100] w-[min(468px,calc(100vw-24px))] sm:bottom-6 sm:right-6"
+      className="fixed bottom-4 right-3 z-[1100] w-[min(400px,calc(100vw-24px))] sm:bottom-6 sm:right-6"
       aria-live="polite"
     >
       {erro && (

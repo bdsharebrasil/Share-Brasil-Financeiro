@@ -31,6 +31,12 @@ test('aceita chaves R2 conhecidas e restringe comprovantes a rotas financeiras s
   assert.equal(anexosFinanceiros({ anexos_json: JSON.stringify([{ nome: 'Comprovante', url: chaveDespesa }]) }).length, 1);
 });
 
+test('visualização e download de nota usam o carregador autenticado de documentos financeiros', async () => {
+  const componente = await readFile(new URL('../src/components/financeiro-share/NFSaidaTab.tsx', import.meta.url), 'utf8');
+  assert.equal((componente.match(/carregarDocumentoFinanceiro\(url/g) ?? []).length, 2);
+  assert.doesNotMatch(componente, /fetch\(alvo|fetch\(resolveArquivoUrl/);
+});
+
 test('identifica PDF servido como binário e rejeita HTML mesmo com extensão ou tipo PDF', async () => {
   const pdf = await tipificarBlobDocumento(new Blob(['%PDF-1.7 exemplo'], { type: 'application/octet-stream' }));
   assert.equal(pdf.type, 'application/pdf');

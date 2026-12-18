@@ -3,7 +3,7 @@ import { AnimatedBadge } from "@/components/motion/animated-badge";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
-import { httpErrorFromResponse, userFacingMessage } from "@/lib/errors";
+import { userFacingMessage } from "@/lib/errors";
 import { BaixaResumo } from "@/components/financeiro-design/BaixaResumo";
 import "./nf-saida.css";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -58,10 +58,9 @@ import { ReciboSaidaPreviewModal } from "./ReciboSaidaPreviewModal";
 import { normalizeReceiptForPdf } from "@/hooks/useReceiptPdfGenerator";
 import { gerarReciboPdf } from "@/lib/reciboPdf";
 import { formatDate } from "@/lib/receiptUtils";
-import { API_ORIGIN, getAuthToken } from "@/lib/api";
 import { avisarAtualizacaoFinanceiro } from "@/lib/baixa-conciliada-api";
 import * as nfSaidaApi from "@/lib/nfSaidaApi";
-import { buscarContasAReceber, tipificarBlobDocumento } from "@/lib/financeiro-share-api";
+import { buscarContasAReceber, carregarDocumentoFinanceiro } from "@/lib/financeiro-share-api";
 import type {
   CategoriaDespesaOpcao,
   CategoriaOpcao,
@@ -206,11 +205,6 @@ const getFileNameFromUrl = (url: string) => {
     return "arquivo";
   }
 };
-const resolveArquivoUrl = (url: string) => {
-  const resolved = new URL(url, API_ORIGIN || window.location.origin);
-  return ["http:", "https:"].includes(resolved.protocol) ? resolved.href : "about:blank";
-};
-
 function ConteudoDocumento({ url, titulo }: { url: string; titulo: string }) {
   const [arquivo, setArquivo] = useState<{ href: string; imagem: boolean } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -219,15 +213,8 @@ function ConteudoDocumento({ url, titulo }: { url: string; titulo: string }) {
     let objectUrl: string | null = null;
     setArquivo(null);
     setErro(null);
-    const alvo = resolveArquivoUrl(url);
-    const headers = new Headers();
-    const token = getAuthToken();
-    if (token && new URL(alvo, window.location.origin).origin === new URL(API_ORIGIN || window.location.origin, window.location.origin).origin) headers.set("Authorization", `Bearer ${token}`);
-    void fetch(alvo, { headers, credentials: "omit", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw await httpErrorFromResponse(response, "Documento de saída");
-        const blob = await tipificarBlobDocumento(await response.blob(), alvo);
-        if (!blob.size) throw new Error("O documento está vazio.");
+    void carregarDocumentoFinanceiro(url, controller.signal)
+      .then((blob) => {
         objectUrl = URL.createObjectURL(blob);
         setArquivo({ href: objectUrl, imagem: blob.type.startsWith("image/") });
       })
@@ -407,12 +394,8 @@ export default function NFSaidaTab() {
   const downloadPdf = async (url: string, title: string) => {
     setPdfDownloading(true);
     try {
-      const headers = new Headers();
-      const token = getAuthToken();
-      if (token && new URL(resolveArquivoUrl(url), window.location.origin).origin === new URL(API_ORIGIN, window.location.origin).origin) headers.set("Authorization", `Bearer ${token}`);
-      const response = await fetch(resolveArquivoUrl(url), { headers, credentials: "omit" });
-      if (!response.ok) throw await httpErrorFromResponse(response, "PDF do documento de saída");
-      const blobUrl = URL.createObjectURL(await response.blob());
+      const blob = await carregarDocumentoFinanceiro(url);
+      const blobUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = blobUrl;
       anchor.download = getFileNameFromUrl(url) || `${title.toLowerCase().replace(/\s+/g, "-")}.pdf`;

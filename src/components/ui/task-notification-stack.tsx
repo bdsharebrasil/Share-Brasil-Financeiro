@@ -31,7 +31,10 @@ export interface TaskNotificationItem {
   metadata?: string;
   primaryLabel?: string;
   secondaryLabel?: string;
+  dueDateReminderEnabled?: boolean;
 }
+
+type DaysBeforeDueDate = 1 | 2 | 3;
 
 export interface TaskNotificationStackProps
   extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
@@ -61,6 +64,8 @@ export interface TaskNotificationStackProps
   onCompleteTask?: (task: TaskNotificationItem) => void;
   /** Fired when a task is snoozed via Lembrar em 30 min or menu */
   onSnoozeTask?: (task: TaskNotificationItem, durationLabel?: string) => void;
+  /** Fired when a notification is scheduled relative to its due date */
+  onScheduleDueReminder?: (task: TaskNotificationItem, daysBefore: DaysBeforeDueDate) => void | Promise<void>;
   /** Fired when a task is dismissed via the close button or left swipe */
   onDismissTask?: (task: TaskNotificationItem) => void;
   /** Fired when all tasks are cleared */
@@ -327,6 +332,7 @@ export const TaskNotificationStack = React.forwardRef<
     showUndoToast = false,
     onCompleteTask,
     onSnoozeTask,
+    onScheduleDueReminder,
     onDismissTask,
     onDismissAll,
     className,
@@ -355,6 +361,7 @@ export const TaskNotificationStack = React.forwardRef<
   const [exitIntent, setExitIntent] = useState<ExitIntent>("complete");
   const [completedCount, setCompletedCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [schedulingReminder, setSchedulingReminder] = useState(false);
   const [isStackHovered, setIsStackHovered] = useState(false);
   const [isBellHovered, setIsBellHovered] = useState(false);
   const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
@@ -508,6 +515,21 @@ export const TaskNotificationStack = React.forwardRef<
     [completedCount, flashStatus, frontTask, onSnoozeTask, pushUndo, queue, soundEnabled]
   );
 
+  const handleScheduleDueReminder = useCallback(async (daysBefore: DaysBeforeDueDate) => {
+    if (!frontTask || !onScheduleDueReminder || schedulingReminder) return;
+    setSchedulingReminder(true);
+    try {
+      await onScheduleDueReminder(frontTask, daysBefore);
+      setMenuOpen(false);
+      const daysLabel = daysBefore === 1 ? "1 dia" : `${daysBefore} dias`;
+      flashStatus(`Notificação configurada para ${daysLabel} antes do vencimento`);
+    } catch {
+      // O componente proprietário exibe o erro e mantém a configuração aberta para nova tentativa.
+    } finally {
+      setSchedulingReminder(false);
+    }
+  }, [flashStatus, frontTask, onScheduleDueReminder, schedulingReminder]);
+
   const handleDismissAll = useCallback(() => {
     if (queue.length === 0) return;
     setMenuOpen(false);
@@ -608,7 +630,7 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const menuSurfaceClass = cn(
-    "absolute right-0 top-[42px] z-50 w-44 rounded-2xl p-1.5",
+    "absolute right-0 top-[42px] z-50 w-56 rounded-2xl p-1.5",
     isLight && "bg-white text-[#1d1d1f] border border-black/[0.08]",
     isDark && "bg-[#222226] text-[#f4f4f5] border border-white/[0.12]",
     !isLight &&
@@ -757,6 +779,34 @@ export const TaskNotificationStack = React.forwardRef<
                               <Clock className="h-3.5 w-3.5 opacity-70" />
                               <span>Lembrar em 1 hora</span>
                             </button>
+                            {onScheduleDueReminder && frontTask?.dueDateReminderEnabled && (
+                              <>
+                                <div
+                                  className={cn(
+                                    "my-1 h-px",
+                                    isLight && "bg-black/[0.06]",
+                                    isDark && "bg-white/[0.08]",
+                                    !isLight && !isDark && "bg-black/[0.06] dark:bg-white/[0.08]"
+                                  )}
+                                />
+                                <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide opacity-60">
+                                  Lembrar antes do vencimento
+                                </p>
+                                {([1, 2, 3] as const).map((daysBefore) => (
+                                  <button
+                                    key={daysBefore}
+                                    type="button"
+                                    role="menuitem"
+                                    disabled={schedulingReminder}
+                                    onClick={() => void handleScheduleDueReminder(daysBefore)}
+                                    className={cn(menuItemClass, "disabled:cursor-wait disabled:opacity-50")}
+                                  >
+                                    <Clock className="h-3.5 w-3.5 opacity-70" />
+                                    <span>{daysBefore} {daysBefore === 1 ? "dia" : "dias"} antes</span>
+                                  </button>
+                                ))}
+                              </>
+                            )}
                             <div
                               className={cn(
                                 "my-1 h-px",

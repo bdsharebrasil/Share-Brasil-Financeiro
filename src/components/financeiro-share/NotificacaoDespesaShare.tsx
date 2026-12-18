@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { userFacingMessage } from "@/lib/errors";
 import { TaskNotificationStack, type TaskNotificationItem } from "@/components/ui/task-notification-stack";
 import {
+  agendarLembreteVencimentoDespesaShare,
   adiarNotificacaoDespesaShare,
   buscarNotificacoesDespesasShare,
   type NotificacaoDespesaShare as DespesaShare,
@@ -63,6 +64,21 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirSolicitacoes }: Pro
     }
   }, [processandoId]);
 
+  const configurarLembreteVencimento = useCallback(async (despesa: DespesaShare, diasAntes: 1 | 2 | 3) => {
+    if (processandoId) throw new Error("Outra notificação está sendo atualizada.");
+    setProcessandoId(despesa.id);
+    setErro(null);
+    try {
+      await agendarLembreteVencimentoDespesaShare(despesa.id, diasAntes);
+      setDespesas((atuais) => atuais.filter((item) => item.id !== despesa.id));
+    } catch (error) {
+      setErro(userFacingMessage(error, "Não foi possível configurar o lembrete de vencimento."));
+      throw error;
+    } finally {
+      setProcessandoId(null);
+    }
+  }, [processandoId]);
+
   const tarefas = useMemo<TaskNotificationItem[]>(() => despesas.map((despesa) => {
     const descricao = despesa.descricao?.trim() || despesa.lancamento_descricao?.trim() || "Sem descrição";
     const beneficiario = despesa.beneficiario || "Beneficiário não informado";
@@ -77,6 +93,7 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirSolicitacoes }: Pro
       metadata: `${beneficiario} • vence ${vencimento}${aeronave}`,
       primaryLabel: "Efetuar pagamento",
       secondaryLabel: "Lembrar em 30 min",
+      dueDateReminderEnabled: Boolean(despesa.data_vencimento),
     };
   }), [despesas]);
 
@@ -90,6 +107,11 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirSolicitacoes }: Pro
     const despesa = despesaPorId.get(tarefa.id);
     if (despesa) void lembrar(despesa);
   }, [despesaPorId, lembrar]);
+
+  const tratarAgendamentoVencimento = useCallback((tarefa: TaskNotificationItem, diasAntes: 1 | 2 | 3) => {
+    const despesa = despesaPorId.get(tarefa.id);
+    if (despesa) return configurarLembreteVencimento(despesa, diasAntes);
+  }, [despesaPorId, configurarLembreteVencimento]);
 
   const lembrarTodas = useCallback(async () => {
     const pendentes = [...despesas];
@@ -135,6 +157,7 @@ export function NotificacaoDespesaShare({ habilitada, aoAbrirSolicitacoes }: Pro
           showUndoToast={false}
           onCompleteTask={tratarConclusao}
           onSnoozeTask={tratarAdiamento}
+          onScheduleDueReminder={tratarAgendamentoVencimento}
           onDismissTask={() => void lembrarTodas()}
           onDismissAll={() => void lembrarTodas()}
           dismissButtonLabel="Lembrar todas as despesas em 30 min"

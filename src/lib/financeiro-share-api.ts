@@ -2364,6 +2364,7 @@ export type NotificacaoDespesaShare = {
   id: string;
   valor_centavos: number;
   data_vencimento: string | null;
+  lembrete_dias_antes: number | null;
   descricao: string | null;
   categoria_nome: string | null;
   lancamento_descricao: string | null;
@@ -2380,6 +2381,13 @@ export function adiarNotificacaoDespesaShare(id: string) {
   return financeiroRequest<{ success: boolean; conta_pagar_id: string; lembrete_em: string }>(
     `/api/financeiro/notificacoes/${encodeURIComponent(id)}/lembrar`,
     { method: "POST" },
+  );
+}
+
+export function agendarLembreteVencimentoDespesaShare(id: string, diasAntes: 1 | 2 | 3) {
+  return financeiroRequest<{ success: boolean; conta_pagar_id: string; dias_antes: 1 | 2 | 3 }>(
+    `/api/financeiro/notificacoes/${encodeURIComponent(id)}/lembrete-vencimento`,
+    { method: "PATCH", body: JSON.stringify({ dias_antes: diasAntes }) },
   );
 }
 

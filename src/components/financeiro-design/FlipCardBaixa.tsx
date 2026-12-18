@@ -109,16 +109,16 @@ export function FlipCardBaixa({ conta, onSalvar, onComprovante, contasBancarias 
           tabIndex={0}
           role="button"
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); virar(); } }}
-          aria-label={verso ? "Cartão de baixa. Clique para voltar à despesa." : "Cartão de baixa. Clique para ver rateio e pagamentos."}
+          aria-label={verso ? "Resumo da baixa. Clique para voltar aos dados da despesa." : "Resumo da baixa. Clique para ver rateio e pagamentos."}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-[2rem] font-extrabold leading-none tracking-tight sm:text-[2.25rem]">Payment</p>
+              <p className="text-[2rem] font-extrabold leading-none tracking-tight sm:text-[2.25rem]">Dados da despesa</p>
               <p className="mt-4 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[.16em] text-white/65"><Store size={14} /> {rotuloFinanceiro(conta.fornecedor || "Share Brasil")}</p>
             </div>
             <button type="button" onClick={virar} className="rounded-full border border-white/30 bg-white/10 p-2 text-white/80 transition hover:bg-white/20" aria-label="Virar cartão"><RotateCw size={17} /></button>
           </div>
-          <p className="mt-4 text-sm font-semibold text-amber-300">Revise sua baixa e toque no cartão para ver o rateio.</p>
+          <p className="mt-4 text-sm font-semibold text-amber-300">Revise os dados e clique no cartão para ver o rateio.</p>
 
           <div className="mt-6 space-y-4 text-sm">
             <LinhaCartao label="Descrição" value={rotuloFinanceiro(descricao || "Despesa sem descrição")} />
@@ -144,12 +144,12 @@ export function FlipCardBaixa({ conta, onSalvar, onComprovante, contasBancarias 
           <div className="mt-auto pt-7">
             <div className="mb-4 flex items-end justify-between border-t border-white/25 pt-4"><span className="text-base font-medium">Total</span><strong className="text-3xl font-extrabold tracking-tight">{moeda(total)}</strong></div>
             <button type="button" onClick={virar} className="flex w-full items-center justify-center rounded-full bg-gradient-to-b from-white to-slate-200 py-3 text-base font-bold text-blue-700 shadow-[0_10px_18px_rgba(0,0,0,.25)] transition hover:from-white hover:to-white">Ver rateio e pagamentos</button>
-            <p className="mt-3 text-center text-[11px] text-white/55">Clique em qualquer área livre do cartão para virar</p>
+            <p className="mt-3 text-center text-[11px] text-white/55">Clique em uma área livre para virar o cartão</p>
           </div>
         </article>
 
         <article className="absolute inset-0 flex flex-col overflow-y-auto rounded-[28px] border border-white/30 bg-[radial-gradient(circle_at_85%_0%,rgba(255,255,255,.2),transparent 32%),linear-gradient(145deg,#45484b,#17191b)] p-6 text-white shadow-[0_24px_55px_rgba(0,0,0,.3)] [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-7" onClick={aoClicarCard}>
-          <div className="mb-5 flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">Payment · detalhes</p><h3 className="mt-2 text-2xl font-extrabold">Rateio e pagamentos</h3><p className="mt-1 text-sm text-white/60">{rotuloFinanceiro(descricao || "Despesa")}</p></div><button type="button" onClick={virar} className="rounded-full border border-white/30 bg-white/10 p-2 text-white/80" aria-label="Voltar à despesa"><ChevronLeft size={18} /></button></div>
+          <div className="mb-5 flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">Detalhes da baixa</p><h3 className="mt-2 text-2xl font-extrabold">Rateio e pagamentos</h3><p className="mt-1 text-sm text-white/60">{rotuloFinanceiro(descricao || "Despesa")}</p></div><button type="button" onClick={virar} className="rounded-full border border-white/30 bg-white/10 p-2 text-white/80" aria-label="Voltar aos dados da despesa"><ChevronLeft size={18} /></button></div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/15 bg-black/15 p-3 text-center"><div><span className="block text-[10px] text-white/55">Total</span><strong>{moeda(total)}</strong></div><div><span className="block text-[10px] text-white/55">Rateado</span><strong>{moeda(somaRateio)}</strong></div><div><span className="block text-[10px] text-white/55">Percentual</span><strong>{somaPercentual.toFixed(2)}%</strong></div></div>
           <div className="mt-5 space-y-3">{rateios.length ? rateios.map((r) => <div key={r.id} className="rounded-2xl border border-white/15 bg-white/[.07] p-4"><div className="flex items-center justify-between gap-3"><strong>{r.nome}</strong><span className="font-bold">{moeda(r.valorCentavos)}</span></div><div className="mt-3 grid grid-cols-2 gap-2"><Campo label="Percentual"><Input className="border-white/20 bg-black/20 text-white" value={String(r.percentual)} onChange={(e) => alterarRateio(r.id, "percentual", e.target.value)} disabled={disabled} /></Campo><Campo label="Valor (R$)"><Input className="border-white/20 bg-black/20 text-white" value={(r.valorCentavos / 100).toFixed(2).replace(".", ",")} onChange={(e) => alterarRateio(r.id, "valorCentavos", e.target.value)} disabled={disabled} /></Campo></div><div className="mt-3 border-t border-white/15 pt-3 text-xs text-white/65">{r.pagoPor ? <><b className="text-white">Pago por:</b> {r.pagoPor} · <b className="text-white">Data:</b> {data(r.dataPagamento)}</> : "Pagamento ainda não registrado"}<AnexosDinamicos inline label="Comprovante deste pagamento" existingUrl={r.comprovanteUrl || null} existingName={r.comprovanteUrl ? "Comprovante anexado" : null} accept="application/pdf,image/jpeg,image/png,image/webp" maxSizeMb={20} disabled={disabled} onFileChange={() => undefined} /></div></div>) : <p className="rounded-2xl border border-dashed border-white/25 p-5 text-sm text-white/60">Nenhum rateio vinculado. Informe os cotistas antes de confirmar.</p>}</div>
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2"><Campo label="Data do pagamento"><Input type="date" className="border-white/20 bg-black/20 text-white" value={dataPagamento} onChange={(e) => setDataPagamento(e.target.value)} disabled={disabled} /></Campo><Campo label="Valor efetivamente pago (R$)"><Input inputMode="decimal" className="border-white/20 bg-black/20 text-white" value={valor} onChange={(e) => setValor(e.target.value)} disabled={disabled} /></Campo></div>

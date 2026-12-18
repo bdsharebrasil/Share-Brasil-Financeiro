@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const ler=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+test('cartão de baixa acompanha a face ativa e mantém o diálogo rolável em telas menores',async()=>{
+ const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/FlipCardBaixa.tsx'].map(ler));
+ assert.match(css,/overflow-y: auto/);
+ assert.match(css,/max-height: min\(94dvh, 62rem\)/);
+ assert.match(cartao,/const ativaH = verso \? versoH : frenteH/);
+ assert.match(cartao,/const desejada = Math\.max\(MIN_ALTURA_CARD, ativaH\)/);
+ assert.doesNotMatch(cartao,/minHeight: "100%"/);
+});
 test('baixas Share e Cotista não sobrepõem o símbolo R$ ao valor',async()=>{
  const [css,receber,pagar,cotista]=await Promise.all([
  'src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-share/ModalContaAReceber.tsx','src/components/financeiro-share/ModalContaAPagar.tsx','src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx'].map(ler));

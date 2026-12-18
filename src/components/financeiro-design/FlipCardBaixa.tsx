@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Check,
@@ -199,18 +199,18 @@ export function FlipCardBaixa({
     [rateios]
   );
 
-  // Mede a face ativa (e acompanha mudanças de conteúdo/edição) para nunca cortar o verso.
-  const recalcularAltura = () => {
+  // Mede a face ativa para manter a frente compacta sem cortar o verso.
+  const recalcularAltura = useCallback(() => {
     const frenteH = frenteRef.current?.scrollHeight ?? 0;
     const versoH = versoRef.current?.scrollHeight ?? 0;
     const ativaH = verso ? versoH : frenteH;
-    const maior = Math.max(MIN_ALTURA_CARD, frenteH, versoH, ativaH);
-    setAlturaEstagio((atual) => (Math.abs(atual - maior) > 1 ? maior : atual));
-  };
+    const desejada = Math.max(MIN_ALTURA_CARD, ativaH);
+    setAlturaEstagio((atual) => (Math.abs(atual - desejada) > 1 ? desejada : atual));
+  }, [verso]);
 
   useLayoutEffect(() => {
     recalcularAltura();
-  });
+  }, [recalcularAltura]);
 
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return;
@@ -218,7 +218,7 @@ export function FlipCardBaixa({
     if (frenteRef.current) observer.observe(frenteRef.current);
     if (versoRef.current) observer.observe(versoRef.current);
     return () => observer.disconnect();
-  }, [verso, editandoFrente, rateios.length, exigirDadosBancarios]);
+  }, [recalcularAltura, editandoFrente, rateios.length, exigirDadosBancarios]);
 
   const virar = () => {
     setVerso((atual) => {
@@ -226,7 +226,7 @@ export function FlipCardBaixa({
       requestAnimationFrame(() => {
         const alvo = proximo ? versoRef.current : frenteRef.current;
         const alturaAlvo = Math.max(MIN_ALTURA_CARD, alvo?.scrollHeight ?? 0);
-        setAlturaEstagio((prev) => Math.max(prev, alturaAlvo));
+        setAlturaEstagio(alturaAlvo);
       });
       return proximo;
     });
@@ -343,7 +343,6 @@ export function FlipCardBaixa({
     top: 0,
     left: 0,
     width: "100%",
-    minHeight: "100%",
     backfaceVisibility: "hidden",
     WebkitBackfaceVisibility: "hidden",
   };

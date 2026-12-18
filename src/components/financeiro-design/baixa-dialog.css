@@ -28,7 +28,9 @@ html .baixa-dialog {
   min-height: 0;
   padding: 0;
   display: block;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .baixa-dialog .baixa-footer {

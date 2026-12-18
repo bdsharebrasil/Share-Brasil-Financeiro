@@ -26,11 +26,34 @@ html .baixa-dialog {
 .baixa-dialog .baixa-body {
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
   padding: 0;
   display: block;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.baixa-dialog .baixa-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.baixa-dialog .baixa-campo-inteiro {
+  grid-column: 1 / -1;
+}
+
+.baixa-dialog .baixa-moeda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.baixa-dialog .baixa-moeda > input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 0;
 }
 
 .baixa-dialog .baixa-footer {
@@ -50,5 +73,9 @@ html dialog.baixa-dialog:not([open]) {
   html .baixa-dialog {
     width: calc(100vw - 1rem) !important;
     max-height: calc(100dvh - 1rem) !important;
+  }
+
+  .baixa-dialog .baixa-campos {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

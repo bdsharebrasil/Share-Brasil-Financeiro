@@ -15,6 +15,7 @@ export type TipoDocumento = 'RECIBO' | 'RELATORIO VIAGEM' | 'DEMONSTRATIVO' | 'N
 export interface Lancamento {
   id: string;
   aeronaveId: string | null;
+  aeronaveMatricula?: string | null;
   cotistaId: string | null;
   cotistaNome?: string | null;
   cotista?: string | null;

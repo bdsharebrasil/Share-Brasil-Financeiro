@@ -1,55 +1,37 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AlertCircle } from "lucide-react";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
-import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
-import { FlipCardBaixa } from "@/components/financeiro-design/FlipCardBaixa";
-import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  AlertCircle,
-  Building2,
-  Calendar,
-  CheckCircle2,
-  Hash,
-  Receipt,
-  X,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FlipCardBaixa, type FlipAnexo, type FlipBaixaForm, type FlipCotista, type FlipPagador } from "@/components/financeiro-design/FlipCardBaixa";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { SearchableCombobox } from "@/components/ui/searchableCombobox";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import "@/components/financeiro-design/baixa-dialog.css";
 import {
   avisarAtualizacaoFinanceiro,
   buscarContextoBaixa,
-  confirmarBaixaCotista,
+  confirmarBaixasCotistas,
   type ContextoBaixa,
   type PagamentoConciliado,
   type RateioBaixa,
   type TabelaBaixaFechamento,
 } from "@/lib/baixa-conciliada-api";
 import { enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborador-api";
-import { errorCode, UserFacingError, userFacingMessage } from "@/lib/errors";
+import { UserFacingError, userFacingMessage } from "@/lib/errors";
 import {
   buscarOpcoesLancamento,
   darBaixaFinanceiroShare,
   editarLancamento,
-  formatarCentavos,
+  consultarAnexosCotista,
+  salvarAnexosCotista,
+  type ContextoAnexosCotista,
   type BaixaFornecedorShare,
   type DocumentoVinculado,
   type LancamentoEconomico,
   type OpcoesLancamento,
 } from "@/lib/financeiro-share-api";
-import { cn } from "@/lib/utils";
-import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 interface Props {
@@ -60,314 +42,76 @@ interface Props {
   permiteBaixaShare?: boolean;
 }
 
-type Anexo = { url: string; nome: string };
-type AnexoDespesaItem = DocumentoVinculado & { responsaveis: string[] };
-type CotistaResponsavelAnexo = {
-  id: string;
-  nome: string;
-  cliente_id?: string | null;
-  socio_id?: string | null;
-  cotista_ids?: string[];
-};
-type EdicaoRateio = { tipo: string; vencimento: string; percentuais: Record<string, string> };
-type OrigemPagamento = "COTISTA" | "SHARE";
-type StatusReembolso = "PENDENTE" | "PAGO";
-type Parcela = {
-  data: string;
-  banco: string;
-  forma: string;
-  pagador: string;
-  origem: OrigemPagamento;
-  tipo: "COTISTA" | "HOLDING";
-  obs: string;
-  valor: string;
-  comprovante?: Anexo;
-  statusReembolso: StatusReembolso;
-  recebimento: { data: string; banco: string; forma: string; comprovante?: Anexo };
-};
+type AnexoDespesa = DocumentoVinculado & { responsaveis?: string[] };
 
-const FORMAS = {
-  PIX: "PIX",
-  TRANSFERENCIA: "Transferência",
-  BOLETO: "Boleto",
-  DINHEIRO: "Dinheiro",
-  CARTAO: "Cartão",
-  DEBITO_AUTOMATICO: "Débito automático",
-};
-
+const QUITADOS = new Set(["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "RECEBIDO", "CONFIRMADO", "LIQUIDADO", "CANCELADO", "ESTORNO"]);
 const ACEITES = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-
-const SELETOR =
-  "h-9 w-full min-w-0 rounded-md border border-[var(--fin-border)] bg-[var(--fin-surface)] px-3 text-[13px] font-medium text-[var(--fin-text)] shadow-2xs transition-colors hover:border-[var(--fin-border-strong)] focus-visible:border-[var(--fin-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]/20 disabled:cursor-not-allowed disabled:opacity-60";
-
-const ROTULO = "baixa-rotulo block text-xs font-semibold text-[var(--fin-text)]";
-const CAMPOS = "min-w-0 space-y-1.5";
-const QUITADOS = [
-  "PAGO",
-  "PAGO_DIRETAMENTE",
-  "REEMBOLSADO",
-  "RECEBIDO",
-  "CONFIRMADO",
-  "LIQUIDADO",
-  "CANCELADO",
-  "ESTORNO",
-];
 const COTISTAS_VAZIOS: CotistaAeronave[] = [];
-
-const PAGADORES = [
-  { valor: "COTISTA", titulo: "Cotista", detalhe: "Pagamento direto ao fornecedor" },
-  { valor: "SHARE", titulo: "Share Brasil", detalhe: "Pago pela Share com reembolso" },
-] satisfies OpcaoBaixa<OrigemPagamento>[];
-
-const SITUACOES_REEMBOLSO = [
-  { valor: "PENDENTE", titulo: "Pendente", detalhe: "Aguardando reembolso do cliente" },
-  { valor: "PAGO", titulo: "Já recebido", detalhe: "Reembolso já entrou no caixa" },
-] satisfies OpcaoBaixa<StatusReembolso>[];
-
-const TIPOS_RATEIO = [
-  { id: "FIXO", label: "Fixo" },
-  { id: "VARIAVEL_POR_VOO", label: "Variável por voo" },
-  { id: "VARIAVEL_POR_HORA", label: "Variável por hora" },
-  { id: "VARIAVEL_POR_USO", label: "Variável por uso" },
-  { id: "EXTRA", label: "Extra" },
-];
-
-const idTipoRateio = (valor?: string | null) => {
-  const texto = String(valor || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-  if (texto.includes("fixo")) return "FIXO";
-  if (texto.includes("extra")) return "EXTRA";
-  if (texto.includes("hora")) return "VARIAVEL_POR_HORA";
-  if (texto.includes("uso")) return "VARIAVEL_POR_USO";
-  if (texto.includes("voo")) return "VARIAVEL_POR_VOO";
-  return "";
+const HOJE = () => {
+  const data = new Date();
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 };
-
-const chaveRateio = (r: { id?: string }, indice: number) => r.id ?? String(indice);
-
-const criarEdicaoRateio = (l: LancamentoEconomico | null): EdicaoRateio | null =>
-  l
-    ? {
-        tipo: idTipoRateio(l.tipoRateio || l.rateios?.[0]?.tipoRateio || l.tipo),
-        vencimento: (l.prazo || "").slice(0, 10),
-        percentuais: Object.fromEntries(
-          (l.rateios ?? []).map((r, i) => [chaveRateio(r, i), r.percentual == null ? "" : String(r.percentual)]),
-        ),
-      }
-    : null;
-
-const hoje = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
-const valorEmAberto = (r: RateioBaixa) =>
-  Math.max(0, Number(r.valor_rateado_centavos) - Number(r.valor_pago_real_centavos || 0));
-
-const pendente = (r: RateioBaixa) =>
-  valorEmAberto(r) > 0 && !QUITADOS.includes(String(r.status).toUpperCase());
-
-const dataLegivel = (data: string) => data.slice(0, 10).split("-").reverse().join("/");
-
+const valorEmAberto = (rateio: RateioBaixa) =>
+  Math.max(0, Number(rateio.valor_rateado_centavos) - Number(rateio.valor_pago_real_centavos || 0));
+const rateioPendente = (rateio: RateioBaixa) =>
+  valorEmAberto(rateio) > 0 && !QUITADOS.has(String(rateio.status).toUpperCase());
 const dataValida = (data: string) => {
   const date = new Date(`${data}T12:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(data) && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
 };
 
-const valorInput = (r: RateioBaixa) => (valorEmAberto(r) / 100).toFixed(2).replace(".", ",");
-
-const novaParcela = (r: RateioBaixa): Parcela => ({
-  data: hoje(),
-  banco: "",
-  forma: "PIX",
-  pagador: r.cotista_id || r.socio_id || "",
-  origem: "COTISTA",
-  tipo: "COTISTA",
-  obs: "",
-  valor: valorInput(r),
-  statusReembolso: "PENDENTE",
-  recebimento: { data: hoje(), banco: "", forma: "PIX" },
-});
-
-function extrairAnexosDaDespesa(
-  lancamento: LancamentoEconomico | null,
-  cotistas: CotistaResponsavelAnexo[],
-): AnexoDespesaItem[] {
+function extrairAnexos(lancamento: LancamentoEconomico | null, cotistas: CotistaAeronave[]): AnexoDespesa[] {
   if (!lancamento) return [];
-  const mapa = new Map<string, AnexoDespesaItem>();
+  const mapa = new Map<string, AnexoDespesa>();
   const extra = lancamento as LancamentoEconomico & {
     documentoUrl?: string | null;
     nfUrl?: string | null;
     boletoUrl?: string | null;
     anexos?: DocumentoVinculado[];
   };
-
-  const adicionar = (doc: DocumentoVinculado, responsavel?: string) => {
-    const url = String(doc.url ?? "").trim();
+  const adicionar = (documento: DocumentoVinculado, responsavel?: string) => {
+    const url = String(documento.url || "").trim();
     if (!url) return;
     const anterior = mapa.get(url);
     mapa.set(url, {
       ...anterior,
-      ...doc,
+      ...documento,
       url,
-      nome: doc.nome || anterior?.nome || "Anexo",
-      numero: doc.numero?.trim() || anterior?.numero || null,
-      tipo: doc.tipo || anterior?.tipo || null,
-      responsaveis: [...new Set([...(anterior?.responsaveis ?? []), ...(responsavel ? [responsavel] : [])])],
+      nome: documento.nome || anterior?.nome || "Anexo",
+      numero: documento.numero?.trim() || anterior?.numero || null,
+      tipo: documento.tipo || anterior?.tipo || null,
+      responsaveis: [...new Set([...(anterior?.responsaveis || []), ...(responsavel ? [responsavel] : [])])],
     });
   };
 
-  const legados = [
+  const documentos = [
     { nome: "Documento", tipo: "documento", url: lancamento.urlDoc || extra.documentoUrl, numero: lancamento.numeroDoc },
     { nome: "Nota fiscal", tipo: "nota_fiscal", url: lancamento.urlNf || extra.nfUrl, numero: lancamento.numeroNf },
     { nome: "Recibo", tipo: "recibo", url: lancamento.urlRecibo, numero: lancamento.numeroRecibo },
-    {
-      nome: "Demonstrativo",
-      tipo: "demonstrativo",
-      url: lancamento.urlDemonstrativo,
-      numero: lancamento.numeroDemonstrativo,
-    },
+    { nome: "Demonstrativo", tipo: "demonstrativo", url: lancamento.urlDemonstrativo, numero: lancamento.numeroDemonstrativo },
     { nome: "Boleto", tipo: "boleto", url: lancamento.urlBoleto || extra.boletoUrl, numero: lancamento.numeroBoleto },
   ];
-
-  for (const item of legados) {
-    if (item.url) adicionar({ nome: item.nome, tipo: item.tipo, url: item.url, numero: item.numero });
-  }
-  for (const doc of lancamento.documentos ?? []) adicionar(doc);
-  for (const doc of extra.anexos ?? []) adicionar(doc);
-
-  for (const rateio of lancamento.rateios ?? []) {
-    const cotista = rateio.cotistaId
-      ? cotistas.find((c) =>
-          [c.id, c.cliente_id, c.socio_id, ...(c.cotista_ids ?? [])].includes(rateio.cotistaId ?? null),
-        )
-      : undefined;
-    const responsavel = cotista?.nome || rateio.cotista || undefined;
-    for (const doc of rateio.documentos ?? []) adicionar(doc, responsavel);
-  }
-
+  documentos.forEach((documento) => {
+    if (documento.url) adicionar({ ...documento, url: documento.url });
+  });
+  (lancamento.documentos || []).forEach((documento) => adicionar(documento));
+  (extra.anexos || []).forEach((documento) => adicionar(documento));
+  (lancamento.rateios || []).forEach((rateio) => {
+    const cotista = cotistas.find((item) =>
+      [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids || [])].includes(rateio.cotistaId || ""),
+    );
+    (rateio.documentos || []).forEach((documento) => adicionar(documento, cotista?.nome || rateio.cotista));
+  });
   return [...mapa.values()];
 }
 
-type OpcaoBaixa<T> = { valor: T; titulo: string; detalhe: string };
-
-function OpcoesBaixa<T extends string>({
-  nome,
-  rotulo,
-  opcoes,
-  valor,
-  onChange,
-  disabled,
-}: {
-  nome: string;
-  rotulo: string;
-  opcoes: OpcaoBaixa<T>[];
-  valor: T;
-  onChange: (valor: T) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <fieldset disabled={disabled} className="min-w-0 space-y-2">
-      <legend className={ROTULO}>{rotulo}</legend>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {opcoes.map((opcao) => {
-          const selecionada = valor === opcao.valor;
-          return (
-            <label
-              key={opcao.valor}
-              className={cn(
-                "baixa-opcao group relative flex cursor-pointer border transition-colors select-none motion-reduce:transition-none",
-                selecionada
-                  ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)] shadow-xs"
-                  : "border-[var(--fin-border)] bg-[var(--fin-surface)] shadow-none hover:border-[var(--fin-border-strong)]",
-                disabled && "pointer-events-none opacity-60",
-              )}
-            >
-              <input
-                type="radio"
-                className="peer sr-only"
-                name={nome}
-                value={opcao.valor}
-                checked={selecionada}
-                onChange={() => onChange(opcao.valor)}
-              />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors",
-                  selecionada
-                    ? "border-[var(--fin-accent)] bg-[var(--fin-accent)]"
-                    : "border-[var(--fin-border-strong)] bg-[var(--fin-surface)]",
-                )}
-              >
-                {selecionada && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-              </span>
-              <span className="min-w-0 flex-1 leading-tight">
-                <strong className="block text-[13px] font-semibold text-[var(--fin-text)]">{opcao.titulo}</strong>
-                <small className="mt-0.5 block text-[11px] leading-snug text-[var(--fin-muted)]">{opcao.detalhe}</small>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+function taxaDeParticipacao(cotistas: CotistaAeronave[], contexto: ContextoBaixa | null, id: string) {
+  const item = cotistas.find((cotista) =>
+    [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].includes(id),
   );
-}
-
-function CampoForma({ id, valor, onChange }: { id: string; valor: string; onChange: (valor: string) => void }) {
-  return (
-    <div className={CAMPOS}>
-      <Label htmlFor={id} className={ROTULO}>
-        Forma de pagamento
-      </Label>
-      <select id={id} className={SELETOR} value={valor} onChange={(e) => onChange(e.target.value)}>
-        {Object.entries(FORMAS).map(([codigo, nome]) => (
-          <option key={codigo} value={codigo}>
-            {nome}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function CampoConta({
-  id,
-  rotulo,
-  contas,
-  valor,
-  onChange,
-}: {
-  id: string;
-  rotulo: string;
-  contas: OpcoesLancamento["contas_bancarias"];
-  valor: string;
-  onChange: (valor: string) => void;
-}) {
-  return (
-    <div className={CAMPOS}>
-      <Label htmlFor={id} className={ROTULO}>
-        {rotulo}
-      </Label>
-      <SearchableCombobox
-        id={id}
-        items={contas.map(c=>({id:c.id,label:rotuloFinanceiro([c.nome||c.banco,c.numero_conta].filter(Boolean).join(" · "))}))}
-        value={valor} onChange={onChange} placeholder="Selecione a conta"
-        searchPlaceholder="Buscar banco ou conta…" wrapSelectedLabel wrapItemLabels
-      />
-    </div>
-  );
-}
-
-function CampoComprovante({ rotulo, anexo, enviando, onArquivo, onRemover }: {
-  rotulo: string; anexo?: Anexo; enviando: boolean;
-  onArquivo: (arquivo?: File) => void; onRemover: () => void;
-}) {
-  return <AnexosDinamicos inline label={rotulo} uploading={enviando}
-    existingName={anexo?.nome} existingUrl={anexo?.url} accept={ACEITES.join(",")} maxSizeMb={20}
-    onFileChange={(file) => file ? onArquivo(file) : onRemover()} />;
+  if (item) return item;
+  const rateio = contexto?.rateios.find((linha) => linha.cotista_id === id || linha.socio_id === id);
+  return rateio ? cotistas.find((cotista) => cotista.nome === rateio.cotista_nome) : undefined;
 }
 
 export function DarBaixaCotistaDialog({
@@ -377,992 +121,553 @@ export function DarBaixaCotistaDialog({
   fechamento,
   permiteBaixaShare = false,
 }: Props) {
-  const formularioId = useId();
   const [contexto, setContexto] = useState<ContextoBaixa | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
-  const [parcelas, setParcelas] = useState<Record<string, Parcela>>({});
-  const [selecionado, setSelecionado] = useState("");
-  const [pagarOutrasPartes, setPagarOutrasPartes] = useState(false);
+  const [contextoAnexos, setContextoAnexos] = useState<ContextoAnexosCotista | null>(null);
+  const [erroAnexos, setErroAnexos] = useState("");
   const [erro, setErro] = useState("");
-  const [mensagem, setMensagem] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [upload, setUpload] = useState<"fornecedor" | "reembolso" | null>(null);
-  const [atualizacaoPendente, setAtualizacaoPendente] = useState<"cotista" | "share" | null>(null);
-  const trava = useRef(false);
-  const tentativas = useRef<Record<string, { chave: string; snapshot?: string }>>({});
+  const [uploadAtivo, setUploadAtivo] = useState(false);
   const sessao = useRef(0);
-  const [edicaoRateio, setEdicaoRateio] = useState<EdicaoRateio | null>(null);
-  const edicaoRateioOriginal = useRef<EdicaoRateio | null>(null);
-  const lancamentoAtual = useRef(lancamento);
-  lancamentoAtual.current = lancamento;
-
-  const tabela = fechamento?.tabela;
-  const cotistaPreferido = fechamento?.cotistaId;
-  const socioPreferido = fechamento?.cotistas.find((c) => c.id === cotistaPreferido)?.socio_id;
+  const trava = useRef(false);
+  const tentativas = useRef<Record<string, { chave: string; snapshot: string }>>({});
   const lancamentoId = lancamento?.id;
+  const tabela = fechamento?.tabela;
+  const cotistas = fechamento?.cotistas ?? COTISTAS_VAZIOS;
   const podeOferecerShare = permiteBaixaShare && Boolean(lancamento?.baixaShare) && tabela !== "rateio_hold";
-  const cotistas = fechamento?.cotistas ?? opcoes?.cotistas ?? COTISTAS_VAZIOS;
 
-  const anexosDespesa = useMemo(
-    () => extrairAnexosDaDespesa(lancamento, cotistas),
-    [lancamento, cotistas],
-  );
   useEffect(() => {
     const versao = ++sessao.current;
     if (!lancamentoId) return;
-    const edicaoInicial = criarEdicaoRateio(lancamentoAtual.current);
-    setEdicaoRateio(edicaoInicial);
-    edicaoRateioOriginal.current = edicaoInicial;
-    setCarregando(true);
-    setUpload(null);
-    setErro("");
-    setMensagem("");
     setContexto(null);
     setOpcoes(null);
-    setAtualizacaoPendente(null);
-    setParcelas({});
-    setSelecionado("");
+    setContextoAnexos(null);
+    setErroAnexos("");
+    setErro("");
+    setCarregando(true);
     tentativas.current = {};
-
-    const carregar = buscarContextoBaixa(lancamentoId, tabela);
-    const carregarOpcoes =
-      !tabela || podeOferecerShare
-        ? buscarOpcoesLancamento().catch((erro) => {
-            if (!tabela) throw erro;
-            return null;
-          })
-        : null;
-
-    Promise.all([carregar, carregarOpcoes])
-      .then(([ctx, opts]) => {
+    const carregarAnexos = tabela
+      ? Promise.resolve(null)
+      : consultarAnexosCotista(lancamentoId).catch((error) => {
+          if (sessao.current === versao) {
+            setErroAnexos(userFacingMessage(error, "Não foi possível carregar os anexos para edição."));
+          }
+          return null;
+        });
+    Promise.all([buscarContextoBaixa(lancamentoId, tabela), buscarOpcoesLancamento(), carregarAnexos])
+      .then(([ctx, opts, anexosCtx]) => {
         if (sessao.current !== versao) return;
-        const abertos = ctx.rateios.filter(pendente);
-        setPagarOutrasPartes(false);
         setContexto(ctx);
         setOpcoes(opts);
-        const preferido = abertos.find(
-          (r) =>
-            (cotistaPreferido && r.cotista_id === cotistaPreferido) || (socioPreferido && r.socio_id === socioPreferido),
-        );
-        setSelecionado((preferido || abertos[0])?.id || "");
-        setParcelas(Object.fromEntries(abertos.map((r) => [r.id, novaParcela(r)])));
+        setContextoAnexos(anexosCtx);
       })
-      .catch((e) => {
-        if (sessao.current === versao) setErro(userFacingMessage(e, "Falha ao carregar a obrigação."));
+      .catch((error) => {
+        if (sessao.current === versao) setErro(userFacingMessage(error, "Falha ao carregar os dados da despesa."));
       })
       .finally(() => {
         if (sessao.current === versao) setCarregando(false);
       });
-
     return () => {
       sessao.current = versao + 1;
     };
-  }, [lancamentoId, tabela, cotistaPreferido, socioPreferido, podeOferecerShare]);
+  }, [lancamentoId, tabela]);
 
-  const pendentes = contexto?.rateios.filter(pendente) ?? [];
-  const saldoDespesa = pendentes.reduce((total, r) => total + valorEmAberto(r), 0);
-  const rateio = pendentes.find((r) => r.id === selecionado);
-  const parcela = rateio ? parcelas[rateio.id] : undefined;
-  const direto = Boolean(tabela) || contexto?.natureza === "PAGAMENTO_DIRETO";
-  const disponivelShare = podeOferecerShare && direto && Boolean(rateio?.cotista_id);
-  const pagoPelaShare = disponivelShare && parcela?.origem === "SHARE";
-  const ocupado = enviando || Boolean(upload);
-  const bloqueado = ocupado || Boolean(atualizacaoPendente);
-
-  const nomeCotista = (r: RateioBaixa) =>
-    cotistas.find((c) => c.id === r.cotista_id || ("socio_id" in c && r.socio_id && c.socio_id === r.socio_id))?.nome ||
-    r.cotista_nome ||
-    lancamento?.rateios?.find((item) => item.id === r.id)?.cotista ||
-    "Cotista não identificado";
-
-  const pessoas =
-    parcela?.tipo === "HOLDING"
-      ? (opcoes?.holdings ?? [])
-      : cotistas.filter((c) => !direto || c.aeronave_id === contexto?.lancamento.aeronave_id);
-
-  const contas = (opcoes?.contas_bancarias ?? []).filter((c) => c.ativo !== false && c.ativo !== 0);
-  const contasShare = contas.filter((c) => c.tipo_caixa?.toUpperCase() === "SHARE");
-  const lancamentoIndividual = (contexto?.rateios.length ?? 0) <= 1 ? lancamento : null;
-  const documento =
-    rateio?.numero_nf ||
-    rateio?.numero_doc ||
-    rateio?.numero_recibo ||
-    lancamentoIndividual?.numeroNf ||
-    lancamentoIndividual?.documentoNumero ||
-    lancamentoIndividual?.documento;
-  const rateioEditavel = !tabela && Boolean(lancamento) && !lancamento?.id.startsWith("emprestimo:");
-  const rateiosLancamento = lancamento?.rateios ?? [];
-  const totalLancamentoCentavos = lancamento?.valorTotalCentavos ?? lancamento?.valorCentavos ?? 0;
-  const vencimento =
-    (rateioEditavel ? edicaoRateio?.vencimento : null) || rateio?.data_vencimento || lancamentoIndividual?.prazo;
-  const rateioAlterado =
-    rateioEditavel &&
-    Boolean(edicaoRateio) &&
-    JSON.stringify(edicaoRateio) !== JSON.stringify(edicaoRateioOriginal.current);
-  const somaPercentuais = rateiosLancamento.reduce(
-    (total, r, i) => total + (Number((edicaoRateio?.percentuais[chaveRateio(r, i)] ?? "").replace(",", ".")) || 0),
-    0,
-  );
-
-  const rateiosDoCard = (contexto?.rateios ?? []).map((item) => ({
-    id: item.id,
-    nome: nomeCotista(item),
-    percentual: totalLancamentoCentavos > 0 ? Number(item.valor_rateado_centavos || 0) * 100 / totalLancamentoCentavos : 0,
-    valorCentavos: Number(item.valor_rateado_centavos || 0),
-    pagoPor: (item as RateioBaixa & { pago_por?: string | null }).pago_por || null,
-    dataPagamento: item.data_pagamento || null,
-  }));
-
-  const alterarEdicaoRateio = (dados: Partial<Omit<EdicaoRateio, "percentuais">>) => {
-    if (bloqueado) return;
-    setEdicaoRateio((atual) => (atual ? { ...atual, ...dados } : atual));
-    setErro("");
-  };
-
-  const alterarPercentual = (chave: string, valor: string) => {
-    if (bloqueado) return;
-    setEdicaoRateio((atual) => (atual ? { ...atual, percentuais: { ...atual.percentuais, [chave]: valor } } : atual));
-    setErro("");
-  };
-
-  const percentualAlterado = (chave: string) =>
-    edicaoRateio?.percentuais[chave] !== edicaoRateioOriginal.current?.percentuais[chave];
-
-  const valorRateioPrevisto = (r: (typeof rateiosLancamento)[number], indice: number) => {
-    const chave = chaveRateio(r, indice);
-    const percentual = Number((edicaoRateio?.percentuais[chave] ?? "").replace(",", "."));
-    return percentualAlterado(chave) && Number.isFinite(percentual)
-      ? Math.round((totalLancamentoCentavos * percentual) / 100)
-      : r.valorCentavos;
-  };
-
-  async function salvarRateioEditado(id: string) {
-    const atual = edicaoRateio;
-    const original = edicaoRateioOriginal.current;
-    if (!atual || !original || !lancamento) return;
-    const payload: Record<string, unknown> = {};
-    if (atual.tipo !== original.tipo && atual.tipo) payload.tipo_rateio = atual.tipo;
-    if (atual.vencimento !== original.vencimento) {
-      if (atual.vencimento && !dataValida(atual.vencimento)) {
-        throw new UserFacingError("Informe uma data de vencimento válida.");
-      }
-      payload.data_vencimento = atual.vencimento || null;
+  const participantes = useMemo(() => {
+    if (cotistas.length) {
+      const aeronaveId = contexto?.lancamento.aeronave_id;
+      return cotistas.filter((cotista) => !aeronaveId || cotista.aeronave_id === aeronaveId);
     }
-    if (JSON.stringify(atual.percentuais) !== JSON.stringify(original.percentuais)) {
-      let soma = 0;
-      const linhas = rateiosLancamento.map((r, i) => {
-        const chave = chaveRateio(r, i);
-        const texto = (atual.percentuais[chave] ?? "").trim().replace(",", ".");
-        const percentual = texto ? Number(texto) : 0;
-        if (!Number.isFinite(percentual) || percentual < 0 || percentual > 100) {
-          throw new UserFacingError(`Percentual inválido para ${r.cotista}.`);
-        }
-        soma += percentual;
-        const cotista = cotistas.find((c) =>
-          [c.id, (c as Partial<CotistaAeronave>).cliente_id, (c as Partial<CotistaAeronave>).socio_id, ...((c as Partial<CotistaAeronave>).cotista_ids ?? [])].includes(
-            r.cotistaId ?? "",
-          ),
-        ) as Partial<CotistaAeronave> | undefined;
+    return (opcoes?.cotistas || [])
+      .filter((cotista) => !contexto?.lancamento.aeronave_id || !cotista.aeronave_id || cotista.aeronave_id === contexto.lancamento.aeronave_id)
+      .map((cotista) => ({
+      ...cotista,
+      aeronave_id: cotista.aeronave_id || contexto?.lancamento.aeronave_id || "",
+      cliente_id: null,
+      socio_id: null,
+      cotista_ids: [],
+      holding_id: null,
+      eh_holding: 0,
+      percentual_sociedade: cotista.percentual_sociedade || 0,
+      }));
+  }, [cotistas, opcoes, contexto]);
+
+  const valorTotalInicial = lancamento?.valorTotalCentavos ?? lancamento?.valorCentavos ?? 0;
+  const anexos = useMemo(() => {
+    const lista = extrairAnexos(lancamento, participantes);
+    for (const anexo of contextoAnexos?.anexos || []) {
+      const atual = lista.find((item) => item.url === anexo.url);
+      if (atual) {
+        atual.nome = anexo.nome || atual.nome;
+        atual.numero = anexo.numero || atual.numero;
+      } else {
+        lista.push({ ...anexo });
+      }
+    }
+    return lista;
+  }, [lancamento, participantes, contextoAnexos]);
+  const anexosEditaveis = Boolean(contextoAnexos) &&
+    anexos.every((anexo) => contextoAnexos?.anexos.some((original) => original.url === anexo.url));
+  const cotistasDisponiveis = useMemo(
+    () => participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, socioId: cotista.socio_id })),
+    [participantes],
+  );
+  const pagadoresDisponiveis = useMemo<FlipPagador[]>(() => [
+    ...participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, tipo: "COTISTA" as const })),
+    ...(opcoes?.holdings || []).map((holding) => ({ id: holding.id, nome: holding.nome, tipo: "HOLDING" as const })),
+    ...(podeOferecerShare ? [{ id: "SHARE", nome: "Share Brasil", tipo: "SHARE" as const }] : []),
+  ], [participantes, opcoes, podeOferecerShare]);
+  const contas = (opcoes?.contas_bancarias || []).filter((conta) => conta.ativo !== false && conta.ativo !== 0);
+  const contasShare = contas.filter((conta) => conta.tipo_caixa?.toUpperCase() === "SHARE");
+
+  const rateiosDoCard = useMemo<FlipCotista[]>(() => {
+    const total = valorTotalInicial;
+    if (contexto?.rateios.length) {
+      const existentes = contexto.rateios.map((rateio) => {
+        const cotista = taxaDeParticipacao(participantes, contexto, rateio.cotista_id || rateio.socio_id || "");
+        const extra = rateio as RateioBaixa & { pago_por?: string | null; pagador_cotista_id?: string | null };
+        const valorCentavos = Number(rateio.valor_rateado_centavos || 0);
+        const pagamento = contexto.pagamentos?.find((item) => item.rateio_id === rateio.id);
+        const pendente = rateioPendente(rateio);
+        const pagoPorId = pagamento?.pagador_cotista_id || pagamento?.pagador_holding_id || extra.pagador_cotista_id || extra.pago_por || rateio.cotista_id || rateio.socio_id || "";
+        const cotistaPagador = participantes.find((item) =>
+          [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids || [])].includes(pagoPorId),
+        );
+        const pagador = pagadoresDisponiveis.find((item) => item.id === pagoPorId) ||
+          pagadoresDisponiveis.find((item) => item.tipo === "COTISTA" && item.id === cotistaPagador?.id);
         return {
-          ...r,
-          cotista_id: cotista?.id || r.cotistaId || r.cotista,
-          socio_id: cotista?.socio_id || undefined,
-          percentual,
-          valor_centavos: texto === (original.percentuais[chave] ?? "").trim() ? r.valorCentavos : Math.round((totalLancamentoCentavos * percentual) / 100),
-          pago_por: r.pagoPor || null,
+          id: rateio.id,
+          nome: cotista?.nome || rateio.cotista_nome || "Cotista não identificado",
+          cotistaId: cotista?.id || rateio.cotista_id || null,
+          socioId: rateio.socio_id || cotista?.socio_id || null,
+          percentual: total > 0 ? (valorCentavos * 100) / total : 0,
+          valorCentavos,
+          pagoPor: pagador?.nome || extra.pago_por || "",
+          pagoPorId: pagador?.id || pagoPorId,
+          tipoPagador: pagador?.tipo || ("COTISTA" as const),
+          dataPagamento: pendente ? HOJE() : pagamento?.data_pagamento || rateio.data_pagamento || HOJE(),
+          comprovanteUrl: pendente ? null : pagamento?.comprovante_url || null,
+          pagarAgora: pendente,
+          saldoPendente: pendente,
         };
       });
-      if (soma > 100.01) throw new UserFacingError("A soma dos percentuais do rateio não pode passar de 100%.");
-      payload.rateios = linhas;
+      const vinculados = new Set(existentes.flatMap((rateio) => [rateio.cotistaId, rateio.socioId].filter(Boolean)));
+      return [
+        ...existentes,
+        ...participantes
+          .filter((cotista) =>
+            ![cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].some((id) => id && vinculados.has(id)),
+          )
+          .map((cotista) => ({
+            id: `novo-${cotista.id}`,
+            nome: cotista.nome,
+            cotistaId: cotista.id,
+            socioId: cotista.socio_id,
+            percentual: 0,
+            valorCentavos: 0,
+            pagoPor: cotista.nome,
+            pagoPorId: cotista.id,
+            tipoPagador: "COTISTA" as const,
+            dataPagamento: HOJE(),
+            pagarAgora: true,
+            saldoPendente: true,
+          })),
+      ];
     }
-    if (!Object.keys(payload).length) return;
-    await editarLancamento(id, payload);
-    edicaoRateioOriginal.current = atual;
-  }
+    if (lancamento?.rateios?.length) {
+      const existentes = lancamento.rateios.map((rateio, index) => {
+        const cotista = taxaDeParticipacao(participantes, contexto, rateio.cotistaId || "");
+        return {
+          id: rateio.id || `novo-${cotista?.id || index}`,
+          nome: cotista?.nome || rateio.cotista,
+          cotistaId: cotista?.id || rateio.cotistaId || null,
+          socioId: cotista?.socio_id || null,
+          percentual: Number(rateio.percentual || 0),
+          valorCentavos: Number(rateio.valorCentavos || 0),
+          pagoPor: rateio.pagoPor || cotista?.nome || "",
+          pagoPorId: rateio.cotistaId || cotista?.id || null,
+          tipoPagador: "COTISTA" as const,
+          dataPagamento: rateio.dataPagamento || HOJE(),
+          pagarAgora: !rateio.status || !QUITADOS.has(String(rateio.status).toUpperCase()),
+          saldoPendente: !rateio.status || !QUITADOS.has(String(rateio.status).toUpperCase()),
+        };
+      });
+      const vinculados = new Set(existentes.flatMap((rateio) => [rateio.cotistaId, rateio.socioId].filter(Boolean)));
+      return [
+        ...existentes,
+        ...participantes
+          .filter((cotista) =>
+            ![cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].some((id) => id && vinculados.has(id)),
+          )
+          .map((cotista) => ({
+            id: `novo-${cotista.id}`,
+            nome: cotista.nome,
+            cotistaId: cotista.id,
+            socioId: cotista.socio_id,
+            percentual: 0,
+            valorCentavos: 0,
+            pagoPor: cotista.nome,
+            pagoPorId: cotista.id,
+            tipoPagador: "COTISTA" as const,
+            dataPagamento: HOJE(),
+            pagarAgora: true,
+            saldoPendente: true,
+          })),
+      ];
+    }
+    return participantes.map((cotista) => ({
+      id: `novo-${cotista.id}`,
+      nome: cotista.nome,
+      cotistaId: cotista.id,
+      socioId: cotista.socio_id,
+      percentual: 0,
+      valorCentavos: 0,
+      pagoPor: cotista.nome,
+      pagoPorId: cotista.id,
+      tipoPagador: "COTISTA",
+      dataPagamento: HOJE(),
+      pagarAgora: true,
+      saldoPendente: true,
+    }));
+  }, [contexto, lancamento, participantes, pagadoresDisponiveis, valorTotalInicial]);
 
-  const alterar = (dados: Partial<Parcela>) => {
-    if (bloqueado) return;
-    setParcelas((v) => ({ ...v, [selecionado]: { ...v[selecionado], ...dados } }));
-    setErro("");
-  };
-
-  const alterarRecebimento = (dados: Partial<Parcela["recebimento"]>) => {
-    if (parcela) alterar({ recebimento: { ...parcela.recebimento, ...dados } });
-  };
-
-  async function anexar(tipo: "fornecedor" | "reembolso", file?: File): Promise<string | undefined> {
-    if (!file || !lancamentoId || !parcela || bloqueado) return undefined;
-    if (file.size > 20 * 1024 * 1024 || !ACEITES.includes(file.type)) {
+  async function anexarComprovante(rateioId: string, arquivo: File) {
+    if (arquivo.size > 20 * 1024 * 1024 || !ACEITES.includes(arquivo.type)) {
       setErro("Use PDF, JPG, PNG ou WebP de até 20 MB.");
       return undefined;
     }
-    const versao = sessao.current;
-    const rateioId = selecionado;
     setErro("");
-    setUpload(tipo);
+    setUploadAtivo(true);
     try {
-      const { url } = await enviarAnexoEnvioPagamento(
-        file,
-        `baixa-${tipo}-${lancamentoId}-${rateioId}-${crypto.randomUUID()}`,
+      const resultado = await enviarAnexoEnvioPagamento(
+        arquivo,
+        `baixa-cotista-${lancamentoId}-${rateioId}-${crypto.randomUUID()}`,
       );
-      if (versao !== sessao.current) return;
-      const anexo = { nome: file.name, url };
-      setParcelas((v) => {
-        const atual = v[rateioId];
-        return {
-          ...v,
-          [rateioId]:
-            tipo === "fornecedor"
-              ? { ...atual, comprovante: anexo }
-              : { ...atual, recebimento: { ...atual.recebimento, comprovante: anexo } },
-        };
-      });
-      return url;
-    } catch (e) {
-      if (versao === sessao.current) setErro(userFacingMessage(e, "Falha ao enviar o comprovante."));
+      return resultado.url;
+    } catch (error) {
+      setErro(userFacingMessage(error, "Falha ao enviar o comprovante."));
+      return undefined;
     } finally {
-      if (versao === sessao.current) setUpload(null);
+      setUploadAtivo(false);
     }
   }
 
-  async function atualizar(tipo: "share" | "cotista", id: string) {
-    if (tipo === "cotista") {
-      const ctx = await buscarContextoBaixa(id, tabela);
-      const abertos = ctx.rateios.filter(pendente);
-      setPagarOutrasPartes(false);
-      setContexto(ctx);
-      setSelecionado(abertos.find((r) => r.id === selecionado)?.id ?? abertos[0]?.id ?? "");
-      setParcelas((anteriores) =>
-        Object.fromEntries(
-          abertos.map((r) => [r.id, r.id === selecionado ? novaParcela(r) : (anteriores[r.id] ?? novaParcela(r))]),
-        ),
-      );
-    }
-    await onConcluido?.();
-    setAtualizacaoPendente(null);
-    if (tipo === "share") onFechar();
-  }
-
-  async function confirmar() {
-    if (!lancamentoId || trava.current || upload) return;
-    let tipo = atualizacaoPendente;
-    if (!tipo && (!rateio || !parcela)) return;
+  async function salvarBaixa(dados: FlipBaixaForm) {
+    if (!lancamentoId || !contexto || trava.current) return;
     trava.current = true;
     setEnviando(true);
     setErro("");
+    let pagamentosSalvos = 0;
     try {
-      if (!tipo && rateio && parcela && rateioAlterado) {
-        await salvarRateioEditado(lancamentoId);
-        tentativas.current = {};
-        const ctx = await buscarContextoBaixa(lancamentoId);
-        const abertos = ctx.rateios.filter(pendente);
-        const novoRateio = abertos.find((r) => r.id === rateio.id);
-        const novoSaldo = abertos.reduce((total, r) => total + valorEmAberto(r), 0);
-        const valorMudou =
-          !novoRateio || valorEmAberto(novoRateio) !== valorEmAberto(rateio) || (pagarOutrasPartes && novoSaldo !== saldoDespesa);
-        setContexto(ctx);
-        avisarAtualizacaoFinanceiro();
-        if (valorMudou) {
-          setPagarOutrasPartes(false);
-          setSelecionado(novoRateio?.id ?? abertos[0]?.id ?? "");
-          setParcelas((anteriores) =>
-            Object.fromEntries(
-              abertos.map((r) => [
-                r.id,
-                r.id === rateio.id ? { ...(anteriores[r.id] ?? novaParcela(r)), valor: valorInput(r) } : (anteriores[r.id] ?? novaParcela(r)),
-              ]),
-            ),
-          );
-          setMensagem("Rateio atualizado. O valor em aberto mudou: confira o valor do pagamento e confirme a baixa novamente.");
-          return;
+      const total = dados.valorEfetivoBaixaCentavos;
+      if (!Number.isSafeInteger(total) || total <= 0) throw new UserFacingError("Informe um valor total válido.");
+      if (!dados.descricao.trim()) throw new UserFacingError("Informe a descrição da despesa.");
+      if (dados.dataEmissao && !dataValida(dados.dataEmissao)) throw new UserFacingError("Informe uma data de emissão válida.");
+      if (dados.dataVencimento && !dataValida(dados.dataVencimento)) throw new UserFacingError("Informe uma data de vencimento válida.");
+      if (!dados.rateios.length || dados.rateios.some((rateio) => !rateio.cotistaId)) {
+        throw new UserFacingError("Selecione o cotista de cada linha do rateio.");
+      }
+      const somaPercentuais = dados.rateios.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
+      if (Math.abs(somaPercentuais - 100) > 0.01) {
+        throw new UserFacingError("A soma dos percentuais dos cotistas deve ser 100%.");
+      }
+      const somaValores = dados.rateios.reduce((soma, rateio) => soma + Number(rateio.valorCentavos || 0), 0);
+      if (Math.abs(somaValores - total) > dados.rateios.length) {
+        throw new UserFacingError("Os valores individuais do rateio devem corresponder ao valor total da despesa.");
+      }
+      const identificadores = dados.rateios.map((rateio) => rateio.cotistaId);
+      if (new Set(identificadores).size !== identificadores.length) {
+        throw new UserFacingError("O mesmo cotista não pode aparecer mais de uma vez no rateio.");
+      }
+      const linhasParaBaixa = dados.rateios.filter((rateio) => rateio.percentual > 0 && rateio.pagarAgora !== false);
+      if (!linhasParaBaixa.length) throw new UserFacingError("Selecione ao menos uma parte para dar baixa.");
+      for (const linha of linhasParaBaixa) {
+        if (!dataValida(linha.dataPagamento || "")) {
+          throw new UserFacingError(`Informe uma data de pagamento válida para ${linha.nome}.`);
+        }
+        const tipoPagador = linha.tipoPagador || "COTISTA";
+        const pagadorId = linha.pagoPorId || linha.cotistaId || "";
+        if (tipoPagador !== "SHARE" && !pagadoresDisponiveis.some((pagador) => pagador.id === pagadorId && pagador.tipo === tipoPagador)) {
+          throw new UserFacingError(`Selecione quem pagou a parte de ${linha.nome}.`);
+        }
+        if (tipoPagador === "SHARE" && !contasShare.some((conta) => conta.id === dados.contaBancariaId)) {
+          throw new UserFacingError("Selecione a conta da Share usada no pagamento ao fornecedor.");
+        }
+        if (tipoPagador === "HOLDING" && !dados.contaBancariaId) {
+          throw new UserFacingError("Selecione a conta bancária usada pela Holding.");
+        }
+        if (tipoPagador !== "SHARE" && contexto.natureza !== "PAGAMENTO_DIRETO" && !dados.contaBancariaId) {
+          throw new UserFacingError("Selecione a conta bancária usada no pagamento.");
         }
       }
-      if (!tipo && rateio && parcela) {
-        const valor = pagoPelaShare
-          ? valorEmAberto(rateio)
-          : /^\d+([,.]\d{1,2})?$/.test(parcela.valor.trim())
-            ? Math.round(Number(parcela.valor.replace(",", ".")) * 100)
-            : NaN;
-        if (!dataValida(parcela.data)) throw new UserFacingError("Informe uma data de pagamento válida.");
-        if (
-          !Number.isSafeInteger(valor) ||
-          valor <= 0 ||
-          valor > (pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio))
-        ) {
-          throw new UserFacingError("Confira o valor do pagamento para o cotista selecionado.");
+
+      const direcao = participantes.find((cotista) => cotista.id === dados.direcionadaParaId);
+      const subcategorias = dados.subcategoria.split("/").map((subcategoria) => subcategoria.trim()).filter(Boolean);
+      const anexosOriginais = contextoAnexos?.anexos || [];
+      const alteracoesAnexos = anexosOriginais.flatMap((original) => {
+        const atualizado = dados.anexos.find((anexo) => anexo.url === original.url);
+        if (!atualizado) return [{ url: original.url, numero: original.numero, excluir: true }];
+        const numero = atualizado.numero?.trim() || null;
+        return numero !== original.numero ? [{ url: original.url, numero, excluir: false }] : [];
+      });
+      if (alteracoesAnexos.length && !anexosEditaveis) {
+        throw new UserFacingError("Não foi possível validar os anexos para edição. Reabra a baixa antes de alterar os documentos.");
+      }
+      await editarLancamento(lancamentoId, {
+        descricao: dados.descricao.trim(),
+        data_emissao: dados.dataEmissao || null,
+        data_vencimento: dados.dataVencimento || null,
+        aeronave_matricula: dados.aeronaveMatricula.trim() || null,
+        cotista_id: direcao?.id || null,
+        socio_id: direcao?.socio_id || null,
+        cotista_nome: dados.direcionadaPara.trim() || null,
+        fornecedor_nome: dados.fornecedor.trim() || null,
+        categoria_nome: dados.categoriaNome.trim() || null,
+        subcategorias,
+        subcategoria_1: subcategorias[0] || null,
+        subcategoria_2: subcategorias[1] || null,
+        subcategoria_3: subcategorias[2] || null,
+        subcategoria_4: subcategorias[3] || null,
+        periodicidade: dados.periodicidade || null,
+        tipo_rateio: dados.tipoRateio || null,
+        valor_centavos: total,
+        rateios: dados.rateios.map((rateio) => ({
+          ...(!rateio.id.startsWith("novo-") ? { id: rateio.id } : {}),
+          cotista_id: rateio.cotistaId || undefined,
+          socio_id: rateio.socioId || undefined,
+          percentual: Number(rateio.percentual),
+          valor_centavos: Number(rateio.valorCentavos),
+          pago_por: rateio.pagoPorId || null,
+        })),
+      });
+      avisarAtualizacaoFinanceiro();
+      if (alteracoesAnexos.length && contextoAnexos) {
+        await salvarAnexosCotista(lancamentoId, {
+          versao: contextoAnexos.versao,
+          alteracoes: alteracoesAnexos,
+          novos: [],
+        });
+      }
+
+      const contextoAtual = await buscarContextoBaixa(lancamentoId, tabela);
+      const pagamentosDiretos: PagamentoConciliado[] = [];
+      const pagamentosShare: Array<{ rateio: RateioBaixa; linha: FlipCotista; valor: number; chave: string }> = [];
+
+      for (const linha of linhasParaBaixa) {
+        const rateioAtual = contextoAtual.rateios.find((rateio) =>
+          rateio.id === linha.id ||
+          rateio.cotista_id === linha.cotistaId ||
+          (linha.socioId && rateio.socio_id === linha.socioId),
+        );
+        if (!rateioAtual) {
+          throw new UserFacingError("O rateio não foi criado na despesa. Confira os cotistas e tente novamente.");
         }
-        const tentativa = (tentativas.current[rateio.id] ??= { chave: crypto.randomUUID() });
-        const dados = {
-          idempotency_key: tentativa.chave,
-          valor_centavos: valor,
-          data_pagamento: parcela.data,
-          forma_pagamento: parcela.forma,
-          observacoes: parcela.obs,
-          comprovante_url: parcela.comprovante?.url,
-        };
-        const salvar = (pagamento: BaixaFornecedorShare | PagamentoConciliado) => {
-          const snapshot = JSON.stringify(pagamento);
-          if (tentativa.snapshot && tentativa.snapshot !== snapshot) {
+        const valor = valorEmAberto(rateioAtual);
+        if (valor <= 0) throw new UserFacingError(`Não há saldo em aberto para ${linha.nome}.`);
+        if (!dataValida(linha.dataPagamento || "")) {
+          throw new UserFacingError(`Informe uma data de pagamento válida para ${linha.nome}.`);
+        }
+        const tipoPagador = linha.tipoPagador || "COTISTA";
+        const pagadorId = linha.pagoPorId || linha.cotistaId || "";
+        if (tipoPagador !== "SHARE" && !pagadoresDisponiveis.some((pagador) => pagador.id === pagadorId && pagador.tipo === tipoPagador)) {
+          throw new UserFacingError(`Selecione quem pagou a parte de ${linha.nome}.`);
+        }
+        const chave = tentativas.current[linha.id]?.chave || crypto.randomUUID();
+        if (tipoPagador === "SHARE") {
+          if (!contasShare.some((conta) => conta.id === dados.contaBancariaId)) {
+            throw new UserFacingError("Selecione a conta da Share usada no pagamento ao fornecedor.");
+          }
+          const tentativaAnterior = tentativas.current[linha.id];
+          const snapshot = JSON.stringify({
+            rateio_id: rateioAtual.id,
+            valor_centavos: valor,
+            data_pagamento: linha.dataPagamento,
+            conta_bancaria_id: dados.contaBancariaId,
+            forma_pagamento: dados.formaPagamento,
+            comprovante_url: linha.comprovanteUrl,
+          });
+          if (tentativaAnterior && tentativaAnterior.snapshot !== snapshot) {
             throw new UserFacingError("Reabra a baixa para conferir os dados antes de enviar uma nova tentativa.");
           }
-          tentativa.snapshot = snapshot;
-        };
-        if (pagoPelaShare) {
-          const recebido = parcela.statusReembolso === "PAGO" ? parcela.recebimento : null;
-          if (!contasShare.some((c) => c.id === parcela.banco)) {
-            throw new UserFacingError("Selecione a conta da Share usada para pagar o fornecedor.");
-          }
-          if (recebido && (!dataValida(recebido.data) || !contasShare.some((c) => c.id === recebido.banco))) {
-            throw new UserFacingError("Informe a data e a conta em que a Share recebeu o reembolso.");
-          }
-          const pagamento: BaixaFornecedorShare = {
-            ...dados,
-            rateio_id: rateio.id,
-            conta_bancaria_id: parcela.banco,
-            status_reembolso: parcela.statusReembolso,
-            ...(recebido && {
-              data_recebimento: recebido.data,
-              conta_recebimento_id: recebido.banco,
-              forma_recebimento: recebido.forma,
-              comprovante_recebimento_url: recebido.comprovante?.url,
-            }),
-          };
-          salvar(pagamento);
-          await darBaixaFinanceiroShare({ id: lancamentoId, fluxo: "despesa-cotista", dados: pagamento });
-          tipo = "share";
-        } else {
-          if (!pessoas.some((p) => p.id === parcela.pagador)) throw new UserFacingError("Selecione quem pagou.");
-          if (!direto && !contas.some((c) => c.id === parcela.banco)) {
-            throw new UserFacingError("Selecione a conta que recebeu o pagamento.");
-          }
-          const pagamento: PagamentoConciliado = {
-            ...dados,
-            tipo_pagador: parcela.tipo,
-            ...(parcela.tipo === "COTISTA"
-              ? { pagador_cotista_id: parcela.pagador }
-              : { pagador_holding_id: parcela.pagador }),
-            conta_bancaria_id: direto ? null : parcela.banco,
-            rateios: (() => {
-              let restante = valor;
-              return (pagarOutrasPartes ? [rateio, ...pendentes.filter((r) => r.id !== rateio.id)] : [rateio]).flatMap(
-                (r) => {
-                  const parte = Math.min(restante, valorEmAberto(r));
-                  restante -= parte;
-                  return parte > 0 ? [{ rateio_id: r.id, valor_centavos: parte }] : [];
-                },
-              );
-            })(),
-          };
-          salvar(pagamento);
-          await confirmarBaixaCotista(lancamentoId, pagamento, tabela);
-          tipo = "cotista";
+          tentativas.current[linha.id] = { chave, snapshot };
+          pagamentosShare.push({ rateio: rateioAtual, linha, valor, chave });
+          continue;
         }
-        delete tentativas.current[rateio.id];
-        setAtualizacaoPendente(tipo);
-        setMensagem(
-          tipo === "share"
-            ? "Pagamento ao fornecedor registrado."
-            : `Pagamento de ${pessoas.find((p) => p.id === parcela.pagador)?.nome || nomeCotista(rateio)} registrado.`,
-        );
-        avisarAtualizacaoFinanceiro();
+        if (tipoPagador === "HOLDING" && !dados.contaBancariaId) {
+          throw new UserFacingError("Selecione a conta bancária usada pela Holding.");
+        }
+        if (!contextoAtual.natureza || (contextoAtual.natureza !== "PAGAMENTO_DIRETO" && !dados.contaBancariaId)) {
+          throw new UserFacingError("Selecione a conta bancária usada no pagamento.");
+        }
+        const pagamento: PagamentoConciliado = {
+          idempotency_key: chave,
+          tipo_pagador: tipoPagador,
+          ...(tipoPagador === "COTISTA" ? { pagador_cotista_id: pagadorId } : { pagador_holding_id: pagadorId }),
+          valor_centavos: valor,
+          data_pagamento: linha.dataPagamento || HOJE(),
+          conta_bancaria_id: dados.contaBancariaId || null,
+          forma_pagamento: dados.formaPagamento,
+          comprovante_url: linha.comprovanteUrl || undefined,
+          observacoes: dados.observacoes,
+          rateios: [{ rateio_id: rateioAtual.id, valor_centavos: valor }],
+        };
+        const tentativaAnterior = tentativas.current[linha.id];
+        const snapshot = JSON.stringify(pagamento);
+        if (tentativaAnterior && tentativaAnterior.snapshot !== snapshot) {
+          throw new UserFacingError("Reabra a baixa para conferir os dados antes de enviar uma nova tentativa.");
+        }
+        tentativas.current[linha.id] = { chave, snapshot };
+        pagamentosDiretos.push(pagamento);
       }
-      if (tipo) await atualizar(tipo, lancamentoId);
-    } catch (e) {
-      if (!tipo && rateio && e instanceof UserFacingError && [400, 422].includes(e.status ?? 0)) {
-        delete tentativas.current[rateio.id];
+
+      for (const item of pagamentosShare) {
+        const pagamento: BaixaFornecedorShare = {
+          idempotency_key: item.chave,
+          rateio_id: item.rateio.id,
+          valor_centavos: item.valor,
+          data_pagamento: item.linha.dataPagamento || HOJE(),
+          conta_bancaria_id: dados.contaBancariaId,
+          forma_pagamento: dados.formaPagamento,
+          comprovante_url: item.linha.comprovanteUrl || undefined,
+          observacoes: dados.observacoes,
+          status_reembolso: "PENDENTE",
+        };
+        const tentativa = tentativas.current[item.linha.id];
+        if (tentativa && tentativa.snapshot !== JSON.stringify({
+          rateio_id: pagamento.rateio_id,
+          valor_centavos: pagamento.valor_centavos,
+          data_pagamento: pagamento.data_pagamento,
+          conta_bancaria_id: pagamento.conta_bancaria_id,
+          forma_pagamento: pagamento.forma_pagamento,
+          comprovante_url: pagamento.comprovante_url,
+        })) {
+          throw new UserFacingError("Reabra a baixa para conferir os dados antes de enviar uma nova tentativa.");
+        }
+        await darBaixaFinanceiroShare({ id: lancamentoId, fluxo: "despesa-cotista", dados: pagamento });
+        pagamentosSalvos++;
       }
-      const orientacao =
-        errorCode(e) === "categoria_share_vinculada_nao_encontrada"
-          ? "Vincule a categoria desta despesa a uma categoria da Share para registrar o reembolso."
-          : userFacingMessage(e, "Falha ao registrar o pagamento.");
-      setErro(tipo ? "Pagamento salvo. Atualize os lançamentos para ver a situação atual." : orientacao);
+      if (pagamentosDiretos.length) {
+        await confirmarBaixasCotistas(lancamentoId, pagamentosDiretos, tabela);
+        pagamentosSalvos += pagamentosDiretos.length;
+      }
+
+      avisarAtualizacaoFinanceiro();
+      await onConcluido?.();
+      onFechar();
+    } catch (error) {
+      const mensagemErro = userFacingMessage(error, "Falha ao salvar os dados e registrar a baixa.");
+      setErro(pagamentosSalvos
+        ? `${mensagemErro} ${pagamentosSalvos} pagamento(s) já foi/foram registrado(s); feche e reabra a baixa antes de continuar.`
+        : mensagemErro);
     } finally {
       trava.current = false;
       setEnviando(false);
     }
   }
 
-  const alternarOutrasPartes = () => {
-    if (bloqueado || !rateio) return;
-    const proximo = !pagarOutrasPartes;
-    setPagarOutrasPartes(proximo);
-    alterar({
-      valor: (proximo ? saldoDespesa / 100 : valorEmAberto(rateio) / 100).toFixed(2).replace(".", ","),
-    });
-  };
+  const todosQuitados = Boolean(contexto?.rateios.length) && contexto!.rateios.every((rateio) => !rateioPendente(rateio));
+  const contaAeronaveMatricula = lancamento as (LancamentoEconomico & { aeronaveMatricula?: string | null }) | null;
+  const lancamentoDadosAdicionais = lancamento as (LancamentoEconomico & {
+    cotistaId?: string | null;
+    contaBancariaId?: string | null;
+  }) | null;
+  const tipoCaixa = tabela === "rateio_hold" || lancamento?.caixa?.toUpperCase().includes("HOLD")
+    ? "HOLDING"
+    : podeOferecerShare
+      ? "REEMBOLSO_SHARE"
+      : null;
+  const direcionadaParaId = participantes.find((cotista) =>
+    [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids || [])].some((id) =>
+      [lancamento?.participanteId, lancamentoDadosAdicionais?.cotistaId].includes(id || ""),
+    ),
+  )?.id || "";
 
   return (
-    <>
-      <Dialog
-        open={Boolean(lancamento)}
-        onOpenChange={(aberto) => {
-          if (!aberto && !ocupado) onFechar();
+    <Dialog
+      open={Boolean(lancamento)}
+      onOpenChange={(aberto) => {
+        if (!aberto && !enviando && !uploadAtivo) onFechar();
+      }}
+    >
+      <DialogContent
+        className="despesas-theme baixa-dialog"
+        aria-busy={enviando || uploadAtivo}
+        onEscapeKeyDown={(event) => {
+          if (enviando || uploadAtivo) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (enviando || uploadAtivo) event.preventDefault();
         }}
       >
-        <DialogContent
-          className="despesas-theme baixa-dialog"
-          aria-busy={ocupado}
-          onEscapeKeyDown={(e) => {
-            if (ocupado) e.preventDefault();
-          }}
-          onPointerDownOutside={(e) => {
-            if (ocupado) e.preventDefault();
-          }}
-        >
-              <DialogHeader className="baixa-header">
-            <div className="flex items-center gap-3.5 pr-7">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--fin-accent-border)] bg-[var(--fin-surface)] text-[var(--fin-accent)]">
-                <Receipt size={19} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <DialogTitle className="baixa-titulo text-base font-bold tracking-tight text-[var(--fin-text)] sm:text-lg">
-                  {contexto?.natureza === "RECEBIMENTO_SHARE" ? "Registrar recebimento" : "Dar baixa na despesa"}
-                </DialogTitle>
-                <DialogDescription className="mt-0.5 line-clamp-2 text-xs font-medium text-[var(--fin-muted)]">
-                  {rotuloFinanceiro(lancamento?.descricao || contexto?.lancamento.descricao || "Despesa do cotista")}
-                </DialogDescription>
-              </div>
+        <DialogTitle className="sr-only">Dar baixa na despesa</DialogTitle>
+        <DialogDescription className="sr-only">{lancamento?.descricao || "Despesa do cotista"}</DialogDescription>
+        <div className="baixa-body">
+          {carregando && (
+            <div role="status" className="flex items-center justify-center gap-2 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] py-10 text-sm text-[var(--fin-muted)]">
+              <Loader2 size={18} className="animate-spin" /> Carregando dados da obrigação…
             </div>
-          </DialogHeader>
-
-          {/* Corpo rolável sobre canvas estruturado */}
-          <form
-            id={formularioId}
-            className="baixa-body min-h-0 flex-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void confirmar();
-            }}
-          >
-            {carregando && (
-              <div
-                role="status"
-                className="flex items-center justify-center gap-2.5 rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] py-10 text-[13px] font-medium text-[var(--fin-muted)] shadow-none"
-              >
-                <Loader2 size={18} className="animate-spin text-[var(--fin-accent)]" />
-                <span>Carregando dados da obrigação…</span>
-              </div>
-            )}
-
-            {contexto &&
-              !carregando &&
-              (pendentes.length ? (
-                <>
-                  <FlipCardBaixa
-                    conta={{
-                      id: lancamentoId || contexto.lancamento.aeronave_id || "baixa",
-                      descricao: lancamento?.descricao || contexto.lancamento.descricao,
-                      valorCentavos: totalLancamentoCentavos || saldoDespesa,
-                      dataEmissao: lancamento?.data,
-                      dataVencimento: vencimento,
-                      aeronave: lancamento?.aeronaveId,
-                      aeronaveMatricula: (lancamento as LancamentoEconomico & { aeronaveMatricula?: string | null }).aeronaveMatricula,
-                      direcionadaPara: (lancamento as LancamentoEconomico & { cotistaNome?: string | null; cotista?: string | null }).cotistaNome || (lancamento as LancamentoEconomico & { cotista?: string | null }).cotista,
-                      fornecedor: lancamento?.fornecedor,
-                      categoriaNome: lancamento?.categoria,
-                      periodicidade: lancamento?.periodicidade,
-                      tipoRateio: lancamento?.tipoRateio || rateiosLancamento[0]?.tipoRateio,
-                      anexos: anexosDespesa.map((anexo) => ({ nome: anexo.nome, url: anexo.url, numero: anexo.numero, tipo: anexo.tipo })),
-                      rateios: rateiosDoCard,
-                    }}
-                    contasBancarias={contas}
-                    onComprovante={(file) => anexar("fornecedor", file)}
-                    disabled={bloqueado}
-                    tituloBotao="Continuar para confirmar"
-                    onSalvar={async (dados) => {
-                      if (!rateio || !parcela) throw new UserFacingError("Selecione o cotista que fará o pagamento.");
-                      const selecionadoCard = dados.rateios.find((item) => item.id === rateio.id);
-                      setParcelas((anteriores) => ({
-                        ...anteriores,
-                        [rateio.id]: {
-                          ...anteriores[rateio.id],
-                          data: dados.dataPagamento,
-                          banco: dados.contaBancariaId,
-                          forma: dados.formaPagamento,
-                          obs: dados.observacoes || "",
-                          valor: ((selecionadoCard?.valorCentavos || dados.valorEfetivoBaixaCentavos) / 100).toFixed(2).replace(".", ","),
-                          comprovante: dados.comprovanteUrl ? { nome: "Comprovante", url: dados.comprovanteUrl } : anteriores[rateio.id]?.comprovante,
-                        },
-                      }));
-                      setMensagem("Dados do card atualizados. Confira o rateio e confirme a baixa.");
-                    }}
-                  />
-                  {/* Card de Resumo do Cotista e Saldo */}
-                  <section className="baixa-secao">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        {pendentes.length > 1 ? (
-                          <>
-                            <Label htmlFor="baixa-cotista" className={ROTULO}>
-                              Cotista com pagamento pendente ({pendentes.length})
-                            </Label>
-                            <select
-                              id="baixa-cotista"
-                              className={SELETOR}
-                              value={selecionado}
-                              disabled={bloqueado}
-                              onChange={(e) => {
-                                setPagarOutrasPartes(false);
-                                setSelecionado(e.target.value);
-                                setErro("");
-                                setMensagem("");
-                              }}
-                            >
-                              {pendentes.map((r) => (
-                                <option key={r.id} value={r.id}>
-                                  {nomeCotista(r)} ({formatarCentavos(valorEmAberto(r))})
-                                </option>
-                              ))}
-                            </select>
-                          </>
-                        ) : (
-                          rateio && (
-                            <div>
-                              <span className={ROTULO}>Cotista com pagamento pendente</span>
-                              <h3 className="mt-1 break-words text-sm font-semibold tracking-tight text-[var(--fin-text)]">
-                                {nomeCotista(rateio)}
-                              </h3>
-                            </div>
-                          )
-                        )}
-                      </div>
-
-                      {rateio && (
-                        <div className="shrink-0 rounded-md bg-[var(--fin-soft)] px-3 py-1.5 text-[var(--fin-text)] sm:text-right">
-                          <span className="block text-[10px] font-bold uppercase tracking-wider">
-                            {pagarOutrasPartes && !pagoPelaShare ? "Saldo total despesa" : "Em aberto"}
-                          </span>
-                          <strong className="mt-0.5 block text-base font-bold tabular-nums">
-                            {formatarCentavos(
-                              pagarOutrasPartes && !pagoPelaShare ? saldoDespesa : valorEmAberto(rateio),
-                            )}
-                          </strong>
-                        </div>
-                      )}
-                    </div>
-
-                    {(lancamento?.fornecedor || documento || vencimento) && (
-                      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-[var(--fin-border)] pt-2 text-xs">
-                        {lancamento?.fornecedor && (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-text)]">
-                            <Building2 size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                            <span>{lancamento.fornecedor}</span>
-                          </span>
-                        )}
-                        {documento && (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-muted)]">
-                            <Hash size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                            <span>Doc. {documento}</span>
-                          </span>
-                        )}
-                        {vencimento && (
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--fin-border)] bg-[var(--fin-soft)] px-2.5 py-1.5 font-medium text-[var(--fin-muted)]">
-                            <Calendar size={13} className="shrink-0 text-[var(--fin-accent)]" />
-                            <span>Venc. {dataLegivel(vencimento)}</span>
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </section>
-
-                  <BaixaDocumentos documentos={anexosDespesa} disabled={ocupado} />
-
-                  {edicaoRateio && (
-                    <fieldset disabled={bloqueado || !rateioEditavel} className="baixa-secao space-y-3">
-                      <legend className="sr-only">Rateio e vencimento</legend>
-                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-2">
-                        <h3 className="text-sm font-semibold text-[var(--fin-text)]">Rateio e vencimento</h3>
-                        {rateioEditavel && rateioAlterado && (
-                          <span className="rounded-full border border-[var(--fin-accent-border)] bg-[var(--fin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fin-accent)]">
-                            Alterações serão salvas ao confirmar
-                          </span>
-                        )}
-                      </div>
-                      <div className="baixa-campos">
-                        <div className={CAMPOS}>
-                          <Label htmlFor="baixa-tipo-rateio" className={ROTULO}>
-                            Tipo de rateio
-                          </Label>
-                          <select
-                            id="baixa-tipo-rateio"
-                            className={SELETOR}
-                            value={edicaoRateio.tipo}
-                            onChange={(e) => alterarEdicaoRateio({ tipo: e.target.value })}
-                          >
-                            {!edicaoRateio.tipo && <option value="">Não informado</option>}
-                            {TIPOS_RATEIO.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <DataLancamentoField
-                          id="baixa-vencimento"
-                          label="Data de vencimento"
-                          value={edicaoRateio.vencimento}
-                          onChange={(vencimento) => alterarEdicaoRateio({ vencimento })}
-                          disabled={bloqueado || !rateioEditavel}
-                          inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                        />
-                      </div>
-                      {rateiosLancamento.length > 0 && (
-                        <div className="space-y-2">
-                          <span className={ROTULO}>Porcentagens do rateio</span>
-                          <ul className="space-y-2">
-                            {rateiosLancamento.map((r, i) => {
-                              const chave = chaveRateio(r, i);
-                              return (
-                                <li key={chave} className="flex flex-wrap items-center gap-2">
-                                  <span className="min-w-0 flex-1 break-words text-[13px] font-medium text-[var(--fin-text)]">
-                                    {r.cotista || "Cotista não identificado"}
-                                  </span>
-                                  <span className="text-xs tabular-nums text-[var(--fin-muted)]">
-                                    {formatarCentavos(valorRateioPrevisto(r, i))}
-                                  </span>
-                                  <div className="baixa-percentual w-24">
-                                    <Input
-                                      aria-label={`Porcentagem de ${r.cotista}`}
-                                      inputMode="decimal"
-                                      className="min-w-0 flex-1 border-0 bg-transparent text-right text-[13px] font-semibold tabular-nums text-[var(--fin-text)] shadow-none"
-                                      value={edicaoRateio.percentuais[chave] ?? ""}
-                                      onChange={(e) => alterarPercentual(chave, e.target.value)}
-                                    />
-                                    <span
-                                      aria-hidden="true"
-                                      className="shrink-0 text-xs text-[var(--fin-muted)]"
-                                    >
-                                      %
-                                    </span>
-                                  </div>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                          <p
-                            className={cn(
-                              "text-xs font-medium tabular-nums",
-                              somaPercentuais > 100.01 ? "text-[var(--fin-danger)]" : "text-[var(--fin-muted)]",
-                            )}
-                          >
-                            Total: {somaPercentuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-                            {somaPercentuais > 100.01 && " — a soma não pode passar de 100%"}
-                          </p>
-                        </div>
-                      )}
-                      {!rateioEditavel && (
-                        <p className="text-xs text-[var(--fin-muted)]">
-                          Para alterar o rateio ou o vencimento, use Editar no lançamento.
-                        </p>
-                      )}
-                    </fieldset>
-                  )}
-
-                  {/* Origem do Pagamento (Cotista vs Share) */}
-                  {disponivelShare && parcela && (
-                    <OpcoesBaixa
-                      nome={`${formularioId}-pagador`}
-                      rotulo="Quem pagou o fornecedor?"
-                      opcoes={PAGADORES}
-                      valor={parcela.origem}
-                      disabled={bloqueado}
-                      onChange={(origem) => alterar({ origem, banco: "", comprovante: undefined })}
-                    />
-                  )}
-
-                  {/* Seção Dados do Pagamento */}
-                  {rateio && parcela && (
-                    <fieldset
-                      disabled={bloqueado}
-                      className="baixa-secao space-y-3"
-                    >
-                      <legend className="sr-only">{pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}</legend>
-                      <div className="flex items-center justify-between border-b border-[var(--fin-border)] pb-2">
-                        <h3 className="text-sm font-semibold text-[var(--fin-text)]">
-                          {pagoPelaShare ? "Pagamento ao fornecedor" : "Dados do pagamento"}
-                        </h3>
-                        <span className="rounded-full border border-[var(--fin-accent-border)] bg-[var(--fin-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fin-accent)]">
-                          {pagoPelaShare ? "Via Share Brasil" : "Quitação"}
-                        </span>
-                      </div>
-
-                      {!pagoPelaShare && pendentes.length > 1 && (
-                        <div
-                          onClick={alternarOutrasPartes}
-                          className={cn(
-                            "flex cursor-pointer items-center justify-between gap-4 rounded-xl border p-3.5 transition-all select-none",
-                            pagarOutrasPartes
-                              ? "border-[var(--fin-accent)] bg-[var(--fin-accent-soft)]"
-                              : "border-[var(--fin-border)] bg-[var(--fin-soft)] hover:border-[var(--fin-border-strong)]",
-                            bloqueado && "pointer-events-none opacity-60",
-                          )}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <span className="block text-[13px] font-semibold text-[var(--fin-text)]">
-                              Quitar também a parte de outros cotistas
-                            </span>
-                            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--fin-muted)]">
-                              Permite pagar o saldo total ({formatarCentavos(saldoDespesa)}). O rateio é mantido e o
-                              excedente gera crédito no balanço deste pagador.
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={pagarOutrasPartes}
-                            aria-label="Quitar também a parte de outros cotistas"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              alternarOutrasPartes();
-                            }}
-                            className={cn(
-                              "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fin-accent)]",
-                              pagarOutrasPartes ? "bg-[var(--fin-accent)]" : "bg-[var(--fin-border-strong)]",
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs transition-transform",
-                                pagarOutrasPartes ? "translate-x-4" : "translate-x-0",
-                              )}
-                            />
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Grade Responsiva dos Campos */}
-                      <div className="baixa-campos">
-                        {!direto && (
-                          <div className={CAMPOS}>
-                            <Label htmlFor="baixa-tipo" className={ROTULO}>
-                              Tipo de pagador
-                            </Label>
-                            <select
-                              id="baixa-tipo"
-                              className={SELETOR}
-                              value={parcela.tipo}
-                              onChange={(e) =>
-                                alterar({ tipo: e.target.value === "HOLDING" ? "HOLDING" : "COTISTA", pagador: "" })
-                              }
-                            >
-                              <option value="COTISTA">Cotista</option>
-                              <option value="HOLDING">Holding</option>
-                            </select>
-                          </div>
-                        )}
-
-                        {!pagoPelaShare && (
-                          <div className={cn(CAMPOS, direto && "baixa-campo-inteiro")}>
-                            <Label htmlFor="baixa-pagador" className={ROTULO}>
-                              {direto ? "Cotista pagador" : "Quem pagou"}
-                            </Label>
-                            <SearchableCombobox
-                              id="baixa-pagador"
-                              items={pessoas.map(p=>({id:p.id,label:p.nome}))}
-                              value={pessoas.some(p=>p.id===parcela.pagador)?parcela.pagador:""}
-                              onChange={pagador=>alterar({pagador})}
-                              placeholder="Selecione o pagador"
-                              searchPlaceholder="Buscar cotista ou holding…"
-                              wrapSelectedLabel wrapItemLabels
-                              disabled={bloqueado}
-                            />
-                          </div>
-                        )}
-
-                        <DataLancamentoField
-                          id="baixa-data"
-                          label="Data do pagamento"
-                          value={parcela.data}
-                          onChange={(data) => alterar({ data })}
-                          disabled={bloqueado}
-                          inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                        />
-
-                        <CampoForma id="baixa-forma" valor={parcela.forma} onChange={(forma) => alterar({ forma })} />
-
-                        <div className={CAMPOS}>
-                          <Label htmlFor="baixa-valor" className={ROTULO}>
-                            {pagoPelaShare ? "Valor ao fornecedor" : "Valor do pagamento"}
-                          </Label>
-                          <div className={pagoPelaShare ? "relative" : "baixa-moeda"}>
-                            {!pagoPelaShare && <span aria-hidden="true">R$</span>}
-                            <Input
-                              id="baixa-valor"
-                              inputMode="decimal"
-                              className={cn(
-                                "h-9 rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] font-semibold text-[var(--fin-text)] tabular-nums shadow-2xs hover:border-[var(--fin-border-strong)]",
-                                pagoPelaShare && "bg-[var(--fin-soft)]",
-                              )}
-                              readOnly={pagoPelaShare}
-                              value={pagoPelaShare ? formatarCentavos(valorEmAberto(rateio)) : parcela.valor}
-                              onChange={(e) => alterar({ valor: e.target.value })}
-                            />
-                          </div>
-                        </div>
-
-                        {(pagoPelaShare || !direto) && (
-                          <CampoConta
-                            id="baixa-banco"
-                            rotulo={
-                              pagoPelaShare ? "Conta da Share usada no pagamento" : "Conta que recebeu o pagamento"
-                            }
-                            contas={pagoPelaShare ? contasShare : contas}
-                            valor={parcela.banco}
-                            onChange={(banco) => alterar({ banco })}
-                          />
-                        )}
-                      </div>
-
-                      {pagoPelaShare && !contasShare.length && (
-                        <p
-                          role="status"
-                          className="rounded-xl border border-[var(--fin-warning-border)] bg-[var(--fin-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--fin-warning)]"
-                        >
-                          {opcoes
-                            ? "Cadastre uma conta bancária ativa da Share para registrar esta baixa."
-                            : "As contas da Share não puderam ser carregadas. Reabra a baixa para tentar novamente."}
-                        </p>
-                      )}
-
-                      <CampoComprovante
-                        rotulo="Comprovante do pagamento"
-                        anexo={parcela.comprovante}
-                        enviando={upload === "fornecedor"}
-                        onArquivo={(f) => void anexar("fornecedor", f)}
-                        onRemover={() => alterar({ comprovante: undefined })}
-                      />
-
-                      <div className={CAMPOS}>
-                        <Label htmlFor="baixa-obs" className={ROTULO}>
-                          Observações
-                        </Label>
-                        <Textarea
-                          id="baixa-obs"
-                          rows={2}
-                          placeholder="Informações adicionais sobre esta baixa (opcional)…"
-                          className="min-h-0 resize-y rounded-md border-[var(--fin-border)] bg-[var(--fin-surface)] text-[13px] text-[var(--fin-text)] shadow-2xs hover:border-[var(--fin-border-strong)]"
-                          value={parcela.obs}
-                          onChange={(e) => alterar({ obs: e.target.value })}
-                        />
-                      </div>
-                    </fieldset>
-                  )}
-
-                  {/* Seção Reembolso Share */}
-                  {pagoPelaShare && parcela && (
-                    <fieldset
-                      disabled={bloqueado}
-                      className="baixa-secao space-y-3"
-                    >
-                      <legend className="sr-only">Reembolso do cliente à Share</legend>
-                      <h3 className="border-b border-[var(--fin-border)] pb-2 text-sm font-semibold text-[var(--fin-text)]">
-                        Reembolso do cliente à Share
-                      </h3>
-
-                      <OpcoesBaixa
-                        nome={`${formularioId}-reembolso`}
-                        rotulo="Situação do reembolso"
-                        opcoes={SITUACOES_REEMBOLSO}
-                        valor={parcela.statusReembolso}
-                        onChange={(statusReembolso) => alterar({ statusReembolso })}
-                      />
-
-                      {parcela.statusReembolso === "PAGO" ? (
-                        <>
-                          <div className="baixa-campos">
-                            <DataLancamentoField
-                              id="baixa-recebimento"
-                              label="Data de recebimento"
-                              value={parcela.recebimento.data}
-                              onChange={(data) => alterarRecebimento({ data })}
-                              disabled={bloqueado}
-                              inputClassName={`${SELETOR} tabular-nums [color-scheme:light] dark:[color-scheme:dark]`}
-                            />
-                            <CampoForma
-                              id="baixa-reembolso-forma"
-                              valor={parcela.recebimento.forma}
-                              onChange={(forma) => alterarRecebimento({ forma })}
-                            />
-                            <div className="sm:col-span-2">
-                              <CampoConta
-                                id="baixa-reembolso-banco"
-                                rotulo="Conta da Share que recebeu o reembolso"
-                                contas={contasShare}
-                                valor={parcela.recebimento.banco}
-                                onChange={(banco) => alterarRecebimento({ banco })}
-                              />
-                            </div>
-                          </div>
-
-                          <CampoComprovante
-                            rotulo="Comprovante do reembolso"
-                            anexo={parcela.recebimento.comprovante}
-                            enviando={upload === "reembolso"}
-                            onArquivo={(f) => void anexar("reembolso", f)}
-                            onRemover={() => alterarRecebimento({ comprovante: undefined })}
-                          />
-                        </>
-                      ) : (
-                        <p className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--fin-muted)]">
-                          A Share registra a saída ao fornecedor e mantém o reembolso em aberto a receber do cliente.
-                        </p>
-                      )}
-                    </fieldset>
-                  )}
-                </>
+          )}
+          {lancamento && contexto && !carregando && (
+            <>
+              {todosQuitados ? (
+                <TransientNotice status="info">
+                  <div role="status" className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-surface)] p-3 text-xs text-[var(--fin-muted)]">
+                    Não há pagamentos pendentes para esta despesa.
+                  </div>
+                </TransientNotice>
               ) : (
-                <div className="rounded-2xl border border-[var(--fin-border)] bg-[var(--fin-surface)] px-4 py-8 text-center text-[13px] font-medium text-[var(--fin-muted)] shadow-none">
-                  Nenhum cotista com pagamento pendente para este lançamento.
-                </div>
-              ))}
-
-            {mensagem && (
-              <TransientNotice status="info"><div
-                role="status"
-                className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-success-border)] bg-[var(--fin-success-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-success)]"
-              >
-                <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
-                <span>{mensagem}</span>
-              </div></TransientNotice>
-            )}
-
-            {erro && (
-              <TransientNotice status="error"><div
-                role="alert"
-                className="flex items-start gap-2.5 rounded-2xl border border-[var(--fin-danger-border)] bg-[var(--fin-danger-soft)] px-4 py-3 text-xs font-medium text-[var(--fin-danger)]"
-              >
-                <AlertCircle size={17} className="mt-0.5 shrink-0" />
-                <span>{erro}</span>
-              </div></TransientNotice>
-            )}
-          </form>
-
-          <DialogFooter className="baixa-footer flex-row items-center">
-            <Button
-              type="button"
-              variant="outline"
-              className="rounded-md border-[var(--fin-border)] bg-[var(--fin-soft)] font-semibold text-[var(--fin-text)] hover:border-[var(--fin-border-strong)] hover:bg-[var(--fin-canvas)]"
-              disabled={ocupado}
-              onClick={onFechar}
-            >
-              Fechar
-            </Button>
-            {(parcela || atualizacaoPendente) && (
-              <Button
-                type="submit"
-                form={formularioId}
-                className="flex-1 gap-2 rounded-md bg-primary font-semibold text-primary-foreground hover:bg-primary/90 sm:flex-initial"
-                disabled={carregando || ocupado || (!atualizacaoPendente && pagoPelaShare && !contasShare.length)}
-              >
-                {enviando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                {atualizacaoPendente ? "Atualizar lançamentos" : "Confirmar baixa"}
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-    </>
+                <FlipCardBaixa
+                  key={lancamentoId}
+                  conta={{
+                    id: lancamentoId || "baixa",
+                    descricao: lancamento.descricao || contexto.lancamento.descricao,
+                    valorCentavos: valorTotalInicial || contexto.rateios.reduce((soma, rateio) => soma + Number(rateio.valor_rateado_centavos || 0), 0),
+                    dataEmissao: lancamento.dataEmissao || lancamento.data,
+                    dataVencimento: lancamento.prazo || contexto.rateios[0]?.data_vencimento,
+                    aeronave: lancamento.aeronaveId || contexto.lancamento.aeronave_id,
+                    aeronaveMatricula: contaAeronaveMatricula?.aeronaveMatricula,
+                    direcionadaPara: lancamento.participanteNome || "",
+                    direcionadaParaId,
+                    fornecedor: lancamento.fornecedor,
+                    categoriaNome: lancamento.categoria,
+                    subcategoria: lancamento.subcategorias?.filter(Boolean).join(" / "),
+                    periodicidade: lancamento.periodicidade,
+                    tipoRateio: lancamento.tipoRateio || lancamento.rateios?.[0]?.tipoRateio,
+                    anexos: anexos.map((anexo) => ({ nome: anexo.nome, url: anexo.url, numero: anexo.numero, tipo: anexo.tipo })),
+                    rateios: rateiosDoCard,
+                    tipoCaixa,
+                    contaBancariaId: lancamentoDadosAdicionais?.contaBancariaId,
+                    formaPagamento: "PIX",
+                  }}
+                  contasBancarias={tipoCaixa === "REEMBOLSO_SHARE" ? contasShare : contas}
+                  cotistasDisponiveis={cotistasDisponiveis}
+                  pagadoresDisponiveis={pagadoresDisponiveis}
+                  pagamentoPorRateio
+                  anexosEditaveis={anexosEditaveis}
+                  onComprovanteIndividual={(rateioId, arquivo) => anexarComprovante(rateioId, arquivo)}
+                  disabled={enviando || uploadAtivo}
+                  tituloBotao={enviando ? "Salvando e registrando baixa…" : "Salvar alterações e dar baixa"}
+                  onSalvar={salvarBaixa}
+                />
+              )}
+            </>
+          )}
+          {erro && (
+            <TransientNotice status="error">
+              <div role="alert" className="flex items-center gap-2 rounded-xl border border-[var(--fin-danger-border)] bg-[var(--fin-danger-soft)] p-3 text-xs text-[var(--fin-danger)]">
+                <AlertCircle size={16} /> {erro}
+              </div>
+            </TransientNotice>
+          )}
+          {erroAnexos && (
+            <TransientNotice status="error">
+              <div role="alert" className="rounded-xl border border-[var(--fin-warning-border)] bg-[var(--fin-warning-soft)] p-3 text-xs text-[var(--fin-warning)]">
+                Os anexos não puderam ser carregados para edição e permanecerão somente para consulta. {erroAnexos}
+              </div>
+            </TransientNotice>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

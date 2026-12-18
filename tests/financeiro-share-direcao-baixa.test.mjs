@@ -9,7 +9,7 @@ import {
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
 test.after(() => vite.close());
-const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaFinanceiroShare, emitirReceita, criarEntradaAvulsa }, baixaCotista] = await Promise.all([
+const [{ supabase }, { anexarDocumentoLancamento, criarDespesa, criarLancamentoEconomico, criarMovimentoHolding, darBaixaFinanceiroShare, editarLancamento, emitirReceita, criarEntradaAvulsa }, baixaCotista] = await Promise.all([
   vite.ssrLoadModule("/src/lib/supabase.ts"),
   vite.ssrLoadModule("/src/lib/financeiro-share-api.ts"),
   vite.ssrLoadModule("/src/lib/baixa-conciliada-api.ts"),
@@ -149,6 +149,63 @@ test("baixa direta de cotista usa a rota correspondente, inclusive no fechamento
   assert.deepEqual(chamadas[0].body, { pagamentos: [pagamento] });
   assert.ok(chamadas[1].url.endsWith("/api/financeiro/fechamento-cotista/baixa/rateio_despesas/rateio%2F1"));
   assert.deepEqual(chamadas[1].body, { pagamentos: [pagamento] });
+});
+
+test("baixa em lote registra vários cotistas em uma única requisição", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), body: JSON.parse(String(init.body)) });
+    return Response.json({ success: true });
+  });
+  const pagamentos = [
+    {
+      idempotency_key: "cotista-1",
+      tipo_pagador: "COTISTA",
+      pagador_cotista_id: "cotista-1",
+      valor_centavos: 12000,
+      data_pagamento: "2026-12-06",
+      forma_pagamento: "PIX",
+      rateios: [{ rateio_id: "rateio-1", valor_centavos: 12000 }],
+    },
+    {
+      idempotency_key: "cotista-2",
+      tipo_pagador: "COTISTA",
+      pagador_cotista_id: "cotista-2",
+      valor_centavos: 8000,
+      data_pagamento: "2026-12-07",
+      forma_pagamento: "PIX",
+      rateios: [{ rateio_id: "rateio-2", valor_centavos: 8000 }],
+    },
+  ];
+
+  await baixaCotista.confirmarBaixasCotistas("lancamento/2", pagamentos);
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/lancamentos/lancamento%2F2/baixa-conciliada"));
+  assert.deepEqual(chamadas[0].body, { pagamentos });
+});
+
+test("edição do lançamento persiste dados e cria rateios ausentes", async t => {
+  const chamadas = [];
+  t.mock.method(supabase.auth, "getSession", async () => ({ data: { session: { access_token: "teste" } }, error: null }));
+  t.mock.method(globalThis, "fetch", async (url, init = {}) => {
+    chamadas.push({ url: String(url), method: init.method, body: JSON.parse(String(init.body)) });
+    return Response.json({ id: "lancamento-1", valor_centavos: 10000, aeronave_matricula: "PR-ABC" });
+  });
+  await editarLancamento("lancamento-1", {
+    descricao: "Revisão",
+    data_emissao: "2026-12-01",
+    aeronave_matricula: "PR-ABC",
+    valor_centavos: 10000,
+    anexos_json: [{ nome: "Nota fiscal", url: "/nota.pdf", numero: "145" }],
+    rateios: [{ cotista_id: "cotista-1", percentual: 100, valor_centavos: 10000 }],
+  });
+
+  assert.ok(chamadas[0].url.endsWith("/api/financeiro/lancamentos/lancamento-1"));
+  assert.equal(chamadas[0].method, "PATCH");
+  assert.equal(chamadas[0].body.aeronave_matricula, "PR-ABC");
+  assert.deepEqual(chamadas[0].body.rateios, [{ cotista_id: "cotista-1", percentual: 100, valor_centavos: 10000 }]);
+  assert.deepEqual(chamadas[0].body.anexos_json, [{ nome: "Nota fiscal", url: "/nota.pdf", numero: "145" }]);
 });
 
 test("contexto de baixa de cotista usa a rota unificada e mantém o caminho do fechamento", async t => {

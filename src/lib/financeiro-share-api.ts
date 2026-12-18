@@ -472,6 +472,7 @@ function normalizarLancamentoCaixa(row: RegistroApi): Lancamento {
   return {
     id: String(row.id ?? ""),
     aeronaveId: textoDaLinha(row, "aeronaveId", "aeronave_id"),
+    aeronaveMatricula: textoDaLinha(row, "aeronaveMatricula", "aeronave_matricula", "matricula_registro"),
     cotistaId: textoDaLinha(row, "cotistaId", "cotista_id", "cotista_id"),
     cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome"),
     cotista: textoDaLinha(row, "cotista", "cotista_nome"),
@@ -1090,6 +1091,8 @@ export type LancamentoEconomico = {
   reembolsosShare?: ReembolsoVinculado[];
 
   aeronaveId?: string | null;
+
+  aeronaveMatricula?: string | null;
 
   participanteId?: string | null;
 
@@ -1882,6 +1885,8 @@ function normalizarOpcoesLancamento(payload: Partial<OpcoesLancamento> | null | 
 
 type LancamentoBalancoBruto = LancamentoEconomico & {
   data_emissao?: string | null;
+  aeronave_matricula?: string | null;
+  matricula_registro?: string | null;
   documento_numero?: string | null;
   numero_doc?: string | null;
   numero_nf?: string | null;
@@ -1899,6 +1904,8 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
       ...item,
 
       dataEmissao: item.dataEmissao ?? item.data_emissao ?? item.data,
+
+      aeronaveMatricula: item.aeronaveMatricula ?? item.aeronave_matricula ?? item.matricula_registro ?? null,
 
       documentoNumero: item.documentoNumero ?? item.documento_numero ?? null,
 

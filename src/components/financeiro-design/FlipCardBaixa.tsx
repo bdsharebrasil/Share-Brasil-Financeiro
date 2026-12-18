@@ -14,6 +14,7 @@ import {
   Trash2,
 } from "lucide-react";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
+import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,11 +23,23 @@ import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 export type FlipCotista = {
   id: string;
   nome: string;
+  cotistaId?: string | null;
+  socioId?: string | null;
   percentual: number;
   valorCentavos: number;
   pagoPor?: string | null;
+  pagoPorId?: string | null;
+  tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
   dataPagamento?: string | null;
   comprovanteUrl?: string | null;
+  pagarAgora?: boolean;
+  saldoPendente?: boolean;
+};
+
+export type FlipPagador = {
+  id: string;
+  nome: string;
+  tipo: "COTISTA" | "HOLDING" | "SHARE";
 };
 
 export type FlipAnexo = {
@@ -55,6 +68,7 @@ export type FlipConta = {
   tipoRateio?: string | null;
   anexos?: FlipAnexo[];
   rateios?: FlipCotista[];
+  direcionadaParaId?: string | null;
   tipoCaixa?: string | null;
   bancoPagamento?: string | null;
   contaBancariaId?: string | null;
@@ -66,6 +80,7 @@ export type FlipConta = {
 export type FlipBaixaForm = {
   descricao: string;
   direcionadaPara: string;
+  direcionadaParaId: string;
   dataEmissao: string;
   dataVencimento: string;
   aeronaveMatricula: string;
@@ -76,6 +91,7 @@ export type FlipBaixaForm = {
   tipoRateio: string;
   dataPagamento: string;
   valorEfetivoBaixaCentavos: number;
+  anexos: FlipAnexo[];
   bancoPagamento: string;
   contaBancariaId: string;
   formaPagamento: string;
@@ -88,13 +104,17 @@ interface FlipCardBaixaProps {
   conta: FlipConta;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
+  onComprovanteIndividual?: (rateioId: string, arquivo: File) => Promise<string | undefined>;
   contasBancarias?: Array<{
     id: string;
     banco?: string | null;
     numero_conta?: string | null;
     nome?: string | null;
   }>;
-  cotistasDisponiveis?: Array<{ id: string; nome: string }>;
+  cotistasDisponiveis?: Array<{ id: string; nome: string; socioId?: string | null }>;
+  pagadoresDisponiveis?: FlipPagador[];
+  pagamentoPorRateio?: boolean;
+  anexosEditaveis?: boolean;
   disabled?: boolean;
   tituloBotao?: string;
 }
@@ -133,8 +153,12 @@ export function FlipCardBaixa({
   conta,
   onSalvar,
   onComprovante,
+  onComprovanteIndividual,
   contasBancarias = [],
   cotistasDisponiveis = [],
+  pagadoresDisponiveis = [],
+  pagamentoPorRateio = false,
+  anexosEditaveis = true,
   disabled = false,
   tituloBotao = "Confirmar baixa",
 }: FlipCardBaixaProps) {
@@ -150,6 +174,7 @@ export function FlipCardBaixa({
   const [direcionadaPara, setDirecionadaPara] = useState(
     conta.direcionadaPara || conta.cotistaNome || ""
   );
+  const [direcionadaParaId, setDirecionadaParaId] = useState(conta.direcionadaParaId || "");
   const [dataEmissao, setDataEmissao] = useState(formatarDataInput(conta.dataEmissao));
   const [dataVencimento, setDataVencimento] = useState(formatarDataInput(conta.dataVencimento));
   const [aeronaveMatricula, setAeronaveMatricula] = useState(() => {
@@ -162,6 +187,7 @@ export function FlipCardBaixa({
   const [subcategoria, setSubcategoria] = useState(conta.subcategoria || "");
   const [periodicidade, setPeriodicidade] = useState(conta.periodicidade || "");
   const [tipoRateio, setTipoRateio] = useState(conta.tipoRateio || "");
+  const [anexos, setAnexos] = useState<FlipAnexo[]>(conta.anexos || []);
 
   const [dataPagamento, setDataPagamento] = useState(
     formatarDataInput(conta.dataPagamento) || hoje()
@@ -177,6 +203,7 @@ export function FlipCardBaixa({
       ...r,
       dataPagamento:
         formatarDataInput(r.dataPagamento) || formatarDataInput(conta.dataPagamento) || "",
+      pagarAgora: r.pagarAgora ?? true,
     }))
   );
 
@@ -184,7 +211,18 @@ export function FlipCardBaixa({
   const ehHolding = tipoCaixaNorm.includes("holding");
   const ehReembolsoShare =
     tipoCaixaNorm.includes("reembolso") || tipoCaixaNorm.includes("share");
-  const exigirDadosBancarios = ehHolding || ehReembolsoShare;
+  const pagadorHolding = rateios.some((rateio) =>
+    rateio.pagarAgora !== false && rateio.percentual > 0 && rateio.tipoPagador === "HOLDING",
+  );
+  const pagadorShare = rateios.some((rateio) =>
+    rateio.pagarAgora !== false && rateio.percentual > 0 && rateio.tipoPagador === "SHARE",
+  );
+  const exigirDadosBancarios = ehHolding || ehReembolsoShare || pagadorHolding || pagadorShare;
+  const requerConta = ehHolding || rateios.some((rateio) =>
+    rateio.pagarAgora !== false &&
+    rateio.percentual > 0 &&
+    (rateio.tipoPagador === "SHARE" || rateio.tipoPagador === "HOLDING"),
+  );
 
   const valorCentavos = /^\d+(?:[.,]\d{1,2})?$/.test(valor.trim())
     ? Math.round(Number(valor.replace(",", ".")) * 100)
@@ -239,7 +277,7 @@ export function FlipCardBaixa({
   const atualizarCampoRateio = (
     id: string,
     campo: keyof FlipCotista,
-    novoValor: string | number | null
+    novoValor: string | number | boolean | null
   ) => {
     setRateios((lista) =>
       lista.map((item) => (item.id === id ? { ...item, [campo]: novoValor } : item))
@@ -269,12 +307,25 @@ export function FlipCardBaixa({
     );
   };
 
+  const alterarValorTotal = (texto: string) => {
+    setValor(texto);
+    const novoTotal = /^\d+(?:[.,]\d{1,2})?$/.test(texto.trim())
+      ? Math.round(Number(texto.replace(",", ".")) * 100)
+      : 0;
+    setRateios((lista) =>
+      lista.map((item) => ({
+        ...item,
+        valorCentavos: Math.round((novoTotal * Number(item.percentual || 0)) / 100),
+      })),
+    );
+  };
+
   const definirCemPorCento = (idAlvo: string) => {
     setRateios((lista) =>
       lista.map((item) =>
         item.id === idAlvo
           ? { ...item, percentual: 100, valorCentavos }
-          : { ...item, percentual: 0, valorCentavos: 0, pagoPor: "", dataPagamento: "" }
+          : { ...item, percentual: 0, valorCentavos: 0, pagoPor: "", dataPagamento: "", pagarAgora: false }
       )
     );
     setTipoRateio("100% Individual");
@@ -304,8 +355,8 @@ export function FlipCardBaixa({
   };
 
   const uploadComprovanteIndividual = (id: string, file: File | null) => {
-    if (!file || !onComprovante) return;
-    void onComprovante(file).then((url) => {
+    if (!file || !onComprovanteIndividual) return;
+    void onComprovanteIndividual(id, file).then((url) => {
       if (url) atualizarCampoRateio(id, "comprovanteUrl", url);
     });
   };
@@ -314,6 +365,7 @@ export function FlipCardBaixa({
     await onSalvar({
       descricao,
       direcionadaPara,
+      direcionadaParaId,
       dataEmissao,
       dataVencimento,
       aeronaveMatricula,
@@ -324,6 +376,7 @@ export function FlipCardBaixa({
       tipoRateio,
       dataPagamento,
       valorEfetivoBaixaCentavos: valorCentavos,
+      anexos,
       bancoPagamento,
       contaBancariaId,
       formaPagamento,
@@ -336,7 +389,7 @@ export function FlipCardBaixa({
   const bloqueadoParaSalvar =
     disabled ||
     valorCentavos <= 0 ||
-    (exigirDadosBancarios && contasBancarias.length > 0 && !contaBancariaId);
+    (requerConta && contasBancarias.length > 0 && !contaBancariaId);
 
   const estiloFaceBase: React.CSSProperties = {
     position: "absolute",
@@ -440,12 +493,32 @@ export function FlipCardBaixa({
                 </Campo>
               </div>
               <Campo label="Direcionada para">
-                <Input
-                  className="border-white/20 bg-black/25 text-white"
-                  value={direcionadaPara}
-                  onChange={(e) => setDirecionadaPara(e.target.value)}
-                  disabled={disabled}
-                />
+                {cotistasDisponiveis.length ? (
+                  <select
+                    className="h-10 w-full rounded-md border border-white/20 bg-black/35 px-3 text-sm text-white"
+                    value={direcionadaParaId}
+                    onChange={(e) => {
+                      const cotista = cotistasDisponiveis.find((item) => item.id === e.target.value);
+                      setDirecionadaParaId(e.target.value);
+                      setDirecionadaPara(cotista?.nome || "");
+                    }}
+                    disabled={disabled}
+                  >
+                    <option value="">Selecione o cotista</option>
+                    {cotistasDisponiveis.map((cotista) => (
+                      <option key={cotista.id} value={cotista.id}>
+                        {cotista.nome}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Input
+                    className="border-white/20 bg-black/25 text-white"
+                    value={direcionadaPara}
+                    onChange={(e) => setDirecionadaPara(e.target.value)}
+                    disabled={disabled}
+                  />
+                )}
               </Campo>
               <Campo label="Fornecedor">
                 <Input
@@ -562,43 +635,45 @@ export function FlipCardBaixa({
             <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
               <Paperclip size={13} /> Anexos da despesa
             </p>
-            {conta.anexos?.length ? (
-              <div className="space-y-1.5">
-                {conta.anexos.map((anexo, index) => (
-                  <div
-                    key={`${anexo.url || anexo.nome}-${index}`}
-                    className="flex items-center justify-between gap-3 text-xs"
-                  >
-                    {anexo.url ? (
-                      <a
-                        href={anexo.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="truncate text-amber-200 underline-offset-2 hover:underline"
+            {editandoFrente && anexosEditaveis ? (
+              anexos.length ? (
+                <div className="space-y-2">
+                  {anexos.map((anexo, index) => (
+                    <div key={`${anexo.url || anexo.nome}-${index}`} className="grid grid-cols-[1fr_7rem_auto] gap-2">
+                      <span className="self-center truncate text-xs text-white/85">{anexo.nome}</span>
+                      <Input
+                        aria-label={`Número do anexo ${index + 1}`}
+                        placeholder="Número"
+                        className="border-white/20 bg-black/25 text-white"
+                        value={anexo.numero || ""}
+                        onChange={(event) =>
+                          setAnexos((lista) =>
+                            lista.map((item, i) => (i === index ? { ...item, numero: event.target.value } : item)),
+                          )
+                        }
+                        disabled={disabled}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`Remover anexo ${anexo.nome}`}
+                        onClick={() => setAnexos((lista) => lista.filter((_, i) => i !== index))}
+                        disabled={disabled}
+                        className="rounded-md p-2 text-white/70 hover:bg-red-500/20 hover:text-red-200"
                       >
-                        {anexo.nome}
-                      </a>
-                    ) : (
-                      <span className="truncate text-white/90">{anexo.nome}</span>
-                    )}
-                    <span className="shrink-0 rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium text-white/80">
-                      {anexo.numero ? `Nº ${anexo.numero}` : anexo.tipo || "Anexo"}
-                    </span>
-                  </div>
-                ))}
-              </div>
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-white/50">Nenhum anexo informado.</p>
+              )
             ) : (
-              <p className="text-xs text-white/50">Nenhum anexo informado.</p>
+              <BaixaDocumentos documentos={anexos.filter((anexo): anexo is FlipAnexo & { url: string } => Boolean(anexo.url))} disabled={disabled} />
             )}
           </div>
 
           <div className="mt-auto pt-6">
-            <div className="mb-4 flex items-end justify-between border-t border-white/20 pt-4">
-              <span className="text-sm font-medium text-white/75">Valor total</span>
-              <strong className="text-3xl font-extrabold tracking-tight">
-                {moeda(valorCentavos)}
-              </strong>
-            </div>
             <button
               type="button"
               onClick={virar}
@@ -667,22 +742,13 @@ export function FlipCardBaixa({
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Campo label="Valor efetivo pago (R$)">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Campo label="Valor total da despesa (R$)">
               <Input
                 inputMode="decimal"
                 className="border-white/20 bg-black/25 text-white"
                 value={valor}
-                onChange={(e) => setValor(e.target.value)}
-                disabled={disabled}
-              />
-            </Campo>
-            <Campo label="Data geral da baixa">
-              <Input
-                type="date"
-                className="border-white/20 bg-black/25 text-white"
-                value={dataPagamento}
-                onChange={(e) => setDataPagamento(e.target.value)}
+                onChange={(e) => alterarValorTotal(e.target.value)}
                 disabled={disabled}
               />
             </Campo>
@@ -695,13 +761,41 @@ export function FlipCardBaixa({
                 disabled={disabled}
               />
             </Campo>
+            {pagamentoPorRateio && (
+              <Campo label="Forma de pagamento">
+                <select
+                  className="h-10 w-full rounded-md border border-white/20 bg-black/35 px-3 text-sm text-white"
+                  value={formaPagamento}
+                  onChange={(e) => setFormaPagamento(e.target.value)}
+                  disabled={disabled}
+                >
+                  <option value="PIX">PIX</option>
+                  <option value="TRANSFERENCIA">Transferência</option>
+                  <option value="BOLETO">Boleto</option>
+                  <option value="DINHEIRO">Dinheiro</option>
+                  <option value="CARTAO">Cartão</option>
+                  <option value="DEBITO_AUTOMATICO">Débito automático</option>
+                </select>
+              </Campo>
+            )}
+            {!pagamentoPorRateio && (
+              <Campo label="Data geral da baixa">
+                <Input
+                  type="date"
+                  className="border-white/20 bg-black/25 text-white"
+                  value={dataPagamento}
+                  onChange={(e) => setDataPagamento(e.target.value)}
+                  disabled={disabled}
+                />
+              </Campo>
+            )}
           </div>
 
           {exigirDadosBancarios && (
             <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-500/10 p-3.5">
               <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-amber-300">
                 <Landmark size={13} />
-                {ehHolding ? "Dados bancários da Holding" : "Conta para Reembolso Share"}
+                {ehHolding || pagadorHolding ? "Dados bancários da Holding" : "Conta para Reembolso Share"}
               </p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <Campo label="Conta bancária">
@@ -719,15 +813,15 @@ export function FlipCardBaixa({
                     ))}
                   </select>
                 </Campo>
-                <Campo label="Banco">
+                {!pagamentoPorRateio && <Campo label="Banco">
                   <Input
                     className="border-white/20 bg-black/25 text-white"
                     value={bancoPagamento}
                     onChange={(e) => setBancoPagamento(e.target.value)}
                     disabled={disabled}
                   />
-                </Campo>
-                <Campo label="Forma de pagamento">
+                </Campo>}
+                {!pagamentoPorRateio && <Campo label="Forma de pagamento">
                   <select
                     className="h-10 w-full rounded-md border border-white/20 bg-black/35 px-3 text-sm text-white outline-none focus:border-amber-300"
                     value={formaPagamento}
@@ -740,7 +834,7 @@ export function FlipCardBaixa({
                     <option value="Cartão">Cartão</option>
                     <option value="Transferência">Transferência</option>
                   </select>
-                </Campo>
+                </Campo>}
               </div>
             </div>
           )}
@@ -750,14 +844,14 @@ export function FlipCardBaixa({
               <span className="text-xs font-bold uppercase tracking-[.12em] text-white/75">
                 Cotistas e rateio
               </span>
-              <button
+              {(!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && <button
                 type="button"
                 onClick={adicionarCotistaRateio}
                 disabled={disabled}
                 className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white transition hover:bg-white/20"
               >
                 <Plus size={13} /> Adicionar cotista
-              </button>
+              </button>}
             </div>
 
             {rateios.length ? (
@@ -769,18 +863,33 @@ export function FlipCardBaixa({
                     className="rounded-2xl border border-white/15 bg-white/[.06] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      {cotistasDisponiveis.length > 0 && r.id.startsWith("novo-") ? (
+                      {cotistasDisponiveis.length > 0 ? (
                         <select
                           className="h-8 flex-1 rounded-md border border-white/20 bg-black/35 px-2 text-sm font-semibold text-white"
-                          value={r.nome}
-                          onChange={(e) =>
-                            atualizarCampoRateio(r.id, "nome", e.target.value)
-                          }
+                          value={r.cotistaId || ""}
+                          onChange={(e) => {
+                            const cotista = cotistasDisponiveis.find((item) => item.id === e.target.value);
+                            setRateios((lista) =>
+                              lista.map((item) =>
+                                item.id === r.id
+                                  ? {
+                                      ...item,
+                                      cotistaId: cotista?.id || null,
+                                      socioId: cotista?.socioId || null,
+                                      nome: cotista?.nome || "",
+                                      pagoPorId: cotista?.id || null,
+                                      tipoPagador: "COTISTA",
+                                      pagoPor: cotista?.nome || "",
+                                    }
+                                  : item,
+                              ),
+                            );
+                          }}
                           disabled={disabled}
                         >
                           <option value="">Selecione o cotista</option>
                           {cotistasDisponiveis.map((c) => (
-                            <option key={c.id} value={c.nome}>
+                            <option key={c.id} value={c.id}>
                               {c.nome}
                             </option>
                           ))}
@@ -807,7 +916,7 @@ export function FlipCardBaixa({
                         100%
                       </button>
 
-                      <button
+                      {!pagamentoPorRateio && <button
                         type="button"
                         onClick={() => removerCotistaRateio(r.id)}
                         disabled={disabled}
@@ -815,7 +924,7 @@ export function FlipCardBaixa({
                         title="Remover cotista do rateio"
                       >
                         <Trash2 size={14} />
-                      </button>
+                      </button>}
                     </div>
 
                     <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -841,17 +950,69 @@ export function FlipCardBaixa({
 
                     {temPercentual && (
                       <div className="mt-3 space-y-2.5 border-t border-white/15 pt-3">
+                        {pagamentoPorRateio && (
+                          <label className="flex items-center gap-2 text-xs font-semibold text-white/85">
+                            <input
+                              type="checkbox"
+                              checked={r.pagarAgora !== false}
+                              onChange={(event) => atualizarCampoRateio(r.id, "pagarAgora", event.target.checked)}
+                              disabled={disabled || r.saldoPendente === false}
+                            />
+                            Dar baixa nesta parte agora
+                          </label>
+                        )}
+                        {r.saldoPendente === false && (
+                          <div className="space-y-2 rounded-xl border border-white/10 bg-black/15 p-3 text-xs text-white/75">
+                            <p>Pago por: {r.pagoPor || "Não informado"}</p>
+                            <p>Data de pagamento: {formatarDataBR(r.dataPagamento)}</p>
+                            {r.comprovanteUrl && (
+                              <BaixaDocumentos documentos={[{ nome: "Comprovante de pagamento", url: r.comprovanteUrl }]} disabled={disabled} />
+                            )}
+                          </div>
+                        )}
+                        {r.pagarAgora !== false && (
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <Campo label="Pago por">
-                            <Input
-                              placeholder="Quem efetuou o pagamento"
-                              className="border-white/20 bg-black/25 text-white"
-                              value={r.pagoPor || ""}
-                              onChange={(e) =>
-                                atualizarCampoRateio(r.id, "pagoPor", e.target.value)
-                              }
-                              disabled={disabled}
-                            />
+                            {pagadoresDisponiveis.length ? (
+                              <select
+                                className="h-10 w-full rounded-md border border-white/20 bg-black/35 px-3 text-sm text-white"
+                                value={r.pagoPorId ? `${r.tipoPagador || "COTISTA"}:${r.pagoPorId}` : ""}
+                                onChange={(event) => {
+                                  const [tipo, id] = event.target.value.split(":");
+                                  const pagador = pagadoresDisponiveis.find(
+                                    (item) => item.tipo === tipo && item.id === id,
+                                  );
+                                  setRateios((lista) =>
+                                    lista.map((item) =>
+                                      item.id === r.id
+                                        ? {
+                                            ...item,
+                                            tipoPagador: pagador?.tipo || "COTISTA",
+                                            pagoPorId: pagador?.id || null,
+                                            pagoPor: pagador?.nome || "",
+                                          }
+                                        : item,
+                                    ),
+                                  );
+                                }}
+                                disabled={disabled}
+                              >
+                                <option value="">Selecione quem pagou</option>
+                                {pagadoresDisponiveis.map((pagador) => (
+                                  <option key={`${pagador.tipo}:${pagador.id}`} value={`${pagador.tipo}:${pagador.id}`}>
+                                    {pagador.nome}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <Input
+                                placeholder="Quem efetuou o pagamento"
+                                className="border-white/20 bg-black/25 text-white"
+                                value={r.pagoPor || ""}
+                                onChange={(e) => atualizarCampoRateio(r.id, "pagoPor", e.target.value)}
+                                disabled={disabled}
+                              />
+                            )}
                           </Campo>
                           <Campo label="Data de pagamento">
                             <Input
@@ -865,8 +1026,9 @@ export function FlipCardBaixa({
                             />
                           </Campo>
                         </div>
+                        )}
 
-                        <AnexosDinamicos
+                        {r.pagarAgora !== false && <AnexosDinamicos
                           inline
                           label="Comprovante deste pagamento"
                           existingUrl={r.comprovanteUrl || null}
@@ -875,7 +1037,7 @@ export function FlipCardBaixa({
                           maxSizeMb={20}
                           disabled={disabled}
                           onFileChange={(file) => uploadComprovanteIndividual(r.id, file)}
-                        />
+                        />}
                       </div>
                     )}
                   </div>
@@ -892,7 +1054,7 @@ export function FlipCardBaixa({
             )}
           </div>
 
-          <div className="mt-4">
+          {!pagamentoPorRateio && <div className="mt-4">
             <AnexosDinamicos
               inline
               label="Comprovante geral da baixa"
@@ -909,7 +1071,7 @@ export function FlipCardBaixa({
                 }
               }}
             />
-          </div>
+          </div>}
 
           <div className="mt-3">
             <Label className="text-xs font-semibold text-white/75">Observações</Label>

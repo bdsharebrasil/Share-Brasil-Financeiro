@@ -31,8 +31,13 @@ const caminhoBaixaCotista = (id: string, tabela: TabelaBaixaFechamento | undefin
 };
 export const buscarContextoBaixa = (id: string, tabela?: TabelaBaixaFechamento) =>
   request<ContextoBaixa>(caminhoBaixaCotista(id, tabela, 'contexto'));
+export const confirmarBaixasCotistas = (
+  id: string,
+  pagamentos: PagamentoConciliado[],
+  tabela?: TabelaBaixaFechamento,
+) => request(caminhoBaixaCotista(id, tabela, 'confirmacao'), { pagamentos });
 export const confirmarBaixaCotista = (id: string, pagamento: PagamentoConciliado, tabela?: TabelaBaixaFechamento) =>
-  request(caminhoBaixaCotista(id, tabela, 'confirmacao'), { pagamentos: [pagamento] });
+  confirmarBaixasCotistas(id, [pagamento], tabela);
 export function avisarAtualizacaoFinanceiro() {
   window.dispatchEvent(new Event('financeiro-atualizado'));
   try { localStorage.setItem('financeiro-atualizado', `${Date.now()}-${crypto.randomUUID()}`); } catch { /* Same-tab refresh still works. */ }

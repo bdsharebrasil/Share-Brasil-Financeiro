@@ -244,8 +244,12 @@ export function FechamentoBalancoReferencia({
   });
 
   const lancamentoEmAberto = (item: LancamentoDoBalanco) => ["EM_ABERTO", "EM_ATRASO", "ABERTO", "EM ABERTO"].includes(norm(item.status));
+  const pagamentoDiretoAberto = (item: LancamentoDoBalanco) =>
+    item.baixaDireta === true &&
+    ["rateio_despesas", "rateio_hold"].includes(norm(item.tipo).toLowerCase()) &&
+    !item.reembolsavel && lancamentoEmAberto(item);
   const abrirEdicaoLancamento = (item: LancamentoDoBalanco) => {
-    if (!permiteEditarLancamentos || !lancamentoEmAberto(item)) return;
+    if (!permiteEditarLancamentos || !pagamentoDiretoAberto(item)) return;
     setAlvoEdicao({
       item,
       dataEmissao: (item.dataEmissao || item.data || "").slice(0, 10),
@@ -257,8 +261,8 @@ export function FechamentoBalancoReferencia({
   };
   const salvarEdicaoLancamento = async () => {
     if (!alvoEdicao || salvandoEdicao) return;
-    if (!lancamentoEmAberto(alvoEdicao.item)) {
-      toast.error("Somente lançamentos em aberto podem ser editados neste fechamento.");
+    if (!pagamentoDiretoAberto(alvoEdicao.item)) {
+      toast.error("Somente despesas de pagamento direto em aberto podem ser editadas neste fechamento.");
       setAlvoEdicao(null);
       return;
     }
@@ -1024,9 +1028,9 @@ export function FechamentoBalancoReferencia({
                   {lancamentosExibidos.map((origem) => {
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
-                    const podeDarBaixa = origem.baixaDireta && (origem.tipo === "rateio_despesas" || origem.tipo === "rateio_hold" || origem.id.startsWith('emprestimo:'));
+                    const podeDarBaixa = pagamentoDiretoAberto(origem);
                     const baixaResponsabilidadeShare = origem.reembolsavel && !podeDarBaixa;
-                    const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && lancamentoEmAberto(origem);
+                    const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && pagamentoDiretoAberto(origem);
                     return (
                       <Fragment key={origem.id}>
                         <tr className="cotista-row">

@@ -1135,11 +1135,9 @@ export function LancamentosDespesaCotista({
     );
 
   const podeDarBaixa = (item: LancamentoEconomico) =>
-    item.id.startsWith('emprestimo:') ? Boolean(item.baixaDireta) : (permiteBaixaShare && item.baixaShare) ||
-    (!item.reembolsavel &&
-      !["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "CANCELADO", "ESTORNO"].includes(
-        normalizarStatus(item.status),
-      ));
+    Boolean(item.baixaDireta) &&
+    !ehDespesaDeReembolso(item) &&
+    ["EM_ABERTO", "EM ABERTO", "EM_ATRASO", "ABERTO", "PENDENTE"].includes(normalizarStatus(item.status));
   const ehDespesaDeReembolso = (item: LancamentoEconomico) =>
     item.reembolsavel ||
     item.baixaShare ||

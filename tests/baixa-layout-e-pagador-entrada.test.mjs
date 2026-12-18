@@ -70,6 +70,19 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
  assert.doesNotMatch(card,/baixa-valor-com-prefixo/);
  assert.match(pagar,/exigirContaBancaria/);
 });
+test('Balanço Cotista restringe ações e dashboard gestor separa baixa direta de reembolso',async()=>{
+ const [arquivo,gestor]=await Promise.all([
+  'src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx',
+  'src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx',
+ ].map(ler));
+ assert.match(arquivo,/const pagamentoDiretoAberto = \(item: LancamentoDoBalanco\) =>[\s\S]*?item\.baixaDireta === true[\s\S]*?\["rateio_despesas", "rateio_hold"\][\s\S]*?!item\.reembolsavel && lancamentoEmAberto\(item\)/);
+ assert.match(arquivo,/const podeDarBaixa = pagamentoDiretoAberto\(origem\)/);
+ assert.match(arquivo,/const podeEditar = permiteEditarLancamentos && !origem\.id\.startsWith\('emprestimo:'\) && pagamentoDiretoAberto\(origem\)/);
+ assert.match(arquivo,/if \(!pagamentoDiretoAberto\(alvoEdicao\.item\)\)/);
+ assert.match(gestor,/const podeDarBaixa = \(item: LancamentoEconomico\) =>[\s\S]*?Boolean\(item\.baixaDireta\)[\s\S]*?!ehDespesaDeReembolso\(item\)[\s\S]*?\["EM_ABERTO", "EM ABERTO", "EM_ATRASO", "ABERTO", "PENDENTE"\]/);
+ assert.match(gestor,/Baixa pelo caixa Share/);
+ assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);
+});
 test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificador financeiro',async()=>{
  const [dialog,api]=await Promise.all(['src/components/financeiro-share/NovoLancamentoShareDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));
  assert.match(dialog,/SearchableCombobox id="nl-pagador"/);

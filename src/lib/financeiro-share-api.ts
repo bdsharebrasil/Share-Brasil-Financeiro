@@ -1930,7 +1930,7 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
 
       baixaDireta: flagFinanceira(item.baixaDireta ?? item.baixa_direta),
 
-      baixaShare: flagFinanceira(item.baixaShare ?? item.baixa_share ?? item.reembolsavel),
+      baixaShare: flagFinanceira(item.baixaShare ?? item.baixa_share),
 
       pagoDiretamente: flagFinanceira(item.pagoDiretamente ?? item.pago_diretamente),
 

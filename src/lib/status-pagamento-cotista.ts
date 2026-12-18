@@ -27,19 +27,40 @@ export type ReembolsoVinculado = {
 
 type Pagamento = {
   status?: string;
+  tipo?: string | null;
+  caixa?: string | null;
+  grupoCategoria?: string | null;
   pagoDiretamente?: boolean;
   reembolsavel?: boolean;
   baixaShare?: boolean;
   reembolsoShare?: ReembolsoVinculado | null;
   reembolsosShare?: ReembolsoVinculado[];
 };
-const norm = (v?: string) => (v || '').trim().toUpperCase();
+const norm = (v?: string | null) => (v || '').trim().toUpperCase();
+const normGrupo = (v?: string | null) => (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
+const ehRateioPagamentoDireto = (item: Pagamento) => {
+  const tipo = norm(item.tipo);
+  const caixa = norm(item.caixa);
+  const grupo = normGrupo(item.grupoCategoria);
+  if (item.reembolsavel || ['DESPESAS REEMBOLSAVEIS', 'REEMBOLSOS ENTRADAS', 'DESPESAS EMPRESA', 'DESPESAS PARTICULARES'].includes(grupo)) return false;
+  return (tipo === 'RATEIO_DESPESAS' && caixa === 'CLIENTE' && grupo === 'CAIXA CLIENTE')
+    || (tipo === 'RATEIO_HOLD' && ['HOLD', 'HOLDING'].includes(caixa));
+};
+const ehReembolsoShare = (item: Pagamento) => {
+  const grupo = normGrupo(item.grupoCategoria);
+  return norm(item.caixa) === 'SHARE' && (
+    item.reembolsavel === true
+    || ['DESPESAS REEMBOLSAVEIS', 'REEMBOLSOS ENTRADAS'].includes(grupo)
+  );
+};
 export function reembolsosDoLancamento(item: Pagamento) {
   return item.reembolsosShare?.length ? item.reembolsosShare : item.reembolsoShare ? [item.reembolsoShare] : [];
 }
 export function statusPagamentoCotista(item: Pagamento) {
   const status = norm(item.status);
-  const neutro = { tom: 'neutro', rotulo: status ? status.replace(/_/g, ' ') : 'Não informado', detalhe: '' };
+  const pagamentoDireto = ehRateioPagamentoDireto(item);
+  const statusNeutro = status === 'PAGO_DIRETAMENTE' && !pagamentoDireto ? 'PAGO' : status;
+  const neutro = { tom: 'neutro', rotulo: statusNeutro ? statusNeutro.replace(/_/g, ' ') : 'Não informado', detalhe: '' };
   if (['CANCELADO', 'ESTORNO'].includes(status)) return neutro;
   const reembolsos = reembolsosDoLancamento(item);
   if (reembolsos.length) {
@@ -51,9 +72,9 @@ export function statusPagamentoCotista(item: Pagamento) {
       detalhe: recebido ? 'Reembolso recebido' : reembolsos.some(r => norm(r.status) === 'PARCIAL')
         ? 'Reembolso parcial' : 'Reembolso pendente' };
   }
-  if (item.reembolsavel || item.baixaShare)
+  if (ehReembolsoShare(item))
     return { ...neutro, rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
-  if (status === 'PAGO_DIRETAMENTE' || (item.pagoDiretamente && ['PAGO','RECEBIDO'].includes(status)))
+  if (pagamentoDireto && (status === 'PAGO_DIRETAMENTE' || (item.pagoDiretamente && ['PAGO','RECEBIDO'].includes(status))))
     return { tom: 'verde', rotulo: 'Pago diretamente', detalhe: 'Pagamento pelo cotista' };
   return neutro;
 }

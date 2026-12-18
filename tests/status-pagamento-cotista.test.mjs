@@ -3,17 +3,26 @@ import assert from 'node:assert/strict';
 import { statusPagamentoCotista as status } from '../src/lib/status-pagamento-cotista.ts';
 const share = (situacao, extra={}) => ({ status:situacao, valor_centavos:100000, saida_paga:true, ...extra });
 test('pagamento direto confirmado fica verde, pendência não fica paga', () => {
-  assert.equal(status({status:'PAGO',pagoDiretamente:true}).tom,'verde');
-  assert.equal(status({status:'EM_ABERTO',pagoDiretamente:true}).tom,'neutro');
+  const direto = { tipo:'rateio_despesas', caixa:'CLIENTE', grupoCategoria:'CAIXA CLIENTE' };
+  assert.equal(status({status:'PAGO',pagoDiretamente:true,...direto}).tom,'verde');
+  assert.equal(status({status:'EM_ABERTO',pagoDiretamente:true,...direto}).tom,'neutro');
+  assert.equal(status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,tipo:'lancamentos',caixa:'SHARE'}).tom,'neutro');
 });
 test('origem Share permanece após quitação e prevalece sobre flag direta do recebimento', () => {
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('PENDENTE')}).tom,'roxo');
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('REEMBOLSADO')}).tom,'azul');
 });
 test('despesa marcada como reembolsável não é classificada como pagamento direto', () => {
-  const visual = status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,reembolsavel:true});
+  const visual = status({status:'EM_ABERTO',pagoDiretamente:true,reembolsavel:true,tipo:'lancamentos',caixa:'SHARE',grupoCategoria:'DESPESAS REEMBOLSÁVEIS'});
   assert.equal(visual.rotulo,'Reembolso Share');
   assert.equal(visual.tom,'neutro');
+  assert.equal(status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,reembolsavel:true,tipo:'rateio_despesas',caixa:'CLIENTE',grupoCategoria:'CAIXA CLIENTE'}).tom,'neutro');
+  assert.equal(status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,tipo:'rateio_despesas',caixa:'CLIENTE',grupoCategoria:'CAIXA CLIENTE'}).rotulo,'Pago diretamente');
+});
+test('o grupo DESPESAS EMPRESA do Caixa Share nunca recebe rótulo de pagamento direto do cotista', () => {
+  const visual = status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,tipo:'lancamentos',caixa:'SHARE',grupoCategoria:'DESPESAS EMPRESA'});
+  assert.equal(visual.tom,'neutro');
+  assert.equal(visual.rotulo,'PAGO');
 });
 test('parciais e múltiplos reembolsos não aparecem como totalmente recebidos', () => {
   assert.equal(status({reembolsosShare:[share('REEMBOLSADO'),share('PARCIAL')]}).tom,'roxo');

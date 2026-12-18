@@ -1135,13 +1135,16 @@ export function LancamentosDespesaCotista({
     );
 
   const podeDarBaixa = (item: LancamentoEconomico) =>
+    normalizarStatus(item.tipo) === "RATEIO_DESPESAS" &&
+    normalizarStatus(item.caixa) === "CLIENTE" &&
+    (item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "CAIXA CLIENTE" &&
     Boolean(item.baixaDireta) &&
     !ehDespesaDeReembolso(item) &&
     ["EM_ABERTO", "EM ABERTO", "EM_ATRASO", "ABERTO", "PENDENTE"].includes(normalizarStatus(item.status));
   const ehDespesaDeReembolso = (item: LancamentoEconomico) =>
     item.reembolsavel ||
-    item.baixaShare ||
     Boolean(item.reembolsoShare || item.reembolsosShare?.length) ||
+    (normalizarStatus(item.caixa) === "SHARE" && ["DESPESAS REEMBOLSAVEIS", "REEMBOLSOS ENTRADAS"].includes((item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase())) ||
     ["AGUARDANDO_REEMBOLSO", "REEMBOLSADO"].includes(normalizarStatus(item.status));
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
@@ -1935,13 +1938,8 @@ export function LancamentosDespesaCotista({
                                     <DropdownMenuItem disabled={item.id.startsWith('emprestimo:')} onSelect={() => abrirAcao("editar", item)}>
                                       <Pencil size={14} className="mr-2" /> Editar
                                     </DropdownMenuItem>
-                                    {item.baixaShare || item.reembolsavel || item.reembolsoShare || item.reembolsosShare?.length ? (
-                                      <DropdownMenuItem disabled>
-                                        <Coins size={14} className="mr-2" /> Baixa pelo caixa Share
-                                      </DropdownMenuItem>
-                                    ) : !ehDespesaDeReembolso(item) && (
+                                    {podeDarBaixa(item) && (
                                       <DropdownMenuItem
-                                        disabled={!podeDarBaixa(item)}
                                         onSelect={() => setBaixaSelecionada(item)}
                                       >
                                         <Coins size={14} className="mr-2" /> Dar baixa

@@ -244,10 +244,16 @@ export function FechamentoBalancoReferencia({
   });
 
   const lancamentoEmAberto = (item: LancamentoDoBalanco) => ["EM_ABERTO", "EM_ATRASO", "ABERTO", "EM ABERTO"].includes(norm(item.status));
-  const pagamentoDiretoAberto = (item: LancamentoDoBalanco) =>
-    item.baixaDireta === true &&
-    ["rateio_despesas", "rateio_hold"].includes(norm(item.tipo).toLowerCase()) &&
-    !item.reembolsavel && lancamentoEmAberto(item);
+  const pagamentoDiretoAberto = (item: LancamentoDoBalanco) => {
+    const tipo = norm(item.tipo).toLowerCase();
+    const caixa = norm(item.caixa);
+    const grupo = String(item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
+    const grupoShareOnly = ["DESPESAS REEMBOLSAVEIS", "REEMBOLSOS ENTRADAS", "DESPESAS EMPRESA", "DESPESAS PARTICULARES"].includes(grupo);
+    const origemPagamentoDireto = (tipo === "rateio_despesas" && caixa === "CLIENTE" && grupo === "CAIXA CLIENTE")
+      || (tipo === "rateio_hold" && ["HOLD", "HOLDING"].includes(caixa));
+    return item.baixaDireta === true && origemPagamentoDireto && !grupoShareOnly &&
+      !item.reembolsavel && !(caixa === "SHARE" && grupoShareOnly) && lancamentoEmAberto(item);
+  };
   const abrirEdicaoLancamento = (item: LancamentoDoBalanco) => {
     if (!permiteEditarLancamentos || !pagamentoDiretoAberto(item)) return;
     setAlvoEdicao({
@@ -1029,7 +1035,6 @@ export function FechamentoBalancoReferencia({
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
                     const podeDarBaixa = pagamentoDiretoAberto(origem);
-                    const baixaResponsabilidadeShare = origem.reembolsavel && !podeDarBaixa;
                     const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && pagamentoDiretoAberto(origem);
                     return (
                       <Fragment key={origem.id}>
@@ -1042,14 +1047,13 @@ export function FechamentoBalancoReferencia({
                                 onClick={() => alternarDetalhes(origem.id)}>
                                 {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               </button>
-                              {(podeDarBaixa || podeEditar || baixaResponsabilidadeShare) && (
+                              {(podeDarBaixa || podeEditar) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <button type="button" className="fb-acao-icone" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
                                     {podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
-                                    {baixaResponsabilidadeShare && <DropdownMenuItem disabled>Baixa Share</DropdownMenuItem>}
                                     {podeEditar && <DropdownMenuItem onSelect={() => abrirEdicaoLancamento(origem)}>Editar</DropdownMenuItem>}
                                   </DropdownMenuContent>
                                 </DropdownMenu>

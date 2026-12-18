@@ -119,7 +119,6 @@ export function DarBaixaCotistaDialog({
   onFechar,
   onConcluido,
   fechamento,
-  permiteBaixaShare = false,
 }: Props) {
   const [contexto, setContexto] = useState<ContextoBaixa | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
@@ -137,9 +136,7 @@ export function DarBaixaCotistaDialog({
   const lancamentoId = lancamento?.id;
   const tabela = fechamento?.tabela;
   const cotistas = fechamento?.cotistas ?? COTISTAS_VAZIOS;
-  const podeOferecerShare = permiteBaixaShare &&
-    Boolean(lancamento?.baixaShare || lancamento?.reembolsavel) &&
-    tabela !== "rateio_hold";
+  const podeOferecerShare = false;
 
   useEffect(() => {
     const versao = ++sessao.current;

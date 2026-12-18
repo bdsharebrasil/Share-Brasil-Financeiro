@@ -1,152 +1,52 @@
 @import './financeiro-tema.css';
 
-/* Escopo exclusivo das baixas; a paleta acompanha o tema global, inclusive em portais. */
+/* Modo flip padrão para todas as baixas */
 html .baixa-dialog {
-  --fin-border-strong: var(--app-line-strong, var(--app-line));
-  --fin-accent-border: var(--app-info-line);
-  --fin-accent-hover: var(--app-action-hover);
-  --fin-success-border: var(--app-success-line);
-  --fin-warning-border: var(--app-warning-line);
-  --fin-danger-border: var(--app-danger-line);
-  --baixa-control-shadow: 0 1px 2px color-mix(in srgb, var(--fin-text) 7%, transparent);
-  display: flex; flex-direction: column; gap: 0;
-  width: min(54rem, calc(100vw - 2.5rem)) !important;
-  max-width: 54rem !important; max-height: min(94dvh, 58rem) !important; height: auto !important;
-  padding: 0 !important; overflow: hidden; border: 1px solid var(--fin-border-strong); border-radius: 20px;
-  background: var(--fin-surface); color: var(--fin-text); box-shadow: var(--app-elevation-popover);
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 1.45;
-}
-.baixa-dialog .baixa-header {
-  flex-shrink: 0; padding: 20px 24px; border-bottom: 1px solid var(--fin-border);
-  background: color-mix(in srgb, var(--fin-accent-soft) 65%, var(--fin-surface));
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--fin-text) 4%, transparent); text-align: left;
-}
-.baixa-dialog .baixa-kicker { margin: 0 0 3px; color: var(--fin-accent); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.baixa-dialog .baixa-titulo { display: flex; gap: 7px; align-items: center; padding-right: 20px; font-size: 19px; font-weight: 650; color: var(--fin-text); }
-.baixa-dialog .baixa-header :is(p:not(.baixa-kicker), [data-description]) { font-size: 12px; line-height: 1.45; color: var(--fin-text); }
-.baixa-dialog .baixa-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
-.baixa-dialog .baixa-body > * { min-width: 0; flex-shrink: 0; }
-.baixa-dialog .baixa-footer { flex-shrink: 0; display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin: 0; border-top: 1px solid var(--fin-border); padding: 14px 24px; background: var(--fin-surface); }
-.baixa-dialog .baixa-footer > button { margin: 0; }
-.baixa-dialog .baixa-footer > div { width: 100%; min-width: 0; }
-.baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 36px; height: auto; border-radius: 6px; font-size: 12px; font-weight: 600; }
-.baixa-dialog .baixa-resumo { min-width: 0; padding: 16px 18px; border: 1px solid var(--fin-border); border-radius: 12px; background: var(--fin-soft); }
-.baixa-dialog .baixa-resumo-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
-.baixa-dialog .baixa-resumo-topo > div:first-child { flex: 1 1 12rem; min-width: 0; }
-.baixa-dialog .baixa-resumo h3 { margin: 0; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-resumo p { margin: 3px 0 0; color: var(--fin-text); font-size: 11px; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-resumo-valor { min-width: 0; text-align: right; }
-.baixa-dialog .baixa-resumo-valor span { display: block; font-size: 10px; font-weight: 500; color: var(--fin-text); }
-.baixa-dialog .baixa-resumo-valor strong { font-size: 18px; font-weight: 700; line-height: 1.4; color: var(--fin-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-resumo-fatos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--fin-border); }
-.baixa-dialog .baixa-resumo-fatos > div { display: flex; align-items: flex-start; min-width: 0; gap: 5px; }
-.baixa-dialog .baixa-resumo-fatos svg { flex-shrink: 0; margin-top: 2px; color: var(--fin-muted); }
-.baixa-dialog .baixa-resumo-fatos dt { color: var(--fin-text); font-size: 10px; font-weight: 500; }
-.baixa-dialog .baixa-resumo-fatos dd { margin: 2px 0 0; color: var(--fin-text); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-campos { display: grid; gap: 16px 20px; grid-template-columns: repeat(2,minmax(0,1fr)); }
-.baixa-dialog .baixa-campos > div { min-width: 0; }
-.baixa-dialog .baixa-campo-inteiro { grid-column: 1 / -1; }
-.baixa-dialog .baixa-campos label, .baixa-dialog .baixa-rotulo { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: var(--fin-text); }
-html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) {
-  min-height: 44px; height: auto; max-width: 100%; border: 1px solid var(--fin-border-strong); border-radius: 10px;
-  background: var(--fin-surface); color: var(--fin-text); font-size: 13px; font-weight: 500;
-  box-shadow: var(--baixa-control-shadow); transition: border-color .15s, box-shadow .15s;
-}
-html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select) { width: 100%; padding: 10px 12px; }
-html .baixa-dialog :is(input, textarea, select, [role=combobox]):focus-visible { border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
-html .baixa-dialog :is(input, select, textarea, button):disabled { cursor: not-allowed; opacity: .65; }
-/* Prefixo e número em colunas reais: nenhum posicionamento absoluto sobre o valor. */
-.baixa-dialog .baixa-moeda {
-  display: flex; align-items: center; gap: 10px; min-width: 0;
-  min-height: 44px; border: 1px solid var(--fin-border-strong); border-radius: 10px;
-  background: var(--fin-surface); padding: 0 12px;
-}
-.baixa-dialog .baixa-moeda > span { flex: 0 0 auto; white-space: nowrap; color: var(--fin-muted); font-size: 12px; font-weight: 600; }
-html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) {
-  flex: 1 1 0; min-width: 0; width: 0; border: 0; box-shadow: none;
-  padding: 10px 0; background: transparent; font-variant-numeric: tabular-nums;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 15px; font-weight: 600;
-}
-html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only):focus-visible { outline: none; box-shadow: none; }
-.baixa-dialog .baixa-moeda:focus-within { border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
-.baixa-dialog .baixa-moeda:has(input:disabled) { opacity: .65; }
-.baixa-dialog .baixa-percentual {
-  display: flex; align-items: center; min-height: 44px;
-  border: 1px solid var(--fin-border-strong); border-radius: 10px;
-  background: var(--fin-surface); padding: 0 10px;
-}
-html .baixa-dialog .baixa-percentual > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) {
-  flex: 1 1 0; min-width: 0; width: 0; min-height: 42px;
-  border: 0; box-shadow: none; padding: 8px 4px 8px 0;
+  display: flex;
+  flex-direction: column;
+  width: min(46rem, calc(100vw - 1.5rem)) !important;
+  max-width: 46rem !important;
+  max-height: min(94dvh, 62rem) !important;
+  height: auto !important;
+  padding: 0 !important;
+  overflow: visible;
+  border: 0;
+  border-radius: 28px;
   background: transparent;
+  color: var(--fin-text);
+  box-shadow: none;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
-html .baixa-dialog .baixa-percentual > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only):focus-visible {
-  outline: none; box-shadow: none;
+
+.baixa-dialog .baixa-header,
+.baixa-dialog .baixa-resumo {
+  display: none;
 }
-.baixa-dialog .baixa-percentual:focus-within {
-  border-color: var(--fin-accent); outline: 2px solid var(--fin-accent-border); outline-offset: 1px;
+
+.baixa-dialog .baixa-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  display: block;
+  overflow: visible;
 }
-.baixa-dialog .baixa-pagamentos { display: grid; gap: 16px; }
-.baixa-dialog .baixa-pagamento { min-width: 0; border: 1px solid var(--fin-border); border-radius: 14px; background: var(--fin-surface); }
-.baixa-dialog .baixa-pagamento-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 18px; border-bottom: 1px solid var(--fin-border); background: var(--fin-soft); border-radius: 13px 13px 0 0; }
-.baixa-dialog .baixa-pagamento-body { padding: 18px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.baixa-dialog .baixa-totais { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0; border: 1px solid var(--fin-border); border-radius: 12px; padding: 12px 0; }
-.baixa-dialog .baixa-totais > div { padding: 0 16px; min-width: 0; }
-.baixa-dialog .baixa-totais > div + div { border-left: 1px solid var(--fin-border); }
-.baixa-dialog .baixa-totais dt { color: var(--fin-muted); font-size: 11px; }
-.baixa-dialog .baixa-totais dd { margin: 5px 0 0; font-size: clamp(13px,2vw,17px); font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-total-rodape { font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.3; overflow-wrap: anywhere; }
-.baixa-dialog .baixa-rateio-linha { display:grid; grid-template-columns:minmax(0,1fr) minmax(9rem, 12rem); gap:12px 20px; align-items:center; padding:12px 16px; min-width:0; }
-html .baixa-dialog [role=combobox] { white-space: normal; padding-block: 10px; }
-.baixa-dialog [role=combobox] > div { min-width: 0; }
-.baixa-dialog .baixa-campos > * { min-width: 0; }
-html .baixa-dialog textarea { min-height: 56px; resize: vertical; }
-html .baixa-dialog :is(label, legend) { color: var(--fin-text); }
-.baixa-dialog .baixa-nota { color: var(--fin-muted); font-size: 11px; }
-.baixa-dialog .baixa-mensagem { padding: 10px; border-radius: 6px; font-size: 12px; background: var(--fin-success-soft); color: var(--fin-success); }
-.baixa-dialog [role=alert] { padding: 10px; border-radius: 6px; font-size: 12px; background: var(--fin-danger-soft); color: var(--fin-danger); }
-.baixa-dialog .baixa-historico { padding: 10px; border: 1px solid var(--fin-border); border-radius: 7px; font-size: 12px; }
-.baixa-dialog .baixa-historico li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--fin-border); }
-.baixa-dialog .baixa-historico a { color: var(--fin-accent); text-decoration: underline; }
-.baixa-dialog .baixa-secao { min-width: 0; padding: 16px 18px; border: 1px solid var(--fin-border); border-radius: 12px; background: var(--fin-surface); }
-.baixa-dialog .baixa-opcao { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 7px; }
-.baixa-dialog .baixa-opcao:focus-within { outline: 2px solid var(--fin-accent-border); outline-offset: 1px; }
-.baixa-dialog .baixa-comprovante { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.baixa-dialog .baixa-comprovante .baixa-arquivo-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--fin-text); }
-.baixa-dialog .baixa-documentos { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.baixa-dialog .baixa-documento { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid var(--fin-border); border-radius: 6px; background: var(--fin-surface); text-align: left; color: var(--fin-text); }
-.baixa-dialog .baixa-documento:hover { background: var(--fin-soft); border-color: var(--fin-border-strong); }
-.baixa-dialog .baixa-documento > svg { flex-shrink: 0; color: var(--fin-muted); }
-.baixa-dialog .baixa-documento > span { flex: 1; min-width: 0; }
-.baixa-dialog .baixa-documento strong, .baixa-dialog .baixa-documento small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.baixa-dialog .baixa-documento strong { font-size: 12px; font-weight: 600; }
-.baixa-dialog .baixa-documento small { font-size: 11px; color: var(--fin-muted); }
-/* A folha de notas tem estilos próprios; estas regras mantêm a baixa no padrão comum. */
-html .nf-modal.baixa-dialog .baixa-header { padding: 12px 16px; background: color-mix(in srgb, var(--fin-accent-soft) 65%, var(--fin-surface)); }
-html .nf-modal.baixa-dialog .baixa-body { padding: 12px 16px; }
-/* Recebimentos de NF/recibo usam a mesma densidade. */
-.baixa-dialog .nf-modal-head { display: flex; justify-content: space-between; align-items: flex-start; }
-html .baixa-dialog .nf-modal-head h2 { font-size: 16px; color: var(--fin-text); }
-.baixa-dialog .nf-modal-body { flex: 1; }
-.baixa-dialog .nf-modal-body form > .baixa-resumo { margin-bottom: 10px; }
-html .baixa-dialog .nf-info { margin: 8px 0; padding: 8px; font-size: 11px; background: var(--fin-accent-soft); color: var(--fin-text); }
-html .baixa-dialog .nf-form-grid { gap: 10px; }
-html .baixa-dialog .nf-modal-footer { margin-top: 12px; padding-top: 10px; }
-html dialog.baixa-dialog:not([open]) { display: none; }
+
+.baixa-dialog .baixa-footer {
+  display: none; /* os botões ficam dentro do card flip */
+}
+
+html .baixa-dialog :is(input, select, textarea, button):disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+html dialog.baixa-dialog:not([open]) {
+  display: none;
+}
+
 @media (max-width: 640px) {
-  html .baixa-dialog { width: calc(100vw - 1rem) !important; max-height: calc(100dvh - 1rem) !important; }
-  .baixa-dialog .baixa-header, .baixa-dialog .baixa-body, html .nf-modal.baixa-dialog .baixa-header, html .nf-modal.baixa-dialog .baixa-body { padding: 12px; }
-  .baixa-dialog .baixa-footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .baixa-dialog .baixa-campos { grid-template-columns: minmax(0,1fr); }
-  .baixa-dialog .baixa-resumo-fatos { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .baixa-dialog .baixa-pagamento-head, .baixa-dialog .baixa-pagamento-body { padding: 12px; }
-  .baixa-dialog .baixa-secao { padding: 12px; }
-  .baixa-dialog .baixa-rateio-linha { grid-template-columns: minmax(0,1fr); padding: 12px; }
-  .baixa-dialog .baixa-totais > div { padding: 0 8px; }
-  html .baixa-dialog .baixa-moeda > input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only) { font-size: 16px; }
-  .baixa-dialog .baixa-footer > button { flex: 1; }
-  .baixa-dialog .baixa-footer > .mr-auto { flex-basis: 100%; }
-  html .baixa-dialog :is(input:not([type=file]):not([type=checkbox]):not([type=radio]):not(.sr-only), textarea, select, [role=combobox], .campo) { min-height: 44px; font-size: 16px; }
-  .baixa-dialog .baixa-footer button:not([role=switch]), .baixa-dialog .nf-modal-footer button { min-height: 44px; }
-  .baixa-dialog .baixa-comprovante button { min-width: 36px; min-height: 36px; }
+  html .baixa-dialog {
+    width: calc(100vw - 1rem) !important;
+    max-height: calc(100dvh - 1rem) !important;
+  }
 }

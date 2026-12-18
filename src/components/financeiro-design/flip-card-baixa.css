@@ -1,0 +1,160 @@
+/* Cartão flip da baixa (Financeiro Share).
+   Frente: dados da despesa + pagamento editável. Verso: rateio. */
+
+.flip-baixa {
+  perspective: 1600px;
+  width: 100%;
+}
+
+.flip-baixa-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.flip-baixa.virado .flip-baixa-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-baixa-frente,
+.flip-baixa-verso {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 14px;
+}
+
+.flip-baixa-verso {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+  overflow-y: auto;
+}
+
+.flip-baixa-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.flip-baixa-topo h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.flip-baixa-topo p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.flip-baixa-valor {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.flip-baixa-valor span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+.flip-baixa-valor strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.flip-baixa-fatos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0 0 12px;
+}
+
+.flip-baixa-fatos > div {
+  min-width: 0;
+}
+
+.flip-baixa-fatos dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-foreground);
+}
+
+.flip-baixa-fatos dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.flip-baixa-secao-titulo {
+  margin: 12px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.flip-baixa-virar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.flip-baixa-virar:hover {
+  background: var(--accent);
+}
+
+.flip-baixa-rateio-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 13px;
+}
+
+.flip-baixa-rateio-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.flip-baixa-anexos-contagem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+
+.flip-baixa-anexos-lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.flip-baixa-anexos-lista li a {
+  color: var(--primary, #2563eb);
+  text-decoration: underline;
+}

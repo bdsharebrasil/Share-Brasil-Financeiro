@@ -19,7 +19,7 @@ test("selecionar todos os destinatários não transforma anexos exclusivos em co
   assert.match(pagina, /const anexosDoCotista = filtrarAnexosDoCotista\(payload\.anexos, cotistaId\)/);
   assert.doesNotMatch(pagina, /selecionouTodosCotistas\(cotistas, form\.cotista_ids\)/);
   assert.match(pagina, /idempotency_key: `\$\{idempotency_key\}:\$\{cotistaId\}`/);
-  assert.match(pagina, /cotista_aeronave_id: cotistaId/);
+  assert.match(pagina, /cotista_id: cotistaId/);
   assert.match(pagina, /const documentosEmail = form\.anexos/);
 });
 

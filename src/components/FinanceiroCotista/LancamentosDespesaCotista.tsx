@@ -6,6 +6,7 @@ import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share
 import { userFacingMessage } from "@/lib/errors";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
+import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
 import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 import {
   Fragment,
@@ -1134,18 +1135,8 @@ export function LancamentosDespesaCotista({
         : atual,
     );
 
-  const podeDarBaixa = (item: LancamentoEconomico) =>
-    normalizarStatus(item.tipo) === "RATEIO_DESPESAS" &&
-    normalizarStatus(item.caixa) === "CLIENTE" &&
-    (item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "CAIXA CLIENTE" &&
-    Boolean(item.baixaDireta) &&
-    !ehDespesaDeReembolso(item) &&
-    ["EM_ABERTO", "EM ABERTO", "EM_ATRASO", "ABERTO", "PENDENTE"].includes(normalizarStatus(item.status));
-  const ehDespesaDeReembolso = (item: LancamentoEconomico) =>
-    item.reembolsavel ||
-    Boolean(item.reembolsoShare || item.reembolsosShare?.length) ||
-    (normalizarStatus(item.caixa) === "SHARE" && ["DESPESAS REEMBOLSAVEIS", "REEMBOLSOS ENTRADAS"].includes((item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase())) ||
-    ["AGUARDANDO_REEMBOLSO", "REEMBOLSADO"].includes(normalizarStatus(item.status));
+  // Cotista baixa apenas rateio_despesas; reembolsos e grupos exclusivos da Share são bloqueados.
+  const podeDarBaixa = (item: LancamentoEconomico) => podeDarBaixaRegra(item, "FINANCEIRO_COTISTA");
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {
     setAnexosNovos([]);

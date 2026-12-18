@@ -72,15 +72,19 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
  assert.doesNotMatch(card,/baixa-valor-com-prefixo/);
  assert.match(pagar,/exigirContaBancaria/);
 });
-test('baixas respeitam origem, tipo de caixa e grupo; edição do gestor não depende do status',async()=>{
- const [arquivo,gestor]=await Promise.all([
+test('telas de baixa usam o classificador central e bloqueiam reembolsos no financeiro cotista',async()=>{
+ const [arquivo,gestor,unificado,regra]=await Promise.all([
   'src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx',
   'src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx',
+  'src/components/financeiro-share/LancamentosUnificados.tsx',
+  'src/lib/regras-baixa.ts',
  ].map(ler));
- assert.match(arquivo,/const pagamentoDiretoAberto = \(item: LancamentoDoBalanco\) => \{[\s\S]*?tipo === "rateio_despesas" && caixa === "CLIENTE" && grupo === "CAIXA CLIENTE"[\s\S]*?tipo === "rateio_hold" && \["HOLD", "HOLDING"\]\.includes\(caixa\)[\s\S]*?item\.baixaDireta === true[\s\S]*?lancamentoEmAberto\(item\)/);
- assert.match(arquivo,/const podeDarBaixa = pagamentoDiretoAberto\(origem\)/);
+ assert.match(arquivo,/podeDarBaixaRegra\(item, "FINANCEIRO_COTISTA"\)/);
  assert.match(arquivo,/const podeEditar = permiteEditarLancamentos && !origem\.id\.startsWith\('emprestimo:'\) && pagamentoDiretoAberto\(origem\)/);
- assert.match(gestor,/const podeDarBaixa = \(item: LancamentoEconomico\) =>[\s\S]*?normalizarStatus\(item\.tipo\) === "RATEIO_DESPESAS"[\s\S]*?normalizarStatus\(item\.caixa\) === "CLIENTE"[\s\S]*?grupoCategoria[\s\S]*?"CAIXA CLIENTE"[\s\S]*?Boolean\(item\.baixaDireta\)[\s\S]*?\["EM_ABERTO", "EM ABERTO", "EM_ATRASO", "ABERTO", "PENDENTE"\]/);
+ assert.match(gestor,/podeDarBaixaRegra\(item, "FINANCEIRO_COTISTA"\)/);
+ assert.match(unificado,/podeDarBaixaRegra\(itemBaixaDaLinha\(linha\), "CAIXA_SHARE"\)/);
+ assert.match(regra,/tipo === "RATEIO_DESPESAS"[\s\S]*?caixa === "CLIENTE"[\s\S]*?grupo\(item\) === "CAIXA CLIENTE"/);
+ assert.match(regra,/contexto === "FINANCEIRO_COTISTA"\) return variante === "PAGAMENTO_DIRETO_COTISTA"/);
  assert.doesNotMatch(gestor,/Baixa pelo caixa Share/);
  assert.doesNotMatch(gestor,/item\.baixaShare/);
  assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);

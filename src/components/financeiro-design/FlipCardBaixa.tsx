@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
 import { opcoesRateio } from "@/data/opcoes";
+import type { VarianteBaixa } from "@/lib/regras-baixa";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,7 +33,7 @@ export type FlipCotista = {
   valorCentavos: number;
   pagoPor?: string | null;
   pagoPorId?: string | null;
-  tipoPagador?: "COTISTA" | "HOLD" | "SHARE";
+  tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
   dataPagamento?: string | null;
   formaPagamento?: string | null;
   comprovanteUrl?: string | null;
@@ -40,7 +41,7 @@ export type FlipCotista = {
   saldoPendente?: boolean;
 };
 
-export type FlipPagador = { id: string; nome: string; tipo: "COTISTA" | "HOLD" | "SHARE" };
+export type FlipPagador = { id: string; nome: string; tipo: "COTISTA" | "HOLDING" | "SHARE" };
 
 export type FlipAnexo = {
   nome: string;
@@ -109,6 +110,8 @@ export type FlipBaixaForm = {
 
 interface FlipCardBaixaProps {
   conta: FlipConta;
+  /** Variante explícita para evitar inferência de rateio pela descrição do caixa. */
+  variante?: VarianteBaixa;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
   onComprovanteIndividual?: (rateioId: string, arquivo: File) => Promise<string | undefined>;
@@ -305,6 +308,7 @@ const selCompact =
 
 export function FlipCardBaixa({
   conta,
+  variante,
   onSalvar,
   onComprovante,
   onComprovanteIndividual,
@@ -320,6 +324,8 @@ export function FlipCardBaixa({
   tituloBotao = "Confirmar baixa",
 }: FlipCardBaixaProps) {
   const uid = useId().replace(/:/g, "");
+  const ehDespesaShare = variante === "DESPESA_SHARE";
+  const naoCriarRateio = variante === "DESPESA_SHARE" || variante === "REEMBOLSO_SHARE";
   const totalInicial = calcularCentavos(conta);
   const [verso, setVerso] = useState(false);
   const [rateioExpandido, setRateioExpandido] = useState(false);
@@ -394,8 +400,9 @@ export function FlipCardBaixa({
   const [agendando, setAgendando] = useState(false);
   const [erroAgendamento, setErroAgendamento] = useState<string | null>(null);
 
-  const semRateioOriginal = !(conta.rateios && conta.rateios.length);
+  const semRateioOriginal = !naoCriarRateio && !(conta.rateios && conta.rateios.length);
   const [rateios, setRateios] = useState<FlipCotista[]>(() => {
+    if (ehDespesaShare) return [];
     if (conta.rateios?.length) {
       const unico = conta.rateios.length === 1;
       return conta.rateios.map((r) => ({
@@ -408,6 +415,7 @@ export function FlipCardBaixa({
         pagarAgora: r.pagarAgora ?? true,
       }));
     }
+    if (variante === "REEMBOLSO_SHARE") return [];
     return [
       {
         id: `novo-${Date.now()}`,
@@ -431,11 +439,13 @@ export function FlipCardBaixa({
   }, [pagamentoPorRateio, formaPagamento]);
 
   const tipoCaixaNorm = (conta.tipoCaixa || "").toLowerCase();
-  const ehHolding = tipoCaixaNorm.includes("holding");
+  const ehHolding = variante ? variante === "HOLDING" : tipoCaixaNorm.includes("holding");
   const pagadoresDisponiveisFiltrados = ehHolding
     ? pagadoresDisponiveis
     : pagadoresDisponiveis.filter((pagador) => pagador.tipo !== "HOLDING");
-  const ehReembolsoShare = tipoCaixaNorm.includes("reembolso") || tipoCaixaNorm.includes("share");
+  const ehReembolsoShare = variante
+    ? variante === "REEMBOLSO_SHARE"
+    : tipoCaixaNorm.includes("reembolso") || tipoCaixaNorm.includes("share");
   const pagadorHolding = rateios.some(
     (r) => r.pagarAgora !== false && r.percentual > 0 && r.tipoPagador === "HOLDING",
   );
@@ -443,10 +453,11 @@ export function FlipCardBaixa({
     (r) => r.pagarAgora !== false && r.percentual > 0 && r.tipoPagador === "SHARE",
   );
   const exigirDadosBancarios =
-    exigirContaBancaria || ehHolding || ehReembolsoShare || pagadorHolding || pagadorShare;
+    exigirContaBancaria || ehHolding || ehReembolsoShare || ehDespesaShare || pagadorHolding || pagadorShare;
   const requerConta =
     exigirContaBancaria ||
     ehHolding ||
+    ehDespesaShare ||
     rateios.some(
       (r) =>
         r.pagarAgora !== false &&
@@ -471,7 +482,7 @@ export function FlipCardBaixa({
   );
   const participantes = rateios.filter((r) => Number(r.percentual || 0) > 0);
   const unicoResponsavel = participantes.length === 1 && Number(participantes[0].percentual) >= 99.95;
-  const comprovantePorLinha = pagamentoPorRateio || !unicoResponsavel;
+  const comprovantePorLinha = !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
   const cotistasPrecisaExpandir = alturaCotistas > COLLAPSED_COTISTAS_PX + 8;
 
@@ -782,7 +793,7 @@ export function FlipCardBaixa({
           categoriaNome,
           subcategoria,
           periodicidade,
-          tipoRateio,
+          tipoRateio: ehDespesaShare ? "" : tipoRateio,
           dataPagamento: dataFinal,
           valorEfetivoBaixaCentavos: valorFinal,
           motivoDivergenciaBaixa:
@@ -793,8 +804,8 @@ export function FlipCardBaixa({
           formaPagamento: formaFinal,
           comprovanteUrl: comprovanteUrl || undefined,
           observacoes: observacoes || undefined,
-          rateios,
-          criarRateio: semRateioOriginal && rateios.length > 0,
+          rateios: ehDespesaShare ? [] : rateios,
+          criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
         }),
         new Promise((resolve) => window.setTimeout(resolve, 950)),
       ]);
@@ -913,7 +924,7 @@ export function FlipCardBaixa({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/60">
-                  {ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto"}
+                  {ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto"}
                 </p>
                 <h2 className="mt-0.5 text-2xl font-bold leading-tight tracking-tight">
                   Dados da despesa
@@ -1304,6 +1315,8 @@ export function FlipCardBaixa({
               </div>
             </div>
 
+            {!ehDespesaShare && (
+            <>
             {/* Resumo com barra de progresso (inspirado no v-card-11) */}
             <div className="mt-3 space-y-2 rounded-2xl border border-white/12 bg-black/25 p-3">
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -1351,9 +1364,11 @@ export function FlipCardBaixa({
                 />
               </div>
             </div>
+            </>
+            )}
 
             {/* Campos financeiros principais (largura extra para Tipo de rateio) */}
-            <div className="mt-2.5 grid grid-cols-1 gap-2 min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]">
+            <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
               <Campo label="Valor total (R$)">
                 <Input
                   inputMode="decimal"
@@ -1363,7 +1378,7 @@ export function FlipCardBaixa({
                   disabled={disabled}
                 />
               </Campo>
-              <Campo label="Tipo de rateio">
+              {!ehDespesaShare && <Campo label="Tipo de rateio">
                 <select
                   className={`${sel} text-[11px]`}
                   value={tipoRateio}
@@ -1377,7 +1392,7 @@ export function FlipCardBaixa({
                     </option>
                   ))}
                 </select>
-              </Campo>
+              </Campo>}
             </div>
 
             {!pagamentoPorRateio && (
@@ -1427,7 +1442,9 @@ export function FlipCardBaixa({
               <div className="mt-2.5 rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
                 <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-200">
                   <Landmark size={12} />
-                  {ehHolding || pagadorHolding
+                  {ehDespesaShare
+                    ? "Conta Share do pagamento"
+                    : ehHolding || pagadorHolding
                     ? "Dados bancários da Holding"
                     : ehReembolsoShare || pagadorShare
                       ? "Conta para Reembolso Share"
@@ -1451,6 +1468,41 @@ export function FlipCardBaixa({
               </div>
             )}
 
+            {ehDespesaShare && (
+              <div className="mt-3 rounded-2xl border border-white/12 bg-white/[.03] p-2.5" data-no-flip="true">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
+                  Pagamento da despesa Share
+                </p>
+                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                  <Campo label="Data do pagamento">
+                    <Input
+                      type="date"
+                      className={inp}
+                      value={dataPagamento}
+                      onChange={(e) => setDataPagamento(e.target.value)}
+                      disabled={disabled}
+                    />
+                  </Campo>
+                  <Campo label="Forma de pagamento">
+                    <select
+                      className={sel}
+                      value={formaPagamento}
+                      onChange={(e) => setFormaPagamento(e.target.value)}
+                      disabled={disabled}
+                    >
+                      {formasLista.map((f) => (
+                        <option key={f.value} value={f.value} className="bg-zinc-900">
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                </div>
+              </div>
+            )}
+
+            {!ehDespesaShare && (
+            <>
             {/* Cotistas expansíveis (fade + botão circular flutuante estilo v-card-11) */}
             <div
               className={`relative mt-3 overflow-visible rounded-2xl border border-white/12 bg-white/[.03] px-1.5 pt-2.5 ${
@@ -1467,7 +1519,7 @@ export function FlipCardBaixa({
                     {rateios.length}
                   </span>
                 </div>
-                {(!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
+                {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
                   <button
                     type="button"
                     onClick={adicionarCotistaRateio}
@@ -1761,6 +1813,8 @@ export function FlipCardBaixa({
                 </button>
               )}
             </div>
+            </>
+            )}
 
             {/* Observações + comprovante geral */}
             <div className="mt-2.5 flex items-end gap-2">

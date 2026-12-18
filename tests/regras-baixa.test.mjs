@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ehReembolso, podeDarBaixa, varianteDaBaixa } from "../src/lib/regras-baixa.ts";
+
+const direto = {
+  tipo: "rateio_despesas",
+  caixa: "CLIENTE",
+  grupoCategoria: "CAIXA CLIENTE",
+  baixaDireta: true,
+  status: "EM_ABERTO",
+};
+
+test("rateio_despesas do caixa Cliente é baixa direta do financeiro cotista", () => {
+  assert.equal(varianteDaBaixa(direto), "PAGAMENTO_DIRETO_COTISTA");
+  assert.equal(podeDarBaixa(direto, "FINANCEIRO_COTISTA"), true);
+  assert.equal(podeDarBaixa(direto, "DASHBOARD_FINANCEIRO"), true);
+  assert.equal(podeDarBaixa(direto, "CAIXA_SHARE"), false);
+});
+
+test("rateio_hold pode baixar no dashboard, mas não no financeiro cotista", () => {
+  const holding = { ...direto, tipo: "rateio_hold", caixa: "HOLD" };
+  assert.equal(varianteDaBaixa(holding), "HOLDING");
+  assert.equal(podeDarBaixa(holding, "DASHBOARD_FINANCEIRO"), true);
+  assert.equal(podeDarBaixa(holding, "FINANCEIRO_COTISTA"), false);
+});
+
+test("lançamento reembolsável do caixa Share não aparece para baixa de cotista", () => {
+  const reembolso = {
+    tipo: "lancamentos",
+    caixa: "SHARE",
+    grupoCategoria: "DESPESAS REEMBOLSÁVEIS",
+    baixaDireta: true,
+    status: "EM_ABERTO",
+  };
+  assert.equal(ehReembolso(reembolso), true);
+  assert.equal(varianteDaBaixa(reembolso), "REEMBOLSO_SHARE");
+  assert.equal(podeDarBaixa(reembolso, "FINANCEIRO_COTISTA"), false);
+  assert.equal(podeDarBaixa(reembolso, "DASHBOARD_FINANCEIRO"), false);
+  assert.equal(podeDarBaixa(reembolso, "CAIXA_SHARE"), true);
+});
+
+test("DESPESAS EMPRESA/PARTICULARES são despesas Share sem rateio cotista", () => {
+  for (const grupoCategoria of ["DESPESAS EMPRESA", "DESPESAS PARTICULARES"]) {
+    const despesaShare = { caixa: "SHARE", grupoCategoria, status: "PENDENTE" };
+    assert.equal(varianteDaBaixa(despesaShare), "DESPESA_SHARE");
+    assert.equal(podeDarBaixa(despesaShare, "CAIXA_SHARE"), true);
+    assert.equal(podeDarBaixa(despesaShare, "FINANCEIRO_COTISTA"), false);
+  }
+});
+
+test("pagamento direto exige rateio, caixa Cliente e grupo CAIXA CLIENTE", () => {
+  assert.equal(varianteDaBaixa({ ...direto, grupoCategoria: "DESPESAS EMPRESA" }), "BLOQUEADA");
+  assert.equal(varianteDaBaixa({ ...direto, tipo: "lancamentos" }), "BLOQUEADA");
+  assert.equal(varianteDaBaixa({ ...direto, caixa: "SHARE" }), "BLOQUEADA");
+  assert.equal(varianteDaBaixa({ ...direto, reembolsavel: true }), "REEMBOLSO_SHARE");
+  assert.equal(podeDarBaixa({ ...direto, reembolsavel: true }, "FINANCEIRO_COTISTA"), false);
+});
+
+test("registros pagos ou cancelados nunca podem ser baixados novamente", () => {
+  assert.equal(podeDarBaixa({ ...direto, status: "PAGO" }, "FINANCEIRO_COTISTA"), false);
+  assert.equal(podeDarBaixa({ ...direto, status: "CANCELADO" }, "DASHBOARD_FINANCEIRO"), false);
+});

@@ -60,6 +60,7 @@ import TransactionList from "@/components/animata/list/transaction-list";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
+import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
 import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 
 type Props = {
@@ -243,17 +244,8 @@ export function FechamentoBalancoReferencia({
       valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
 
-  const lancamentoEmAberto = (item: LancamentoDoBalanco) => ["EM_ABERTO", "EM_ATRASO", "ABERTO", "EM ABERTO"].includes(norm(item.status));
-  const pagamentoDiretoAberto = (item: LancamentoDoBalanco) => {
-    const tipo = norm(item.tipo).toLowerCase();
-    const caixa = norm(item.caixa);
-    const grupo = String(item.grupoCategoria || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase();
-    const grupoShareOnly = ["DESPESAS REEMBOLSAVEIS", "REEMBOLSOS ENTRADAS", "DESPESAS EMPRESA", "DESPESAS PARTICULARES"].includes(grupo);
-    const origemPagamentoDireto = (tipo === "rateio_despesas" && caixa === "CLIENTE" && grupo === "CAIXA CLIENTE")
-      || (tipo === "rateio_hold" && ["HOLD", "HOLDING"].includes(caixa));
-    return item.baixaDireta === true && origemPagamentoDireto && !grupoShareOnly &&
-      !item.reembolsavel && !(caixa === "SHARE" && grupoShareOnly) && lancamentoEmAberto(item);
-  };
+  // No financeiro cotista só rateio_despesas do caixa Cliente pode ser baixado.
+  const pagamentoDiretoAberto = (item: LancamentoDoBalanco) => podeDarBaixaRegra(item, "FINANCEIRO_COTISTA");
   const abrirEdicaoLancamento = (item: LancamentoDoBalanco) => {
     if (!permiteEditarLancamentos || !pagamentoDiretoAberto(item)) return;
     setAlvoEdicao({

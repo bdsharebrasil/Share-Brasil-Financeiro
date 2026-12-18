@@ -20,6 +20,7 @@ import {
 } from "@/lib/baixa-conciliada-api";
 import { buscarAeronavesShare, enviarAnexoEnvioPagamento, type AeronaveShare, type CotistaAeronave } from "@/lib/colaborador-api";
 import { UserFacingError, userFacingMessage } from "@/lib/errors";
+import type { VarianteBaixa } from "@/lib/regras-baixa";
 import {
   buscarOpcoesLancamento,
   darBaixaFinanceiroShare,
@@ -593,6 +594,11 @@ export function DarBaixaCotistaDialog({
     : podeOferecerShare
       ? "REEMBOLSO_SHARE"
       : null;
+  const variante: VarianteBaixa = tipoCaixa === "HOLDING"
+    ? "HOLDING"
+    : tipoCaixa === "REEMBOLSO_SHARE"
+      ? "REEMBOLSO_SHARE"
+      : "PAGAMENTO_DIRETO_COTISTA";
   const rateiosPositivos = rateiosDoCard.filter((rateio) => Number(rateio.percentual || 0) > 0);
   const rateioCotistaUnico = rateiosPositivos.length === 1 && Number(rateiosPositivos[0].percentual) >= 99.95
     ? rateiosPositivos[0]
@@ -663,6 +669,7 @@ export function DarBaixaCotistaDialog({
               ) : (
                 <FlipCardBaixa
                   key={lancamentoId}
+                  variante={variante}
                   conta={{
                     id: lancamentoId || "baixa",
                     descricao: lancamento.descricao || contexto.lancamento.descricao,

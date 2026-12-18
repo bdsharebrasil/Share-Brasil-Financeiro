@@ -81,6 +81,7 @@ import {
 } from "@/lib/financeiro-share-api";
 import { comoContaAPagar, useContasAPagar } from "@/hooks/useContasAPagar";
 import { useContasAReceber } from "@/hooks/useContasAReceber";
+import { ehReembolso as ehReembolsoRegra, podeDarBaixa as podeDarBaixaRegra, type ItemBaixa } from "@/lib/regras-baixa";
 import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./tipos";
 import {
   linhasDeContasAPagar,
@@ -210,19 +211,33 @@ function rotuloMes(mes: string) {
 function ehEspelhoFolha(linha: LinhaConta) {
   return String(linha.raw.lancamentoId ?? linha.id).startsWith("folha:");
 }
+function itemBaixaDaLinha(linha: LinhaConta): ItemBaixa {
+  const raw = linha.raw as unknown as Record<string, unknown>;
+  return {
+    tipo: String(raw.tipo ?? raw.origemTipo ?? raw.origem_tipo ?? ""),
+    caixa: String(raw.tipoCaixa ?? raw.tipo_caixa ?? linha.caixa),
+    grupoCategoria: String(raw.grupoCategoria ?? raw.grupo_categoria ?? linha.grupoCategoria ?? ""),
+    categoria: String(raw.categoria ?? raw.categoriaNome ?? linha.categoria ?? ""),
+    cotistaId: String(raw.cotistaId ?? raw.cotista_id ?? "") || null,
+    reembolsavel: raw.reembolsavel as ItemBaixa["reembolsavel"],
+    reembolsoShare: raw.reembolsoShare as ItemBaixa["reembolsoShare"],
+    reembolsosShare: raw.reembolsosShare as readonly unknown[] | undefined,
+    status: String(linha.statusOriginal || raw.status || ""),
+    baixaDireta: raw.baixaDireta as ItemBaixa["baixaDireta"],
+  };
+}
 function podeBaixar(linha: LinhaConta) {
-  return !ehEspelhoFolha(linha) && (linha.caixa !== "HOLDING" || Boolean((linha.raw as ContaAPagar).movimentoHoldingId)) && linha.situacao !== "PAGO" && linha.situacao !== "CANCELADO";
+  if (ehEspelhoFolha(linha) || linha.situacao === "PAGO" || linha.situacao === "CANCELADO") return false;
+  if (linha.caixa === "HOLDING" && !Boolean((linha.raw as ContaAPagar).movimentoHoldingId)) return false;
+  // Recebimentos continuam seguindo seu fluxo próprio; esta regra restringe as saídas.
+  if (fluxoRelatorio(linha) === "ENTRADA") return true;
+  return podeDarBaixaRegra(itemBaixaDaLinha(linha), "CAIXA_SHARE");
 }
 function ehLancamentoDireto(conta: ContaAPagar) {
   return conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
 }
 function ehReembolso(linha: LinhaConta) {
-  const raw = linha.raw as unknown as Record<string, unknown>;
-  const origem = String(raw.origemTipo ?? raw.origem_tipo ?? "").trim().toUpperCase();
-  const categoria = String(raw.categoriaNome ?? raw.categoria_nome ?? linha.categoria ?? "").trim().toUpperCase();
-  const grupo = String(raw.grupoCategoria ?? raw.grupo_categoria ?? "").trim().toUpperCase();
-  return raw.reembolsavel === true || raw.reembolsavel === 1 || raw.reembolsavel === "1"
-    || origem.includes("REEMBOLSO") || categoria.includes("REEMBOLSO") || grupo.includes("REEMBOLS");
+  return ehReembolsoRegra(itemBaixaDaLinha(linha));
 }
 function ehEmAberto(linha: LinhaConta) {
   return linha.situacao === "PENDENTE" || linha.situacao === "ATRASADO";

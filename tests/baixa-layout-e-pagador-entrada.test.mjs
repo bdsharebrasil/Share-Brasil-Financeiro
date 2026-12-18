@@ -26,7 +26,35 @@ test('baixa do cotista renderiza somente o flip e persiste os dados no próprio 
  assert.match(card,/Comprovante deste pagamento/);
  assert.match(card,/Dar baixa nesta parte agora/);
  assert.match(card,/percentual: 0, valorCentavos: 0/);
- assert.match(card,/setTipoRateio\("100% Individual"\)/);
+ assert.match(card,/setTipoRateio\("EXTRA"\)/);
+});
+test('flip de baixa usa cadastro do rateio, destino, matrícula e seleção de pagador',async()=>{
+ const [dialog,card]=await Promise.all([
+  'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+ ].map(ler));
+ assert.match(dialog,/matricula_registro \|\| contaAeronaveMatricula\?\.aeronaveMatricula/);
+ assert.match(card,/opcoesRateio\.map/);
+ assert.match(card,/const rotuloDestino = destinoEhColaborador \? "Colaborador" : "Cliente"/);
+ assert.match(card,/Matrícula \/ Registro da aeronave/);
+ assert.match(card,/tipoPagador: "COTISTA",\s*pagoPorId: cotista\?\.id/);
+ assert.match(card,/pagadoresDisponiveis\.map\(\(p\) =>/);
+ assert.doesNotMatch(card,/<Campo label="Banco">/);
+ assert.match(card,/onClick=\{\(e\) => e\.stopPropagation\(\)\}/);
+});
+test('baixa de conta usa somente o flip e mantém conciliação, conta e agendamento nele',async()=>{
+ const [dialog,card]=await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+ ].map(ler));
+ assert.equal((dialog.match(/<FlipCardBaixa/g)||[]).length,1);
+ assert.doesNotMatch(dialog,/<DialogHeader|<DialogFooter|<fieldset|<AnexosDinamicos|baixa-secao|Conciliação do valor|Dados do \{acao\}/);
+ assert.match(dialog,/exigirContaBancaria/);
+ assert.match(dialog,/onSalvar=\{confirmar\}/);
+ assert.match(card,/Valor efetivamente pago\/recebido \(R\$\)/);
+ assert.match(card,/Motivo da divergência \(obrigatório\)/);
+ assert.match(card,/Dados bancários do pagamento/);
+ assert.match(card,/onAgendarPagamento &&/);
 });
 test('baixas Share e cotista mantêm os campos monetários responsivos',async()=>{
  const [css,receber,pagar,card]=await Promise.all([
@@ -40,7 +68,7 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
  assert.match(card,/Valor individual \(R\$\)/);
  assert.doesNotMatch(receber,/baixa-valor-com-prefixo/);
  assert.doesNotMatch(card,/baixa-valor-com-prefixo/);
- assert.match(pagar,/className="baixa-campos"/);
+ assert.match(pagar,/exigirContaBancaria/);
 });
 test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificador financeiro',async()=>{
  const [dialog,api]=await Promise.all(['src/components/financeiro-share/NovoLancamentoShareDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));

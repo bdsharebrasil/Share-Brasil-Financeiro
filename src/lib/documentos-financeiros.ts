@@ -1,5 +1,19 @@
 export type AnexoFinanceiro = { nome: string; url: string; numero?: string | null };
 
+export function pdfLegadoSharePublico(valor: string): string | null {
+  try {
+    const url = new URL(valor);
+    if (
+      !["https:", "http:"].includes(url.protocol) ||
+      !/^(?:www\.)?share-brasil\.com$/i.test(url.hostname) ||
+      !/^\/nf-[^/]+\.pdf$/i.test(url.pathname)
+    ) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
 export function rotaProxyDocumentoPublico(valor: string): { key: string } | null {
   try {
     const url = new URL(valor, 'https://documentos.share-brasil.invalid');

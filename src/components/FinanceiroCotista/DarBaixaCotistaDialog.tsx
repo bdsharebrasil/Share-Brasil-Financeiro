@@ -566,7 +566,10 @@ export function DarBaixaCotistaDialog({
   }
 
   const todosQuitados = Boolean(contexto?.rateios.length) && contexto!.rateios.every((rateio) => !rateioPendente(rateio));
-  const contaAeronaveMatricula = lancamento as (LancamentoEconomico & { aeronaveMatricula?: string | null }) | null;
+  const contaAeronaveMatricula = lancamento as (LancamentoEconomico & {
+    aeronaveMatricula?: string | null;
+    matricula_registro?: string | null;
+  }) | null;
   const lancamentoDadosAdicionais = lancamento as (LancamentoEconomico & {
     cotistaId?: string | null;
     contaBancariaId?: string | null;
@@ -625,7 +628,7 @@ export function DarBaixaCotistaDialog({
                     dataEmissao: lancamento.dataEmissao || lancamento.data,
                     dataVencimento: lancamento.prazo || contexto.rateios[0]?.data_vencimento,
                     aeronave: lancamento.aeronaveId || contexto.lancamento.aeronave_id,
-                    aeronaveMatricula: contaAeronaveMatricula?.aeronaveMatricula,
+                    aeronaveMatricula: contaAeronaveMatricula?.matricula_registro || contaAeronaveMatricula?.aeronaveMatricula,
                     direcionadaPara: lancamento.participanteNome || "",
                     direcionadaParaId,
                     fornecedor: lancamento.fornecedor,

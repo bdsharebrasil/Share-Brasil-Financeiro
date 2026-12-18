@@ -206,6 +206,15 @@ export function correspondeAoFluxo(linha: LinhaCaixaHolding, filtro: FiltroFluxo
   return filtro === "todos" || (filtro === "entradas" ? linha.entrada : !linha.entrada);
 }
 
+export function correspondeAoFiltroHolding(
+  linha: LinhaCaixaHolding,
+  filtro: FiltroCaixaHolding,
+  filtroFluxo: FiltroFluxoHolding,
+) {
+  return correspondeAoDock(linha, filtro)
+    && (filtro === "pendentes" || correspondeAoFluxo(linha, filtroFluxo));
+}
+
 export function datasDoMovimento(linha: LinhaCaixaHolding, modo: ModoData) {
   const movimento = linha.movimento;
   const datas = modo === "ambas"

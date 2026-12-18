@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { anexosFinanceiros, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
+import { anexosFinanceiros, pdfLegadoSharePublico, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
 
 test('reúne relatório, boleto, comprovante e anexos JSON, eliminando duplicatas', () => {
   const anexos = anexosFinanceiros({
@@ -29,6 +29,13 @@ test('aceita chaves R2 conhecidas e restringe comprovantes a rotas financeiras s
   assert.equal(rotaProxyDocumentoPublico('financeiro/contas-apagar/conta-1/comprovante/documento.pdf'), null);
   assert.equal(rotaProxyDocumentoPublico('/api/financeiro/contas-apagar/conta-1/comprovante/arquivo'), null);
   assert.equal(anexosFinanceiros({ anexos_json: JSON.stringify([{ nome: 'Comprovante', url: chaveDespesa }]) }).length, 1);
+});
+
+test('reconhece somente PDFs legados públicos na raiz do domínio Share Brasil', () => {
+  assert.equal(pdfLegadoSharePublico('https://share-brasil.com/nf-MDL-CARVALIMA.pdf'), 'https://share-brasil.com/nf-MDL-CARVALIMA.pdf');
+  assert.equal(pdfLegadoSharePublico('https://www.share-brasil.com/nf-MDL-CARVALIMA.PDF'), 'https://www.share-brasil.com/nf-MDL-CARVALIMA.PDF');
+  assert.equal(pdfLegadoSharePublico('https://share-brasil.com/api/documento.pdf'), null);
+  assert.equal(pdfLegadoSharePublico('https://arquivos.test/nf-MDL-CARVALIMA.pdf'), null);
 });
 
 test('visualização e download de nota usam o carregador autenticado de documentos financeiros', async () => {
@@ -59,12 +66,14 @@ test('identifica imagens aceitas pelo formulário, incluindo APNG, BMP, ICO e SV
   }
 });
 
-test('visualizador de edição e lista do cotista usa o arquivo autenticado, nunca a URL bruta no iframe', async () => {
+test('visualizador do cotista usa fetch autenticado ou a navegação direta restrita para PDF legado', async () => {
   const componente = await readFile(new URL('../src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx', import.meta.url), 'utf8');
   assert.match(componente, /carregarDocumentoFinanceiro\(origem, controller\.signal\)/);
   assert.match(componente, /URL\.createObjectURL\(blob\)/);
   assert.match(componente, /URL\.revokeObjectURL\(objectUrl\)/);
   assert.match(componente, /controller\.abort\(\)/);
+  assert.match(componente, /pdfLegadoSharePublico\(documentoAberto\.url\)/);
+  assert.match(componente, /tipo: "application\/pdf", direto: true/);
   assert.match(componente, /<iframe[^>]*src=\{arquivoAtual\.url\}/);
   assert.doesNotMatch(componente, /(?:src|href)=\{documentoAberto\.url\}/);
   assert.match(componente, /Tentar novamente/);

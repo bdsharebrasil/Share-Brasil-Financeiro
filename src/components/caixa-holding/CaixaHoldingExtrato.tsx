@@ -48,6 +48,7 @@ type Props = {
   quantidadeTotal: number;
   ordenacao: OrdenacaoCaixaHolding;
   filtroFluxo: FiltroFluxoHolding;
+  mostrarFiltroFluxo: boolean;
   toolbarInicio: ReactNode;
   painelFiltros: ReactNode;
   filtrosAtivos: number;
@@ -75,7 +76,7 @@ function classeStatus(linha: LinhaCaixaHolding) {
 }
 
 export function CaixaHoldingExtrato({
-  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar, aoExportarPdf,
+  linhas, modoData, marcados, totalCentavos, quantidadeTotal, ordenacao, filtroFluxo, mostrarFiltroFluxo, toolbarInicio, painelFiltros, filtrosAtivos, aoMudarModoData, aoMudarFiltroFluxo, aoOrdenar, aoMarcar, aoEditar, aoBaixar, aoExportarPdf,
 }: Props) {
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
@@ -310,7 +311,7 @@ export function CaixaHoldingExtrato({
                         ))}
                       </DropdownMenuContent>
                     </DropdownMenu>}
-                    {coluna.chave === "fluxo" && <DropdownMenu>
+                    {coluna.chave === "fluxo" && mostrarFiltroFluxo && <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button type="button" className={cn("erp-status-filtro-trigger shrink-0", filtroFluxo !== "todos" && "erp-status-filtro-ativo")}
                           aria-label="Filtrar por fluxo" title="Filtrar por fluxo">

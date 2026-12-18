@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { movimentoImpactaCaixaShare } from '../src/components/financeiro-share/linhas-contas.ts';
-import { correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding } from '../src/components/caixa-holding/movimentos.ts';
+import { correspondeAoDock, correspondeAoFiltroHolding, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding } from '../src/components/caixa-holding/movimentos.ts';
 
 const movimento = { id: 'holding-mov', holding_id: 'h', holding_nome: 'Holding', socio_id: null, socio_nome: null, aeronave_id: null, aeronave: null, descricao: 'Movimento', categoria_nome: null, valor_centavos: 12345, data_emissao: '2026-12-01', data_vencimento: '2026-12-05', fornecedor_nome: null, rateado_centavos: 0, pago_centavos: 0 };
 
@@ -85,6 +85,7 @@ test('despesas em aberto excluem entradas pendentes', () => {
     { ...movimento, id: 'entrada-aberta', fluxo: 'ENTRADA', status: 'EM_ABERTO' },
   ]);
   assert.deepEqual(linhas.filter((linha) => correspondeAoDock(linha, 'pendentes')).map((linha) => linha.movimento.id), ['saida-aberta']);
+  assert.deepEqual(linhas.filter((linha) => correspondeAoFiltroHolding(linha, 'pendentes', 'entradas')).map((linha) => linha.movimento.id), ['saida-aberta']);
 });
 
 test('receita vinculada usa a origem das parcelas, inclusive com baixa parcial ou mista', () => {

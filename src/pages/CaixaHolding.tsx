@@ -7,7 +7,7 @@ import { CaixaHoldingDock, CaixaHoldingResumo } from "@/components/caixa-holding
 import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimentoHolding";
 import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovimentoHoldingDialog";
 import { ResumoSociosHolding } from "@/components/caixa-holding/ResumoSociosHolding";
-import { clienteDoMovimento, contaDoMovimento, documentoDoMovimento, correspondeAoDock, correspondeAoFluxo, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
+import { clienteDoMovimento, contaDoMovimento, documentoDoMovimento, correspondeAoFiltroHolding, dataDoMovimento, datasDoMovimento, montarExtratoHolding, resumirCaixaHolding, type FiltroCaixaHolding, type FiltroFluxoHolding, type LinhaCaixaHolding, type ModoData } from "@/components/caixa-holding/movimentos";
 import { exportarExtratoHolding } from "@/components/caixa-holding/relatorio";
 import { AbaSolicitacoesPagamento } from "@/components/financeiro-share/AbaSolicitacoesPagamento";
 import { ModalContaAReceber } from "@/components/financeiro-share/ModalContaAReceber";
@@ -122,8 +122,7 @@ export default function CaixaHolding() {
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
     const selecionadas = linhas.filter((linha) => {
-      if (!correspondeAoDock(linha, filtro)) return false;
-      if (!correspondeAoFluxo(linha, filtroFluxo)) return false;
+      if (!correspondeAoFiltroHolding(linha, filtro, filtroFluxo)) return false;
       if (filtro !== "pendentes" && filtrarPorMes && !datasDoMovimento(linha, modoData).some((data) => mesesSelecionados.includes(data.slice(0, 7)))) return false;
       const m = linha.movimento;
       return !termo || [m.descricao, m.categoria_nome, m.fornecedor_nome, m.holding_nome, m.socio_nome, documentoDoMovimento(linha), contaDoMovimento(linha)]
@@ -196,6 +195,7 @@ export default function CaixaHolding() {
 
   function filtrar(visao: FiltroCaixaHolding) {
     setFiltro(visao);
+    if (visao === "pendentes") setFiltroFluxo("todos");
     setPagina(1);
   }
 
@@ -236,7 +236,7 @@ export default function CaixaHolding() {
   const mesAtual = DATA_HOJE.format().slice(0, 7);
   const rotuloBotaoPeriodo = !filtrarPorMes ? "Todas as datas" : mesesSelecionados.length === 1 && mesesSelecionados[0] === mesAtual ? "Mês Atual" : "Período";
   const rotuloNavegacao = !filtrarPorMes ? "Todos os meses" : mesesSelecionados.length === 1 ? rotuloMesCompleto(mesesSelecionados[0]) : `${mesesSelecionados.length} meses`;
-  const filtrosAtivos = (visaoBanco && filtro !== "banco" ? 1 : 0) + (filtroFluxo !== "todos" ? 1 : 0);
+  const filtrosAtivos = (visaoBanco && filtro !== "banco" ? 1 : 0) + (filtro !== "pendentes" && filtroFluxo !== "todos" ? 1 : 0);
 
   const toolbarInicio = (
     <>
@@ -307,13 +307,13 @@ export default function CaixaHolding() {
           </select>
         </label>
       )}
-      <label>
+      {filtro !== "pendentes" && <label>
         <select aria-label="Filtrar por fluxo" value={filtroFluxo} onChange={(e) => { setFiltroFluxo(e.target.value as FiltroFluxoHolding); setPagina(1); }}>
           <option value="todos">Todos os fluxos</option>
           <option value="entradas">Somente entradas</option>
           <option value="saidas">Somente saídas</option>
         </select>
-      </label>
+      </label>}
       <label>
         <select aria-label="Ordenar extrato" value={ordem.chave} onChange={(e) => ordenar(e.target.value as ChaveColunaCaixaHolding)}>
           <option value="data">Ordenar por: Data</option><option value="socio">Ordenar por: Sócio</option><option value="periodicidade">Ordenar por: Periodicidade</option>
@@ -367,7 +367,7 @@ export default function CaixaHolding() {
         )}
         {carregando && !linhas.length ? <p role="status" className="p-8 text-center text-sm text-muted-foreground">Carregando extrato…</p>
           : !movimentos.isError && !legados.isError ? <CaixaHoldingExtrato linhas={selecionadas} modoData={modoData} marcados={marcados}
-              ordenacao={ordem} filtroFluxo={filtroFluxo} toolbarInicio={toolbarInicio} painelFiltros={painelFiltros} filtrosAtivos={filtrosAtivos} aoOrdenar={ordenar}
+              ordenacao={ordem} filtroFluxo={filtroFluxo} mostrarFiltroFluxo={filtro !== "pendentes"} toolbarInicio={toolbarInicio} painelFiltros={painelFiltros} filtrosAtivos={filtrosAtivos} aoOrdenar={ordenar}
               aoMudarModoData={(modo) => { setModoData(modo); setPagina(1); }}
               aoMudarFiltroFluxo={(proximo) => { setFiltroFluxo(proximo); setPagina(1); }}
               quantidadeTotal={visiveis.length}

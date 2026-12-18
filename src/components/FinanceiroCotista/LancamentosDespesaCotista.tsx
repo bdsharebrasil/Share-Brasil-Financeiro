@@ -97,7 +97,7 @@ import {
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { mesAtualLocal, rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
-import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
+import { pdfLegadoSharePublico, tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
 import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
 import { consultarAnexosCotista, salvarAnexosCotista, type ContextoAnexosCotista, type AnexoCotistaEditavel } from "@/lib/financeiro-share-api";
 import { DeleteButton } from "@/components/motion/delete-button";
@@ -414,13 +414,18 @@ export function LancamentosDespesaCotista({
     null,
   );
 
-  const [arquivoVisualizado, setArquivoVisualizado] = useState<{ origem: string; url: string; tipo: string } | null>(null);
+  const [arquivoVisualizado, setArquivoVisualizado] = useState<{ origem: string; url: string; tipo: string; direto?: boolean } | null>(null);
   const [erroVisualizacao, setErroVisualizacao] = useState<string | null>(null);
   const [tentativaVisualizacao, setTentativaVisualizacao] = useState(0);
   useEffect(() => {
     setArquivoVisualizado(null);
     setErroVisualizacao(null);
     if (!documentoAberto) return;
+    const pdfLegado = pdfLegadoSharePublico(documentoAberto.url);
+    if (pdfLegado) {
+      setArquivoVisualizado({ origem: documentoAberto.url, url: pdfLegado, tipo: "application/pdf", direto: true });
+      return;
+    }
     const controller = new AbortController();
     let objectUrl: string | undefined;
     const origem = documentoAberto.url;
@@ -2447,7 +2452,7 @@ export function LancamentosDespesaCotista({
           {arquivoAtual && !erroVisualizacao && (
             <div className="flex justify-end border-t border-border px-5 py-3">
               <Button asChild variant="outline" size="sm">
-                <a href={arquivoAtual.url} download={`${documentoAberto?.nome || "Documento"}.${arquivoAtual.tipo === "application/pdf" ? "pdf" : arquivoAtual.tipo.split("/")[1].replace("svg+xml", "svg").replace("x-icon", "ico")}`}><FileDown size={14} /> Baixar arquivo</a>
+                <a href={arquivoAtual.url} download={arquivoAtual.direto ? undefined : `${documentoAberto?.nome || "Documento"}.${arquivoAtual.tipo === "application/pdf" ? "pdf" : arquivoAtual.tipo.split("/")[1].replace("svg+xml", "svg").replace("x-icon", "ico")}`} target={arquivoAtual.direto ? "_blank" : undefined} rel={arquivoAtual.direto ? "noopener noreferrer" : undefined}><FileDown size={14} /> {arquivoAtual.direto ? "Abrir PDF original" : "Baixar arquivo"}</a>
               </Button>
             </div>
           )}

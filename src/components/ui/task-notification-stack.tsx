@@ -229,7 +229,7 @@ function ScallopedCheckBadge({ className }: { className?: string }) {
       />
       <path
         d="M9.15 12.1L11.05 14L14.95 10.1"
-        stroke="#48c75b"
+        stroke="#22c55e"
         strokeWidth="2.2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -287,7 +287,7 @@ function FrontCardWrapper({
       <motion.div
         aria-hidden="true"
         style={{ opacity: donePillOpacity }}
-        className="pointer-events-none absolute -top-2.5 left-5 z-40 inline-flex items-center gap-1 rounded-full bg-[#35b84e] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-white shadow-sm"
+        className="pointer-events-none absolute -top-2.5 left-5 z-40 inline-flex items-center gap-1 rounded-full bg-[#16a34a] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-white"
       >
         <Check className="h-3 w-3" strokeWidth={3} />
         <span>Concluída</span>
@@ -296,7 +296,7 @@ function FrontCardWrapper({
       <motion.div
         aria-hidden="true"
         style={{ opacity: dismissPillOpacity }}
-        className="pointer-events-none absolute -top-2.5 left-5 z-40 inline-flex items-center gap-1 rounded-full bg-[#71717a] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-white shadow-sm"
+        className="pointer-events-none absolute -top-2.5 left-5 z-40 inline-flex items-center gap-1 rounded-full bg-[#71717a] px-2.5 py-0.5 text-[11px] font-semibold tracking-tight text-white"
       >
         <X className="h-3 w-3" strokeWidth={3} />
         <span>Dispensar</span>
@@ -539,13 +539,11 @@ export const TaskNotificationStack = React.forwardRef<
 
   const outerShellClass = cn(
     "rounded-[26px] p-2 transition-colors",
-    isLight &&
-      "bg-[#fefefe] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04]",
-    isDark &&
-      "bg-[#27272b] shadow-[0_18px_40px_-10px_rgba(0,0,0,0.68),0_2px_6px_rgba(0,0,0,0.4)] ring-1 ring-white/[0.1]",
+    isLight && "bg-[#fefefe] ring-1 ring-black/[0.08]",
+    isDark && "bg-[#27272b] ring-1 ring-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-[#fefefe] dark:bg-[#27272b] shadow-[0_14px_34px_-10px_rgba(0,0,0,0.12),0_2px_6px_rgba(0,0,0,0.04)] dark:shadow-[0_18px_40px_-10px_rgba(0,0,0,0.68),0_2px_6px_rgba(0,0,0,0.4)] ring-1 ring-black/[0.04] dark:ring-white/[0.1]"
+      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12]"
   );
 
   const innerShellClass = cn(
@@ -578,12 +576,12 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const floatingRingClass = cn(
-    "flex h-[34px] w-[34px] items-center justify-center rounded-full p-[3.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458] focus-visible:ring-offset-2",
-    isLight && "bg-[#fefefe] shadow-[0_4px_12px_rgba(0,0,0,0.12)]",
-    isDark && "bg-[#27272b] shadow-[0_4px_12px_rgba(0,0,0,0.5)]",
+    "flex h-[34px] w-[34px] items-center justify-center rounded-full p-[3.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] focus-visible:ring-offset-2",
+    isLight && "bg-[#fefefe] ring-1 ring-black/[0.08]",
+    isDark && "bg-[#27272b] ring-1 ring-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-[#fefefe] dark:bg-[#27272b] shadow-[0_4px_12px_rgba(0,0,0,0.12)] dark:shadow-[0_4px_12px_rgba(0,0,0,0.5)]"
+      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12]"
   );
 
   const floatingInnerClass = cn(
@@ -596,25 +594,23 @@ export const TaskNotificationStack = React.forwardRef<
   );
 
   const secondaryBtnClass = cn(
-    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight transition-[transform,color,background-color] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458] focus-visible:ring-offset-2",
+    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight transition-[transform,color,background-color] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] focus-visible:ring-offset-2",
     isLight &&
-      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] text-[#8a8a8e] border border-black/[0.05] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] hover:from-[#ffffff] hover:to-[#e9e9eb] hover:text-[#636366] active:scale-[0.98]",
+      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] text-[#8a8a8e] border border-black/[0.08] hover:from-[#ffffff] hover:to-[#e9e9eb] hover:text-[#636366] active:scale-[0.98]",
     isDark &&
-      "bg-gradient-to-b from-[#2e2e33] to-[#232327] text-[#d4d4d8] border border-white/[0.08] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] hover:from-[#36363c] hover:to-[#29292e] hover:text-white active:scale-[0.98]",
+      "bg-gradient-to-b from-[#2e2e33] to-[#232327] text-[#d4d4d8] border border-white/[0.1] hover:from-[#36363c] hover:to-[#29292e] hover:text-white active:scale-[0.98]",
     !isLight &&
       !isDark &&
-      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] dark:from-[#2e2e33] dark:to-[#232327] text-[#8a8a8e] dark:text-[#d4d4d8] border border-black/[0.05] dark:border-white/[0.08] shadow-[0_4px_12px_-2px_rgba(0,0,0,0.08),inset_0_1px_0_rgba(255,255,255,0.95)] dark:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] hover:to-[#e9e9eb] dark:hover:to-[#29292e] hover:text-[#636366] dark:hover:text-white active:scale-[0.98]"
+      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] dark:from-[#2e2e33] dark:to-[#232327] text-[#8a8a8e] dark:text-[#d4d4d8] border border-black/[0.08] dark:border-white/[0.1] hover:to-[#e9e9eb] dark:hover:to-[#29292e] hover:text-[#636366] dark:hover:text-white active:scale-[0.98]"
   );
 
   const menuSurfaceClass = cn(
-    "absolute right-0 top-[42px] z-50 w-44 rounded-2xl p-1.5 backdrop-blur-md",
-    isLight &&
-      "bg-white/95 text-[#1d1d1f] border border-black/[0.07] shadow-[0_14px_30px_-6px_rgba(0,0,0,0.16)]",
-    isDark &&
-      "bg-[#222226]/95 text-[#f4f4f5] border border-white/[0.1] shadow-[0_14px_30px_-6px_rgba(0,0,0,0.65)]",
+    "absolute right-0 top-[42px] z-50 w-44 rounded-2xl p-1.5",
+    isLight && "bg-white text-[#1d1d1f] border border-black/[0.08]",
+    isDark && "bg-[#222226] text-[#f4f4f5] border border-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-white/95 dark:bg-[#222226]/95 text-[#1d1d1f] dark:text-[#f4f4f5] border border-black/[0.07] dark:border-white/[0.1] shadow-[0_14px_30px_-6px_rgba(0,0,0,0.16)] dark:shadow-[0_14px_30px_-6px_rgba(0,0,0,0.65)]"
+      "bg-white dark:bg-[#222226] text-[#1d1d1f] dark:text-[#f4f4f5] border border-black/[0.08] dark:border-white/[0.12]"
   );
 
   const menuItemClass = cn(
@@ -628,13 +624,11 @@ export const TaskNotificationStack = React.forwardRef<
 
   const undoPillClass = cn(
     "inline-flex items-center gap-2.5 rounded-full pl-3.5 pr-2 py-1.5 text-[12.5px] font-medium ring-1",
-    isLight &&
-      "bg-[#fefefe] text-[#52525b] ring-black/[0.07] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.14)]",
-    isDark &&
-      "bg-[#27272b] text-[#d4d4d8] ring-white/[0.1] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6)]",
+    isLight && "bg-[#fefefe] text-[#52525b] ring-black/[0.08]",
+    isDark && "bg-[#27272b] text-[#d4d4d8] ring-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-[#fefefe] dark:bg-[#27272b] text-[#52525b] dark:text-[#d4d4d8] ring-black/[0.07] dark:ring-white/[0.1] shadow-[0_8px_20px_-6px_rgba(0,0,0,0.14)] dark:shadow-[0_8px_20px_-6px_rgba(0,0,0,0.6)]"
+      "bg-[#fefefe] dark:bg-[#27272b] text-[#52525b] dark:text-[#d4d4d8] ring-black/[0.08] dark:ring-white/[0.12]"
   );
 
   const springTransition = prefersReducedMotion
@@ -840,15 +834,14 @@ export const TaskNotificationStack = React.forwardRef<
                           tabIndex={isFront ? 0 : -1}
                           onClick={handleComplete}
                           className={cn(
-                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight text-white select-none transition-[transform,filter,box-shadow] duration-150",
-                            "bg-gradient-to-b from-[#4fcf60] via-[#47c458] to-[#35b84e]",
-                            "border border-[#2da343]/50",
-                            "shadow-[0_6px_16px_-3px_rgba(54,185,79,0.44),inset_0_1px_1px_rgba(255,255,255,0.38)]",
-                            "hover:brightness-[1.03] hover:shadow-[0_8px_18px_-3px_rgba(54,185,79,0.52),inset_0_1px_1px_rgba(255,255,255,0.45)]",
-                            "active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458] focus-visible:ring-offset-2"
+                            "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight text-white select-none transition-[transform,filter] duration-150",
+                            "bg-gradient-to-b from-[#1fc458] via-[#16a34a] to-[#127a38]",
+                            "border border-[#0f6b30]",
+                            "hover:brightness-[1.06]",
+                            "active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] focus-visible:ring-offset-2"
                           )}
                         >
-                          <ScallopedCheckBadge className="h-[19px] w-[19px] shrink-0 text-[#117423]" />
+                          <ScallopedCheckBadge className="h-[19px] w-[19px] shrink-0 text-[#0c5422]" />
                           <span>{card.primaryLabel ?? primaryLabel}</span>
                         </button>
                       </div>
@@ -920,7 +913,7 @@ export const TaskNotificationStack = React.forwardRef<
                 )}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#45c458]/15 text-[#35b84e]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#16a34a]/20 text-[#15803d] dark:text-[#22c55e]">
                     <Check className="h-5 w-5" strokeWidth={2.8} />
                   </div>
                   <div className="min-w-0">
@@ -982,7 +975,7 @@ export const TaskNotificationStack = React.forwardRef<
                 <button
                   type="button"
                   onClick={handleUndo}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#45c458]/15 px-2.5 py-0.5 text-[12px] font-semibold text-[#2a9c3d] dark:text-[#5dd86e] transition-colors duration-150 hover:bg-[#45c458]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#45c458]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#16a34a]/20 px-2.5 py-0.5 text-[12px] font-semibold text-[#15803d] dark:text-[#22c55e] transition-colors duration-150 hover:bg-[#16a34a]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a]"
                 >
                   <Undo2 className="h-3 w-3" strokeWidth={2.5} />
                   <span>Undo</span>

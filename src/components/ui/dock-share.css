@@ -1,49 +1,531 @@
-/* Base e células têm dimensões fixas. Só o transform do botão é animado. */
-.share-dock { z-index: 40; width: max-content; max-width: calc(100% - 12px); overflow: visible; }
-.share-dock--financeiro { position: sticky; bottom: max(16px, env(safe-area-inset-bottom)); margin: 0 auto; }
-.share-dock--operacoes { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
-.share-dock-track {
-  --dock-item: 46px;
-  display: flex; align-items: end; justify-content: center;
-  gap: 10px; height: 64px; box-sizing: border-box; padding: 5px 10px 6px;
-  border: 1px solid color-mix(in srgb, var(--app-info-solid) 22%, var(--app-line));
-  border-radius: 17px;
-  background: color-mix(in srgb, var(--brand-navy) 85%, transparent);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--brand-navy) 20%, transparent);
-  backdrop-filter: blur(10px); overflow: visible;
-}
-.share-dock-slot { position: relative; display: flex; flex: 0 0 var(--dock-item); width: var(--dock-item); flex-direction: column; align-items: center; gap: 4px; overflow: visible; }
-.share-dock-button {
-  box-sizing: border-box; flex: 0 0 auto; width: var(--dock-item); height: var(--dock-item);
-  transform-origin: center bottom; color: var(--app-action-text);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--app-info-solid) 75%, var(--app-action-text)), var(--app-action) 90%);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--brand-navy) 22%, transparent);
-}
-.share-dock-button svg { width: 22px; height: 22px; color: inherit; }
-.share-dock-button[aria-pressed="true"] { background: linear-gradient(150deg, var(--app-info-solid), var(--app-action)); }
-.share-dock-indicator { flex: 0 0 4px; width: 4px; height: 4px; border-radius: 50%; background: var(--app-action-text); transition: opacity .15s ease; }
-.share-dock-tooltip { position: absolute; left: 50%; bottom: calc(100% + 35px); z-index: 50; transform: translateX(-50%); pointer-events: none; white-space: nowrap; padding: 5px 9px; border: 1px solid var(--app-line); border-radius: 7px; background: var(--brand-navy); color: var(--app-action-text); font-size: 11px; font-weight: 600; opacity: 0; transition: opacity .15s ease; }
-.share-dock-slot:hover .share-dock-tooltip, .share-dock-slot:focus-within .share-dock-tooltip { opacity: 1; }
-.share-dock-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; padding: 1px 4px; border: 1px solid var(--app-action-text); border-radius: 99px; background: var(--app-danger-solid); color: var(--app-action-text); font-size: 10px; line-height: 14px; font-weight: 700; }
-.share-dock-mobile-label { display: none; }
-@media (min-width: 768px) { .share-dock--operacoes { left: calc((100% + var(--sidebar-w, 0px)) / 2); } }
-@media (max-width: 639px), (pointer: coarse) {
-  .share-dock-track { --dock-item: clamp(40px, 12vw, 46px); height: 60px; gap: 6px; padding: 4px 7px 5px; border-radius: 14px; }
-  .share-dock--operacoes .share-dock-track { height: 72px; }
-  .share-dock-button { transform: none !important; border-radius: 10px; }
-  .share-dock-button svg { width: 20px; height: 20px; }
-  .share-dock-mobile-label { display: block; font-size: 9px; line-height: 1; font-weight: 600; color: var(--app-action-text); }
-  .share-dock-tooltip { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .share-dock-button { transform: none !important; }
-  .share-dock-tooltip, .share-dock-indicator { transition: none; }
+/* Dock 3D Glass limpo — sem blur, sem sombra externa, sem neon.
+   Ícones squircle coloridos com aro de luz (rim) e animação das peças internas. */
+
+:root {
+  --dock-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dock-ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --dock-stagger: 40ms;
 }
 
-/* Dock: base imóvel e neutra; somente a seleção recebe azul. */
-.share-dock-track { background: var(--app-surface); border-color: var(--app-line); backdrop-filter: none; }
-.share-dock-button[aria-pressed="false"] { background: var(--app-soft); color: var(--app-muted); border-color: transparent; box-shadow: none; }
-.share-dock-button[aria-pressed="true"] { background: var(--app-action); color: var(--app-action-text); border-color: var(--app-info-solid); box-shadow: 0 2px 8px color-mix(in srgb,var(--app-action) 28%,transparent); }
-.share-dock-indicator { background: var(--app-action); }
-.share-dock-mobile-label { color: var(--app-muted); }
-.share-dock-button[aria-pressed="true"] + .share-dock-mobile-label { color: var(--app-action); }
+.share-dock {
+  z-index: 40;
+  width: max-content;
+  max-width: calc(100% - 12px);
+  overflow: visible;
+  pointer-events: none;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.share-dock--financeiro {
+  position: sticky;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  margin: 0 auto;
+}
+
+.share-dock--operacoes {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 768px) {
+  .share-dock--operacoes {
+    left: calc((100% + var(--sidebar-w, 0px)) / 2);
+  }
+}
+
+.share-dock-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px var(--dock-pad-x, 11px) calc(var(--dock-shelf-offset, 13px) + 4px);
+  pointer-events: auto;
+  overflow: visible;
+}
+
+/* ---------- Prateleira de vidro (sem backdrop-filter, sem sombra) ---------- */
+.share-dock-shelf {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  pointer-events: none;
+  contain: layout style;
+  transform: translateX(-50%) translateZ(0);
+}
+
+.share-dock-slab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--app-surface) 62%, rgba(255, 255, 255, 0.1)) 0%,
+    color-mix(in srgb, var(--app-surface) 48%, rgba(160, 185, 225, 0.08)) 56%,
+    color-mix(in srgb, var(--app-surface) 58%, rgba(255, 255, 255, 0.16)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--app-line) 50%, rgba(255, 255, 255, 0.22));
+  box-shadow:
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+/* Reflexos nítidos na base (sem blur) */
+.share-dock-reflections {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+  contain: layout style;
+  transform: translateX(-50%) translateZ(0);
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.34) 50%,
+    transparent 94%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.78) 0%,
+    rgba(0, 0, 0, 0.34) 50%,
+    transparent 94%
+  );
+}
+
+.share-dock-reflection-item {
+  flex-shrink: 0;
+  transform-origin: center top;
+  transform: scale(1, -0.5);
+}
+
+.share-dock-pillar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  pointer-events: none;
+}
+
+.share-dock-pillar--left {
+  left: 0;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 40%, transparent 100%);
+}
+
+.share-dock-pillar--right {
+  right: 0;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.1) 40%, transparent 100%);
+}
+
+.share-dock-deck-rim {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(255, 255, 255, 0.14) 100%
+  );
+  border-top: 1.2px solid rgba(255, 255, 255, 0.55);
+  border-left: 1px solid rgba(255, 255, 255, 0.4);
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
+  border-bottom: 1.2px solid rgba(255, 255, 255, 0.55);
+}
+
+.share-dock-specular-lip {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1.2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.7) 14%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.7) 86%,
+    rgba(255, 255, 255, 0.1) 100%
+  );
+}
+
+/* ---------- Linha e slots imóveis (a área de hover nunca se move) ---------- */
+.share-dock-row {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  overflow: visible;
+}
+
+.share-dock-slot {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  contain: layout style;
+  overflow: visible;
+}
+
+.share-dock-button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 22%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms ease-out;
+}
+
+.share-dock-button:active {
+  transform: scale(0.96);
+}
+
+.share-dock-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--dock-top) 70%, white);
+  outline-offset: 2px;
+}
+
+.share-dock-visual {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+/* ---------- Squircle: gradiente + brilho no topo + aro de luz (sem sombra) ---------- */
+.share-dock-squircle {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22%;
+  overflow: hidden;
+  border: 0;
+  background: linear-gradient(
+    172deg,
+    var(--dock-top) 0%,
+    var(--dock-mid) 52%,
+    var(--dock-bottom) 100%
+  );
+  color: #ffffff;
+}
+
+/* brilho radial no topo */
+.share-dock-squircle::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 6%,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0) 65%
+  );
+}
+
+/* aro (rim) em degradê: claro em cima, escuro embaixo */
+.share-dock-squircle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--dock-rim, rgba(255, 255, 255, 0.55)) 0%,
+    rgba(255, 255, 255, 0.16) 28%,
+    rgba(255, 255, 255, 0.03) 75%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.share-dock-squircle--reflection::after {
+  display: none;
+}
+
+/* ícones simples (lucide etc.): pequenos e centralizados, sem drop-shadow */
+.share-dock-squircle svg {
+  position: relative;
+  z-index: 1;
+  width: 48%;
+  height: 48%;
+  max-width: 25px;
+  max-height: 25px;
+  color: inherit;
+  transform-origin: center;
+  transition: transform 350ms var(--dock-ease-out);
+}
+
+/* ícones "arte" (SVG completo, como IconeCotista): ocupam o squircle inteiro */
+.share-dock-squircle svg.share-dock-art {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+}
+
+/* estado ativo: só aro mais forte e leve realce, sem glow */
+.share-dock-squircle[data-active="true"] {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+.share-dock-slot:hover .share-dock-squircle[data-active="false"] {
+  filter: brightness(1.05);
+}
+
+/* ---------- Animação do ícone interno ao passar o mouse ---------- */
+.share-dock-slot:is(:hover, :focus-within) .share-dock-squircle svg:not(.share-dock-art) {
+  transform: translate3d(0, -2px, 0) rotate(-6deg) scale(1.14);
+}
+
+/* IconeCotista: peças internas */
+.share-dock-art-pie,
+.share-dock-art-slice,
+.share-dock-art-person,
+.share-dock-art-head,
+.share-dock-art-coin {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 350ms var(--dock-ease-out);
+}
+
+.share-dock-slot:is(:hover, :focus-within) .share-dock-art-pie {
+  transform: rotate(-8deg) scale(0.98);
+}
+.share-dock-slot:is(:hover, :focus-within) .share-dock-art-slice {
+  transform: translate3d(5px, -5px, 0) rotate(8deg) scale(1.08);
+}
+.share-dock-slot:is(:hover, :focus-within) .share-dock-art-person {
+  transform: translate3d(0, -4px, 0) scale(1.08);
+  transition-delay: var(--dock-stagger);
+}
+.share-dock-slot:is(:hover, :focus-within) .share-dock-art-head {
+  transform: translate3d(0, -1.5px, 0) rotate(6deg) scale(1.1);
+  transition-delay: calc(var(--dock-stagger) * 2);
+}
+.share-dock-slot:is(:hover, :focus-within) .share-dock-art-coin {
+  transform: translate3d(-3px, 3px, 0) scale(1.18);
+  transition-delay: calc(var(--dock-stagger) * 3);
+}
+
+/* ---------- Badge ---------- */
+.share-dock-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 4;
+  min-width: 18px;
+  padding: 1px 5px;
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  background: var(--app-danger-solid);
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- Tooltip (escuro, seta inferior, sem sombra) ---------- */
+.share-dock-tooltip {
+  position: absolute;
+  left: 50%;
+  z-index: 50;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: rgba(18, 20, 46, 0.94);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0;
+  transform: translate3d(-50%, 6px, 0) scale(0.98);
+  transition:
+    opacity 100ms ease-out,
+    transform 120ms var(--dock-ease-out);
+}
+
+.share-dock-tooltip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -4.5px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%) rotate(45deg);
+  background: rgba(18, 20, 46, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.share-dock-slot:is(:hover, :focus-within) .share-dock-tooltip {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+  transition:
+    opacity 150ms ease-out 80ms,
+    transform 250ms var(--dock-ease-out) 80ms;
+}
+
+/* ---------- Indicador ativo (sem glow) ---------- */
+.share-dock-indicator {
+  position: absolute;
+  left: 50%;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--app-text) 78%, var(--dock-top));
+  opacity: 0;
+  transform: translateX(-50%) scale(0.5);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.share-dock-indicator[data-active="true"] {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+.share-dock-mobile-label {
+  display: none;
+}
+
+/* ---------- Bounce no clique ---------- */
+@keyframes share-dock-bounce {
+  0% { transform: translate3d(0, 0, 0); }
+  26% { transform: translate3d(0, -14px, 0) scaleY(1.03); }
+  52% { transform: translate3d(0, 0, 0) scaleY(0.98); }
+  74% { transform: translate3d(0, -5px, 0) scaleY(1.01); }
+  100% { transform: translate3d(0, 0, 0) scaleY(1); }
+}
+
+.animate-share-dock-bounce {
+  animation: share-dock-bounce 500ms var(--dock-ease-bounce);
+}
+
+/* ---------- Transição genie ---------- */
+.share-dock-genie {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: 100%;
+  height: 100%;
+  animation: share-dock-genie-fade 190ms ease-out forwards;
+}
+
+.share-dock-genie-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: share-dock-genie-draw 160ms ease-out forwards;
+}
+
+@keyframes share-dock-genie-fade {
+  0% { opacity: 0; }
+  45% { opacity: 0.28; }
+  100% { opacity: 0; }
+}
+
+@keyframes share-dock-genie-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- Mobile / touch ---------- */
+@media (max-width: 639px), (pointer: coarse) {
+  .share-dock-stage {
+    padding-bottom: calc(var(--dock-shelf-offset, 11px) + 18px);
+  }
+
+  .share-dock-shelf {
+    bottom: 18px;
+  }
+
+  .share-dock-tooltip {
+    display: none;
+  }
+
+  .share-dock-reflections {
+    opacity: 0.22 !important;
+  }
+
+  .share-dock-mobile-label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(-1 * var(--dock-shelf-offset, 11px) - 13px);
+    transform: translateX(-50%);
+    display: block;
+    white-space: nowrap;
+    font-size: 9px;
+    line-height: 1;
+    font-weight: 600;
+    color: var(--app-muted);
+    pointer-events: none;
+  }
+
+  .share-dock-mobile-label[data-active="true"] {
+    color: var(--dock-top);
+  }
+
+  .share-dock-indicator {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-share-dock-bounce,
+  .share-dock-genie,
+  .share-dock-genie-path {
+    animation: none !important;
+  }
+
+  .share-dock-visual,
+  .share-dock-tooltip,
+  .share-dock-indicator,
+  .share-dock-button,
+  .share-dock-squircle svg,
+  .share-dock-art-pie,
+  .share-dock-art-slice,
+  .share-dock-art-person,
+  .share-dock-art-head,
+  .share-dock-art-coin {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+@media print {
+  .share-dock,
+  .share-dock-genie {
+    display: none !important;
+  }
+}

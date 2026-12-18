@@ -22,8 +22,10 @@ test('JSON inválido e protocolos impróprios não impedem a expansão', () => {
 test('aceita chaves R2 conhecidas e restringe comprovantes a rotas financeiras suportadas', () => {
   const chaveDespesa = 'financeiro/reembolsos/conta-1/comprovante/550e8400-e29b-41d4-a716-446655440000.pdf';
   const chaveRecebimento = 'financeiro/contas-areceber/conta-2/comprovante/550e8400-e29b-41d4-a716-446655440001.png';
+  const chaveNotaLegada = 'nota_fiscal_saida/2f095eb9-08ef-4530-b3a2-9b1fdf0127c5/a6ed7104-7583-48e5-96ec-972cdfb8c504-anexo';
   assert.deepEqual(rotaProxyDocumentoPublico(chaveDespesa), { key: chaveDespesa });
   assert.deepEqual(rotaProxyDocumentoPublico(`https://arquivos.test/${chaveRecebimento}`), { key: chaveRecebimento });
+  assert.deepEqual(rotaProxyDocumentoPublico(`https://share-brasil.com/${chaveNotaLegada}`), { key: chaveNotaLegada });
   assert.equal(rotaProxyDocumentoPublico('financeiro/contas-apagar/conta-1/comprovante/documento.pdf'), null);
   assert.equal(rotaProxyDocumentoPublico('/api/financeiro/contas-apagar/conta-1/comprovante/arquivo'), null);
   assert.equal(anexosFinanceiros({ anexos_json: JSON.stringify([{ nome: 'Comprovante', url: chaveDespesa }]) }).length, 1);

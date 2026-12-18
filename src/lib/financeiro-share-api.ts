@@ -230,7 +230,7 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
   let response: Response;
   if (chavePublica) {
     let caminho: string | null = null;
-    if (/^share\//i.test(chavePublica)) caminho = "/api/financeiro/notas-saida/anexos/legacy/arquivo";
+    if (/^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\//i.test(chavePublica)) caminho = "/api/financeiro/notas-saida/anexos/legacy/arquivo";
     else {
       const comprovante = /^financeiro\/(reembolsos|contas-areceber)\/([^/]+)\/comprovante\//i.exec(chavePublica);
       if (comprovante) caminho = `/api/financeiro/${comprovante[1].toLowerCase() === "reembolsos" ? "contas-apagar" : "contas-areceber"}/${encodeURIComponent(comprovante[2])}/comprovante/arquivo`;

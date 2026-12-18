@@ -4,7 +4,7 @@ import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { userFacingMessage } from "@/lib/errors";
 import { FlipCardBaixa } from "@/components/financeiro-design/FlipCardBaixa";
 import { useRef, useState } from "react";
-import { ArrowDownToLine } from "lucide-react";
+import { ArrowDownToLine, CalendarClock, CheckCircle2, CircleDollarSign } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +64,8 @@ function hoje() {
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 }
 
+const today = hoje;
+
 function nomeConta(conta: ContaBancaria) {
   return [conta.banco, conta.numero_conta].filter(Boolean).join(" · ") || "Conta bancária";
 }
@@ -98,6 +100,7 @@ export function ModalContaAPagar({
   const [observacoes, setObservacoes] = useState("");
   const [valorEfetivo, setValorEfetivo] = useState(() => Number(conta.valor || 0).toFixed(2));
   const [motivoDivergencia, setMotivoDivergencia] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
   const originalCentavos = Math.round(Number(conta.valor || 0) * 100);
   const efetivoCentavos = /^\d+(?:[.,]\d{1,2})?$/.test(valorEfetivo.trim())
     ? Math.round(Number(valorEfetivo.replace(",", ".")) * 100)
@@ -110,15 +113,15 @@ export function ModalContaAPagar({
   const [agendando, setAgendando] = useState(false);
   const trava = useRef(false);
 
-  async function selecionarComprovante(arquivoSelecionado?: File) {
-    if (!arquivoSelecionado) return;
+  async function selecionarComprovante(arquivoSelecionado?: File): Promise<string | undefined> {
+    if (!arquivoSelecionado) return undefined;
     if (!TIPOS_COMPROVANTE.includes(arquivoSelecionado.type)) {
       setErro(`O comprovante deve ser ${TIPOS_COMPROVANTE.join(", ")}.`);
-      return;
+      return undefined;
     }
     if (arquivoSelecionado.size > LIMITE_COMPROVANTE) {
       setErro(`O comprovante deve ter no máximo ${LIMITE_COMPROVANTE / (1024 * 1024)} MB.`);
-      return;
+      return undefined;
     }
     setErro(null);
     setArquivo(arquivoSelecionado);
@@ -130,6 +133,7 @@ export function ModalContaAPagar({
           ? await enviarComprovanteRecebimento(conta.id, arquivoSelecionado)
           : await enviarComprovantePagamento(conta.id, arquivoSelecionado);
       setComprovanteUrl(resultado.url);
+      return resultado.url;
     } catch (error) {
       setArquivo(null);
       setErro(userFacingMessage(error, "Não foi possível enviar o comprovante."));
@@ -228,13 +232,22 @@ export function ModalContaAPagar({
         <div className="baixa-body">
           {/* O card de baixa agora é o FlipCardBaixa - substitui o BaixaResumo */}
           <FlipCardBaixa
-            conta={conta}
+            conta={{
+              ...conta,
+              aeronave: conta.aeronaveMatricula,
+              direcionadaPara: conta.cotistaNome || conta.cotista || conta.colaboradorNome,
+              subcategoria: conta.grupoCategoria,
+              anexos: conta.anexos,
+              tipoRateio: conta.tipoCaixa === "HOLDING" ? "Holding" : undefined,
+            }}
+            contasBancarias={contasBancarias}
+            onComprovante={(file) => selecionarComprovante(file)}
             onSalvar={async (dados) => {
               // Mapear dados do flip card para o formato esperado por onConfirmar
               const dadosFormatados = {
                 dataPagamento: dados.dataPagamento || today(),
                 bancoPagamento: dados.bancoPagamento || '',
-                contaBancariaId: conta.contaBancariaId || '',
+                contaBancariaId: dados.contaBancariaId || '',
                 formaPagamento: dados.formaPagamento || 'PIX',
                 comprovantePagamentoUrl: dados.comprovanteUrl || undefined,
                 observacoes: dados.observacoes || undefined,
@@ -243,8 +256,6 @@ export function ModalContaAPagar({
               };
               await onConfirmar(dadosFormatados);
             }}
-            userId={undefined}
-            userNomeExibicao={undefined}
           />
 
           {!ehEntrada && onAgendarPagamento && (

@@ -1,6 +1,7 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
+import { FlipCardBaixa } from "@/components/financeiro-design/FlipCardBaixa";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -504,6 +505,15 @@ export function DarBaixaCotistaDialog({
     0,
   );
 
+  const rateiosDoCard = (contexto?.rateios ?? []).map((item) => ({
+    id: item.id,
+    nome: nomeCotista(item),
+    percentual: totalLancamentoCentavos > 0 ? Number(item.valor_rateado_centavos || 0) * 100 / totalLancamentoCentavos : 0,
+    valorCentavos: Number(item.valor_rateado_centavos || 0),
+    pagoPor: (item as RateioBaixa & { pago_por?: string | null }).pago_por || null,
+    dataPagamento: item.data_pagamento || null,
+  }));
+
   const alterarEdicaoRateio = (dados: Partial<Omit<EdicaoRateio, "percentuais">>) => {
     if (bloqueado) return;
     setEdicaoRateio((atual) => (atual ? { ...atual, ...dados } : atual));
@@ -581,11 +591,11 @@ export function DarBaixaCotistaDialog({
     if (parcela) alterar({ recebimento: { ...parcela.recebimento, ...dados } });
   };
 
-  async function anexar(tipo: "fornecedor" | "reembolso", file?: File) {
-    if (!file || !lancamentoId || !parcela || bloqueado) return;
+  async function anexar(tipo: "fornecedor" | "reembolso", file?: File): Promise<string | undefined> {
+    if (!file || !lancamentoId || !parcela || bloqueado) return undefined;
     if (file.size > 20 * 1024 * 1024 || !ACEITES.includes(file.type)) {
       setErro("Use PDF, JPG, PNG ou WebP de até 20 MB.");
-      return;
+      return undefined;
     }
     const versao = sessao.current;
     const rateioId = selecionado;
@@ -608,6 +618,7 @@ export function DarBaixaCotistaDialog({
               : { ...atual, recebimento: { ...atual.recebimento, comprovante: anexo } },
         };
       });
+      return url;
     } catch (e) {
       if (versao === sessao.current) setErro(userFacingMessage(e, "Falha ao enviar o comprovante."));
     } finally {
@@ -838,6 +849,45 @@ export function DarBaixaCotistaDialog({
               !carregando &&
               (pendentes.length ? (
                 <>
+                  <FlipCardBaixa
+                    conta={{
+                      id: lancamentoId || contexto.lancamento.aeronave_id || "baixa",
+                      descricao: lancamento?.descricao || contexto.lancamento.descricao,
+                      valorCentavos: totalLancamentoCentavos || saldoDespesa,
+                      dataEmissao: lancamento?.data,
+                      dataVencimento: vencimento,
+                      aeronave: lancamento?.aeronaveId,
+                      aeronaveMatricula: (lancamento as LancamentoEconomico & { aeronaveMatricula?: string | null }).aeronaveMatricula,
+                      direcionadaPara: (lancamento as LancamentoEconomico & { cotistaNome?: string | null; cotista?: string | null }).cotistaNome || (lancamento as LancamentoEconomico & { cotista?: string | null }).cotista,
+                      fornecedor: lancamento?.fornecedor,
+                      categoriaNome: lancamento?.categoria,
+                      periodicidade: lancamento?.periodicidade,
+                      tipoRateio: lancamento?.tipoRateio || rateiosLancamento[0]?.tipoRateio,
+                      anexos: anexosDespesa.map((anexo) => ({ nome: anexo.nome, url: anexo.url, numero: anexo.numero, tipo: anexo.tipo })),
+                      rateios: rateiosDoCard,
+                    }}
+                    contasBancarias={contas}
+                    onComprovante={(file) => anexar("fornecedor", file)}
+                    disabled={bloqueado}
+                    tituloBotao="Continuar para confirmar"
+                    onSalvar={async (dados) => {
+                      if (!rateio || !parcela) throw new UserFacingError("Selecione o cotista que fará o pagamento.");
+                      const selecionadoCard = dados.rateios.find((item) => item.id === rateio.id);
+                      setParcelas((anteriores) => ({
+                        ...anteriores,
+                        [rateio.id]: {
+                          ...anteriores[rateio.id],
+                          data: dados.dataPagamento,
+                          banco: dados.contaBancariaId,
+                          forma: dados.formaPagamento,
+                          obs: dados.observacoes || "",
+                          valor: ((selecionadoCard?.valorCentavos || dados.valorEfetivoBaixaCentavos) / 100).toFixed(2).replace(".", ","),
+                          comprovante: dados.comprovanteUrl ? { nome: "Comprovante", url: dados.comprovanteUrl } : anteriores[rateio.id]?.comprovante,
+                        },
+                      }));
+                      setMensagem("Dados do card atualizados. Confira o rateio e confirme a baixa.");
+                    }}
+                  />
                   {/* Card de Resumo do Cotista e Saldo */}
                   <section className="baixa-secao">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">

@@ -5,11 +5,11 @@ export function rotaProxyDocumentoPublico(valor: string): { key: string } | null
     const url = new URL(valor, 'https://documentos.share-brasil.invalid');
     if (url.pathname.startsWith('/api/')) return null;
     const pathname = decodeURIComponent(url.pathname);
-    const marcadores = ['/share/', '/financeiro/'];
+    const marcadores = ['/share/', '/financeiro/', '/nota_fiscal_saida/', '/recibo_saida/', '/lancamento/'];
     const inicio = marcadores.map((marcador) => pathname.indexOf(marcador)).filter((indice) => indice >= 0).sort((a, b) => a - b)[0];
     if (inicio === undefined) return null;
     const key = pathname.slice(inicio + 1);
-    const chaveShare = /^share\/(?:lancamento|recibo_saida|nota_fiscal_saida)\/[^/]+\/[^/]+$/i.test(key);
+    const chaveShare = /^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/i.test(key);
     const chaveComprovante = /^financeiro\/(?:reembolsos|contas-areceber)\/[^/]+\/comprovante\/[a-f0-9-]+\.(?:pdf|jpg|png|webp)$/i.test(key);
     return chaveShare || chaveComprovante ? { key } : null;
   } catch {

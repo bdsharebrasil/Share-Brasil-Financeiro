@@ -1,17 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
+  Check,
   ChevronLeft,
   FileUp,
+  Landmark,
   Paperclip,
+  Pencil,
   Plane,
   Plus,
   RotateCw,
   Store,
   Trash2,
-  Landmark,
-  Pencil,
-  Check,
 } from "lucide-react";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { Input } from "@/components/ui/input";
@@ -55,7 +55,7 @@ export type FlipConta = {
   tipoRateio?: string | null;
   anexos?: FlipAnexo[];
   rateios?: FlipCotista[];
-  tipoCaixa?: string | null; // Ex: "holding", "reembolso", "share", "direto"
+  tipoCaixa?: string | null;
   bancoPagamento?: string | null;
   contaBancariaId?: string | null;
   formaPagamento?: string | null;
@@ -94,11 +94,12 @@ interface FlipCardBaixaProps {
     numero_conta?: string | null;
     nome?: string | null;
   }>;
-  /** Lista opcional de cotistas cadastrados para ajudar na criação de rateio ausente */
   cotistasDisponiveis?: Array<{ id: string; nome: string }>;
   disabled?: boolean;
   tituloBotao?: string;
 }
+
+const MIN_ALTURA_CARD = 650;
 
 const hoje = () => new Date().toISOString().slice(0, 10);
 const formatarDataInput = (v?: string | null) => (v ? v.slice(0, 10) : "");
@@ -118,7 +119,6 @@ const calcularCentavos = (conta: FlipConta) =>
 
 const pareceId = (valor?: string | null) => {
   if (!valor) return true;
-  // Evita exibir UUID ou ID numérico puro como matrícula da aeronave
   return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(valor.trim()) || /^\d+$/.test(valor.trim());
 };
 
@@ -141,8 +141,11 @@ export function FlipCardBaixa({
   const totalInicial = calcularCentavos(conta);
   const [verso, setVerso] = useState(false);
   const [editandoFrente, setEditandoFrente] = useState(false);
+  const [alturaEstagio, setAlturaEstagio] = useState<number>(MIN_ALTURA_CARD);
 
-  // Estados editáveis da Frente
+  const frenteRef = useRef<HTMLElement | null>(null);
+  const versoRef = useRef<HTMLElement | null>(null);
+
   const [descricao, setDescricao] = useState(conta.descricao || "");
   const [direcionadaPara, setDirecionadaPara] = useState(
     conta.direcionadaPara || conta.cotistaNome || ""
@@ -160,7 +163,6 @@ export function FlipCardBaixa({
   const [periodicidade, setPeriodicidade] = useState(conta.periodicidade || "");
   const [tipoRateio, setTipoRateio] = useState(conta.tipoRateio || "");
 
-  // Estados editáveis do Verso
   const [dataPagamento, setDataPagamento] = useState(
     formatarDataInput(conta.dataPagamento) || hoje()
   );
@@ -173,11 +175,11 @@ export function FlipCardBaixa({
   const [rateios, setRateios] = useState<FlipCotista[]>(() =>
     (conta.rateios || []).map((r) => ({
       ...r,
-      dataPagamento: formatarDataInput(r.dataPagamento) || formatarDataInput(conta.dataPagamento) || "",
+      dataPagamento:
+        formatarDataInput(r.dataPagamento) || formatarDataInput(conta.dataPagamento) || "",
     }))
   );
 
-  // Identificação de Holding e Reembolso Share
   const tipoCaixaNorm = (conta.tipoCaixa || "").toLowerCase();
   const ehHolding = tipoCaixaNorm.includes("holding");
   const ehReembolsoShare =
@@ -197,22 +199,50 @@ export function FlipCardBaixa({
     [rateios]
   );
 
-  const virar = () => setVerso((atual) => !atual);
+  // Mede a face ativa (e acompanha mudanças de conteúdo/edição) para nunca cortar o verso.
+  const recalcularAltura = () => {
+    const frenteH = frenteRef.current?.scrollHeight ?? 0;
+    const versoH = versoRef.current?.scrollHeight ?? 0;
+    const ativaH = verso ? versoH : frenteH;
+    const maior = Math.max(MIN_ALTURA_CARD, frenteH, versoH, ativaH);
+    setAlturaEstagio((atual) => (Math.abs(atual - maior) > 1 ? maior : atual));
+  };
+
+  useLayoutEffect(() => {
+    recalcularAltura();
+  });
+
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => recalcularAltura());
+    if (frenteRef.current) observer.observe(frenteRef.current);
+    if (versoRef.current) observer.observe(versoRef.current);
+    return () => observer.disconnect();
+  }, [verso, editandoFrente, rateios.length, exigirDadosBancarios]);
+
+  const virar = () => {
+    setVerso((atual) => {
+      const proximo = !atual;
+      requestAnimationFrame(() => {
+        const alvo = proximo ? versoRef.current : frenteRef.current;
+        const alturaAlvo = Math.max(MIN_ALTURA_CARD, alvo?.scrollHeight ?? 0);
+        setAlturaEstagio((prev) => Math.max(prev, alturaAlvo));
+      });
+      return proximo;
+    });
+  };
+
   const aoClicarCard = (event: React.MouseEvent) => {
     if (!cliqueInterativo(event.target)) virar();
   };
 
-  // Edição individual de cada cotista no rateio
   const atualizarCampoRateio = (
     id: string,
     campo: keyof FlipCotista,
     novoValor: string | number | null
   ) => {
     setRateios((lista) =>
-      lista.map((item) => {
-        if (item.id !== id) return item;
-        return { ...item, [campo]: novoValor };
-      })
+      lista.map((item) => (item.id === id ? { ...item, [campo]: novoValor } : item))
     );
   };
 
@@ -230,29 +260,26 @@ export function FlipCardBaixa({
 
   const alterarValorRateio = (id: string, texto: string) => {
     const centavos = Math.round((Number(texto.replace(",", ".")) || 0) * 100);
-    const pct = valorCentavos > 0 ? Number(((centavos / valorCentavos) * 100).toFixed(2)) : 0;
+    const pct =
+      valorCentavos > 0 ? Number(((centavos / valorCentavos) * 100).toFixed(2)) : 0;
     setRateios((lista) =>
       lista.map((item) =>
-        item.id === id
-          ? { ...item, valorCentavos: centavos, percentual: pct }
-          : item
+        item.id === id ? { ...item, valorCentavos: centavos, percentual: pct } : item
       )
     );
   };
 
-  // Define 100% para um cotista e zera automaticamente os demais
   const definirCemPorCento = (idAlvo: string) => {
     setRateios((lista) =>
       lista.map((item) =>
         item.id === idAlvo
-          ? { ...item, percentual: 100, valorCentavos: valorCentavos }
+          ? { ...item, percentual: 100, valorCentavos }
           : { ...item, percentual: 0, valorCentavos: 0, pagoPor: "", dataPagamento: "" }
       )
     );
     setTipoRateio("100% Individual");
   };
 
-  // Cria novo rateio na hora da baixa (para despesas antigas sem rateio vinculado)
   const adicionarCotistaRateio = () => {
     const novoId = `novo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const restantePct = Math.max(0, Number((100 - somaPercentual).toFixed(2)));
@@ -311,19 +338,44 @@ export function FlipCardBaixa({
     valorCentavos <= 0 ||
     (exigirDadosBancarios && contasBancarias.length > 0 && !contaBancariaId);
 
+  const estiloFaceBase: React.CSSProperties = {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "100%",
+    minHeight: "100%",
+    backfaceVisibility: "hidden",
+    WebkitBackfaceVisibility: "hidden",
+  };
+
   return (
     <section
-      className="w-full [perspective:1600px]"
+      className="w-full"
       aria-label="Cartão de baixa de pagamento"
+      style={{ perspective: "1600px", WebkitPerspective: "1600px" }}
     >
       <div
-        className={`relative min-h-[650px] w-full transition-transform duration-700 [transform-style:preserve-3d] ${
-          verso ? "[transform:rotateY(180deg)]" : ""
-        }`}
+        className="relative w-full"
+        style={{
+          minHeight: `${alturaEstagio}px`,
+          height: `${alturaEstagio}px`,
+          transformStyle: "preserve-3d",
+          WebkitTransformStyle: "preserve-3d",
+          transform: verso ? "rotateY(180deg)" : "rotateY(0deg)",
+          transition:
+            "transform 700ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms ease",
+          willChange: "transform",
+        }}
       >
-        {/* ================= FRENTE DO CARTÃO: DADOS DA DESPESA ================= */}
+        {/* ================= FRENTE DO CARTÃO ================= */}
         <article
-          className="absolute inset-0 flex cursor-pointer flex-col overflow-y-auto rounded-[28px] border border-white/25 bg-[radial-gradient(circle_at_15%_0%,rgba(255,255,255,.22),transparent_36%),linear-gradient(135deg,#4f5256_0%,#2b2d30_55%,#141517_100%)] p-6 text-white shadow-[0_24px_55px_rgba(0,0,0,.35)] [backface-visibility:hidden] sm:p-7"
+          ref={frenteRef}
+          className="flex cursor-pointer flex-col rounded-[28px] border border-white/25 bg-[radial-gradient(circle_at_15%_0%,rgba(255,255,255,.22),transparent_36%),linear-gradient(135deg,#4f5256_0%,#2b2d30_55%,#141517_100%)] p-6 text-white shadow-[0_24px_55px_rgba(0,0,0,.35)] sm:p-7"
+          style={{
+            ...estiloFaceBase,
+            transform: "rotateY(0deg)",
+            pointerEvents: verso ? "none" : "auto",
+          }}
           onClick={aoClicarCard}
           tabIndex={0}
           role="button"
@@ -334,7 +386,6 @@ export function FlipCardBaixa({
             }
           }}
         >
-          {/* Cabeçalho */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-[.16em] text-amber-300">
@@ -377,7 +428,6 @@ export function FlipCardBaixa({
             </div>
           </div>
 
-          {/* Conteúdo Frente */}
           {editandoFrente ? (
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -427,7 +477,7 @@ export function FlipCardBaixa({
               <Campo label="Matrícula / Registro da aeronave">
                 <Input
                   placeholder="Ex: PR-ABC"
-                  className="border-white/20 bg-black/25 text-white uppercase"
+                  className="uppercase border-white/20 bg-black/25 text-white"
                   value={aeronaveMatricula}
                   onChange={(e) => setAeronaveMatricula(e.target.value.toUpperCase())}
                   disabled={disabled}
@@ -509,7 +559,6 @@ export function FlipCardBaixa({
             </div>
           )}
 
-          {/* Anexos da despesa */}
           <div className="mt-5 rounded-2xl border border-white/15 bg-black/20 p-3.5">
             <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.14em] text-white/60">
               <Paperclip size={13} /> Anexos da despesa
@@ -544,7 +593,6 @@ export function FlipCardBaixa({
             )}
           </div>
 
-          {/* Rodapé Frente */}
           <div className="mt-auto pt-6">
             <div className="mb-4 flex items-end justify-between border-t border-white/20 pt-4">
               <span className="text-sm font-medium text-white/75">Valor total</span>
@@ -565,12 +613,17 @@ export function FlipCardBaixa({
           </div>
         </article>
 
-        {/* ================= VERSO DO CARTÃO: RATEIO E BAIXA ================= */}
+        {/* ================= VERSO DO CARTÃO ================= */}
         <article
-          className="absolute inset-0 flex flex-col overflow-y-auto rounded-[28px] border border-white/25 bg-[radial-gradient(circle_at_85%_0%,rgba(255,255,255,.18),transparent_32%),linear-gradient(145deg,#383b40,#141517)] p-6 text-white shadow-[0_24px_55px_rgba(0,0,0,.38)] [backface-visibility:hidden] [transform:rotateY(180deg)] sm:p-7"
+          ref={versoRef}
+          className="flex flex-col rounded-[28px] border border-white/25 bg-[radial-gradient(circle_at_85%_0%,rgba(255,255,255,.18),transparent_32%),linear-gradient(145deg,#383b40,#141517)] p-6 text-white shadow-[0_24px_55px_rgba(0,0,0,.38)] sm:p-7"
+          style={{
+            ...estiloFaceBase,
+            transform: "rotateY(180deg)",
+            pointerEvents: verso ? "auto" : "none",
+          }}
           onClick={aoClicarCard}
         >
-          {/* Cabeçalho Verso */}
           <div className="mb-4 flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-[.16em] text-amber-300">
@@ -580,7 +633,8 @@ export function FlipCardBaixa({
                 {rotuloFinanceiro(descricao || "Despesa")}
               </h3>
               <p className="mt-0.5 text-xs text-white/60">
-                Tipo de rateio: <b className="text-white/90">{tipoRateio || "Não definido"}</b>
+                Tipo de rateio:{" "}
+                <b className="text-white/90">{tipoRateio || "Não definido"}</b>
               </p>
             </div>
             <button
@@ -593,7 +647,6 @@ export function FlipCardBaixa({
             </button>
           </div>
 
-          {/* Resumo numérico */}
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/15 bg-black/25 p-3 text-center text-xs">
             <div>
               <span className="block text-[10px] uppercase text-white/55">Total</span>
@@ -615,7 +668,6 @@ export function FlipCardBaixa({
             </div>
           </div>
 
-          {/* Tipo de rateio e valor total editáveis */}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Campo label="Valor efetivo pago (R$)">
               <Input
@@ -646,14 +698,11 @@ export function FlipCardBaixa({
             </Campo>
           </div>
 
-          {/* Dados bancários (Holding ou Reembolso Share) */}
           {exigirDadosBancarios && (
             <div className="mt-4 rounded-2xl border border-amber-300/30 bg-amber-500/10 p-3.5">
               <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-amber-300">
                 <Landmark size={13} />
-                {ehHolding
-                  ? "Dados bancários da Holding"
-                  : "Conta para Reembolso Share"}
+                {ehHolding ? "Dados bancários da Holding" : "Conta para Reembolso Share"}
               </p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <Campo label="Conta bancária">
@@ -697,7 +746,6 @@ export function FlipCardBaixa({
             </div>
           )}
 
-          {/* Lista de Cotistas / Rateio */}
           <div className="mt-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-[.12em] text-white/75">
@@ -792,7 +840,6 @@ export function FlipCardBaixa({
                       </Campo>
                     </div>
 
-                    {/* Pago por, Data de pagamento e Comprovante aparecem apenas quando o cotista tem percentual > 0 */}
                     {temPercentual && (
                       <div className="mt-3 space-y-2.5 border-t border-white/15 pt-3">
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -839,13 +886,13 @@ export function FlipCardBaixa({
               <div className="rounded-2xl border border-dashed border-white/25 p-5 text-center text-xs text-white/60">
                 <p>Nenhum rateio vinculado a esta despesa.</p>
                 <p className="mt-1">
-                  Clique em <b className="text-white">+ Adicionar cotista</b> acima para criar o rateio e salvar junto com a baixa.
+                  Clique em <b className="text-white">+ Adicionar cotista</b> acima para
+                  criar o rateio e salvar junto com a baixa.
                 </p>
               </div>
             )}
           </div>
 
-          {/* Comprovante Geral e Observações */}
           <div className="mt-4">
             <AnexosDinamicos
               inline
@@ -876,7 +923,6 @@ export function FlipCardBaixa({
             />
           </div>
 
-          {/* Rodapé Verso */}
           <div className="mt-auto flex items-center justify-between gap-3 pt-5">
             <button
               type="button"

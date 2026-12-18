@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import {
   anexarDocumentoLancamento,
+  abrirDocumentoFinanceiro,
   criarFornecedorFinanceiro,
   criarDespesa,
   criarEntradaAvulsa,
@@ -47,7 +48,6 @@ import {
   type CategoriaDespesaOpcao,
 } from "@/lib/nfSaidaApi";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
-import { API_BASE } from "@/lib/api";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha, type AnexoTipoId } from "@/components/ui/AnexosDinamicosField";
@@ -1089,7 +1089,7 @@ export function NovoLancamentoShareDialog({
                   description="PDF ou imagem · até 20 MB"
                   existingUrl={lancamentoInicial?.comprovanteUrl ?? null}
                   existingName={lancamentoInicial?.comprovanteUrl ? "Comprovante já anexado" : null}
-                  onView={(url) => window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")}
+                  onView={(url) => { void abrirDocumentoFinanceiro(url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
                 />
               </div>
             </section>

@@ -263,6 +263,15 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
 
 }
 
+/** Abre qualquer anexo financeiro usando a mesma sessão autenticada do preview. */
+export async function abrirDocumentoFinanceiro(valor: string): Promise<void> {
+  const blob = await carregarDocumentoFinanceiro(valor);
+  const url = URL.createObjectURL(blob);
+  const janela = window.open(url, "_blank", "noopener,noreferrer");
+  if (!janela) URL.revokeObjectURL(url);
+  else window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
 export function enviarComprovanteRecebimento(id: string, arquivo: File): Promise<{ url: string }> {
 
   const body = new FormData();

@@ -40,6 +40,7 @@ import {
 } from "@/components/ui/select";
 import {
   buscarContasBancariasHolding,
+  abrirDocumentoFinanceiro,
   buscarMovimentosHoldingPendentes,
   darBaixaMovimentoHolding,
   formatarCentavos,
@@ -51,7 +52,6 @@ import { NovoMovimentoHoldingDialog } from "@/components/caixa-holding/NovoMovim
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { tipoAnexoLancamentoPermitido } from "@/lib/documentos-financeiros";
-import { API_BASE } from "@/lib/api";
 
 type MenuDockHolding = "LANCAMENTOS_MES" | "BANCO" | "ABERTOS";
 
@@ -807,21 +807,16 @@ export function AbaMovimentosHolding() {
                         {docs.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {docs.map((documento) => (
-                              <a
+                              <button
                                 key={`${documento.label}-${documento.url}`}
-                                href={
-                                  documento.url.startsWith("/")
-                                    ? `${API_BASE}${documento.url}`
-                                    : documento.url
-                                }
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                type="button"
+                                onClick={() => { void abrirDocumentoFinanceiro(documento.url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
                                 className="inline-flex max-w-full items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[9px] text-primary hover:bg-muted"
                               >
                                 <FileText size={11} />
                                 {documento.label}
                                 {documento.numero ? ` · ${documento.numero}` : ""}
-                              </a>
+                              </button>
                             ))}
                           </div>
                         )}
@@ -956,21 +951,16 @@ export function AbaMovimentosHolding() {
                   {docs.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
                       {docs.map((documento) => (
-                        <a
+                        <button
                           key={`${documento.label}-${documento.url}`}
-                          href={
-                            documento.url.startsWith("/")
-                              ? `${API_BASE}${documento.url}`
-                              : documento.url
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          type="button"
+                          onClick={() => { void abrirDocumentoFinanceiro(documento.url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
                           className="inline-flex max-w-full items-center gap-1 rounded-md border border-border px-2 py-1 text-[10px] text-primary"
                         >
                           <FileText size={12} />
                           {documento.label}
                           {documento.numero ? ` · ${documento.numero}` : ""}
-                        </a>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -1126,9 +1116,7 @@ export function AbaMovimentosHolding() {
               description="PDF ou imagem · até 20 MB"
               existingUrl={alvo?.comprovante_url ?? null}
               existingName={alvo?.comprovante_url ? "Comprovante já anexado" : null}
-              onView={(url) =>
-                window.open(url.startsWith("/") ? `${API_BASE}${url}` : url, "_blank", "noopener,noreferrer")
-              }
+              onView={(url) => { void abrirDocumentoFinanceiro(url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}
             />
           </fieldset>
           <DialogFooter className="baixa-footer">

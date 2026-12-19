@@ -79,12 +79,12 @@ export type FlightPlanResponse = {
     adep: string;
     ades: string;
     route: string;
-    route_source: "AISWEB/DECEA" | "fallback";
+    route_source: "AISWEB/DECEA" | "GeoAISWEB/DECEA" | "fallback";
     distance_nm: number;
     estimated_time: string;
     flight_minutes: number;
     cruise_speed: number;
-    sugestao_icao?: { rota: string; nivel: string; observacoes: string; aviso: string; rota_direta?: boolean };
+    sugestao_icao?: { rota: string; nivel: string; observacoes: string; aviso: string; rota_direta?: boolean; ciclo_aeronautico?: string; fixos?: string[]; aerovias?: string[]; distancia_nm?: number; route_points?: Array<{ ident: string; lat: number; lon: number }> };
   };
   performance?: {
     source: "performance_aeronave" | "aeronave";

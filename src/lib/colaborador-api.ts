@@ -549,6 +549,10 @@ export type SolicitacaoVooInterna = {
   checklist_itens_respondidos?: number | string | null;
   motivo_rejeicao: string | null;
   numero_voo: string | null;
+  regras_voo?: "I" | "V" | "Y" | "Z" | null;
+  tipo_voo?: "S" | "N" | "G" | "M" | "X" | null;
+  nivel_voo?: string | number | null;
+  rota_icao?: string | null;
   criado_em: string;
   atualizado_em: string | null;
   cliente_razao_social: string | null;

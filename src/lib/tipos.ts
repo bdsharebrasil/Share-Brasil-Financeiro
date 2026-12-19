@@ -10,6 +10,10 @@ export interface Solicitacao {
   status: string | null;
   observacoes: string | null;
   voo_emprestado?: string | null;
+  regras_voo?: "I" | "V" | "Y" | "Z" | null;
+  tipo_voo?: "S" | "N" | "G" | "M" | "X" | null;
+  nivel_voo?: string | number | null;
+  rota_icao?: string | null;
 }
 
 export interface AeronaveContexto {
@@ -89,6 +93,8 @@ export interface RotaSugerida {
   type?: string;
   remarks?: string;
   source?: string;
+  distance_nm?: number;
+  route_points?: Array<{ ident: string; lat: number; lon: number }>;
 }
 
 export interface RespostaRotas {

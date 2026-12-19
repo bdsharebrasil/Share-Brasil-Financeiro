@@ -11,7 +11,7 @@ async function modulo(path, substituir = {}) {
   return 'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64');
 }
 const format = await modulo('src/lib/format.ts');
-const { codigoAerodromoValido, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
+const { codigoAerodromoValido, identificacaoFpl, aplicarSugestaoCruzeiro, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
 const { formatarObservacaoMeteo } = await import(await modulo('src/lib/meteo-mapa.ts'));
 
@@ -23,6 +23,18 @@ test('localiza por ID e normaliza o número sem escolher um agendamento ambíguo
   assert.equal(localizarAgendamento([voo, outro], 'b'), outro);
   assert.throws(() => localizarAgendamento([voo, outro], voo.numero_voo), /mais de um/);
   assert.throws(() => localizarAgendamento([voo], 'EBL-99'), /não encontrado/);
+});
+test('item 7 usa matrícula ICAO da aeronave e não o número interno do agendamento', () => {
+  assert.equal(identificacaoFpl('PT-ABC'), 'PTABC');
+  assert.equal(identificacaoFpl('N123AB'), 'N123AB');
+  assert.equal(identificacaoFpl(null), '');
+  assert.equal(identificacaoFpl('WAT-0002/26'), '');
+});
+test('sugestão AIS substitui rota DCT padrão, preserva rota própria e vincula nível à rota correspondente', () => {
+  assert.deepEqual(aplicarSugestaoCruzeiro('DCT', '', { rota: 'FIXO1 W10 FIXO2', nivel: 'F120' }), { rota: 'FIXO1 W10 FIXO2', nivel: 'F120' });
+  assert.deepEqual(aplicarSugestaoCruzeiro('MINHA ROTA', '', { rota: 'FIXO1 W10 FIXO2', nivel: 'F120' }), { rota: 'MINHA ROTA', nivel: '' });
+  assert.deepEqual(aplicarSugestaoCruzeiro('DCT', '', { rota: '', nivel: 'F120', rota_direta: true }), { rota: '', nivel: 'F120' });
+  assert.deepEqual(aplicarSugestaoCruzeiro('DCT', 'F150', { rota: '', nivel: 'F120', rota_direta: false }), { rota: '', nivel: '' });
 });
 test('EOBT aceita HH:MM e converte ISO para UTC, incluindo a virada de data', () => {
   assert.deepEqual(horarioFpl('15:40', '2026-11-18'), { data: '2026-11-18', hora: '15:40' });

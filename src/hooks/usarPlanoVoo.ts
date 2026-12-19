@@ -24,6 +24,8 @@ import {
   horarioFpl,
   preencherCadastroIcao,
   pessoasNoPlano,
+  identificacaoFpl,
+  aplicarSugestaoCruzeiro,
   type RascunhoPlano,
 } from "@/lib/plano-voo";
 
@@ -414,7 +416,8 @@ export function usePlanoVoo() {
       const mudaRota =
         campo === "adep" ||
         campo === "ades" ||
-        campo === "regraVoo";
+        campo === "regraVoo" ||
+        campo === "rota";
 
       if (mudaRota) {
         consulta.current += 1;
@@ -680,6 +683,10 @@ export function usePlanoVoo() {
             numero_passageiros: solicitacao.numero_passageiros,
             status: solicitacao.status,
             observacoes: solicitacao.observacoes ?? null,
+            regras_voo: solicitacao.regras_voo ?? null,
+            tipo_voo: solicitacao.tipo_voo ?? null,
+            nivel_voo: solicitacao.nivel_voo ?? null,
+            rota_icao: solicitacao.rota_icao ?? null,
           },
 
           aeronave: aeronave
@@ -743,8 +750,11 @@ export function usePlanoVoo() {
         const base: FormularioIcao = {
           ...formularioInicial(),
 
-          identificacao:
-            solicitacao.numero_voo ?? "",
+          identificacao: identificacaoFpl(aeronave?.matricula_registro),
+
+          regraVoo: solicitacao.regras_voo ?? "I",
+
+          tipoVoo: solicitacao.tipo_voo ?? "N",
 
           adep: solicitacao.origem.toUpperCase(),
 
@@ -753,6 +763,10 @@ export function usePlanoVoo() {
           dataVoo: horario.data,
 
           eobt: horario.hora,
+
+          nivel: String(solicitacao.nivel_voo ?? "").trim().toUpperCase(),
+
+          rota: String(solicitacao.rota_icao ?? "").trim().toUpperCase(),
 
           velocidade: velocidade
             ? `N${String(Math.round(velocidade)).padStart(4, "0")}`
@@ -1117,13 +1131,13 @@ export function usePlanoVoo() {
 
         const sugestao = dados.flightplan.sugestao_icao;
 
-        // Quando o AISWEB não publica rota para o trecho (ou os limites da
-        // aeronave não estão cadastrados), usa a rota calculada pelo backend
-        // (preferencial AISWEB ou direta), para o item 15 nunca sair vazio.
-        const rotaEfetiva = sugestao?.rota || dados.flightplan.route;
-        const usouRotaPublicada =
-          Boolean(sugestao?.rota) ||
-          dados.flightplan.route_source === "AISWEB/DECEA";
+        // IFR só recebe rota/nivel de uma sugestão verificada; nunca herda o
+        // DCT genérico do cálculo de distância quando não há caminho publicado.
+        const usouRotaPublicada = Boolean(sugestao?.rota)
+          && ["AISWEB/DECEA", "GeoAISWEB/DECEA"].includes(dados.flightplan.route_source);
+        const rotaEfetiva = regraVoo === "V"
+          ? (sugestao?.rota || dados.flightplan.route)
+          : (usouRotaPublicada ? (sugestao?.rota ?? "") : "");
 
         setRotaAisweb({
           adep,
@@ -1133,11 +1147,13 @@ export function usePlanoVoo() {
             ? [
                 {
                   route: rotaEfetiva,
-                  level: sugestao?.nivel ?? "",
+                  level: sugestao?.rota ? (sugestao.nivel ?? "") : "",
                   remarks:
                     sugestao?.observacoes ||
-                    "Rota direta entre origem e destino; confirme nível, aerovias e restrições pelas cartas.",
-                  source: usouRotaPublicada ? "AISWEB/DECEA" : "fallback",
+                    sugestao?.aviso || "Sugestão indisponível; confira AIP/cartas e preencha manualmente.",
+                  source: dados.flightplan.route_source,
+                  distance_nm: usouRotaPublicada ? sugestao?.distancia_nm : undefined,
+                  route_points: usouRotaPublicada ? sugestao?.route_points : undefined,
                 },
               ]
             : [],
@@ -1146,13 +1162,11 @@ export function usePlanoVoo() {
 
           source: usouRotaPublicada ? "AISWEB/DECEA" : "fallback",
 
-          rota_direta: sugestao?.rota_direta ?? !sugestao?.rota,
+          rota_direta: regraVoo === "V" ? (sugestao?.rota_direta ?? !sugestao?.rota) : false,
 
           warning:
             sugestao?.aviso ??
-            (rotaEfetiva
-              ? "Sem rota publicada no AISWEB para este trecho; usando rota direta. Confirme nível e restrições pelas cartas."
-              : "Sugestão de rota e nível indisponível. Preencha o item 15 pelas cartas."),
+            "Nenhum caminho IFR compatível foi confirmado. Não foi sugerido DCT nem nível; consulte AIP/cartas, NOTAM e valide com o piloto.",
         });
 
         setCoordenadas((atual) => ({
@@ -1169,9 +1183,13 @@ export function usePlanoVoo() {
             lon: dados.destination.lon,
             nome: dados.destination.name,
           },
+          ...Object.fromEntries((sugestao?.route_points ?? []).map((ponto) => [
+            ponto.ident,
+            { lat: ponto.lat, lon: ponto.lon, nome: ponto.ident },
+          ])),
         }));
 
-        if (sugestao || rotaEfetiva) {
+        if (sugestao) {
           setFormulario((atual) => {
             if (
               atual.adep.trim().toUpperCase() !== adep ||
@@ -1181,17 +1199,11 @@ export function usePlanoVoo() {
               return atual;
             }
 
-            const rota = atual.rota || rotaEfetiva;
-
-            const nivel =
-              atual.nivel ||
-              (sugestao && rota === sugestao.rota ? sugestao.nivel : "");
-
-            return {
-              ...atual,
-              rota,
-              nivel,
-            };
+            return { ...atual, ...aplicarSugestaoCruzeiro(atual.rota, atual.nivel, {
+              rota: usouRotaPublicada ? sugestao.rota : "",
+              nivel: usouRotaPublicada ? sugestao.nivel : "",
+              rota_direta: regraVoo === "V" && sugestao.rota_direta === true,
+            }) };
           });
         }
       } catch {
@@ -1273,6 +1285,13 @@ export function usePlanoVoo() {
     };
 
     adicionar(formulario.adep, "adep");
+    if (rotaAisweb?.source === "GeoAISWEB/DECEA") {
+      for (const ponto of rotaAisweb.routes[0]?.route_points ?? []) {
+        if (ponto.ident !== formulario.adep && ponto.ident !== formulario.ades) {
+          adicionar(ponto.ident, "ponto");
+        }
+      }
+    }
     adicionar(formulario.ades, "ades");
 
     if (formulario.alternado1) {
@@ -1290,6 +1309,7 @@ export function usePlanoVoo() {
     formulario.alternado1,
     formulario.alternado2,
     coordenadas,
+    rotaAisweb,
   ]);
 
   /* =======================================================
@@ -1324,9 +1344,7 @@ export function usePlanoVoo() {
      ======================================================= */
 
   const segmentos: Segmento[] = useMemo(() => {
-    const principais = pontos.filter(
-      (p) => p.tipo === "adep" || p.tipo === "ades",
-    );
+    const principais = pontos.filter((p) => p.tipo !== "alternado");
 
     const lista: Segmento[] = [];
 

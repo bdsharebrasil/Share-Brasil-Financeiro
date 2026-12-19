@@ -6,6 +6,22 @@ export function codigoAerodromoValido(valor: string): boolean {
   return /^[A-Z0-9]{4}$/i.test(valor.trim());
 }
 
+/** Item 7 usa a matrícula/callsign ICAO, não o número interno do agendamento. */
+export function identificacaoFpl(matricula: string | null | undefined): string {
+  const codigo = String(matricula ?? "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return /^[A-Z0-9]{2,7}$/.test(codigo) ? codigo : "";
+}
+
+export function aplicarSugestaoCruzeiro(rotaAtual: string, nivelAtual: string, sugestao: { rota: string; nivel: string; rota_direta?: boolean }) {
+  const rotaNormalizada = rotaAtual.trim().toUpperCase();
+  const podeSubstituirRota = !rotaNormalizada || rotaNormalizada === "DCT";
+  const rota = podeSubstituirRota ? (sugestao.rota || (rotaNormalizada === "DCT" || sugestao.rota_direta ? "" : rotaAtual)) : rotaAtual;
+  const nivelCompatível = Boolean(sugestao.rota && rota === sugestao.rota)
+    || (podeSubstituirRota && !sugestao.rota && sugestao.rota_direta === true);
+  const nivel = nivelCompatível ? (nivelAtual || sugestao.nivel) : (podeSubstituirRota ? "" : nivelAtual);
+  return { rota, nivel };
+}
+
 export function ordenarPernas(pernas: PernaPlanoVoo[]): PernaPlanoVoo[] {
   return [...new Map(pernas.map(perna => [perna.id, perna])).values()]
     .sort((a, b) => a.data.localeCompare(b.data) || a.numero_jornada - b.numero_jornada || a.numero - b.numero || a.id.localeCompare(b.id));

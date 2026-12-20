@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { IndicadorPagina } from "@/components/dashboard/ComponentesDashboard";
 import { EnviarEmailClienteDialog, type AnexoEmail } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -76,6 +77,7 @@ type OpcaoEnvio = {
 };
 type ArquivoPersistidoEmail = { key: string; url: string; filename: string; content_type: string; cotista_id?: string };
 type RateioDuplicado = { id: string; tabela: string; data_vencimento?: string | null; categoria_nome?: string | null; valor_total_centavos?: number; documento_url?: string | null; numero_nf?: string | null; numero_recibo?: string | null; numero_boleto?: string | null; numero_demonstrativo?: string | null; numero_voo?: string | null; url_nf?: string | null; url_recibo?: string | null; url_boleto?: string | null; url_demonstrativo?: string | null; url_doc?: string | null };
+type DespesaDuplicada = Record<string, unknown> & { origem: "envio_despesas" | "lancamentos"; id: string; campo_coincidente?: string | null; numero_coincidente?: string | null; clientes?: string[]; descricao?: string; status?: string; criado_em?: string; valor?: number; valor_centavos?: number; aeronave_id?: string; matricula_registro?: string; data_despesa?: string; data_emissao?: string };
 type FonteAnexo = {
   id: string;
   numero_recibo?: string | null;
@@ -125,6 +127,15 @@ function anexoAplicaAoCotista(anexo: AnexoLinha, cotistaId: string) {
 
 // Data local (evita virar o dia seguinte à noite por causa do UTC)
 const hoje = () => new Date().toLocaleDateString("en-CA");
+const numerosDocumento = (anexos: readonly AnexoLinha[]) => {
+  const colunas: Record<string, string> = { nf: "numero_nf", nota: "numero_nf", nota_fiscal: "numero_nf", recibo: "numero_recibo", boleto: "numero_boleto", doc: "numero_doc", documento: "numero_doc", comanda: "numero_doc", comprovante: "numero_doc", outro: "numero_doc", demonstrativo: "numero_demonstrativo" };
+  return anexos.reduce<Record<string, string>>((resultado, anexo) => {
+    const coluna = colunas[anexo.tipo.toLocaleLowerCase("pt-BR")];
+    const numero = anexo.numero.trim();
+    if (coluna && numero && !resultado[coluna]) resultado[coluna] = numero;
+    return resultado;
+  }, {});
+};
 const inicial: Formulario = {
   descricao: "",
   valor: "",
@@ -293,6 +304,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   );
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
+  const [duplicataPagamento, setDuplicataPagamento] = useState<DespesaDuplicada | null>(null);
   const [aviso, setAviso] = useState<{ id: number; status: AnimatedBadgeStatus; texto: string } | null>(null);
   const avisoTimerRef = useRef<number | undefined>(undefined);
   const reduzirMovimento = useReducedMotion();
@@ -470,13 +482,14 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     }
   };
 
-  const abrirPaginaHistorico = async () => {
+  const abrirPaginaHistorico = async (focarId?: string) => {
     if (abrindoHistorico || salvando || enviandoEmail || restaurandoRascunho) return;
     setAbrindoHistorico(true);
     try {
       if ((tipo || envioRecemCriado) && !rascunhoConcluido) await persistirRascunho();
       await filaSalvamento.current;
-      if (aoAbrirHistorico) aoAbrirHistorico();
+      if (focarId) abrirHistorico(focarId);
+      else if (aoAbrirHistorico) aoAbrirHistorico();
       else abrirHistorico();
       void carregar();
     } catch {
@@ -1188,6 +1201,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         categoria_nome: form.categoria_nome, grupo_categoria: categoriaShareSelecionada?.grupo_categoria || form.grupo_categoria, periodicidade: form.periodicidade,
         aeronave_id: form.aeronave_id, ...(form.cotista_ids.length === 1 ? { cotista_id: form.cotista_ids[0] } : {}),
         numero_voo: form.numero_voo, observacoes: form.observacoes, pago_por: form.pago_por || "share",
+        ...numerosDocumento(form.anexos),
         anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id }) => ({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id })),
       } : {
         idempotency_key,
@@ -1201,6 +1215,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         categoria_id: vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id, categoria_cliente_id: tipo === "cliente" ? form.categoria_id : undefined, categoria_nome: vinculoRelatorio ? categoriaViagemShare?.nome : form.categoria_nome, tipo_caixa: tipo === "cliente" ? "CLIENTE" : "SHARE", gera_rateio: exigeCliente, pago_diretamente: false,
         grupo_categoria: form.grupo_categoria, tipo_despesa: form.tipo_despesa,
         pago_por: tipo === "cliente" ? null : form.pago_por || "share", periodicidade: form.periodicidade,
+        ...numerosDocumento(form.anexos),
         anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id }) => ({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id })),
         tipo_rateio: form.tipo_rateio,
         subcategoria_1: form.subcategoria_1,
@@ -1220,7 +1235,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           // O percentual interno da solicitação é 100% do valor desta linha;
           // percentual_uso preserva a fração real do rateio original.
           rateio_linhas: [{ ...linha, percentual: 100, percentual_uso: Number(linha.percentual) }],
-          anexos: vinculoRelatorio ? payload.anexos.map(({ cotista_id: _cotista, ...anexo }) => anexo) : anexosDoCotista,
+          anexos: vinculoRelatorio ? payload.anexos.map((anexo: { cotista_id?: string }) => { const { cotista_id: _cotista, ...compartilhado } = anexo; return compartilhado; }) : anexosDoCotista,
+          ...numerosDocumento(vinculoRelatorio ? form.anexos : form.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId)),
         };
       };
       let registros: EnvioPagamento[];
@@ -1312,6 +1328,11 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       setTipo(null);
       setEtapa(0);
     } catch (cause) {
+      const dadosErro = (cause as Error & { responseData?: Record<string, unknown> }).responseData;
+      if (errorCode(cause) === "despesa_duplicada" && dadosErro?.duplicata && typeof dadosErro.duplicata === "object") {
+        setDuplicataPagamento(dadosErro.duplicata as DespesaDuplicada);
+        return;
+      }
       const duplicados = (cause as Error & { rateiosDuplicados?: RateioDuplicado[] }).rateiosDuplicados;
       if (duplicados?.length) {
         setRateiosDuplicados(duplicados);
@@ -1677,6 +1698,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       {historico && (
         <HistoricoEnvios
           envios={envios}
+          focarId={typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("pagamentoId")}
           rascunhos={rascunhosVisiveis}
           aeronaves={dadosOpcoes.aeronaves}
           carregando={carregando}
@@ -1806,6 +1828,35 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           arquivos_persistidos: arquivosPersistidos.filter((arquivo) => !arquivo.cotista_id || arquivo.cotista_id === cotistaEmailDialogo.id).map(({ key, filename, content_type }) => ({ key, filename, content_type })),
         } : {}}
       />
+      <AlertDialog open={Boolean(duplicataPagamento)} onOpenChange={(open) => { if (!open) setDuplicataPagamento(null); }}>
+        <AlertDialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Despesa duplicada — envio bloqueado</AlertDialogTitle>
+            <AlertDialogDescription>Não é possível continuar: já existe uma despesa ativa que corresponde aos critérios informados.</AlertDialogDescription>
+          </AlertDialogHeader>
+          {duplicataPagamento && <div className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2">
+            <div><strong>{duplicataPagamento.numero_coincidente ? "Número coincidente" : "Critério de bloqueio"}</strong><p>{duplicataPagamento.numero_coincidente ? `${({ numero_nf: "NF", numero_recibo: "Recibo", numero_boleto: "Boleto", numero_doc: "Documento", numero_demonstrativo: "Demonstrativo" } as Record<string, string>)[duplicataPagamento.campo_coincidente || ""] || "Documento"} ${duplicataPagamento.numero_coincidente}` : "Valor + data da despesa + cotista"}</p></div>
+            <div><strong>Registro</strong><p>{duplicataPagamento.origem === "envio_despesas" ? "Solicitação de pagamento" : "Lançamento financeiro"}</p></div>
+            <div className="sm:col-span-2"><strong>Descrição</strong><p>{duplicataPagamento.descricao || "—"}</p></div>
+            <div><strong>Valor</strong><p>{formatarValor(Number(duplicataPagamento.valor_centavos ?? Number(duplicataPagamento.valor ?? 0) * 100) / 100)}</p></div>
+            <div><strong>Cliente(s) / cotista(s)</strong><p>{duplicataPagamento.clientes?.join(", ") || "—"}</p></div>
+            <div><strong>Aeronave</strong><p>{String(duplicataPagamento.matricula_registro || duplicataPagamento.aeronave_matricula || duplicataPagamento.aeronave_id || "—")}</p></div>
+            <div><strong>Data da despesa</strong><p>{dataBr(String(duplicataPagamento.data_despesa || duplicataPagamento.data_emissao || ""))}</p></div>
+            <div><strong>Status</strong><p>{String(duplicataPagamento.status || "—")}</p></div>
+            <div><strong>Criada em</strong><p>{dataBr(String(duplicataPagamento.criado_em || ""))}</p></div>
+          </div>}
+          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row">
+            <Button type="button" variant="outline" onClick={() => setDuplicataPagamento(null)}>Fechar</Button>
+            {duplicataPagamento && <Button type="button" onClick={() => {
+              const duplicata = duplicataPagamento;
+              setDuplicataPagamento(null);
+              window.sessionStorage.setItem("share:despesa-duplicada-foco", duplicata.id);
+              if (duplicata.origem === "envio_despesas") void abrirPaginaHistorico(duplicata.id);
+              else window.location.assign(`/financeiro/movimentacoes?lancamento_id=${encodeURIComponent(duplicata.id)}`);
+            }}>Ver solicitação/lançamento</Button>}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

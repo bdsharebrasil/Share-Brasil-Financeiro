@@ -11,6 +11,7 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 export interface HistoricoEnviosProps {
   envios: EnvioPagamento[];
+  focarId?: string | null;
   rascunhos: RascunhoEnvioPagamento[];
   aeronaves?: Array<{ id: string; matricula_registro: string }>;
   carregando: boolean;
@@ -155,6 +156,16 @@ export function HistoricoEnvios(props: HistoricoEnviosProps) {
   const selecao = visiveis.find(item => item.id === selecionado) ?? null;
   const filtrosAtivos = Boolean(termo || filtro !== "todos");
 
+  useEffect(() => {
+    if (!props.focarId) return;
+    const item = historico.find(registro => registro.id === props.focarId);
+    if (!item) return;
+    setAba("historico");
+    setAeronaveSelecionada(item.aeronaveGrupoId || null);
+    setFiltro("todos");
+    setBusca("");
+    setSelecionado(item.id);
+  }, [props.focarId, historico]);
   useEffect(() => { cabecalho.current?.focus({ preventScroll: true }); }, [aeronaveSelecionada]);
   useEffect(() => { setFechadosNaBusca(new Set()); }, [termo, filtro, aba]);
   useEffect(() => {

@@ -4,6 +4,7 @@ export class UserFacingError extends Error {
     readonly status?: number,
     readonly code?: string,
     readonly technicalDetails?: string,
+    readonly responseData?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "UserFacingError";
@@ -76,6 +77,7 @@ export function httpError(
     status,
     codeCandidate,
     rawDetails || undefined,
+    body ?? undefined,
   );
 }
 

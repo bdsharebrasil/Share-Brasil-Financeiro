@@ -159,6 +159,7 @@ export interface FormularioIcao {
 
 /** Campos do cadastro da aeronave usados no preenchimento ICAO. */
 export interface DadosIcaoAeronave {
+  operador?: string | null;
   designador_icao?: string | null;
   esteira_turbulencia?: string | null;
   radio_emergencia_icao?: string | null;

@@ -11,7 +11,7 @@ async function modulo(path, substituir = {}) {
   return 'data:text/javascript;base64,' + Buffer.from(outputText).toString('base64');
 }
 const format = await modulo('src/lib/format.ts');
-const { codigoAerodromoValido, identificacaoFpl, aplicarSugestaoCruzeiro, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
+const { codigoAerodromoValido, identificacaoFpl, aplicarSugestaoCruzeiro, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, atualizarOperadorItem18, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
 const { formatarObservacaoMeteo } = await import(await modulo('src/lib/meteo-mapa.ts'));
 
@@ -141,6 +141,15 @@ test('cadastro preenche os itens 10 e 19 e preserva os valores editados por voo'
   assert.deepEqual(preencherCadastroIcao(editado, cadastro), editado);
   assert.deepEqual(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG', autonomia_padrao_minutos: 0 }), vazio);
   assert.equal(preencherCadastroIcao(vazio, { equipamentos_icao: 'SDFG/S' }).equipamento, 'SDFG/S');
+});
+
+test('item 18 recebe operador do cadastro em OPR/ e substitui valor antigo sem duplicar', () => {
+  const atualizado = atualizarOperadorItem18('REG/PRABC OPR/OPERADOR ANTIGO PBN/A1 RMK/TESTE', 'Share Brasil Aviação');
+  assert.equal(atualizado, 'REG/PRABC PBN/A1 RMK/TESTE OPR/SHARE BRASIL AVIAÇÃO');
+  assert.equal(atualizarOperadorItem18(atualizado, 'Share Brasil Aviação'), atualizado);
+  const vazio = { outrasInformacoes: 'REG/PRABC', equipamento: '', tipoAeronave: '', esteira: '', autonomia: '', corAeronave: '', radioEmergencia: '', sobrevivencia: '', coletes: '', botes: '' };
+  assert.equal(preencherCadastroIcao(vazio, { operador: 'Share Brasil Aviação' }).outrasInformacoes,
+    'REG/PRABC OPR/SHARE BRASIL AVIAÇÃO');
 });
 
 test('monta rascunho DCT com ou sem fixos sem duplicar os aeródromos', () => {

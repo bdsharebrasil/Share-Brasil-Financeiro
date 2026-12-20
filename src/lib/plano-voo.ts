@@ -56,6 +56,22 @@ export function pessoasNoPlano(passageiros: number | null | undefined, tripulant
   return passageiros == null || tripulantes === 0 ? "" : String(passageiros + tripulantes);
 }
 
+export function atualizarOperadorItem18(texto: string, operador: string): string {
+  const nome = operador.trim().replace(/\s+/g, " ").toUpperCase();
+  const campos = [...texto.matchAll(/(^|\s)([A-Z]{3})\//gi)];
+  const prefixo = campos.length ? texto.slice(0, campos[0]!.index).trim() : texto.trim();
+  const restantes = campos
+    .map((campo, indice) => {
+      const inicio = campo.index! + campo[1].length + campo[2].length + 1;
+      const fim = campos[indice + 1]?.index ?? texto.length;
+      return { codigo: campo[2].toUpperCase(), valor: texto.slice(inicio, fim).trim() };
+    })
+    .filter(campo => campo.codigo !== "OPR" && campo.valor)
+    .map(campo => `${campo.codigo}/${campo.valor}`);
+  if (nome) restantes.push(`OPR/${nome}`);
+  return [prefixo, ...restantes].filter(Boolean).join(" ");
+}
+
 export function preencherCadastroIcao(form: FormularioIcao, dados: DadosIcaoAeronave): FormularioIcao {
   const [navegacao, vigilanciaCombinada] = (dados.equipamentos_icao ?? "").toUpperCase().replace(/\s/g, "").split("/");
   const vigilancia = (dados.vigilancia_icao ?? "").toUpperCase().replace(/\s/g, "") || vigilanciaCombinada;
@@ -64,8 +80,11 @@ export function preencherCadastroIcao(form: FormularioIcao, dados: DadosIcaoAero
     ? `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(minutos % 60).padStart(2, "0")}` : "";
   const equipamento = form.equipamento || (navegacao && vigilancia ? `${navegacao}/${vigilancia}` : "");
   const pbn = (dados.pbn_icao ?? "").trim().toUpperCase().replace(/^PBN\/\s*/, "").replace(/\s/g, "");
-  const outras = equipamento.split("/")[0].includes("R") && pbn && !/\bPBN\//i.test(form.outrasInformacoes)
+  const outrasComPbn = equipamento.split("/")[0].includes("R") && pbn && !/\bPBN\//i.test(form.outrasInformacoes)
     ? `${form.outrasInformacoes.trim()} PBN/${pbn}`.trim() : form.outrasInformacoes;
+  const outras = dados.operador?.trim()
+    ? atualizarOperadorItem18(outrasComPbn, dados.operador)
+    : outrasComPbn;
   const esteira = dados.esteira_turbulencia?.trim().toUpperCase();
   return {
     ...form,

@@ -142,7 +142,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
       <Bloco titulo="Item 18 — Outras informações" descricao="Dados complementares" icone={FileText}>
         <Campo
           rotulo="Outras informações"
-          ajuda="Indicadores disponíveis: RMK/ RALT/ TYP/ REG/ OPR/ PBN/ NAV/ DAT/. Nada é gerado automaticamente sem dado confiável."
+          ajuda="OPR/ é preenchido pelo campo Operador do cadastro da aeronave, quando informado. Revise antes do lançamento; confirme os demais indicadores (RMK/ RALT/ TYP/ REG/ PBN/ NAV/ DAT/)."
           extra="col-span-full"
         >
           <textarea

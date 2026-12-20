@@ -1850,9 +1850,8 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
             {duplicataPagamento && <Button type="button" onClick={() => {
               const duplicata = duplicataPagamento;
               setDuplicataPagamento(null);
-              window.sessionStorage.setItem("share:despesa-duplicada-foco", duplicata.id);
               if (duplicata.origem === "envio_despesas") void abrirPaginaHistorico(duplicata.id);
-              else window.location.assign(`/financeiro/movimentacoes?lancamento_id=${encodeURIComponent(duplicata.id)}`);
+              else window.location.assign(`/?modulo=saida&contaPagarId=${encodeURIComponent(duplicata.id)}`);
             }}>Ver solicitação/lançamento</Button>}
           </AlertDialogFooter>
         </AlertDialogContent>

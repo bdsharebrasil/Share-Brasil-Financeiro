@@ -131,7 +131,7 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
       </div>
 
       <div className="acx-grid">
-        <article className="acx-card">
+        <article className="acx-card acx-card-devedores">
           <h2>Quem deve a quem</h2>
           {participantes.length < 2 ? <p className="acx-hint">São necessários dois cotistas.</p> : <>
             <div className="acx-swap">
@@ -154,7 +154,7 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
           </ul>
         </article>
 
-        <article className="acx-card">
+        <article className="acx-card acx-card-simulador">
           <h2>Simular próxima despesa</h2>
           <p className="acx-hint">Prévia sem gravar lançamentos ou pagamentos</p>
           <label className="acx-field">Valor (R$)<input inputMode="decimal" value={valorSimulado} onChange={(e) => setValorSimulado(e.target.value)} placeholder="0,00" /></label>

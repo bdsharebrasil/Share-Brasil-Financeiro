@@ -362,7 +362,11 @@ function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaARecebe
 
     dataVencimento: textoDaLinha(row, "dataVencimento", "data_vencimento") ?? "",
 
-    periodicidade: (row.periodicidade ?? row.lancamento_periodicidade ?? null) as Periodicidade | null,
+    periodicidade: (row.periodicidade
+      ?? row.lancamento_periodicidade
+      ?? row.periodicidade_lancamento
+      ?? row.frequencia
+      ?? null) as Periodicidade | null,
 
     valor: Number(row.valor ?? Number(row.valor_centavos ?? 0) / 100),
 
@@ -388,9 +392,9 @@ function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaARecebe
 
     fornecedorId: textoDaLinha(row, "fornecedorId", "fornecedor_id", "fornecedores_favoritos_id"),
 
-    cotistaId: textoDaLinha(row, "cotistaId", "cotista_id"),
+    cotistaId: textoDaLinha(row, "cotistaId", "cotista_id", "cliente_id"),
 
-    cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome"),
+    cotistaNome: textoDaLinha(row, "cotistaNome", "cotista_nome", "clienteNome", "cliente_nome", "nome_cliente"),
 
     reembolsavel: flagFinanceira(row.reembolsavel),
 
@@ -404,7 +408,7 @@ function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaARecebe
       ? undefined
       : flagFinanceira(row.temContaAReceber ?? row.tem_conta_areceber),
 
-    cotista: (textoDaLinha(row, "cotista", "cotistaNome", "cotista_nome")
+    cotista: (textoDaLinha(row, "cotista", "cotistaNome", "cotista_nome", "clienteNome", "cliente_nome", "nome_cliente")
       ?? rateios.map((rateio) => textoDaLinha(rateio, "cotista_nome")).filter((nome): nome is string => nome !== null).join(", "))
       || null,
 

@@ -209,9 +209,16 @@ export function ModalContaAPagar({
               ...conta,
               aeronave: conta.aeronaveMatricula,
               direcionadaPara:
-                conta.cotistaNome || conta.cotista || conta.colaboradorNome,
-              direcionadaParaId: conta.cotistaId || conta.colaboradorId,
+                conta.cotistaNome
+                || conta.cotista
+                || String(contaBruta.clienteNome ?? contaBruta.cliente_nome ?? contaBruta.nome_cliente ?? "")
+                || conta.colaboradorNome,
+              direcionadaParaId: conta.cotistaId || String(contaBruta.cliente_id ?? conta.colaboradorId ?? ""),
               subcategoria: conta.subcategorias?.filter(Boolean).join(" / ") || conta.grupoCategoria,
+              periodicidade:
+                conta.periodicidade
+                || String(contaBruta.lancamento_periodicidade ?? contaBruta.periodicidade_lancamento ?? contaBruta.frequencia ?? "")
+                || null,
               tipoRateio: conta.tipoRateio,
               anexos: conta.anexos,
             }}

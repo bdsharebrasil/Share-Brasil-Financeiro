@@ -48,6 +48,14 @@ test("DESPESAS EMPRESA/PARTICULARES são despesas Share sem rateio cotista", () 
   }
 });
 
+test("reembolso lançado em grupo de despesa Share continua sendo reembolso", () => {
+  for (const grupoCategoria of ["DESPESAS EMPRESA", "DESPESAS PARTICULARES"]) {
+    const reembolsoEmpresa = { caixa: "SHARE", grupoCategoria, reembolsavel: true, status: "EM_ABERTO" };
+    assert.equal(varianteDaBaixa(reembolsoEmpresa), "REEMBOLSO_SHARE");
+    assert.equal(podeDarBaixa(reembolsoEmpresa, "CAIXA_SHARE"), true);
+  }
+});
+
 test("pagamento direto exige rateio, caixa Cliente e grupo CAIXA CLIENTE", () => {
   assert.equal(varianteDaBaixa({ ...direto, grupoCategoria: "DESPESAS EMPRESA" }), "BLOQUEADA");
   assert.equal(varianteDaBaixa({ ...direto, tipo: "lancamentos" }), "BLOQUEADA");

@@ -81,9 +81,9 @@ export function varianteDaBaixa(item: ItemBaixa): VarianteBaixa {
   const tipo = origem(item);
   const caixa = sem(item.caixa);
 
+  if (ehReembolso(item)) return "REEMBOLSO_SHARE";
   // Esses grupos são exclusivos do caixa Share e nunca envolvem cotista.
   if (GRUPOS_SO_SHARE.has(grupo(item)) && caixa === "SHARE") return "DESPESA_SHARE";
-  if (ehReembolso(item)) return "REEMBOLSO_SHARE";
   if (tipo === "RATEIO_HOLD" && ["HOLD", "HOLDING"].includes(caixa)) return "HOLDING";
   if (
     tipo === "RATEIO_DESPESAS"

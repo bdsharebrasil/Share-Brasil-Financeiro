@@ -115,6 +115,7 @@ interface FlipCardBaixaProps {
   conta: FlipConta;
   /** Variante explícita para evitar inferência de rateio pela descrição do caixa. */
   variante?: VarianteBaixa;
+  rotuloBaixa?: string;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
   onComprovanteIndividual?: (rateioId: string, arquivo: File) => Promise<string | undefined>;
@@ -312,6 +313,7 @@ const selCompact =
 export function FlipCardBaixa({
   conta,
   variante,
+  rotuloBaixa,
   onSalvar,
   onComprovante,
   onComprovanteIndividual,
@@ -927,7 +929,7 @@ export function FlipCardBaixa({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/60">
-                  {ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto"}
+                  {rotuloBaixa ?? (ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto")}
                 </p>
                 <h2 className="mt-0.5 text-2xl font-bold leading-tight tracking-tight">
                   Dados da despesa

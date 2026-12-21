@@ -3,7 +3,7 @@ import { FlipCardBaixa, type FlipBaixaForm } from "@/components/financeiro-desig
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
-import { varianteDaBaixa } from "@/lib/regras-baixa";
+import { ehReembolso, varianteDaBaixa } from "@/lib/regras-baixa";
 import {
   enviarComprovantePagamento,
   enviarComprovanteRecebimento,
@@ -56,9 +56,10 @@ export function ModalContaAPagar({
   const ehLancamentoDireto =
     conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
   const contaBruta = conta as ContaAPagar & Record<string, unknown>;
-  const varianteClassificada = varianteDaBaixa({
+  const itemBaixa = {
     tipo: String(conta.tipo ?? contaBruta.origemTipo ?? contaBruta.origem_tipo ?? (conta.tipoCaixa === "HOLDING" ? "rateio_hold" : "")),
     caixa: String(conta.tipoCaixa ?? (conta.holdingId ? "HOLDING" : "SHARE")),
+    fluxo: ehEntrada ? "ENTRADA" : "SAIDA",
     grupoCategoria: String(conta.grupoCategoria ?? contaBruta.grupo_categoria ?? ""),
     categoria: String(conta.categoriaNome ?? ""),
     cotistaId: conta.cotistaId,
@@ -69,8 +70,11 @@ export function ModalContaAPagar({
     temContaAReceber: conta.temContaAReceber,
     contaReceberId: typeof contaBruta.contaReceberId === "string" ? contaBruta.contaReceberId : null,
     status: conta.status,
-  });
+  };
+  const varianteClassificada = varianteDaBaixa(itemBaixa);
+  const ehSaidaReembolsavel = !ehEntrada && ehReembolso(itemBaixa);
   const variante = !ehEntrada && varianteClassificada !== "BLOQUEADA" ? varianteClassificada : undefined;
+  const rotuloBaixa = ehSaidaReembolsavel ? "Despesa Share (saída reembolsável)" : undefined;
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
@@ -199,6 +203,7 @@ export function ModalContaAPagar({
         <div className="baixa-body">
           <FlipCardBaixa
             variante={variante}
+            rotuloBaixa={rotuloBaixa}
             conta={{
               ...conta,
               aeronave: conta.aeronaveMatricula,

@@ -87,6 +87,13 @@ test('telas de baixa usam o classificador central e bloqueiam reembolsos no fina
  assert.match(regra,/natureza === "DESPESA_SHARE"/);
  assert.match(regra,/temContaAReceber/);
  assert.match(regra,/contexto === "FINANCEIRO_COTISTA"\) return variante === "PAGAMENTO_DIRETO_COTISTA"/);
+ const [modal, flip] = await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+ ].map(ler));
+ assert.match(modal,/fluxo: ehEntrada \? "ENTRADA" : "SAIDA"/);
+ assert.match(modal,/rotuloBaixa=\{rotuloBaixa\}/);
+ assert.match(flip,/rotuloBaixa \?\?/);
  assert.doesNotMatch(gestor,/Baixa pelo caixa Share/);
  assert.doesNotMatch(gestor,/item\.baixaShare/);
  assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);

@@ -11,6 +11,7 @@ export type ItemBaixa = {
   tipo?: string | null;
   origemTipo?: string | null;
   origem_tipo?: string | null;
+  fluxo?: string | null;
   caixa?: string | null;
   grupoCategoria?: string | null;
   grupo_categoria?: string | null;
@@ -75,6 +76,10 @@ export function ehReembolso(item: ItemBaixa): boolean {
     || Boolean(item.reembolsosShare?.length);
 }
 
+function ehSaida(item: ItemBaixa): boolean {
+  return sem(item.fluxo).startsWith("SAIDA");
+}
+
 export function ehDespesaSoShare(item: ItemBaixa): boolean {
   return GRUPOS_SO_SHARE.has(grupo(item));
 }
@@ -85,7 +90,9 @@ export function varianteDaBaixa(item: ItemBaixa): VarianteBaixa {
   const caixa = sem(item.caixa);
   const natureza = sem(item.naturezaBaixa ?? item.natureza);
 
-  if (natureza === "RECEBIMENTO_SHARE" || ehReembolso(item)) return "REEMBOLSO_SHARE";
+  if (natureza === "RECEBIMENTO_SHARE" || ehReembolso(item)) {
+    return ehSaida(item) ? "DESPESA_SHARE" : "REEMBOLSO_SHARE";
+  }
   if (natureza === "DESPESA_SHARE") return "DESPESA_SHARE";
   if (natureza === "PAGAMENTO_DIRETO") {
     return ["HOLD", "HOLDING"].includes(caixa) || tipo === "RATEIO_HOLD"

@@ -63,11 +63,32 @@ test("rateio aberto sem conta a receber permanece pagamento direto mesmo marcado
   assert.equal(varianteDaBaixa(semRecebivel), "PAGAMENTO_DIRETO_COTISTA");
 });
 
-test("rateio aberto com vínculo a receber é recebimento de reembolso pela Share", () => {
-  const comRecebivel = { ...direto, naturezaBaixa: "RECEBIMENTO_SHARE", temContaAReceber: true, contaReceberId: "cr-1" };
+test("baixa da conta a receber é recebimento do reembolso pela Share", () => {
+  const comRecebivel = {
+    ...direto,
+    caixa: "SHARE",
+    fluxo: "ENTRADA",
+    naturezaBaixa: "RECEBIMENTO_SHARE",
+    temContaAReceber: true,
+    contaReceberId: "cr-1",
+  };
   assert.equal(ehReembolso(comRecebivel), true);
   assert.equal(varianteDaBaixa(comRecebivel), "REEMBOLSO_SHARE");
-  assert.equal(podeDarBaixa(comRecebivel, "CAIXA_SHARE"), false);
+  assert.equal(podeDarBaixa(comRecebivel, "CAIXA_SHARE"), true);
+});
+
+test("baixa da conta a pagar segue como saída Share mesmo ligada ao recebível", () => {
+  const saidaReembolsavel = {
+    tipo: "lancamentos",
+    caixa: "SHARE",
+    fluxo: "SAIDA",
+    naturezaBaixa: "RECEBIMENTO_SHARE",
+    temContaAReceber: true,
+    status: "EM_ABERTO",
+  };
+  assert.equal(ehReembolso(saidaReembolsavel), true);
+  assert.equal(varianteDaBaixa(saidaReembolsavel), "DESPESA_SHARE");
+  assert.equal(podeDarBaixa(saidaReembolsavel, "CAIXA_SHARE"), true);
 });
 
 test("classificação canônica do backend prevalece sobre flags locais contraditórias", () => {

@@ -114,6 +114,22 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
         {balanco.avisos.length > 0 && <span className="acx-badge">Valores provisórios</span>}
       </div>
 
+      <div className="acx-people">
+        {balanco.saldos.filter((p) => p.dominio === "CLIENTES").map((p) => (
+          <article className="acx-card" key={p.id}>
+            <h3>{p.nome}</h3>
+            <dl>
+              <div><dt>Rateio lançado</dt><dd>{money(p.devidoCentavos)}</dd></div>
+              <div><dt>Valor pago</dt><dd>{money(p.pagoCentavos)}</dd></div>
+              <div data-sinal={Math.sign(p.saldoCentavos)}>
+                <dt>Total</dt>
+                <dd>{money(Math.abs(p.saldoCentavos))} {p.saldoCentavos < 0 ? "devendo" : p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</dd>
+              </div>
+            </dl>
+          </article>
+        ))}
+      </div>
+
       <div className="acx-grid">
         <article className="acx-card">
           <h2>Quem deve a quem</h2>
@@ -167,22 +183,6 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
             </div>
           )}
         </article>
-      </div>
-
-      <div className="acx-people">
-        {balanco.saldos.filter((p) => p.dominio === "CLIENTES").map((p) => (
-          <article className="acx-card" key={p.id}>
-            <h3>{p.nome}</h3>
-            <dl>
-              <div><dt>Rateio lançado</dt><dd>{money(p.devidoCentavos)}</dd></div>
-              <div><dt>Valor pago</dt><dd>{money(p.pagoCentavos)}</dd></div>
-              <div data-sinal={Math.sign(p.saldoCentavos)}>
-                <dt>Total</dt>
-                <dd>{money(Math.abs(p.saldoCentavos))} {p.saldoCentavos < 0 ? "devendo" : p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</dd>
-              </div>
-            </dl>
-          </article>
-        ))}
       </div>
 
       {avisos.size > 0 && (

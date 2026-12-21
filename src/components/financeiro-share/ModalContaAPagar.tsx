@@ -57,7 +57,7 @@ export function ModalContaAPagar({
     conta.fonteLancamento === true && (conta.lancamentoId ?? conta.id) === conta.id;
   const contaBruta = conta as ContaAPagar & Record<string, unknown>;
   const varianteClassificada = varianteDaBaixa({
-    tipo: String(contaBruta.tipo ?? contaBruta.origemTipo ?? contaBruta.origem_tipo ?? (conta.tipoCaixa === "HOLDING" ? "rateio_hold" : "")),
+    tipo: String(conta.tipo ?? contaBruta.origemTipo ?? contaBruta.origem_tipo ?? (conta.tipoCaixa === "HOLDING" ? "rateio_hold" : "")),
     caixa: String(conta.tipoCaixa ?? (conta.holdingId ? "HOLDING" : "SHARE")),
     grupoCategoria: String(conta.grupoCategoria ?? contaBruta.grupo_categoria ?? ""),
     categoria: String(conta.categoriaNome ?? ""),
@@ -65,6 +65,9 @@ export function ModalContaAPagar({
     reembolsavel: conta.reembolsavel,
     reembolsoShare: contaBruta.reembolsoShare,
     reembolsosShare: contaBruta.reembolsosShare as readonly unknown[] | undefined,
+    naturezaBaixa: conta.naturezaBaixa,
+    temContaAReceber: conta.temContaAReceber,
+    contaReceberId: typeof contaBruta.contaReceberId === "string" ? contaBruta.contaReceberId : null,
     status: conta.status,
   });
   const variante = !ehEntrada && varianteClassificada !== "BLOQUEADA" ? varianteClassificada : undefined;

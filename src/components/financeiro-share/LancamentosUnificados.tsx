@@ -223,6 +223,10 @@ function itemBaixaDaLinha(linha: LinhaConta): ItemBaixa {
     reembolsavel: raw.reembolsavel as ItemBaixa["reembolsavel"],
     reembolsoShare: raw.reembolsoShare as ItemBaixa["reembolsoShare"],
     reembolsosShare: raw.reembolsosShare as readonly unknown[] | undefined,
+    naturezaBaixa: String(raw.naturezaBaixa ?? raw.natureza_baixa ?? ""),
+    temContaAReceber: raw.temContaAReceber as ItemBaixa["temContaAReceber"]
+      ?? raw.tem_conta_areceber as ItemBaixa["tem_conta_areceber"],
+    contaReceberId: String(raw.contaReceberId ?? raw.conta_receber_id ?? "") || null,
     status: String(linha.statusOriginal || raw.status || ""),
     baixaDireta: raw.baixaDireta as ItemBaixa["baixaDireta"],
   };

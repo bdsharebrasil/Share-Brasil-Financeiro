@@ -83,13 +83,15 @@ test('telas de baixa usam o classificador central e bloqueiam reembolsos no fina
  assert.match(arquivo,/const podeEditar = permiteEditarLancamentos && !origem\.id\.startsWith\('emprestimo:'\) && pagamentoDiretoAberto\(origem\)/);
  assert.match(gestor,/podeDarBaixaRegra\(item, "FINANCEIRO_COTISTA"\)/);
  assert.match(unificado,/podeDarBaixaRegra\(itemBaixaDaLinha\(linha\), "CAIXA_SHARE"\)/);
- assert.match(regra,/tipo === "RATEIO_DESPESAS"[\s\S]*?caixa === "CLIENTE"[\s\S]*?grupo\(item\) === "CAIXA CLIENTE"/);
+ assert.match(regra,/natureza === "RECEBIMENTO_SHARE"[\s\S]*?ehReembolso\(item\)/);
+ assert.match(regra,/natureza === "DESPESA_SHARE"/);
+ assert.match(regra,/temContaAReceber/);
  assert.match(regra,/contexto === "FINANCEIRO_COTISTA"\) return variante === "PAGAMENTO_DIRETO_COTISTA"/);
  assert.doesNotMatch(gestor,/Baixa pelo caixa Share/);
  assert.doesNotMatch(gestor,/item\.baixaShare/);
  assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);
  const [dialog, api] = await Promise.all(['src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));
- assert.match(dialog,/const podeOferecerShare = false/);
+ assert.doesNotMatch(dialog,/podeOferecerShare/);
  assert.match(api,/baixaShare: flagFinanceira\(item\.baixaShare \?\? item\.baixa_share\)/);
 });
 test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificador financeiro',async()=>{

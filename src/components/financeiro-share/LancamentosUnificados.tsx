@@ -92,6 +92,7 @@ import {
   type FluxoLinha,
   type LinhaConta,
   type SituacaoLinha,
+  enriquecerSaidaComReembolso,
 } from "./linhas-contas";
 import { ModalMovimentoHolding } from "@/components/caixa-holding/ModalMovimentoHolding";
 import { ModalContaAPagar } from "./ModalContaAPagar";
@@ -793,8 +794,10 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [loteBaixa, setLoteBaixa] = useState<{ total: number; fila: LinhaConta[] } | null>(null);
   const [lancamentoEditando, setLancamentoEditando] = useState<LancamentoEdicao | null>(null);
   const contaBaixaReal = useMemo(
-    () => contaBaixa ? contaAPagarDaLinha(contaBaixa, pagar.contas) : null,
-    [contaBaixa, pagar.contas],
+    () => contaBaixa
+      ? enriquecerSaidaComReembolso(contaAPagarDaLinha(contaBaixa, pagar.contas), vinculosReembolso, receber.contas)
+      : null,
+    [contaBaixa, pagar.contas, vinculosReembolso, receber.contas],
   );
   useEffect(() => {
     if (!contaPagarInicialId || fluxo !== "SAIDA" || pagar.carregando || carregandoSaidasShareMes) return;

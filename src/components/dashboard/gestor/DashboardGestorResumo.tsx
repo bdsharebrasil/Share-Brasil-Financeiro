@@ -194,7 +194,7 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPend
       type="button"
       onClick={onClick}
       title={detalhe}
-      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-background dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
+      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-card dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
       <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
         <Icon size={16} />

@@ -3,6 +3,7 @@
 // (hooks) deste módulo importam tudo daqui, então este arquivo é a fonte
 // única de verdade dos tipos.
 import type { Periodicidade } from "@/types/financeiro";
+import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
 
 export type FluxoLancamento = 'ENTRADA' | 'SAIDA';
 export type CaixaLancamento = 'SHARE' | 'CLIENTE' | 'HOLDING';
@@ -101,6 +102,7 @@ export interface ContaAPagar {
   cotistaNome?: string | null;
   cotista?: string | null;
   reembolsavel?: boolean;
+  reembolsosShare?: ReembolsoVinculado[];
   reembolsoQuitado?: boolean;
   boletoUrl: string | null;
   nfUrl: string | null;

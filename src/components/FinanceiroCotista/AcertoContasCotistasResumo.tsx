@@ -174,7 +174,7 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
           <article className="acx-card" key={p.id}>
             <h3>{p.nome}</h3>
             <strong data-sinal={Math.sign(p.saldoCentavos)}>{money(Math.abs(p.saldoCentavos))}</strong>
-            <small>{p.saldoCentavos > 0 ? "pagou a mais" : p.saldoCentavos < 0 ? "pagou a menos" : "sem diferença"}</small>
+            {p.saldoCentavos >= 0 && <small>{p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</small>}
             <dl><div><dt>Parte</dt><dd>{money(p.devidoCentavos)}</dd></div><div><dt>Pagou</dt><dd>{money(p.pagoCentavos)}</dd></div></dl>
           </article>
         ))}

@@ -8,6 +8,8 @@ import "./lancamentos-cotista-table.css";
 import "./fechamento-custos.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, Fuel, MoreHorizontal, Paperclip, Plane, ReceiptText, Utensils } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -1168,22 +1170,22 @@ export function FechamentoBalancoReferencia({
           <TabsTrigger value="custo-hora">Custo por hora</TabsTrigger>
         </TabsList>
         <TabsContent value="custo-hora" className="fb-section-stack">
-          <div className="fb-grid fb-g2">
-            <Kpi
-              titulo="Custo/hora da aeronave no período"
-              valor={money(b.custoHora)}
-              detalhe={`${horas(b.totalHoras)} totais · custo total da aeronave ÷ horas`}
-            />
-            <Kpi
-              titulo="Custo/hora do cotista selecionado"
-              valor={money(participante?.custoHora ?? null)}
-              detalhe={
-                participante
+          <KpisSeparados
+            itens={[
+              {
+                titulo: "Custo/hora da aeronave no período",
+                valor: money(b.custoHora),
+                detalhe: `${horas(b.totalHoras)} totais · custo total da aeronave ÷ horas`,
+              },
+              {
+                titulo: "Custo/hora do cotista selecionado",
+                valor: money(participante?.custoHora ?? null),
+                detalhe: participante
                   ? `${participante.nome} · ${horas(participante.horas)} de voo`
-                  : "Selecione um cotista para ver o valor individual"
-              }
-            />
-          </div>
+                  : "Selecione um cotista para ver o valor individual",
+              },
+            ]}
+          />
 
           <section className="fb-card">
             <div className="fb-card-head">
@@ -1229,35 +1231,35 @@ export function FechamentoBalancoReferencia({
               )}
             </div>
 
-            <div className="fb-grid fb-g3" style={{ marginBottom: 16 }}>
-              <Kpi
-                titulo={`Projeção por hora · ${horasProjetadas} h/mês`}
-                valor={projecao ? money(projecao.custoHora) : "—"}
-                detalhe={participante ? `Cotista: ${participante.nome}` : "Aeronave completa"}
-              />
-              <Kpi
-                titulo="Parte fixa por hora"
-                valor={projecao ? money(projecao.fixoHora) : "—"}
-                detalhe={
-                  projecao?.metodo === "media_historica"
-                    ? "Sem separação por natureza"
-                    : `Base fixa: ${money(total.fixos / b.meses.length)}/mês × ${fmt(fatorFixo)}`
-                }
-              />
-              <Kpi
-                titulo="Variável + extras por hora"
-                valor={
-                  projecao?.metodo === "natureza_custo"
-                    ? money(projecao.variavelHora + projecao.extraHora)
-                    : "—"
-                }
-                detalhe={
-                  projecao?.metodo === "media_historica"
-                    ? "Sem separação por natureza"
-                    : "Da seleção usada na projeção"
-                }
-              />
-            </div>
+            <KpisSeparados
+              className="mb-4"
+              itens={[
+                {
+                  titulo: `Projeção por hora · ${horasProjetadas} h/mês`,
+                  valor: projecao ? money(projecao.custoHora) : "—",
+                  detalhe: participante ? `Cotista: ${participante.nome}` : "Aeronave completa",
+                },
+                {
+                  titulo: "Parte fixa por hora",
+                  valor: projecao ? money(projecao.fixoHora) : "—",
+                  detalhe:
+                    projecao?.metodo === "media_historica"
+                      ? "Sem separação por natureza"
+                      : `Base fixa: ${money(total.fixos / b.meses.length)}/mês × ${fmt(fatorFixo)}`,
+                },
+                {
+                  titulo: "Variável + extras por hora",
+                  valor:
+                    projecao?.metodo === "natureza_custo"
+                      ? money(projecao.variavelHora + projecao.extraHora)
+                      : "—",
+                  detalhe:
+                    projecao?.metodo === "media_historica"
+                      ? "Sem separação por natureza"
+                      : "Da seleção usada na projeção",
+                },
+              ]}
+            />
 
             {projecao ? (
               <div className="fb-chart fb-chart-tall">
@@ -1628,12 +1630,20 @@ export function FechamentoBalancoReferencia({
   );
 }
 
-function Kpi({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: string }) {
+type KpiItem = { titulo: string; valor: string; detalhe?: string };
+
+function KpisSeparados({ itens, className }: { itens: KpiItem[]; className?: string }) {
   return (
-    <div className="fb-kpi">
-      <span>{titulo}</span>
-      <strong>{valor}</strong>
-      {detalhe && <small>{detalhe}</small>}
+    <div className={cn("flex flex-wrap items-center gap-3 text-sm", className)}>
+      {itens.map((item, indice) => (
+        <Fragment key={item.titulo}>
+          {indice > 0 && <Separator orientation="vertical" className="h-5" />}
+          <span title={item.detalhe} className="whitespace-nowrap">
+            <span className="text-muted-foreground">{item.titulo}</span>{" "}
+            <strong className="font-semibold tabular-nums text-foreground">{item.valor}</strong>
+          </span>
+        </Fragment>
+      ))}
     </div>
   );
 }

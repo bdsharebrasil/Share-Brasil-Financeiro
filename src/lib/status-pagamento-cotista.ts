@@ -66,16 +66,18 @@ export function statusPagamentoCotista(item: Pagamento) {
   if (['CANCELADO', 'ESTORNO'].includes(status)) return neutro;
   const reembolsos = reembolsosDoLancamento(item);
   if (reembolsos.length) {
-    if (reembolsos.some(r => r.saida_paga === false)) return { ...neutro, detalhe: 'Pagamento pela Share ainda não confirmado' };
+    if (reembolsos.some(r => r.saida_paga === false)) return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
     if (reembolsos.some(r => ['CANCELADO', 'SEM_RECEBIVEL'].includes(norm(r.status))))
-      return { ...neutro, detalhe: 'Reembolso exige conferência' };
+      return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Reembolso exige conferência' };
     const recebido = reembolsos.every(r => norm(r.status) === 'REEMBOLSADO');
     return { tom: recebido ? 'verde' : 'roxo', rotulo: 'Pago pela Share',
       detalhe: recebido ? 'Reembolso recebido' : reembolsos.some(r => norm(r.status) === 'PARCIAL')
-        ? 'Reembolso parcial' : 'Reembolso pendente' };
+        ? 'Reembolso parcial' : 'Aguardando reembolso' };
   }
+  if (status === 'AGUARDANDO_REEMBOLSO') return { tom: 'roxo', rotulo: 'Pago pela Share', detalhe: 'Aguardando reembolso' };
+  if (status === 'REEMBOLSADO') return { tom: 'verde', rotulo: 'Pago pela Share', detalhe: 'Reembolso recebido' };
   if (ehReembolsoShare(item))
-    return { ...neutro, rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
+    return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
   if (pagamentoDireto && (status === 'PAGO_DIRETAMENTE' || ((item.pagoDiretamente || rateioPagoDiretamente) && ['PAGO','RECEBIDO'].includes(status))))
     return { tom: 'azul', rotulo: 'Pago diretamente', detalhe: 'Pagamento pelo cotista' };
   return neutro;

@@ -1995,8 +1995,8 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
 
       {!aeronaveSelecionada ? (
         <section className="space-y-4 py-4">
-          <header className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1">
+          <header className="flex flex-wrap items-start justify-between gap-1">
+            <div className="space-y-1 px-[17px]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {modoFechamento ? "Balanço Cotista" : "Financeiro Cotista"}
             </p>
@@ -2004,9 +2004,9 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               Selecione uma aeronave
             </h2>
             </div>
-            {modoFechamento && aoVoltarDashboard && <Button type="button" variant="outline" size="sm" onClick={aoVoltarDashboard}><ChevronLeft size={14} /> Dashboard financeiro</Button>}
+            {modoFechamento && aoVoltarDashboard && <Button type="button" variant="outline" size="sm" className="mx-[34px] px-[26px]" onClick={aoVoltarDashboard}><ChevronLeft size={14} /> Dashboard financeiro</Button>}
           </header>
-          <div className="relative w-full max-w-md">
+          <div className="relative mt-[13px] mb-[-1px] ml-[13px] flex w-full max-w-md flex-col items-center justify-center px-[6px] py-[10px]">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden
@@ -2029,7 +2029,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               Nenhuma aeronave encontrada para &quot;{buscaMatricula}&quot;.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 items-center justify-center gap-[19px] px-14 ml-0 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {aeronavesFiltradas.map((a) => (
                 <button
                   key={a.id}

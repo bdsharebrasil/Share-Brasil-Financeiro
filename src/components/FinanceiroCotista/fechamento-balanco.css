@@ -1091,7 +1091,7 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
 .fb .fb-ledger .cotista-grid-table { padding-block: 1px; margin-block: 0; }
 .fb .fb-ledger .cotista-grid-table tbody { padding-block: 1px; margin-block: 5px; }
 .fb .cotista-legenda-pagamentos { padding-block: 25px; margin-block: 7px; }
-.fb .fb-controles[data-secao="lancamentos"] { justify-content: flex-end; background: transparent; border-color: transparent; }
+.fb .fb-controles[data-secao="lancamentos"] { justify-content: flex-end; background: transparent; border-color: transparent; margin-top: -18px; margin-left: 2px; margin-right: 40px; }
 .fb .fb-exec-indicadores { display: grid; gap: 10px; }
 .fb .fb-exec-indicador { display: grid; align-content: start; gap: 6px; padding: 14px; min-width: 0; border: 1px solid var(--app-line); border-radius: var(--app-card-radius); background: var(--app-soft); box-shadow: var(--app-inset); }
 .fb .fb-exec-indicador span { color: var(--app-muted); font-size: var(--app-font-small); line-height: 1.3; }

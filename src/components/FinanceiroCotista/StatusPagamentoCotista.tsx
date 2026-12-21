@@ -10,8 +10,8 @@ export function StatusPagamentoCotista({ lancamento }: { lancamento: Parameters<
 export function LegendaPagamentosCotista() {
   return <div className="cotista-legenda-pagamentos" aria-label="Legenda dos pagamentos">
     <strong>Legenda</strong>
-    <span><i className="cotista-status-verde" aria-hidden="true" />Cotista pagou diretamente</span>
+    <span><i className="cotista-status-azul" aria-hidden="true" />Cotista pagou diretamente</span>
     <span><i className="cotista-status-roxo" aria-hidden="true" />Share pagou · reembolso pendente ou parcial</span>
-    <span><i className="cotista-status-azul" aria-hidden="true" />Share pagou · reembolso recebido</span>
+    <span><i className="cotista-status-verde" aria-hidden="true" />Share pagou · reembolso recebido</span>
   </div>;
 }

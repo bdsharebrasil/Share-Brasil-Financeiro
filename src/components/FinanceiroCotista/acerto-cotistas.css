@@ -2,7 +2,8 @@
 .acx{display:grid;gap:16px;min-width:0;color:var(--app-text)}
 .acx *{box-sizing:border-box;min-width:0}
 .acx-toolbar,.acx-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
-.acx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:16px;align-items:start}
+.acx-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:900px){.acx-grid{grid-template-columns:minmax(0,1fr)}}
 .acx-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:12px}
 .acx-card{display:grid;gap:12px;align-content:start;padding:20px;background:var(--app-surface);border:1px solid var(--app-card-line);border-radius:var(--app-card-radius);box-shadow:var(--app-elevation)}
 .acx h2,.acx h3,.acx h4{margin:0;font-weight:650;font-size:var(--app-font-title)}
@@ -37,3 +38,11 @@
 .acx-warnings{border-color:var(--app-warning-line);font-size:13px;overflow-wrap:anywhere}
 .acx-warnings>h3{color:var(--app-warning);font-weight:650}
 .acx-warnings>h3 svg{display:inline;vertical-align:-3px}
+.acx-grid .acx-card{gap:8px;padding:14px}
+.acx-grid h2{font-size:15px}
+.acx-grid .acx-slot{padding:8px 10px}
+.acx-grid .acx-slot select{font-size:15px}
+.acx-grid .acx-total{font-size:24px}
+.acx-grid .acx-list button,.acx-grid .acx-list li.acx-row{padding:6px 10px}
+.acx-grid input{padding:6px 8px}
+.acx-grid .acx-weight{grid-template-columns:1fr 72px;gap:8px;font-size:12px}

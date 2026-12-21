@@ -173,9 +173,14 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
         {balanco.saldos.filter((p) => p.dominio === "CLIENTES").map((p) => (
           <article className="acx-card" key={p.id}>
             <h3>{p.nome}</h3>
-            <strong data-sinal={Math.sign(p.saldoCentavos)}>{money(Math.abs(p.saldoCentavos))}</strong>
-            {p.saldoCentavos >= 0 && <small>{p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</small>}
-            <dl><div><dt>Parte</dt><dd>{money(p.devidoCentavos)}</dd></div><div><dt>Pagou</dt><dd>{money(p.pagoCentavos)}</dd></div></dl>
+            <dl>
+              <div><dt>Rateio lançado</dt><dd>{money(p.devidoCentavos)}</dd></div>
+              <div><dt>Valor pago</dt><dd>{money(p.pagoCentavos)}</dd></div>
+              <div data-sinal={Math.sign(p.saldoCentavos)}>
+                <dt>Total</dt>
+                <dd>{money(Math.abs(p.saldoCentavos))} {p.saldoCentavos < 0 ? "devendo" : p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</dd>
+              </div>
+            </dl>
           </article>
         ))}
       </div>

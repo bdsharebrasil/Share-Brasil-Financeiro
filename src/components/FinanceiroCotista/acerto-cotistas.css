@@ -28,10 +28,9 @@
 .acx .acx-link{border:0;background:none;padding:0;color:var(--app-info);cursor:pointer;justify-self:start;font-size:13px}
 .acx-hint{margin:0;color:var(--app-muted);font-size:12px}
 .acx-result{display:grid;gap:10px;border-top:1px solid var(--app-line);padding-top:12px}
-.acx-people strong{font-size:24px;font-variant-numeric:tabular-nums}
-.acx-people strong[data-sinal="1"]{color:var(--app-success)}
-.acx-people strong[data-sinal="-1"]{color:var(--app-danger)}
-.acx-people small,.acx dt{color:var(--app-muted);font-size:12px}
+.acx-people [data-sinal="1"] dd{color:var(--app-success)}
+.acx-people [data-sinal="-1"] dd{color:var(--app-danger)}
+.acx dt{color:var(--app-muted);font-size:12px}
 .acx dl{margin:0;display:grid;gap:4px;border-top:1px solid var(--app-line);padding-top:10px}
 .acx dl div{display:flex;justify-content:space-between;gap:8px}
 .acx dd{margin:0;font-variant-numeric:tabular-nums}

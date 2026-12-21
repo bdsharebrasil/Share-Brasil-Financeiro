@@ -310,9 +310,14 @@ async function gerarPdfRecibo(
           ? `CPF: ${documentoColaborador}`
           : undefined
         : `CNPJ: ${SHARE_DOCUMENTO}`,
-    emissorLinhas: ehReembolso
-      ? [SHARE_ENDERECO, `${SHARE_CIDADE} - ${SHARE_UF}`]
-      : undefined,
+    emissorLinhas: ehPagamento
+      ? [
+          recibo.endereco_pagador,
+          [recibo.cidade_pagador, recibo.uf_pagador].filter(Boolean).join(" - "),
+        ].filter((linha): linha is string => Boolean(linha))
+      : ehReembolso
+        ? [SHARE_ENDERECO, `${SHARE_CIDADE} - ${SHARE_UF}`]
+        : undefined,
 
     rotuloPagador: ehPagamento ? "RECEBEDOR" : "PAGADOR",
     pagadorNome: ehPagamento

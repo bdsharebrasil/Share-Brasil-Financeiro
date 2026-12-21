@@ -22,6 +22,11 @@ test("selecionar pagador define a aeronave quando ainda não há uma", () => {
   assert.match(pagina, /aeronave_id: atual\.aeronave_id \|\| holding\.aeronave_id,/);
 });
 
+test("PDF do recibo de pagamento usa o endereço salvo do pagador", () => {
+  assert.match(pagina, /emissorLinhas: ehPagamento[\s\S]*?recibo\.endereco_pagador/);
+  assert.match(pagina, /recibo\.cidade_pagador, recibo\.uf_pagador/);
+});
+
 test("a emissão de recibos usa o estilo escopado da tabela de referência", () => {
   assert.match(pagina, /import "@\/styles\/emissao-recibo\.css";/);
   assert.match(pagina, /className="route-enter documentos-despesas emissao-recibo"/);

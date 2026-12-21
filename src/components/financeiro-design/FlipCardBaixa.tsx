@@ -115,6 +115,8 @@ interface FlipCardBaixaProps {
   conta: FlipConta;
   /** Variante explícita para evitar inferência de rateio pela descrição do caixa. */
   variante?: VarianteBaixa;
+  /** Identifica os grupos de despesa exclusivos da Share, que usam destaque amarelo. */
+  despesaSoShare?: boolean;
   rotuloBaixa?: string;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
@@ -313,6 +315,7 @@ const selCompact =
 export function FlipCardBaixa({
   conta,
   variante,
+  despesaSoShare = false,
   rotuloBaixa,
   onSalvar,
   onComprovante,
@@ -330,6 +333,18 @@ export function FlipCardBaixa({
 }: FlipCardBaixaProps) {
   const uid = useId().replace(/:/g, "");
   const ehDespesaShare = variante === "DESPESA_SHARE";
+  const corBorda = despesaSoShare
+    ? "#facc15"
+    : variante === "DESPESA_SHARE"
+      ? "#fb923c"
+      : variante === "REEMBOLSO_SHARE"
+        ? "#4ade80"
+        : variante === "PAGAMENTO_DIRETO_COTISTA"
+          ? "#60a5fa"
+          : undefined;
+  const estiloBorda = corBorda
+    ? { borderColor: corBorda, borderWidth: "1px", borderStyle: "solid" as const }
+    : undefined;
   const naoCriarRateio = variante === "DESPESA_SHARE" || variante === "REEMBOLSO_SHARE";
   const totalInicial = calcularCentavos(conta);
   const [verso, setVerso] = useState(false);
@@ -905,6 +920,7 @@ export function FlipCardBaixa({
           className="fcb-face relative cursor-pointer rounded-[28px] p-4 text-white"
           style={{
             ...estiloFaceBase,
+            ...estiloBorda,
             transform: "rotateY(0deg) translateZ(1px)",
             pointerEvents: verso ? "none" : "auto",
           }}
@@ -1254,6 +1270,7 @@ export function FlipCardBaixa({
           className="fcb-face relative rounded-[28px] px-3.5 py-4 text-white sm:px-4"
           style={{
             ...estiloFaceBase,
+            ...estiloBorda,
             transform: "rotateY(180deg) translateZ(1px)",
             pointerEvents: verso ? "auto" : "none",
           }}

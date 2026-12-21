@@ -3,7 +3,7 @@ import { FlipCardBaixa, type FlipBaixaForm } from "@/components/financeiro-desig
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
-import { ehReembolso, varianteDaBaixa } from "@/lib/regras-baixa";
+import { ehDespesaSoShare, ehReembolso, varianteDaBaixa } from "@/lib/regras-baixa";
 import {
   enviarComprovantePagamento,
   enviarComprovanteRecebimento,
@@ -203,6 +203,7 @@ export function ModalContaAPagar({
         <div className="baixa-body">
           <FlipCardBaixa
             variante={variante}
+            despesaSoShare={!ehEntrada && ehDespesaSoShare(itemBaixa)}
             rotuloBaixa={rotuloBaixa}
             conta={{
               ...conta,

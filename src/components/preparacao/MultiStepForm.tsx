@@ -9,10 +9,10 @@ function Step1({ data, setData }: any) {
   return <Step1InformacoesGerais data={data} setData={setData} />
 }
 function Step2({ data, setData }: any) {
-  return <Step2Servicos data={data} setData={setData} />
+  return <Step2Servicos data={data} onChange={setData} />
 }
 function Step3({ data, setData }: any) {
-  return <Step3Hotel data={data} setData={setData} />
+  return <Step3Hotel data={data} onChange={setData} />
 }
 function Step4({ resumo, onFinalizar }: any) {
   return <Step4Confirmacao resumo={resumo} onFinalizar={onFinalizar} />

@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, Calculator, CircleCheck, AlertTriangle } from "lucide-react";
+import { ArrowUpDown, AlertTriangle } from "lucide-react";
 import { money } from "@/lib/balanco-aeronave";
 import { simularProximaDespesa } from "@/lib/balanco-cotistas";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/motion-card";
 import {
   calcularAcertoContasCotistas,
   calcularAcertoAcumuladoCotistas,
@@ -36,31 +35,6 @@ const competenciaAviso = (valor: string) => {
   return /^\d{4}-\d{2}/.test(valor) ? `${mes}/${ano}` : `Mês inválido (${valor || "sem data"})`;
 };
 
-function Transferencias({ itens, nomes }: { itens: Transferencia[]; nomes: Map<string, string> }) {
-  if (!itens.length) return <div className="acx-empty"><CircleCheck size={20} aria-hidden="true" /><div><strong>Nenhuma transferência identificada</strong><p>Não há acerto entre cotistas pelos pagamentos identificados. Ainda podem existir despesas em aberto.</p></div></div>;
-  return (
-    <ul className="acx-transfers">
-      {[...itens].sort((a, z) => z.valorCentavos - a.valorCentavos).map((item) => (
-        <li key={item.deId + ":" + item.paraId}>
-          <div><small>Quem paga</small><strong>{nomes.get(item.deId) ?? item.deId}</strong></div>
-          <ArrowRight size={17} aria-hidden="true" />
-          <div><small>Quem recebe</small><strong>{nomes.get(item.paraId) ?? item.paraId}</strong></div>
-          <div className="acx-transfer-value"><small>Valor a pagar</small><b>{money(item.valorCentavos)}</b></div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ResumoIndividual({ saldos }: { saldos: BalancoAcertoCotistas["saldos"] }) {
-  const clientes = saldos.filter(item => item.dominio === "CLIENTES");
-  return <div className="acx-table-scroll">
-    <table className="acx-table"><thead><tr><th>Cotista</th><th>Parte da despesa</th><th>Pagou com recursos próprios</th><th>Diferença</th></tr></thead>
-    <tbody>{clientes.map(item => <tr key={item.id}><th scope="row">{item.nome}</th><td>{money(item.devidoCentavos)}</td><td>{money(item.pagoCentavos)}</td><td><span>{money(Math.abs(item.saldoCentavos))}</span><small className="acx-balance-label">{item.saldoCentavos > 0 ? "Pagou a mais" : item.saldoCentavos < 0 ? "Pagou a menos" : "Sem diferença"}</small></td></tr>)}</tbody></table>
-    {!clientes.length && <p>Nenhum cotista incluído.</p>}
-  </div>;
-}
-
 export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionados, resultado }: Props) {
   const calculo = useMemo(
     () => resultado ?? calcularAcertoContasCotistas(fontes, mesesSelecionados),
@@ -69,6 +43,8 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
   const acumulado = useMemo(() => calcularAcertoAcumuladoCotistas(fontes, calculo.fim), [fontes, calculo.fim]);
   const [valorSimulado, setValorSimulado] = useState("");
   const [pesosSimulados, setPesosSimulados] = useState<Record<string, string>>({});
+  const [par, setPar] = useState<[string, string] | null>(null);
+  const [pagador, setPagador] = useState("");
   const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("periodo");
 
   if (!calculo.balanco) {
@@ -82,12 +58,9 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
     .sort((a, z) => a.nome.localeCompare(z.nome, "pt-BR"));
   const nomes = new Map(participantes.map((participante) => [participante.id, participante.nome]));
   const meses = [...new Set(mesesSelecionados)].sort();
-  const tituloPeriodo = meses.length === 1 ? "Acerto do mês" : "Acerto dos meses selecionados";
   const rotuloPeriodo = meses.map(competenciaAviso).join(", ");
   const dataFim = calculo.fim ? dataBr(calculo.fim) : "";
-  const rotuloAcumulado = "Acumulado até " + dataFim;
   const usaAcumulado = baseSimulacao === "acumulado" && Boolean(acumulado.balanco);
-  const baseLabel = usaAcumulado ? rotuloAcumulado : rotuloPeriodo;
   const pesosIguais = participantes.map((item, index) => ({
     id: item.id,
     valor: percentual(Math.floor(10000 / participantes.length) + (index < 10000 % participantes.length ? 1 : 0)),
@@ -109,95 +82,125 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
   const avisos = new Map((acumulado.balanco?.avisosDetalhados ?? []).map(aviso => [aviso.mensagem, aviso]));
   for (const aviso of balancoPeriodo.avisosDetalhados) if (!avisos.has(aviso.mensagem)) avisos.set(aviso.mensagem, aviso);
 
+  const transferencias = [...balanco.compensacoes].sort((a, z) => z.valorCentavos - a.valorCentavos);
+  const maior = transferencias[0];
+  const escolhido = par && par.every((id) => nomes.has(id)) ? par : null;
+  const [de, para] = escolhido ?? [maior?.deId ?? participantes[0]?.id ?? "", maior?.paraId ?? participantes[1]?.id ?? ""];
+  const entre = (a: string, z: string) => balanco.compensacoes.find((c) => c.deId === a && c.paraId === z)?.valorCentavos ?? 0;
+  const direto = entre(de, para);
+  const inverso = entre(para, de);
+  const escolher = (lado: 0 | 1, id: string) => {
+    const novo: [string, string] = [de, para];
+    if (novo[1 - lado] === id) novo[1 - lado] = novo[lado];
+    novo[lado] = id;
+    setPar(novo);
+  };
+  const cenario = simulacao.dados?.cenarios.find((c) => c.pagadorId === pagador) ?? melhor;
+  const slot = (lado: 0 | 1, rotulo: string, id: string) => (
+    <label className="acx-slot">
+      <span>{rotulo}</span>
+      <select value={id} onChange={(e) => escolher(lado, e.target.value)}>
+        {participantes.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+      </select>
+    </label>
+  );
   return (
     <section className="acx" aria-label="Acerto entre cotistas">
-      <div className="acx-grid">
-        <Card className="acx-panel" size="compact" aria-label="Transferências atuais">
-          <CardHeader className="acx-card-header">
-            <CardTitle as="h2">Quem deve a quem</CardTitle>
-            <CardDescription>Valores entre cotistas, conforme os pagamentos registrados. Acertos feitos fora do sistema precisam ser conferidos.</CardDescription>
-          </CardHeader>
-          <CardContent className="acx-card-content">
-            <section className="acx-period-block" aria-label={tituloPeriodo}>
-              <h3>{tituloPeriodo}</h3><p className="acx-hint">{rotuloPeriodo} · pagamentos considerados até {dataFim}</p>
-              {balancoPeriodo.avisos.length > 0 && <p className="acx-preliminary">Valores provisórios — confira as pendências abaixo antes de pagar.</p>}
-              <Transferencias itens={balancoPeriodo.compensacoes} nomes={nomes} />
-              <div className="acx-details">
-                <h4>Quanto cada cotista gastou e pagou</h4>
-                <p>A diferença compara a parte de cada um com o que pagou do próprio bolso. Não é, por si só, uma dívida com outro cotista.</p>
-                <ResumoIndividual saldos={balancoPeriodo.saldos} />
+      <div className="acx-toolbar">
+        <div className="acx-seg" role="group" aria-label="Base do acerto">
+          <button type="button" aria-pressed={!usaAcumulado} onClick={() => setBaseSimulacao("periodo")}>{meses.length === 1 ? "Acerto do mês" : "Acerto dos meses"}: {rotuloPeriodo}</button>
+          <button type="button" aria-pressed={usaAcumulado} disabled={!acumulado.balanco} onClick={() => setBaseSimulacao("acumulado")}>Acerto acumulado até {dataFim}</button>
+        </div>
+        {balanco.avisos.length > 0 && <span className="acx-badge">Valores provisórios</span>}
+      </div>
+
+      <div className="acx-people">
+        {balanco.saldos.filter((p) => p.dominio === "CLIENTES").map((p) => (
+          <article className="acx-card" key={p.id}>
+            <h3>{p.nome}</h3>
+            <dl>
+              <div><dt>Rateio lançado</dt><dd>{money(p.devidoCentavos)}</dd></div>
+              <div><dt>Valor pago</dt><dd>{money(p.pagoCentavos)}</dd></div>
+              <div data-sinal={Math.sign(p.saldoCentavos)}>
+                <dt>Total</dt>
+                <dd>{money(Math.abs(p.saldoCentavos))} {p.saldoCentavos < 0 ? "devendo" : p.saldoCentavos > 0 ? "pagou a mais" : "sem diferença"}</dd>
               </div>
-            </section>
-            <section className="acx-period-block acx-accumulated" aria-label="Acerto acumulado">
-              <h3>Acerto acumulado</h3><p className="acx-hint">Todos os meses registrados até {dataFim}, inclusive os anteriores ao período selecionado.</p>
-              {acumulado.balanco ? <>
-                {acumulado.balanco.avisos.length > 0 && <p className="acx-preliminary">Valores provisórios — confira as pendências abaixo antes de pagar.</p>}
-                <Transferencias itens={acumulado.balanco.compensacoes} nomes={nomes} />
-                <div className="acx-details"><h4>Quanto cada cotista gastou e pagou no acumulado</h4><ResumoIndividual saldos={acumulado.balanco.saldos} /></div>
-              </> : <p className="acx-hint" role="status">{acumulado.erro}</p>}
-            </section>
-          </CardContent>
-        </Card>
-        <Card className="acx-panel acx-sim" size="compact" aria-label="Simulador de próxima despesa">
-          <CardHeader className="acx-card-header">
-            <CardTitle as="h2"><Calculator size={17} aria-hidden="true" /> Simular próxima despesa</CardTitle>
-            <CardDescription>Prévia sem gravar lançamentos ou pagamentos. Veja como fica a conta se cada cotista pagar a despesa inteira.</CardDescription>
-          </CardHeader>
-          <CardContent className="acx-card-content">
-          <fieldset className="acx-base-choice">
-            <legend>Qual acerto você quer simular?</legend>
-            <label><input type="radio" name="acx-base" checked={!usaAcumulado} onChange={() => setBaseSimulacao("periodo")} /> {tituloPeriodo}</label>
-            <label><input type="radio" name="acx-base" checked={usaAcumulado} disabled={!acumulado.balanco} onChange={() => setBaseSimulacao("acumulado")} /> Acerto acumulado</label>
-          </fieldset>
-          <p className="acx-hint">Base da simulação: {baseLabel}</p>
-          {balanco.avisos.length > 0 && <p className="acx-preliminary" role="status">Existem pendências. A simulação continua com os valores disponíveis, mas o resultado pode mudar após a correção.</p>}
-          <label className="acx-field">Valor da despesa (R$)<input inputMode="decimal" value={valorSimulado} onChange={e => setValorSimulado(e.target.value)} placeholder="0,00" /></label>
-          <div className="acx-rateio-head"><strong>Parte da despesa de cada cotista</strong><button type="button" className="acx-link" disabled={participantes.length < 2} onClick={() => setPesosSimulados({})}>Dividir igualmente</button></div>
-          <div className="acx-weights">
-            {participantes.map(item => <label key={item.id}><span>{item.nome}{simulacao.dados && <small className="acx-balance-label">{money(simulacao.dados.rateios.find(r => r.id === item.id)?.valorCentavos ?? 0)} da nova despesa</small>}</span><span className="acx-percent-input"><input aria-label={"Percentual de " + item.nome} inputMode="decimal" value={pesoAtual(item.id)} onChange={e => setPesosSimulados(atual => ({ ...atual, [item.id]: e.target.value }))} placeholder="0" /><span aria-hidden="true">%</span></span></label>)}
-          </div>
-          <div className="acx-rateio-total"><span>Total da divisão</span><b>{Number.isFinite(somaPesos) ? percentual(somaPesos) + "%" : "—"} / 100%</b></div>
-          <div className="acx-progress" aria-hidden="true"><i style={{ width: (Number.isFinite(somaPesos) ? Math.max(0, Math.min(100, somaPesos / 100)) : 0) + "%" }} /></div>
-          {participantes.length < 2 ? <p className="acx-hint">A simulação precisa de pelo menos dois cotistas.</p> :
-            valorSimulado && !valorCentavos ? <p className="acx-hint" role="status">Informe um valor positivo, por exemplo 1500,50.</p> :
-            !rateioValido ? <p className="acx-hint" role="status">A soma das partes deve ser 100%.</p> :
-            !valorCentavos ? <p className="acx-hint">Informe o valor para ver o balanço final de cada possibilidade.</p> : null}
-          {simulacao.erro && <p className="acx-hint" role="status">{simulacao.erro}</p>}
-          {simulacao.dados && melhor && (
+            </dl>
+          </article>
+        ))}
+      </div>
+
+      <div className="acx-grid">
+        <article className="acx-card acx-card-devedores">
+          <h2>Quem deve a quem</h2>
+          {participantes.length < 2 ? <p className="acx-hint">São necessários dois cotistas.</p> : <>
+            <div className="acx-swap">
+              {slot(0, "Quem paga", de)}
+              <button type="button" className="acx-flip" aria-label="Inverter cotistas" onClick={() => setPar([para, de])}><ArrowUpDown size={16} /></button>
+              {slot(1, "Quem recebe", para)}
+            </div>
+            <output className="acx-total">{money(direto)}</output>
+            {!direto && inverso > 0 && <button type="button" className="acx-link" onClick={() => setPar([para, de])}>{nomes.get(para)} é quem paga {money(inverso)}. Inverter</button>}
+          </>}
+          <ul className="acx-list">
+            {transferencias.map((item) => (
+              <li key={item.deId + item.paraId}>
+                <button type="button" aria-pressed={item.deId === de && item.paraId === para} onClick={() => setPar([item.deId, item.paraId])}>
+                  <span>{nomes.get(item.deId)} → {nomes.get(item.paraId)}</span><b>{money(item.valorCentavos)}</b>
+                </button>
+              </li>
+            ))}
+            {!transferencias.length && <li className="acx-hint">Nenhuma transferência identificada</li>}
+          </ul>
+        </article>
+
+        <article className="acx-card acx-card-simulador">
+          <h2>Simular próxima despesa</h2>
+          <p className="acx-hint">Prévia sem gravar lançamentos ou pagamentos</p>
+          <label className="acx-field">Valor (R$)<input inputMode="decimal" value={valorSimulado} onChange={(e) => setValorSimulado(e.target.value)} placeholder="0,00" /></label>
+          <div className="acx-row"><span>Divisão: <b>{Number.isFinite(somaPesos) ? percentual(somaPesos) : "—"}%</b></span><button type="button" className="acx-link" onClick={() => setPesosSimulados({})}>Dividir igualmente</button></div>
+          {participantes.map((p) => (
+            <label key={p.id} className="acx-weight"><span>{p.nome}</span><input aria-label={"Percentual de " + p.nome} inputMode="decimal" value={pesoAtual(p.id)} onChange={(e) => setPesosSimulados((v) => ({ ...v, [p.id]: e.target.value }))} /></label>
+          ))}
+          {!rateioValido && <p className="acx-hint" role="status">A divisão precisa somar 100%.</p>}
+          {valorSimulado && !valorCentavos && <p className="acx-hint" role="status">Use o formato 1500,50.</p>}
+          {simulacao.erro && <p className="acx-hint" role="alert">{simulacao.erro}</p>}
+          {simulacao.dados && cenario && (
             <div className="acx-result" aria-live="polite">
               <h3>Balanço Final</h3>
-              <p className="acx-hint">Resultado para {baseLabel}, incluindo a nova despesa de {money(valorCentavos)}. Nenhuma transferência será realizada automaticamente.</p>
-              <div className="acx-recommend"><small>Quem pode pagar para facilitar o acerto</small><strong>{simulacao.dados.cenarios.filter(c => c.totalAcertoCentavos === melhor.totalAcertoCentavos).map(c => c.nome).join(" ou ")}</strong><span>Essa opção deixa menos dinheiro a acertar entre os cotistas.</span></div>
-              {simulacao.dados.cenarios.map(cenario => (
-                <section className="acx-scenario" key={cenario.pagadorId}>
-                  <h4>Se {cenario.nome} pagar a despesa inteira</h4>
-                  <p className="acx-hint">Pagamento simulado: {money(valorCentavos)}</p>
-                  <Transferencias itens={cenario.compensacoes} nomes={nomes} />
-                  <ResumoIndividual saldos={cenario.saldos} />
-                </section>
-              ))}
+              <div className="acx-chips" role="group" aria-label="Quem paga a despesa">
+                {simulacao.dados.cenarios.map((c) => (
+                  <button key={c.pagadorId} type="button" aria-pressed={c.pagadorId === cenario.pagadorId} onClick={() => setPagador(c.pagadorId)}>
+                    {c.nome}{c.totalAcertoCentavos === melhor?.totalAcertoCentavos ? " ★" : ""}
+                  </button>
+                ))}
+              </div>
+              <ul className="acx-list">
+                {cenario.compensacoes.map((c) => <li key={c.deId + c.paraId} className="acx-row"><span>{nomes.get(c.deId)} → {nomes.get(c.paraId)}</span><b>{money(c.valorCentavos)}</b></li>)}
+                {!cenario.compensacoes.length && <li className="acx-hint">Ninguém fica devendo.</li>}
+              </ul>
+              <dl>{cenario.saldos.map((p) => <div key={p.id}><dt>{p.nome}</dt><dd>{money(Math.abs(p.saldoCentavos))} {p.saldoCentavos > 0 ? "a mais" : p.saldoCentavos < 0 ? "a menos" : ""}</dd></div>)}</dl>
             </div>
           )}
-          </CardContent>
-        </Card>
+        </article>
       </div>
-      {avisos.size > 0 && <section className="acx-warnings" aria-label="Pendências para conferir">
-        <h3 className="acx-warning-heading"><AlertTriangle size={16} aria-hidden="true" /> Pendências para conferir ({avisos.size})</h3>
-        <p className="acx-hint acx-warning-intro">Os valores acima são provisórios. Confira os registros abaixo antes de fazer pagamentos entre cotistas.</p>
-        <ul className="acx-warning-list">{[...avisos.values()].map(aviso => (
-          <li key={aviso.mensagem} className="acx-warning-item">
-            <h4>{aviso.mensagem}</h4>
-            {aviso.despesas.length ? <ul className="acx-warning-expenses">{aviso.despesas.map(despesa => (
-              <li key={despesa.chave}>
-                <strong>{despesa.descricao || "Despesa sem descrição"}</strong>
-                <span>{despesa.categoria || "Sem categoria"} · {competenciaAviso(despesa.competencia)}</span>
-                <span>Partes da despesa: {money(despesa.rateios.reduce((soma, r) => soma + r.valorCentavos, 0))} · Pagamento registrado: {money(despesa.rateios.reduce((soma, r) => soma + r.pagoRegistradoCentavos, 0))}</span>
-                <ul>{despesa.rateios.map(rateio => <li key={rateio.id}><strong>{rateio.participante}</strong> · parte de {money(rateio.valorCentavos)}<span className="acx-warning-payment">Valor pago registrado: {money(rateio.pagoRegistradoCentavos)}{rateio.pagamentos.length > 0 && <> · {rateio.pagamentos.map(p => p.pagador + ": " + money(p.valorCentavos)).join(" · ")}</>}</span></li>)}</ul>
-              </li>
-            ))}</ul> : <p className="acx-warning-unlinked">Confira os lançamentos e a divisão de despesas do período.</p>}
-          </li>
-        ))}</ul>
-      </section>}
+
+      {avisos.size > 0 && (
+        <section className="acx-card acx-warnings">
+          <h3><AlertTriangle size={16} aria-hidden="true" /> Pendências ({avisos.size})</h3>
+          {[...avisos.values()].map((aviso) => (
+            <div key={aviso.mensagem}>
+              <h4>{aviso.mensagem}</h4>
+              <ul>{aviso.despesas.map((despesa) => (
+                <li key={despesa.chave}>
+                  <b>{despesa.descricao || "Despesa sem descrição"}</b> ({despesa.categoria || "Sem categoria"}, {competenciaAviso(despesa.competencia)})
+                  <ul>{despesa.rateios.map((rateio) => <li key={rateio.id}>{rateio.participante}: parte de {money(rateio.valorCentavos)}, pago {money(rateio.pagoRegistradoCentavos)}{rateio.pagamentos.map((g) => `; ${g.pagador} ${money(g.valorCentavos)}`).join("")}</li>)}</ul>
+                </li>
+              ))}</ul>
+            </div>
+          ))}
+        </section>
+      )}
     </section>
   );
 }

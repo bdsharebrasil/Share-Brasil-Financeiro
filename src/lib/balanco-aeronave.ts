@@ -272,6 +272,7 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
   const totalViagens = somarMedida(viagens, (v) => v.valorCentavos, fonteViagens);
   const consumo = somarMedida(voos, (v) => v.consumoEstimadoLitros, fonteVoos);
   const litros = somarMedida(abastecimentos, (a) => a.litros, Boolean(op?.fontes.abastecimentos));
+  const custoCombustivel = [...categorias].filter(([nome]) => /COMBUST|ABASTEC/.test(norm(nome))).reduce((s, [, c]) => s + c.total, 0);
   const acertos = new Map<string, { pagoCentavos: number; devidoCentavos: number; saldoCentavos: number }>();
   for (const s of d.saldos ?? []) {
     const id = cadastro.procurar(obj(s).cotistaId || s.cotista, s.cotista);
@@ -344,7 +345,7 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
     custoHora: dividir(total.total, totalHoras),
     mediaViagem: dividir(totalViagens, fonteViagens ? viagens.length : null), totalViagens, viagens: fonteViagens ? viagens.length : null,
     relatoriosViagem: viagens,
-    consumoHora: dividir(consumo, totalHoras), abastecidoHora: dividir(litros, totalHoras), consumo, litros,
+    consumoHora: dividir(consumo, totalHoras), abastecidoHora: dividir(litros, totalHoras), precoMedioLitro: dividir(custoCombustivel, litros), consumo, litros,
     projecao, entradasHolding, compensacoes, fonteVoos, fonteViagens, diferencasRateio, voosSemVinculo,
     aeronave: [...new Set((d.lancamentos ?? []).map((l) => l.aeronaveNome).filter(Boolean))].join(" / ") || "Aeronave",
     nome: cadastro.nome, procurar: cadastro.procurar,

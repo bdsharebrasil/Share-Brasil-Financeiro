@@ -3,9 +3,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const base = new URL("../src/components/FinanceiroCotista/", import.meta.url);
-const [financeiro, dashboard, pdf, calculo, referencia, acertoResumo, acertoHelper] = await Promise.all([
+const [financeiro, pdf, calculo, referencia, acertoResumo, acertoHelper] = await Promise.all([
   readFile(new URL("FinanceiroCotista.tsx", base), "utf8"),
-  readFile(new URL("FechamentoBalancoDashboardCotista.tsx", base), "utf8"),
   readFile(new URL("BalancoClientePdf.tsx", base), "utf8"),
   readFile(new URL("../../lib/balanco-aeronave.ts", base), "utf8"),
   readFile(new URL("FechamentoBalancoReferencia.tsx", base), "utf8"),
@@ -62,7 +61,6 @@ test("voos empréstimo são uma subaba do Diário de bordo e respeitam cotista e
 });
 
 test("Gráficos e Fechamento usam o mesmo resumo de acerto baseado no ledger detalhado", () => {
-  assert.match(dashboard, /<AcertoContasCotistasResumo/);
   assert.match(referencia, /<AcertoContasCotistasResumo/);
   assert.match(referencia, /resultado=\{acerto\}/);
   assert.match(acertoHelper, /calcularBalancoMensal\(/);
@@ -150,10 +148,11 @@ test("tabela de lançamentos resolve fornecedor, pagador e valor e permite abrir
   assert.equal(rateio?.valorCentavos, 5000);
 });
 
-test("PDF deriva custos mensais e categorias do cotista selecionado no dashboard", () => {
-  assert.match(dashboard, /montarBalanco\(d, cotistas, mesesSelecionados\)/);
-  assert.match(dashboard, /lancamentos=\{participante\.lancamentos\}/);
-  assert.match(dashboard, /Baixar balanço em PDF/);
+test("PDF do fechamento ativo usa a seleção de cotistas e os cálculos consolidados", () => {
+  assert.match(referencia, /montarBalanco\(d, cotistas, mesesSelecionados\)/);
+  assert.match(referencia, /participantesDoRelatorio = b\.participantes\.filter/);
+  assert.match(referencia, /participantes=\{participantesDoRelatorio\}/);
+  assert.match(referencia, /Gerar PDF/);
   assert.match(calculo, /export function montarBalanco/);
   assert.match(calculo, /const acertos = new Map/);
   assert.match(calculo, /export function destaques/);
@@ -164,18 +163,15 @@ test("PDF deriva custos mensais e categorias do cotista selecionado no dashboard
 });
 
 test("fechamento usa um único PDF consolidado, com seleção de cotistas e quatro seções", async () => {
-  const [atual, legado, gerador] = await Promise.all([
+  const [atual, gerador] = await Promise.all([
     readFile(new URL("FechamentoBalancoReferencia.tsx", base), "utf8"),
-    readFile(new URL("FechamentoBalancoDashboardCotista.tsx", base), "utf8"),
     readFile(new URL("BalancoClientePdf.tsx", base), "utf8"),
   ]);
   assert.match(atual, /<DialogTitle(?:\s[^>]*)?>[^\n]*Gerar relatório do fechamento/);
   assert.match(atual, /Selecionar todos os cotistas/);
   assert.match(atual, /Incluir \$\{item\.nome\} no PDF/);
   assert.match(atual, /pdf\(\s*<BalancoClientePdf/);
-  assert.match(legado, /pdf\(\s*<BalancoClientePdf/);
   assert.doesNotMatch(atual, /window\.print\(\)/);
-  assert.doesNotMatch(legado, /window\.print\(\)/);
   assert.doesNotMatch(atual, /RelatorioFechamentoPdf/);
   for (const secao of ["01 · Balanço", "02 · Lançamentos", "03 · Custo por hora", "04 · Diário de bordo"]) {
     assert.ok(gerador.includes(secao), `seção ausente do PDF: ${secao}`);

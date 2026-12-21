@@ -1,5 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { errorCode, userFacingMessage } from "@/lib/errors";
+import { userFacingMessage } from "@/lib/errors";
 import "./financeiro-cotista.css";
 import "./fechamento-compacto.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -28,7 +28,6 @@ import {
   User,
   Plane,
   ReceiptText,
-  ListOrdered,
   PieChart,
   Landmark,
   CalendarDays,
@@ -94,7 +93,6 @@ import {
   parseValorReais,
   buscarOpcoesLancamento,
   buscarDashboardCotista,
-  formatarMoeda,
   formatarCentavos,
   editarLancamento,
   editarMovimentoHolding,
@@ -125,8 +123,6 @@ import {
   buscarAeronavesShare,
   buscarCotistasAeronave,
   buscarOpcoesEnvioPagamento,
-  atualizarParticipacaoCotista,
-  excluirParticipacaoCotista,
 } from "@/lib/colaborador-api";
 import { PortalClienteTab } from "./PortalClienteTab";
 import { FechamentoBalancoReferencia } from "./FechamentoBalancoReferencia";
@@ -1591,11 +1587,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const [cotistasAeronave, setCotistasAeronave] = useState<CotistaAeronave[]>(
     [],
   );
-  const [participacaoEditando, setParticipacaoEditando] =
-    useState<CotistaAeronave | null>(null);
-  const [percentualEditado, setPercentualEditado] = useState("");
-  const [aeronaveEditada, setAeronaveEditada] = useState("");
-  const [salvandoParticipacao, setSalvandoParticipacao] = useState(false);
   const mesAtual = mesAtualLocal();
   const [mesesAplicados, setMesesAplicados] = useState<string[]>([mesAtual]);
   const [periodoAplicado, setPeriodoAplicado] = useState<PeriodoCotista>(
@@ -1686,55 +1677,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       }
     }
   }, []);
-  const salvarParticipacao = async () => {
-    if (!participacaoEditando || salvandoParticipacao) return;
-    const percentual = Number(percentualEditado.replace(",", "."));
-    if (!Number.isFinite(percentual) || percentual < 0 || percentual > 100) {
-      toast.error("Informe uma participação entre 0 e 100%.");
-      return;
-    }
-    setSalvandoParticipacao(true);
-    try {
-      await atualizarParticipacaoCotista(participacaoEditando.id, {
-        aeronave_id: aeronaveEditada,
-        percentual_sociedade: percentual,
-      });
-      setParticipacaoEditando(null);
-      await Promise.all([carregarCotistas(aeronaveSelecionada), carregar()]);
-      toast.success("Participação atualizada.");
-    } catch (error) {
-      const codigo = errorCode(error) ?? "";
-      const mensagens: Record<string, string> = {
-        cotista_ja_vinculado_a_aeronave:
-          "Esse cotista já possui vínculo ativo com a aeronave selecionada.",
-        aeronave_nao_pode_ser_alterada_com_historico_financeiro:
-          "Não é possível mudar a aeronave deste vínculo porque ele já possui histórico financeiro.",
-      };
-      toast.error(
-        mensagens[codigo] || userFacingMessage(error, "Não foi possível atualizar a participação."),
-      );
-    } finally {
-      setSalvandoParticipacao(false);
-    }
-  };
-  const removerParticipacao = async (cotista: CotistaAeronave) => {
-    if (
-      !window.confirm(
-        `Desativar o vínculo de ${cotista.nome} com esta aeronave? O histórico financeiro será preservado.`,
-      )
-    )
-      return;
-    try {
-      await excluirParticipacaoCotista(cotista.id);
-      await Promise.all([carregarCotistas(aeronaveSelecionada), carregar()]);
-      toast.success("Vínculo desativado; o histórico foi preservado.");
-    } catch (error) {
-      toast.error(
-        userFacingMessage(error, "Não foi possível desativar o vínculo."),
-      );
-    }
-  };
-
   useEffect(() => {
     void buscarOpcoesLancamento()
       .then(setOpcoes)
@@ -1789,7 +1731,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const [abaAtiva, setAbaAtiva] = useState<
     | "fechamento-balanco"
     | "lancamentos"
-    | "ranking"
     | "extrato"
     | "portal-cliente"
   >("lancamentos");
@@ -1863,42 +1804,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   };
   const mesReferencia = mesesAplicados[mesesAplicados.length - 1] || mesAtual;
 
-  const despesas = useMemo(
-    () =>
-      lancamentosFiltrados.filter((lancamento) => lancamento.fluxo === "SAIDA"),
-    [lancamentosFiltrados],
-  );
-  const rankingGastosPorMes = useMemo(() => {
-    const meses = new Map<
-      string,
-      Map<string, { grupo: string; valor: number; quantidade: number }>
-    >();
-    for (const lancamento of despesas) {
-      const mes = String(lancamento.data ?? "").slice(0, 7);
-      if (!/^\d{4}-\d{2}$/.test(mes)) continue;
-      const categorias =
-        meses.get(mes) ??
-        new Map<string, { grupo: string; valor: number; quantidade: number }>();
-      const categoria = lancamento.categoria || "SEM CATEGORIA";
-      const atual = categorias.get(categoria) ?? {
-        grupo: lancamento.grupoCategoria || "",
-        valor: 0,
-        quantidade: 0,
-      };
-      atual.valor += lancamento.valorCentavos;
-      atual.quantidade += 1;
-      categorias.set(categoria, atual);
-      meses.set(mes, categorias);
-    }
-    return [...meses.entries()]
-      .sort(([mesA], [mesB]) => mesB.localeCompare(mesA))
-      .map(([mes, categorias]) => ({
-        mes,
-        itens: [...categorias.entries()]
-          .map(([categoria, valores]) => ({ categoria, ...valores }))
-          .sort((a, b) => b.valor - a.valor),
-      }));
-  }, [despesas]);
   const cotistasParaDialog: CotistaAeronave[] = useMemo(
     () => (aeronaveSelecionada ? cotistasAeronave : []),
     [aeronaveSelecionada, cotistasAeronave],
@@ -2115,33 +2020,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
         </section>
       ) : (
         <>
-          {paginaAberta &&
-            abaAtiva !== "portal-cliente" &&
-            abaAtiva !== "lancamentos" &&
-            abaAtiva !== "fechamento-balanco" && (
-              <section
-                className="financeiro-panel -mt-px -mb-1 px-4 py-3"
-                aria-label="Competência dos lançamentos"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {controlesMesesCotista}
-                  <div className="grid grid-cols-2 divide-x divide-border rounded-lg border border-border sm:grid-cols-2">
-                    {[
-                      ["Lançamentos", String(lancamentosFiltrados.length)],
-                      ["Total do mês", formatarMoeda(dashboard?.resumo?.saidas ?? 0)],
-                    ].map(([label, value]) => (
-                      <div key={label} className="min-w-[104px] px-3 py-2 first:pl-3">
-                        <p className="text-[8px] font-bold uppercase tracking-[.12em] text-muted-foreground">
-                          {label}
-                        </p>
-                        <p className="mt-1 font-mono text-xs font-bold">{value}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-            )}
-
           {!paginaAberta && !modoFechamento ? (
             <div className="space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
@@ -2262,107 +2140,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 <CaixaHolding somenteEspelhoBanco />
               )}
 
-              {abaAtiva === "ranking" && (
-                <div className="grid gap-4 xl:grid-cols-2">
-                  <div className="financeiro-panel overflow-hidden">
-                    <div className="financeiro-panel-header">
-                      <div>
-                        <p className="text-sm font-bold">Ranking de gastos</p>
-                        <p className="mt-1 text-[10px] text-muted-foreground">
-                          Categorias e totais separados por mês
-                        </p>
-                      </div>
-                    </div>
-                    {rankingGastosPorMes.length ? (
-                      <div className="divide-y divide-border">
-                        {rankingGastosPorMes.map(({ mes, itens }) => (
-                          <section key={mes}>
-                            <div className="flex flex-wrap items-center justify-between gap-2 bg-primary/[.045] px-4 py-2.5">
-                              <span className="text-[10px] font-bold capitalize">
-                                {rotuloMesCotista(mes)}
-                              </span>
-                              <span className="font-mono text-[9px] text-muted-foreground">
-                                {itens.length} categoria(s) ·{" "}
-                                {formatarCentavos(
-                                  itens.reduce(
-                                    (total, item) => total + item.valor,
-                                    0,
-                                  ),
-                                )}
-                              </span>
-                            </div>
-                            {itens.map((g, i) => (
-                              <div
-                                key={`${mes}-${g.categoria}`}
-                                className="flex items-center gap-3 border-t border-border/60 px-4 py-3"
-                              >
-                                <span className="w-5 font-mono text-xs font-bold text-primary">
-                                  {i + 1}º
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p className="truncate text-xs font-semibold">
-                                    {g.categoria}
-                                  </p>
-                                  <p className="text-[10px] text-muted-foreground">
-                                    {g.grupo || "Sem grupo"} · {g.quantidade}{" "}
-                                    lançamento(s)
-                                  </p>
-                                </div>
-                                <span className="font-mono text-xs font-bold">
-                                  {formatarCentavos(g.valor)}
-                                </span>
-                              </div>
-                            ))}
-                          </section>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="px-4 py-12 text-center text-xs text-muted-foreground">
-                        Ainda não há gastos no período selecionado.
-                      </div>
-                    )}
-                  </div>
-                  <div className="financeiro-panel overflow-hidden">
-                    <div className="financeiro-panel-header">
-                      <p className="text-sm font-bold">Ranking de cotistas</p>
-                    </div>
-                    <div className="divide-y divide-border">
-                      {(dashboard?.ranking_cotistas ?? []).length ? (
-                        dashboard!.ranking_cotistas.map((r, i) => (
-                          <div
-                            key={`${r.cotista}-${i}`}
-                            className="flex items-center gap-3 px-4 py-3"
-                          >
-                            <span className="w-5 font-mono text-xs font-bold text-primary">
-                              {i + 1}º
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-semibold">
-                                {r.cotista}
-                              </p>
-                              <p className="text-[10px] text-muted-foreground">
-                                {r.quantidade} lançamento(s)
-                              </p>
-                            </div>
-                            <div className="text-right text-[10px]">
-                              <p className="font-mono text-red-400">
-                                Dev.: {formatarCentavos(r.devido)}
-                              </p>
-                              <p className="font-mono text-emerald-400">
-                                Pago: {formatarCentavos(r.pago)}
-                              </p>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="px-4 py-12 text-center text-xs text-muted-foreground">
-                          Ainda não há rateios registrados.
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
             </>
           )}
         </>
@@ -2379,74 +2156,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           aoCriar={carregar}
         />
       )}
-      <Dialog
-        open={Boolean(participacaoEditando)}
-        onOpenChange={(open) => {
-          if (!open && !salvandoParticipacao) setParticipacaoEditando(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Editar participação do cotista</DialogTitle>
-            <DialogDescription>
-              Atualize a aeronave vinculada e o percentual da cota de{" "}
-              {participacaoEditando?.nome}. Alterar aeronave é bloqueado quando
-              existe histórico financeiro associado.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="cotista-aeronave-editada">Aeronave</Label>
-              <select
-                id="cotista-aeronave-editada"
-                value={aeronaveEditada}
-                onChange={(event) => setAeronaveEditada(event.target.value)}
-                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-              >
-                {aeronaves.map((aeronave) => (
-                  <option key={aeronave.id} value={aeronave.id}>
-                    {aeronave.matricula_registro} · {aeronave.modelo}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="cotista-percentual-editado">
-                Percentual da cota (%)
-              </Label>
-              <Input
-                id="cotista-percentual-editado"
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={percentualEditado}
-                onChange={(event) => setPercentualEditado(event.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={salvandoParticipacao}
-              onClick={() => setParticipacaoEditando(null)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              disabled={salvandoParticipacao}
-              onClick={() => void salvarParticipacao()}
-            >
-              {salvandoParticipacao ? (
-                <Loader2 size={14} className="mr-2 animate-spin" />
-              ) : null}
-              Salvar alterações
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

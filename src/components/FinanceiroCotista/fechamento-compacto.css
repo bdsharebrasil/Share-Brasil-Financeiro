@@ -8,7 +8,11 @@
   .app-main-scroll main:has(.balanco-cotista-workspace) {
     width: 100%;
     max-width: none;
-    padding: 8px 12px 18px;
+    padding: 8px 12px 56px;
+  }
+  .balanco-cotista-workspace .cotista-table-viewport {
+    max-height: max(360px, calc(100dvh - 260px));
+    overscroll-behavior: contain;
   }
   html .financeiro-profissional.financeiro-fechamento-compacto {
     width: 100%;
@@ -77,7 +81,7 @@
     font-size: 11px;
   }
   @media (max-width: 640px) {
-    .app-main-scroll main:has(.balanco-cotista-workspace) { padding: 8px 8px 16px; }
+    .app-main-scroll main:has(.balanco-cotista-workspace) { padding: 8px 8px 48px; }
     html .financeiro-profissional.financeiro-fechamento-compacto .cotista-contexto {
       align-items: flex-start;
     }

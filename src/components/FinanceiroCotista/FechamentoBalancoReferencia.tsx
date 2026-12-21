@@ -708,7 +708,7 @@ export function FechamentoBalancoReferencia({
               </article>
             ))}
           </div>
-          <div>
+          <div className="px-[17px]">
             <section className="fb-card fb-exec-card self-start">
               <div className="fb-card-head">
                 <h2>Indicadores de viagem e combustível</h2>
@@ -742,7 +742,7 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           </div>
-          <section className="fb-card">
+          <section className="fb-card fb-card-categorias">
             <div className="fb-card-head">
               <h2>Detalhamento por categoria</h2>
             </div>

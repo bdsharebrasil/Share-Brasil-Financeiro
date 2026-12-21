@@ -75,7 +75,7 @@ export interface Lancamento {
 }
 
 export interface ContaAPagar {
-  anexos?: Lancamento["anexos"];
+  anexos?: Array<{ id?: string; nome: string; url: string; tipo?: string | null; numero?: string | null }>;
   anexos_json?: unknown;
   id: string;
   dataEmissao: string | null;
@@ -92,6 +92,7 @@ export interface ContaAPagar {
   grupoCategoria?: string | null;
   subcategorias?: string[];
   tipoRateio?: string | null;
+  subcategoria?: string | null;
   descricao: string | null;
   criadoPor: string | null;
   aeronaveId: string | null;
@@ -106,6 +107,10 @@ export interface ContaAPagar {
   reembolsavel?: boolean;
   reembolsosShare?: ReembolsoVinculado[];
   reembolsoQuitado?: boolean;
+  naturezaBaixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  rotuloNaturezaBaixa?: string | null;
+  temContaAReceber?: boolean | number | string | null;
+  tipo?: string | null;
   boletoUrl: string | null;
   nfUrl: string | null;
   dataPagamento: string | null;

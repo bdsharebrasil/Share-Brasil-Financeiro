@@ -137,7 +137,6 @@ export function DarBaixaCotistaDialog({
   const lancamentoId = lancamento?.id;
   const tabela = fechamento?.tabela;
   const cotistas = fechamento?.cotistas ?? COTISTAS_VAZIOS;
-  const podeOferecerShare = contexto?.natureza === "RECEBIMENTO_SHARE";
 
   useEffect(() => {
     const versao = ++sessao.current;
@@ -230,8 +229,7 @@ export function DarBaixaCotistaDialog({
   const pagadoresDisponiveis = useMemo<FlipPagador[]>(() => [
     ...participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, tipo: "COTISTA" as const })),
     ...(opcoes?.holdings || []).map((holding) => ({ id: holding.id, nome: holding.nome, tipo: "HOLDING" as const })),
-    ...(podeOferecerShare ? [{ id: "SHARE", nome: "Share Brasil", tipo: "SHARE" as const }] : []),
-  ], [participantes, opcoes, podeOferecerShare]);
+  ], [participantes, opcoes]);
   const contas = (opcoes?.contas_bancarias || []).filter((conta) => conta.ativo !== false && conta.ativo !== 0);
   const contasShare = contas.filter((conta) => conta.tipo_caixa?.toUpperCase() === "SHARE");
 
@@ -591,7 +589,7 @@ export function DarBaixaCotistaDialog({
   }) | null;
   const tipoCaixa = tabela === "rateio_hold" || lancamento?.caixa?.toUpperCase().includes("HOLD")
     ? "HOLDING"
-    : podeOferecerShare
+    : contexto?.natureza === "RECEBIMENTO_SHARE"
       ? "REEMBOLSO_SHARE"
       : null;
   const variante: VarianteBaixa = tipoCaixa === "HOLDING"

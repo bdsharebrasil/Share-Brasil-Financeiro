@@ -24,16 +24,17 @@ test("rateio_hold pode baixar no dashboard, mas não no financeiro cotista", () 
   assert.equal(podeDarBaixa(holding, "FINANCEIRO_COTISTA"), false);
 });
 
-test("lançamento reembolsável do caixa Share não aparece para baixa de cotista", () => {
+test("despesa reembolsável do caixa Share sem recebível é despesa Share", () => {
   const reembolso = {
     tipo: "lancamentos",
     caixa: "SHARE",
     grupoCategoria: "DESPESAS REEMBOLSÁVEIS",
+    reembolsavel: true,
     baixaDireta: true,
     status: "EM_ABERTO",
   };
-  assert.equal(ehReembolso(reembolso), true);
-  assert.equal(varianteDaBaixa(reembolso), "REEMBOLSO_SHARE");
+  assert.equal(ehReembolso(reembolso), false);
+  assert.equal(varianteDaBaixa(reembolso), "DESPESA_SHARE");
   assert.equal(podeDarBaixa(reembolso, "FINANCEIRO_COTISTA"), false);
   assert.equal(podeDarBaixa(reembolso, "DASHBOARD_FINANCEIRO"), false);
   assert.equal(podeDarBaixa(reembolso, "CAIXA_SHARE"), true);
@@ -48,10 +49,10 @@ test("DESPESAS EMPRESA/PARTICULARES são despesas Share sem rateio cotista", () 
   }
 });
 
-test("reembolso lançado em grupo de despesa Share continua sendo reembolso", () => {
+test("marcador reembolsável sem conta a receber continua despesa Share", () => {
   for (const grupoCategoria of ["DESPESAS EMPRESA", "DESPESAS PARTICULARES"]) {
     const reembolsoEmpresa = { caixa: "SHARE", grupoCategoria, reembolsavel: true, status: "EM_ABERTO" };
-    assert.equal(varianteDaBaixa(reembolsoEmpresa), "REEMBOLSO_SHARE");
+    assert.equal(varianteDaBaixa(reembolsoEmpresa), "DESPESA_SHARE");
     assert.equal(podeDarBaixa(reembolsoEmpresa, "CAIXA_SHARE"), true);
   }
 });
@@ -63,10 +64,29 @@ test("rateio aberto sem conta a receber permanece pagamento direto mesmo marcado
 });
 
 test("rateio aberto com vínculo a receber é recebimento de reembolso pela Share", () => {
-  const comRecebivel = { ...direto, natureza: "RECEBIMENTO_SHARE", contaReceberId: "cr-1" };
+  const comRecebivel = { ...direto, naturezaBaixa: "RECEBIMENTO_SHARE", temContaAReceber: true, contaReceberId: "cr-1" };
   assert.equal(ehReembolso(comRecebivel), true);
   assert.equal(varianteDaBaixa(comRecebivel), "REEMBOLSO_SHARE");
   assert.equal(podeDarBaixa(comRecebivel, "CAIXA_SHARE"), false);
+});
+
+test("classificação canônica do backend prevalece sobre flags locais contraditórias", () => {
+  const despesaShare = {
+    ...direto,
+    caixa: "SHARE",
+    tipo: "lancamentos",
+    naturezaBaixa: "DESPESA_SHARE",
+    reembolsavel: true,
+    temContaAReceber: false,
+  };
+  assert.equal(varianteDaBaixa(despesaShare), "DESPESA_SHARE");
+
+  const holding = {
+    ...direto,
+    caixa: "HOLDING",
+    naturezaBaixa: "PAGAMENTO_DIRETO",
+  };
+  assert.equal(varianteDaBaixa(holding), "HOLDING");
 });
 
 test("pagamento direto exige rateio, caixa Cliente e grupo CAIXA CLIENTE", () => {

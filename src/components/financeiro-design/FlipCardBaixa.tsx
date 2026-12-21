@@ -75,6 +75,9 @@ export type FlipConta = {
   rateios?: FlipCotista[];
   direcionadaParaId?: string | null;
   tipoCaixa?: string | null;
+  naturezaBaixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  rotuloNaturezaBaixa?: string | null;
+  temContaAReceber?: boolean | number | string | null;
   bancoPagamento?: string | null;
   contaBancariaId?: string | null;
   formaPagamento?: string | null;

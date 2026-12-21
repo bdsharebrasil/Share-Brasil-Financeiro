@@ -314,6 +314,13 @@ function textoDaLinha(row: RegistroApi, ...chaves: string[]): string | null {
   return null;
 }
 
+function naturezaBaixaDaLinha(row: RegistroApi): ContaAPagar["naturezaBaixa"] {
+  const natureza = textoDaLinha(row, "naturezaBaixa", "natureza_baixa", "natureza");
+  return natureza === "PAGAMENTO_DIRETO" || natureza === "RECEBIMENTO_SHARE" || natureza === "DESPESA_SHARE"
+    ? natureza
+    : null;
+}
+
 function tipoDocumentoDaConta(row: RegistroApi): TipoDocumento | null {
   const tipoInformado = textoPreenchido(row.tipoDocumento ?? row.tipo_documento);
   if (tipoInformado && PREFIXOS_TIPO_DOCUMENTO.some(([, tipo]) => tipo === tipoInformado)) {
@@ -388,6 +395,14 @@ function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaARecebe
     reembolsavel: flagFinanceira(row.reembolsavel),
 
     reembolsoQuitado: flagFinanceira(row.reembolsoQuitado ?? row.reembolso_quitado),
+
+    naturezaBaixa: naturezaBaixaDaLinha(row),
+
+    rotuloNaturezaBaixa: textoDaLinha(row, "rotuloNaturezaBaixa", "rotulo_natureza_baixa"),
+
+    temContaAReceber: row.temContaAReceber == null && row.tem_conta_areceber == null
+      ? undefined
+      : flagFinanceira(row.temContaAReceber ?? row.tem_conta_areceber),
 
     cotista: (textoDaLinha(row, "cotista", "cotistaNome", "cotista_nome")
       ?? rateios.map((rateio) => textoDaLinha(rateio, "cotista_nome")).filter((nome): nome is string => nome !== null).join(", "))
@@ -1098,6 +1113,9 @@ export type LancamentoEconomico = {
   pagamentos?: PagamentoLancamentoCotista[];
   reembolsoShare?: ReembolsoShareCotista | null;
   reembolsosShare?: ReembolsoVinculado[];
+  naturezaBaixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  temContaAReceber?: boolean | number | string | null;
+  contaReceberId?: string | null;
 
   aeronaveId?: string | null;
 
@@ -1538,6 +1556,27 @@ export type CamposLancamento = {
   lancamento_fornecedor_nome?: string | null;
 
   tipo_caixa?: string | null;
+  tipoCaixa?: string | null;
+  tipo?: string | null;
+  grupoCategoria?: string | null;
+  naturezaBaixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  rotuloNaturezaBaixa?: string | null;
+  temContaAReceber?: boolean | number | string | null;
+  tem_conta_areceber?: boolean | number | string | null;
+  reembolsavel?: number | boolean | null;
+  subcategorias?: string[];
+  tipoRateio?: string | null;
+  categoriaId?: string | null;
+  valorEfetivoBaixaCentavos?: number | null;
+  motivoDivergenciaBaixa?: string | null;
+  observacoesBaixa?: string | null;
+  dataEmissao?: string | null;
+  dataVencimento?: string | null;
+  aeronaveMatricula?: string | null;
+  fornecedorId?: string | null;
+  cotistaNome?: string | null;
+  colaboradorId?: string | null;
+  colaboradorNome?: string | null;
 
   fluxo?: string | null;
 
@@ -1549,10 +1588,7 @@ export type CamposLancamento = {
 
   pago_diretamente?: number | boolean | null;
 
-  reembolsavel?: number | boolean | null;
-
   reembolso_quitado?: number | boolean | null;
-
   observacoes?: string | null;
 
   valor_centavos?: number | null;
@@ -1680,6 +1716,17 @@ export type ReembolsoColaborador = CamposLancamento & {
 };
 
 export type MovimentoHoldingPendente = {
+  naturezaBaixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  rotuloNaturezaBaixa?: string | null;
+  temContaAReceber?: boolean | number | string | null;
+  subcategorias?: string[];
+  tipoRateio?: string | null;
+  valorEfetivoBaixaCentavos?: number | null;
+  motivoDivergenciaBaixa?: string | null;
+  observacoesBaixa?: string | null;
+  aeronaveMatricula?: string | null;
+  anexos?: unknown;
+  anexos_json?: unknown;
   documentos?: Array<{ tipo: string; numero?: string | null; url?: string | null }>;
   origem_pagamento?: string | null;
   numero_comanda?: string | null;
@@ -1731,6 +1778,8 @@ export type MovimentoHoldingPendente = {
   descricao: string;
 
   categoria_nome: string | null;
+
+  grupo_categoria?: string | null;
 
   observacoes?: string | null;
 
@@ -1909,6 +1958,9 @@ type LancamentoBalancoBruto = LancamentoEconomico & {
   reembolso_quitado?: boolean | number | null;
   reembolso_share?: ReembolsoShareCotista | null;
   reembolsos_share?: ReembolsoVinculado[];
+  natureza_baixa?: "PAGAMENTO_DIRETO" | "RECEBIMENTO_SHARE" | "DESPESA_SHARE" | null;
+  tem_conta_areceber?: boolean | number | string | null;
+  conta_receber_id?: string | null;
 };
 
 function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined): BalancoEconomico {
@@ -1954,6 +2006,12 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
         : Array.isArray(item.reembolsos_share)
           ? item.reembolsos_share
           : [],
+
+      naturezaBaixa: item.naturezaBaixa ?? item.natureza_baixa ?? null,
+
+      temContaAReceber: item.temContaAReceber ?? item.tem_conta_areceber,
+
+      contaReceberId: item.contaReceberId ?? item.conta_receber_id ?? null,
 
       rateios: Array.isArray(item.rateios) ? item.rateios : [],
 

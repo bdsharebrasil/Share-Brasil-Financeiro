@@ -98,7 +98,7 @@ export function AcaoRapida({ icon, label, detail, color = "blue", onClick, icone
         <span className={cn("[&>svg]:h-3.5 [&>svg]:w-3.5 sm:[&>svg]:h-4 sm:[&>svg]:w-4", iconeInternoClassName)}>{icon}</span>
       </span>
       <span className="mt-2.5 block w-full min-w-0 text-center sm:mt-3">
-        <span className="flex min-w-0 items-center justify-center gap-1.5 text-[11px] font-bold">
+        <span className="flex min-w-0 items-center justify-center gap-1.5 text-[11px] font-black text-[#020617] dark:text-slate-50">
           <span className="min-w-0 break-words">{label}</span>
           <ArrowRight size={12} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
         </span>

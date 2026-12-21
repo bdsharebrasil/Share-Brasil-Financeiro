@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
-import { filtrarAgenda, agruparHistoricoAgenda, proximoAgenda, emVooAgenda, horaAgenda, instanteAgenda, duracaoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
+import { filtrarAgenda, agruparHistoricoAgenda, proximoAgenda, emVooAgenda, horaAgenda, instanteAgenda, duracaoAgenda, trechoExibidoAgenda } from "../src/components/agendamento/agendaOperacionalModel.ts";
 import { vooEmAbertoAgenda, vooVisivelNoPeriodo, vooVisivelForaDoPeriodo, vooNaoEncerradoAgenda, acoesVooProgramado, CLASSE_TOM_STATUS } from "../src/components/agendamento/agendamentoFluxo.ts";
 
 const voo = (id, overrides = {}) => ({
@@ -99,6 +99,23 @@ test("próximo agendamento usa a aeronave e ordem temporal, sem incluir pendênc
   assert.equal(proximoAgenda(voo("sem",{aeronave_id:null}),itens),null);
   const futuroSemHora=voo("amanha",{data_agendada:"2026-11-28",data_fim:"2026-11-28",horario_previsto_agendamento:null});
   assert.equal(proximoAgenda(voo("sem-hora",{horario_previsto_agendamento:null}),[seguinte,futuroSemHora])?.id,"amanha");
+});
+test("cards de voo escalado mostram o trecho agendado, não a perna atual da operação", async () => {
+  const ida = voo("ida", {
+    origem: "SIAQ", destino: "SWHP", horario_previsto_agendamento: "10:30Z",
+    trecho_agendado_origem: "SIAQ", trecho_agendado_destino: "SWHP",
+    trecho_agendado_dep: "10:30Z", trecho_agendado_pouso: "11:14Z",
+    perna_atual_origem: "SWHP", perna_atual_destino: "SIAQ",
+    perna_atual_horario_dep: "15:47Z", perna_atual_horario_pouso: null,
+  });
+  assert.deepEqual(trechoExibidoAgenda(ida), {
+    origem: "SIAQ", destino: "SWHP", dep: "10:30Z", pouso: "11:14Z",
+  });
+  const calendario = await readFile(new URL("../src/components/agendamento/AgendamentoCalendario.tsx", import.meta.url), "utf8");
+  assert.match(calendario, /const trecho = trechoExibidoAgenda\(flight\);\s*const operacaoRaiz/);
+  assert.match(calendario, /<StatusAgenda item=\{flight\} trecho operacao=\{operacaoRaiz\} \/>/);
+  assert.match(calendario, /statusLinhaAgenda\(voo, raiz\)/);
+  assert.match(calendario, /\["jornada_encerrada", "trecho_encerrado"/);
 });
 test("histórico agrupa clientes e sócios por suas identidades, sem misturar cotistas", () => {
   const grupos = agruparHistoricoAgenda([voo("a",{status:"concluida"}),voo("b",{status:"encerrada",cliente_id:null,socio_id:"s1"}),voo("c",{status:"cancelada",cliente_id:"c2",cliente_razao_social:"Cliente A"}),voo("ativo")],[{id:"c1",nome:"Cliente A"},{id:"c2",nome:"Cliente A"}],[{id:"s1",cliente_id:"c1"}]);

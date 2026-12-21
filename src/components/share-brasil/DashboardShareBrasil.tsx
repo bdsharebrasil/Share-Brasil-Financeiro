@@ -46,7 +46,7 @@ function CardAtalho({
         <Icone size={18} strokeWidth={1.8} aria-hidden="true" />
       </span>
       <span className="mx-auto flex min-w-0 w-full flex-col items-center justify-center space-y-1 [overflow-wrap:break-word]">
-        <span className="block text-xs font-bold leading-snug text-foreground sm:text-[13px]">
+        <span className="block text-xs font-black leading-snug text-[#020617] dark:text-slate-50 sm:text-[13px]">
           {item.label}
         </span>
       </span>

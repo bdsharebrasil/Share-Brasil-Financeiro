@@ -1410,91 +1410,105 @@ export default function RelatorioDespesaViagem({
         <CardContent className="documentos-despesas-conteudo flex flex-col gap-3">
           {!bloqueado && form.numero_voo && (!relatorio || ["rascunho", "ajuste_necessario"].includes(relatorio.status)) && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 text-sm"><span>{carregandoShare ? "Buscando despesas Share do voo…" : erroShare ? "Não foi possível consultar as despesas Share." : `${despesas.filter(despesaImportadaShare).length} despesa(s) Share importada(s)${pendentesShare ? ` · ${pendentesShare} aguardando baixa` : ""}`}</span><Button type="button" variant="outline" size="sm" disabled={carregandoShare || salvando || anexando} onClick={() => setRevisaoShare(v => v + 1)}>Atualizar despesas Share</Button></div>}
           {despesas
-            .map((despesa, index) => ({ despesa, index }))
-            .reverse()
-            .map(({ despesa, index }) => (
-            <div
-              key={despesa.id}
-              className="grid grid-cols-1 gap-3 rounded-xl border border-border/70 bg-background/30 p-3 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0"
-            >
-              {despesaImportadaShare(despesa) && <p className="col-span-full text-xs font-semibold text-primary">Importada do envio de pagamento · Share Brasil</p>}
-              <Campo label={index === despesas.length - 1 ? "Categoria *" : undefined}>
-                <SearchableCombobox
-                  items={categorias.map((item) => ({ id: item, label: item }))}
-                  value={despesa.categoria}
-                  onChange={(valor) =>
-                    atualizarDespesa(despesa.id, "categoria", valor)
-                  }
-                  placeholder="Selecione"
-                  searchPlaceholder="Buscar categoria..."
-                  disabled={bloqueado || despesaImportadaShare(despesa)}
-                />
-              </Campo>
-              <Campo label={index === despesas.length - 1 ? "Data da Despesa" : undefined}>
-                <Input
-                  type="date"
-                  value={despesa.data}
-                  onChange={(e) =>
-                    atualizarDespesa(despesa.id, "data", e.target.value)
-                  }
-                  disabled={bloqueado || despesaImportadaShare(despesa)}
-                />
-              </Campo>
-              <Campo label={index === despesas.length - 1 ? "Valor (R$) *" : undefined}>
-                <Input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={despesa.valor}
-                  onChange={(e) =>
-                    atualizarDespesa(despesa.id, "valor", Number(e.target.value))
-                  }
-                  disabled={bloqueado || despesaImportadaShare(despesa)}
-                />
-              </Campo>
-              <Campo label={index === despesas.length - 1 ? "Pago Por *" : undefined}>
-                <select
-                  value={despesa.pago_por}
-                  onChange={(e) =>
-                    atualizarDespesa(despesa.id, "pago_por", e.target.value)
-                  }
-                  disabled={bloqueado || despesaImportadaShare(despesa)}
-                  className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
-                >
-                  <option value="tripulante_1">
-                    {pagoPorLabel("tripulante_1")}
-                  </option>
-                  <option value="tripulante_2">
-                    {pagoPorLabel("tripulante_2")}
-                  </option>
-                  <option value="cliente">{pagoPorLabel("cliente")}</option>
-                  <option value="sharebrasil">
-                    {pagoPorLabel("sharebrasil")}
-                  </option>
-                </select>
-              </Campo>
-              <Campo label={index === despesas.length - 1 ? "Descrição" : undefined}>
-                <Input
-                  value={despesa.descricao}
-                  onChange={(e) =>
-                    atualizarDespesa(despesa.id, "descricao", e.target.value)
-                  }
-                  placeholder="Ex.: refeição da tripulação"
-                  disabled={bloqueado || despesaImportadaShare(despesa)}
-                />
-              </Campo>
-              <Campo label={index === despesas.length - 1 ? "Comprovante" : undefined}>
-                <div className="space-y-2">
-                  {anexosDaDespesa(index).map((anexo) => (
-                    <div key={anexo.id} className="flex min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-background/35 px-3 py-2">
-                      <FileText size={15} className="shrink-0 text-primary" />
-                      <span className="min-w-0 flex-1 truncate text-xs" title={anexo.nome_arquivo}>{anexo.nome_arquivo}</span>
-                      <Button type="button" variant="outline" size="sm" className="h-8 shrink-0" onClick={() => void visualizarAnexo(anexo)} disabled={carregandoAnexo}>
-                        {carregandoAnexo ? "Carregando…" : "Visualizar"}
-                      </Button>
-                    </div>
-                  ))}
-                  {!bloqueado && <FileUpload
+  .map((despesa, index) => ({ despesa, index }))
+  .reverse()
+  .map(({ despesa, index }) => {
+    const primeira = index === despesas.length - 1;
+    const somenteLeitura = bloqueado || despesaImportadaShare(despesa);
+    return (
+      <div
+        key={despesa.id}
+        className="grid grid-cols-1 gap-3 rounded-xl border border-border/70 bg-background/30 p-3 md:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0"
+      >
+        {despesaImportadaShare(despesa) && (
+          <p className="col-span-full text-xs font-semibold text-primary">
+            Importada do envio de pagamento · Share Brasil
+          </p>
+        )}
+
+        <Campo label={primeira ? "Categoria *" : undefined}>
+          <SearchableCombobox
+            items={categorias.map((item) => ({ id: item, label: item }))}
+            value={despesa.categoria}
+            onChange={(valor) => atualizarDespesa(despesa.id, "categoria", valor)}
+            placeholder="Selecione"
+            searchPlaceholder="Buscar categoria..."
+            disabled={somenteLeitura}
+          />
+        </Campo>
+
+        <Campo label={primeira ? "Data da Despesa" : undefined}>
+          <Input
+            type="date"
+            value={despesa.data}
+            onChange={(e) => atualizarDespesa(despesa.id, "data", e.target.value)}
+            disabled={somenteLeitura}
+          />
+        </Campo>
+
+        <Campo label={primeira ? "Valor (R$) *" : undefined}>
+          <Input
+            type="number"
+            min={0}
+            step="0.01"
+            value={despesa.valor}
+            onChange={(e) => atualizarDespesa(despesa.id, "valor", Number(e.target.value))}
+            disabled={somenteLeitura}
+          />
+        </Campo>
+
+        <Campo label={primeira ? "Pago Por *" : undefined}>
+          <select
+            value={despesa.pago_por}
+            onChange={(e) => atualizarDespesa(despesa.id, "pago_por", e.target.value)}
+            disabled={somenteLeitura}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+          >
+            <option value="tripulante_1">{pagoPorLabel("tripulante_1")}</option>
+            <option value="tripulante_2">{pagoPorLabel("tripulante_2")}</option>
+            <option value="cliente">{pagoPorLabel("cliente")}</option>
+            <option value="sharebrasil">{pagoPorLabel("sharebrasil")}</option>
+          </select>
+        </Campo>
+
+        <div className="md:col-span-1 xl:col-span-2">
+          <Campo label={primeira ? "Descrição" : undefined}>
+            <Input
+              value={despesa.descricao}
+              onChange={(e) => atualizarDespesa(despesa.id, "descricao", e.target.value)}
+              placeholder="Ex.: refeição da tripulação"
+              disabled={somenteLeitura}
+            />
+          </Campo>
+        </div>
+
+        <div className="md:col-span-2 xl:col-span-2">
+          <Campo label={primeira ? "Comprovante" : undefined}>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1 space-y-2">
+                {anexosDaDespesa(index).map((anexo) => (
+                  <div
+                    key={anexo.id}
+                    className="flex min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-background/35 px-3 py-2"
+                  >
+                    <FileText size={15} className="shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 truncate text-xs" title={anexo.nome_arquivo}>
+                      {anexo.nome_arquivo}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 shrink-0"
+                      onClick={() => void visualizarAnexo(anexo)}
+                      disabled={carregandoAnexo}
+                    >
+                      {carregandoAnexo ? "Carregando…" : "Visualizar"}
+                    </Button>
+                  </div>
+                ))}
+                {!bloqueado && (
+                  <FileUpload
                     value={filaAnexos[despesa.id] ? [filaAnexos[despesa.id]] : []}
                     multiple={false}
                     accept=".pdf,.jpg,.jpeg,.png,.webp"
@@ -1506,29 +1520,30 @@ export default function RelatorioDespesaViagem({
                     onFilesAdded={([item]) => { if (item) void uploadAnexo(item, despesa.id, index); }}
                     onRetry={(item) => void uploadAnexo(item, despesa.id, index)}
                     onRemove={() => removerDaFila(despesa.id)}
-                  />}
-                </div>
-              </Campo>
-              <div className="flex items-end justify-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Remover despesa"
-                  onClick={() =>
-                    setDespesas((atuais) =>
-                      atuais.length > 1
-                        ? atuais.filter((item) => item.id !== despesa.id)
-                        : atuais,
-                    )
-                  }
-                  disabled={bloqueado || anexando || salvando}
-                >
-                  <Trash2 size={16} className="text-rose-700 dark:text-rose-300" />
-                </Button>
+                  />
+                )}
               </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Remover despesa"
+                className="shrink-0"
+                onClick={() =>
+                  setDespesas((atuais) =>
+                    atuais.length > 1 ? atuais.filter((item) => item.id !== despesa.id) : atuais,
+                  )
+                }
+                disabled={bloqueado || anexando || salvando}
+              >
+                <Trash2 size={16} className="text-rose-700 dark:text-rose-300" />
+              </Button>
             </div>
-            ))}
+          </Campo>
+        </div>
+      </div>
+    );
+  })}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
               <span>

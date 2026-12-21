@@ -173,7 +173,7 @@ export default function FinanceiroShare({
                     {solicitacoesBaixa.length}
                   </span>
                 )}
-                <span className="block text-xs font-bold leading-snug text-foreground sm:text-[13px]">{rotulo}</span>
+                <span className="block text-xs font-black leading-snug text-[#020617] dark:text-slate-50 sm:text-[13px]">{rotulo}</span>
               </button>
             ))}
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, CloudRain, CloudSun, Clock3, Download, Globe2, LogOut, Mail, Menu, Trash2, UserRound, Wind } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nomesAmbiente, PONTO_ATIVO_EVENTO, PONTO_ATIVO_STORAGE, type Ambiente, type Tema } from "@/types/navegacao";
@@ -13,6 +14,9 @@ import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { classePapelPerfil } from "@/lib/papel-perfil";
 
 const AVATAR_PADRAO = "/icon.pilot.png";
+
+const TOPHEAD_CONTROL_SURFACE_CLASS =
+  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71,140,172,0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
 
 const CIDADES_METEOROLOGIA = [
   { id: "SBSP", label: "São Paulo · SBSP" },
@@ -77,7 +81,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden rounded-[9px] border px-2.5 py-0.5 text-left text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71,140,172,0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]", open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
         <WeatherIcon size={14} className={weatherIconClass} />
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -112,8 +116,6 @@ function ImagemAnexoRejeicao({ item }: { item: NotificacaoInterna }) {
     if (!anexo?.id) return;
     let active = true;
     let objectUrl: string | null = null;
-    let pedidoAtual = 0;
-    let recarregar: ReturnType<typeof setTimeout> | undefined;
     void baixarAnexoRejeicaoRelatorio(item.relatorio_id, anexo.id).then((blob) => {
       if (!active) return;
       objectUrl = URL.createObjectURL(blob);
@@ -137,12 +139,14 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
   const [perfilAberto, setPerfilAberto] = useState(false);
   const [atividadeMenus, setAtividadeMenus] = useState(0);
   const notificacoesRef = useRef<HTMLDivElement>(null);
+  const popoverNotificacoesRef = useRef<HTMLElement>(null);
   const perfilRef = useRef<HTMLDivElement>(null);
   const [pontoAtivo, setPontoAtivo] = useState(
     () => window.localStorage.getItem(PONTO_ATIVO_STORAGE) === "1",
   );
 
   useDismiss(notificacoesAbertas, () => setNotificacoesAbertas(false), notificacoesRef);
+  useDismiss(notificacoesAbertas, () => setNotificacoesAbertas(false), popoverNotificacoesRef);
   useDismiss(perfilAberto, () => setPerfilAberto(false), perfilRef);
 
   useEffect(() => {
@@ -305,8 +309,10 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
     second: "2-digit",
   });
 
+  const naoLidas = notificacoes.filter((item) => !item.lido).length;
+
   return (
-    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b border-border bg-sidebar dark:!bg-[#050c15] [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
+    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b border-border bg-sidebar [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
       <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3 md:justify-center">
         <button
           type="button"
@@ -343,7 +349,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
               ambiente === item
                 ? "!border-[rgba(77,108,131,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >
             {nomesAmbiente[item]}
@@ -353,25 +359,26 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
       <div className="flex shrink-0 items-center justify-end justify-self-end gap-1 md:gap-[13px] md:mx-px md:px-3">
         <div
           className={cn(
-            "tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground transition-colors [html:not(.dark)_&]:bg-[#1c2e4a] lg:flex lg:mx-px",
+            "tophead-control hidden items-center gap-2 bg-sidebar-accent font-mono text-muted-foreground lg:flex lg:mx-px",
+            TOPHEAD_CONTROL_SURFACE_CLASS,
             pontoAtivo && ambiente === "share-brasil"
-              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-200"
-              : "!border-[rgba(208,216,226,0.51)]",
+              ? "!border-emerald-400/40 !bg-emerald-400/10 text-emerald-200 dark:!border-emerald-400/40 [html:not(.dark)_&]:!border-emerald-400/40"
+              : "",
           )}
           title="Horário local do dispositivo"
         >
           <Clock3
-            size={13}
+            size={14}
             className={cn(
               pontoAtivo && ambiente === "share-brasil"
                 ? "text-emerald-300"
                 : "text-primary",
             )}
           />
-          <span className="text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{horaLocal}</span>
+          <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{horaLocal}</strong>
           <span
             className={cn(
-              "text-primary/70",
+              "text-muted-foreground [html:not(.dark)_&]:text-[rgb(169,183,192)]",
               pontoAtivo && ambiente === "share-brasil" && "text-emerald-300",
             )}
           >
@@ -381,12 +388,15 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           </span>
         </div>
         <div
-          className="tophead-control hidden items-center gap-2 rounded-[9px] border bg-card/65 px-2.5 py-2 text-[11px] font-mono text-muted-foreground !border-[rgba(208,216,226,0.51)] [html:not(.dark)_&]:bg-[#1c2e4a] xl:flex"
+          className={cn(
+            "tophead-control hidden items-center gap-2 bg-sidebar-accent font-mono text-muted-foreground xl:flex",
+            TOPHEAD_CONTROL_SURFACE_CLASS,
+          )}
           title="Horário Universal Coordenado"
         >
-          <Globe2 size={13} className="text-primary" />
-          <span className="text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{horaUtc}</span>
-          <span className="text-primary/70">UTC</span>
+          <Globe2 size={14} className="text-primary" />
+          <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{horaUtc}</strong>
+          <span className="text-muted-foreground [html:not(.dark)_&]:text-[rgb(169,183,192)]">UTC</span>
         </div>
         <WeatherTophead tema={tema} />
         <div
@@ -397,7 +407,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           onFocusCapture={registrarAtividadeMenu}
         >
           <NotificationBell
-            count={notificacoes.filter((item) => !item.lido).length}
+            count={naoLidas}
             max={99}
             labels={{
               notifications: "Notificações",
@@ -406,106 +416,117 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             onClick={() => setNotificacoesAbertas((aberta) => !aberta)}
             aria-expanded={notificacoesAbertas}
             title="Notificações"
-            className="size-8 rounded-lg border-transparent p-2 text-muted-foreground hover:border-border hover:bg-secondary hover:text-foreground"
+            className="tophead-control relative inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-[rgba(208,216,226,0.35)] bg-[#0a121d] p-0 text-[rgb(240,247,252)] transition-colors hover:border-[rgba(71,140,172,0.55)] hover:bg-[rgb(14,25,36)] [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)]"
           />
-          {notificacoesAbertas && (
-            <section className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] md:absolute md:inset-x-auto md:right-0 md:top-[calc(100%+10px)] md:w-[390px] overflow-hidden rounded-xl border border-slate-400 bg-slate-200 text-slate-900 shadow-[0_18px_45px_rgba(0,0,0,.35)] dark:border-border dark:bg-popover dark:text-popover-foreground">
-              <header className="flex items-center justify-between border-b border-slate-400 bg-slate-300/70 px-4 py-3 dark:border-border dark:bg-transparent">
-                <div>
-                  <h2 className="text-sm font-bold">Notificações</h2>
-                  <p className="text-[10px] text-slate-700 dark:text-muted-foreground">
-                    {notificacoes.filter((item) => !item.lido).length} não
-                    lida(s)
-                  </p>
-                </div>
-                {notificacoes.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void limparNotificacoesInternas().then(() =>
-                        setNotificacoes([]),
-                      )
-                    }
-                    className="text-[10px] font-semibold text-rose-700 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
-                  >
-                    Limpar todas
-                  </button>
+          {notificacoesAbertas &&
+            typeof document !== "undefined" &&
+            createPortal(
+              <section
+                ref={popoverNotificacoesRef}
+                aria-label="Notificações"
+                onPointerDown={registrarAtividadeMenu}
+                onKeyDown={registrarAtividadeMenu}
+                className={cn(
+                  "fixed inset-x-2 top-[calc(var(--app-header-height,74px)+8px)] z-[2147483647] overflow-hidden rounded-xl border border-slate-400 bg-slate-200 text-slate-900 shadow-[0_18px_45px_rgba(0,0,0,.35)] dark:border-border dark:bg-popover dark:text-popover-foreground md:inset-x-auto md:right-4 md:w-[390px]",
+                  tema === "dark" && "dark",
                 )}
-              </header>
-              <div className="max-h-[min(65vh,460px)] overflow-y-auto">
-                {notificacoes.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-slate-700 dark:text-muted-foreground">
-                    Você não tem notificações.
-                  </p>
-                ) : (
-                  notificacoes.map((item) => (
-                    <article
-                      key={item.id}
-                      className={`border-b border-slate-400/70 p-3 dark:border-border/60 ${item.lido ? "opacity-80 dark:opacity-70" : "bg-slate-300/60 dark:bg-primary/[.04]"}`}
+              >
+                <header className="flex items-center justify-between border-b border-slate-400 bg-slate-300/70 px-4 py-3 dark:border-border dark:bg-transparent">
+                  <div>
+                    <h2 className="text-sm font-bold">Notificações</h2>
+                    <p className="text-[10px] text-slate-700 dark:text-muted-foreground">
+                      {naoLidas} não lida(s)
+                    </p>
+                  </div>
+                  {notificacoes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void limparNotificacoesInternas().then(() =>
+                          setNotificacoes([]),
+                        )
+                      }
+                      className="text-[10px] font-semibold text-rose-700 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"
                     >
-                      <button
-                        type="button"
-                        onClick={() => aoAbrirNotificacao(item)}
-                        className="w-full text-left"
+                      Limpar todas
+                    </button>
+                  )}
+                </header>
+                <div className="max-h-[min(65vh,460px)] overflow-y-auto">
+                  {notificacoes.length === 0 ? (
+                    <p className="p-6 text-center text-xs text-slate-700 dark:text-muted-foreground">
+                      Você não tem notificações.
+                    </p>
+                  ) : (
+                    notificacoes.map((item) => (
+                      <article
+                        key={item.id}
+                        className={`border-b border-slate-400/70 p-3 dark:border-border/60 ${item.lido ? "opacity-80 dark:opacity-70" : "bg-slate-300/60 dark:bg-primary/[.04]"}`}
                       >
-                        <p className="text-xs leading-relaxed">
-                          {item.mensagem || "Notificação"}
-                        </p>
-                        <p className="mt-1 text-[9px] text-slate-700 dark:text-muted-foreground">
-                          {new Date(item.criado_em).toLocaleString("pt-BR")}
-                          {item.lembrete_calendario_data && ` · Evento ${item.lembrete_calendario_data.split("-").reverse().join("/")}${item.lembrete_calendario_hora ? ` às ${item.lembrete_calendario_hora.slice(0, 5)}` : ""}`}
-                          {item.lembrete_calendario_id
-                            ? " · Abrir calendário"
-                            : item.relatorio_id ||
-                          item.tarefa_titulo?.includes("[RELATORIO:")
-                            ? " · Abrir relatório"
-                            : ""}
-                        </p>
-                        <ImagemAnexoRejeicao item={item} />
-                      </button>
-                      <div className="mt-2 flex justify-end gap-3">
-                        {!item.lido && (
+                        <button
+                          type="button"
+                          onClick={() => aoAbrirNotificacao(item)}
+                          className="w-full text-left"
+                        >
+                          <p className="text-xs leading-relaxed">
+                            {item.mensagem || "Notificação"}
+                          </p>
+                          <p className="mt-1 text-[9px] text-slate-700 dark:text-muted-foreground">
+                            {new Date(item.criado_em).toLocaleString("pt-BR")}
+                            {item.lembrete_calendario_data && ` · Evento ${item.lembrete_calendario_data.split("-").reverse().join("/")}${item.lembrete_calendario_hora ? ` às ${item.lembrete_calendario_hora.slice(0, 5)}` : ""}`}
+                            {item.lembrete_calendario_id
+                              ? " · Abrir calendário"
+                              : item.relatorio_id ||
+                            item.tarefa_titulo?.includes("[RELATORIO:")
+                              ? " · Abrir relatório"
+                              : ""}
+                          </p>
+                          <ImagemAnexoRejeicao item={item} />
+                        </button>
+                        <div className="mt-2 flex justify-end gap-3">
+                          {!item.lido && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void marcarNotificacaoLida(
+                                  item.id,
+                                  item.origem_notificacao,
+                                ).then(atualizarNotificacoes)
+                              }
+                              className="flex items-center gap-1 text-[10px] font-semibold text-primary"
+                            >
+                              <Check size={12} /> Marcar como lida
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() =>
-                              void marcarNotificacaoLida(
+                              void excluirNotificacaoInterna(
                                 item.id,
                                 item.origem_notificacao,
-                              ).then(atualizarNotificacoes)
+                              ).then(() =>
+                                setNotificacoes((items) =>
+                                  items.filter((value) => value.id !== item.id),
+                                ),
+                              )
                             }
-                            className="flex items-center gap-1 text-[10px] font-semibold text-primary"
+                            aria-label="Excluir notificação"
+                            className="flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300"
                           >
-                            <Check size={12} /> Marcar como lida
+                            <Trash2 size={12} /> Excluir
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void excluirNotificacaoInterna(
-                              item.id,
-                              item.origem_notificacao,
-                            ).then(() =>
-                              setNotificacoes((items) =>
-                                items.filter((value) => value.id !== item.id),
-                              ),
-                            )
-                          }
-                          aria-label="Excluir notificação"
-                          className="flex items-center gap-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300"
-                        >
-                          <Trash2 size={12} /> Excluir
-                        </button>
-                      </div>
-                    </article>
-                  ))
-                )}
-              </div>
-            </section>
-          )}
+                        </div>
+                      </article>
+                    ))
+                  )}
+                </div>
+              </section>,
+              document.body,
+            )}
         </div>
         <div
           ref={perfilRef}
-          className="relative ml-1"
+          className="relative ml-1 shrink-0"
           onPointerDownCapture={registrarAtividadeMenu}
           onKeyDownCapture={registrarAtividadeMenu}
           onFocusCapture={registrarAtividadeMenu}
@@ -527,10 +548,10 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             />
           </button>
           {perfilAberto && (
-            <div className="absolute right-0 top-[calc(100%+10px)] z-[1000] w-56 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_18px_45px_rgba(0,0,0,.35)]">
+            <div className="absolute right-0 top-[calc(100%+10px)] z-[1000] w-56 rounded-[var(--app-card-radius)] border border-[hsl(var(--popover-border))] bg-[hsl(var(--popover))] p-1.5 text-[hsl(var(--popover-foreground))] shadow-[var(--app-elevation-popover)]">
               {perfilInfo && (
-                <div className="mb-1 border-b border-border px-3 py-2">
-                  <p className="truncate text-xs font-bold text-foreground">{perfilInfo.nome}</p>
+                <div className="mb-1 border-b border-[hsl(var(--popover-border))] px-3 py-2">
+                  <p className="truncate text-xs font-bold text-[hsl(var(--popover-foreground))]">{perfilInfo.nome}</p>
                   <p className={cn("mt-0.5 truncate text-[10px] font-semibold uppercase tracking-wider", classePapelPerfil(perfilInfo.papel))}>
                     {perfilInfo.papel.replace(/_/g, " ")}
                   </p>
@@ -540,7 +561,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
                 type="button"
                 aria-label="Instalar aplicativo Gestão Share Brasil"
                 onClick={() => { setPerfilAberto(false); void instalar(); }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Download size={15} className="text-primary" /> Instalar aplicativo
               </button>}
@@ -550,12 +571,12 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
                   setPerfilAberto(false);
                   aoAbrirPerfil();
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <UserRound size={15} className="text-primary" /> Meu perfil
               </button>
               <button type="button" onClick={() => { setPerfilAberto(false); aoAbrirEmail(); }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition-colors hover:bg-secondary hover:text-secondary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
                 <Mail size={15} className="text-primary" /> EMAIL
               </button>
               <button
@@ -564,15 +585,15 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
                   setPerfilAberto(false);
                   void aoSair();
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#d96b72] transition-colors hover:bg-[#e77b80]/10"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
               >
                 <LogOut size={15} /> Sair da conta
               </button>
             </div>
           )}
         </div>
+        <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirSolicitacoes={aoAbrirSolicitacoesPagamento} />
       </div>
-      <NotificacaoDespesaShare habilitada={podeVerNotificacaoFinanceira} aoAbrirSolicitacoes={aoAbrirSolicitacoesPagamento} />
     </header>
   );
 }

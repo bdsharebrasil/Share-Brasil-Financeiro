@@ -19,6 +19,22 @@ test('JSON inválido e protocolos impróprios não impedem a expansão', () => {
   assert.deepEqual(anexosFinanceiros({ anexos_json: '{', url_doc: 'javascript:alert(1)' }), []);
 });
 
+test('normaliza URLs documentais de abastecimento para a lista financeira', () => {
+  const anexos = anexosFinanceiros({
+    numero_nf: 'NF-123',
+    nota_url: '/api/financeiro/abastecimentos/nota/123',
+    numero_comanda: 'CMD-456',
+    comanda_url: 'https://files.test/comanda.pdf',
+    boleto_url: 'https://files.test/boleto.pdf',
+  });
+
+  assert.deepEqual(anexos.map(({ nome, numero }) => [nome, numero]), [
+    ['Nota fiscal', 'NF-123'],
+    ['Comanda', 'CMD-456'],
+    ['Boleto', null],
+  ]);
+});
+
 test('aceita chaves R2 conhecidas e restringe comprovantes a rotas financeiras suportadas', () => {
   const chaveDespesa = 'financeiro/reembolsos/conta-1/comprovante/550e8400-e29b-41d4-a716-446655440000.pdf';
   const chaveRecebimento = 'financeiro/contas-areceber/conta-2/comprovante/550e8400-e29b-41d4-a716-446655440001.png';

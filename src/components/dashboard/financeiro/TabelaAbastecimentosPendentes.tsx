@@ -15,9 +15,9 @@ export function TabelaAbastecimentosPendentes({
   if (!abastecimentos.length) return <EstadoVazio label="Nenhum abastecimento pré-voo aguardando dados fiscais." />;
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-sm">
+    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-[var(--app-elevation-card)]">
       <table className="w-full min-w-[950px] border-collapse text-left text-xs">
-        <thead className="bg-muted/20 dark:bg-[#0a101a] text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+        <thead className="bg-muted/30 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           <tr>
             <th className="px-4 py-3">Data</th>
             <th className="px-4 py-3">Voo</th>
@@ -38,8 +38,8 @@ export function TabelaAbastecimentosPendentes({
               <td className="px-4 py-3">{item.cotista_nome || "Não informado"}</td>
               <td className="px-4 py-3">{item.matricula_registro || "—"}</td>
               <td className="px-4 py-3">{item.local || item.trecho || "—"}</td>
-              <td className="px-4 py-3 font-mono">{item.numero_nf?.trim() || <span className="text-amber-600">Pendente</span>}</td>
-              <td className="px-4 py-3">{item.nota_url ? "Anexada" : <span className="text-amber-600">Pendente</span>}</td>
+              <td className="px-4 py-3 font-mono">{item.numero_nf?.trim() || <span className="text-warning">Pendente</span>}</td>
+              <td className="px-4 py-3">{item.nota_url ? <span className="text-success">Anexada</span> : <span className="text-warning">Pendente</span>}</td>
               <td className="whitespace-nowrap px-4 py-3 text-right font-mono">{formatarMoeda(Number(item.valor_total || 0))}</td>
               <td className="px-4 py-3">
                 <Button type="button" variant="outline" className="h-8 gap-1.5 text-[10px]" onClick={() => onEditar(item.id)}>

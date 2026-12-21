@@ -1,6 +1,6 @@
 import { StatusAgenda } from "./ListaAgendaOperacional";
 import { useQuery } from "@tanstack/react-query";
-import { horaAgenda, instanteAgenda, planoAgenda, statusOperacionalAgenda, trechoExibidoAgenda } from "./agendaOperacionalModel";
+import { horaAgenda, instanteAgenda, planoAgenda, statusLinhaAgenda, statusOperacionalAgenda, trechoExibidoAgenda } from "./agendaOperacionalModel";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -269,7 +269,11 @@ export function CalendarioAgendamento({
     nome || tripulantes.find((tripulante) => tripulante.id === id)?.nome_completo || "";
 
   const voosEscalados = useMemo(() => {
+    const vooPorId = new Map(todosVoos.map((item) => [item.id, item]));
     const aprovados = todosVoos.filter((voo) => {
+      const raiz = vooPorId.get(voo.solicitacao_origem_id || voo.id) ?? voo;
+      const statusTrecho = statusLinhaAgenda(voo, raiz);
+      if (["jornada_encerrada", "trecho_encerrado", "encerrada", "encerrado", "concluida", "concluido"].includes(statusTrecho)) return false;
       const status = statusOperacionalAgenda(voo);
       const temTripulacao = Boolean(voo.piloto_id || voo.piloto_nome || voo.copiloto_id || voo.copiloto_nome);
       return ["aprovada", "aprovado", "confirmada", "confirmado", "escalada", "escalado", "acionado", "em_solo", "em_voo", "em_rota", "decolado"].includes(status) && temTripulacao;
@@ -345,9 +349,10 @@ export function CalendarioAgendamento({
           {voosEscalados.length ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {voosEscalados.map((flight) => {
-                const trecho = flight.perna_atual_horario_dep && !flight.perna_atual_horario_corte
-                  ? { origem: flight.perna_atual_origem || flight.origem, destino: flight.perna_atual_destino || flight.destino, dep: flight.perna_atual_horario_dep, pouso: flight.perna_atual_horario_pouso }
-                  : trechoExibidoAgenda(flight);
+                const trecho = trechoExibidoAgenda(flight);
+                const operacaoRaiz = [...confirmados, ...pendentes].find(
+                  (item) => item.id === (flight.solicitacao_origem_id || flight.id),
+                ) ?? flight;
                 const pilotoNome = nomeTripulante(flight.piloto_id, flight.piloto_nome);
                 const copilotoNome = nomeTripulante(flight.copiloto_id, flight.copiloto_nome);
                 const equipe = [
@@ -392,7 +397,7 @@ export function CalendarioAgendamento({
                           {equipe.map((tripulante) => tripulante.nome.split(/\s+/)[0]).filter(Boolean).join(" · ")}
                         </span>
                       </div>
-                      <StatusAgenda item={flight} />
+                      <StatusAgenda item={flight} trecho operacao={operacaoRaiz} />
                     </div>
                   </button>
                 );

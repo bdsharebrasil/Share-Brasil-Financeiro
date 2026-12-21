@@ -137,7 +137,7 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, restrito, aberta
 
   return (
     <>
-      <div className={cn("app-sidebar fixed bottom-0 left-[var(--safe-area-left)] top-[var(--app-header-height)] z-30 hidden w-[var(--sidebar-w,76px)] flex-col bg-sidebar py-4 dark:!bg-[#050c15] md:flex", sidebarMaiuscula && "uppercase")}>
+      <div className={cn("app-sidebar fixed bottom-0 left-[var(--safe-area-left)] top-[var(--app-header-height)] z-30 hidden w-[var(--sidebar-w,76px)] flex-col bg-sidebar py-4 md:flex", sidebarMaiuscula && "uppercase")}>
         <nav aria-label="Menu principal" className={cn("sb-nav flex-1", !recolhida && "sb-nav--scroll")}>{itens.map(renderItemDesktop)}</nav>
         <div className="sb-footer">
           <button type="button" aria-label={recolhida ? "Expandir menu" : "Recolher menu"} title={recolhida ? "Expandir menu" : undefined} onClick={aoAlternarRecolhimento} className={cn("sb-toggle", recolhida && "sb-toggle--rail")}>
@@ -152,7 +152,7 @@ export function Sidebar({ usuarioSessaoId, ambiente, menuAtivo, restrito, aberta
         onOpenMobileChange={(open) => { if (!open) aoFechar(); }}
         labels={{ label: "Menu principal", toggle: "Abrir menu", close: "Fechar menu" }}
       >
-        <AnimatedSidebar collapsible="none" ariaLabel="Menu principal" className="bg-sidebar text-sidebar-foreground dark:!bg-[#050c15] md:hidden">
+        <AnimatedSidebar collapsible="none" ariaLabel="Menu principal" className="bg-sidebar text-sidebar-foreground md:hidden">
           <AnimatedSidebarHeader className="border-b border-sidebar-border px-4 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <div className="flex min-w-0 items-center justify-between gap-3">
               <LogoShare inversa />

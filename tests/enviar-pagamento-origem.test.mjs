@@ -34,3 +34,12 @@ test("duplicidade informa o usuário e não oferece opção para concluir mesmo 
   assert.match(erros, /despesa_origem_ja_enviada/);
   assert.match(erros, /Esta despesa já foi enviada para este cotista/);
 });
+
+test("aviso de duplicidade mostra anexos da despesa em modal que pode ser fechado", () => {
+  assert.match(pagina, /Despesa já existente/);
+  assert.match(pagina, /anexosFinanceiros/);
+  assert.match(pagina, /setAnexoDuplicado\(anexo\)/);
+  assert.match(pagina, /onClick=\{\(\) => setAnexoDuplicado\(null\)\}/);
+  assert.match(pagina, /carregarDocumentoFinanceiro\(anexoDuplicado\.url, controller\.signal\)/);
+  assert.match(pagina, /dark:bg-\[#15171c\]/);
+});

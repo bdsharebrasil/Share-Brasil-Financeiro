@@ -1,0 +1,106 @@
+.financeiro-movimentacoes {
+  --fm-text: #111827;
+  --fm-muted: #334155;
+  --fm-subtle: #475569;
+  --fm-canvas: #f8fafc;
+  --fm-surface: #ffffff;
+  --fm-border: #cbd5e1;
+  --fm-soft: #eef2f7;
+  min-height: 100%;
+  padding: clamp(16px, 2.4vw, 28px);
+  color: var(--fm-text);
+  background: var(--fm-canvas);
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+}
+
+.financeiro-movimentacoes .text-foreground,
+.financeiro-movimentacoes__titulo {
+  color: var(--fm-text);
+}
+
+.financeiro-movimentacoes .text-muted-foreground {
+  color: var(--fm-muted);
+}
+
+.financeiro-movimentacoes__eyebrow {
+  color: var(--fm-subtle) !important;
+}
+
+.financeiro-movimentacoes__tabs {
+  border-color: var(--fm-border);
+  background: var(--fm-soft);
+}
+
+.financeiro-movimentacoes__tab {
+  color: var(--fm-muted);
+  font-weight: 600;
+}
+
+.financeiro-movimentacoes__tab[aria-selected="true"] {
+  color: var(--fm-text);
+  background: var(--fm-surface);
+  border: 1px solid var(--fm-border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 10%);
+}
+
+.financeiro-movimentacoes__lista {
+  border-color: var(--fm-border);
+  background: var(--fm-surface);
+  box-shadow: 0 2px 6px rgb(15 23 42 / 6%);
+}
+
+.financeiro-movimentacoes__linha {
+  min-height: 72px;
+  color: var(--fm-text);
+}
+
+.financeiro-movimentacoes__linha:hover {
+  background: #f1f5f9;
+}
+
+.financeiro-movimentacoes__subtitulo {
+  color: var(--fm-subtle) !important;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.financeiro-movimentacoes__contagem {
+  color: var(--fm-muted) !important;
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+@media (max-width: 640px) {
+  .financeiro-movimentacoes {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .financeiro-movimentacoes__contagem {
+    font-size: 0.75rem;
+  }
+}
+
+.dark .financeiro-movimentacoes {
+  --fm-text: #f8fafc;
+  --fm-muted: #e2e8f0;
+  --fm-subtle: #cbd5e1;
+  --fm-canvas: #0b1220;
+  --fm-surface: #111b2b;
+  --fm-border: #334155;
+  --fm-soft: #172235;
+  border-color: #263449;
+}
+
+.dark .financeiro-movimentacoes__tab[aria-selected="true"] {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+}
+
+.dark .financeiro-movimentacoes__linha:hover {
+  background: #19263a;
+}
+
+.dark .financeiro-movimentacoes__lista {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 20%);
+}

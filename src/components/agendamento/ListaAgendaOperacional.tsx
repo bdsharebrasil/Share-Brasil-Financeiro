@@ -16,7 +16,7 @@ export function StatusAgenda({ item, trecho = false, operacao, ocultarJornadaEnc
   const [rotulo, cor]: [string, AnimatedBadgeStatus] = status === "jornada_encerrada" || status === "em_solo" && jornadaEncerrada ? ["Jornada encerrada", "success"] :
     status === "trecho_encerrado" ? ["Jornada encerrada", "success"] :
     emVooAgenda(item) ? ["Em voo", "info"] :
-    status === "em_solo" ? ["Em solo", "info"] :
+    status === "em_solo" ? ["Em solo", "warning"] :
     status === "acionado" ? ["Acionado", "info"] :
     status === "pendente" ? ["Pendente", "warning"] :
     operacaoAbertaAgenda(item) ? ["Em operação", "info"] :

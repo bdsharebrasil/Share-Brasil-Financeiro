@@ -1,13 +1,15 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { Input as InputCalendario } from "@/components/ui/input";
 import { errorCode, userFacingMessage } from "@/lib/errors";
+import { anexosFinanceiros, type AnexoFinanceiro } from "@/lib/documentos-financeiros";
+import { carregarDocumentoFinanceiro } from "@/lib/financeiro-share-api";
 import { AnimatedStepper, AnimatedStepPanel } from "@/components/envio-pagamento/AnimatedStepper";
 import { anexosDoCotista as filtrarAnexosDoCotista, anexosSelecionadosDoCotista, cotistasDoEnvio } from "@/components/envio-pagamento/email-cotista";
 import "@/components/envio-pagamento/envio-pagamento.css";
 import { SeletorCotistaEmail } from "@/components/envio-pagamento/SeletorCotistaEmail";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, HandCoins, History, Info, Mail, Plus, Send, Users, WalletCards } from "lucide-react";
+import { ArrowLeft, ArrowRight, ExternalLink, FileText, HandCoins, History, Info, Mail, Paperclip, Plus, Send, TriangleAlert, Users, WalletCards } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { Button } from "@/components/ui/button";
@@ -305,6 +307,47 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const [mensagem, setMensagem] = useState("");
   const [erro, setErro] = useState("");
   const [duplicataPagamento, setDuplicataPagamento] = useState<DespesaDuplicada | null>(null);
+  const [anexoDuplicado, setAnexoDuplicado] = useState<AnexoFinanceiro | null>(null);
+  const [arquivoAnexoDuplicado, setArquivoAnexoDuplicado] = useState<{ url: string; tipo: string } | null>(null);
+  const [carregandoAnexoDuplicado, setCarregandoAnexoDuplicado] = useState(false);
+  const [erroAnexoDuplicado, setErroAnexoDuplicado] = useState("");
+  const [tentativaAnexoDuplicado, setTentativaAnexoDuplicado] = useState(0);
+  const anexosDuplicata = useMemo(() => duplicataPagamento ? anexosFinanceiros({
+    ...duplicataPagamento,
+    documentoUrl: duplicataPagamento.documentoUrl ?? duplicataPagamento.documento_url ?? duplicataPagamento.pdf_url ?? duplicataPagamento.arquivo_url,
+    anexos: duplicataPagamento.anexos ?? duplicataPagamento.anexos_json ?? duplicataPagamento.documentos ?? duplicataPagamento.arquivos,
+  }) : [], [duplicataPagamento]);
+  useEffect(() => {
+    if (!anexoDuplicado) {
+      setArquivoAnexoDuplicado(null);
+      setCarregandoAnexoDuplicado(false);
+      setErroAnexoDuplicado("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let urlObjeto: string | null = null;
+    setArquivoAnexoDuplicado(null);
+    setCarregandoAnexoDuplicado(true);
+    setErroAnexoDuplicado("");
+    void carregarDocumentoFinanceiro(anexoDuplicado.url, controller.signal)
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        urlObjeto = URL.createObjectURL(blob);
+        setArquivoAnexoDuplicado({ url: urlObjeto, tipo: blob.type.split(";")[0].toLowerCase() });
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setErroAnexoDuplicado(userFacingMessage(cause, "Não foi possível carregar o anexo. Confira o documento vinculado."));
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCarregandoAnexoDuplicado(false);
+      });
+
+    return () => {
+      controller.abort();
+      if (urlObjeto) URL.revokeObjectURL(urlObjeto);
+    };
+  }, [anexoDuplicado, tentativaAnexoDuplicado]);
   const [aviso, setAviso] = useState<{ id: number; status: AnimatedBadgeStatus; texto: string } | null>(null);
   const avisoTimerRef = useRef<number | undefined>(undefined);
   const reduzirMovimento = useReducedMotion();
@@ -1828,34 +1871,124 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
           arquivos_persistidos: arquivosPersistidos.filter((arquivo) => !arquivo.cotista_id || arquivo.cotista_id === cotistaEmailDialogo.id).map(({ key, filename, content_type }) => ({ key, filename, content_type })),
         } : {}}
       />
-      <AlertDialog open={Boolean(duplicataPagamento)} onOpenChange={(open) => { if (!open) setDuplicataPagamento(null); }}>
-        <AlertDialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Despesa duplicada — envio bloqueado</AlertDialogTitle>
-            <AlertDialogDescription>Não é possível continuar: já existe uma despesa ativa que corresponde aos critérios informados.</AlertDialogDescription>
+      <AlertDialog open={Boolean(duplicataPagamento)} onOpenChange={(open) => { if (!open) { setDuplicataPagamento(null); setAnexoDuplicado(null); } }}>
+        <AlertDialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:border-white/10 dark:bg-[#15171c] dark:text-slate-100">
+          <AlertDialogHeader className="space-y-0 border-b border-slate-200 p-5 text-left dark:border-white/10 sm:p-6">
+            <div role="alert" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-400/20 dark:bg-amber-400/[.07] dark:text-amber-100">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-300/10 dark:text-amber-300">
+                <TriangleAlert className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0 space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-[.14em] text-amber-700 dark:text-amber-300">Envio bloqueado</span>
+                <AlertDialogTitle className="text-base font-semibold tracking-tight text-slate-950 dark:text-white">Despesa já existente</AlertDialogTitle>
+                <AlertDialogDescription className="text-sm leading-relaxed text-amber-900/80 dark:text-amber-100/75">Encontramos um registro correspondente. O envio foi bloqueado para evitar duplicidade.</AlertDialogDescription>
+              </div>
+            </div>
           </AlertDialogHeader>
-          {duplicataPagamento && <div className="grid gap-3 rounded-lg border p-4 text-sm sm:grid-cols-2">
-            <div><strong>{duplicataPagamento.numero_coincidente ? "Número coincidente" : "Critério de bloqueio"}</strong><p>{duplicataPagamento.numero_coincidente ? `${({ numero_nf: "NF", numero_recibo: "Recibo", numero_boleto: "Boleto", numero_doc: "Documento", numero_demonstrativo: "Demonstrativo" } as Record<string, string>)[duplicataPagamento.campo_coincidente || ""] || "Documento"} ${duplicataPagamento.numero_coincidente}` : "Valor + data da despesa + cotista"}</p></div>
-            <div><strong>Registro</strong><p>{duplicataPagamento.origem === "envio_despesas" ? "Solicitação de pagamento" : "Lançamento financeiro"}</p></div>
-            <div className="sm:col-span-2"><strong>Descrição</strong><p>{duplicataPagamento.descricao || "—"}</p></div>
-            <div><strong>Valor</strong><p>{formatarValor(Number(duplicataPagamento.valor_centavos ?? Number(duplicataPagamento.valor ?? 0) * 100) / 100)}</p></div>
-            <div><strong>Cliente(s) / cotista(s)</strong><p>{duplicataPagamento.clientes?.join(", ") || "—"}</p></div>
-            <div><strong>Aeronave</strong><p>{String(duplicataPagamento.matricula_registro || duplicataPagamento.aeronave_matricula || duplicataPagamento.aeronave_id || "—")}</p></div>
-            <div><strong>Data da despesa</strong><p>{dataBr(String(duplicataPagamento.data_despesa || duplicataPagamento.data_emissao || ""))}</p></div>
-            <div><strong>Status</strong><p>{String(duplicataPagamento.status || "—")}</p></div>
-            <div><strong>Criada em</strong><p>{dataBr(String(duplicataPagamento.criado_em || ""))}</p></div>
+          {duplicataPagamento && <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+            <div>
+              <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">Detalhes do registro</h3>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Confira as informações da despesa que já está cadastrada.</p>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">{duplicataPagamento.numero_coincidente ? "Número coincidente" : "Critério de bloqueio"}</span>
+                <p className="break-words text-sm font-medium text-slate-900 dark:text-slate-100">{duplicataPagamento.numero_coincidente ? `${({ numero_nf: "NF", numero_recibo: "Recibo", numero_boleto: "Boleto", numero_doc: "Documento", numero_demonstrativo: "Demonstrativo" } as Record<string, string>)[duplicataPagamento.campo_coincidente || ""] || "Documento"} ${duplicataPagamento.numero_coincidente}` : "Valor + data da despesa + cotista"}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Registro</span>
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{duplicataPagamento.origem === "envio_despesas" ? "Solicitação de pagamento" : "Lançamento financeiro"}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035] sm:col-span-2">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Descrição</span>
+                <p className="break-words text-sm font-medium text-slate-900 dark:text-slate-100">{duplicataPagamento.descricao || "—"}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Valor</span>
+                <p className="text-sm font-semibold text-slate-950 dark:text-white">{formatarValor(Number(duplicataPagamento.valor_centavos ?? Number(duplicataPagamento.valor ?? 0) * 100) / 100)}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Cliente(s) / cotista(s)</span>
+                <p className="break-words text-sm font-medium text-slate-900 dark:text-slate-100">{duplicataPagamento.clientes?.join(", ") || "—"}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Aeronave</span>
+                <p className="break-words text-sm font-medium text-slate-900 dark:text-slate-100">{String(duplicataPagamento.matricula_registro || duplicataPagamento.aeronave_matricula || duplicataPagamento.aeronave_id || "—")}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Data da despesa</span>
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{dataBr(String(duplicataPagamento.data_despesa || duplicataPagamento.data_emissao || ""))}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Status</span>
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{String(duplicataPagamento.status || "—")}</p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[.035]">
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500 dark:text-slate-400">Criada em</span>
+                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{dataBr(String(duplicataPagamento.criado_em || ""))}</p>
+              </div>
+            </div>
+            <section className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-white/[.025]">
+              <div className="mb-2.5 flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-slate-100"><Paperclip className="size-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />Anexos da despesa</h3>
+                {anexosDuplicata.length > 0 && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-white/[.08] dark:text-slate-300">{anexosDuplicata.length}</span>}
+              </div>
+              {anexosDuplicata.length ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {anexosDuplicata.map((anexo) => (
+                    <button key={anexo.url} type="button" onClick={() => setAnexoDuplicado(anexo)} className="flex min-h-12 min-w-0 items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left transition hover:border-slate-300 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 dark:border-white/10 dark:bg-white/[.04] dark:hover:border-white/20 dark:hover:bg-white/[.07]">
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white text-slate-600 shadow-sm dark:bg-white/[.08] dark:text-slate-300"><FileText className="size-4" aria-hidden="true" /></span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-800 dark:text-slate-200">{anexo.nome}</span>
+                      <ExternalLink className="size-3.5 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="rounded-lg bg-slate-50 px-3 py-3 text-xs text-slate-500 dark:bg-white/[.03] dark:text-slate-400">Nenhum anexo disponível para este registro.</p>}
+            </section>
           </div>}
-          <AlertDialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-            <Button type="button" variant="outline" onClick={() => setDuplicataPagamento(null)}>Fechar</Button>
+          <AlertDialogFooter className="flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/80 p-4 dark:border-white/10 dark:bg-white/[.025] sm:flex-row sm:px-6">
+            <Button type="button" variant="outline" className="border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[.04] dark:text-slate-200 dark:hover:bg-white/[.08]" onClick={() => setDuplicataPagamento(null)}>Fechar</Button>
             {duplicataPagamento && <Button type="button" onClick={() => {
               const duplicata = duplicataPagamento;
               setDuplicataPagamento(null);
               if (duplicata.origem === "envio_despesas") void abrirPaginaHistorico(duplicata.id);
               else window.location.assign(`/?modulo=saida&contaPagarId=${encodeURIComponent(duplicata.id)}`);
-            }}>Ver solicitação/lançamento</Button>}
+            }} className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">Ver solicitação/lançamento</Button>}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog open={Boolean(anexoDuplicado)} onOpenChange={(open) => { if (!open) setAnexoDuplicado(null); }}>
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100%-1rem)] max-w-5xl flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.22)] dark:border-white/10 dark:bg-[#15171c] dark:text-slate-100">
+          <DialogHeader className="border-b border-slate-200 p-5 text-left dark:border-white/10 sm:p-6">
+            <DialogTitle className="break-words text-base font-semibold text-slate-950 dark:text-white">{anexoDuplicado?.nome || "Anexo da despesa"}</DialogTitle>
+            <DialogDescription className="text-xs text-slate-500 dark:text-slate-400">Visualização autenticada do documento da despesa existente.</DialogDescription>
+          </DialogHeader>
+          <div className="min-h-[280px] flex-1 overflow-auto bg-slate-100 p-3 dark:bg-black/20 sm:p-5">
+            {carregandoAnexoDuplicado ? (
+              <div role="status" className="flex min-h-[280px] items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-300"><Loader2 size={20} className="animate-spin" />Carregando documento...</div>
+            ) : erroAnexoDuplicado ? (
+              <div role="alert" className="mx-auto flex min-h-[280px] max-w-md flex-col items-center justify-center gap-3 text-center">
+                <TriangleAlert className="size-8 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                <p className="text-sm text-slate-700 dark:text-slate-300">{erroAnexoDuplicado}</p>
+                <Button type="button" variant="outline" size="sm" className="border-slate-300 bg-white dark:border-white/15 dark:bg-white/[.05]" onClick={() => setTentativaAnexoDuplicado((tentativa) => tentativa + 1)}>Tentar novamente</Button>
+              </div>
+            ) : arquivoAnexoDuplicado ? (
+              arquivoAnexoDuplicado.tipo.startsWith("image/") ? (
+                <img src={arquivoAnexoDuplicado.url} alt={anexoDuplicado?.nome || "Anexo da despesa"} className="mx-auto max-h-[68dvh] max-w-full rounded-lg object-contain shadow-sm" />
+              ) : (
+                <iframe title={anexoDuplicado?.nome || "Documento PDF"} src={arquivoAnexoDuplicado.url} className="h-[68dvh] min-h-[280px] w-full rounded-lg border border-slate-200 bg-white dark:border-white/10" />
+              )
+            ) : null}
+          </div>
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#15171c] sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <span className="truncate text-xs text-slate-500 dark:text-slate-400">{anexoDuplicado?.nome || "Anexo"}</span>
+            <div className="flex justify-end gap-2">
+              {arquivoAnexoDuplicado && <Button asChild type="button" variant="outline" className="border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[.04] dark:text-slate-200 dark:hover:bg-white/[.08]"><a href={arquivoAnexoDuplicado.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-4" />Abrir em nova aba</a></Button>}
+              <Button type="button" onClick={() => setAnexoDuplicado(null)} className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">Fechar</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

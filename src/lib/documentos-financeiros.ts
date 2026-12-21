@@ -43,6 +43,8 @@ export function tipoAnexoLancamentoPermitido(arquivo: Pick<File, 'type'>) {
 
 const CAMPOS: Array<[string, string, string?]> = [
   ['url_demonstrativo', 'Demonstrativo', 'numero_demonstrativo'], ['url_nf', 'Nota fiscal', 'numero_nf'],
+  ['nota_url', 'Nota fiscal', 'numero_nf'], ['comanda_url', 'Comanda', 'numero_comanda'],
+  ['boleto_url', 'Boleto', 'numero_boleto'],
   ['url_recibo', 'Recibo', 'numero_recibo'], ['url_boleto', 'Boleto', 'numero_boleto'],
   ['relatorio_pdf_url', 'Relatório de despesas de viagem'], ['documentoUrl', 'Documento principal'],
   ['url_doc', 'Documento', 'numero_doc'], ['boletoUrl', 'Boleto'], ['nfUrl', 'Nota fiscal'],

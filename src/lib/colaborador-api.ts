@@ -713,6 +713,15 @@ export type PastaMovimentacoesFinanceiras = {
   id: string;
   nome: string;
   quantidade: number;
+  tipo?: string | null;
+  tipo_pasta?: string | null;
+  tipo_cotista?: string | null;
+  tipo_caixa?: string | null;
+  origem_tipo?: string | null;
+  cliente_id?: string | null;
+  holding_id?: string | null;
+  socio_id?: string | null;
+  socio_hold_id?: string | null;
   voos: Array<{
     id: string;
     numero_voo: string;

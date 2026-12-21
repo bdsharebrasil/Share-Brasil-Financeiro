@@ -3,7 +3,7 @@
 .acx *{box-sizing:border-box;min-width:0}
 .acx-toolbar,.acx-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .acx-toolbar{justify-content:center}
-.acx-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+.acx-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1px;align-items:start}
 @media (max-width:900px){.acx-grid{grid-template-columns:minmax(0,1fr)}}
 .acx-people{display:flex;justify-content:center;align-items:center;overflow:auto;gap:12px}
 .acx-people .acx-card{justify-content:center;align-items:center}
@@ -41,7 +41,7 @@
 .acx-warnings>h3{color:var(--app-warning);font-weight:650}
 .acx-warnings>h3 svg{display:inline;vertical-align:-3px}
 .acx-grid .acx-card{gap:8px;padding:14px}
-.acx-grid .acx-card-devedores{padding-left:35px;padding-right:35px;margin-left:46px;margin-right:46px}
+.acx-grid .acx-card-devedores{padding-left:31px;padding-right:31px;margin-left:-11px;margin-right:-11px}
 .acx-grid .acx-card-simulador{padding-left:20px;padding-right:20px;margin-left:8px;margin-right:8px}
 .acx-grid h2{font-size:15px}
 .acx-grid .acx-slot{padding:8px 10px}

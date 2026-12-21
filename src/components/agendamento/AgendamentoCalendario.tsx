@@ -25,7 +25,7 @@ import {
 import { precisaConcluirChecklist } from "./agendamentoCardFlow";
 import { MenuOpcoesAgenda } from "./MenuOpcoesAgenda";
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Hourglass, List, Plane, Plus, Search, X } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 type CalendarioAgendamentoProps = {
   mes: Date;
@@ -198,6 +198,7 @@ export function CalendarioAgendamento({
 }: CalendarioAgendamentoProps) {
   const [modoExibicao, setModoExibicao] = useState<"lista-periodos" | "grade-calendario">("lista-periodos");
   const [periodoFiltro, setPeriodoFiltro] = useState<FiltroPeriodoAgenda>("Hoje");
+  const abriuPendentesInicialmente = useRef(false);
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
   const [mostrarBusca, setMostrarBusca] = useState(false);
 
@@ -282,6 +283,12 @@ export function CalendarioAgendamento({
     () => ordenarPorDataHorario(todosVoos.filter((voo) => voo.status === "pendente" && !voo.solicitacao_origem_id)),
     [todosVoos],
   );
+
+  useEffect(() => {
+    if (abriuPendentesInicialmente.current || !voosPendentes.length) return;
+    abriuPendentesInicialmente.current = true;
+    setPeriodoFiltro("Pendentes");
+  }, [voosPendentes.length]);
 
   const eventosPorDia = useMemo(() => {
     const mapa = new Map<string, SolicitacaoVooInterna[]>();
@@ -459,7 +466,15 @@ export function CalendarioAgendamento({
                             : "font-medium text-slate-700 hover:text-slate-950 dark:font-normal dark:text-muted-foreground dark:hover:text-foreground"
                         }`}
                       >
-                        {periodo}
+                        <span>{periodo}</span>
+                        {periodo === "Pendentes" && voosPendentes.length > 0 && (
+                          <span
+                            aria-label={`${voosPendentes.length} voo${voosPendentes.length === 1 ? "" : "s"} pendente${voosPendentes.length === 1 ? "" : "s"}`}
+                            className="ml-1 inline-flex min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold leading-4 text-white shadow-sm"
+                          >
+                            {voosPendentes.length}
+                          </span>
+                        )}
                       </button>
                     );
                   })}

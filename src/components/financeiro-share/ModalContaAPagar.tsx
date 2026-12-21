@@ -202,7 +202,8 @@ export function ModalContaAPagar({
               direcionadaPara:
                 conta.cotistaNome || conta.cotista || conta.colaboradorNome,
               direcionadaParaId: conta.cotistaId || conta.colaboradorId,
-              subcategoria: conta.grupoCategoria,
+              subcategoria: conta.subcategorias?.filter(Boolean).join(" / ") || conta.grupoCategoria,
+              tipoRateio: conta.tipoRateio,
               anexos: conta.anexos,
             }}
             contasBancarias={contasBancarias}

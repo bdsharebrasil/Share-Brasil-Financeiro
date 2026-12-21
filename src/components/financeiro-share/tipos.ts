@@ -90,6 +90,8 @@ export interface ContaAPagar {
   categoriaClienteId?: string | null;
   categoriaNome: string | null;
   grupoCategoria?: string | null;
+  subcategorias?: string[];
+  tipoRateio?: string | null;
   descricao: string | null;
   criadoPor: string | null;
   aeronaveId: string | null;

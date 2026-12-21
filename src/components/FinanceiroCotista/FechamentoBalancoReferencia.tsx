@@ -5,6 +5,7 @@ import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagame
 import { userFacingMessage } from "@/lib/errors";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
+import "./fechamento-custos.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, Fuel, MoreHorizontal, Paperclip, Plane, ReceiptText, Utensils } from "lucide-react";
 import { toast } from "sonner";
@@ -25,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista } from "@/lib/financeiro-share-api";
@@ -699,36 +700,15 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          <div className="fb-grid fb-g2 fb-analysis">
-            <section className="fb-card">
-              <div className="fb-card-head">
-                <h2>{participante ? "Gastos por categoria" : "Gastos por categoria da aeronave"}</h2>
-              </div>
-              <div className="fb-chart fb-chart-categorias">
-                {custoPorCategoria.length ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={custoPorCategoria} margin={{ top: 20, right: 12, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--fb-border)" />
-                      <XAxis dataKey="nome" interval={0} angle={-30} textAnchor="end" height={70} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
-                      <YAxis tickFormatter={compacto} width={56} tick={{ fontSize: 10, fill: "var(--fb-muted)" }} />
-                      <Tooltip shared={false} content={<TooltipValorIsolado />} />
-                      <Bar dataKey="valor" name="Valor" fill={COR_CUSTOS} isAnimationActive={false}>
-                        <LabelList
-                          dataKey="valor"
-                          position="top"
-                          formatter={(valor: unknown) => {
-                            const numero = Number(valor);
-                            return Number.isFinite(numero) ? money(numero) : "—";
-                          }}
-                          fill="var(--fb-text)"
-                          fontSize={10}
-                        />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : <Vazio>Não há despesas categorizadas no período.</Vazio>}
-              </div>
-            </section>
+          <div className="fb-custos">
+            {([["Custo total", total.total], ["Fixos", total.fixos], ["Variáveis", total.variaveis], ["Extras", total.extras]] as const).map(([nome, valor]) => (
+              <article key={nome} className="fb-custo">
+                <span>{nome}</span>
+                <strong>{money(valor)}</strong>
+              </article>
+            ))}
+          </div>
+          <div>
             <section className="fb-card fb-exec-card self-start">
               <div className="fb-card-head">
                 <h2>Indicadores de viagem e combustível</h2>
@@ -751,7 +731,6 @@ export function FechamentoBalancoReferencia({
                       icon: iconeCategoriaViagem(c.nome),
                     }))}
                   />
-                  {mediasViagem.categorias.length > 0 && <small className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.quantidade} relatório(s) com itens · média por relatório, incluindo categorias sem gasto. Valores integrais dos relatórios por data de início, antes do rateio; não são somados novamente ao balanço.</small>}
                   {mediasViagem.categorias.length === 0 && <small className="text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
                   {mediasViagem.semDetalhamento > 0 && <small role="status" className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
                 </div>
@@ -763,14 +742,13 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           </div>
-          <section className="fb-card fb-card-sem-recuo -mx-1">
+          <section className="fb-card">
             <div className="fb-card-head">
               <h2>Detalhamento por categoria</h2>
-              <span className="fb-tag !px-4 mx-[11px]">{custoPorCategoria.length} categorias</span>
             </div>
             {custoPorCategoria.length ? (
-              <div className="fb-scroll fb-scroll-bounded px-0 mx-0">
-                <table className="px-1 mx-0">
+              <div className="fb-scroll">
+                <table>
                   <thead>
                     <tr>
                       <th>Categoria</th>
@@ -814,7 +792,7 @@ export function FechamentoBalancoReferencia({
             )}
           </section>
           <section className="fb-card fb-exec-card fb-card-recuo-minimo">
-            <div className="fb-card-head mr-[13px]">
+            <div className="fb-card-head">
               <h2>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"

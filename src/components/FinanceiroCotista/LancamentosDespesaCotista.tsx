@@ -4,6 +4,7 @@ import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagame
 import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { userFacingMessage } from "@/lib/errors";
+import { tryParseReaisToCentavos } from "@/lib/money";
 import "./lancamentos-cotista-table.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
@@ -1256,6 +1257,11 @@ export function LancamentosDespesaCotista({
         setErroAcao("Informe o valor total do lançamento.");
         return;
       }
+      const valorTotalCentavos = tryParseReaisToCentavos(edicaoLancamento.valorTotal);
+      if (valorTotalCentavos === null || valorTotalCentavos <= 0) {
+        setErroAcao("Informe um valor total válido.");
+        return;
+      }
     }
     processandoRef.current = true;
     setProcessando(true);
@@ -1283,7 +1289,10 @@ export function LancamentosDespesaCotista({
           if (!Number.isFinite(percentual) || percentual < 0 || percentual > 100) {
             throw new Error(`Percentual inválido para ${cotista.nome}.`);
           }
-          const valorCentavos = valores.valor.trim() ? parseValorReais(valores.valor) : 0;
+          const valorCentavos = valores.valor.trim() ? tryParseReaisToCentavos(valores.valor) : 0;
+          if (valorCentavos === null) {
+            throw new Error(`Valor inválido para o rateio de ${cotista.nome}.`);
+          }
           return [
             {
               ...(original || {}),
@@ -1347,8 +1356,18 @@ export function LancamentosDespesaCotista({
         if (mudou("categoriaId") || mudou("categoria")) Object.assign(payload, { categoria: edicaoLancamento.categoria || null, categoria_id: edicaoLancamento.categoriaId || null });
         if (mudou("tipoRateio")) payload.tipo_rateio = edicaoLancamento.tipoRateio.replace(/\s+/g, "_") || null;
         if (mudou("status")) payload.status = edicaoLancamento.status;
-        if (mudou("valorTotal")) payload.valor_centavos = parseValorReais(edicaoLancamento.valorTotal);
-        if (mudou("valorPago")) payload.valor_pago_centavos = parseValorReais(edicaoLancamento.valorPago);
+        if (mudou("valorTotal")) {
+          const valorCentavos = tryParseReaisToCentavos(edicaoLancamento.valorTotal);
+          if (valorCentavos === null || valorCentavos <= 0) throw new Error("Informe um valor total válido.");
+          payload.valor_centavos = valorCentavos;
+        }
+        if (mudou("valorPago")) {
+          const valorPagoCentavos = edicaoLancamento.valorPago.trim()
+            ? tryParseReaisToCentavos(edicaoLancamento.valorPago)
+            : 0;
+          if (valorPagoCentavos === null) throw new Error("Informe um valor pago válido.");
+          payload.valor_pago_centavos = valorPagoCentavos;
+        }
         if (mudou("pagoPor")) payload.pago_por = edicaoLancamento.pagoPor || null;
         if (mudou("rateios")) payload.rateios = [...rateiosEditados, ...rateiosSemCotistaCorrespondente];
         if (!Object.keys(payload).length && !pendentes.length && !anexosAlterados.length) {

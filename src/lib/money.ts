@@ -1,11 +1,40 @@
+export function tryParseReaisToCentavos(value: string): number | null {
+  const cleaned = value.trim().replace(/R\$\s*/gi, "").replace(/\s/g, "");
+  if (!cleaned || !/^-?[\d.,]+$/.test(cleaned)) return null;
+
+  const negative = cleaned.startsWith("-");
+  const unsigned = negative ? cleaned.slice(1) : cleaned;
+  if (!unsigned || unsigned.includes("-")) return null;
+
+  let normalized: string;
+  if (unsigned.includes(",")) {
+    if ((unsigned.match(/,/g) || []).length !== 1) return null;
+    const [integer, fraction] = unsigned.split(",");
+    if (!/^\d+(?:\.\d{3})*$/.test(integer) || !/^\d*$/.test(fraction)) return null;
+    normalized = `${integer.replace(/\./g, "")}.${fraction}`;
+  } else if (unsigned.includes(".")) {
+    if ((unsigned.match(/\./g) || []).length > 1) {
+      if (!/^\d{1,3}(?:\.\d{3})+$/.test(unsigned)) return null;
+      normalized = unsigned.replace(/\./g, "");
+    } else {
+      const [integer, fraction] = unsigned.split(".");
+      if (!/^\d+$/.test(integer) || !/^\d*$/.test(fraction)) return null;
+      normalized = fraction.length === 3 && integer.length <= 3
+        ? `${integer}${fraction}`
+        : `${integer}.${fraction}`;
+    }
+  } else {
+    if (!/^\d+$/.test(unsigned)) return null;
+    normalized = unsigned;
+  }
+
+  const number = Number(`${negative ? "-" : ""}${normalized}`);
+  return Number.isFinite(number) ? Math.round(number * 100) : null;
+}
+
 export function parseReaisToCentavos(value: string | number | null | undefined): number {
   if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : 0;
-  const normalized = String(value ?? "")
-    .replace(/[^\d,.-]/g, "")
-    .replace(/\.(?=\d{3},)/g, "")
-    .replace(",", ".");
-  const number = Number(normalized);
-  return Number.isFinite(number) ? Math.round(number * 100) : 0;
+  return tryParseReaisToCentavos(String(value ?? "")) ?? 0;
 }
 
 export function formatReais(value: number | null | undefined): string {

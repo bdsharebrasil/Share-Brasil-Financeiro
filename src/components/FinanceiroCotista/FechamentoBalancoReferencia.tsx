@@ -3,6 +3,7 @@ import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { userFacingMessage } from "@/lib/errors";
+import { tryParseReaisToCentavos } from "@/lib/money";
 import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import "./fechamento-custos.css";
@@ -272,12 +273,12 @@ export function FechamentoBalancoReferencia({
       toast.error("Este tipo de registro não pode ser editado pelo fechamento.");
       return;
     }
-    const valorCentavos = Math.round(Number(alvoEdicao.valor.replace(/\./g, "").replace(",", ".")) * 100);
+    const valorCentavos = tryParseReaisToCentavos(alvoEdicao.valor);
     if (!alvoEdicao.descricao.trim()) {
       toast.error("Informe a descrição do lançamento.");
       return;
     }
-    if (tipoOrigem === "lancamentos" && (!Number.isInteger(valorCentavos) || valorCentavos <= 0)) {
+    if (tipoOrigem === "lancamentos" && (valorCentavos === null || !Number.isInteger(valorCentavos) || valorCentavos <= 0)) {
       toast.error("Informe um valor total válido.");
       return;
     }
@@ -289,7 +290,7 @@ export function FechamentoBalancoReferencia({
         data_vencimento: alvoEdicao.dataVencimento || null,
         descricao: alvoEdicao.descricao.trim(),
         observacoes: alvoEdicao.observacoes || null,
-        ...(tipoOrigem === "lancamentos" ? { valor_centavos: valorCentavos } : {}),
+        ...(tipoOrigem === "lancamentos" && valorCentavos !== null ? { valor_centavos: valorCentavos } : {}),
       });
       setAlvoEdicao(null);
       await aoAtualizar?.();

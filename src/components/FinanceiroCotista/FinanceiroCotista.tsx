@@ -566,6 +566,12 @@ export function NovoLancamentoCotistaDialog({
   const inicializado = useRef<string | null>(null);
   const salvandoRef = useRef(false);
   const idempotencyKeyRef = useRef<string | null>(null);
+  const abertoAnteriorRef = useRef(false);
+
+  useEffect(() => {
+    if (aberto && !abertoAnteriorRef.current) idempotencyKeyRef.current = null;
+    abertoAnteriorRef.current = aberto;
+  }, [aberto]);
 
   useEffect(() => {
     if (aberto && modo === "HOLDING" && categoriasHolding.length && !categoriasHolding.some((categoria) => categoria.id === categoriaId)) {
@@ -632,15 +638,22 @@ export function NovoLancamentoCotistaDialog({
 
   const alterarModo = (proximo: "CLIENTE" | "HOLDING") => {
     if (proximo === modo) return;
-      setModo(proximo);
-      setErroLocal(null);
-      setAnexosDocumentos([]);
-      setArquivoComprovante(null);
-      if (proximo === "HOLDING") setCategoriaId(categoriasHolding[0]?.id || "");
-      setFornecedorId("");
+    const holdingSelecionada = holdingId || holdingsAeronave[0]?.id || "";
+    setModo(proximo);
+    setErroLocal(null);
+    setAnexosDocumentos([]);
+    setArquivoComprovante(null);
+    if (proximo === "HOLDING") {
+      setHoldingId(holdingSelecionada);
+      setCategoriaId(categoriasHolding[0]?.id || "");
+    }
+    setFornecedorId("");
     setRateios(
       dividirPorSociedade(
-        (proximo === "CLIENTE" ? cotistasCliente : cotistasHolding).map(
+        (proximo === "CLIENTE"
+          ? cotistasCliente
+          : cotistasHolding.filter((cotista) => cotista.holding_id === holdingSelecionada)
+        ).map(
           (c) => c.id,
         ),
         cotistasAeronave,
@@ -1181,7 +1194,7 @@ export function NovoLancamentoCotistaDialog({
                     />
                   </div>
                 )}
-                {modo === "CLIENTE" && (
+                {(modo === "CLIENTE" || (modo === "HOLDING" && tipoMovimentoHold === "DESPESA")) && (
                   <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">
                     <div className="min-w-0">
                       <Label
@@ -1383,7 +1396,7 @@ export function NovoLancamentoCotistaDialog({
                     <div className="mt-2 space-y-1.5">
                       {rateios.map((rateio, index) => {
                         const pessoa = (
-                          modo === "CLIENTE" ? cotistasCliente : cotistasHolding
+                          modo === "CLIENTE" ? cotistasCliente : sociosDaHolding
                         ).find((item) => item.id === rateio.cotista);
                         return (
                           <div
@@ -1427,8 +1440,7 @@ export function NovoLancamentoCotistaDialog({
                       variant="outline"
                       disabled={
                         rateios.length >=
-                        (modo === "CLIENTE" ? cotistasCliente : cotistasHolding)
-                          .length
+                        (modo === "CLIENTE" ? cotistasCliente : sociosDaHolding).length
                       }
                       onClick={() =>
                         setRateios((atual) => [
@@ -1562,7 +1574,11 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const [carregando, setCarregando] = useState(true);
   const [erroDashboard, setErroDashboard] = useState<string | null>(null);
   const [aeronaves, setAeronaves] = useState<AeronaveOpcao[]>([]);
+  const [carregandoAeronaves, setCarregandoAeronaves] = useState(true);
+  const [erroAeronaves, setErroAeronaves] = useState<string | null>(null);
   const [aeronaveSelecionada, setAeronaveSelecionada] = useState<string>("");
+  const aeronaveSelecionadaRef = useRef("");
+  const cotistasRequestIdRef = useRef(0);
   const [buscaMatricula, setBuscaMatricula] = useState("");
   const aeronavesFiltradas = useMemo(() => {
     const termo = buscaMatricula.trim().toLowerCase();
@@ -1640,24 +1656,34 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   }, [carregar]);
 
   const carregarAeronaves = useCallback(async () => {
+    setCarregandoAeronaves(true);
+    setErroAeronaves(null);
     try {
       const resp = await buscarAeronavesShare("ativa");
       setAeronaves(resp.aeronaves || []);
-    } catch {
+    } catch (error) {
       setAeronaves([]);
+      setErroAeronaves(userFacingMessage(error, "Não foi possível carregar as aeronaves."));
+    } finally {
+      setCarregandoAeronaves(false);
     }
   }, []);
 
   const carregarCotistas = useCallback(async (aeronaveId: string) => {
+    const requestId = ++cotistasRequestIdRef.current;
     if (!aeronaveId) {
       setCotistasAeronave([]);
       return;
     }
     try {
       const resp = await buscarCotistasAeronave(aeronaveId);
-      setCotistasAeronave(resp.cotistas || []);
+      if (requestId === cotistasRequestIdRef.current && aeronaveSelecionadaRef.current === aeronaveId) {
+        setCotistasAeronave(resp.cotistas || []);
+      }
     } catch {
-      setCotistasAeronave([]);
+      if (requestId === cotistasRequestIdRef.current && aeronaveSelecionadaRef.current === aeronaveId) {
+        setCotistasAeronave([]);
+      }
     }
   }, []);
   const salvarParticipacao = async () => {
@@ -1922,6 +1948,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       size="sm"
       className={modoFechamento ? "cotista-todas-aeronaves h-8 gap-1.5 px-2.5" : "h-9 shrink-0 gap-2 self-start sm:self-auto sm:mr-auto"}
       onClick={() => {
+        aeronaveSelecionadaRef.current = "";
         setAeronaveSelecionada("");
         setPaginaAberta(false);
         setAbaAtiva(modoFechamento ? "fechamento-balanco" : "lancamentos");
@@ -1955,7 +1982,10 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               items={aeronaves.map((aeronave) => ({ id: aeronave.id, label: aeronave.matricula_registro, descricao: aeronave.modelo }))}
               value={aeronaveSelecionada}
               onChange={(id) => {
-                if (id) setAeronaveSelecionada(id);
+                if (id) {
+                  aeronaveSelecionadaRef.current = id;
+                  setAeronaveSelecionada(id);
+                }
               }}
               placeholder="Selecione a aeronave"
               searchPlaceholder="Buscar matrícula..."
@@ -2020,7 +2050,18 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               className="h-10 pl-9 !rounded-[10px]"
             />
           </div>
-          {aeronaves.length === 0 ? (
+          {carregandoAeronaves ? (
+            <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+              Carregando aeronaves…
+            </p>
+          ) : erroAeronaves ? (
+            <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-border px-4 py-8 text-center">
+              <p className="text-sm text-destructive">{erroAeronaves}</p>
+              <Button type="button" variant="outline" size="sm" onClick={() => void carregarAeronaves()}>
+                Tentar novamente
+              </Button>
+            </div>
+          ) : aeronaves.length === 0 ? (
             <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
               Nenhuma aeronave cadastrada.
             </p>
@@ -2035,6 +2076,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                   key={a.id}
                   type="button"
                   onClick={() => {
+                    aeronaveSelecionadaRef.current = a.id;
                     setAeronaveSelecionada(a.id);
                     setAbaAtiva(modoFechamento ? "fechamento-balanco" : "lancamentos");
                     setPaginaAberta(modoFechamento);

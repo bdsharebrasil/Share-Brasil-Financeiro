@@ -1945,6 +1945,21 @@ function normalizarOpcoesLancamento(payload: Partial<OpcoesLancamento> | null | 
 
 }
 
+type RateioBalancoBruto = Partial<RateioEconomico> & {
+  cotista_id?: string | null;
+  cotista_nome?: string | null;
+  percentual_uso?: number | string | null;
+  percentual_sociedade?: number | string | null;
+  valor_rateado_centavos?: number | string | null;
+  valor_pago_real_centavos?: number | string | null;
+  data_vencimento?: string | null;
+  data_pagamento?: string | null;
+  pago_por?: string | null;
+  pago_por_cotista_id?: string | null;
+  pago_por_socio_id?: string | null;
+  pago_diretamente?: boolean | number | string | null;
+};
+
 type LancamentoBalancoBruto = LancamentoEconomico & {
   data_emissao?: string | null;
   aeronave_matricula?: string | null;
@@ -1956,6 +1971,10 @@ type LancamentoBalancoBruto = LancamentoEconomico & {
   numero_boleto?: string | null;
   numero_demonstrativo?: string | null;
   tipo_caixa?: string | null;
+  grupo_categoria?: string | null;
+  pago_por?: string | null;
+  origem_rateio?: string | null;
+  rateio_linhas?: RateioBalancoBruto[] | null;
   baixa_direta?: boolean | number | string | null;
   baixa_share?: boolean | number | string | null;
   pago_diretamente?: boolean | number | string | null;
@@ -1993,6 +2012,12 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
 
       caixa: String(item.caixa ?? item.tipo_caixa ?? "SHARE").toUpperCase(),
 
+      grupoCategoria: String(item.grupoCategoria ?? item.grupo_categoria ?? ""),
+
+      tipo: item.tipo ?? item.origem_rateio ?? null,
+
+      pagoPor: String(item.pagoPor ?? item.pago_por ?? ""),
+
       baixaDireta: flagFinanceira(item.baixaDireta ?? item.baixa_direta),
 
       baixaShare: flagFinanceira(item.baixaShare ?? item.baixa_share),
@@ -2017,7 +2042,25 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
 
       contaReceberId: item.contaReceberId ?? item.conta_receber_id ?? null,
 
-      rateios: Array.isArray(item.rateios) ? item.rateios : [],
+      rateios: (Array.isArray(item.rateios) ? item.rateios : Array.isArray(item.rateio_linhas) ? item.rateio_linhas : [])
+        .map((rateio) => {
+          const bruto = rateio as RateioBalancoBruto;
+          return {
+            ...bruto,
+            id: bruto.id ? String(bruto.id) : undefined,
+            cotistaId: bruto.cotistaId ?? bruto.cotista_id ?? null,
+            cotista: String(bruto.cotista ?? bruto.cotista_nome ?? bruto.cotista_id ?? "Cotista não informado"),
+            percentual: Number(bruto.percentual ?? bruto.percentual_uso ?? bruto.percentual_sociedade ?? 0),
+            percentualSociedade: bruto.percentualSociedade ?? (bruto.percentual_sociedade == null ? null : Number(bruto.percentual_sociedade)),
+            valorCentavos: Number(bruto.valorCentavos ?? bruto.valor_rateado_centavos ?? 0),
+            valorPagoRealCentavos: bruto.valorPagoRealCentavos ?? (bruto.valor_pago_real_centavos == null ? undefined : Number(bruto.valor_pago_real_centavos)),
+            dataVencimento: bruto.dataVencimento ?? bruto.data_vencimento ?? null,
+            dataPagamento: bruto.dataPagamento ?? bruto.data_pagamento ?? null,
+            pagoPor: bruto.pagoPor ?? bruto.pago_por ?? bruto.pago_por_cotista_id ?? bruto.pago_por_socio_id ?? null,
+            pagoDiretamente: flagFinanceira(bruto.pagoDiretamente ?? bruto.pago_diretamente),
+            status: String(bruto.status ?? "EM_ABERTO").toUpperCase(),
+          };
+        }),
 
     })) : [],
 

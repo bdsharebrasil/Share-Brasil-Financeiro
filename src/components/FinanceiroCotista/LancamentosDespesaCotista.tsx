@@ -87,6 +87,7 @@ import {
 import {
   documentoDoLancamento,
   documentosDoLancamento,
+  cotistaPagouLancamento,
   nomeFornecedorLancamento,
   nomePagadoresDoLancamento,
   numerosDocumentosDoLancamento,
@@ -253,22 +254,6 @@ function normalizarBusca(valor: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR");
-}
-
-function cotistaPagouLancamento(
-  item: LancamentoEconomico,
-  cotista: CotistaAeronave,
-  rateio: { pagoPor?: string | null; percentual?: number; valorCentavos?: number } | null,
-) {
-  const idsCotista = new Set(
-    [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids ?? [])].filter(Boolean),
-  );
-  if (rateio?.pagoPor && idsCotista.has(rateio.pagoPor)) return true;
-  if (item.pagoPor && idsCotista.has(item.pagoPor)) return true;
-  const nomeCotista = normalizarBusca(cotista.nome);
-  if (rateio?.pagoPor && normalizarBusca(rateio.pagoPor) === nomeCotista) return true;
-  if (item.pagoPor && normalizarBusca(item.pagoPor) === nomeCotista) return true;
-  return false;
 }
 
 export type OpcaoEdicao = { id: string; label: string };

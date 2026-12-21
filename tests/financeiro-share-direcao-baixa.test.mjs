@@ -46,12 +46,25 @@ test("dashboard preserva a classificação financeira individual enviada em snak
         reembolsavel: 1,
         baixa_share: 1,
       },
+      {
+        id: "rateio-direto-consolidado",
+        tipo: "rateio_despesas",
+        status: "PAGO",
+        tipo_caixa: "CLIENTE",
+        grupo_categoria: "CAIXA CLIENTE",
+        pago_diretamente: 0,
+        rateio_linhas: [
+          { id: "rateio-1", cotista_id: "cotista-1", cotista_nome: "Cotista Um", percentual_sociedade: 50, valor_rateado_centavos: 50000, pago_diretamente: 1, pago_por: null, status: "PAGO_DIRETAMENTE" },
+          { id: "rateio-2", cotista_id: "cotista-2", cotista_nome: "Cotista Dois", percentual_sociedade: 50, valor_rateado_centavos: 50000, pago_diretamente: 0, pago_por: null, status: "PAGO" },
+        ],
+      },
     ],
   }));
 
   const { lancamentos } = await buscarDashboardCotista();
   const cliente = lancamentos.find(item => item.id === "cliente-em-aberto");
   const reembolso = lancamentos.find(item => item.id === "reembolso-share");
+  const rateioDireto = lancamentos.find(item => item.id === "rateio-direto-consolidado");
 
   assert.equal(cliente.caixa, "CLIENTE");
   assert.equal(cliente.pagoDiretamente, false);
@@ -64,6 +77,12 @@ test("dashboard preserva a classificação financeira individual enviada em snak
   assert.equal(reembolso.baixaShare, true);
   assert.equal(statusPagamentoCotista(reembolso).rotulo, "Reembolso Share");
   assert.equal(statusPagamentoCotista(reembolso).tom, "neutro");
+
+  assert.equal(rateioDireto.grupoCategoria, "CAIXA CLIENTE");
+  assert.equal(rateioDireto.rateios[0].cotistaId, "cotista-1");
+  assert.equal(rateioDireto.rateios[0].pagoDiretamente, true);
+  assert.equal(statusPagamentoCotista(rateioDireto).rotulo, "Pago diretamente");
+  assert.equal(statusPagamentoCotista(rateioDireto).tom, "azul");
 });
 
 test("classifica recebimentos Share e Cliente como entradas e contas a pagar como saída", () => {

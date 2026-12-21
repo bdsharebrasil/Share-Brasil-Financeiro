@@ -33,6 +33,7 @@ type Pagamento = {
   pagoDiretamente?: boolean;
   reembolsavel?: boolean;
   baixaShare?: boolean;
+  rateios?: Array<{ pagoDiretamente?: boolean; pagoPor?: string | null; status?: string | null }>;
   reembolsoShare?: ReembolsoVinculado | null;
   reembolsosShare?: ReembolsoVinculado[];
 };
@@ -59,6 +60,7 @@ export function reembolsosDoLancamento(item: Pagamento) {
 export function statusPagamentoCotista(item: Pagamento) {
   const status = norm(item.status);
   const pagamentoDireto = ehRateioPagamentoDireto(item);
+  const rateioPagoDiretamente = item.rateios?.some(rateio => rateio.pagoDiretamente) ?? false;
   const statusNeutro = status === 'PAGO_DIRETAMENTE' && !pagamentoDireto ? 'PAGO' : status;
   const neutro = { tom: 'neutro', rotulo: statusNeutro ? statusNeutro.replace(/_/g, ' ') : 'Não informado', detalhe: '' };
   if (['CANCELADO', 'ESTORNO'].includes(status)) return neutro;
@@ -74,7 +76,7 @@ export function statusPagamentoCotista(item: Pagamento) {
   }
   if (ehReembolsoShare(item))
     return { ...neutro, rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
-  if (pagamentoDireto && (status === 'PAGO_DIRETAMENTE' || (item.pagoDiretamente && ['PAGO','RECEBIDO'].includes(status))))
+  if (pagamentoDireto && (status === 'PAGO_DIRETAMENTE' || ((item.pagoDiretamente || rateioPagoDiretamente) && ['PAGO','RECEBIDO'].includes(status))))
     return { tom: 'azul', rotulo: 'Pago diretamente', detalhe: 'Pagamento pelo cotista' };
   return neutro;
 }

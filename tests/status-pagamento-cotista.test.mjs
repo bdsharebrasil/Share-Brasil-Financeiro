@@ -8,6 +8,14 @@ test('pagamento direto confirmado fica azul, pendência não fica paga', () => {
   assert.equal(status({status:'EM_ABERTO',pagoDiretamente:true,...direto}).tom,'neutro');
   assert.equal(status({status:'PAGO_DIRETAMENTE',pagoDiretamente:true,tipo:'lancamentos',caixa:'SHARE'}).tom,'neutro');
 });
+test('lançamento consolidado fica azul quando ao menos um rateio liquidado foi pago diretamente', () => {
+  const visual = status({
+    status:'PAGO', tipo:'rateio_despesas', caixa:'CLIENTE', grupoCategoria:'CAIXA CLIENTE', pagoDiretamente:false,
+    rateios:[{ status:'PAGO_DIRETAMENTE', pagoDiretamente:true }, { status:'PAGO', pagoDiretamente:false }],
+  });
+  assert.equal(visual.rotulo,'Pago diretamente');
+  assert.equal(visual.tom,'azul');
+});
 test('origem Share permanece após quitação e prevalece sobre flag direta do recebimento', () => {
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('PENDENTE')}).tom,'roxo');
   assert.equal(status({status:'PAGO',pagoDiretamente:true,reembolsoShare:share('REEMBOLSADO')}).tom,'verde');

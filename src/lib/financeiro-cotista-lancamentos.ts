@@ -7,6 +7,27 @@ export type OpcaoFornecedorLancamento = { id: string; label: string };
 const normalizarNome = (valor: string) =>
   valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
 
+export function cotistaPagouLancamento(
+  item: LancamentoEconomico,
+  cotista: CotistaAeronave,
+  rateio: { pagoPor?: string | null; pagoDiretamente?: boolean; cotistaId?: string | null; cotista?: string; percentual?: number; valorCentavos?: number } | null,
+) {
+  const idsCotista = new Set(
+    [cotista.id, cotista.cliente_id, cotista.socio_id, ...(cotista.cotista_ids ?? [])].filter(Boolean),
+  );
+  const nomeCotista = normalizarNome(cotista.nome);
+  const corresponde = (valor?: string | null) => {
+    if (!valor) return false;
+    return idsCotista.has(valor) || normalizarNome(valor) === nomeCotista;
+  };
+  if (corresponde(rateio?.pagoPor) || corresponde(item.pagoPor)) return true;
+  if (item.pagamentos?.some((pagamento) => corresponde(pagamento.pagador))) return true;
+  const temPagadorRegistrado = Boolean(rateio?.pagoPor?.trim() || item.pagoPor?.trim());
+  const rateioDesteCotista = Boolean(rateio?.cotistaId && idsCotista.has(rateio.cotistaId))
+    || Boolean(rateio?.cotista && normalizarNome(rateio.cotista) === nomeCotista);
+  return Boolean(rateio?.pagoDiretamente && !temPagadorRegistrado && rateioDesteCotista);
+}
+
 /** Percentual de uso define o custo; o valor efetivamente pago segue separado. */
 export function rateiosComValoresProporcionais(lancamento: LancamentoEconomico) {
   const rateios = lancamento.rateios ?? [];
@@ -112,10 +133,14 @@ export function pagadoresDoLancamento(
     if (cotista) return cotista.nome;
     return ehUuid(id) ? "Cotista não identificado" : id;
   };
-  const pagadores = (item.rateios ?? [])
-    .map((rateio) => rateio.pagoPor?.trim())
-    .filter((pagador): pagador is string => Boolean(pagador));
+  const pagadores = (item.rateios ?? []).flatMap((rateio) => {
+    const pagador = rateio.pagoPor?.trim();
+    if (pagador) return [pagador];
+    if (rateio.pagoDiretamente) return [rateio.cotistaId || rateio.cotista].filter((valor): valor is string => Boolean(valor));
+    return [];
+  });
   if (!pagadores.length && item.pagoPor?.trim()) pagadores.push(item.pagoPor.trim());
+  pagadores.push(...(item.pagamentos ?? []).map((pagamento) => pagamento.pagador?.trim()).filter((pagador): pagador is string => Boolean(pagador)));
   return [...new Set(pagadores.map(resolveNome).filter(Boolean))];
 }
 
@@ -210,5 +235,3 @@ export function valorPagoLancamento(lancamento: LancamentoEconomico) {
   }
   return Math.min(lancamento.valorCentavos, pagoInformado);
 }
-
-

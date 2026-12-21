@@ -56,6 +56,8 @@ const valorEmAberto = (rateio: RateioBaixa) =>
   Math.max(0, Number(rateio.valor_rateado_centavos) - Number(rateio.valor_pago_real_centavos || 0));
 const rateioPendente = (rateio: RateioBaixa) =>
   valorEmAberto(rateio) > 0 && !QUITADOS.has(String(rateio.status).toUpperCase());
+const flagFinanceira = (valor: unknown) =>
+  valor === true || valor === 1 || valor === "1" || String(valor ?? "").trim().toUpperCase() === "TRUE";
 const dataValida = (data: string) => {
   const date = new Date(`${data}T12:00:00Z`);
   return /^\d{4}-\d{2}-\d{2}$/.test(data) && Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === data;
@@ -586,10 +588,21 @@ export function DarBaixaCotistaDialog({
   const lancamentoDadosAdicionais = lancamento as (LancamentoEconomico & {
     cotistaId?: string | null;
     contaBancariaId?: string | null;
+    grupo_categoria?: string | null;
   }) | null;
+  const grupoDespesa = String(
+    lancamento?.grupoCategoria
+      || lancamentoDadosAdicionais?.grupo_categoria
+      || contexto?.lancamento.grupo_categoria
+      || contexto?.lancamento.grupoCategoria
+      || "",
+  ).trim().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const despesaReembolsavel = flagFinanceira(lancamento?.reembolsavel)
+    || flagFinanceira(contexto?.lancamento.reembolsavel)
+    || grupoDespesa.includes("REEMBOLS");
   const tipoCaixa = tabela === "rateio_hold" || lancamento?.caixa?.toUpperCase().includes("HOLD")
     ? "HOLDING"
-    : contexto?.natureza === "RECEBIMENTO_SHARE"
+    : contexto?.natureza === "RECEBIMENTO_SHARE" || despesaReembolsavel
       ? "REEMBOLSO_SHARE"
       : null;
   const variante: VarianteBaixa = tipoCaixa === "HOLDING"

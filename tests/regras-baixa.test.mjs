@@ -56,12 +56,25 @@ test("reembolso lançado em grupo de despesa Share continua sendo reembolso", ()
   }
 });
 
+test("rateio aberto sem conta a receber permanece pagamento direto mesmo marcado reembolsável", () => {
+  const semRecebivel = { ...direto, reembolsavel: true };
+  assert.equal(ehReembolso(semRecebivel), false);
+  assert.equal(varianteDaBaixa(semRecebivel), "PAGAMENTO_DIRETO_COTISTA");
+});
+
+test("rateio aberto com vínculo a receber é recebimento de reembolso pela Share", () => {
+  const comRecebivel = { ...direto, natureza: "RECEBIMENTO_SHARE", contaReceberId: "cr-1" };
+  assert.equal(ehReembolso(comRecebivel), true);
+  assert.equal(varianteDaBaixa(comRecebivel), "REEMBOLSO_SHARE");
+  assert.equal(podeDarBaixa(comRecebivel, "CAIXA_SHARE"), false);
+});
+
 test("pagamento direto exige rateio, caixa Cliente e grupo CAIXA CLIENTE", () => {
   assert.equal(varianteDaBaixa({ ...direto, grupoCategoria: "DESPESAS EMPRESA" }), "BLOQUEADA");
   assert.equal(varianteDaBaixa({ ...direto, tipo: "lancamentos" }), "BLOQUEADA");
   assert.equal(varianteDaBaixa({ ...direto, caixa: "SHARE" }), "BLOQUEADA");
-  assert.equal(varianteDaBaixa({ ...direto, reembolsavel: true }), "REEMBOLSO_SHARE");
-  assert.equal(podeDarBaixa({ ...direto, reembolsavel: true }, "FINANCEIRO_COTISTA"), false);
+  assert.equal(varianteDaBaixa({ ...direto, reembolsavel: true }), "PAGAMENTO_DIRETO_COTISTA");
+  assert.equal(podeDarBaixa({ ...direto, reembolsavel: true }, "FINANCEIRO_COTISTA"), true);
 });
 
 test("registros pagos ou cancelados nunca podem ser baixados novamente", () => {

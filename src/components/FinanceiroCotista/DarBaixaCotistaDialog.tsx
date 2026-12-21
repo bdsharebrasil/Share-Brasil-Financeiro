@@ -137,7 +137,7 @@ export function DarBaixaCotistaDialog({
   const lancamentoId = lancamento?.id;
   const tabela = fechamento?.tabela;
   const cotistas = fechamento?.cotistas ?? COTISTAS_VAZIOS;
-  const podeOferecerShare = false;
+  const podeOferecerShare = contexto?.natureza === "RECEBIMENTO_SHARE";
 
   useEffect(() => {
     const versao = ++sessao.current;
@@ -627,6 +627,12 @@ export function DarBaixaCotistaDialog({
           [lancamento?.participanteId, lancamentoDadosAdicionais?.cotistaId].includes(id || ""),
         ),
       )?.id || "";
+  const detalhesPrincipais = contexto?.lancamento;
+  const subcategoriasPrincipais = [1, 2, 3, 4]
+    .map((numero) => detalhesPrincipais?.[`subcategoria_${numero}`])
+    .filter((valor): valor is string => typeof valor === "string" && Boolean(valor.trim()));
+  const fornecedorPrincipal = detalhesPrincipais?.fornecedor_nome ?? detalhesPrincipais?.fornecedor;
+  const categoriaPrincipal = detalhesPrincipais?.categoria_nome ?? detalhesPrincipais?.categoria;
 
   return (
     <Dialog
@@ -673,18 +679,18 @@ export function DarBaixaCotistaDialog({
                   conta={{
                     id: lancamentoId || "baixa",
                     descricao: lancamento.descricao || contexto.lancamento.descricao,
-                    valorCentavos: valorTotalInicial || contexto.rateios.reduce((soma, rateio) => soma + Number(rateio.valor_rateado_centavos || 0), 0),
-                    dataEmissao: lancamento.dataEmissao || lancamento.data,
+                    valorCentavos: valorTotalInicial || Number(detalhesPrincipais?.valor_centavos ?? detalhesPrincipais?.valor_total_centavos ?? 0) || contexto.rateios.reduce((soma, rateio) => soma + Number(rateio.valor_rateado_centavos || 0), 0),
+                    dataEmissao: lancamento.dataEmissao || lancamento.data || String(detalhesPrincipais?.data_emissao ?? detalhesPrincipais?.data ?? ""),
                     dataVencimento: lancamento.prazo || contexto.rateios[0]?.data_vencimento,
                     aeronave: aeronaveMatricula || aeronaveId,
                     aeronaveMatricula,
                     direcionadaPara,
                     direcionadaParaId,
-                    fornecedor: lancamento.fornecedor,
-                    categoriaNome: lancamento.categoria,
-                    subcategoria: lancamento.subcategorias?.filter(Boolean).join(" / "),
+                    fornecedor: lancamento.fornecedor || (typeof fornecedorPrincipal === "string" ? fornecedorPrincipal : null),
+                    categoriaNome: lancamento.categoria || (typeof categoriaPrincipal === "string" ? categoriaPrincipal : ""),
+                    subcategoria: lancamento.subcategorias?.filter(Boolean).join(" / ") || subcategoriasPrincipais.join(" / "),
                     periodicidade: lancamento.periodicidade,
-                    tipoRateio: lancamento.tipoRateio || lancamento.rateios?.[0]?.tipoRateio,
+                    tipoRateio: lancamento.tipoRateio || (typeof detalhesPrincipais?.tipo_rateio === "string" ? detalhesPrincipais.tipo_rateio : undefined) || lancamento.rateios?.[0]?.tipoRateio,
                     anexos: anexos.map((anexo) => ({ nome: anexo.nome, url: anexo.url, numero: anexo.numero, tipo: anexo.tipo })),
                     rateios: rateiosDoCard,
                     tipoCaixa,

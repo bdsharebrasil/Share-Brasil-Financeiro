@@ -20,6 +20,9 @@ export type ItemBaixa = {
   reembolsavel?: boolean | number | string | null;
   reembolsoShare?: unknown;
   reembolsosShare?: readonly unknown[] | null;
+  contaReceberId?: string | null;
+  conta_receber_id?: string | null;
+  natureza?: string | null;
   status?: string | null;
   baixaDireta?: boolean | number | string | null;
 };
@@ -61,15 +64,19 @@ export function ehReembolso(item: ItemBaixa): boolean {
   const grupoNorm = grupo(item);
   const categorias = sem(`${item.categoria ?? ""} ${item.categoriaNome ?? ""}`);
   const tipoOrigem = origem(item);
-  return flag(item.reembolsavel)
+  const natureza = sem(item.natureza);
+  const vinculadoRecebivel = natureza === "RECEBIMENTO_SHARE"
+    || Boolean(item.contaReceberId ?? item.conta_receber_id)
     || flag(item.reembolsoShare)
     || Boolean(item.reembolsoShare)
     || Boolean(item.reembolsosShare?.length)
-    || GRUPOS_REEMBOLSO.has(grupoNorm)
-    || grupoNorm.includes("REEMBOLS")
-    || categorias.includes("REEMBOLS")
-    || tipoOrigem.includes("REEMBOLS")
     || ["AGUARDANDO_REEMBOLSO", "REEMBOLSADO"].includes(sem(item.status).replace(/[\s-]+/g, "_"));
+  // Marcadores de reembolsável/grupo identificam despesa do caixa Share,
+  // mas só um vínculo efetivo a receber transforma rateio em reembolso cotista.
+  return vinculadoRecebivel || (sem(item.caixa) === "SHARE" && (
+    flag(item.reembolsavel) || GRUPOS_REEMBOLSO.has(grupoNorm) || grupoNorm.includes("REEMBOLS")
+      || categorias.includes("REEMBOLS") || tipoOrigem.includes("REEMBOLS")
+  ));
 }
 
 export function ehDespesaSoShare(item: ItemBaixa): boolean {
@@ -88,7 +95,7 @@ export function varianteDaBaixa(item: ItemBaixa): VarianteBaixa {
   if (
     tipo === "RATEIO_DESPESAS"
     && caixa === "CLIENTE"
-    && grupo(item) === "CAIXA CLIENTE"
+    && !GRUPOS_SO_SHARE.has(grupo(item))
   ) {
     return "PAGAMENTO_DIRETO_COTISTA";
   }

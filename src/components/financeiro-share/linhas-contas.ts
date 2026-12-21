@@ -1,5 +1,6 @@
 import type { ContaAPagar, ContaAReceber, Lancamento } from "./tipos";
 import type { MovimentoHoldingPendente } from "@/lib/financeiro-share-api";
+import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
 
 export type FluxoLinha =
   | "ESTORNO"
@@ -97,6 +98,25 @@ export function linhasDeContasAPagar(contas: ContaAPagar[]): LinhaConta[] {
     valor: Number(c.valor || 0),
     raw: c,
   }));
+}
+
+export function enriquecerSaidaComReembolso(
+  conta: ContaAPagar,
+  vinculos: ReembolsoVinculado[],
+  recebiveis: ContaAReceber[],
+): ContaAPagar {
+  const lancamentoId = conta.lancamentoId || conta.id;
+  const doLancamento = vinculos.filter((r) =>
+    [...(r.saida_ids ?? []), r.lancamento_origem_id, r.lancamento_cliente_id, r.entrada_id].includes(lancamentoId),
+  );
+  if (!doLancamento.length) return conta;
+  const recebivel = recebiveis.find((c) => doLancamento.some((r) => r.conta_receber_id === c.id));
+  return {
+    ...conta,
+    reembolsosShare: doLancamento,
+    aeronaveMatricula: conta.aeronaveMatricula || recebivel?.aeronaveMatricula || null,
+    cotistaNome: conta.cotistaNome || recebivel?.cotistaNome || recebivel?.cotista || null,
+  };
 }
 
 export function movimentoImpactaCaixaShare(movimento: MovimentoHoldingPendente): boolean {

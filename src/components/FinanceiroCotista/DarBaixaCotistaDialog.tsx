@@ -228,10 +228,18 @@ export function DarBaixaCotistaDialog({
     () => participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, socioId: cotista.socio_id })),
     [participantes],
   );
-  const pagadoresDisponiveis = useMemo<FlipPagador[]>(() => [
-    ...participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, tipo: "COTISTA" as const })),
-    ...(opcoes?.holdings || []).map((holding) => ({ id: holding.id, nome: holding.nome, tipo: "HOLDING" as const })),
-  ], [participantes, opcoes]);
+  const pagadoresDisponiveis = useMemo<FlipPagador[]>(() => {
+    const pagadores: FlipPagador[] = [
+      ...participantes.map((cotista) => ({ id: cotista.id, nome: cotista.nome, tipo: "COTISTA" as const })),
+      ...(opcoes?.holdings || []).map((holding) => ({ id: holding.id, nome: holding.nome, tipo: "HOLDING" as const })),
+    ];
+    const baixaDiretaCliente = contexto?.natureza === "PAGAMENTO_DIRETO" && lancamento?.caixa?.toUpperCase() === "CLIENTE";
+    if (baixaDiretaCliente) {
+      // Pagador sintético: encaminha a baixa ao fluxo atômico de reembolso Share.
+      pagadores.push({ id: "SHARE", nome: "Share Brasil", tipo: "SHARE" });
+    }
+    return pagadores;
+  }, [participantes, opcoes, contexto?.natureza, lancamento?.caixa]);
   const contas = (opcoes?.contas_bancarias || []).filter((conta) => conta.ativo !== false && conta.ativo !== 0);
   const contasShare = contas.filter((conta) => conta.tipo_caixa?.toUpperCase() === "SHARE");
 

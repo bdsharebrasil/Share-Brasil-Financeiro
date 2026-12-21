@@ -40,6 +40,7 @@ test('flip de baixa usa cadastro do rateio, destino, matrícula e seleção de p
 	 assert.match(card,/const rotuloDestino = destinoEhColaborador \? "Colaborador" : "Cliente"/);
 	 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
 	 assert.match(card,/tipoPagador: "COTISTA",\s*pagoPorId: cotista\?\.id/);
+	 assert.match(dialog,/id: "SHARE", nome: "Share Brasil", tipo: "SHARE"/);
 	 assert.match(card,/pagadoresDisponiveisFiltrados\.map\(\(p\) =>/);
  assert.doesNotMatch(card,/<Campo label="Banco">/);
  assert.match(card,/onClick=\{\(e\) => e\.stopPropagation\(\)\}/);

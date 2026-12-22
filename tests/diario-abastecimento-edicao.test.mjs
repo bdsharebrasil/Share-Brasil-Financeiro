@@ -29,6 +29,18 @@ test("Controle de Abastecimentos separa por aeronave quando o cotista tem mais d
   assert.match(controle, /Voltar para aeronaves/);
 });
 
+test("duplicados são contados no cotista/aeronave e filtrados sem trocar a pasta do mês", () => {
+  assert.match(controle, /identificarDuplicadosAbastecimento\(registrosCliente\)/);
+  assert.match(controle, /contarDuplicadosAbastecimentoPorMes\(registrosClienteVisiveis, chavesDuplicadas\)/);
+  assert.match(controle, /const registrosPastaVisiveis = useMemo/);
+  assert.match(controle, /data-duplicate-badge/);
+  assert.match(controle, /setSomenteDuplicados\(clicouDuplicados\)/);
+  assert.match(controle, /registrosPastaVisiveis\.map/);
+  const filtroBaseCotista = controle.match(/const registrosCliente = useMemo\([\s\S]*?\n  \}, \[clienteSelecionado, records, filters, tabCliente\]\);/)?.[0];
+  assert.ok(filtroBaseCotista, "o conjunto base do cotista precisa estar explícito");
+  assert.doesNotMatch(filtroBaseCotista, /somenteDuplicados/);
+});
+
 test("formulários do Share Brasil são remontados ao trocar entre novo e edição", () => {
   assert.match(shareBrasil, /<FormularioCadastroContato\s+key=\{editingContact\?\.id \|\| "novo-contato"\}/);
   assert.match(shareBrasil, /<FormularioCadastroContato key=\{hangarEditor \? hangarEditor\.id : "novo-hangar"\}/);

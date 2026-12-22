@@ -34,6 +34,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { abastecimentoCorrespondeBusca } from "@/lib/abastecimento-busca";
+import {
+  chaveDuplicidadeAbastecimento,
+  contarDuplicadosAbastecimentoPorMes,
+  identificarDuplicadosAbastecimento,
+} from "@/lib/abastecimento-duplicados";
 import { agruparAbastecimentosPorAeronave } from "@/lib/abastecimento-pastas";
 import { AeronavePasta } from "@/components/ui/aeronavepasta";
 import {
@@ -279,28 +284,6 @@ export default function ControleAbastecimento({
     [cotistasDisponiveis, buscaCliente]
   );
 
-  const chaveDuplicidade = (item: Abastecimento) => [
-    item.cliente_id || "", item.socio_id || "", String(item.data || "").slice(0, 10),
-    String(item.numero_nf || "").trim(), String(item.numero_comanda || "").trim(),
-    Number(item.litros || 0).toFixed(6), Number(item.valor_total || 0).toFixed(2),
-  ].join("|");
-  const chavesDuplicadas = useMemo(() => {
-    const contagem = new Map<string, number>();
-    records.forEach((item) => {
-      const chave = chaveDuplicidade(item);
-      contagem.set(chave, (contagem.get(chave) || 0) + 1);
-    });
-    return new Set(Array.from(contagem.entries()).filter(([, count]) => count > 1).map(([key]) => key));
-  }, [records]);
-  const duplicadosPorMes = useMemo(() => {
-    const mapa = new Map<string, number>();
-    records.filter((item) => chavesDuplicadas.has(chaveDuplicidade(item))).forEach((item) => {
-      const mes = String(item.data || "").slice(0, 7) || "sem-data";
-      mapa.set(mes, (mapa.get(mes) || 0) + 1);
-    });
-    return mapa;
-  }, [records, chavesDuplicadas]);
-
   const registrosCliente = useMemo(() => {
     if (!clienteSelecionado) return [];
     let itens = records.filter((item) => {
@@ -314,9 +297,13 @@ export default function ControleAbastecimento({
     if (filters.busca.trim())
       itens = itens.filter((item) => abastecimentoCorrespondeBusca(item, filters.busca));
     if (filters.status) itens = itens.filter((item) => item.status === filters.status);
-    if (somenteDuplicados) itens = itens.filter((item) => chavesDuplicadas.has(chaveDuplicidade(item)));
     return itens.sort((a, b) => new Date(b.data || "").getTime() - new Date(a.data || "").getTime());
-  }, [clienteSelecionado, records, filters, tabCliente, somenteDuplicados, chavesDuplicadas]);
+  }, [clienteSelecionado, records, filters, tabCliente]);
+
+  const chavesDuplicadas = useMemo(
+    () => identificarDuplicadosAbastecimento(registrosCliente),
+    [registrosCliente]
+  );
 
   const { grupos: pastasPorAeronave, temMultiplasAeronaves } = useMemo(
     () => agruparAbastecimentosPorAeronave(registrosCliente, options?.aeronaves || []),
@@ -327,6 +314,11 @@ export default function ControleAbastecimento({
   const registrosClienteVisiveis = temMultiplasAeronaves && aeronaveAberta
     ? aeronaveAbertaSelecionada?.registros || []
     : registrosCliente;
+
+  const duplicadosPorMes = useMemo(
+    () => contarDuplicadosAbastecimentoPorMes(registrosClienteVisiveis, chavesDuplicadas),
+    [registrosClienteVisiveis, chavesDuplicadas]
+  );
 
   const registrosClientePorMes = useMemo(() => {
     const grupos = new Map<string, Abastecimento[]>();
@@ -347,10 +339,17 @@ export default function ControleAbastecimento({
   useEffect(() => {
     if (mesAberto && !registrosClientePorMes.some(([mes]) => mes === mesAberto)) {
       setMesAberto(null);
+      setSomenteDuplicados(false);
     }
   }, [mesAberto, registrosClientePorMes]);
 
   const pastaSelecionada = registrosClientePorMes.find(([mes]) => mes === mesAberto);
+  const registrosPastaVisiveis = useMemo(() => {
+    if (!pastaSelecionada) return [];
+    return somenteDuplicados
+      ? pastaSelecionada[1].filter((item) => chavesDuplicadas.has(chaveDuplicidadeAbastecimento(item)))
+      : pastaSelecionada[1];
+  }, [pastaSelecionada, somenteDuplicados, chavesDuplicadas]);
   const buscaAtiva = Boolean(filters.busca.trim());
   const nomeClienteSelecionado =
     cotistasDisponiveis.find((cotista) => cotista.id === clienteSelecionado)?.nome || "Cotista";
@@ -388,6 +387,7 @@ export default function ControleAbastecimento({
     setTabCliente(isTrueFlag(item.voo_emprestado) ? "emprestimo" : "vinculados");
     setAeronaveAberta(null);
     setMesAberto(null);
+    setSomenteDuplicados(false);
     setEditing(item);
     setForm({
       ...emptyForm,
@@ -633,6 +633,7 @@ export default function ControleAbastecimento({
                         setTabCliente("vinculados");
                         setAeronaveAberta(null);
                         setMesAberto(null);
+                        setSomenteDuplicados(false);
                         setClienteSelecionado(item.id);
                       }}
                     />
@@ -677,6 +678,7 @@ export default function ControleAbastecimento({
                       setAeronaveAberta(null);
                       setMesAberto(null);
                       setTabCliente("vinculados");
+                      setSomenteDuplicados(false);
                     }}
                     className="btn gap-1.5"
                   >
@@ -708,6 +710,7 @@ export default function ControleAbastecimento({
                         setTabCliente("vinculados");
                         setAeronaveAberta(null);
                         setMesAberto(null);
+                        setSomenteDuplicados(false);
                       }}
                       className={tabCliente === "vinculados" ? "is-active" : ""}
                     >
@@ -721,6 +724,7 @@ export default function ControleAbastecimento({
                         setTabCliente("emprestimo");
                         setAeronaveAberta(null);
                         setMesAberto(null);
+                        setSomenteDuplicados(false);
                       }}
                       className={tabCliente === "emprestimo" ? "is-active" : ""}
                     >
@@ -824,6 +828,7 @@ export default function ControleAbastecimento({
                           isOpen={aeronaveAberta === pasta.id}
                           onClick={() => {
                             setMesAberto(null);
+                            setSomenteDuplicados(false);
                             setAeronaveAberta(pasta.id);
                           }}
                         />
@@ -846,6 +851,7 @@ export default function ControleAbastecimento({
                         type="button"
                         onClick={() => {
                           setMesAberto(null);
+                          setSomenteDuplicados(false);
                           setAeronaveAberta(null);
                         }}
                         className="text-xs font-extrabold text-[var(--app-info)] hover:underline"
@@ -868,8 +874,13 @@ export default function ControleAbastecimento({
                           <button
                             key={mes}
                             type="button"
-                            onClick={() => setMesAberto(mes)}
-                            aria-label={`Abrir pasta ${titulo}`}
+                            onClick={(event) => {
+                              const clicouDuplicados = event.target instanceof HTMLElement
+                                && Boolean(event.target.closest("[data-duplicate-badge]"));
+                              setSomenteDuplicados(clicouDuplicados);
+                              setMesAberto(mes);
+                            }}
+                            aria-label={`Abrir pasta ${titulo}${duplicadosPorMes.get(mes) ? `; ${duplicadosPorMes.get(mes)} lançamentos duplicados` : ""}`}
                             className="aero-card group rounded-[var(--app-card-radius)] p-3 text-center transition-all hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]"
                           >
                             <div className="relative mx-auto h-[92px] w-[124px] max-w-full px-[4px] transition-transform duration-300 group-hover:scale-[1.04]">
@@ -891,7 +902,7 @@ export default function ControleAbastecimento({
                               {titulo.charAt(0).toUpperCase() + titulo.slice(1)}
                             </strong>
                             {duplicadosPorMes.get(mes) ? (
-                              <span className="mt-1 inline-flex rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[10px] font-extrabold text-red-700">
+                              <span data-duplicate-badge title="Clique para abrir apenas os duplicados" className="mt-1 inline-flex rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[10px] font-extrabold text-red-700">
                                 {duplicadosPorMes.get(mes)} duplicado(s)
                               </span>
                             ) : null}
@@ -939,14 +950,17 @@ export default function ControleAbastecimento({
                         </h3>
                       </div>
                       <span className="cotista-badge-count ml-auto rounded-full border border-[var(--app-info-line)] px-3 py-1 text-xs font-extrabold tabular-nums">
-                        {pastaSelecionada[1].length} registro(s)
+                        {registrosPastaVisiveis.length} registro(s)
                       </span>
-                      <Button type="button" variant={somenteDuplicados ? "default" : "outline"} size="sm" onClick={() => setSomenteDuplicados((value) => !value)}>
+                      <Button type="button" variant={somenteDuplicados ? "default" : "outline"} size="sm" disabled={!duplicadosPorMes.get(pastaSelecionada[0])} onClick={() => setSomenteDuplicados((value) => !value)}>
                         {somenteDuplicados ? "Mostrar todos" : `Somente duplicados${duplicadosPorMes.get(pastaSelecionada[0]) ? ` (${duplicadosPorMes.get(pastaSelecionada[0])})` : ""}`}
                       </Button>
                       <button
                         type="button"
-                        onClick={() => setMesAberto(null)}
+                        onClick={() => {
+                          setMesAberto(null);
+                          setSomenteDuplicados(false);
+                        }}
                         className="basis-full text-left text-xs font-extrabold text-[var(--app-info)] hover:underline sm:basis-auto"
                       >
                         Ver todas as pastas
@@ -956,6 +970,7 @@ export default function ControleAbastecimento({
                           type="button"
                           onClick={() => {
                             setMesAberto(null);
+                            setSomenteDuplicados(false);
                             setAeronaveAberta(null);
                           }}
                           className="basis-full text-left text-xs font-extrabold text-[var(--app-info)] hover:underline sm:basis-auto"
@@ -998,8 +1013,8 @@ export default function ControleAbastecimento({
                             </tr>
                           </thead>
                           <tbody>
-                            {pastaSelecionada[1].length ? (
-                              pastaSelecionada[1].map((record) => (
+                            {registrosPastaVisiveis.length ? (
+                              registrosPastaVisiveis.map((record) => (
                                 <AbastecimentoRow
                                   key={record.id}
                                   record={record}
@@ -1015,7 +1030,9 @@ export default function ControleAbastecimento({
                                   colSpan={10}
                                   className="py-8 text-center font-semibold text-[var(--app-muted)]"
                                 >
-                                  {tabCliente === "emprestimo"
+                                  {somenteDuplicados
+                                    ? "Nenhum registro duplicado nesta pasta."
+                                    : tabCliente === "emprestimo"
                                     ? "Nenhum abastecimento de aeronave emprestada encontrado."
                                     : "Nenhum abastecimento de aeronave vinculada encontrado."}
                                 </td>
@@ -1025,8 +1042,8 @@ export default function ControleAbastecimento({
                         </table>
                       </div>
                       <div className="abastecimento-cartoes mt-3 space-y-2.5">
-                        {pastaSelecionada[1].length ? (
-                          pastaSelecionada[1].map((record) => (
+                        {registrosPastaVisiveis.length ? (
+                          registrosPastaVisiveis.map((record) => (
                             <AbastecimentoCard
                               key={record.id}
                               record={record}
@@ -1037,7 +1054,7 @@ export default function ControleAbastecimento({
                             />
                           ))
                         ) : (
-                          <EstadoVazio label="Nenhum abastecimento nesta pasta." />
+                          <EstadoVazio label={somenteDuplicados ? "Nenhum registro duplicado nesta pasta." : "Nenhum abastecimento nesta pasta."} />
                         )}
                       </div>
                     </section>

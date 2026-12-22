@@ -258,3 +258,24 @@ export function linhasDeLancamentosEntradaShare(lancamentos: Lancamento[]): Linh
       };
     });
 }
+
+export function linhasDeLancamentosEntradaShareNaoRepresentadas(
+  lancamentos: Lancamento[],
+  recebiveis: ContaAReceber[],
+  vinculos: ReembolsoVinculado[],
+): LinhaConta[] {
+  const idsRecebiveis = new Set(
+    recebiveis.flatMap((conta) => [conta.id, conta.lancamentoId].filter((id): id is string => Boolean(id))),
+  );
+  const idsEntradasVinculadas = new Set(
+    vinculos
+      .filter((reembolso) =>
+        Boolean(reembolso.conta_receber_id && idsRecebiveis.has(reembolso.conta_receber_id)),
+      )
+      .map((reembolso) => reembolso.entrada_id)
+      .filter((id): id is string => Boolean(id)),
+  );
+  return linhasDeLancamentosEntradaShare(lancamentos).filter(
+    (linha) => !idsRecebiveis.has(linha.id) && !idsEntradasVinculadas.has(linha.id),
+  );
+}

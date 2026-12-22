@@ -16,11 +16,12 @@ import {
   X,
 } from "lucide-react";
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
-import { opcoesRateio } from "@/data/opcoes";
+import { opcoesPeriodicidade, opcoesRateio } from "@/data/opcoes";
 import type { VarianteBaixa } from "@/lib/regras-baixa";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { SearchableCombobox, type ComboboxItem } from "@/components/ui/searchableCombobox";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { userFacingMessage } from "@/lib/errors";
 
@@ -65,13 +66,16 @@ export type FlipConta = {
   dataVencimento?: string | null;
   dataPagamento?: string | null;
   aeronave?: string | null;
+  aeronaveId?: string | null;
   aeronaveMatricula?: string | null;
   matriculaRegistro?: string | null;
   direcionadaPara?: string | null;
   cotistaNome?: string | null;
   colaboradorId?: string | null;
   fornecedor?: string | null;
+  fornecedorId?: string | null;
   categoriaNome?: string | null;
+  categoriaId?: string | null;
   subcategoria?: string | null;
   periodicidade?: string | null;
   tipoRateio?: string | null;
@@ -93,11 +97,15 @@ export type FlipBaixaForm = {
   descricao: string;
   direcionadaPara: string;
   direcionadaParaId: string;
+  direcionadaParaTipo?: "COTISTA" | "CLIENTE";
   dataEmissao: string;
   dataVencimento: string;
   aeronaveMatricula: string;
+  aeronaveId?: string;
   fornecedor: string;
+  fornecedorId?: string;
   categoriaNome: string;
+  categoriaId?: string;
   subcategoria: string;
   periodicidade: string;
   tipoRateio: string;
@@ -132,10 +140,18 @@ interface FlipCardBaixaProps {
   cotistasCarregando?: boolean;
   registradosPor?: string[];
   carregandoRegistradosPor?: boolean;
+  catalogosEdicao?: {
+    clientes: ComboboxItem[];
+    aeronaves: ComboboxItem[];
+    categorias: ComboboxItem[];
+    subcategorias: ComboboxItem[];
+    fornecedores: ComboboxItem[];
+  };
   rotuloBaixa?: string;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
   onComprovanteIndividual?: (rateioId: string, arquivo: File) => Promise<string | undefined>;
+  onAnexo?: (arquivo: File) => Promise<string | undefined>;
   contasBancarias?: Array<{
     id: string;
     banco?: string | null;
@@ -370,6 +386,14 @@ function normalizarTipoRateio(valor?: string | null) {
   return opcoesRateio.find((opcao) => opcao.id === normalizado)?.id || "";
 }
 
+function valorOpcaoAtual(opcoes: ComboboxItem[] | undefined, id?: string | null, label?: string | null) {
+  if (!opcoes?.length) return "";
+  const porId = opcoes.find((item) => item.id === id || (id && item.id.endsWith(`:${id}`)));
+  if (porId) return porId.id;
+  const nome = String(label ?? "").trim().toLocaleLowerCase("pt-BR");
+  return opcoes.find((item) => item.label.replace(/ · (Cotista|Cliente|favorito|combustivel|agenda)$/i, "").trim().toLocaleLowerCase("pt-BR") === nome)?.id ?? "";
+}
+
 function opcoesFormaPagamento(pagamentoPorRateio: boolean) {
   if (pagamentoPorRateio) {
     return [
@@ -428,10 +452,12 @@ export function FlipCardBaixa({
   cotistasCarregando = false,
   registradosPor = [],
   carregandoRegistradosPor = false,
+  catalogosEdicao,
   rotuloBaixa,
   onSalvar,
   onComprovante,
   onComprovanteIndividual,
+  onAnexo,
   contasBancarias = [],
   cotistasDisponiveis = [],
   pagadoresDisponiveis = [],
@@ -508,8 +534,11 @@ export function FlipCardBaixa({
     if (conta.aeronave && !pareceId(conta.aeronave)) return conta.aeronave;
     return "";
   });
+  const [aeronaveId, setAeronaveId] = useState(conta.aeronaveId || "");
   const [fornecedor, setFornecedor] = useState(conta.fornecedor || "");
+  const [fornecedorId, setFornecedorId] = useState(conta.fornecedorId || "");
   const [categoriaNome, setCategoriaNome] = useState(conta.categoriaNome || "");
+  const [categoriaId, setCategoriaId] = useState(conta.categoriaId || "");
   const [subcategoria, setSubcategoria] = useState(conta.subcategoria || "");
   const [periodicidade, setPeriodicidade] = useState(conta.periodicidade || "");
   const [tipoRateio, setTipoRateio] = useState(() => normalizarTipoRateio(conta.tipoRateio));
@@ -767,16 +796,20 @@ export function FlipCardBaixa({
         setDescricao(valorCampoEditado);
         break;
       case "direcionadaPara":
-        if (!destinoEhColaborador && cotistasDisponiveis.length) {
-          const cotista = cotistasDisponiveis.find((item) => item.id === valorCampoEditado);
-          setDirecionadaParaId(cotista?.id || "");
-          setDirecionadaPara(cotista?.nome || "");
+        if (!destinoEhColaborador && catalogosEdicao?.clientes.length) {
+          const cliente = catalogosEdicao.clientes.find((item) => item.id === valorCampoEditado);
+          setDirecionadaParaId(cliente?.id || "");
+          setDirecionadaPara(cliente?.label.replace(/ · (Cotista|Cliente)$/, "") || "");
         } else {
           setDirecionadaPara(valorCampoEditado);
         }
         break;
       case "aeronaveMatricula":
-        setAeronaveMatricula(valorCampoEditado.toUpperCase());
+        {
+          const aeronave = catalogosEdicao?.aeronaves.find((item) => item.id === valorCampoEditado);
+          setAeronaveId(aeronave?.id || "");
+          setAeronaveMatricula(aeronave?.label.toUpperCase() || valorCampoEditado.toUpperCase());
+        }
         break;
       case "dataEmissao":
         setDataEmissao(valorCampoEditado);
@@ -785,13 +818,21 @@ export function FlipCardBaixa({
         setDataVencimento(valorCampoEditado);
         break;
       case "categoriaNome":
-        setCategoriaNome(valorCampoEditado);
+        {
+          const categoria = catalogosEdicao?.categorias.find((item) => item.id === valorCampoEditado);
+          setCategoriaId(categoria?.id.split(":").slice(1).join(":") || "");
+          setCategoriaNome(categoria?.label.replace(/ · Cliente$/, "") || valorCampoEditado);
+        }
         break;
       case "subcategoria":
         setSubcategoria(valorCampoEditado);
         break;
       case "fornecedor":
-        setFornecedor(valorCampoEditado);
+        {
+          const fornecedorSelecionado = catalogosEdicao?.fornecedores.find((item) => item.id === valorCampoEditado);
+          setFornecedorId(fornecedorSelecionado?.id.split(":").slice(1).join(":") || "");
+          setFornecedor(fornecedorSelecionado?.label.replace(/ · (favorito|combustivel|agenda)$/i, "") || valorCampoEditado);
+        }
         break;
       case "periodicidade":
         setPeriodicidade(valorCampoEditado);
@@ -995,13 +1036,12 @@ export function FlipCardBaixa({
   };
 
   const anexarMultiplosArquivos = async (arquivos: File[]) => {
-    if (!arquivos.length || !onComprovante) return;
+    if (!arquivos.length || !onAnexo) return;
     setAnexandoArquivos(true);
     try {
       for (const arquivo of arquivos) {
-        const url = await onComprovante(arquivo);
+        const url = await onAnexo(arquivo);
         if (!url) continue;
-        setComprovanteUrl(url);
         setAnexos((atuais) =>
           atuais.some((anexo) => anexo.url === url)
             ? atuais
@@ -1051,11 +1091,19 @@ export function FlipCardBaixa({
           descricao,
           direcionadaPara,
           direcionadaParaId,
+          direcionadaParaTipo: !destinoEhColaborador
+            ? direcionadaParaId.startsWith("cliente:")
+              ? "CLIENTE"
+              : "COTISTA"
+            : undefined,
           dataEmissao,
           dataVencimento,
           aeronaveMatricula,
+          aeronaveId,
           fornecedor,
+          fornecedorId,
           categoriaNome,
+          categoriaId,
           subcategoria,
           periodicidade,
           tipoRateio: ehDespesaShare ? "" : tipoRateio,
@@ -1241,29 +1289,28 @@ export function FlipCardBaixa({
                   aoEditar={() =>
                     iniciarEdicaoCampo(
                       "direcionadaPara",
-                      destinoEhColaborador || !cotistasDisponiveis.length ? direcionadaPara : direcionadaParaId,
+                      destinoEhColaborador
+                        ? direcionadaPara
+                        : valorOpcaoAtual(catalogosEdicao?.clientes, direcionadaParaId, direcionadaPara),
                     )
                   }
                   aoCancelar={cancelarEdicaoCampo}
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    !destinoEhColaborador && cotistasDisponiveis.length ? (
-                      <select
-                        autoFocus
-                        className={sel}
+                    !destinoEhColaborador ? (
+                      <SearchableCombobox
+                        items={catalogosEdicao?.clientes ?? []}
                         value={valorCampoEditado}
-                        onChange={(event) => setValorCampoEditado(event.target.value)}
-                        onKeyDown={aoTeclarCampo}
-                        disabled={disabled}
-                      >
-                        <option value="" className="bg-zinc-900">Selecione</option>
-                        {cotistasDisponiveis.map((cotista) => (
-                          <option key={cotista.id} value={cotista.id} className="bg-zinc-900">
-                            {cotista.nome}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={setValorCampoEditado}
+                        placeholder="Selecione o cliente"
+                        searchPlaceholder="Buscar cotista ou cliente..."
+                        emptyMessage="Nenhum cotista ou cliente encontrado."
+                        disabled={disabled || !catalogosEdicao?.clientes.length}
+                        wrapSelectedLabel
+                        wrapItemLabels
+                        className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                      />
                     ) : (
                       <Input
                         autoFocus
@@ -1281,19 +1328,20 @@ export function FlipCardBaixa({
                   value={aeronaveMatricula || "Não informada"}
                   icon={<Plane size={11} />}
                   editando={campoEditando === "aeronaveMatricula"}
-                  aoEditar={() => iniciarEdicaoCampo("aeronaveMatricula", aeronaveMatricula)}
+                  aoEditar={() => iniciarEdicaoCampo("aeronaveMatricula", valorOpcaoAtual(catalogosEdicao?.aeronaves, aeronaveId, aeronaveMatricula))}
                   aoCancelar={cancelarEdicaoCampo}
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    <Input
-                      autoFocus
-                      placeholder="PR-ABC"
-                      className={`${inp} uppercase`}
+                    <SearchableCombobox
+                      items={catalogosEdicao?.aeronaves ?? []}
                       value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value.toUpperCase())}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione a aeronave"
+                      searchPlaceholder="Buscar aeronave..."
+                      emptyMessage="Nenhuma aeronave encontrada."
+                      disabled={disabled || !catalogosEdicao?.aeronaves.length}
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
                     />
                   }
                 />
@@ -1345,18 +1393,22 @@ export function FlipCardBaixa({
                   label="Categoria"
                   value={categoriaNome || "Sem categoria"}
                   editando={campoEditando === "categoriaNome"}
-                  aoEditar={() => iniciarEdicaoCampo("categoriaNome", categoriaNome)}
+                  aoEditar={() => iniciarEdicaoCampo("categoriaNome", valorOpcaoAtual(catalogosEdicao?.categorias, categoriaId, categoriaNome))}
                   aoCancelar={cancelarEdicaoCampo}
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    <Input
-                      autoFocus
-                      className={inp}
+                    <SearchableCombobox
+                      items={catalogosEdicao?.categorias ?? []}
                       value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione a categoria"
+                      searchPlaceholder="Buscar categoria..."
+                      emptyMessage="Nenhuma categoria encontrada."
+                      disabled={disabled || !catalogosEdicao?.categorias.length}
+                      wrapSelectedLabel
+                      wrapItemLabels
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
                     />
                   }
                 />
@@ -1369,13 +1421,17 @@ export function FlipCardBaixa({
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    <Input
-                      autoFocus
-                      className={inp}
+                    <SearchableCombobox
+                      items={catalogosEdicao?.subcategorias ?? []}
                       value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione a subcategoria"
+                      searchPlaceholder="Buscar subcategoria..."
+                      emptyMessage="Nenhuma subcategoria encontrada."
+                      disabled={disabled || !catalogosEdicao?.subcategorias.length}
+                      wrapSelectedLabel
+                      wrapItemLabels
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
                     />
                   }
                 />
@@ -1384,18 +1440,22 @@ export function FlipCardBaixa({
                   value={rotuloFinanceiro(fornecedor || "Não informado")}
                   icon={<Store size={11} />}
                   editando={campoEditando === "fornecedor"}
-                  aoEditar={() => iniciarEdicaoCampo("fornecedor", fornecedor)}
+                  aoEditar={() => iniciarEdicaoCampo("fornecedor", valorOpcaoAtual(catalogosEdicao?.fornecedores, fornecedorId, fornecedor))}
                   aoCancelar={cancelarEdicaoCampo}
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    <Input
-                      autoFocus
-                      className={inp}
+                    <SearchableCombobox
+                      items={catalogosEdicao?.fornecedores ?? []}
                       value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione o fornecedor"
+                      searchPlaceholder="Buscar fornecedor..."
+                      emptyMessage="Nenhum fornecedor encontrado."
+                      disabled={disabled || !catalogosEdicao?.fornecedores.length}
+                      wrapSelectedLabel
+                      wrapItemLabels
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
                     />
                   }
                 />
@@ -1408,54 +1468,41 @@ export function FlipCardBaixa({
                   aoSalvar={aplicarEdicaoCampo}
                   desabilitado={disabled}
                   editor={
-                    <Input
-                      autoFocus
-                      className={inp}
+                    <SearchableCombobox
+                      items={opcoesPeriodicidade}
                       value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onKeyDown={aoTeclarCampo}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione a periodicidade"
+                      searchPlaceholder="Buscar periodicidade..."
+                      emptyMessage="Nenhuma periodicidade encontrada."
                       disabled={disabled}
+                      wrapSelectedLabel
+                      wrapItemLabels
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
                     />
                   }
                 />
               </div>
             </div>
-            {conta.registradoPor && (
-              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs">
-                <span className="text-white/55">Registrado por</span>
-                <strong className="ml-2 font-semibold text-white/90">{conta.registradoPor}</strong>
-              </div>
-            )}
-
             <div className="mt-4 rounded-2xl border border-white/15 bg-black/25 p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-white/80">
                   <Paperclip size={11} /> Anexos
                 </p>
                 <div className="flex items-center gap-1.5">
-                  {permitirMultiplosAnexos && onComprovante && (
-                    <>
-                      <input
-                        ref={anexosInputRef}
-                        type="file"
-                        hidden
-                        multiple
-                        accept="application/pdf,image/jpeg,image/png,image/webp"
-                        onChange={(event) => {
-                          const arquivos = Array.from(event.currentTarget.files || []);
-                          event.currentTarget.value = "";
-                          void anexarMultiplosArquivos(arquivos);
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => anexosInputRef.current?.click()}
-                        disabled={disabled || anexandoArquivos}
-                        className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                      >
-                        <Upload size={11} /> {anexandoArquivos ? "Enviando anexos..." : "Adicionar arquivos"}
-                      </button>
-                    </>
+                  {permitirMultiplosAnexos && onAnexo && (
+                    <input
+                      ref={anexosInputRef}
+                      type="file"
+                      hidden
+                      multiple
+                      accept="application/pdf,image/jpeg,image/png,image/webp"
+                      onChange={(event) => {
+                      const arquivos = Array.from(event.currentTarget.files || []);
+                      event.currentTarget.value = "";
+                      void anexarMultiplosArquivos(arquivos);
+                      }}
+                    />
                   )}
                   {anexosEditaveis && (
                     <button
@@ -1523,6 +1570,12 @@ export function FlipCardBaixa({
                 <p className="text-xs text-white/70">Nenhum anexo informado.</p>
               )}
             </div>
+            {conta.registradoPor && registradosPor.includes(conta.registradoPor) && (
+              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs">
+                <span className="text-white/55">Registrado por</span>
+                <strong className="ml-2 font-semibold text-white/90">{conta.registradoPor}</strong>
+              </div>
+            )}
 
             {/* Total estilo payment card */}
             {!exigirCotistaCadastrado && <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
@@ -1724,6 +1777,18 @@ export function FlipCardBaixa({
                       ? "Confere"
                       : `${diferencaCentavos > 0 ? "+" : "−"} ${moeda(Math.abs(diferencaCentavos))}`}
                   </span>
+                  {permitirMultiplosAnexos && onAnexo && (
+                    <button
+                      type="button"
+                      onClick={() => anexosInputRef.current?.click()}
+                      disabled={disabled || anexandoArquivos}
+                      className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                      aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
+                    >
+                      <Paperclip size={11} />
+                      {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
+                    </button>
+                  )}
                 </div>
                 {diferencaCentavos !== 0 && (
                   <Textarea
@@ -1737,48 +1802,6 @@ export function FlipCardBaixa({
                 )}
               </div>
             )}
-            {exigirCotistaCadastrado && (
-              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5" data-no-flip="true">
-                <Campo label="Registrado por">
-                  <select
-                    className={sel}
-                    value={registradoPor}
-                    onChange={(event) => setRegistradoPor(event.target.value)}
-                    disabled={disabled || carregandoRegistradosPor || registradosPor.length === 0}
-                  >
-                    <option value="" className="bg-zinc-900">
-                      {carregandoRegistradosPor
-                        ? "Carregando responsáveis..."
-                        : registradosPor.length
-                          ? "Selecione o responsável"
-                          : "Nenhum perfil financeiro disponível"}
-                    </option>
-                    {registradosPor.map((nome) => (
-                      <option key={nome} value={nome} className="bg-zinc-900">
-                        {nome}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
-                {diferencaCentavos !== 0 && (
-                  <div className="mt-2 space-y-1">
-                    <p className="text-[11px] text-amber-200">
-                      A soma dos valores pagos difere do valor do lançamento.
-                    </p>
-                    <Textarea
-                      aria-label="Motivo da divergência"
-                      className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
-                      value={motivoDivergencia}
-                      onChange={(event) => setMotivoDivergencia(event.target.value)}
-                      disabled={disabled}
-                      rows={2}
-                      placeholder="Motivo da divergência (obrigatório)"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* Dados bancários: holding e reembolso Share */}
             {exigirDadosBancarios && (
               <div className="mt-2.5 rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
@@ -2004,13 +2027,27 @@ export function FlipCardBaixa({
                           </Campo>
                           {exigirCotistaCadastrado && (
                             <Campo label="Valor pago (R$)">
-                              <InputRateio
-                                valorNumerico={r.valorPagoRealCentavos ?? 0}
-                                formatar={paraTexto}
-                                className={inpCompact}
-                                onValorChange={(texto) => alterarValorPagoReal(r.id, texto)}
-                                disabled={disabled}
-                              />
+                              <div className="flex items-center gap-1">
+                                <InputRateio
+                                  valorNumerico={r.valorPagoRealCentavos ?? 0}
+                                  formatar={paraTexto}
+                                  className={`${inpCompact} flex-1`}
+                                  onValorChange={(texto) => alterarValorPagoReal(r.id, texto)}
+                                  disabled={disabled}
+                                />
+                                {r.id === rateios[0]?.id && permitirMultiplosAnexos && onAnexo && (
+                                  <button
+                                    type="button"
+                                    onClick={() => anexosInputRef.current?.click()}
+                                    disabled={disabled || anexandoArquivos}
+                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-emerald-300/30 bg-emerald-500/10 px-2 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                                    aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
+                                  >
+                                    <Paperclip size={11} />
+                                    {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
+                                  </button>
+                                )}
+                              </div>
                             </Campo>
                           )}
                         </div>
@@ -2237,6 +2274,48 @@ export function FlipCardBaixa({
                   <p role="alert" className="mt-1.5 text-[11px] text-red-300">
                     {erroAgendamento}
                   </p>
+                )}
+              </div>
+            )}
+
+            {exigirCotistaCadastrado && (
+              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5" data-no-flip="true">
+                <Campo label="Registrado por">
+                  <select
+                    className={sel}
+                    value={registradoPor}
+                    onChange={(event) => setRegistradoPor(event.target.value)}
+                    disabled={disabled || carregandoRegistradosPor || registradosPor.length === 0}
+                  >
+                    <option value="" className="bg-zinc-900">
+                      {carregandoRegistradosPor
+                        ? "Carregando responsáveis..."
+                        : registradosPor.length
+                          ? "Selecione o responsável"
+                          : "Nenhum perfil financeiro disponível"}
+                    </option>
+                    {registradosPor.map((nome) => (
+                      <option key={nome} value={nome} className="bg-zinc-900">
+                        {nome}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                {diferencaCentavos !== 0 && (
+                  <div className="mt-2 space-y-1">
+                    <p className="text-[11px] text-amber-200">
+                      A soma dos valores pagos difere do valor do lançamento.
+                    </p>
+                    <Textarea
+                      aria-label="Motivo da divergência"
+                      className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
+                      value={motivoDivergencia}
+                      onChange={(event) => setMotivoDivergencia(event.target.value)}
+                      disabled={disabled}
+                      rows={2}
+                      placeholder="Motivo da divergência (obrigatório)"
+                    />
+                  </div>
                 )}
               </div>
             )}

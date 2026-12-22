@@ -91,10 +91,14 @@ export function ehEntradaReembolsoShare(item: ItemBaixa): boolean {
   const fluxo = sem(item.fluxo).replace(/_/g, " ");
   const caixa = sem(item.caixa);
   if (!fluxo.startsWith("ENTRADA") || (caixa && caixa !== "SHARE")) return false;
-  return flag(item.reembolsavel)
+  const sinaisExplicitosDeReembolso = flag(item.reembolsavel)
     || grupo(item).includes("REEMBOLS")
-    || fluxo.includes("REEMBOLSO")
-    || ehReembolso(item);
+    || fluxo.includes("REEMBOLSO");
+  // Recibos de receita da Share são baixados diretamente, sem criar rateio.
+  // RECEBIMENTO_SHARE também é usado para classificar recebíveis comuns, então
+  // não pode, sozinho, transformar um RECIBO_SAIDA em reembolso.
+  if (origem(item) === "RECIBO_SAIDA" && !sinaisExplicitosDeReembolso) return false;
+  return sinaisExplicitosDeReembolso || ehReembolso(item);
 }
 
 function ehSaida(item: ItemBaixa): boolean {

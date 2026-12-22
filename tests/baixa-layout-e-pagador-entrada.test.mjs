@@ -75,9 +75,10 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
 	 assert.match(card,/exigirCotistaCadastrado \? "Valor rateado \(R\$\)" : "Valor individual \(R\$\)"/);
 	 assert.match(card,/Campo label="Valor pago \(R\$\)"/);
 	 assert.match(card,/bruto\.valor_pago_real_centavos/);
-	 assert.match(card,/label="Registrado por"/);
-	 assert.match(card,/observacoes: exigirCotistaCadastrado \? undefined/);
-	 assert.match(pagar,/registrado_por/);
+		 assert.match(card,/observacoes: exigirCotistaCadastrado \? undefined/);
+		 assert.doesNotMatch(card,/Registrado por|registradoPor|registradosPor/);
+		 assert.doesNotMatch(pagar,/Registrado por|registradoPor|registradosPor|registrado_por/);
+		 assert.doesNotMatch(card,/onClick=\{aoClicarCard\}/);
 	 assert.match(pagar,/valorPagoRealCentavos/);
 	 assert.match(pagar,/!\s*ehEntrada\s*\?\s*\[\{\s*id:\s*"SHARE"/);
  assert.doesNotMatch(receber,/baixa-valor-com-prefixo/);
@@ -102,11 +103,16 @@ test('entrada de reembolso no caixa Share destaca o cartão sem remover o flip',
  assert.match(card,/transition: "transform 620ms cubic-bezier\(0\.22, 1, 0\.36, 1\)"/);
  assert.match(card,/text-white\/80/);
 });
-test('Registrado por mostra somente perfis user_profiles com papel financeiro autorizado',async()=>{
- const modal=await ler('src/components/financeiro-share/ModalContaAPagar.tsx');
- for (const papel of ['"financeiro"','"financeiro_master"','"admin"','"gestor_master"']) assert.ok(modal.includes(papel));
- assert.doesNotMatch(modal,/"colaborador"/);
- assert.match(modal,/perfil\.origem === "user_profiles" && papeisPermitidos\.has\(papel\)/);
+test('Registrado por não é coletado no modal nem apresentado no cartão',async()=>{
+ const [modal,card,api]=await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/lib/financeiro-share-api.ts',
+ ].map(ler));
+ assert.doesNotMatch(modal,/registradoPor|registradosPor|registrado_por|Registrado por/);
+ assert.doesNotMatch(card,/registradoPor|registradosPor|registrado_por|Registrado por/);
+ const serializador = api.split('export function darBaixaFinanceiroShare(')[1].split('\n}')[0];
+ assert.doesNotMatch(serializador,/registradoPor|registrado_por/);
 });
 test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',async()=>{
  const [modal,card,receber]=await Promise.all([

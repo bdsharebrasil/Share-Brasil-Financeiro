@@ -794,7 +794,6 @@ type BaixaLancamentoShare = {
   motivoDivergenciaBaixa?: string;
   observacoes?: string;
   pagoPor?: string;
-  registradoPor?: string;
   rateioLinhas?: Array<{
     cotistaId: string;
     socioId?: string | null;
@@ -847,7 +846,6 @@ export function darBaixaFinanceiroShare(input: BaixaFinanceiroShareInput): Promi
       motivo_divergencia_baixa: pagamento.motivoDivergenciaBaixa,
       motivo: pagamento.observacoes,
       pago_por: pagamento.pagoPor,
-      registrado_por: pagamento.registradoPor,
       ...(pagamento.rateioLinhas?.length
         ? {
             rateio_linhas: pagamento.rateioLinhas.map((linha) => ({

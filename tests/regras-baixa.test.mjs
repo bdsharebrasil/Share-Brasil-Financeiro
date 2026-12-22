@@ -88,6 +88,21 @@ test("entrada vinculada a despesa reembolsável é identificada como reembolso S
   assert.equal(ehEntradaReembolsoShare({ caixa: "CLIENTE", fluxo: "ENTRADA", reembolsavel: true }), false);
 });
 
+test("recibo de receita Share sem rateio não vira reembolso só por ter natureza de recebimento", () => {
+  const recibo = {
+    tipo: "RECIBO_SAIDA",
+    caixa: "SHARE",
+    fluxo: "ENTRADA",
+    grupoCategoria: "RECEITAS OPERACIONAIS",
+    reembolsavel: false,
+    naturezaBaixa: "RECEBIMENTO_SHARE",
+    temContaAReceber: true,
+  };
+  assert.equal(ehEntradaReembolsoShare(recibo), false);
+  assert.equal(ehEntradaReembolsoShare({ ...recibo, reembolsavel: true }), true);
+  assert.equal(ehEntradaReembolsoShare({ ...recibo, reembolsavel: false, grupoCategoria: "REEMBOLSOS ENTRADAS" }), true);
+});
+
 test("baixa da conta a pagar segue como saída Share mesmo ligada ao recebível", () => {
   const saidaReembolsavel = {
     tipo: "lancamentos",

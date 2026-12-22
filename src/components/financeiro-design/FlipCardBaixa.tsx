@@ -35,7 +35,6 @@ export type FlipCotista = {
   valorPagoRealCentavos?: number;
   valorPagoRealEditado?: boolean;
   pagoPor?: string | null;
-  registradoPor?: string | null;
   pagoPorId?: string | null;
   tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
   dataPagamento?: string | null;
@@ -61,7 +60,6 @@ export type FlipConta = {
   valorCentavos?: number | null;
   valorEfetivoBaixaCentavos?: number | null;
   motivoDivergenciaBaixa?: string | null;
-  registradoPor?: string | null;
   dataEmissao?: string | null;
   dataVencimento?: string | null;
   dataPagamento?: string | null;
@@ -120,7 +118,6 @@ export type FlipBaixaForm = {
   observacoes?: string;
   rateios: FlipCotista[];
   pagoPor?: string;
-  registradoPor?: string;
   /** true quando a despesa não tinha rateio salvo e ele deve ser criado na baixa. */
   criarRateio?: boolean;
 };
@@ -138,8 +135,6 @@ interface FlipCardBaixaProps {
   exigirCotistaCadastrado?: boolean;
   permitirRemoverCotistaRateio?: boolean;
   cotistasCarregando?: boolean;
-  registradosPor?: string[];
-  carregandoRegistradosPor?: boolean;
   catalogosEdicao?: {
     clientes: ComboboxItem[];
     aeronaves: ComboboxItem[];
@@ -374,13 +369,6 @@ const pareceId = (valor?: string | null) => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(valor.trim()) || /^\d+$/.test(valor.trim());
 };
 
-function cliqueInterativo(target: EventTarget | null) {
-  return (
-    target instanceof Element &&
-    Boolean(target.closest("input, textarea, select, button, a, label, [role=button], [data-no-flip]"))
-  );
-}
-
 function normalizarTipoRateio(valor?: string | null) {
   const normalizado = String(valor || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
   return opcoesRateio.find((opcao) => opcao.id === normalizado)?.id || "";
@@ -450,8 +438,6 @@ export function FlipCardBaixa({
   exigirCotistaCadastrado = false,
   permitirRemoverCotistaRateio = false,
   cotistasCarregando = false,
-  registradosPor = [],
-  carregandoRegistradosPor = false,
   catalogosEdicao,
   rotuloBaixa,
   onSalvar,
@@ -561,7 +547,6 @@ export function FlipCardBaixa({
   const [observacoes, setObservacoes] = useState(
     exigirCotistaCadastrado ? "" : conta.observacoes || "",
   );
-  const [registradoPor, setRegistradoPor] = useState(conta.registradoPor || "");
   const [dataNovoVencimento, setDataNovoVencimento] = useState(
     formatarDataInput(conta.dataVencimento) || hoje(),
   );
@@ -856,10 +841,6 @@ export function FlipCardBaixa({
     setVerso((atual) => !atual);
   };
 
-  const aoClicarCard = (event: React.MouseEvent) => {
-    if (!cliqueInterativo(event.target)) virar();
-  };
-
   const atualizarCampoRateio = (
     id: string,
     campo: keyof FlipCotista,
@@ -1064,7 +1045,6 @@ export function FlipCardBaixa({
     valorCentavos <= 0 ||
     rateioIncompleto ||
     (exigirCotistaCadastrado && !rateioFechado) ||
-    (exigirCotistaCadastrado && !registradosPor.includes(registradoPor)) ||
     (exigirCotistaCadastrado && !valoresPagosRateioValidos) ||
     (!pagamentoPorRateio &&
       (!valorEfetivoValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim()))) ||
@@ -1117,7 +1097,6 @@ export function FlipCardBaixa({
           formaPagamento: formaFinal,
           comprovanteUrl: comprovanteUrl || undefined,
           observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
-          registradoPor: exigirCotistaCadastrado ? registradoPor : undefined,
           rateios: ehDespesaShare ? [] : rateios,
           pagoPor: linhaPrincipal?.pagoPor || undefined,
           criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
@@ -1212,22 +1191,12 @@ export function FlipCardBaixa({
         {/* ================= FRENTE: dados do lançamento ================= */}
         <article
           ref={frenteRef}
-          className="fcb-face relative cursor-pointer rounded-[28px] p-5 text-white"
+          className="fcb-face relative rounded-[28px] p-5 text-white"
           style={{
             ...estiloFaceBase,
             ...estiloBorda,
             transform: "rotateY(0deg) translateZ(1px)",
             pointerEvents: verso ? "none" : "auto",
-          }}
-          onClick={aoClicarCard}
-          tabIndex={0}
-          role="button"
-          onKeyDown={(e) => {
-            if (e.target !== e.currentTarget) return;
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              virar();
-            }
           }}
         >
           {/* Glow monocromático interno contido no card */}
@@ -1570,13 +1539,6 @@ export function FlipCardBaixa({
                 <p className="text-xs text-white/70">Nenhum anexo informado.</p>
               )}
             </div>
-            {conta.registradoPor && registradosPor.includes(conta.registradoPor) && (
-              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs">
-                <span className="text-white/55">Registrado por</span>
-                <strong className="ml-2 font-semibold text-white/90">{conta.registradoPor}</strong>
-              </div>
-            )}
-
             {/* Total estilo payment card */}
             {!exigirCotistaCadastrado && <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
               <span className="text-xs font-medium text-white/60">{entradaCaixaShare ? "Total da entrada" : "Total"}</span>
@@ -1606,7 +1568,6 @@ export function FlipCardBaixa({
             transform: "rotateY(180deg) translateZ(1px)",
             pointerEvents: verso ? "auto" : "none",
           }}
-          onClick={aoClicarCard}
         >
           {/* Glow monocromático interno contido no card */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
@@ -2076,7 +2037,6 @@ export function FlipCardBaixa({
                                   Data: {formatarDataBR(r.dataPagamento)} · Forma:{" "}
                                   {rotuloForma(r.formaPagamento || formaPagamento)}
                                 </p>
-                                {r.registradoPor && <p>Registrado por: {r.registradoPor}</p>}
                                 {r.comprovanteUrl && (
                                   <BaixaDocumentos
                                     documentos={[
@@ -2278,29 +2238,8 @@ export function FlipCardBaixa({
               </div>
             )}
 
-            {exigirCotistaCadastrado && (
-              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5" data-no-flip="true">
-                <Campo label="Registrado por">
-                  <select
-                    className={sel}
-                    value={registradoPor}
-                    onChange={(event) => setRegistradoPor(event.target.value)}
-                    disabled={disabled || carregandoRegistradosPor || registradosPor.length === 0}
-                  >
-                    <option value="" className="bg-zinc-900">
-                      {carregandoRegistradosPor
-                        ? "Carregando responsáveis..."
-                        : registradosPor.length
-                          ? "Selecione o responsável"
-                          : "Nenhum perfil financeiro disponível"}
-                    </option>
-                    {registradosPor.map((nome) => (
-                      <option key={nome} value={nome} className="bg-zinc-900">
-                        {nome}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
+            {exigirCotistaCadastrado && diferencaCentavos !== 0 && (
+              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5">
                 {diferencaCentavos !== 0 && (
                   <div className="mt-2 space-y-1">
                     <p className="text-[11px] text-amber-200">

@@ -711,7 +711,6 @@ export function DarBaixaCotistaDialog({
                     direcionadaPara,
                     direcionadaParaId,
                     fornecedor: lancamento.fornecedor || (typeof fornecedorPrincipal === "string" ? fornecedorPrincipal : null),
-                    registradoPor: lancamento.registradoPor || String(detalhesPrincipais?.registrado_por ?? "") || null,
                     categoriaNome: lancamento.categoria || (typeof categoriaPrincipal === "string" ? categoriaPrincipal : ""),
                     subcategoria: lancamento.subcategorias?.filter(Boolean).join(" / ") || subcategoriasPrincipais.join(" / "),
                     periodicidade: lancamento.periodicidade,

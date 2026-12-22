@@ -25,7 +25,6 @@ interface DadosBaixa {
   valorEfetivoBaixaCentavos?: number;
   motivoDivergenciaBaixa?: string;
   pagoPor?: string;
-  registradoPor?: string;
   rateioLinhas?: Array<{
     id: string;
     cotistaId: string;
@@ -108,8 +107,6 @@ export function ModalContaAPagar({
   const [agendando, setAgendando] = useState(false);
   const [cotistasAeronave, setCotistasAeronave] = useState<CotistaAeronave[]>([]);
   const [carregandoCotistas, setCarregandoCotistas] = useState(false);
-  const [registradosPor, setRegistradosPor] = useState<string[]>([]);
-  const [carregandoRegistradosPor, setCarregandoRegistradosPor] = useState(false);
   const [opcoesEdicao, setOpcoesEdicao] = useState<Awaited<ReturnType<typeof buscarOpcoesRecibos>> | null>(null);
   const trava = useRef(false);
   const ocupada = enviando || enviandoComprovante || agendando;
@@ -227,47 +224,19 @@ export function ModalContaAPagar({
   useEffect(() => {
     if (!aberto) return;
     let ativo = true;
-    setRegistradosPor([]);
-    setCarregandoRegistradosPor(ehEntradaReembolso);
     void buscarOpcoesRecibos()
       .then((opcoes) => {
         if (!ativo) return;
         setOpcoesEdicao(opcoes);
-        const papeisPermitidos = new Set([
-          "financeiro",
-          "financeiro_master",
-          "financeiromaster",
-          "admin",
-          "administrador",
-          "gestor_master",
-          "gestormaster",
-        ]);
-        const nomes = [...new Set(opcoes.recebedores
-          .filter((perfil) => {
-            const papel = String(perfil.tipo_user || "")
-              .trim()
-              .toLocaleLowerCase("pt-BR")
-              .normalize("NFD")
-              .replace(/[\u0300-\u036f]/g, "")
-              .replace(/[ -]+/g, "_");
-            return perfil.origem === "user_profiles" && papeisPermitidos.has(papel);
-          })
-          .map((perfil) => (perfil.nome_exibicao || perfil.nome).trim())
-          .filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-        setRegistradosPor(nomes);
-        if (ehEntradaReembolso && !nomes.length) setErro("Nenhum perfil financeiro autorizado foi encontrado para o campo Registrado por.");
       })
       .catch((error) => {
         if (ativo) setErro(userFacingMessage(error, "Não foi possível carregar as opções do lançamento."));
-      })
-      .finally(() => {
-        if (ativo && ehEntradaReembolso) setCarregandoRegistradosPor(false);
       });
 
     return () => {
       ativo = false;
     };
-  }, [aberto, ehEntradaReembolso]);
+  }, [aberto]);
 
   async function selecionarComprovante(arquivo: File): Promise<string | undefined> {
     if (!TIPOS_COMPROVANTE.includes(arquivo.type)) {
@@ -375,7 +344,6 @@ export function ModalContaAPagar({
         comprovantePagamentoUrl: dados.comprovanteUrl || undefined,
         observacoes: dados.observacoes?.trim() || undefined,
         pagoPor: dados.pagoPor,
-        registradoPor: dados.registradoPor,
         rateioLinhas: dados.rateios
           .filter((rateio) => Number(rateio.percentual) > 0)
           .map((rateio) => ({
@@ -449,8 +417,6 @@ export function ModalContaAPagar({
             permitirMultiplosAnexos={ehEntrada && Boolean(conta.lancamentoId || ehLancamentoDireto)}
             exigirCotistaCadastrado={ehEntradaReembolso}
             cotistasCarregando={carregandoCotistas}
-            registradosPor={registradosPor}
-            carregandoRegistradosPor={carregandoRegistradosPor}
             rotuloBaixa={ehEntrada
               ? ehEntradaReembolso ? "Entrada de reembolso Share" : "Entrada Caixa Share"
               : rotuloBaixa}
@@ -480,7 +446,6 @@ export function ModalContaAPagar({
               fornecedorId: conta.fornecedorId || String(contaBruta.fornecedor_id ?? ""),
               rateios: rateiosRecebivel,
               anexos: anexosDaConta,
-              registradoPor: String(conta.registradoPor ?? contaBruta.lancamento_registrado_por ?? contaBruta.movimento_registrado_por ?? contaBruta.registrado_por ?? contaBruta.registradoPor ?? ""),
             }}
             catalogosEdicao={catalogosEdicao}
             contasBancarias={contasBancarias}

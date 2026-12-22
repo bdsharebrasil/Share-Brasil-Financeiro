@@ -228,7 +228,7 @@ export function tipoRateioLancamento(lancamento: LancamentoEconomico) {
 }
 
 export function valorPagoLancamento(lancamento: LancamentoEconomico) {
-  const pagoInformado = Math.max(0, Number(lancamento.valorPagoCentavos || 0));
+  const pagoInformado = Math.max(0, Number(lancamento.valorPagoCentavos || lancamento.valorPagoRealCentavos || 0));
   const status = (lancamento.status ?? "").trim().toUpperCase();
   if (["PAGO", "PAGO_DIRETAMENTE"].includes(status)) {
     return Math.min(lancamento.valorCentavos, pagoInformado || lancamento.valorCentavos);

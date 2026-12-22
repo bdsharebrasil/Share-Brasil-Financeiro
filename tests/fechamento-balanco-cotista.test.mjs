@@ -148,6 +148,12 @@ test("tabela de lançamentos resolve fornecedor, pagador e valor e permite abrir
   assert.equal(rateio?.valorCentavos, 5000);
 });
 
+test("valor pago considera o total agregado mesmo com status atrasado obsoleto", () => {
+  assert.equal(lancamentosUi.valorPagoLancamento({
+    id: "despesa-rateada-integral", status: "EM_ATRASO", valorCentavos: 6098, valorPagoCentavos: 0, valorPagoRealCentavos: 6098,
+  }), 6098);
+});
+
 test("PDF do fechamento ativo usa a seleção de cotistas e os cálculos consolidados", () => {
   assert.match(referencia, /montarBalanco\(d, cotistas, mesesSelecionados\)/);
   assert.match(referencia, /participantesDoRelatorio = b\.participantes\.filter/);

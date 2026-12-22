@@ -366,7 +366,7 @@ export default function DashboardFinanceiro({
           }
         />
         
-        <div className="flex flex-wrap gap-1 px-4" role="tablist" aria-label="Abas de movimentações financeiras">
+        <div className="mt-2 mb-2 flex flex-wrap gap-1 px-4" role="tablist" aria-label="Abas de movimentações financeiras">
           <button id="tab-movimentacoes" type="button" role="tab" aria-selected={abaMovimentacoes === "movimentacoes"} aria-controls="painel-movimentacoes" onClick={() => setAbaMovimentacoes("movimentacoes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "movimentacoes" ? "border-b-2 border-primary !rounded-[8px] overflow-hidden !shadow-none text-primary dark:!bg-[rgba(10,80,136,0.72)]" : "text-muted-foreground hover:text-foreground hover:!shadow-none"}`}>
             Movimentações
           </button>

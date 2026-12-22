@@ -3,7 +3,7 @@
 .acx *{box-sizing:border-box;min-width:0}
 .acx-toolbar,.acx-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
 .acx-toolbar{justify-content:center}
-.acx-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1px;align-items:start}
+.acx-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:50px;align-items:start;margin-left:22px;margin-right:22px}
 @media (max-width:900px){.acx-grid{grid-template-columns:minmax(0,1fr)}}
 .acx-people{display:flex;justify-content:center;align-items:center;overflow:auto;gap:12px}
 .acx-people .acx-card{justify-content:center;align-items:center}

@@ -1504,7 +1504,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     : [];
 
   return (
-    <div className={`despesas-theme envio-pagamento route-enter mx-auto min-h-[113px] min-w-0 w-full max-w-full ${historico ? "" : "space-y-3 px-3 py-2 sm:space-y-4 sm:px-4 sm:py-3 xl:max-w-[1280px]"}`}>
+    <div className={`despesas-theme envio-pagamento route-enter mx-auto mt-[-50px] mb-[-50px] min-h-[113px] min-w-0 w-full max-w-full ${historico ? "" : "space-y-3 px-3 py-2 sm:space-y-4 sm:px-4 sm:py-3 xl:max-w-[1280px]"}`}>
       <div className="pointer-events-none fixed inset-x-0 top-4 z-[10000] flex justify-center px-4">
         <AnimatePresence mode="wait">
           {aviso && (

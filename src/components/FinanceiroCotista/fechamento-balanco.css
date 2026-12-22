@@ -1081,7 +1081,7 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
 .fb .fb-controles { min-height: 0; padding: 6px 10px; margin-bottom: 8px; box-shadow: none; border-color: var(--app-line); }
 .fb .fb-commandbar { justify-content: center; margin-inline: auto; margin-bottom: 10px; gap: 19px; padding-inline: 5px; }
 .fb .fb-commandbar .fb-tabs { box-shadow: none; border-color: var(--app-line); }
-.fb .fb-commandbar .fb-tabs-raiz { justify-content: center; margin: 0; padding: 0; }
+.fb .fb-commandbar .fb-tabs-raiz { justify-content: center; margin-block: -10px; padding-block: 1px; padding-inline: 0; }
 .fb .fb-commandbar .fb-tabs { justify-content: center; margin-inline: auto; padding-inline: 12px; }
 .fb .fb-page-header .fb-page-filtros { flex: 1 1 auto; justify-content: flex-start; flex-wrap: wrap; min-width: 0; margin-inline: -15px; padding: 0; gap: 9px; }
 .fb #fb-panel-balanco { gap: 10px; }
@@ -1091,7 +1091,7 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
 .fb .fb-ledger .cotista-grid-table { padding-block: 1px; margin-block: 0; }
 .fb .fb-ledger .cotista-grid-table tbody { padding-block: 1px; margin-block: 5px; }
 .fb .cotista-legenda-pagamentos { padding-block: 25px; margin-block: 7px; }
-.fb .fb-controles[data-secao="lancamentos"] { justify-content: flex-end; background: transparent; border-color: transparent; margin-top: -18px; margin-left: 2px; margin-right: 40px; }
+.fb .fb-controles[data-secao="lancamentos"] { justify-content: flex-end; background: transparent; border-color: transparent; margin-top: 2px; margin-left: 2px; margin-right: 40px; }
 .fb .fb-exec-indicadores { display: grid; gap: 10px; }
 .fb .fb-exec-indicador { display: grid; align-content: start; gap: 6px; padding: 14px; min-width: 0; border: 1px solid var(--app-line); border-radius: var(--app-card-radius); background: var(--app-soft); box-shadow: var(--app-inset); }
 .fb .fb-exec-indicador span { color: var(--app-muted); font-size: var(--app-font-small); line-height: 1.3; }

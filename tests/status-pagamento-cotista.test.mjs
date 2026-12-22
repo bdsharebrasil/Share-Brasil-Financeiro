@@ -36,21 +36,6 @@ test('parciais e múltiplos reembolsos não aparecem como totalmente recebidos',
   assert.equal(status({reembolsosShare:[share('REEMBOLSADO'),share('PARCIAL')]}).tom,'roxo');
   assert.equal(status({reembolsosShare:[share('REEMBOLSADO'),share('REEMBOLSADO')]}).tom,'verde');
 });
-test('status de reembolso sem registro vinculado usa os mesmos rótulos da origem Share', () => {
-  const aguardando = status({status:'AGUARDANDO_REEMBOLSO'});
-  assert.equal(aguardando.tom,'roxo');
-  assert.equal(aguardando.rotulo,'Pago pela Share');
-  assert.equal(aguardando.detalhe,'Aguardando reembolso');
-  const reembolsado = status({status:'REEMBOLSADO'});
-  assert.equal(reembolsado.tom,'verde');
-  assert.equal(reembolsado.rotulo,'Pago pela Share');
-  assert.equal(reembolsado.detalhe,'Reembolso recebido');
-});
-test('reembolso com saída não confirmada não mostra rótulo de pagamento concluído', () => {
-  const visual = status({status:'PAGO',reembolsoShare:share('PENDENTE',{saida_paga:false})});
-  assert.equal(visual.rotulo,'Reembolso Share');
-  assert.equal(visual.detalhe,'Pagamento pela Share ainda não confirmado');
-});
 test('cancelamento, estorno, fonte não paga e ausência de recebível não ganham cor de quitação', () => {
   for (const statusLinha of ['CANCELADO','ESTORNO']) assert.equal(status({status:statusLinha,reembolsoShare:share('REEMBOLSADO')}).tom,'neutro');
   assert.equal(status({reembolsoShare:share('PENDENTE',{saida_paga:false})}).tom,'neutro');

@@ -1,11 +1,10 @@
 import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { consultarConciliacaoBaixaDireta, confirmarConciliacaoBaixaDireta, type PreviaConciliacaoBaixaDireta } from "@/lib/financeiro-share-api";
-import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
-import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 import { userFacingMessage } from "@/lib/errors";
-import { tryParseReaisToCentavos } from "@/lib/money";
+import { allocateCentavos, tryParseReaisToCentavos } from "@/lib/money";
 import "./lancamentos-cotista-table.css";
+import "./financeiro-cotista-painel.css";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
 import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
@@ -15,33 +14,22 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from "react";
 import {
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUpDown,
   CircleAlert,
   CircleCheck,
   Clock3,
   Coins,
-  FileDown,
   Eye,
-  EyeOff,
-  Filter,
+  FileDown,
   MoreHorizontal,
+  Paperclip,
   Pencil,
   Plus,
   ReceiptText,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
   Trash2,
   Undo2,
   X,
@@ -82,7 +70,6 @@ import {
   excluirLancamento,
   formatarCentavos,
   formatarData,
-  parseValorReais,
   type LancamentoEconomico,
 } from "@/lib/financeiro-share-api";
 import {
@@ -94,7 +81,6 @@ import {
   numerosDocumentosDoLancamento,
   opcaoFornecedorLancamento,
   rateioDoCotista,
-  tipoRateioLancamento,
   valorPagoLancamento,
 } from "@/lib/financeiro-cotista-lancamentos";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
@@ -146,35 +132,35 @@ export function SeletorMesesCotista({
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <button type="button" className="cotista-btn" aria-expanded={aberto}>
+        <button type="button" className="fc-btn" aria-expanded={aberto}>
           {rotulo} <ChevronDown size={13} aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[280px] border-border bg-popover p-3 text-popover-foreground">
+      <PopoverContent align="start" className="fc-meses-popover w-[280px] border-border bg-popover p-3 text-popover-foreground">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button
               type="button"
-              className="cotista-btn cotista-btn-icon"
+              className="fc-btn fc-btn-icone"
               aria-label="Ano anterior"
               onClick={() => setAno((valor) => Math.max(1900, valor - 1))}
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={14} aria-hidden="true" />
             </button>
             <strong className="min-w-12 text-center text-sm tabular-nums">{ano}</strong>
             <button
               type="button"
-              className="cotista-btn cotista-btn-icon"
+              className="fc-btn fc-btn-icone"
               aria-label="Próximo ano"
               onClick={() => setAno((valor) => Math.min(9999, valor + 1))}
             >
-              <ChevronRight size={14} />
+              <ChevronRight size={14} aria-hidden="true" />
             </button>
           </div>
         </div>
         <div className="mb-3 grid grid-cols-2 gap-2">
-          <button type="button" className="cotista-btn" onClick={() => { aoSelecionarMesAtual(); setAberto(false); }}>Mês atual</button>
-          <button type="button" className="cotista-btn bg-[var(--app-action)] text-[var(--app-action-text)]" onClick={() => { aoSelecionarAno(ano); setAberto(false); }}>Ano inteiro</button>
+          <button type="button" className="fc-btn" onClick={() => { aoSelecionarMesAtual(); setAberto(false); }}>Mês atual</button>
+          <button type="button" className="fc-btn fc-btn-primaria" onClick={() => { aoSelecionarAno(ano); setAberto(false); }}>Ano inteiro</button>
         </div>
         <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Meses de ${ano}`}>
           {MESES_CURTOS.map((mes, indice) => {
@@ -186,11 +172,7 @@ export function SeletorMesesCotista({
                 type="button"
                 aria-pressed={selecionado}
                 onClick={() => aoAlternar(competencia)}
-                className={`h-8 rounded border text-xs transition-colors ${
-                  selecionado
-                    ? "border-[var(--app-action)] bg-[var(--app-action)] font-semibold text-[var(--app-action-text)]"
-                    : "border-border bg-card text-foreground hover:bg-secondary"
-                }`}
+                className="fc-mes-opcao"
               >
                 {mes}
               </button>
@@ -199,7 +181,7 @@ export function SeletorMesesCotista({
         </div>
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="text-xs text-foreground">Selecione um ou mais meses</span>
-          <button type="button" className="cotista-btn" onClick={() => setAberto(false)}>Concluir</button>
+          <button type="button" className="fc-btn" onClick={() => setAberto(false)}>Concluir</button>
         </div>
       </PopoverContent>
     </Popover>
@@ -233,28 +215,99 @@ function statusLancamento(status: string | null | undefined) {
   );
 }
 
-const TIPOS_DOCUMENTO_COTISTA = [
-  { valor: "demonstrativo", rotulo: "Demonstrativo" },
-  { valor: "nota", rotulo: "Nota fiscal" },
-  { valor: "recibo", rotulo: "Recibo" },
-  { valor: "boleto", rotulo: "Boleto" },
-  { valor: "documento", rotulo: "Documento" },
-] as const;
-
-function tipoDocumentoLancamento(lancamento: LancamentoEconomico) {
-  if (lancamento.numeroNf) return "nota";
-  if (lancamento.numeroRecibo) return "recibo";
-  if (lancamento.numeroBoleto) return "boleto";
-  if (lancamento.numeroDemonstrativo) return "demonstrativo";
-  if (lancamento.numeroDoc || lancamento.documentoNumero) return "documento";
-  return null;
-}
-
 function normalizarBusca(valor: string) {
   return valor
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("pt-BR");
+}
+
+function hojeLocal() {
+  const data = new Date();
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+}
+
+function pagamentoQuitado(status: string | null | undefined) {
+  return ["PAGO", "PAGO_DIRETAMENTE", "REEMBOLSADO", "RECEBIDO", "CONFIRMADO", "LIQUIDADO"].includes(
+    normalizarStatus(status),
+  );
+}
+
+function lancamentoAtrasado(item: LancamentoEconomico) {
+  const status = normalizarStatus(item.status);
+  if (["CANCELADO", "ESTORNO"].includes(status) || pagamentoQuitado(status)) return false;
+  if (["EM_ATRASO", "ATRASADO", "ATRASADA"].includes(status)) return true;
+  const vencimento = String(item.prazo ?? "").slice(0, 10);
+  return valorPagoLancamento(item) < item.valorCentavos && /^\d{4}-\d{2}-\d{2}$/.test(vencimento) && vencimento < hojeLocal();
+}
+
+function tomStatusLancamento(item: LancamentoEconomico): "pago" | "aberto" | "atrasado" | "neutro" {
+  const status = normalizarStatus(item.status);
+  if (["CANCELADO", "ESTORNO", "SAIDA"].includes(status)) return "neutro";
+  if (lancamentoAtrasado(item)) return "atrasado";
+  if (pagamentoQuitado(status) && valorPagoLancamento(item) >= item.valorCentavos) return "pago";
+  if (["EM_ABERTO", "AGUARDANDO_REEMBOLSO", "PENDENTE"].includes(status) || valorPagoLancamento(item) < item.valorCentavos) {
+    return "aberto";
+  }
+  return "neutro";
+}
+
+function rotuloStatusLancamento(item: LancamentoEconomico) {
+  const status = normalizarStatus(item.status);
+  if (status === "PAGO_DIRETAMENTE") return "Pago";
+  if (status === "EM_ABERTO" && lancamentoAtrasado(item)) return "Em atraso";
+  return statusLancamento(item.status).label;
+}
+
+type ParteCotista = {
+  cotistaId: string;
+  valorCentavos: number;
+  pagoCentavos: number;
+  faltaCentavos: number;
+  percentual: number;
+};
+
+function partesDoLancamento(
+  item: LancamentoEconomico,
+  cotistas: CotistaAeronave[],
+): Map<string, ParteCotista> {
+  const partes = new Map<string, ParteCotista>();
+  const total = Math.max(0, item.valorCentavos);
+  const pagoTotal = valorPagoLancamento(item);
+  const semRateio = !(item.rateios ?? []).length;
+  const temParticipante = Boolean(item.participanteId || item.participanteNome);
+  const usarSociedade = semRateio && !temParticipante;
+  const valoresFallback = usarSociedade
+    ? allocateCentavos(total, cotistas.map((cotista) => Number(cotista.percentual_sociedade) || 0))
+    : [];
+
+  cotistas.forEach((cotista, indice) => {
+    const rateio = rateioDoCotista(item, cotista, cotistas);
+    let valor = rateio?.valorCentavos;
+    if (valor == null) {
+      if (!usarSociedade) return;
+      valor = valoresFallback[indice] ?? 0;
+    }
+    const percentualRateio = Number(rateio?.percentual);
+    const percentual = Number.isFinite(percentualRateio) && percentualRateio > 0
+      ? percentualRateio
+      : Number(cotista.percentual_sociedade) || 0;
+    let pago = total > 0 ? Math.round(valor * Math.min(1, pagoTotal / total)) : 0;
+    if (rateio && cotistaPagouLancamento(item, cotista, rateio)) pago = valor;
+    pago = Math.min(valor, Math.max(0, pago));
+    const falta = Math.max(0, valor - pago);
+    if (valor > 0 || pago > 0) {
+      partes.set(cotista.id, {
+        cotistaId: cotista.id,
+        valorCentavos: valor,
+        pagoCentavos: pago,
+        faltaCentavos: falta,
+        percentual,
+      });
+    }
+  });
+
+  return partes;
 }
 
 export type OpcaoEdicao = { id: string; label: string };
@@ -274,93 +327,121 @@ const TIPOS_RATEIO_EDICAO: OpcaoEdicao[] = [
   { id: "EXTRA", label: "EXTRA" },
 ];
 
-function LancamentoExpandido({
+function DetalhesLancamento({
   lancamento,
   cotistasAeronave,
+  partes,
+  cotistaFiltroId,
   fornecedoresEdicao,
   aoAbrirDocumento,
 }: {
   lancamento: LancamentoEconomico;
   cotistasAeronave: CotistaAeronave[];
+  partes: Map<string, ParteCotista>;
+  cotistaFiltroId: string | null;
   fornecedoresEdicao: OpcaoEdicao[];
   aoAbrirDocumento: (nome: string, url: string) => void;
 }) {
-  const documentosExpansao = documentosDoLancamento(lancamento, cotistasAeronave).filter((d) =>
-    Boolean(d.url),
+  const documentos = documentosDoLancamento(lancamento, cotistasAeronave).filter((documento) =>
+    Boolean(documento.url),
   );
+  const rateios = cotistasAeronave
+    .map((cotista) => ({ cotista, parte: partes.get(cotista.id) }))
+    .filter((linha): linha is { cotista: CotistaAeronave; parte: ParteCotista } =>
+      Boolean(linha.parte),
+    );
 
   return (
-    <div className="sticky left-0 w-[calc(100cqi-2px)] max-w-full border-l-2 border-primary bg-card px-5 py-4 text-xs text-card-foreground">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Categoria
-          </span>
-          <strong className="mt-0.5 block font-medium">{lancamento.categoria || "—"}</strong>
+    <div className="fc-detalhe">
+      <div className="fc-detalhe-grade">
+        <div className="fc-detalhe-campo">
+          <span>Categoria</span>
+          <strong>{lancamento.categoria || "—"}</strong>
         </div>
-        <div>
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Favorecido
-          </span>
-          <strong className="mt-0.5 block font-medium">
-            {nomeFornecedorLancamento(lancamento, fornecedoresEdicao) || "—"}
-          </strong>
+        <div className="fc-detalhe-campo">
+          <span>Fornecedor</span>
+          <strong>{nomeFornecedorLancamento(lancamento, fornecedoresEdicao) || "—"}</strong>
         </div>
-        <div>
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Nº dos documentos
-          </span>
-          <strong className="mt-0.5 block font-medium">
-            {numerosDocumentosDoLancamento(lancamento) || "—"}
-          </strong>
+        <div className="fc-detalhe-campo">
+          <span>Documentos</span>
+          <strong>{numerosDocumentosDoLancamento(lancamento) || "—"}</strong>
         </div>
-        <div>
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Observações
-          </span>
-          <p className="mt-0.5 whitespace-pre-wrap text-slate-300">
-            {lancamento.observacoes || "—"}
-          </p>
+        <div className="fc-detalhe-campo">
+          <span>Pago por</span>
+          <strong>{nomePagadoresDoLancamento(lancamento, cotistasAeronave)}</strong>
         </div>
+        {lancamento.observacoes && (
+          <div className="fc-detalhe-campo">
+            <span>Observações</span>
+            <strong>{lancamento.observacoes}</strong>
+          </div>
+        )}
       </div>
 
-      <PagamentosLancamentoCotista lancamento={lancamento} aoAbrirComprovante={aoAbrirDocumento} />
-      <div className="mt-4 border-t border-slate-800 pt-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Anexos e documentos ({documentosExpansao.length})
-          </span>
-        </div>
-        {documentosExpansao.length ? (
-          <div className="flex flex-wrap gap-2">
-            {documentosExpansao.map((documento) => {
+      <section className="fc-detalhe-secao" aria-label="Rateio do lançamento">
+        <h4>Rateio entre cotistas</h4>
+        {rateios.length ? (
+          <table className="fc-detalhe-rateio">
+            <thead>
+              <tr>
+                <th scope="col">Cotista</th>
+                <th scope="col">Percentual</th>
+                <th scope="col">Valor</th>
+                <th scope="col">Pago</th>
+                <th scope="col">Falta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rateios.map(({ cotista, parte }) => (
+                <tr key={cotista.id} data-destaque={cotista.id === cotistaFiltroId}>
+                  <td>{cotista.nome}</td>
+                  <td>
+                    {Number(parte.percentual).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
+                  </td>
+                  <td>{formatarCentavos(parte.valorCentavos)}</td>
+                  <td>{formatarCentavos(parte.pagoCentavos)}</td>
+                  <td>{parte.faltaCentavos > 0 ? formatarCentavos(parte.faltaCentavos) : "Quitado"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="fc-detalhe-vazio">Sem rateio informado para este lançamento.</p>
+        )}
+      </section>
+
+      <section className="fc-detalhe-secao" aria-label="Documentos do lançamento">
+        <h4>Anexos e documentos ({documentos.length})</h4>
+        {documentos.length ? (
+          <ul className="fc-detalhe-docs">
+            {documentos.map((documento) => {
               const titulo = documento.nome || "Documento";
               const responsaveis = documento.responsaveis.join(", ");
               const rotulo = `${responsaveis ? `${responsaveis} · ` : ""}${titulo}${
                 documento.numero ? ` · ${documento.numero}` : ""
               }`;
               return (
-                <button
-                  key={documento.url}
-                  type="button"
-                  onClick={() => aoAbrirDocumento(rotulo, documento.url)}
-                  className="inline-flex items-center gap-2 rounded border border-border bg-secondary px-3 py-2 text-left text-xs text-foreground transition-colors hover:border-primary hover:bg-accent"
-                >
-                  <IconeAnexo nome={titulo} />
-                  <span>
-                    <strong className="block font-medium">{titulo}</strong>
-                    <small className="text-[10px] text-slate-400">
-                      {responsaveis || "Documento do lançamento"}
-                    </small>
-                  </span>
-                </button>
+                <li key={documento.url}>
+                  <button type="button" onClick={() => aoAbrirDocumento(rotulo, documento.url)}>
+                    <IconeAnexo nome={titulo} />
+                    <span>
+                      <strong>{titulo}</strong>
+                      <small>
+                        {[responsaveis, documento.numero].filter(Boolean).join(" · ") ||
+                          "Documento do lançamento"}
+                      </small>
+                    </span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         ) : (
-          <p className="text-slate-500">Nenhum anexo vinculado a este lançamento.</p>
+          <p className="fc-detalhe-vazio">Nenhum documento vinculado a este lançamento.</p>
         )}
-      </div>
+      </section>
+
+      <PagamentosLancamentoCotista lancamento={lancamento} aoAbrirComprovante={aoAbrirDocumento} />
     </div>
   );
 }
@@ -372,8 +453,6 @@ export function LancamentosDespesaCotista({
   aoAtualizar,
   aoAtualizarFornecedores,
   mesesSelecionados,
-  aoSelecionarMes,
-  aoAlterarMeses,
   fornecedoresEdicao,
   categoriasClienteEdicao,
   carregando = false,
@@ -386,8 +465,6 @@ export function LancamentosDespesaCotista({
   aoAtualizar: () => Promise<void>;
   aoAtualizarFornecedores: () => void;
   mesesSelecionados: string[];
-  aoSelecionarMes: (mes: string) => void;
-  aoAlterarMeses: (meses: string[]) => void;
   fornecedoresEdicao: OpcaoEdicao[];
   categoriasClienteEdicao: OpcaoEdicao[];
   carregando?: boolean;
@@ -396,7 +473,6 @@ export function LancamentosDespesaCotista({
 }) {
   const [baixaSelecionada, setBaixaSelecionada] = useState<LancamentoEconomico | null>(null);
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
-  const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
   const [documentoAberto, setDocumentoAberto] = useState<{ nome: string; url: string } | null>(
     null,
   );
@@ -436,150 +512,18 @@ export function LancamentosDespesaCotista({
   }, [documentoAberto, tentativaVisualizacao]);
   const arquivoAtual = arquivoVisualizado?.origem === documentoAberto?.url ? arquivoVisualizado : null;
 
-  // Filtros
-  const [busca, setBusca] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("todos");
-  const [filtroCategoria, setFiltroCategoria] = useState("todas");
-  const [modoData, setModoData] = useState<"emissao" | "vencimento" | "pagamento" | "todos">(
-    "emissao",
-  );
-  const [filtroDoc, setFiltroDoc] = useState("todos");
-  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
-
-  // Ordenação, colunas e paginação
-  const [ordenacao, setOrdenacao] = useState<{ coluna: string; direcao: "asc" | "desc" }>({
-    coluna: "data",
-    direcao: "asc",
-  });
-  const [larguras, setLarguras] = useState<Record<string, number>>({});
-  const [ocultas, setOcultas] = useState<Set<string>>(() => new Set());
-  const [menuColunasAberto, setMenuColunasAberto] = useState(false);
-  const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(25);
+  const [cotistaFiltroId, setCotistaFiltroId] = useState<string | null>(null);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("financeiro-cotista-lancamentos-zoom");
 
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const colunasAnchorRef = useRef<HTMLDivElement>(null);
-  const limparGestoRef = useRef<(() => void) | null>(null);
-  const bloquearCliqueRef = useRef(false);
-  const [arrastando, setArrastando] = useState(false);
-
-  useEffect(() => () => limparGestoRef.current?.(), []);
+  useEffect(() => {
+    setCotistaFiltroId((atual) =>
+      atual && cotistasAeronave.some((cotista) => cotista.id === atual) ? atual : null,
+    );
+  }, [cotistasAeronave]);
 
   useEffect(() => {
-    setPagina(1);
     setExpandidos(new Set());
-    setSelecionados(new Set());
-  }, [busca, filtroStatus, filtroCategoria, filtroDoc, modoData, ordenacao, lancamentos, porPagina]);
-
-  useEffect(() => {
-    if (!menuColunasAberto) return;
-    const fecharFora = (evento: PointerEvent) => {
-      if (
-        evento.target instanceof Element &&
-        colunasAnchorRef.current?.contains(evento.target)
-      ) {
-        return;
-      }
-      setMenuColunasAberto(false);
-    };
-    const fecharEsc = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setMenuColunasAberto(false);
-    };
-    document.addEventListener("pointerdown", fecharFora);
-    document.addEventListener("keydown", fecharEsc);
-    return () => {
-      document.removeEventListener("pointerdown", fecharFora);
-      document.removeEventListener("keydown", fecharEsc);
-    };
-  }, [menuColunasAberto]);
-
-  const iniciarRedimensionamento = (
-    colunaId: string,
-    minimo: number,
-    evento: ReactPointerEvent<HTMLSpanElement>,
-  ) => {
-    if (!evento.isPrimary || evento.button !== 0) return;
-    evento.preventDefault();
-    evento.stopPropagation();
-    limparGestoRef.current?.();
-    const inicioX = evento.clientX;
-    const larguraInicial =
-      evento.currentTarget.parentElement?.getBoundingClientRect().width ?? minimo;
-    const cursorAnterior = document.body.style.cursor;
-    const selecaoAnterior = document.body.style.userSelect;
-    const mover = (e: PointerEvent) => {
-      if (e.pointerId !== evento.pointerId) return;
-      setLarguras((atual) => ({
-        ...atual,
-        [colunaId]: Math.min(720, Math.max(minimo, larguraInicial + e.clientX - inicioX)),
-      }));
-    };
-    const soltar = () => {
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      window.removeEventListener("pointercancel", soltar);
-      window.removeEventListener("blur", soltar);
-      document.body.style.cursor = cursorAnterior;
-      document.body.style.userSelect = selecaoAnterior;
-      limparGestoRef.current = null;
-    };
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
-    limparGestoRef.current = soltar;
-    window.addEventListener("pointermove", mover);
-    window.addEventListener("pointerup", soltar);
-    window.addEventListener("pointercancel", soltar);
-    window.addEventListener("blur", soltar);
-  };
-
-  const iniciarArraste = (evento: ReactPointerEvent<HTMLDivElement>) => {
-    bloquearCliqueRef.current = false;
-    const viewport = scrollRef.current;
-    if (
-      !viewport ||
-      evento.pointerType !== "mouse" ||
-      evento.button !== 0 ||
-      (evento.target as HTMLElement).closest(
-        "button,a,input,select,textarea,label,[role=checkbox],[role=separator],[role=menuitem]",
-      )
-    ) {
-      return;
-    }
-    limparGestoRef.current?.();
-    const inicioX = evento.clientX;
-    const inicioScroll = viewport.scrollLeft;
-    const selecaoAnterior = document.body.style.userSelect;
-    let moveu = false;
-    const mover = (e: PointerEvent) => {
-      if (e.pointerId !== evento.pointerId) return;
-      const delta = e.clientX - inicioX;
-      if (!moveu && Math.abs(delta) < 5) return;
-      moveu = true;
-      bloquearCliqueRef.current = true;
-      setArrastando(true);
-      document.body.style.userSelect = "none";
-      e.preventDefault();
-      viewport.scrollLeft = inicioScroll - delta;
-    };
-    const soltar = () => {
-      window.removeEventListener("pointermove", mover);
-      window.removeEventListener("pointerup", soltar);
-      window.removeEventListener("pointercancel", soltar);
-      window.removeEventListener("blur", soltar);
-      document.body.style.userSelect = selecaoAnterior;
-      setArrastando(false);
-      window.setTimeout(() => {
-        bloquearCliqueRef.current = false;
-      }, 0);
-      limparGestoRef.current = null;
-    };
-    limparGestoRef.current = soltar;
-    window.addEventListener("pointermove", mover, { passive: false });
-    window.addEventListener("pointerup", soltar);
-    window.addEventListener("pointercancel", soltar);
-    window.addEventListener("blur", soltar);
-  };
+  }, [lancamentos, cotistasAeronave]);
 
   // Estados de Edição / Exclusão
   type AcaoDespesa = { tipo: "editar" | "excluir"; item: LancamentoEconomico };
@@ -683,400 +627,82 @@ export function LancamentosDespesaCotista({
     [lancamentos],
   );
 
-  const categorias = useMemo(
+  const partesPorLancamento = useMemo(() => {
+    const mapa = new Map<string, Map<string, ParteCotista>>();
+    for (const item of despesas) mapa.set(item.id, partesDoLancamento(item, cotistasAeronave));
+    return mapa;
+  }, [despesas, cotistasAeronave]);
+
+  const resumo = useMemo(() => {
+    let total = 0;
+    let pago = 0;
+    let atrasado = 0;
+    for (const item of despesas) {
+      total += Math.max(0, item.valorCentavos);
+      const pagoItem = Math.min(item.valorCentavos, Math.max(0, valorPagoLancamento(item)));
+      pago += pagoItem;
+      const emAberto = Math.max(0, item.valorCentavos - pagoItem);
+      if (emAberto > 0 && lancamentoAtrasado(item)) atrasado += emAberto;
+    }
+    const abertoTotal = Math.max(0, total - pago);
+    return { total, pago, atrasado, emAberto: Math.max(0, abertoTotal - atrasado) };
+  }, [despesas]);
+
+  const resumoCotistas = useMemo(
     () =>
-      [...new Set(despesas.map((item) => item.categoria || "Sem categoria"))].sort((a, b) =>
-        a.localeCompare(b, "pt-BR"),
-      ),
-    [despesas],
+      cotistasAeronave.map((cotista) => {
+        let total = 0;
+        let pago = 0;
+        for (const item of despesas) {
+          const parte = partesPorLancamento.get(item.id)?.get(cotista.id);
+          if (!parte) continue;
+          total += parte.valorCentavos;
+          pago += parte.pagoCentavos;
+        }
+        const falta = Math.max(0, total - pago);
+        return {
+          cotista,
+          total,
+          pago,
+          falta,
+          percentualPago: total > 0 ? Math.min(100, Math.round((pago / total) * 100)) : 0,
+        };
+      }),
+    [cotistasAeronave, despesas, partesPorLancamento],
+  );
+
+  const cotistaFiltro = useMemo(
+    () => cotistasAeronave.find((cotista) => cotista.id === cotistaFiltroId) ?? null,
+    [cotistasAeronave, cotistaFiltroId],
   );
 
   const filtradas = useMemo(() => {
-    const termo = normalizarBusca(busca.trim());
-    return despesas.filter((item) => {
-      const correspondeBusca =
-        !termo ||
-        normalizarBusca(
-          [
-            item.descricao,
-            nomeFornecedorLancamento(item, fornecedoresEdicao),
-            item.participanteNome,
-            item.categoria,
-            numerosDocumentosDoLancamento(item),
-            formatarData(item.dataEmissao || item.data),
-            formatarCentavos(item.valorCentavos),
-            formatarCentavos(valorPagoLancamento(item)),
-            item.tipoRateio || item.tipo,
-            ...item.rateios.map((r) => r.cotista),
-            item.pagoPor,
-            ...item.rateios.map((r) => r.pagoPor),
-            item.observacoes,
-            statusLancamento(item.status).label,
-          ]
-            .filter(Boolean)
-            .join(" "),
-        ).includes(termo);
-
-      return (
-        correspondeBusca &&
-        (filtroStatus === "todos" || normalizarStatus(item.status) === filtroStatus) &&
-        (filtroCategoria === "todas" ||
-          (item.categoria || "Sem categoria") === filtroCategoria) &&
-        (filtroDoc === "todos" || tipoDocumentoLancamento(item) === filtroDoc)
-      );
-    });
-  }, [despesas, busca, filtroStatus, filtroCategoria, filtroDoc, fornecedoresEdicao]);
-
-  const ordenarDataPor =
-    modoData === "vencimento"
-      ? "vencimento"
-      : modoData === "pagamento"
-        ? "pagamento"
-        : "emissao";
-
-  const dataParaOrdenacao = (item: LancamentoEconomico) =>
-    ordenarDataPor === "emissao"
-      ? item.dataEmissao || item.data
-      : ordenarDataPor === "vencimento"
-        ? item.prazo
-        : item.dataPagamento;
-
-  const formatarDataCurta = (valor: string | null | undefined) =>
-    formatarData(valor).replace(/\/\d{4}$/, "");
-
-  type ColunaDespesa = {
-    id: string;
-    titulo: string;
-    subtitulo?: string;
-    largura: number;
-    minimo: number;
-    numerica?: boolean;
-    cotista?: boolean;
-    primeiraCotista?: boolean;
-    valor?: (item: LancamentoEconomico) => string | number | null | undefined;
-    render: (item: LancamentoEconomico) => ReactNode;
-  };
-
-  const colunas: ColunaDespesa[] = [
-    {
-      id: "data",
-      titulo: "Data",
-      largura: 112,
-      minimo: 96,
-      valor: dataParaOrdenacao,
-      render: (item) => (
-        <div className="leading-tight">
-          {(modoData === "emissao" || modoData === "todos") && (
-            <span className="block">{formatarDataCurta(item.dataEmissao || item.data)}</span>
-          )}
-          {(modoData === "vencimento" || modoData === "todos") && (
-            <span className="block text-[11px] text-slate-400">
-              {modoData === "todos" ? "Venc. " : ""}
-              {formatarDataCurta(item.prazo)}
-            </span>
-          )}
-          {modoData === "todos" && item.dataPagamento && (
-            <span className="block text-[11px] text-emerald-400">
-              Pag. {formatarDataCurta(item.dataPagamento)}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      id: "documento",
-      titulo: "Doc",
-      largura: 115,
-      minimo: 88,
-      valor: numerosDocumentosDoLancamento,
-      render: (item) => (
-        <span
-          className="cotista-cell-ellipsis font-mono text-[11.5px] text-slate-300"
-          title={numerosDocumentosDoLancamento(item) || undefined}
-        >
-          {numerosDocumentosDoLancamento(item) || "—"}
-        </span>
-      ),
-    },
-    {
-      id: "descricao",
-      titulo: "Descrição",
-      largura: 250,
-      minimo: 150,
-      valor: (item) => item.descricao,
-      render: (item) => (
-        <span className="cotista-cell-ellipsis font-medium text-slate-100" title={item.descricao}>
-          {item.descricao || "—"}
-        </span>
-      ),
-    },
-    {
-      id: "fornecedor",
-      titulo: "Favorecido",
-      largura: 195,
-      minimo: 130,
-      valor: (item) => nomeFornecedorLancamento(item, fornecedoresEdicao),
-      render: (item) => {
-        const nome = nomeFornecedorLancamento(item, fornecedoresEdicao);
-        return (
-          <span className="cotista-cell-ellipsis text-slate-300" title={nome || undefined}>
-            {nome || "—"}
-          </span>
-        );
-      },
-    },
-    {
-      id: "categoria",
-      titulo: "Categoria",
-      largura: 155,
-      minimo: 110,
-      valor: (item) => item.categoria || "Sem categoria",
-      render: (item) => (
-        <span className="cotista-cell-ellipsis text-slate-300" title={item.categoria || undefined}>
-          {item.categoria || "Sem categoria"}
-        </span>
-      ),
-    },
-    {
-      id: "status",
-      titulo: "Status",
-      largura: 155,
-      minimo: 130,
-      valor: (item) => statusLancamento(item.status).label,
-      render: (item) => <StatusPagamentoCotista lancamento={item} />,
-    },
-    {
-      id: "tipo",
-      titulo: "Tipo Rateio",
-      largura: 145,
-      minimo: 115,
-      valor: (item) => item.tipoRateio || item.tipo,
-      render: (item) => (
-        <span className="cotista-cell-ellipsis text-[11.5px] text-slate-300">
-          {tipoRateioLancamento(item)}
-        </span>
-      ),
-    },
-    {
-      id: "valor-total",
-      titulo: "Valor Total",
-      largura: 135,
-      minimo: 115,
-      numerica: true,
-      valor: (item) => item.valorCentavos,
-      render: (item) => (
-        <span className="cotista-cell-money text-slate-100">
-          {formatarCentavos(item.valorCentavos)}
-        </span>
-      ),
-    },
-    {
-      id: "pago-por",
-      titulo: "Pago Por",
-      largura: 155,
-      minimo: 120,
-      valor: (item) => nomePagadoresDoLancamento(item, cotistasAeronave),
-      render: (item) => {
-        const pagador = nomePagadoresDoLancamento(item, cotistasAeronave);
-        return (
-          <span className="cotista-cell-ellipsis text-slate-200" title={pagador || undefined}>
-            {pagador || "—"}
-          </span>
-        );
-      },
-    },
-    // COLUNAS FINAIS: Clientes / Cotistas da aeronave, com % e valor de pagamento
-    ...cotistasAeronave.map(
-      (cotista, index): ColunaDespesa => ({
-        id: `cotista-${cotista.id}`,
-        titulo: cotista.nome,
-        subtitulo: `Cota ${Number(cotista.percentual_sociedade).toLocaleString("pt-BR", {
-          maximumFractionDigits: 2,
-        })}% · % / R$`,
-        largura: 195,
-        minimo: 165,
-        numerica: true,
-        cotista: true,
-        primeiraCotista: index === 0,
-        valor: (item) => rateioDoCotista(item, cotista, cotistasAeronave)?.valorCentavos,
-        render: (item) => {
-          const rateio = rateioDoCotista(item, cotista, cotistasAeronave);
-          if (!rateio) {
-            return <span className="block text-right text-slate-500">—</span>;
-          }
-          const pagouDireto = cotistaPagouLancamento(item, cotista, rateio);
-          const pctFormatado = Number(rateio.percentual).toLocaleString("pt-BR", {
-            maximumFractionDigits: 2,
-          });
-          return (
-            <div className="cotista-rateio-box">
-              <span className="cotista-rateio-meta">
-                <span>{pctFormatado}%</span>
-                {pagouDireto && (
-                  <span className="cotista-paid-pill" title="Pago por este cotista">
-                    <Check size={10} /> Pago
-                  </span>
-                )}
-              </span>
-              <span className="cotista-rateio-amount">
-                {formatarCentavos(rateio.valorCentavos)}
-              </span>
-            </div>
-          );
-        },
-      }),
-    ),
-  ];
-
-  const colunasVisiveis = colunas.filter((coluna) => !ocultas.has(coluna.id));
-
-  const alternarColunaOculta = (id: string) =>
-    setOcultas((atual) => {
-      const proximo = new Set(atual);
-      if (proximo.has(id)) proximo.delete(id);
-      else proximo.add(id);
-      return proximo;
-    });
-
-  const larguraTabela =
-    96 +
-    colunasVisiveis.reduce(
-      (total, coluna) => total + (larguras[coluna.id] ?? coluna.largura),
-      0,
+    const ordenadas = [...despesas].sort((a, b) =>
+      String(a.dataEmissao || a.data).localeCompare(String(b.dataEmissao || b.data)),
     );
+    if (!cotistaFiltro) return ordenadas;
+    return ordenadas.filter((item) => {
+      const parte = partesPorLancamento.get(item.id)?.get(cotistaFiltro.id);
+      return Boolean(parte && (parte.valorCentavos > 0 || parte.pagoCentavos > 0));
+    });
+  }, [despesas, cotistaFiltro, partesPorLancamento]);
 
-  const quantidadeColunas = colunasVisiveis.length + 1;
-
-  const ordenarPor = (coluna: string) =>
-    setOrdenacao((atual) => ({
-      coluna,
-      direcao: atual.coluna === coluna && atual.direcao === "asc" ? "desc" : "asc",
-    }));
-
-  const comparador = useMemo(
-    () => new Intl.Collator("pt-BR", { numeric: true, sensitivity: "base" }),
-    [],
-  );
-
-  const colunaOrdenada = colunas.find((coluna) => coluna.id === ordenacao.coluna);
-
-  const itensPorMes = new Map<string, LancamentoEconomico[]>();
-  for (const item of filtradas) {
-    const data = String(dataParaOrdenacao(item) ?? "").slice(0, 10);
-    const mes = /^\d{4}-\d{2}-\d{2}$/.test(data) ? data.slice(0, 7) : "Sem data";
-    const itens = itensPorMes.get(mes) ?? [];
-    itens.push(item);
-    itensPorMes.set(mes, itens);
-  }
-
-  const gruposPorMes = [...itensPorMes.entries()]
-    .sort(([mesA], [mesB]) => {
-      if (mesA === "Sem data") return mesB === "Sem data" ? 0 : 1;
-      if (mesB === "Sem data") return -1;
-      return ordenacao.coluna === "data" && ordenacao.direcao === "asc"
-        ? mesA.localeCompare(mesB)
-        : mesB.localeCompare(mesA);
-    })
-    .map(([mes, itens]) => ({
-      mes,
-      itens: [...itens].sort((a, b) => {
-        const primeiro = colunaOrdenada?.valor?.(a);
-        const segundo = colunaOrdenada?.valor?.(b);
-        if (primeiro == null || primeiro === "") return segundo == null || segundo === "" ? 0 : 1;
-        if (segundo == null || segundo === "") return -1;
-        const resultado =
-          typeof primeiro === "number" && typeof segundo === "number"
-            ? primeiro - segundo
-            : comparador.compare(String(primeiro), String(segundo));
-        return (
-          (ordenacao.direcao === "asc" ? resultado : -resultado) ||
-          comparador.compare(a.id, b.id)
-        );
-      }),
-    }));
-
-  const totalPaginas = Math.max(1, Math.ceil(filtradas.length / porPagina));
-  const paginaAtual = Math.min(pagina, totalPaginas);
-  const inicioPagina = (paginaAtual - 1) * porPagina;
-
-  const gruposDaPagina = useMemo(() => {
-    let deslocamento = 0;
-    return gruposPorMes
-      .map((grupo) => {
-        const inicio = deslocamento;
-        deslocamento += grupo.itens.length;
-        return {
-          ...grupo,
-          itens: grupo.itens.slice(
-            Math.max(0, inicioPagina - inicio),
-            Math.max(0, inicioPagina + porPagina - inicio),
-          ),
-        };
-      })
-      .filter((grupo) => grupo.itens.length > 0);
-  }, [gruposPorMes, inicioPagina, porPagina]);
-
-  const itensDaPagina = gruposDaPagina.flatMap((grupo) => grupo.itens);
-
-  // Totais gerais e por cotista
-  const totalLancado = despesas.reduce((total, item) => total + item.valorCentavos, 0);
-  const totalPago = despesas.reduce((total, item) => total + valorPagoLancamento(item), 0);
-  const totalAberto = Math.max(0, totalLancado - totalPago);
-  const totalFiltrado = filtradas.reduce((total, item) => total + item.valorCentavos, 0);
-
-  const resumoPorCotista = useMemo(
+  const totalDaParte = useMemo(
     () =>
-      cotistasAeronave.map((cotista) => {
-        let totalRateado = 0;
-        let totalPagoDireto = 0;
-        for (const item of filtradas) {
-          const rateio = rateioDoCotista(item, cotista, cotistasAeronave);
-          if (!rateio) continue;
-          totalRateado += rateio.valorCentavos;
-          if (cotistaPagouLancamento(item, cotista, rateio)) {
-            totalPagoDireto += rateio.valorCentavos;
-          }
-        }
-        return {
-          id: cotista.id,
-          nome: cotista.nome,
-          percentualSociedade: cotista.percentual_sociedade,
-          totalRateado,
-          totalPagoDireto,
-        };
-      }),
-    [cotistasAeronave, filtradas],
+      cotistaFiltro
+        ? filtradas.reduce(
+            (total, item) =>
+              total + (partesPorLancamento.get(item.id)?.get(cotistaFiltro.id)?.valorCentavos ?? 0),
+            0,
+          )
+        : 0,
+    [cotistaFiltro, filtradas, partesPorLancamento],
   );
 
-  const itensSelecionados = useMemo(
-    () => filtradas.filter((item) => selecionados.has(item.id)),
-    [filtradas, selecionados],
-  );
-  const totalSelecionado = itensSelecionados.reduce(
-    (total, item) => total + item.valorCentavos,
-    0,
-  );
-
-  const todosDaPaginaSelecionados =
-    itensDaPagina.length > 0 && itensDaPagina.every((item) => selecionados.has(item.id));
-
-  const alternarSelecao = (id: string) =>
-    setSelecionados((atual) => {
-      const proximo = new Set(atual);
-      if (proximo.has(id)) proximo.delete(id);
-      else proximo.add(id);
-      return proximo;
-    });
-
-  const alternarSelecaoDaPagina = () =>
-    setSelecionados((atual) => {
-      const proximo = new Set(atual);
-      itensDaPagina.forEach((item) => {
-        if (todosDaPaginaSelecionados) proximo.delete(item.id);
-        else proximo.add(item.id);
-      });
-      return proximo;
-    });
+  const valorDaLinha = (item: LancamentoEconomico) =>
+    cotistaFiltro
+      ? partesPorLancamento.get(item.id)?.get(cotistaFiltro.id)?.valorCentavos ?? 0
+      : item.valorCentavos;
 
   const alternarExpandido = (id: string) =>
     setExpandidos((atual) => {
@@ -1086,16 +712,16 @@ export function LancamentosDespesaCotista({
       return proximo;
     });
 
-  const temFiltros = Boolean(
-    busca || filtroStatus !== "todos" || filtroCategoria !== "todas" || filtroDoc !== "todos",
-  );
+  const formatarDataCurta = (valor: string | null | undefined) =>
+    formatarData(valor).replace(/\/\d{4}$/, "");
 
-  const limparFiltros = () => {
-    setBusca("");
-    setFiltroStatus("todos");
-    setFiltroCategoria("todas");
-    setFiltroDoc("todos");
-  };
+  const mesReferencia = mesesSelecionados[mesesSelecionados.length - 1] || mesAtualLocal();
+  const rotuloPeriodo = rotuloMesCotista(mesReferencia);
+
+
+  const larguraTabela = "100%";
+
+
 
   // Edição / Exclusão handlers (idênticos ao fluxo existente)
   const atualizarEdicao = (campo: keyof Omit<EdicaoLancamento, "rateios">, valor: string) =>
@@ -1427,601 +1053,443 @@ export function LancamentosDespesaCotista({
     }
   };
 
-  const mesReferencia = mesesSelecionados[mesesSelecionados.length - 1] || mesAtualLocal();
-  const alternarMes = (mes: string) =>
-    aoAlterarMeses(
-      mesesSelecionados.includes(mes)
-        ? mesesSelecionados.filter((item) => item !== mes)
-        : [...mesesSelecionados, mes],
-    );
-  const selecionarMesUnico = (mes: string) => {
-    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) aoAlterarMeses([mes]);
-  };
 
-  const filtrosAtivos =
-    Number(filtroStatus !== "todos") +
-    Number(filtroCategoria !== "todas") +
-    Number(filtroDoc !== "todos") +
-    Number(modoData !== "emissao");
+
+
+
+
+
+
+
+
+
+  const seloStatus = (item: LancamentoEconomico) => (
+    <span className="fc-status" data-tom={tomStatusLancamento(item)}>
+      {rotuloStatusLancamento(item)}
+    </span>
+  );
+
+  const acoesDaLinha = (item: LancamentoEconomico, aberto: boolean, compacto = false) => (
+    <div className="fc-celula-acoes">
+      {!somenteLeitura && (
+        <>
+          <button
+            type="button"
+            className="fc-acao"
+            aria-label={
+              item.reembolsavel && !podeDarBaixa(item)
+                ? "Baixa Share"
+                : `Dar baixa em ${item.descricao}`
+            }
+            title={item.reembolsavel && !podeDarBaixa(item) ? "Baixa Share" : "Dar baixa"}
+            disabled={!podeDarBaixa(item)}
+            onClick={() => setBaixaSelecionada(item)}
+          >
+            <Coins size={15} aria-hidden="true" />
+            <span className="sr-only">
+              {item.reembolsavel && !podeDarBaixa(item) ? "Baixa Share" : "Dar baixa"}
+            </span>
+          </button>
+          <button
+            type="button"
+            className="fc-acao"
+            aria-label={`Anexos de ${item.descricao}`}
+            aria-expanded={aberto}
+            title="Anexos"
+            onClick={() => alternarExpandido(item.id)}
+          >
+            <Paperclip size={15} aria-hidden="true" />
+          </button>
+        </>
+      )}
+      {somenteLeitura && (
+        <button
+          type="button"
+          className="fc-acao"
+          aria-label={`Anexos de ${item.descricao}`}
+          aria-expanded={aberto}
+          title="Anexos"
+          onClick={() => alternarExpandido(item.id)}
+        >
+          <Paperclip size={15} aria-hidden="true" />
+        </button>
+      )}
+      {!somenteLeitura && !compacto && (
+        <>
+          <button
+            type="button"
+            className="fc-acao"
+            aria-label={`Editar ${item.descricao}`}
+            title="Editar"
+            disabled={item.id.startsWith("emprestimo:")}
+            onClick={() => abrirAcao("editar", item)}
+          >
+            <Pencil size={15} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="fc-acao"
+            aria-label={`Excluir ${item.descricao}`}
+            title="Excluir"
+            disabled={item.id.startsWith("emprestimo:")}
+            onClick={() => abrirAcao("excluir", item)}
+          >
+            <Trash2 size={15} aria-hidden="true" />
+          </button>
+        </>
+      )}
+      {!somenteLeitura && compacto && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="fc-acao"
+              aria-label={`Mais ações de ${item.descricao}`}
+              title="Mais ações"
+            >
+              <MoreHorizontal size={15} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={item.id.startsWith('emprestimo:')} onSelect={() => abrirAcao("editar", item)}>
+              <Pencil size={14} className="mr-2" /> Editar
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={item.id.startsWith("emprestimo:")}
+              onSelect={() => abrirAcao("excluir", item)}
+            >
+              <Trash2 size={14} className="mr-2" /> Excluir
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </div>
+  );
+
 
   return (
-    <section className="erp-financeiro cotista-ledger-shell lancamentos-mensais-erp !mt-[1px]" aria-label="Lançamentos mensais">
-      <style>{ESTILOS_FINANCEIRO}</style>
-      {/* Cabeçalho com totais gerais */}
-      <header className="cotista-ledger-header">
-        <div className="cotista-ledger-title">
-          <h2>Lançamentos mensais</h2>
+    <section className="cotista-ledger-shell fc-lancamentos" aria-label="Lançamentos mensais">
+      {carregando ? (
+        <div className="fc-esqueleto" aria-busy="true">
+          <div className="fc-esqueleto-bloco fc-esqueleto-grade" aria-hidden="true">
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+          </div>
+          <div className="fc-esqueleto-bloco" aria-hidden="true">
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+          </div>
+          <div className="fc-esqueleto-bloco" aria-hidden="true">
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+            <span className="fc-esqueleto-barra" />
+          </div>
+          <span role="status" className="sr-only">Carregando lançamentos…</span>
         </div>
-        <div className="cotista-ledger-kpis">
-          <div className="cotista-kpi-item">
-            <span>Lançado</span>
-            <strong>{carregando ? "—" : formatarCentavos(totalLancado)}</strong>
-          </div>
-          <div className="cotista-kpi-item">
-            <span>Pago</span>
-            <strong className="text-emerald-400">
-              {carregando ? "—" : formatarCentavos(totalPago)}
-            </strong>
-          </div>
-          <div className="cotista-kpi-item">
-            <span>Em aberto</span>
-            <strong className="text-amber-400">
-              {carregando ? "—" : formatarCentavos(totalAberto)}
-            </strong>
-          </div>
-          {temFiltros && (
-            <div className="cotista-kpi-item">
-              <span>Total filtrado</span>
-              <strong className="text-sky-400">
-                {carregando ? "—" : formatarCentavos(totalFiltrado)}
-              </strong>
+      ) : !despesas.length ? (
+        <>
+          <div className="fc-resumo" role="group" aria-label="Resumo do período">
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Total de despesas</span>
+              <strong className="fc-resumo-valor">{formatarCentavos(0)}</strong>
             </div>
-          )}
-        </div>
-      </header>
-
-      {/* Toolbar estilo grade corporativa (Busca + Ações + Show/Hide Columns + Exportar + Paginação no topo) */}
-      <div className="cotista-toolbar" role="group" aria-label="Controles dos lançamentos">
-        <div className="cotista-toolbar-left">
-          <div className="cotista-search-box">
-            <Search size={14} aria-hidden="true" />
-            <input
-              type="search"
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar descrição, doc, cotista..."
-              aria-label="Buscar nos lançamentos"
-            />
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Pago</span>
+              <strong className="fc-resumo-valor" data-tom="pago">{formatarCentavos(0)}</strong>
+            </div>
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Em aberto</span>
+              <strong className="fc-resumo-valor" data-tom="aberto">{formatarCentavos(0)}</strong>
+            </div>
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Atrasado</span>
+              <strong className="fc-resumo-valor" data-tom="atrasado">{formatarCentavos(0)}</strong>
+            </div>
           </div>
-
-          {!somenteLeitura && (
-            <button type="button" className="cotista-btn cotista-btn-primary" onClick={aoNovo}>
-              <Plus size={15} aria-hidden="true" />
-              Novo lançamento
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="cotista-btn"
-            aria-expanded={filtrosAbertos}
-            onClick={() => setFiltrosAbertos((v) => !v)}
-          >
-            <Filter size={14} aria-hidden="true" />
-            Filtros
-            {filtrosAtivos > 0 && <span className="cotista-badge-count">{filtrosAtivos}</span>}
-          </button>
-
-          {/* Show / Hide columns com ícones de olho igual à referência */}
-          <div ref={colunasAnchorRef} className="cotista-columns-anchor">
-            <button
-              type="button"
-              className="cotista-btn"
-              aria-expanded={menuColunasAberto}
-              onClick={() => setMenuColunasAberto((v) => !v)}
-            >
-              <SlidersHorizontal size={14} aria-hidden="true" />
-              Exibir/Ocultar colunas
-            </button>
-
-            {menuColunasAberto && (
-              <div className="cotista-columns-popover" role="listbox" aria-label="Colunas da tabela">
-                {colunas.map((coluna) => {
-                  const visivel = !ocultas.has(coluna.id);
-                  return (
-                    <button
-                      key={coluna.id}
-                      type="button"
-                      role="option"
-                      aria-selected={visivel}
-                      data-visible={visivel}
-                      disabled={visivel && colunasVisiveis.length === 1}
-                      onClick={() => alternarColunaOculta(coluna.id)}
-                      className="cotista-columns-item"
-                    >
-                      <span className="truncate">
-                        {coluna.titulo}
-                        {coluna.cotista ? " (Cotista)" : ""}
-                      </span>
-                      {visivel ? (
-                        <Eye size={14} className="shrink-0 text-primary" />
-                      ) : (
-                        <EyeOff size={14} className="shrink-0 text-slate-500" />
-                      )}
-                    </button>
-                  );
-                })}
-                <div className="cotista-columns-footer">
-                  <button
-                    type="button"
-                    className="cotista-btn h-7 px-2 text-[11px]"
-                    onClick={() => {
-                      setOcultas(new Set());
-                      setLarguras({});
-                    }}
-                  >
-                    <RotateCcw size={12} /> Restaurar padrão
-                  </button>
-                </div>
-              </div>
+          <div className="fc-estado">
+            <ReceiptText size={22} aria-hidden="true" />
+            <h3>Nenhum lançamento em {rotuloPeriodo}</h3>
+            <p>
+              Não há despesas lançadas neste período. Registre o primeiro lançamento para montar
+              o rateio entre os cotistas.
+            </p>
+            {!somenteLeitura && (
+              <button type="button" className="fc-btn fc-btn-primaria" onClick={aoNovo}>
+                <Plus size={15} aria-hidden="true" />
+                Novo lançamento
+              </button>
             )}
           </div>
-
-          <div className="cotista-period-group">
-            <SeletorMesesCotista
-              mesesSelecionados={mesesSelecionados}
-              aoAlternar={alternarMes}
-              aoSelecionarMesAtual={() => aoSelecionarMes(mesAtualLocal())}
-              aoSelecionarAno={(ano) => aoAlterarMeses(Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`))}
-            />
-            <button
-              type="button"
-              className="cotista-btn cotista-btn-icon"
-              aria-label="Mês anterior"
-              onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, -1))}
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <span className="cotista-period-label" aria-live="polite">
-              {mesesSelecionados.length === 1
-                ? rotuloMesCotista(mesReferencia)
-                : `${mesesSelecionados.length} meses`}
-            </span>
-            <button
-              type="button"
-              className="cotista-btn cotista-btn-icon"
-              aria-label="Próximo mês"
-              onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, 1))}
-            >
-              <ChevronRight size={15} />
-            </button>
-          </div>
-        </div>
-
-        <div className="cotista-toolbar-right">
-          {/* Paginação compacta no topo direito */}
-          <div className="cotista-top-pagination">
-            <span>
-              Mostrando{" "}
-              <strong className="text-slate-200">
-                {filtradas.length ? inicioPagina + 1 : 0}
-              </strong>{" "}
-              a{" "}
-              <strong className="text-slate-200">
-                {Math.min(inicioPagina + porPagina, filtradas.length)}
-              </strong>{" "}
-              de <strong className="text-slate-200">{filtradas.length}</strong>
-            </span>
-            <div className="cotista-page-nav" role="navigation" aria-label="Paginação">
-              <button
-                type="button"
-                disabled={carregando || paginaAtual === 1}
-                aria-label="Primeira página"
-                onClick={() => setPagina(1)}
-              >
-                <ChevronsLeft size={14} />
-              </button>
-              <button
-                type="button"
-                disabled={carregando || paginaAtual === 1}
-                aria-label="Página anterior"
-                onClick={() => setPagina(paginaAtual - 1)}
-              >
-                <ChevronLeft size={14} />
-              </button>
-              <button
-                type="button"
-                disabled={carregando || paginaAtual === totalPaginas}
-                aria-label="Próxima página"
-                onClick={() => setPagina(paginaAtual + 1)}
-              >
-                <ChevronRight size={14} />
-              </button>
-              <button
-                type="button"
-                disabled={carregando || paginaAtual === totalPaginas}
-                aria-label="Última página"
-                onClick={() => setPagina(totalPaginas)}
-              >
-                <ChevronsRight size={14} />
-              </button>
+        </>
+      ) : (
+        <>
+          <div className="fc-resumo" role="group" aria-label="Resumo do período">
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Total de despesas</span>
+              <strong className="fc-resumo-valor">{formatarCentavos(resumo.total)}</strong>
             </div>
-            <select
-              aria-label="Registros por página"
-              value={porPagina}
-              onChange={(e) => setPorPagina(Number(e.target.value))}
-            >
-              {[10, 25, 50, 100].map((qtd) => (
-                <option key={qtd} value={qtd}>
-                  {qtd}
-                </option>
-              ))}
-            </select>
-            <ControleZoomTabela
-              zoom={zoom}
-              alterar={alterarZoom}
-              restaurar={() => definirZoom(100)}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Painel de filtros avançados */}
-      {filtrosAbertos && (
-        <div className="cotista-filter-bar">
-          <div className="space-y-1">
-            <Label className="text-[11px] text-slate-400">Exibição de Data</Label>
-            <Select
-              value={modoData}
-              onValueChange={(v) => setModoData(v as typeof modoData)}
-            >
-              <SelectTrigger className="h-8 border-input bg-background text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-border bg-popover text-popover-foreground">
-                <SelectItem value="emissao">Emissão</SelectItem>
-                <SelectItem value="vencimento">Vencimento</SelectItem>
-                <SelectItem value="pagamento">Pagamento</SelectItem>
-                <SelectItem value="todos">Todas as datas</SelectItem>
-              </SelectContent>
-            </Select>
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Pago</span>
+              <strong className="fc-resumo-valor" data-tom="pago">{formatarCentavos(resumo.pago)}</strong>
+            </div>
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Em aberto</span>
+              <strong className="fc-resumo-valor" data-tom="aberto">{formatarCentavos(resumo.emAberto)}</strong>
+            </div>
+            <div className="fc-resumo-item">
+              <span className="fc-resumo-rotulo">Atrasado</span>
+              <strong className="fc-resumo-valor" data-tom="atrasado">{formatarCentavos(resumo.atrasado)}</strong>
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <Label className="text-[11px] text-slate-400">Status</Label>
-            <Select value={filtroStatus} onValueChange={setFiltroStatus}>
-              <SelectTrigger className="h-8 border-input bg-background text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-border bg-popover text-popover-foreground">
-                <SelectItem value="todos">Todos os status</SelectItem>
-                {STATUS_LANCAMENTO.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>
-                    {s.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-[11px] text-slate-400">Categoria</Label>
-            <Select value={filtroCategoria} onValueChange={setFiltroCategoria}>
-              <SelectTrigger className="h-8 border-input bg-background text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-64 border-border bg-popover text-popover-foreground">
-                <SelectItem value="todas">Todas as categorias</SelectItem>
-                {categorias.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label className="text-[11px] text-slate-400">Tipo de Documento</Label>
-            <Select value={filtroDoc} onValueChange={setFiltroDoc}>
-              <SelectTrigger className="h-8 border-input bg-background text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-border bg-popover text-popover-foreground">
-                <SelectItem value="todos">Todos os documentos</SelectItem>
-                {TIPOS_DOCUMENTO_COTISTA.map((doc) => (
-                  <SelectItem key={doc.valor} value={doc.valor}>
-                    {doc.rotulo}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {temFiltros && (
-            <button type="button" className="cotista-btn h-8 text-xs" onClick={limparFiltros}>
-              <X size={13} /> Limpar filtros
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Barra de seleção múltipla */}
-      {itensSelecionados.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-x border-border bg-primary/10 px-4 py-2 text-xs text-foreground">
-          <span>
-            <strong>{itensSelecionados.length}</strong> selecionado(s) · Soma:{" "}
-            <strong className="font-mono">{formatarCentavos(totalSelecionado)}</strong>
-          </span>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1 text-sky-300 hover:underline"
-            onClick={() => setSelecionados(new Set())}
-          >
-            <X size={12} /> Limpar seleção
-          </button>
-        </div>
-      )}
-
-      {/* Grade de dados principal */}
-      <div
-        ref={scrollRef}
-        data-dragging={arrastando}
-        className="erp-tabela-container cotista-table-viewport"
-        role="region"
-        aria-label="Tabela de lançamentos mensais"
-        tabIndex={0}
-        onPointerDown={iniciarArraste}
-        onClickCapture={(evento) => {
-          if (bloquearCliqueRef.current && evento.detail > 0) {
-            evento.preventDefault();
-            evento.stopPropagation();
-            bloquearCliqueRef.current = false;
-          }
-        }}
-      >
-        <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela, zoom: zoom / 100 }}>
-          <colgroup>
-            <col style={{ width: 96 }} />
-            {colunasVisiveis.map((coluna) => (
-              <col key={coluna.id} style={{ width: larguras[coluna.id] ?? coluna.largura }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" className="cotista-sticky-left">
-                <div className="flex items-center justify-center gap-1.5">
-                  {!somenteLeitura && (
-                    <input
-                      type="checkbox"
-                      checked={todosDaPaginaSelecionados}
-                      disabled={carregando || !itensDaPagina.length}
-                      aria-label="Selecionar todos desta página"
-                      onChange={alternarSelecaoDaPagina}
-                      className="h-3.5 w-3.5 accent-primary"
-                    />
-                  )}
+          {resumoCotistas.length > 0 && (
+            <section className="fc-rateio" aria-label="Rateio por cotista">
+              <header className="fc-rateio-cabecalho">
+                <div>
+                  <h3>Rateio por cotista</h3>
+                  <p>Clique em um cotista para ver apenas a parte dele nos lançamentos.</p>
                 </div>
-              </th>
-              {colunasVisiveis.map((coluna) => (
-                <th
-                  key={coluna.id}
-                  scope="col"
-                  className={`${coluna.cotista ? "is-cotista-col" : ""} ${
-                    coluna.primeiraCotista ? "is-cotista-first" : ""
-                  }`}
-                  aria-sort={
-                    coluna.valor
-                      ? ordenacao.coluna === coluna.id
-                        ? ordenacao.direcao === "asc"
-                          ? "ascending"
-                          : "descending"
-                        : "none"
-                      : undefined
-                  }
-                >
-                  <div className="cotista-th-inner">
-                    {coluna.valor ? (
-                      <button
-                        type="button"
-                        className="cotista-sort-btn"
-                        data-active={ordenacao.coluna === coluna.id}
-                        onClick={() => ordenarPor(coluna.id)}
-                      >
-                        <span className="cotista-th-title">
-                          <span>{coluna.titulo}</span>
-                          {coluna.subtitulo && <small>{coluna.subtitulo}</small>}
-                        </span>
-                        {ordenacao.coluna !== coluna.id ? (
-                          <ChevronsUpDown size={12} className="shrink-0 text-slate-400" />
-                        ) : ordenacao.direcao === "asc" ? (
-                          <ChevronUp size={12} className="shrink-0 text-primary" />
-                        ) : (
-                          <ChevronDown size={12} className="shrink-0 text-primary" />
-                        )}
-                      </button>
-                    ) : (
-                      <span>{coluna.titulo}</span>
-                    )}
-                  </div>
-                  <span
-                    role="separator"
-                    aria-orientation="vertical"
-                    className="cotista-resizer"
-                    onPointerDown={(e) => iniciarRedimensionamento(coluna.id, coluna.minimo, e)}
-                    onDoubleClick={() =>
-                      setLarguras((atual) => ({ ...atual, [coluna.id]: coluna.largura }))
+              </header>
+              <div className="fc-cotista-lista">
+                {resumoCotistas.map(({ cotista, total, falta, percentualPago }) => (
+                  <button
+                    key={cotista.id}
+                    type="button"
+                    className="fc-cotista-linha"
+                    aria-pressed={cotistaFiltroId === cotista.id}
+                    onClick={() =>
+                      setCotistaFiltroId((atual) => (atual === cotista.id ? null : cotista.id))
                     }
-                  />
-                </th>
-              ))}
-            </tr>
-          </thead>
+                  >
+                    <span className="fc-cotista-nome">{cotista.nome}</span>
+                    <span className="fc-cotista-percentual">
+                      {Number(cotista.percentual_sociedade).toLocaleString("pt-BR", {
+                        maximumFractionDigits: 2,
+                      })}
+                      %
+                    </span>
+                    <span className="fc-cotista-progresso">
+                      <span className="fc-barra" aria-hidden="true">
+                        <span style={{ width: `${percentualPago}%` }} />
+                      </span>
+                      <span className="fc-cotista-pago">{percentualPago}% pago</span>
+                    </span>
+                    <span className="fc-cotista-falta">
+                      {total === 0 ? (
+                        "Sem lançamentos"
+                      ) : falta > 0 ? (
+                        <>
+                          Falta <strong>{formatarCentavos(falta)}</strong>
+                        </>
+                      ) : (
+                        <strong data-quitado="true">Quitado</strong>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
-          {carregando ? (
-            <tbody>
-              <tr>
-                <td colSpan={quantidadeColunas} className="px-4 py-10 text-center text-slate-400">
-                  <span className="inline-flex items-center gap-2">
-                    <Loader2 size={16} className="animate-spin" /> Carregando lançamentos…
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          ) : gruposDaPagina.length ? (
-            gruposDaPagina.map(({ mes, itens }) => (
-              <tbody key={mes}>
-                {(mesesSelecionados.length > 1 || ordenarDataPor === "vencimento") && (
-                  <tr className="cotista-month-divider">
-                    <th scope="rowgroup" colSpan={quantidadeColunas}>
-                      <div className="flex items-center justify-between">
-                        <span className="capitalize">
-                          {rotuloMesCotista(mes)} ({itens.length})
-                        </span>
-                        <span className="font-mono text-xs text-slate-300">
-                          Subtotal:{" "}
-                          {formatarCentavos(itens.reduce((t, i) => t + i.valorCentavos, 0))}
-                        </span>
-                      </div>
-                    </th>
-                  </tr>
-                )}
-                {itens.map((item) => {
-                  const aberto = expandidos.has(item.id);
-                  const selecionado = selecionados.has(item.id);
-                  return (
-                    <Fragment key={item.id}>
-                      <tr
-                        className="cotista-row"
-                        data-expanded={aberto}
-                        data-selected={selecionado}
-                      >
-                        <td className="cotista-sticky-left">
-                          <div className="flex items-center justify-center gap-1">
-                            <button
-                              type="button"
-                              aria-label={aberto ? "Recolher detalhes" : "Expandir detalhes"}
-                              aria-expanded={aberto}
-                              onClick={() => alternarExpandido(item.id)}
-                              className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
-                            >
-                              <ChevronRight
-                                size={14}
-                                className={`transition-transform ${aberto ? "rotate-90" : ""}`}
-                              />
-                            </button>
-                            {!somenteLeitura && (
-                              <>
-                                <input
-                                  type="checkbox"
-                                  checked={selecionado}
-                                  aria-label={`Selecionar ${item.descricao}`}
-                                  onChange={() => alternarSelecao(item.id)}
-                                  className="h-3.5 w-3.5 accent-primary"
-                                />
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label={`Ações de ${item.descricao}`}
-                                      className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-700/60 hover:text-white"
-                                    >
-                                      <MoreHorizontal size={14} />
-                                    </button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="start" className="min-w-40">
-                                    <DropdownMenuItem disabled={item.id.startsWith('emprestimo:')} onSelect={() => abrirAcao("editar", item)}>
-                                      <Pencil size={14} className="mr-2" /> Editar
-                                    </DropdownMenuItem>
-                                    {podeDarBaixa(item) && (
-                                      <DropdownMenuItem
-                                        onSelect={() => setBaixaSelecionada(item)}
-                                      >
-                                        <Coins size={14} className="mr-2" /> Dar baixa
-                                      </DropdownMenuItem>
-                                    )}
-                                    <DropdownMenuItem
-                                      className="text-destructive" disabled={item.id.startsWith('emprestimo:')}
-                                      onSelect={() => abrirAcao("excluir", item)}
-                                    >
-                                      <Trash2 size={14} className="mr-2" /> Excluir
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </>
-                            )}
-                          </div>
-                        </td>
-                        {colunasVisiveis.map((coluna) => (
-                          <td
-                            key={coluna.id}
-                            className={`${coluna.cotista ? "is-cotista-col" : ""} ${
-                              coluna.primeiraCotista ? "is-cotista-first" : ""
-                            }`}
-                          >
-                            {coluna.render(item)}
-                          </td>
-                        ))}
+          <section className="fc-tabela-cartao" aria-label="Lançamentos do período">
+            <header className="fc-tabela-cabecalho">
+              <div>
+                <h3>Lançamentos</h3>
+                <p>
+                  {filtradas.length} {filtradas.length === 1 ? "lançamento" : "lançamentos"} em{" "}
+                  {rotuloPeriodo}
+                </p>
+              </div>
+              <div className="fc-tabela-ferramentas">
+                <ControleZoomTabela
+                  zoom={zoom}
+                  alterar={alterarZoom}
+                  restaurar={() => definirZoom(100)}
+                />
+              </div>
+            </header>
+
+            {cotistaFiltro && (
+              <div className="fc-filtro-ativo">
+                Mostrando a parte de <strong>{cotistaFiltro.nome}</strong> · total{" "}
+                {formatarCentavos(totalDaParte)}
+                <button
+                  type="button"
+                  className="fc-link"
+                  onClick={() => setCotistaFiltroId(null)}
+                >
+                  Limpar filtro
+                </button>
+              </div>
+            )}
+            {filtradas.length ? (
+              <>
+                <div
+                  className="erp-tabela-container cotista-table-viewport"
+                  role="region"
+                  aria-label="Tabela de lançamentos mensais"
+                  tabIndex={0}
+                >
+                  <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela, zoom: zoom / 100 }}>
+                    <colgroup>
+                      <col style={{ width: 112 }} />
+                      <col />
+                      <col style={{ width: 148 }} />
+                      <col style={{ width: 168 }} />
+                      <col style={{ width: 144 }} />
+                      <col style={{ width: 132 }} />
+                      <col style={{ width: 152 }} />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th scope="col">Data</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Categoria</th>
+                        <th scope="col">Fornecedor</th>
+                        <th scope="col" className="fc-col-valor">Valor</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" className="fc-col-acoes">Ações</th>
                       </tr>
-                      {aberto && (
-                        <tr>
-                          <td colSpan={quantidadeColunas} className="p-0">
-                            <LancamentoExpandido
+                    </thead>
+                    <tbody>
+                      {filtradas.map((item) => {
+                        const aberto = expandidos.has(item.id);
+                        const fornecedor = nomeFornecedorLancamento(item, fornecedoresEdicao) || "—";
+                        return (
+                          <Fragment key={item.id}>
+                            <tr className="fc-linha" data-expanded={aberto}>
+                              <td>
+                                <div className="fc-celula-data">
+                                  <button
+                                    type="button"
+                                    className="fc-expandir"
+                                    aria-label={
+                                      aberto
+                                        ? `Recolher detalhes de ${item.descricao}`
+                                        : `Expandir detalhes de ${item.descricao}`
+                                    }
+                                    aria-expanded={aberto}
+                                    onClick={() => alternarExpandido(item.id)}
+                                  >
+                                    <ChevronRight size={14} aria-hidden="true" />
+                                  </button>
+                                  <span>{formatarDataCurta(item.dataEmissao || item.data)}</span>
+                                </div>
+                              </td>
+                              <td>
+                                <span className="fc-celula-descricao" title={item.descricao}>
+                                  {item.descricao || "—"}
+                                </span>
+                              </td>
+                              <td>
+                                <span
+                                  className="fc-celula-categoria"
+                                  title={item.categoria || "Sem categoria"}
+                                >
+                                  {item.categoria || "Sem categoria"}
+                                </span>
+                              </td>
+                              <td>
+                                <span className="fc-celula-fornecedor" title={fornecedor}>
+                                  {fornecedor}
+                                </span>
+                              </td>
+                              <td className="fc-celula-valor">
+                                {formatarCentavos(valorDaLinha(item))}
+                                {cotistaFiltro && (
+                                  <small>de {formatarCentavos(item.valorCentavos)}</small>
+                                )}
+                              </td>
+                              <td>{seloStatus(item)}</td>
+                              <td>{acoesDaLinha(item, aberto)}</td>
+                            </tr>
+                            {aberto && (
+                              <tr className="fc-linha-detalhe">
+                                <td colSpan={7}>
+                                  <DetalhesLancamento
+                                    lancamento={item}
+                                    cotistasAeronave={cotistasAeronave}
+                                    partes={partesPorLancamento.get(item.id) ?? new Map()}
+                                    cotistaFiltroId={cotistaFiltroId}
+                                    fornecedoresEdicao={fornecedoresEdicao}
+                                    aoAbrirDocumento={(nome, url) =>
+                                      setDocumentoAberto({ nome, url })
+                                    }
+                                  />
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <ul className="fc-lista-mobile">
+                  {filtradas.map((item) => {
+                    const aberto = expandidos.has(item.id);
+                    const fornecedor = nomeFornecedorLancamento(item, fornecedoresEdicao) || "—";
+                    return (
+                      <li key={item.id} className="fc-item-mobile">
+                        <button
+                          type="button"
+                          className="fc-item-resumo"
+                          aria-expanded={aberto}
+                          onClick={() => alternarExpandido(item.id)}
+                        >
+                          <span className="fc-item-descricao">{item.descricao || "—"}</span>
+                          <span className="fc-item-valor">
+                            {formatarCentavos(valorDaLinha(item))}
+                          </span>
+                          <span className="fc-item-linha">
+                            <span>{formatarDataCurta(item.dataEmissao || item.data)}</span>
+                            {seloStatus(item)}
+                            <ChevronRight size={14} className="fc-item-seta" aria-hidden="true" />
+                          </span>
+                          <span className="fc-item-meta">
+                            {[item.categoria || "Sem categoria", fornecedor].join(" · ")}
+                          </span>
+                        </button>
+                        <div className="fc-item-acoes">{acoesDaLinha(item, aberto, true)}</div>
+                        {aberto && (
+                          <div className="fc-item-detalhe">
+                            <DetalhesLancamento
                               lancamento={item}
                               cotistasAeronave={cotistasAeronave}
+                              partes={partesPorLancamento.get(item.id) ?? new Map()}
+                              cotistaFiltroId={cotistaFiltroId}
                               fornecedoresEdicao={fornecedoresEdicao}
                               aoAbrirDocumento={(nome, url) => setDocumentoAberto({ nome, url })}
                             />
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
-                  );
-                })}
-              </tbody>
-            ))
-          ) : (
-            <tbody>
-              <tr>
-                <td colSpan={quantidadeColunas} className="px-4 py-12 text-center text-slate-400">
-                  Nenhum lançamento encontrado para os filtros aplicados.
-                </td>
-              </tr>
-            </tbody>
-          )}
-        </table>
-        <LegendaPagamentosCotista />
-      </div>
-
-      {/* Rodapé consolidado com resumo de cada cliente/cotista no final */}
-      <footer className="cotista-summary-footer !text-white">
-        <div className="flex flex-wrap items-center gap-3 text-slate-300">
-          <span className="!text-white">
-            Total listado (<strong>{filtradas.length}</strong> itens):{" "}
-            <strong className="font-mono !text-[rgba(162,185,235,1)]">{formatarCentavos(totalFiltrado)}</strong>
-          </span>
-          <span className="text-slate-600">|</span>
-          <span className="text-[11px] uppercase tracking-wider !text-white">
-            Rateio por Cotista:
-          </span>
-        </div>
-
-        <div className="cotista-summary-cotistas">
-          {resumoPorCotista.map((c) => (
-            <div key={c.id} className="cotista-summary-chip">
-              <span className="font-medium !text-black">
-                {c.nome} ({Number(c.percentualSociedade).toLocaleString("pt-BR")}%)
-              </span>
-              <strong>{formatarCentavos(c.totalRateado)}</strong>
-              {c.totalPagoDireto > 0 && (
-                <span className="text-[10.5px] text-emerald-400">
-                  · Pago: {formatarCentavos(c.totalPagoDireto)}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </footer>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ) : (
+              <div className="fc-vazio-filtro">
+                <p>
+                  Nenhum lançamento com rateio para {cotistaFiltro?.nome ?? "o filtro"} neste
+                  período.
+                </p>
+                <button
+                  type="button"
+                  className="fc-btn"
+                  onClick={() => setCotistaFiltroId(null)}
+                >
+                  Limpar filtro
+                </button>
+              </div>
+            )}
+          </section>
+        </>
+      )}
 
       {/* Modal de Baixa */}
       {baixaSelecionada?.id.startsWith('emprestimo:') ? <BaixaCustoEmprestimoDialog key={baixaSelecionada.id} item={baixaSelecionada} onFechar={()=>setBaixaSelecionada(null)} onConcluido={async()=>{await aoAtualizar();toast.success('Pagamento registrado.');}}/> : <DarBaixaCotistaDialog

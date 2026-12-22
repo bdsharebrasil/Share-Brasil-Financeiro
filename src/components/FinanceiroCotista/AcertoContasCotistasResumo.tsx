@@ -7,7 +7,6 @@ import {
   calcularAcertoAcumuladoCotistas,
   type FontesAcertoCotistas,
   type ResultadoAcertoCotistas,
-  type BalancoAcertoCotistas,
 } from "@/lib/acerto-contas-cotistas";
 import "./acerto-cotistas.css";
 
@@ -18,7 +17,6 @@ type Props = {
   resultado?: ResultadoAcertoCotistas;
 };
 type Simulacao = ReturnType<typeof simularProximaDespesa>;
-type Transferencia = { deId: string; paraId: string; valorCentavos: number };
 
 function parseValor(valor: string) {
   if (!/^\d+(,\d{1,2})?$/.test(valor.trim())) return 0;

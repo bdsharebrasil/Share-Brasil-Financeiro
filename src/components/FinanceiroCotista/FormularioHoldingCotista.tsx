@@ -1,6 +1,5 @@
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import AnexosDinamicosField, { type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
-import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";

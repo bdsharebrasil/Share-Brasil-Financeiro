@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LancamentosDespesaCotista } from "@/components/FinanceiroCotista/LancamentosDespesaCotista";
+import { LancamentosDespesaCotista, SeletorMesesCotista } from "@/components/FinanceiroCotista/LancamentosDespesaCotista";
 import { buscarAeronavesShare, buscarCotistasAeronave, type AeronaveShare, type CotistaAeronave } from "@/lib/colaborador-api";
 import { buscarDashboardCotista, type LancamentoEconomico } from "@/lib/financeiro-share-api";
 import { mesAtualLocal, periodoDoMes } from "@/lib/financeiro-cotista-periodo";
@@ -84,22 +84,42 @@ export function EspelhoLancamentosCotista() {
         <div>
           <p className="text-xs text-muted-foreground">Financeiro Cotista · {aeronaveFiltro ? "aeronave selecionada" : "todas as aeronaves"}</p>
         </div>
-        <label className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Aeronave
-          <select
-            aria-label="Filtrar por aeronave"
-            value={aeronaveFiltro}
-            onChange={(evento) => setAeronaveFiltro(evento.target.value)}
-            className="h-9 min-w-48 rounded-md border border-input bg-background px-3 text-xs font-medium normal-case tracking-normal text-foreground"
-          >
-            <option value="">Todas as aeronaves</option>
-            {aeronaves.map((aeronave) => (
-              <option key={aeronave.id} value={aeronave.id}>
-                {aeronave.matricula_registro} · {aeronave.modelo}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            Aeronave
+            <select
+              aria-label="Filtrar por aeronave"
+              value={aeronaveFiltro}
+              onChange={(evento) => setAeronaveFiltro(evento.target.value)}
+              className="h-9 min-w-48 rounded-lg border border-input bg-background px-3 text-xs font-medium text-foreground"
+            >
+              <option value="">Todas as aeronaves</option>
+              {aeronaves.map((aeronave) => (
+                <option key={aeronave.id} value={aeronave.id}>
+                  {aeronave.matricula_registro} · {aeronave.modelo}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
+            Período
+            <SeletorMesesCotista
+              mesesSelecionados={meses}
+              aoAlternar={(mes) =>
+                setMeses((atual) => {
+                  const proximos = atual.includes(mes)
+                    ? atual.filter((item) => item !== mes)
+                    : [...atual, mes];
+                  return proximos.length ? [...proximos].sort() : atual;
+                })
+              }
+              aoSelecionarMesAtual={() => setMeses([mesAtualLocal()])}
+              aoSelecionarAno={(ano) =>
+                setMeses(Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`))
+              }
+            />
+          </div>
+        </div>
       </header>
       {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
       <LancamentosDespesaCotista
@@ -109,10 +129,6 @@ export function EspelhoLancamentosCotista() {
         aoAtualizar={semAcaoAsync}
         aoAtualizarFornecedores={semAcao}
         mesesSelecionados={meses}
-        aoSelecionarMes={(mes) => setMeses([mes])}
-        aoAlterarMeses={(lista) => {
-          if (lista.length) setMeses(lista);
-        }}
         fornecedoresEdicao={[]}
         categoriasClienteEdicao={[]}
         carregando={carregando}

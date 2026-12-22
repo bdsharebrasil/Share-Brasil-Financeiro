@@ -44,7 +44,7 @@ const ehRateioPagamentoDireto = (item: Pagamento) => {
   const caixa = norm(item.caixa);
   const grupo = normGrupo(item.grupoCategoria);
   if (item.reembolsavel || ['DESPESAS REEMBOLSAVEIS', 'REEMBOLSOS ENTRADAS', 'DESPESAS EMPRESA', 'DESPESAS PARTICULARES'].includes(grupo)) return false;
-  return (tipo === 'RATEIO_DESPESAS' && caixa === 'CLIENTE' && grupo === 'CAIXA CLIENTE')
+  return (tipo === 'RATEIO_DESPESAS' && caixa === 'CLIENTE' && (grupo === 'CAIXA CLIENTE' || !grupo))
     || (tipo === 'RATEIO_HOLD' && ['HOLD', 'HOLDING'].includes(caixa));
 };
 const ehReembolsoShare = (item: Pagamento) => {
@@ -66,18 +66,16 @@ export function statusPagamentoCotista(item: Pagamento) {
   if (['CANCELADO', 'ESTORNO'].includes(status)) return neutro;
   const reembolsos = reembolsosDoLancamento(item);
   if (reembolsos.length) {
-    if (reembolsos.some(r => r.saida_paga === false)) return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
+    if (reembolsos.some(r => r.saida_paga === false)) return { ...neutro, detalhe: 'Pagamento pela Share ainda não confirmado' };
     if (reembolsos.some(r => ['CANCELADO', 'SEM_RECEBIVEL'].includes(norm(r.status))))
-      return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Reembolso exige conferência' };
+      return { ...neutro, detalhe: 'Reembolso exige conferência' };
     const recebido = reembolsos.every(r => norm(r.status) === 'REEMBOLSADO');
     return { tom: recebido ? 'verde' : 'roxo', rotulo: 'Pago pela Share',
       detalhe: recebido ? 'Reembolso recebido' : reembolsos.some(r => norm(r.status) === 'PARCIAL')
-        ? 'Reembolso parcial' : 'Aguardando reembolso' };
+        ? 'Reembolso parcial' : 'Reembolso pendente' };
   }
-  if (status === 'AGUARDANDO_REEMBOLSO') return { tom: 'roxo', rotulo: 'Pago pela Share', detalhe: 'Aguardando reembolso' };
-  if (status === 'REEMBOLSADO') return { tom: 'verde', rotulo: 'Pago pela Share', detalhe: 'Reembolso recebido' };
   if (ehReembolsoShare(item))
-    return { tom: 'neutro', rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
+    return { ...neutro, rotulo: 'Reembolso Share', detalhe: 'Pagamento pela Share ainda não confirmado' };
   if (pagamentoDireto && (status === 'PAGO_DIRETAMENTE' || ((item.pagoDiretamente || rateioPagoDiretamente) && ['PAGO','RECEBIDO'].includes(status))))
     return { tom: 'azul', rotulo: 'Pago diretamente', detalhe: 'Pagamento pelo cotista' };
   return neutro;

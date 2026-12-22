@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { FlipCardBaixa, type FlipAnexo, type FlipBaixaForm, type FlipCotista, type FlipPagador } from "@/components/financeiro-design/FlipCardBaixa";
+import { FlipCardBaixa, type FlipBaixaForm, type FlipCotista, type FlipPagador } from "@/components/financeiro-design/FlipCardBaixa";
 import {
   Dialog,
   DialogContent,

@@ -706,7 +706,7 @@ export function FechamentoBalancoReferencia({
           <div className="fb-custos">
             {([["Custo total", total.total], ["Fixos", total.fixos], ["Variáveis", total.variaveis], ["Extras", total.extras]] as const).map(([nome, valor], indice) => (
               <Fragment key={nome}>
-                {indice > 0 && <Separator orientation="vertical" className="self-stretch" />}
+                {indice > 0 && <Separator orientation="vertical" className="h-auto self-stretch" />}
                 <div className="fb-custo">
                   <span>{nome}</span>
                   <strong>{money(valor)}</strong>

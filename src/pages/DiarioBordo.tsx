@@ -11,6 +11,7 @@ import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
 import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
+import { AnimatedToastStack, useAnimatedToastStack } from "@/components/motion/animated-toast-stack";
 import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarAeronavesShare, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
 
 const card = "app-card";
@@ -80,7 +81,8 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [tableTab, setTableTab] = useState<"todos" | "resumo" | "emprestimos" | "discrepancias">("todos");
   const [cellEditor, setCellEditor] = useState<{ tipo: "ttotal" | "tvoo"; campo: "anterior" | "revisao" } | null>(null);
   const [cellDraft, setCellDraft] = useState("");
-  const [notice, setNotice] = useState<string | null>(null);
+  const { toasts, showToast, dismissToast, pause, resume } = useAnimatedToastStack({ limit: 4 });
+  const showSuccess = useCallback((message: string) => showToast({ title: message, status: "success" }), [showToast]);
   const [modoConsumo, setModoConsumo] = useState<"celula" | "tvoo">("celula");
   const [modoCelula, setModoCelula] = useState<"ttotal" | "tvoo">("ttotal");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<string[]>([]);
@@ -207,9 +209,9 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
-    setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setNotice(null); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod, true);
+    setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod, true);
   };
-  const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); setNotice(null); void loadList(true); };
+  const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); void loadList(true); };
   const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
 
   const saveMonth = async (payload: Record<string, unknown>, id?: string) => {
@@ -217,7 +219,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     setSaving(true); setError(null);
     try {
       if (id) await atualizarMesDiario(id, payload); else await criarMesDiario(payload);
-      const next = { ano: Number(payload.ano), mes: Number(payload.mes) }; setPeriod(next); setMonthEditor(false); setNotice(id ? "Parâmetros do diário atualizados." : "Diário mensal aberto."); await loadDetails(selected, next); await loadList(true);
+      const next = { ano: Number(payload.ano), mes: Number(payload.mes) }; setPeriod(next); setMonthEditor(false); showSuccess(id ? "Parâmetros do diário atualizados." : "Diário mensal aberto."); await loadDetails(selected, next); await loadList(true);
     } catch (cause) { setError(userFacingMessage(cause, "Não foi possível salvar o diário mensal.")); }
     finally { setSaving(false); }
   };
@@ -255,22 +257,20 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
       falhaUpload = true;
     }
     setEntryEditor(false);
-    setNotice(
-      falhaUpload
-        ? "Lançamento salvo, mas não foi possível enviar uma ou mais imagens do abastecimento."
-        : entryEditor
-          ? "Lançamento atualizado."
-          : "Voo registrado no diário.",
-    );
+    if (falhaUpload) {
+      showToast({
+        title: entryEditor ? "Lançamento atualizado" : "Lançamento salvo",
+        description: "Não foi possível enviar uma ou mais imagens do abastecimento.",
+        status: "info",
+      });
+    } else {
+      showSuccess(entryEditor ? "Lançamento atualizado." : "Lançamento salvo.");
+    }
     try {
       await Promise.all([loadDetails(selected, period), loadList(true)]);
-      setError(null);
-    } catch {
-      // A gravação já foi confirmada pelo D1; uma falha de atualização não deve
-      // apresentar o lançamento salvo como se a operação tivesse falhado.
-      setNotice("Lançamento salvo. Atualize a página se a tabela ainda não refletir a alteração.");
+    } finally {
+      setSaving(false);
     }
-    finally { setSaving(false); }
   };
 
   const saveHorimeter = async () => {
@@ -285,7 +285,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     setSaving(true); setError(null);
     try {
       await atualizarHorimetroDiario(details.diario_mes.id, { horimetro_inicio: inicio, horimetro_final: final, horimetro_ativo: ativo });
-      setEditingHorimeter(false); setNotice("Horímetro atualizado.");
+      setEditingHorimeter(false); showSuccess("Horímetro atualizado.");
       await loadDetails(selected, period); await loadList(true);
     } catch (cause) { setError(userFacingMessage(cause, "Não foi possível atualizar o horímetro.")); }
     finally { setSaving(false); }
@@ -294,9 +294,21 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const removeEntry = async (entry: DiarioLancamento) => {
     if (!window.confirm(`Excluir o lançamento ${entry.numero_sequencial || "selecionado"}? Esta ação não pode ser desfeita.`)) return;
     setError(null);
-    try { await excluirLancamentoDiario(entry.id); setNotice("Lançamento excluído."); if (selected) await loadDetails(selected, period); await loadList(true); }
+    try { await excluirLancamentoDiario(entry.id); showSuccess("Lançamento excluído."); if (selected) await loadDetails(selected, period); await loadList(true); }
     catch (cause) { setError(userFacingMessage(cause, "Não foi possível excluir o lançamento.")); }
   };
+
+  const toastStack = (
+    <AnimatedToastStack
+      toasts={toasts}
+      onDismiss={dismissToast}
+      placement="fixed"
+      position="top-right"
+      onPause={pause}
+      onResume={resume}
+      labels={{ dismiss: "Fechar aviso", region: "Notificações", more: "Mais {count}" }}
+    />
+  );
 
   if (selected) {
     const selectedDetails = detailsContext.current === chaveDetalheDiario(selected.id, period) ? details : null;
@@ -348,7 +360,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
       setSaving(true); setError(null);
       try {
         await atualizarMesDiario(month.id, { [field]: value });
-        setCellEditor(null); setNotice("Célula atualizada.");
+        setCellEditor(null); showSuccess("Célula atualizada.");
         await loadDetails(selected, period); await loadList(true);
       } catch (cause) { setError(userFacingMessage(cause, "Não foi possível atualizar a célula.")); }
       finally { setSaving(false); }
@@ -429,7 +441,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
           </div>
         </section>}
 
-        {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert no-print ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
+        {error && <div role="alert" className="app-alert app-alert--error no-print">{error}</div>}
         {optionsLoading && <div className="app-alert no-print">Carregando opções do formulário de voo…</div>}
         {optionsError && <div className="app-alert app-alert--error no-print flex-wrap justify-between"><span>Os dados do diário foram carregados, mas as opções para incluir/editar voo não estão disponíveis: {optionsError}</span><Button type="button" variant="outline" onClick={() => void loadOptions()} disabled={optionsLoading} className="h-8">Tentar novamente</Button></div>}
         {detailsLoading && !details ? <div className="skeleton h-56 rounded-xl" /> : details && !month && <section className={`${card} flex flex-col items-center justify-center p-10 text-center`}><BookOpenCheck className="mb-3 text-primary" size={28} /><h2 className="text-sm font-bold">Este mês ainda não foi aberto</h2><p className="mt-1 max-w-md text-[11px] text-muted-foreground">Abra o diário de {monthName(period.mes)} para registrar voos.</p><Button type="button" onClick={() => setMonthEditor(true)} className="mt-4 h-9 gap-2 text-[11px]"><Plus size={13} /> Abrir diário do mês</Button></section>}
@@ -456,6 +468,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
           </div>
         )}
         {month && <DiarioBancoHoras lancamentos={selectedDetails?.lancamentos || []} horasCotistas={selectedDetails?.horas_cotistas} horasEmprestadas={selectedDetails?.horas_emprestadas} />}
+        {toastStack}
       </div>
     );
   }
@@ -466,12 +479,13 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
         <div className="min-w-0"><h1 className="app-row !flex-nowrap"><BookOpenCheck className="text-primary" size={26} /> Diários de bordo</h1><p className="mt-1.5 text-xs text-muted-foreground">Gerencie Diários de Bordo.</p></div>
         <div className="app-row">{aoVoltar && <Button type="button" variant="outline" onClick={aoVoltar} className="h-9 gap-1.5 text-sm"><ArrowLeft size={13} /> Voltar</Button>}{aoAbrirAerodromos && <Button type="button" variant="outline" onClick={aoAbrirAerodromos} className="h-9 px-3 text-sm">Aeródromos</Button>}</div>
       </div>
-      {(error || notice) && <div role={error ? "alert" : "status"} className={`app-alert ${error ? "app-alert--error" : "app-alert--success"}`}>{error || notice}</div>}
+      {error && <div role="alert" className="app-alert app-alert--error">{error}</div>}
       <div className="app-row">
         <label className="app-search flex-1 sm:flex-none"><Search size={13} /><input aria-label="Buscar aeronave" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aeronave..." className="sm:w-60" /></label>
         <select aria-label="Ano dos diários" value={ano} onChange={(event) => setAno(Number(event.target.value))} className="campo !w-[5.5rem] font-bold"><option value={ano}>{ano}</option><option value={ano - 1}>{ano - 1}</option><option value={ano + 1}>{ano + 1}</option></select>
       </div>
       <AircraftListContent loading={loading} aeronaves={filteredAircraft} ano={ano} search={search} onOpen={openAircraft} />
+      {toastStack}
     </div>
   );
 }

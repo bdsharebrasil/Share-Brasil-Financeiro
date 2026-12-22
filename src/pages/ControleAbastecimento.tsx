@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import AnexosDinamicos from "@/components/ui/AnexosDinamicos";
 import { abastecimentoCorrespondeBusca } from "@/lib/abastecimento-busca";
+import { agruparAbastecimentosPorAeronave } from "@/lib/abastecimento-pastas";
 import { AeronavePasta } from "@/components/ui/aeronavepasta";
 import {
   anexarArquivoAbastecimento,
@@ -135,6 +136,7 @@ export default function ControleAbastecimento({
   const [preview, setPreview] = useState<{ url: string; mime: string; tipo: string } | null>(null);
   const [clienteSelecionado, setClienteSelecionado] = useState<string | null>(null);
   const [buscaCliente, setBuscaCliente] = useState("");
+  const [aeronaveAberta, setAeronaveAberta] = useState<string | null>(null);
   const [mesAberto, setMesAberto] = useState<string | null>(null);
   const [somenteDuplicados, setSomenteDuplicados] = useState(false);
   const initialRecordOpened = useRef(false);
@@ -250,16 +252,21 @@ export default function ControleAbastecimento({
         });
     });
     records.forEach((item) => {
-      const id = item.cliente_id || item.socio_id;
-      if (!id) return;
-      const atual = mapa.get(id);
-      if (atual) atual.quantidade += 1;
-      else
-        mapa.set(id, {
-          id,
-          nome: item.cliente_nome || item.socio_nome || "Cotista sem nome",
-          quantidade: 1,
-        });
+      const ids = new Set([
+        item.cliente_id,
+        item.socio_id,
+        ...(Array.isArray(item.cotista_ids) ? item.cotista_ids : []),
+      ].filter((id): id is string => Boolean(id)));
+      ids.forEach((id) => {
+        const atual = mapa.get(id);
+        if (atual) atual.quantidade += 1;
+        else if (id === item.cliente_id || id === item.socio_id)
+          mapa.set(id, {
+            id,
+            nome: item.cliente_nome || item.socio_nome || "Cotista sem nome",
+            quantidade: 1,
+          });
+      });
     });
     return Array.from(mapa.values()).sort((a, b) => a.nome.localeCompare(b.nome));
   }, [options, records]);
@@ -298,7 +305,9 @@ export default function ControleAbastecimento({
     if (!clienteSelecionado) return [];
     let itens = records.filter((item) => {
       const pertenceAoCotista =
-        item.cliente_id === clienteSelecionado || item.socio_id === clienteSelecionado;
+        item.cliente_id === clienteSelecionado ||
+        item.socio_id === clienteSelecionado ||
+        Boolean(item.cotista_ids?.includes(clienteSelecionado));
       const vooEmprestado = isTrueFlag(item.voo_emprestado);
       return pertenceAoCotista && vooEmprestado === (tabCliente === "emprestimo");
     });
@@ -309,14 +318,31 @@ export default function ControleAbastecimento({
     return itens.sort((a, b) => new Date(b.data || "").getTime() - new Date(a.data || "").getTime());
   }, [clienteSelecionado, records, filters, tabCliente, somenteDuplicados, chavesDuplicadas]);
 
+  const { grupos: pastasPorAeronave, temMultiplasAeronaves } = useMemo(
+    () => agruparAbastecimentosPorAeronave(registrosCliente, options?.aeronaves || []),
+    [registrosCliente, options?.aeronaves]
+  );
+  const quantidadeAeronavesCotista = pastasPorAeronave.filter((pasta) => pasta.id !== "sem-aeronave").length;
+  const aeronaveAbertaSelecionada = pastasPorAeronave.find((pasta) => pasta.id === aeronaveAberta);
+  const registrosClienteVisiveis = temMultiplasAeronaves && aeronaveAberta
+    ? aeronaveAbertaSelecionada?.registros || []
+    : registrosCliente;
+
   const registrosClientePorMes = useMemo(() => {
     const grupos = new Map<string, Abastecimento[]>();
-    registrosCliente.forEach((item) => {
+    registrosClienteVisiveis.forEach((item) => {
       const mes = String(item.data || "").slice(0, 7) || "sem-data";
       grupos.set(mes, [...(grupos.get(mes) || []), item]);
     });
     return Array.from(grupos.entries()).sort(([a], [b]) => b.localeCompare(a));
-  }, [registrosCliente]);
+  }, [registrosClienteVisiveis]);
+
+  useEffect(() => {
+    if (aeronaveAberta && (!temMultiplasAeronaves || !aeronaveAbertaSelecionada)) {
+      setAeronaveAberta(null);
+      setMesAberto(null);
+    }
+  }, [aeronaveAberta, temMultiplasAeronaves, aeronaveAbertaSelecionada]);
 
   useEffect(() => {
     if (mesAberto && !registrosClientePorMes.some(([mes]) => mes === mesAberto)) {
@@ -329,12 +355,12 @@ export default function ControleAbastecimento({
   const nomeClienteSelecionado =
     cotistasDisponiveis.find((cotista) => cotista.id === clienteSelecionado)?.nome || "Cotista";
   const totalLitrosCliente = useMemo(
-    () => registrosCliente.reduce((sum, item) => sum + Number(item.litros || 0), 0),
-    [registrosCliente]
+    () => registrosClienteVisiveis.reduce((sum, item) => sum + Number(item.litros || 0), 0),
+    [registrosClienteVisiveis]
   );
   const totalValorCliente = useMemo(
-    () => registrosCliente.reduce((sum, item) => sum + Number(item.valor_total || 0), 0),
-    [registrosCliente]
+    () => registrosClienteVisiveis.reduce((sum, item) => sum + Number(item.valor_total || 0), 0),
+    [registrosClienteVisiveis]
   );
 
   const setField = (key: keyof Form, value: string | boolean) => {
@@ -360,6 +386,7 @@ export default function ControleAbastecimento({
   const editRecord = useCallback((item: Abastecimento) => {
     setClienteSelecionado(item.cliente_id || item.socio_id || null);
     setTabCliente(isTrueFlag(item.voo_emprestado) ? "emprestimo" : "vinculados");
+    setAeronaveAberta(null);
     setMesAberto(null);
     setEditing(item);
     setForm({
@@ -604,6 +631,7 @@ export default function ControleAbastecimento({
                       isOpen={clienteSelecionado === item.id}
                       onClick={() => {
                         setTabCliente("vinculados");
+                        setAeronaveAberta(null);
                         setMesAberto(null);
                         setClienteSelecionado(item.id);
                       }}
@@ -646,6 +674,7 @@ export default function ControleAbastecimento({
                     type="button"
                     onClick={() => {
                       setClienteSelecionado(null);
+                      setAeronaveAberta(null);
                       setMesAberto(null);
                       setTabCliente("vinculados");
                     }}
@@ -677,6 +706,7 @@ export default function ControleAbastecimento({
                       aria-selected={tabCliente === "vinculados"}
                       onClick={() => {
                         setTabCliente("vinculados");
+                        setAeronaveAberta(null);
                         setMesAberto(null);
                       }}
                       className={tabCliente === "vinculados" ? "is-active" : ""}
@@ -689,6 +719,7 @@ export default function ControleAbastecimento({
                       aria-selected={tabCliente === "emprestimo"}
                       onClick={() => {
                         setTabCliente("emprestimo");
+                        setAeronaveAberta(null);
                         setMesAberto(null);
                       }}
                       className={tabCliente === "emprestimo" ? "is-active" : ""}
@@ -752,7 +783,7 @@ export default function ControleAbastecimento({
                 <div className="grid gap-4 sm:grid-cols-3">
                   <StatTile
                     label="Registros encontrados"
-                    value={String(registrosCliente.length)}
+                    value={String(registrosClienteVisiveis.length)}
                     icon={<FolderOpen size={15} />}
                   />
                   <StatTile
@@ -768,7 +799,61 @@ export default function ControleAbastecimento({
                   />
                 </div>
 
-                {!pastaSelecionada ? (
+                {temMultiplasAeronaves && !aeronaveAberta ? (
+                  <section className={`${card} p-5`}>
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-[hsl(var(--foreground))]">
+                          Pastas por aeronave
+                        </h3>
+                        <p className="mt-1 text-xs font-semibold text-[var(--app-muted)]">
+                          Selecione uma aeronave para consultar seus abastecimentos.
+                        </p>
+                      </div>
+                      <span className="cotista-badge-count rounded-full border border-[var(--app-info-line)] px-3 py-1 text-xs font-extrabold tabular-nums">
+                        {quantidadeAeronavesCotista} aeronaves
+                      </span>
+                    </div>
+                    <nav aria-label={`Pastas de abastecimento por aeronave de ${nomeClienteSelecionado}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {pastasPorAeronave.map((pasta) => (
+                        <AeronavePasta
+                          key={pasta.id}
+                          label={pasta.nome}
+                          count={pasta.registros.length}
+                          unidade={{ singular: "registro", plural: "registros" }}
+                          isOpen={aeronaveAberta === pasta.id}
+                          onClick={() => {
+                            setMesAberto(null);
+                            setAeronaveAberta(pasta.id);
+                          }}
+                        />
+                      ))}
+                    </nav>
+                  </section>
+                ) : !pastaSelecionada ? (
+                  <>
+                  {temMultiplasAeronaves && aeronaveAbertaSelecionada && (
+                    <div className={`${card} flex flex-wrap items-center justify-between gap-3 px-4 py-3`}>
+                      <div>
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--app-info)]">
+                          Pasta da aeronave
+                        </p>
+                        <strong className="text-sm font-extrabold text-[hsl(var(--foreground))]">
+                          {aeronaveAbertaSelecionada.nome}
+                        </strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMesAberto(null);
+                          setAeronaveAberta(null);
+                        }}
+                        className="text-xs font-extrabold text-[var(--app-info)] hover:underline"
+                      >
+                        Voltar para aeronaves
+                      </button>
+                    </div>
+                  )}
                   <div className={`${card} grid gap-x-4 gap-y-5 p-5 sm:grid-cols-2 lg:grid-cols-3`}>
                     {registrosClientePorMes.length ? (
                       registrosClientePorMes.map(([mes, registros], indice) => {
@@ -828,6 +913,7 @@ export default function ControleAbastecimento({
                       </div>
                     )}
                   </div>
+                  </>
                 ) : (
                   <>
                     <div className={`${card} flex flex-wrap items-center gap-3 px-4 py-3.5`}>
@@ -835,6 +921,11 @@ export default function ControleAbastecimento({
                         <FolderOpen size={20} />
                       </div>
                       <div>
+                        {aeronaveAbertaSelecionada && (
+                          <p className="text-[11px] font-semibold text-[var(--app-muted)]">
+                            {aeronaveAbertaSelecionada.nome}
+                          </p>
+                        )}
                         <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--app-info)]">
                           Pasta aberta
                         </p>
@@ -860,6 +951,18 @@ export default function ControleAbastecimento({
                       >
                         Ver todas as pastas
                       </button>
+                      {temMultiplasAeronaves && aeronaveAberta && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMesAberto(null);
+                            setAeronaveAberta(null);
+                          }}
+                          className="basis-full text-left text-xs font-extrabold text-[var(--app-info)] hover:underline sm:basis-auto"
+                        >
+                          Ver pastas por aeronave
+                        </button>
+                      )}
                     </div>
 
                     {/* FILTROS E TABELA (usa tokens --table-head, --table-line, --table-row-alt) */}

@@ -5,6 +5,7 @@ import test from "node:test";
 const form = await readFile(new URL("../src/components/diario/DiarioLancamentoForm.tsx", import.meta.url), "utf8");
 const controle = await readFile(new URL("../src/pages/ControleAbastecimento.tsx", import.meta.url), "utf8");
 const shareBrasil = await readFile(new URL("../src/pages/ShareBrasil.tsx", import.meta.url), "utf8");
+const diario = await readFile(new URL("../src/pages/DiarioBordo.tsx", import.meta.url), "utf8");
 
 test("edição do abastecimento vinculado mantém os dados e converte para atualização do vínculo atual", () => {
   assert.match(form, /function dadosAbastecimento\(item: Abastecimento\): FormValues[\s\S]*abastecimento_fornecedor_id: item\.fornecedor_id/);
@@ -15,7 +16,17 @@ test("edição do abastecimento vinculado mantém os dados e converte para atual
 
 test("seletor de trechos usa registros do Diário e mês da data atual do abastecimento", () => {
   assert.match(controle, /options\?\.trechos_diario/);
-  assert.match(controle, /useState\(\(\) => form\.data\.slice\(0, 7\)/);
+  assert.match(controle, /useState\(\s*\(\) => form\.data\.slice\(0, 7\)/);
+});
+
+test("Controle de Abastecimentos separa por aeronave quando o cotista tem mais de uma", () => {
+  assert.match(controle, /agruparAbastecimentosPorAeronave/);
+  assert.match(controle, /item\.cotista_ids\?\.includes\(clienteSelecionado\)/);
+  assert.match(controle, /temMultiplasAeronaves && !aeronaveAberta/);
+  assert.match(controle, /Pastas por aeronave/);
+  assert.match(controle, /pastasPorAeronave\.map/);
+  assert.match(controle, /registrosClienteVisiveis\.forEach/);
+  assert.match(controle, /Voltar para aeronaves/);
 });
 
 test("formulários do Share Brasil são remontados ao trocar entre novo e edição", () => {
@@ -27,4 +38,14 @@ test("Documentos usa cards apenas no nível atual e oferece cards para subpastas
   assert.match(shareBrasil, /const visibleFolders = folders\.filter\(/);
   assert.match(shareBrasil, /const subfolders = folders\.filter\(/);
   assert.match(shareBrasil, /Pastas nesta pasta/);
+});
+
+test("Diário de Bordo exibe sucessos em um AnimatedToastStack sem alertas duplicados", () => {
+  assert.match(diario, /useAnimatedToastStack\(\{ limit: 4 \}\)/);
+  assert.equal((diario.match(/<AnimatedToastStack\b/g) || []).length, 1);
+  assert.match(diario, /showSuccess\("Célula atualizada\."\)/);
+  assert.match(diario, /showSuccess\(entryEditor \? "Lançamento atualizado\." : "Lançamento salvo\."\)/);
+  assert.match(diario, /showSuccess\("Lançamento excluído\."\)/);
+  assert.doesNotMatch(diario, /setNotice|\bnotice\b|app-alert--success/);
+  assert.doesNotMatch(diario, /Lançamento salvo\. Atualize a página/);
 });

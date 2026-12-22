@@ -32,7 +32,6 @@ import {
   MoreHorizontal,
   Paperclip,
   Pencil,
-  Plus,
   Printer,
   ReceiptText,
   Search,
@@ -455,7 +454,6 @@ function DetalhesLancamento({
 export function LancamentosDespesaCotista({
   lancamentos,
   cotistasAeronave,
-  aoNovo,
   aoAtualizar,
   aoAtualizarFornecedores,
   mesesSelecionados,
@@ -467,7 +465,6 @@ export function LancamentosDespesaCotista({
 }: {
   lancamentos: LancamentoEconomico[];
   cotistasAeronave: CotistaAeronave[];
-  aoNovo: () => void;
   aoAtualizar: () => Promise<void>;
   aoAtualizarFornecedores: () => void;
   mesesSelecionados: string[];
@@ -1267,15 +1264,8 @@ export function LancamentosDespesaCotista({
             <ReceiptText size={22} aria-hidden="true" />
             <h3>Nenhum lançamento em {rotuloPeriodo}</h3>
             <p>
-              Não há despesas lançadas neste período. Registre o primeiro lançamento para montar
-              o rateio entre os cotistas.
+              Não há despesas lançadas neste período.
             </p>
-            {!somenteLeitura && (
-              <button type="button" className="fc-btn fc-btn-primaria" onClick={aoNovo}>
-                <Plus size={15} aria-hidden="true" />
-                Novo lançamento
-              </button>
-            )}
           </div>
         </>
       ) : (

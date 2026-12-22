@@ -3,7 +3,7 @@ import "./financeiro-cotista-overrides.css";
 import "./fechamento-compacto.css";
 import "./financeiro-cotista-painel.css";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleAlert, Plane, Plus, Search, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Plane, Search, User } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Input } from "@/components/ui/input";
 import { useFornecedores } from "@/hooks/useFornecedores";
@@ -15,7 +15,6 @@ import { alternarMesSelecionado, alternarMesesAno, mesAtualLocal, periodoDoMes, 
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 import { useFinanceiroCotistaDados } from "./useFinanceiroCotistaDados";
 import { hoje } from "./lancamento-cotista-utils";
-import { NovoLancamentoCotistaDialog } from "./NovoLancamentoCotistaDialog";
 import { lerEstadoFinanceiroUrl, atualizarEstadoFinanceiroUrl, type AbaFinanceiroCotista } from "./financeiro-cotista-url";
 import { LancamentosDespesaCotista, SeletorMesesCotista, deslocarMes } from "./LancamentosDespesaCotista";
 
@@ -30,11 +29,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     () => fontesFornecedores.map((fornecedor) => ({ id: fornecedor.id, label: fornecedor.nome })),
     [fontesFornecedores],
   );
-  const fornecedoresHolding = useMemo(
-    () => fontesFornecedores.filter((fornecedor) => fornecedor.origem === "favorito").map((fornecedor) => ({ id: fornecedor.id.replace(/^favorito:/, ""), label: fornecedor.nome })),
-    [fontesFornecedores],
-  );
-  const [aberto, setAberto] = useState(false);
   const [estadoUrlInicial] = useState(() => lerEstadoFinanceiroUrl(typeof window === "undefined" ? "" : window.location.search));
   const mesAtual = mesAtualLocal();
   const mesesUrl = estadoUrlInicial.meses.length ? estadoUrlInicial.meses : [mesAtual];
@@ -47,7 +41,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       : (periodoDoMes(mesAtual) ?? { inicio: hoje(), fim: hoje() });
   });
   const {
-    opcoes,
     categoriasClienteEdicao,
     dashboard,
     carregando,
@@ -179,10 +172,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     return rotulo.charAt(0).toLocaleUpperCase("pt-BR") + rotulo.slice(1);
   })();
 
-  const cotistasParaDialog: CotistaAeronave[] = useMemo(
-    () => (aeronaveSelecionada ? cotistasAeronave : []),
-    [aeronaveSelecionada, cotistasAeronave],
-  );
 
 
   const controlesMesesCotista = (
@@ -288,18 +277,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             </div>
           )}
 
-          {!modoFechamento && (
-            <div className="fc-topbar-bloco fc-topbar-acao">
-              <button
-                type="button"
-                className="fc-btn fc-btn-primaria"
-                onClick={() => setAberto(true)}
-              >
-                <Plus size={15} aria-hidden="true" />
-                Novo lançamento
-              </button>
-            </div>
-          )}
         </header>
       )}
       {aeronaveSelecionada && paginaAberta && !modoFechamento && (
@@ -473,7 +450,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                   lancamentos={lancamentosFiltrados}
                   permiteBaixaShare={permiteBaixaShare}
                   cotistasAeronave={cotistasAeronave}
-                  aoNovo={() => setAberto(true)}
                   aoAtualizar={() => carregar(true)}
                   aoAtualizarFornecedores={() => void recarregarFornecedores()}
                   mesesSelecionados={mesesAplicados}
@@ -487,18 +463,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             </>
           )}
         </>
-      )}
-      {aeronaveSelecionada && (
-        <NovoLancamentoCotistaDialog
-          aberto={aberto}
-          aoFechar={() => setAberto(false)}
-          opcoes={opcoes}
-          categoriasHolding={categoriasClienteEdicao}
-          fornecedoresHolding={fornecedoresHolding}
-          cotistasAeronave={cotistasParaDialog}
-          aeronaveId={aeronaveSelecionada}
-          aoCriar={carregar}
-        />
       )}
     </div>
   );

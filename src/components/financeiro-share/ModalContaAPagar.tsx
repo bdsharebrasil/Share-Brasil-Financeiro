@@ -1,15 +1,15 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlipCardBaixa, type FlipBaixaForm } from "@/components/financeiro-design/FlipCardBaixa";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
-import { ehDespesaSoShare, ehReembolso, varianteDaBaixa } from "@/lib/regras-baixa";
+import { ehDespesaSoShare, ehEntradaReembolsoShare as ehEntradaReembolsoShareRegra, ehReembolso, varianteDaBaixa } from "@/lib/regras-baixa";
 import {
   enviarComprovantePagamento,
   enviarComprovanteRecebimento,
   type ContaBancaria,
 } from "@/lib/financeiro-share-api";
-import { enviarAnexoEnvioPagamento } from "@/lib/colaborador-api";
+import { buscarCotistasAeronave, buscarOpcoesRecibos, enviarAnexoEnvioPagamento, type CotistaAeronave } from "@/lib/colaborador-api";
 import type { ContaAPagar } from "./tipos";
 
 interface DadosBaixa {
@@ -21,6 +21,18 @@ interface DadosBaixa {
   observacoes?: string;
   valorEfetivoBaixaCentavos?: number;
   motivoDivergenciaBaixa?: string;
+  pagoPor?: string;
+  registradoPor?: string;
+  rateioLinhas?: Array<{
+    cotistaId: string;
+    socioId?: string | null;
+    percentual: number;
+    valorCentavos: number;
+    valorPagoRealCentavos?: number;
+    pagoPor?: string | null;
+    pagoPorId?: string | null;
+    tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
+  }>;
 }
 
 interface ModalContaAPagarProps {
@@ -32,6 +44,7 @@ interface ModalContaAPagarProps {
   onAgendarPagamento?: (dataVencimento: string) => Promise<void>;
   contasBancarias: ContaBancaria[];
   progresso?: string;
+  entradaReembolsoShare?: boolean;
 }
 
 const TIPOS_COMPROVANTE = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
@@ -50,6 +63,7 @@ export function ModalContaAPagar({
   onAgendarPagamento,
   contasBancarias,
   progresso,
+  entradaReembolsoShare = false,
 }: ModalContaAPagarProps) {
   const ehEntrada = direcao === "ENTRADA";
   const acao = ehEntrada ? "recebimento" : "pagamento";
@@ -60,7 +74,7 @@ export function ModalContaAPagar({
     tipo: String(conta.tipo ?? contaBruta.origemTipo ?? contaBruta.origem_tipo ?? (conta.tipoCaixa === "HOLDING" ? "rateio_hold" : "")),
     caixa: String(conta.tipoCaixa ?? (conta.holdingId ? "HOLDING" : "SHARE")),
     fluxo: ehEntrada ? "ENTRADA" : "SAIDA",
-    grupoCategoria: String(conta.grupoCategoria ?? contaBruta.grupo_categoria ?? ""),
+    grupoCategoria: String(conta.grupoCategoria ?? contaBruta.grupo_categoria ?? contaBruta.grupo ?? ""),
     categoria: String(conta.categoriaNome ?? ""),
     cotistaId: conta.cotistaId,
     reembolsavel: conta.reembolsavel,
@@ -73,15 +87,110 @@ export function ModalContaAPagar({
   };
   const varianteClassificada = varianteDaBaixa(itemBaixa);
   const ehSaidaReembolsavel = !ehEntrada && ehReembolso(itemBaixa);
+  const ehEntradaReembolso = ehEntrada && (
+    entradaReembolsoShare
+    || ehEntradaReembolsoShareRegra(itemBaixa)
+    || Boolean(contaBruta.baixaShare ?? contaBruta.baixa_share)
+  );
   const variante = !ehEntrada && varianteClassificada !== "BLOQUEADA" ? varianteClassificada : undefined;
   const rotuloBaixa = ehSaidaReembolsavel ? "Despesa Share (saída reembolsável)" : undefined;
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviandoComprovante, setEnviandoComprovante] = useState(false);
   const [agendando, setAgendando] = useState(false);
+  const [cotistasAeronave, setCotistasAeronave] = useState<CotistaAeronave[]>([]);
+  const [carregandoCotistas, setCarregandoCotistas] = useState(false);
+  const [registradosPor, setRegistradosPor] = useState<string[]>([]);
+  const [carregandoRegistradosPor, setCarregandoRegistradosPor] = useState(false);
   const trava = useRef(false);
   const ocupada = enviando || enviandoComprovante || agendando;
   const originalCentavos = Math.round(Number(conta.valor || 0) * 100);
+  const cotistasDisponiveis = cotistasAeronave.map((cotista) => ({
+    id: cotista.id,
+    nome: cotista.nome,
+    socioId: cotista.socio_id,
+  }));
+  const pagadoresDisponiveis = [
+    ...cotistasAeronave.map((cotista) => ({
+      id: cotista.id,
+      nome: cotista.nome,
+      tipo: "COTISTA" as const,
+    })),
+    ...(!ehEntrada ? [{ id: "SHARE", nome: "Share Brasil", tipo: "SHARE" as const }] : []),
+  ];
+
+  useEffect(() => {
+    if (!aberto || !ehEntradaReembolso) return;
+    if (!conta.aeronaveId) {
+      setCotistasAeronave([]);
+      setCarregandoCotistas(false);
+      setErro("Não foi possível carregar os cotistas: a aeronave não está informada.");
+      return;
+    }
+
+    let ativo = true;
+    setErro(null);
+    setCotistasAeronave([]);
+    setCarregandoCotistas(true);
+    void buscarCotistasAeronave(conta.aeronaveId)
+      .then(({ cotistas }) => {
+        if (ativo) setCotistasAeronave(cotistas);
+      })
+      .catch((error) => {
+        if (ativo) setErro(userFacingMessage(error, "Não foi possível carregar os cotistas da aeronave."));
+      })
+      .finally(() => {
+        if (ativo) setCarregandoCotistas(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [aberto, ehEntradaReembolso, conta.aeronaveId]);
+
+  useEffect(() => {
+    if (!aberto || !ehEntradaReembolso) return;
+    let ativo = true;
+    setRegistradosPor([]);
+    setCarregandoRegistradosPor(true);
+    void buscarOpcoesRecibos()
+      .then(({ recebedores }) => {
+        if (!ativo) return;
+        const papeisPermitidos = new Set([
+          "financeiro",
+          "financeiro_master",
+          "financeiromaster",
+          "admin",
+          "administrador",
+          "gestor_master",
+          "gestormaster",
+        ]);
+        const nomes = [...new Set(recebedores
+          .filter((perfil) => {
+            const papel = String(perfil.tipo_user || "")
+              .trim()
+              .toLocaleLowerCase("pt-BR")
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .replace(/[ -]+/g, "_");
+            return perfil.origem === "user_profiles" && papeisPermitidos.has(papel);
+          })
+          .map((perfil) => (perfil.nome_exibicao || perfil.nome).trim())
+          .filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+        setRegistradosPor(nomes);
+        if (!nomes.length) setErro("Nenhum perfil financeiro autorizado foi encontrado para o campo Registrado por.");
+      })
+      .catch((error) => {
+        if (ativo) setErro(userFacingMessage(error, "Não foi possível carregar os perfis financeiros."));
+      })
+      .finally(() => {
+        if (ativo) setCarregandoRegistradosPor(false);
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [aberto, ehEntradaReembolso]);
 
   async function selecionarComprovante(arquivo: File): Promise<string | undefined> {
     if (!TIPOS_COMPROVANTE.includes(arquivo.type)) {
@@ -155,6 +264,22 @@ export function ModalContaAPagar({
         formaPagamento: dados.formaPagamento,
         comprovantePagamentoUrl: dados.comprovanteUrl || undefined,
         observacoes: dados.observacoes?.trim() || undefined,
+        pagoPor: dados.pagoPor,
+        registradoPor: dados.registradoPor,
+        rateioLinhas: dados.rateios
+          .filter((rateio) => Number(rateio.percentual) > 0)
+          .map((rateio) => ({
+            cotistaId: rateio.cotistaId || "",
+            socioId: rateio.socioId || null,
+            percentual: Number(rateio.percentual),
+            valorCentavos: Number(rateio.valorCentavos),
+            valorPagoRealCentavos: !ehEntradaReembolso || rateio.valorPagoRealCentavos == null
+              ? undefined
+              : Number(rateio.valorPagoRealCentavos),
+            pagoPor: rateio.pagoPor || null,
+            pagoPorId: rateio.pagoPorId || null,
+            tipoPagador: rateio.tipoPagador,
+          })),
         valorEfetivoBaixaCentavos:
           diferencaCentavos !== 0 ? dados.valorEfetivoBaixaCentavos : undefined,
         motivoDivergenciaBaixa:
@@ -204,7 +329,18 @@ export function ModalContaAPagar({
           <FlipCardBaixa
             variante={variante}
             despesaSoShare={!ehEntrada && ehDespesaSoShare(itemBaixa)}
-            rotuloBaixa={rotuloBaixa}
+            destaqueReembolso={ehEntradaReembolso}
+            entradaCaixaShare={ehEntrada}
+            permitirMultiplosAnexos={ehEntrada && ehLancamentoDireto}
+            exigirCotistaCadastrado={ehEntradaReembolso}
+            cotistasCarregando={carregandoCotistas}
+            registradosPor={ehEntradaReembolso ? registradosPor : []}
+            carregandoRegistradosPor={carregandoRegistradosPor}
+            rotuloBaixa={ehEntrada
+              ? ehEntradaReembolso ? "Entrada de reembolso Share" : "Entrada Caixa Share"
+              : rotuloBaixa}
+            cotistasDisponiveis={ehEntradaReembolso ? cotistasDisponiveis : []}
+            pagadoresDisponiveis={ehEntradaReembolso ? pagadoresDisponiveis : []}
             conta={{
               ...conta,
               aeronave: conta.aeronaveMatricula,
@@ -221,6 +357,7 @@ export function ModalContaAPagar({
                 || null,
               tipoRateio: conta.tipoRateio,
               anexos: conta.anexos,
+              registradoPor: String(contaBruta.registrado_por ?? contaBruta.registradoPor ?? ""),
             }}
             contasBancarias={contasBancarias}
             exigirContaBancaria

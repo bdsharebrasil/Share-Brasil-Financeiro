@@ -29,6 +29,7 @@ export type ItemBaixa = {
   natureza?: string | null;
   status?: string | null;
   baixaDireta?: boolean | number | string | null;
+  baixaShare?: boolean | number | string | null;
 };
 
 export type ContextoBaixa =
@@ -74,6 +75,16 @@ export function ehReembolso(item: ItemBaixa): boolean {
   return Boolean(item.contaReceberId ?? item.conta_receber_id)
     || Boolean(item.reembolsoShare)
     || Boolean(item.reembolsosShare?.length);
+}
+
+export function ehEntradaReembolsoShare(item: ItemBaixa): boolean {
+  const fluxo = sem(item.fluxo).replace(/_/g, " ");
+  const caixa = sem(item.caixa);
+  if (!fluxo.startsWith("ENTRADA") || (caixa && caixa !== "SHARE")) return false;
+  return flag(item.reembolsavel)
+    || grupo(item).includes("REEMBOLS")
+    || fluxo.includes("REEMBOLSO")
+    || ehReembolso(item);
 }
 
 function ehSaida(item: ItemBaixa): boolean {
@@ -131,6 +142,13 @@ export function podeDarBaixa(item: ItemBaixa, contexto: ContextoBaixa): boolean 
   const variante = varianteDaBaixa(item);
   if (contexto === "CAIXA_SHARE") {
     return caixa === "SHARE" && (variante === "REEMBOLSO_SHARE" || variante === "DESPESA_SHARE");
+  }
+  if (
+    contexto === "FINANCEIRO_COTISTA"
+    && variante === "DESPESA_SHARE"
+    && (flag(item.baixaShare) || flag(item.reembolsavel))
+  ) {
+    return true;
   }
   if (!flag(item.baixaDireta)) return false;
   if (contexto === "FINANCEIRO_COTISTA") return variante === "PAGAMENTO_DIRETO_COTISTA";

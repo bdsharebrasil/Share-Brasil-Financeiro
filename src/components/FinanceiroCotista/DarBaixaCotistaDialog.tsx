@@ -122,6 +122,7 @@ export function DarBaixaCotistaDialog({
   onFechar,
   onConcluido,
   fechamento,
+  permiteBaixaShare = false,
 }: Props) {
   const [contexto, setContexto] = useState<ContextoBaixa | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
@@ -234,12 +235,15 @@ export function DarBaixaCotistaDialog({
       ...(opcoes?.holdings || []).map((holding) => ({ id: holding.id, nome: holding.nome, tipo: "HOLDING" as const })),
     ];
     const baixaDiretaCliente = contexto?.natureza === "PAGAMENTO_DIRETO" && lancamento?.caixa?.toUpperCase() === "CLIENTE";
-    if (baixaDiretaCliente) {
+    const despesaReembolsavel =
+      flagFinanceira(lancamento?.reembolsavel)
+      || String(lancamento?.grupoCategoria || "").toUpperCase().includes("REEMBOLS");
+    if (permiteBaixaShare && (baixaDiretaCliente || despesaReembolsavel)) {
       // Pagador sintético: encaminha a baixa ao fluxo atômico de reembolso Share.
       pagadores.push({ id: "SHARE", nome: "Share Brasil", tipo: "SHARE" });
     }
     return pagadores;
-  }, [participantes, opcoes, contexto?.natureza, lancamento?.caixa]);
+  }, [participantes, opcoes, contexto?.natureza, lancamento?.caixa, lancamento?.reembolsavel, lancamento?.grupoCategoria, permiteBaixaShare]);
   const contas = (opcoes?.contas_bancarias || []).filter((conta) => conta.ativo !== false && conta.ativo !== 0);
   const contasShare = contas.filter((conta) => conta.tipo_caixa?.toUpperCase() === "SHARE");
 
@@ -720,6 +724,7 @@ export function DarBaixaCotistaDialog({
                   cotistasDisponiveis={cotistasDisponiveis}
                   pagadoresDisponiveis={pagadoresDisponiveis}
                   pagamentoPorRateio
+                  permitirRemoverCotistaRateio={contexto.natureza === "PAGAMENTO_DIRETO"}
                   anexosEditaveis={anexosEditaveis}
                   onComprovanteIndividual={(rateioId, arquivo) => anexarComprovante(rateioId, arquivo)}
                   disabled={enviando || uploadAtivo}

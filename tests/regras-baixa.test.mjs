@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ehReembolso, podeDarBaixa, varianteDaBaixa } from "../src/lib/regras-baixa.ts";
+import { ehEntradaReembolsoShare, ehReembolso, podeDarBaixa, varianteDaBaixa } from "../src/lib/regras-baixa.ts";
 
 const direto = {
   tipo: "rateio_despesas",
@@ -24,7 +24,7 @@ test("rateio_hold pode baixar no dashboard, mas não no financeiro cotista", () 
   assert.equal(podeDarBaixa(holding, "FINANCEIRO_COTISTA"), false);
 });
 
-test("despesa reembolsável do caixa Share sem recebível é despesa Share", () => {
+test("despesa reembolsável do caixa Share pode ter baixa no financeiro cotista", () => {
   const reembolso = {
     tipo: "lancamentos",
     caixa: "SHARE",
@@ -35,7 +35,7 @@ test("despesa reembolsável do caixa Share sem recebível é despesa Share", () 
   };
   assert.equal(ehReembolso(reembolso), false);
   assert.equal(varianteDaBaixa(reembolso), "DESPESA_SHARE");
-  assert.equal(podeDarBaixa(reembolso, "FINANCEIRO_COTISTA"), false);
+  assert.equal(podeDarBaixa(reembolso, "FINANCEIRO_COTISTA"), true);
   assert.equal(podeDarBaixa(reembolso, "DASHBOARD_FINANCEIRO"), false);
   assert.equal(podeDarBaixa(reembolso, "CAIXA_SHARE"), true);
 });
@@ -75,6 +75,17 @@ test("baixa da conta a receber é recebimento do reembolso pela Share", () => {
   assert.equal(ehReembolso(comRecebivel), true);
   assert.equal(varianteDaBaixa(comRecebivel), "REEMBOLSO_SHARE");
   assert.equal(podeDarBaixa(comRecebivel, "CAIXA_SHARE"), true);
+});
+
+test("entrada vinculada a despesa reembolsável é identificada como reembolso Share", () => {
+  assert.equal(ehEntradaReembolsoShare({
+    caixa: "SHARE",
+    fluxo: "ENTRADA",
+    grupoCategoria: "DESPESAS REEMBOLSÁVEIS",
+  }), true);
+  assert.equal(ehEntradaReembolsoShare({ caixa: "SHARE", fluxo: "ENTRADA", grupoCategoria: "RECEITAS" }), false);
+  assert.equal(ehEntradaReembolsoShare({ caixa: "SHARE", fluxo: "SAIDA", reembolsavel: true }), false);
+  assert.equal(ehEntradaReembolsoShare({ caixa: "CLIENTE", fluxo: "ENTRADA", reembolsavel: true }), false);
 });
 
 test("baixa da conta a pagar segue como saída Share mesmo ligada ao recebível", () => {

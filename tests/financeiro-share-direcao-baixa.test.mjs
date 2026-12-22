@@ -134,6 +134,8 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
   await darBaixaFinanceiroShare({ id: "receita/1", fluxo: "recebimento", dados: {
     dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
     formaPagamento: "PIX", comprovantePagamentoUrl: "/recibo.pdf", pagoPor: "CLIENTE",
+    registradoPor: "Financeiro Master",
+    rateioLinhas: [{ cotistaId: "cotista-1", socioId: "socio-1", percentual: 100, valorCentavos: 240566, valorPagoRealCentavos: 240566, pagoPor: "Cotista Um" }],
   } });
   await darBaixaFinanceiroShare({ id: "despesa/1", fluxo: "pagamento", dados: {
     dataPagamento: "2026-12-06", bancoPagamento: "Conta Share", contaBancariaId: "conta-1",
@@ -150,7 +152,8 @@ test("grava despesa/receita em centavos e envia baixa pelo endpoint corresponden
   assert.equal(chamadas[2].url.endsWith("/api/financeiro/lancamentos/receita%2F1/recebimento-share"), true);
   assert.deepEqual(chamadas[2].body, {
     data_pagamento: "2026-12-06", conta_bancaria_id: "conta-1", comprovante_url: "/recibo.pdf",
-    forma_pagamento: "PIX", pago_por: "CLIENTE",
+    forma_pagamento: "PIX", pago_por: "CLIENTE", registrado_por: "Financeiro Master",
+    rateio_linhas: [{ cotista_id: "cotista-1", socio_id: "socio-1", percentual: 100, valor_centavos: 240566, valor_pago_real_centavos: 240566, pago_por: "Cotista Um" }],
   });
   assert.equal(chamadas[3].url.endsWith("/api/financeiro/lancamentos/despesa%2F1/pagamento-share"), true);
   assert.deepEqual(chamadas[3].body, {

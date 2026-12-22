@@ -1,5 +1,5 @@
 import type { ReembolsoVinculado } from './status-pagamento-cotista';
-import { rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
+import { chaveAnexoLegadoEmRota, rotaAnexoLegadoAtual, rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
 export { tipificarBlobDocumento } from "./documentos-financeiros";
 import type {
   ParticipanteBalanco,
@@ -210,7 +210,7 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
   if (!["https:", "http:"].includes(url.protocol)) throw new Error("url_documento_invalida");
 
   const privado = url.origin === base.origin && url.pathname.startsWith("/api/");
-  const chavePublica = rotaProxyDocumentoPublico(resolvida)?.key;
+  const chavePublica = chaveAnexoLegadoEmRota(resolvida) ?? rotaProxyDocumentoPublico(resolvida)?.key;
   const buscarComAutenticacao = async (destino: URL) => {
     const { data: { session }, error } = await supabase.auth.getSession();
     if (error || !session?.access_token) throw new Error("sessao_expirada");
@@ -230,7 +230,9 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
   let response: Response;
   if (chavePublica) {
     let caminho: string | null = null;
-    if (/^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\//i.test(chavePublica)) caminho = "/api/financeiro/notas-saida/anexos/legacy/arquivo";
+    const anexoLegado = rotaAnexoLegadoAtual(chavePublica);
+    if (anexoLegado) caminho = `/api/financeiro/notas-saida/anexos/${encodeURIComponent(anexoLegado.id)}/arquivo`;
+    else if (/^(?:share\/)?nf-boletos-clients\//i.test(chavePublica)) caminho = "/api/financeiro/envios-pagamento/anexos/arquivo";
     else {
       const comprovante = /^financeiro\/(reembolsos|contas-areceber)\/([^/]+)\/comprovante\//i.exec(chavePublica);
       if (comprovante) caminho = `/api/financeiro/${comprovante[1].toLowerCase() === "reembolsos" ? "contas-apagar" : "contas-areceber"}/${encodeURIComponent(comprovante[2])}/comprovante/arquivo`;
@@ -790,6 +792,15 @@ type BaixaLancamentoShare = {
   motivoDivergenciaBaixa?: string;
   observacoes?: string;
   pagoPor?: string;
+  registradoPor?: string;
+  rateioLinhas?: Array<{
+    cotistaId: string;
+    socioId?: string | null;
+    percentual: number;
+    valorCentavos: number;
+    valorPagoRealCentavos?: number;
+    pagoPor?: string | null;
+  }>;
 };
 
 export interface BaixaFornecedorShare {
@@ -834,6 +845,21 @@ export function darBaixaFinanceiroShare(input: BaixaFinanceiroShareInput): Promi
       motivo_divergencia_baixa: pagamento.motivoDivergenciaBaixa,
       motivo: pagamento.observacoes,
       pago_por: pagamento.pagoPor,
+      registrado_por: pagamento.registradoPor,
+      ...(pagamento.rateioLinhas?.length
+        ? {
+            rateio_linhas: pagamento.rateioLinhas.map((linha) => ({
+              cotista_id: linha.cotistaId,
+              socio_id: linha.socioId,
+              percentual: linha.percentual,
+              valor_centavos: linha.valorCentavos,
+              ...(linha.valorPagoRealCentavos == null
+                ? {}
+                : { valor_pago_real_centavos: linha.valorPagoRealCentavos }),
+              pago_por: linha.pagoPor,
+            })),
+          }
+        : {}),
     }),
   });
 }

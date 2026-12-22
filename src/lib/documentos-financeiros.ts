@@ -1,5 +1,23 @@
 export type AnexoFinanceiro = { nome: string; url: string; numero?: string | null };
 
+export function arquivoShareHospedadoPublicamente(valor: string): { url: string; tipo: string } | null {
+  try {
+    const url = new URL(valor);
+    const hostShare = url.hostname === 'share-brasil.com' || url.hostname.endsWith('.share-brasil.com');
+    if (url.protocol !== 'https:' || !hostShare || !url.pathname.startsWith('/nf-boletos-clients/')) return null;
+
+    const caminho = url.pathname.toLowerCase();
+    const tipo = caminho.endsWith('.pdf') ? 'application/pdf'
+      : caminho.endsWith('.png') ? 'image/png'
+      : caminho.endsWith('.jpg') || caminho.endsWith('.jpeg') ? 'image/jpeg'
+      : caminho.endsWith('.webp') ? 'image/webp'
+      : '';
+    return tipo ? { url: url.href, tipo } : null;
+  } catch {
+    return null;
+  }
+}
+
 export function pdfLegadoSharePublico(valor: string): string | null {
   try {
     const url = new URL(valor);
@@ -19,13 +37,39 @@ export function rotaProxyDocumentoPublico(valor: string): { key: string } | null
     const url = new URL(valor, 'https://documentos.share-brasil.invalid');
     if (url.pathname.startsWith('/api/')) return null;
     const pathname = decodeURIComponent(url.pathname);
-    const marcadores = ['/share/', '/financeiro/', '/nota_fiscal_saida/', '/recibo_saida/', '/lancamento/'];
+    const marcadores = ['/share/', '/financeiro/', '/nota_fiscal_saida/', '/recibo_saida/', '/lancamento/', '/nf-boletos-clients/'];
     const inicio = marcadores.map((marcador) => pathname.indexOf(marcador)).filter((indice) => indice >= 0).sort((a, b) => a - b)[0];
     if (inicio === undefined) return null;
     const key = pathname.slice(inicio + 1);
     const chaveShare = /^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/i.test(key);
     const chaveComprovante = /^financeiro\/(?:reembolsos|contas-areceber)\/[^/]+\/comprovante\/[a-f0-9-]+\.(?:pdf|jpg|png|webp)$/i.test(key);
-    return chaveShare || chaveComprovante ? { key } : null;
+    const chaveAnexoEnvio = /^(?:share\/)?nf-boletos-clients\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/i.test(key);
+    return chaveShare || chaveComprovante || chaveAnexoEnvio ? { key } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rotaAnexoLegadoAtual(key: string): { id: string; key: string } | null {
+  const match = /^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\/([A-Za-z0-9_-]+)\/([A-Za-z0-9._-]+)$/i.exec(key);
+  if (!match) return null;
+  const idArquivo = /^([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})(?:-|$)/i.exec(match[2])?.[1];
+  return { id: idArquivo || match[1], key };
+}
+
+export function chaveAnexoLegadoEmRota(valor: string): string | null {
+  const chaveValida = /^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/i;
+  try {
+    const url = new URL(valor, 'https://documentos.share-brasil.invalid');
+    if (!/^\/api\/financeiro\/notas-saida\/anexos\/legacy\/arquivo$/i.test(url.pathname)) return null;
+
+    const chave = url.searchParams.get('key')?.replace(/^\/+/, '') ?? '';
+    if (chaveValida.test(chave)) return chave;
+
+    const rotaAninhada = new URL(`/${chave}`, url.origin);
+    if (!/^\/api\/financeiro\/notas-saida\/anexos\/legacy\/arquivo$/i.test(rotaAninhada.pathname)) return null;
+    const chaveAninhada = rotaAninhada.searchParams.get('key')?.replace(/^\/+/, '') ?? '';
+    return chaveValida.test(chaveAninhada) ? chaveAninhada : null;
   } catch {
     return null;
   }

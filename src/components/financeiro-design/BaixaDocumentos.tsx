@@ -3,6 +3,7 @@ import { ExternalLink, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { carregarDocumentoFinanceiro } from '@/lib/financeiro-share-api';
+import { arquivoShareHospedadoPublicamente } from '@/lib/documentos-financeiros';
 import { userFacingMessage } from '@/lib/errors';
 import { rotuloFinanceiro } from '@/lib/rotulos-financeiros';
 import './baixa-dialog.css';
@@ -10,24 +11,6 @@ import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type Documento = { url: string; nome: string; numero?: string | null; responsaveis?: string[] };
 const titulo = (doc: Documento) => [rotuloFinanceiro(doc.nome), doc.numero].filter(Boolean).join(' · ');
-
-function documentoHospedadoPublicamente(url: string) {
-  try {
-    const resolvida = new URL(url, window.location.origin);
-    const hostShare = resolvida.hostname === 'share-brasil.com' || resolvida.hostname.endsWith('.share-brasil.com');
-    if (resolvida.protocol !== 'https:' || !hostShare || !resolvida.pathname.startsWith('/nf-boletos-clients/')) return null;
-
-    const caminho = resolvida.pathname.toLowerCase();
-    const tipo = caminho.endsWith('.pdf') ? 'application/pdf'
-      : caminho.endsWith('.png') ? 'image/png'
-      : caminho.endsWith('.jpg') || caminho.endsWith('.jpeg') ? 'image/jpeg'
-      : caminho.endsWith('.webp') ? 'image/webp'
-      : '';
-    return { url: resolvida.href, tipo };
-  } catch {
-    return null;
-  }
-}
 
 /** A baixa mostra apenas ícones; o arquivo protegido é carregado ao abrir. */
 export function BaixaDocumentos({ documentos, disabled = false }: { documentos: Documento[]; disabled?: boolean }) {
@@ -42,7 +25,7 @@ export function BaixaDocumentos({ documentos, disabled = false }: { documentos: 
     let objectUrl: string | undefined;
     setArquivo(null);
     setErro('');
-    const hospedadoPublicamente = documentoHospedadoPublicamente(selecionado.url);
+    const hospedadoPublicamente = arquivoShareHospedadoPublicamente(selecionado.url);
     if (hospedadoPublicamente) {
       setArquivo(hospedadoPublicamente);
       return () => controller.abort();

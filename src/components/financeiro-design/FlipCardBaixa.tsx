@@ -31,6 +31,8 @@ export type FlipCotista = {
   socioId?: string | null;
   percentual: number;
   valorCentavos: number;
+  valorPagoRealCentavos?: number;
+  valorPagoRealEditado?: boolean;
   pagoPor?: string | null;
   pagoPorId?: string | null;
   tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
@@ -57,6 +59,7 @@ export type FlipConta = {
   valorCentavos?: number | null;
   valorEfetivoBaixaCentavos?: number | null;
   motivoDivergenciaBaixa?: string | null;
+  registradoPor?: string | null;
   dataEmissao?: string | null;
   dataVencimento?: string | null;
   dataPagamento?: string | null;
@@ -107,6 +110,8 @@ export type FlipBaixaForm = {
   comprovanteUrl?: string;
   observacoes?: string;
   rateios: FlipCotista[];
+  pagoPor?: string;
+  registradoPor?: string;
   /** true quando a despesa não tinha rateio salvo e ele deve ser criado na baixa. */
   criarRateio?: boolean;
 };
@@ -117,6 +122,15 @@ interface FlipCardBaixaProps {
   variante?: VarianteBaixa;
   /** Identifica os grupos de despesa exclusivos da Share, que usam destaque amarelo. */
   despesaSoShare?: boolean;
+  /** Realça entradas de reembolso sem alterar o comportamento da baixa. */
+  destaqueReembolso?: boolean;
+  entradaCaixaShare?: boolean;
+  permitirMultiplosAnexos?: boolean;
+  exigirCotistaCadastrado?: boolean;
+  permitirRemoverCotistaRateio?: boolean;
+  cotistasCarregando?: boolean;
+  registradosPor?: string[];
+  carregandoRegistradosPor?: boolean;
   rotuloBaixa?: string;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
@@ -249,6 +263,95 @@ const calcularCentavos = (conta: FlipConta) =>
     ? Number(conta.valorCentavos)
     : Math.round(Number(conta.valor || 0) * 100);
 
+function percentuaisAposEdicao(rateios: FlipCotista[], idAlvo: string, percentual: number) {
+  const pendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
+  const fixos = rateios.filter((rateio) => rateio.saldoPendente === false);
+  const percentualFixo = fixos.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
+  const limite = Math.max(0, Math.round((100 - percentualFixo) * 100));
+  const alvo = pendentes.find((rateio) => rateio.id === idAlvo);
+  const percentuais = new Map(rateios.map((rateio) => [rateio.id, Number(rateio.percentual || 0)]));
+  if (!alvo) return percentuais;
+
+  let percentualAlvo = Math.min(limite, Math.max(0, Math.round(percentual * 100)));
+  const outros = pendentes.filter((rateio) => rateio.id !== idAlvo);
+  let redistribuir = outros.filter((rateio) => Number(rateio.percentual || 0) > 0);
+  if (!redistribuir.length && percentualAlvo < limite) redistribuir = outros.slice(0, 1);
+  if (!redistribuir.length) percentualAlvo = limite;
+
+  percentuais.set(idAlvo, percentualAlvo / 100);
+  const restante = limite - percentualAlvo;
+  const pesoTotal = redistribuir.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
+  let distribuido = 0;
+  redistribuir.forEach((rateio, index) => {
+    const pontos = index === redistribuir.length - 1
+      ? restante - distribuido
+      : pesoTotal > 0
+        ? Math.floor(restante * Number(rateio.percentual || 0) / pesoTotal)
+        : restante;
+    percentuais.set(rateio.id, pontos / 100);
+    distribuido += pontos;
+  });
+  outros
+    .filter((rateio) => !redistribuir.some((item) => item.id === rateio.id))
+    .forEach((rateio) => percentuais.set(rateio.id, 0));
+  return percentuais;
+}
+
+function percentuaisAposRemocao(rateios: FlipCotista[]) {
+  const pendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
+  const fixos = rateios.filter((rateio) => rateio.saldoPendente === false);
+  const limite = Math.max(
+    0,
+    Math.round((100 - fixos.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0)) * 100),
+  );
+  const ativos = pendentes.filter((rateio) => Number(rateio.percentual || 0) > 0);
+  const redistribuir = ativos.length ? ativos : pendentes.slice(0, 1);
+  const pesoTotal = ativos.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
+  const percentuais = new Map(rateios.map((rateio) => [rateio.id, Number(rateio.percentual || 0)]));
+  let distribuido = 0;
+  redistribuir.forEach((rateio, index) => {
+    const pontos = index === redistribuir.length - 1
+      ? limite - distribuido
+      : pesoTotal > 0
+        ? Math.floor(limite * Number(rateio.percentual || 0) / pesoTotal)
+        : limite;
+    percentuais.set(rateio.id, pontos / 100);
+    distribuido += pontos;
+  });
+  pendentes
+    .filter((rateio) => !redistribuir.some((item) => item.id === rateio.id))
+    .forEach((rateio) => percentuais.set(rateio.id, 0));
+  return percentuais;
+}
+
+function recalcularValoresRateio(
+  rateios: FlipCotista[],
+  totalCentavos: number,
+  percentuais: Map<string, number>,
+) {
+  const fixos = rateios.filter((rateio) => rateio.saldoPendente === false);
+  const pendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
+  const ativos = pendentes.filter((rateio) => Number(percentuais.get(rateio.id) || 0) > 0);
+  const percentualTotal = ativos.reduce((soma, rateio) => soma + Number(percentuais.get(rateio.id) || 0), 0);
+  const totalRestante = Math.max(
+    0,
+    totalCentavos - fixos.reduce((soma, rateio) => soma + Number(rateio.valorCentavos || 0), 0),
+  );
+  let restante = totalRestante;
+
+  return rateios.map((rateio) => {
+    if (rateio.saldoPendente === false) return rateio;
+    const percentual = Number(percentuais.get(rateio.id) || 0);
+    if (percentual <= 0 || !percentualTotal) return { ...rateio, percentual: 0, valorCentavos: 0 };
+    const indiceAtivo = ativos.findIndex((item) => item.id === rateio.id);
+    const valorCentavos = indiceAtivo === ativos.length - 1
+      ? restante
+      : Math.floor(totalRestante * percentual / percentualTotal);
+    restante -= valorCentavos;
+    return { ...rateio, percentual, valorCentavos };
+  });
+}
+
 const pareceId = (valor?: string | null) => {
   if (!valor) return true;
   return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(valor.trim()) || /^\d+$/.test(valor.trim());
@@ -316,6 +419,14 @@ export function FlipCardBaixa({
   conta,
   variante,
   despesaSoShare = false,
+  destaqueReembolso = false,
+  entradaCaixaShare = false,
+  permitirMultiplosAnexos = false,
+  exigirCotistaCadastrado = false,
+  permitirRemoverCotistaRateio = false,
+  cotistasCarregando = false,
+  registradosPor = [],
+  carregandoRegistradosPor = false,
   rotuloBaixa,
   onSalvar,
   onComprovante,
@@ -333,17 +444,19 @@ export function FlipCardBaixa({
 }: FlipCardBaixaProps) {
   const uid = useId().replace(/:/g, "");
   const ehDespesaShare = variante === "DESPESA_SHARE";
-  const corBorda = despesaSoShare
-    ? "#facc15"
-    : variante === "DESPESA_SHARE"
-      ? "#fb923c"
-      : variante === "REEMBOLSO_SHARE"
-        ? "#4ade80"
-        : variante === "PAGAMENTO_DIRETO_COTISTA"
-          ? "#60a5fa"
-          : undefined;
+  const corBorda = destaqueReembolso
+    ? "#4ade80"
+    : despesaSoShare
+      ? "#facc15"
+      : variante === "DESPESA_SHARE"
+        ? "#fb923c"
+        : variante === "REEMBOLSO_SHARE"
+          ? "#4ade80"
+          : variante === "PAGAMENTO_DIRETO_COTISTA"
+            ? "#60a5fa"
+            : undefined;
   const estiloBorda = corBorda
-    ? { borderColor: corBorda, borderWidth: "1px", borderStyle: "solid" as const }
+    ? { borderColor: corBorda, borderWidth: destaqueReembolso ? "2px" : "1px", borderStyle: "solid" as const }
     : undefined;
   const naoCriarRateio = variante === "DESPESA_SHARE" || variante === "REEMBOLSO_SHARE";
   const totalInicial = calcularCentavos(conta);
@@ -352,6 +465,7 @@ export function FlipCardBaixa({
   const [campoEditando, setCampoEditando] = useState<CampoDadosDespesa | null>(null);
   const [valorCampoEditado, setValorCampoEditado] = useState("");
   const [editandoAnexos, setEditandoAnexos] = useState(false);
+  const [anexandoArquivos, setAnexandoArquivos] = useState(false);
   const [alturaEstagio, setAlturaEstagio] = useState<number>(0);
   const [alturaCotistas, setAlturaCotistas] = useState<number>(0);
   const [phase, setPhase] = useState<PayPhase>("idle");
@@ -362,6 +476,7 @@ export function FlipCardBaixa({
   const frenteRef = useRef<HTMLElement | null>(null);
   const versoRef = useRef<HTMLElement | null>(null);
   const cotistasInnerRef = useRef<HTMLDivElement | null>(null);
+  const anexosInputRef = useRef<HTMLInputElement | null>(null);
 
   // Refs do botão líquido SVG
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -413,7 +528,10 @@ export function FlipCardBaixa({
   const [contaBancariaId, setContaBancariaId] = useState(conta.contaBancariaId || "");
   const [formaPagamento, setFormaPagamento] = useState(formaPadrao);
   const [comprovanteUrl, setComprovanteUrl] = useState(conta.comprovantePagamentoUrl || "");
-  const [observacoes, setObservacoes] = useState(conta.observacoes || "");
+  const [observacoes, setObservacoes] = useState(
+    exigirCotistaCadastrado ? "" : conta.observacoes || "",
+  );
+  const [registradoPor, setRegistradoPor] = useState(conta.registradoPor || "");
   const [dataNovoVencimento, setDataNovoVencimento] = useState(
     formatarDataInput(conta.dataVencimento) || hoje(),
   );
@@ -425,15 +543,36 @@ export function FlipCardBaixa({
     if (ehDespesaShare) return [];
     if (conta.rateios?.length) {
       const unico = conta.rateios.length === 1;
-      return conta.rateios.map((r) => ({
-        ...r,
-        dataPagamento:
-          formatarDataInput(r.dataPagamento) ||
-          formatarDataInput(conta.dataPagamento) ||
-          (unico ? hoje() : ""),
-        formaPagamento: r.formaPagamento || formaPadrao,
-        pagarAgora: r.pagarAgora ?? true,
-      }));
+      return conta.rateios.map((r, index) => {
+        const bruto = r as FlipCotista & Record<string, unknown>;
+        const valorRateado = Number(bruto.valorCentavos ?? bruto.valor_rateado_centavos ?? 0);
+        const valorPagoReal = bruto.valorPagoRealCentavos ?? bruto.valor_pago_real_centavos;
+        return {
+          ...r,
+          id: String(bruto.id || `rateio-${index + 1}`),
+          nome: String(bruto.nome ?? bruto.cotista_nome ?? ""),
+          cotistaId: typeof bruto.cotistaId === "string"
+            ? bruto.cotistaId
+            : typeof bruto.cotista_id === "string"
+              ? bruto.cotista_id
+              : null,
+          socioId: typeof bruto.socioId === "string"
+            ? bruto.socioId
+            : typeof bruto.socio_id === "string"
+              ? bruto.socio_id
+              : null,
+          percentual: Number(bruto.percentual ?? bruto.percentual_sociedade ?? bruto.percentual_uso ?? 0),
+          valorCentavos: valorRateado,
+          dataPagamento:
+            formatarDataInput(r.dataPagamento) ||
+            formatarDataInput(conta.dataPagamento) ||
+            (unico ? hoje() : ""),
+          formaPagamento: r.formaPagamento || formaPadrao,
+          pagarAgora: r.pagarAgora ?? true,
+          valorPagoRealCentavos: valorPagoReal == null ? 0 : Number(valorPagoReal),
+          valorPagoRealEditado: valorPagoReal != null,
+        };
+      });
     }
     if (variante === "REEMBOLSO_SHARE") return [];
     return [
@@ -442,6 +581,8 @@ export function FlipCardBaixa({
         nome: "",
         percentual: 100,
         valorCentavos: totalInicial,
+        valorPagoRealCentavos: totalInicial,
+        valorPagoRealEditado: false,
         pagoPor: "",
         dataPagamento: formatarDataInput(conta.dataPagamento) || hoje(),
         formaPagamento: formaPadrao,
@@ -486,10 +627,22 @@ export function FlipCardBaixa({
     );
 
   const valorCentavos = paraCentavos(valor);
-  const valorEfetivoBaixaCentavos = paraCentavos(valorEfetivo);
+  const valorPagoRateioCentavos = rateios.reduce(
+    (soma, rateio) =>
+      Number(rateio.percentual || 0) > 0
+        ? soma + Number(rateio.valorPagoRealCentavos ?? rateio.valorCentavos ?? 0)
+        : soma,
+    0,
+  );
+  const valorEfetivoBaixaCentavos = exigirCotistaCadastrado
+    ? valorPagoRateioCentavos
+    : paraCentavos(valorEfetivo);
   const diferencaCentavos = valorEfetivoBaixaCentavos - valorCentavos;
   const valorEfetivoValido =
     Number.isSafeInteger(valorEfetivoBaixaCentavos) && valorEfetivoBaixaCentavos > 0;
+  const valoresPagosRateioValidos = rateios
+    .filter((rateio) => Number(rateio.percentual || 0) > 0)
+    .every((rateio) => Number.isSafeInteger(rateio.valorPagoRealCentavos) && Number(rateio.valorPagoRealCentavos) >= 0);
   const contasAtivas = contasBancarias.filter((i) => i.ativo !== false && i.ativo !== 0);
 
   const somaPercentual = useMemo(
@@ -505,6 +658,7 @@ export function FlipCardBaixa({
   const comprovantePorLinha = !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
   const cotistasPrecisaExpandir = alturaCotistas > COLLAPSED_COTISTAS_PX + 8;
+  const cotistasPendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
 
   // ====== Animação SVG do botão líquido ======
   const drawBtn = useCallback(() => {
@@ -687,8 +841,25 @@ export function FlipCardBaixa({
   const alterarPercentual = (id: string, texto: string) => {
     const pct = parseDecimalBR(texto);
     if (pct === null) return;
+    if (permitirRemoverCotistaRateio) {
+      setRateios((atuais) =>
+        recalcularValoresRateio(
+          atuais,
+          valorCentavos,
+          percentuaisAposEdicao(atuais, id, pct),
+        ),
+      );
+      return;
+    }
     const v = Math.round((valorCentavos * pct) / 100);
-    setRateios((l) => l.map((i) => (i.id === id ? { ...i, percentual: pct, valorCentavos: v } : i)));
+    setRateios((l) => l.map((i) => (i.id === id
+      ? {
+          ...i,
+          percentual: pct,
+          valorCentavos: v,
+          valorPagoRealCentavos: i.valorPagoRealEditado ? i.valorPagoRealCentavos : v,
+        }
+      : i)));
   };
 
   const alterarValorRateio = (id: string, texto: string) => {
@@ -696,8 +867,37 @@ export function FlipCardBaixa({
     if (reais === null) return;
     const centavos = Math.round(reais * 100);
     const pct = valorCentavos > 0 ? Number(((centavos / valorCentavos) * 100).toFixed(2)) : 0;
+    if (permitirRemoverCotistaRateio) {
+      setRateios((atuais) =>
+        recalcularValoresRateio(
+          atuais,
+          valorCentavos,
+          percentuaisAposEdicao(atuais, id, pct),
+        ),
+      );
+      return;
+    }
     setRateios((l) =>
-      l.map((i) => (i.id === id ? { ...i, valorCentavos: centavos, percentual: pct } : i)),
+      l.map((i) => (i.id === id
+        ? {
+            ...i,
+            valorCentavos: centavos,
+            percentual: pct,
+            valorPagoRealCentavos: i.valorPagoRealEditado ? i.valorPagoRealCentavos : centavos,
+          }
+        : i)),
+    );
+  };
+
+  const alterarValorPagoReal = (id: string, texto: string) => {
+    const reais = parseDecimalBR(texto);
+    if (reais === null) return;
+    setRateios((l) =>
+      l.map((i) =>
+        i.id === id
+          ? { ...i, valorPagoRealCentavos: Math.round(reais * 100), valorPagoRealEditado: true }
+          : i,
+      ),
     );
   };
 
@@ -706,7 +906,14 @@ export function FlipCardBaixa({
     const novoTotal = paraCentavos(texto);
     if (!valorEfetivoEditado) setValorEfetivo(paraTexto(novoTotal));
     setRateios((l) =>
-      l.map((i) => ({ ...i, valorCentavos: Math.round((novoTotal * Number(i.percentual || 0)) / 100) })),
+      l.map((i) => {
+        const valorRateado = Math.round((novoTotal * Number(i.percentual || 0)) / 100);
+        return {
+          ...i,
+          valorCentavos: valorRateado,
+          valorPagoRealCentavos: i.valorPagoRealEditado ? i.valorPagoRealCentavos : valorRateado,
+        };
+      }),
     );
   };
 
@@ -718,6 +925,8 @@ export function FlipCardBaixa({
             ...i,
             percentual: 0,
             valorCentavos: 0,
+            valorPagoRealCentavos: 0,
+            valorPagoRealEditado: false,
             pagoPor: "",
             pagoPorId: null,
             dataPagamento: "",
@@ -731,6 +940,8 @@ export function FlipCardBaixa({
           ...i,
           percentual: 100,
           valorCentavos,
+          valorPagoRealCentavos: valorCentavos,
+          valorPagoRealEditado: false,
           tipoPagador: "COTISTA",
           pagoPorId: cotista?.id || i.cotistaId || null,
           pagoPor: cotista?.nome || i.nome,
@@ -755,6 +966,8 @@ export function FlipCardBaixa({
         nome: "",
         percentual: l.length === 0 ? 100 : restantePct,
         valorCentavos: l.length === 0 ? valorCentavos : restanteCentavos,
+        valorPagoRealCentavos: l.length === 0 ? valorCentavos : restanteCentavos,
+        valorPagoRealEditado: false,
         pagoPor: "",
         dataPagamento: dataPagamento || hoje(),
         formaPagamento,
@@ -763,13 +976,40 @@ export function FlipCardBaixa({
     ]);
   };
 
-  const removerCotistaRateio = (id: string) => setRateios((l) => l.filter((i) => i.id !== id));
+  const removerCotistaRateio = (id: string) => setRateios((atuais) => {
+    const restantes = atuais.filter((item) => item.id !== id);
+    if (!permitirRemoverCotistaRateio) return restantes;
+    return recalcularValoresRateio(
+      restantes,
+      valorCentavos,
+      percentuaisAposRemocao(restantes),
+    );
+  });
 
   const uploadComprovanteIndividual = (id: string, file: File | null) => {
     if (!file || !onComprovanteIndividual) return;
     void onComprovanteIndividual(id, file).then((url) => {
       if (url) atualizarCampoRateio(id, "comprovanteUrl", url);
     });
+  };
+
+  const anexarMultiplosArquivos = async (arquivos: File[]) => {
+    if (!arquivos.length || !onComprovante) return;
+    setAnexandoArquivos(true);
+    try {
+      for (const arquivo of arquivos) {
+        const url = await onComprovante(arquivo);
+        if (!url) continue;
+        setComprovanteUrl(url);
+        setAnexos((atuais) =>
+          atuais.some((anexo) => anexo.url === url)
+            ? atuais
+            : [...atuais, { nome: arquivo.name, url, tipo: arquivo.type }],
+        );
+      }
+    } finally {
+      setAnexandoArquivos(false);
+    }
   };
 
   const rateioIncompleto = rateios.some(
@@ -779,8 +1019,12 @@ export function FlipCardBaixa({
   const bloqueadoParaSalvar =
     disabled ||
     agendando ||
+    anexandoArquivos ||
     valorCentavos <= 0 ||
     rateioIncompleto ||
+    (exigirCotistaCadastrado && !rateioFechado) ||
+    (exigirCotistaCadastrado && !registradosPor.includes(registradoPor)) ||
+    (exigirCotistaCadastrado && !valoresPagosRateioValidos) ||
     (!pagamentoPorRateio &&
       (!valorEfetivoValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim()))) ||
     (requerConta && contasBancarias.length > 0 && !contaBancariaId);
@@ -823,8 +1067,10 @@ export function FlipCardBaixa({
           contaBancariaId,
           formaPagamento: formaFinal,
           comprovanteUrl: comprovanteUrl || undefined,
-          observacoes: observacoes || undefined,
+          observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
+          registradoPor: exigirCotistaCadastrado ? registradoPor : undefined,
           rateios: ehDespesaShare ? [] : rateios,
+          pagoPor: linhaPrincipal?.pagoPor || undefined,
           criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
         }),
         new Promise((resolve) => window.setTimeout(resolve, 950)),
@@ -891,15 +1137,15 @@ export function FlipCardBaixa({
   const gooId = `${uid}-goo`;
   const liveText =
     phase === "processing"
-      ? "Processando baixa"
+      ? entradaCaixaShare ? "Processando recebimento" : "Processando baixa"
       : phase === "success"
-        ? `Baixa registrada. ${recibo.valor} em ${recibo.data}`
+        ? `${entradaCaixaShare ? "Recebimento" : "Baixa"} registrado. ${recibo.valor} em ${recibo.data}`
         : "";
 
   return (
     <section
       className="fcb-root mx-auto w-full max-w-[520px]"
-      aria-label="Cartão de baixa de pagamento"
+      aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
       style={{ perspective: "1600px", WebkitPerspective: "1600px" }}
     >
       <style>{FLIP_CSS}</style>
@@ -914,10 +1160,10 @@ export function FlipCardBaixa({
           transition: "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        {/* ================= FRENTE: dados da despesa ================= */}
+        {/* ================= FRENTE: dados do lançamento ================= */}
         <article
           ref={frenteRef}
-          className="fcb-face relative cursor-pointer rounded-[28px] p-4 text-white"
+          className="fcb-face relative cursor-pointer rounded-[28px] p-5 text-white"
           style={{
             ...estiloFaceBase,
             ...estiloBorda,
@@ -942,16 +1188,16 @@ export function FlipCardBaixa({
           </div>
 
           <div className="relative">
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/60">
-                  {rotuloBaixa ?? (ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto")}
+                <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">
+                  {rotuloBaixa ?? (entradaCaixaShare ? "Entrada Caixa Share" : ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto")}
                 </p>
-                <h2 className="mt-0.5 text-2xl font-bold leading-tight tracking-tight">
-                  Dados da despesa
+                <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-white">
+                  {entradaCaixaShare ? "Dados do recebimento" : "Dados da despesa"}
                 </h2>
-                <p className="mt-0.5 text-[11px] text-white/45">
-                  Duplo clique nos campos para editar
+                <p className="mt-1 text-xs leading-relaxed text-white/70">
+                  {entradaCaixaShare ? "Confira os dados da entrada antes de registrar." : "Duplo clique nos campos para editar"}
                 </p>
               </div>
               <button
@@ -964,7 +1210,7 @@ export function FlipCardBaixa({
               </button>
             </div>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-5 space-y-3">
               <CampoEditavel
                 label="Descrição"
                 value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
@@ -1174,23 +1420,49 @@ export function FlipCardBaixa({
               </div>
             </div>
 
-            <div className="mt-3.5 rounded-2xl border border-white/12 bg-black/25 p-2.5">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.14em] text-white/55">
+            <div className="mt-4 rounded-2xl border border-white/15 bg-black/25 p-3.5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-white/80">
                   <Paperclip size={11} /> Anexos
                 </p>
-                {anexosEditaveis && (
-                  <button
-                    type="button"
-                    onClick={() => setEditandoAnexos((atual) => !atual)}
-                    disabled={disabled}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[.05] px-2 py-0.5 text-[10px] font-medium text-white/75 transition hover:bg-white/15 disabled:opacity-50"
-                    aria-label={editandoAnexos ? "Concluir edição dos anexos" : "Editar anexos"}
-                  >
-                    {editandoAnexos ? <Check size={11} /> : <Pencil size={11} />}
-                    {editandoAnexos ? "Concluir" : "Editar"}
-                  </button>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {permitirMultiplosAnexos && onComprovante && (
+                    <>
+                      <input
+                        ref={anexosInputRef}
+                        type="file"
+                        hidden
+                        multiple
+                        accept="application/pdf,image/jpeg,image/png,image/webp"
+                        onChange={(event) => {
+                          const arquivos = Array.from(event.currentTarget.files || []);
+                          event.currentTarget.value = "";
+                          void anexarMultiplosArquivos(arquivos);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => anexosInputRef.current?.click()}
+                        disabled={disabled || anexandoArquivos}
+                        className="inline-flex items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                      >
+                        <Upload size={11} /> {anexandoArquivos ? "Enviando anexos..." : "Adicionar arquivos"}
+                      </button>
+                    </>
+                  )}
+                  {anexosEditaveis && (
+                    <button
+                      type="button"
+                      onClick={() => setEditandoAnexos((atual) => !atual)}
+                      disabled={disabled}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[.05] px-2 py-0.5 text-[10px] font-medium text-white/75 transition hover:bg-white/15 disabled:opacity-50"
+                      aria-label={editandoAnexos ? "Concluir edição dos anexos" : "Editar anexos"}
+                    >
+                      {editandoAnexos ? <Check size={11} /> : <Pencil size={11} />}
+                      {editandoAnexos ? "Concluir" : "Editar"}
+                    </button>
+                  )}
+                </div>
               </div>
               {editandoAnexos && anexosEditaveis ? (
                 anexos.length ? (
@@ -1226,7 +1498,7 @@ export function FlipCardBaixa({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-white/45">Nenhum anexo informado.</p>
+                  <p className="text-xs text-white/70">Nenhum anexo informado.</p>
                 )
               ) : anexos.length ? (
                 <div className="space-y-1">
@@ -1241,24 +1513,24 @@ export function FlipCardBaixa({
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-white/45">Nenhum anexo informado.</p>
+                <p className="text-xs text-white/70">Nenhum anexo informado.</p>
               )}
             </div>
 
             {/* Total estilo payment card */}
-            <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
-              <span className="text-xs font-medium text-white/60">Total</span>
+            {!exigirCotistaCadastrado && <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
+              <span className="text-xs font-medium text-white/60">{entradaCaixaShare ? "Total da entrada" : "Total"}</span>
               <strong className="text-xl font-bold tracking-tight tabular-nums text-white">
                 {moeda(valorCentavos)}
               </strong>
-            </div>
+            </div>}
 
             <button
               type="button"
               onClick={virar}
               className="mt-3 flex h-[48px] w-full items-center justify-center rounded-full bg-gradient-to-b from-white via-zinc-200 to-zinc-300 text-[13.5px] font-bold text-zinc-950 shadow-[0_10px_24px_rgba(0,0,0,.4),inset_0_1px_0_rgba(255,255,255,.85)] transition hover:brightness-105 active:scale-[.985]"
             >
-              Ver rateio e registrar baixa
+              {entradaCaixaShare ? "Ver rateio e registrar recebimento" : "Ver rateio e registrar baixa"}
             </button>
           </div>
         </article>
@@ -1267,7 +1539,7 @@ export function FlipCardBaixa({
         <article
           ref={versoRef}
           data-state={phase}
-          className="fcb-face relative rounded-[28px] px-3.5 py-4 text-white sm:px-4"
+          className="fcb-face relative rounded-[28px] px-5 py-5 text-white"
           style={{
             ...estiloFaceBase,
             ...estiloBorda,
@@ -1284,13 +1556,13 @@ export function FlipCardBaixa({
 
           <div className="relative">
             {/* Cabeçalho */}
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-[.16em] text-white/60">
-                  Rateio e baixa
+                <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">
+                  {entradaCaixaShare ? "Rateio e recebimento" : "Rateio e baixa"}
                 </p>
                 <h3
-                  className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug text-white/95"
+                  className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-white"
                   title={rotuloFinanceiro(descricao || "Despesa")}
                 >
                   {rotuloFinanceiro(descricao || "Despesa")}
@@ -1309,11 +1581,11 @@ export function FlipCardBaixa({
             {/* Comprovante retrátil exibido no sucesso (estilo payment-to-purchase) */}
             <div className="fcb-receipt">
               <div>
-                <div className="rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-3 text-xs leading-relaxed">
-                  <p className="mb-1.5 font-semibold text-emerald-300">
-                    Baixa registrada com sucesso.
+                <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed">
+                  <p className="mb-2 font-semibold text-emerald-200">
+                    {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
                   </p>
-                  <dl className="grid gap-1 border-t border-white/15 pt-1.5 text-[11px]">
+                  <dl className="grid gap-2 border-t border-white/20 pt-2 text-xs">
                     <div className="flex justify-between gap-2">
                       <dt className="text-white/60">Valor</dt>
                       <dd className="font-semibold tabular-nums text-white">{recibo.valor}</dd>
@@ -1337,33 +1609,33 @@ export function FlipCardBaixa({
               </div>
             </div>
 
-            {!ehDespesaShare && (
+            {!ehDespesaShare && !exigirCotistaCadastrado && (
             <>
             {/* Resumo com barra de progresso (inspirado no v-card-11) */}
-            <div className="mt-3 space-y-2 rounded-2xl border border-white/12 bg-black/25 p-3">
-              <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-black/25 p-4">
+              <div className="grid grid-cols-3 gap-3 text-center">
                 <div>
-                  <span className="block text-[9px] font-medium uppercase tracking-[.08em] text-white/50">
+                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
                     Total
                   </span>
-                  <strong className="text-xs font-bold tabular-nums text-white">
+                  <strong className="text-sm font-bold tabular-nums text-white">
                     {moeda(valorCentavos)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[9px] font-medium uppercase tracking-[.08em] text-white/50">
+                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
                     Rateado
                   </span>
-                  <strong className="text-xs font-bold tabular-nums text-white">
+                  <strong className="text-sm font-bold tabular-nums text-white">
                     {moeda(somaRateio)}
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[9px] font-medium uppercase tracking-[.08em] text-white/50">
+                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
                     Percentual
                   </span>
                   <strong
-                    className={`text-xs font-bold tabular-nums ${
+                    className={`text-sm font-bold tabular-nums ${
                       rateioFechado ? "text-emerald-400" : "text-amber-300"
                     }`}
                   >
@@ -1390,8 +1662,8 @@ export function FlipCardBaixa({
             )}
 
             {/* Campos financeiros principais (largura extra para Tipo de rateio) */}
-            <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
-              <Campo label="Valor total (R$)">
+            <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
+              {!exigirCotistaCadastrado && <Campo label="Valor total (R$)">
                 <Input
                   inputMode="decimal"
                   className={`${inp} tabular-nums`}
@@ -1399,7 +1671,7 @@ export function FlipCardBaixa({
                   onChange={(e) => alterarValorTotal(e.target.value)}
                   disabled={disabled}
                 />
-              </Campo>
+              </Campo>}
               {!ehDespesaShare && <Campo label="Tipo de rateio">
                 <select
                   className={`${sel} text-[11px]`}
@@ -1417,7 +1689,7 @@ export function FlipCardBaixa({
               </Campo>}
             </div>
 
-            {!pagamentoPorRateio && (
+            {!pagamentoPorRateio && !exigirCotistaCadastrado && (
               <div className="mt-2 space-y-1.5">
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
@@ -1455,6 +1727,47 @@ export function FlipCardBaixa({
                     rows={2}
                     placeholder="Motivo da divergência (obrigatório)"
                   />
+                )}
+              </div>
+            )}
+            {exigirCotistaCadastrado && (
+              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5" data-no-flip="true">
+                <Campo label="Registrado por">
+                  <select
+                    className={sel}
+                    value={registradoPor}
+                    onChange={(event) => setRegistradoPor(event.target.value)}
+                    disabled={disabled || carregandoRegistradosPor || registradosPor.length === 0}
+                  >
+                    <option value="" className="bg-zinc-900">
+                      {carregandoRegistradosPor
+                        ? "Carregando responsáveis..."
+                        : registradosPor.length
+                          ? "Selecione o responsável"
+                          : "Nenhum perfil financeiro disponível"}
+                    </option>
+                    {registradosPor.map((nome) => (
+                      <option key={nome} value={nome} className="bg-zinc-900">
+                        {nome}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+                {diferencaCentavos !== 0 && (
+                  <div className="mt-2 space-y-1">
+                    <p className="text-[11px] text-amber-200">
+                      A soma dos valores pagos difere do valor do lançamento.
+                    </p>
+                    <Textarea
+                      aria-label="Motivo da divergência"
+                      className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
+                      value={motivoDivergencia}
+                      onChange={(event) => setMotivoDivergencia(event.target.value)}
+                      disabled={disabled}
+                      rows={2}
+                      placeholder="Motivo da divergência (obrigatório)"
+                    />
+                  </div>
                 )}
               </div>
             )}
@@ -1582,7 +1895,7 @@ export function FlipCardBaixa({
                         className="rounded-xl border border-white/12 bg-black/25 p-2"
                       >
                         <div className="flex items-center gap-1.5">
-                          {cotistasDisponiveis.length > 0 ? (
+                          {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
                             <select
                               className={`${selCompact} flex-1 font-semibold`}
                               value={r.cotistaId || ""}
@@ -1604,9 +1917,15 @@ export function FlipCardBaixa({
                                   ),
                                 );
                               }}
-                              disabled={disabled}
+                              disabled={disabled || cotistasCarregando || cotistasDisponiveis.length === 0}
                             >
-                              <option value="" className="bg-zinc-900">Selecione o cotista</option>
+                              <option value="" className="bg-zinc-900">
+                                {cotistasCarregando
+                                  ? "Carregando cotistas..."
+                                  : cotistasDisponiveis.length
+                                    ? "Selecione o cotista"
+                                    : "Nenhum cotista disponível"}
+                              </option>
                               {cotistasDisponiveis.map((c) => (
                                 <option key={c.id} value={c.id} className="bg-zinc-900">
                                   {c.nome}
@@ -1640,16 +1959,19 @@ export function FlipCardBaixa({
                               onFile={(f) => uploadComprovanteIndividual(r.id, f)}
                             />
                           )}
-                          {!pagamentoPorRateio && (
+                          {(!pagamentoPorRateio || permitirRemoverCotistaRateio) && (
                             <button
                               type="button"
-                              onClick={() => removerCotistaRateio(r.id)}
-                              disabled={disabled}
-                              className="shrink-0 rounded-full p-1 text-white/45 transition hover:bg-red-500/20 hover:text-red-300"
-                              title="Remover cotista"
-                              aria-label="Remover cotista"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                removerCotistaRateio(r.id);
+                              }}
+                              disabled={disabled || (permitirRemoverCotistaRateio && (r.saldoPendente === false || cotistasPendentes.length <= 1))}
+                              className="shrink-0 rounded-full p-1 text-white/45 transition hover:bg-red-500/20 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"
+                              title={permitirRemoverCotistaRateio ? "Remover cotista do rateio" : "Remover cotista"}
+                              aria-label={`Remover ${r.nome || "cotista"} do rateio`}
                             >
-                              <Trash2 size={13} />
+                              {permitirRemoverCotistaRateio ? <X size={13} /> : <Trash2 size={13} />}
                             </button>
                           )}
                         </div>
@@ -1661,18 +1983,29 @@ export function FlipCardBaixa({
                               formatar={formatarPercentualTexto}
                               className={inpCompact}
                               onValorChange={(texto) => alterarPercentual(r.id, texto)}
-                              disabled={disabled}
+                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
                             />
                           </Campo>
-                          <Campo label="Valor individual (R$)">
+                          <Campo label={exigirCotistaCadastrado ? "Valor rateado (R$)" : "Valor individual (R$)"}>
                             <InputRateio
                               valorNumerico={r.valorCentavos}
                               formatar={paraTexto}
                               className={inpCompact}
                               onValorChange={(texto) => alterarValorRateio(r.id, texto)}
-                              disabled={disabled}
+                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
                             />
                           </Campo>
+                          {exigirCotistaCadastrado && (
+                            <Campo label="Valor pago (R$)">
+                              <InputRateio
+                                valorNumerico={r.valorPagoRealCentavos ?? 0}
+                                formatar={paraTexto}
+                                className={inpCompact}
+                                onValorChange={(texto) => alterarValorPagoReal(r.id, texto)}
+                                disabled={disabled}
+                              />
+                            </Campo>
+                          )}
                         </div>
 
                         {temPercentual && (
@@ -1840,7 +2173,7 @@ export function FlipCardBaixa({
 
             {/* Observações + comprovante geral */}
             <div className="mt-2.5 flex items-end gap-2">
-              <div className="flex-1">
+              {!exigirCotistaCadastrado && <div className="flex-1">
                 <Label className="text-[10px] font-medium text-white/65">Observações</Label>
                 <Textarea
                   className="mt-0.5 min-h-[36px] rounded-xl border-white/15 bg-black/25 text-xs text-white placeholder:text-white/35"
@@ -1849,7 +2182,7 @@ export function FlipCardBaixa({
                   disabled={disabled}
                   rows={1}
                 />
-              </div>
+              </div>}
               {!pagamentoPorRateio && !comprovantePorLinha && (
                 <UploadIcone
                   titulo="Comprovante de pagamento"
@@ -1992,7 +2325,7 @@ export function FlipCardBaixa({
                   >
                     <span className="fcb-lb fcb-idle">{tituloBotao}</span>
                     <span className="fcb-lb fcb-proc" aria-hidden="true">Processando…</span>
-                    <span className="fcb-lb fcb-done" aria-hidden="true">Baixa confirmada</span>
+                    <span className="fcb-lb fcb-done" aria-hidden="true">{entradaCaixaShare ? "Recebimento confirmado" : "Baixa confirmada"}</span>
                   </button>
 
                   <div ref={iconRef} className="fcb-icon" aria-hidden="true">
@@ -2113,7 +2446,7 @@ function CampoEditavel({
     <div className="min-w-0" data-no-flip="true">
       <span
         id={labelId}
-        className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-[.1em] text-white/50"
+        className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[.1em] text-white/75"
       >
         {icon}
         {label}
@@ -2160,10 +2493,10 @@ function CampoEditavel({
                 aoEditar();
               }
             }}
-            className="min-w-0 flex-1 cursor-text rounded-lg border border-transparent px-1.5 py-1 transition hover:border-white/12 hover:bg-white/[.04]"
+            className="min-w-0 flex-1 cursor-text rounded-lg border border-transparent px-2 py-1.5 transition hover:border-white/15 hover:bg-white/[.05]"
           >
             <strong
-              className={`block text-xs font-semibold text-white/95 ${
+              className={`block text-sm font-semibold text-white ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
               }`}
             >
@@ -2191,8 +2524,8 @@ function CampoEditavel({
 
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 space-y-0.5">
-      <Label className="text-[10px] font-medium text-white/65">{label}</Label>
+    <div className="min-w-0 space-y-1">
+      <Label className="text-[11px] font-medium text-white/80">{label}</Label>
       {children}
     </div>
   );

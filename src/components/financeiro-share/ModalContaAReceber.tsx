@@ -59,6 +59,7 @@ interface ModalContaAReceberProps {
   onConfirmar: (dados: DadosBaixaReceber) => Promise<void>;
   contasBancarias: ContaBancaria[];
   progresso?: string;
+  entradaReembolsoShare?: boolean;
 }
 
 type Opcao = { id: string; label: string };
@@ -230,7 +231,7 @@ export function ModalContaAReceber(props: ModalContaAReceberProps) {
 
 type RecebimentoProps = ModalContaAReceberProps & { envioEmCurso: { current: boolean } };
 
-function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCurso, progresso }: RecebimentoProps) {
+function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCurso, progresso, entradaReembolsoShare = false }: RecebimentoProps) {
   const descricaoId = useId();
   const comprovantes = useRef(new WeakMap<File, Promise<string>>());
   const [status, setStatus] = useState<'editando' | 'enviando' | 'concluido'>('editando');
@@ -252,6 +253,9 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
   const totalConta = Math.round(Number(conta.valor || 0) * 100);
   const totalRecebido = rateios.reduce((total, rateio) => total + rateio.recebido, 0);
   const saldo = Math.max(0, totalConta - totalRecebido);
+  const percentualRecebido = totalConta > 0
+    ? Math.min(100, Math.max(0, (totalRecebido / totalConta) * 100))
+    : 0;
   const conciliacaoErro = (conta as ContaAReceber & { conciliacaoErro?: string }).conciliacaoErro;
   const valoresValidos = [totalConta, totalRecebido, saldo, ...rateios.flatMap((rateio) => [
     rateio.previsto,
@@ -401,9 +405,9 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
         Informe o pagador, distribua os valores por rateio e confirme o recebimento.
       </DialogDescription>
       <FlipCardFlow
-        ariaLabel="Cartão de recebimento do Caixa Share"
+        ariaLabel={entradaReembolsoShare ? "Cartão de entrada de reembolso Share" : "Cartão de recebimento do Caixa Share"}
         appearance="baixa"
-        kicker={`Financeiro Share · Entrada${progresso ? ` · ${progresso}` : ""}`}
+        kicker={`Financeiro Share · ${entradaReembolsoShare ? "Entrada de reembolso Share" : "Entrada"}${progresso ? ` · ${progresso}` : ""}`}
         title="Registrar recebimento"
         backTitle="Dados do recebimento"
         frontActionLabel="Informar dados do recebimento"
@@ -415,9 +419,28 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
             <BaixaResumo descricao={conta.descricao || conta.categoriaNome || 'Conta a receber'} detalhe={`${cotista} · ${aeronave}`} valor={exibirValor(efetivoCentavos)} rotuloValor="Total deste recebimento" vencimento={vencimento ? dataBR.format(vencimento) : 'Não informado'} categoria={conta.categoriaNome || '—'} situacao={conta.status || 'Em aberto'}/>
             <dl className="baixa-totais">
               <div><dt className="text-muted-foreground">Valor original</dt><dd className="mt-1 font-semibold">{exibirValor(totalConta)}</dd></div>
-              <div><dt className="text-muted-foreground">Já recebido</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
-              <div><dt className="text-muted-foreground">Saldo em aberto</dt><dd className="mt-1 font-semibold">{exibirValor(saldo)}</dd></div>
+              <div><dt className="text-muted-foreground">Recebido até agora</dt><dd className="mt-1 font-semibold">{exibirValor(totalRecebido)}</dd></div>
+              <div><dt className="text-muted-foreground">Valor restante</dt><dd className="mt-1 font-semibold">{exibirValor(saldo)}</dd></div>
             </dl>
+            <section className="rounded-2xl border border-white/12 bg-black/20 px-3 py-2.5" aria-label="Progresso do recebimento">
+              <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-white/70">Progresso do recebimento</span>
+                <strong className="tabular-nums text-emerald-200">{percentualRecebido.toFixed(1)}%</strong>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Percentual recebido"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Number(percentualRecebido.toFixed(1))}
+              >
+                <div
+                  className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
+                  style={{ width: `${percentualRecebido}%` }}
+                />
+              </div>
+            </section>
             {bloqueio && (
               <TransientNotice status="error"><p role="alert" className="flex items-start gap-2 rounded-md border border-[hsl(var(--chart-3)/.55)] bg-[hsl(var(--chart-3)/.12)] p-3 text-sm text-foreground">
                 <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />

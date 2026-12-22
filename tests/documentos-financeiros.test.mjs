@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { anexosFinanceiros, pdfLegadoSharePublico, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
+import { anexosFinanceiros, arquivoShareHospedadoPublicamente, chaveAnexoLegadoEmRota, pdfLegadoSharePublico, rotaAnexoLegadoAtual, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
 
 test('reúne relatório, boleto, comprovante e anexos JSON, eliminando duplicatas', () => {
   const anexos = anexosFinanceiros({
@@ -42,9 +42,41 @@ test('aceita chaves R2 conhecidas e restringe comprovantes a rotas financeiras s
   assert.deepEqual(rotaProxyDocumentoPublico(chaveDespesa), { key: chaveDespesa });
   assert.deepEqual(rotaProxyDocumentoPublico(`https://arquivos.test/${chaveRecebimento}`), { key: chaveRecebimento });
   assert.deepEqual(rotaProxyDocumentoPublico(`https://share-brasil.com/${chaveNotaLegada}`), { key: chaveNotaLegada });
+  const chaveEnvio = 'nf-boletos-clients/51ddd4ec-b0d1-4416-89da-021d376740e3/1793995506904-8b5fbb10_1_-DEMONS_606917-7-TAR_DECEA_OUT.jpg';
+  assert.deepEqual(rotaProxyDocumentoPublico(`https://share-brasil.com/${chaveEnvio}`), { key: chaveEnvio });
   assert.equal(rotaProxyDocumentoPublico('financeiro/contas-apagar/conta-1/comprovante/documento.pdf'), null);
   assert.equal(rotaProxyDocumentoPublico('/api/financeiro/contas-apagar/conta-1/comprovante/arquivo'), null);
   assert.equal(anexosFinanceiros({ anexos_json: JSON.stringify([{ nome: 'Comprovante', url: chaveDespesa }]) }).length, 1);
+});
+
+test('exibe anexos públicos Share sem fetch cross-origin e encaminha chaves legadas pela rota atual', () => {
+  const url = 'https://share-brasil.com/nf-boletos-clients/51ddd4ec-b0d1-4416-89da-021d376740e3/1793995506904-8b5fbb10_1_-DEMONS_606917-7-TAR_DECEA_OUT.jpg';
+  assert.deepEqual(arquivoShareHospedadoPublicamente(url), { url, tipo: 'image/jpeg' });
+  assert.equal(arquivoShareHospedadoPublicamente('https://evil.test/nf-boletos-clients/user/file.jpg'), null);
+  assert.deepEqual(
+    rotaAnexoLegadoAtual('nota_fiscal_saida/e74f41a9-ea26-492f-9e21-c11f1e46425b/5d10ac1e-1c6c-44de-b7d1-6d699b6f34e1-anexo'),
+    { id: '5d10ac1e-1c6c-44de-b7d1-6d699b6f34e1', key: 'nota_fiscal_saida/e74f41a9-ea26-492f-9e21-c11f1e46425b/5d10ac1e-1c6c-44de-b7d1-6d699b6f34e1-anexo' },
+  );
+});
+
+test('recupera a chave R2 de URLs legadas aninhadas sem aceitar outros caminhos', () => {
+  const chave = 'nota_fiscal_saida/e74f41a9-ea26-492f-9e21-c11f1e46425b/5d10ac1e-1c6c-44de-b7d1-6d699b6f34e1-anexo';
+  const rota = '/api/financeiro/notas-saida/anexos/legacy/arquivo';
+  assert.equal(chaveAnexoLegadoEmRota(`${rota}?key=${chave}`), chave);
+  assert.equal(chaveAnexoLegadoEmRota(`${rota}?key=api/financeiro/notas-saida/anexos/legacy/arquivo?key=${chave}`), chave);
+  assert.equal(chaveAnexoLegadoEmRota(`${rota}?key=api/financeiro/notas-saida/anexos/legacy/arquivo?key=https://evil.test/file`), null);
+  assert.equal(chaveAnexoLegadoEmRota(`/api/financeiro/contas-apagar/conta-1/comprovante/arquivo?key=${chave}`), null);
+});
+
+test('prévia do financeiro evita fetch para imagens públicas e não usa mais a rota legacy indisponível', async () => {
+  const [unificado, api] = await Promise.all([
+    readFile(new URL('../src/components/financeiro-share/LancamentosUnificados.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/lib/financeiro-share-api.ts', import.meta.url), 'utf8'),
+  ]);
+  assert.match(unificado, /const arquivoPublico = arquivoShareHospedadoPublicamente\(anexo\.href\);[\s\S]*?if \(arquivoPublico\) \{[\s\S]*?return \(\) => controller\.abort\(\);[\s\S]*?carregarDocumentoFinanceiro\(anexo\.href/);
+  assert.match(api, /rotaAnexoLegadoAtual\(chavePublica\)/);
+  assert.match(api, /envios-pagamento\/anexos\/arquivo/);
+  assert.doesNotMatch(api, /notas-saida\/anexos\/legacy\/arquivo/);
 });
 
 test('reconhece somente PDFs legados públicos na raiz do domínio Share Brasil', () => {

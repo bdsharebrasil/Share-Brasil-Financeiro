@@ -54,7 +54,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { anexosFinanceiros, rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
+import { anexosFinanceiros, arquivoShareHospedadoPublicamente, rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { API_BASE } from "@/lib/api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
@@ -81,7 +81,7 @@ import {
 } from "@/lib/financeiro-share-api";
 import { comoContaAPagar, useContasAPagar } from "@/hooks/useContasAPagar";
 import { useContasAReceber } from "@/hooks/useContasAReceber";
-import { ehReembolso as ehReembolsoRegra, podeDarBaixa as podeDarBaixaRegra, type ItemBaixa } from "@/lib/regras-baixa";
+import { ehEntradaReembolsoShare as ehEntradaReembolsoShareRegra, ehReembolso as ehReembolsoRegra, podeDarBaixa as podeDarBaixaRegra, type ItemBaixa } from "@/lib/regras-baixa";
 import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./tipos";
 import {
   linhasDeContasAPagar,
@@ -229,6 +229,7 @@ function itemBaixaDaLinha(linha: LinhaConta): ItemBaixa {
     contaReceberId: String(raw.contaReceberId ?? raw.conta_receber_id ?? "") || null,
     status: String(linha.statusOriginal || raw.status || ""),
     baixaDireta: raw.baixaDireta as ItemBaixa["baixaDireta"],
+    baixaShare: raw.baixaShare as ItemBaixa["baixaShare"] ?? raw.baixa_share as ItemBaixa["baixaShare"],
   };
 }
 function podeBaixar(linha: LinhaConta) {
@@ -243,6 +244,15 @@ function ehLancamentoDireto(conta: ContaAPagar) {
 }
 function ehReembolso(linha: LinhaConta) {
   return ehReembolsoRegra(itemBaixaDaLinha(linha));
+}
+function ehEntradaReembolsoShare(linha: LinhaConta) {
+  const item = itemBaixaDaLinha(linha);
+  return ehEntradaReembolsoShareRegra({
+    ...item,
+    fluxo: linha.fluxo,
+    caixa: linha.caixa,
+    grupoCategoria: linha.grupoCategoria ?? item.grupoCategoria,
+  });
 }
 function ehEmAberto(linha: LinhaConta) {
   return linha.situacao === "PENDENTE" || linha.situacao === "ATRASADO";
@@ -401,6 +411,12 @@ function CartaoAnexo({ anexo }: { anexo: AnexoLancamento }) {
     setCarregando(true);
     setFalha(false);
     setRecurso(null);
+    const arquivoPublico = arquivoShareHospedadoPublicamente(anexo.href);
+    if (arquivoPublico) {
+      setRecurso({ url: arquivoPublico.url, mime: arquivoPublico.tipo });
+      setCarregando(false);
+      return () => controller.abort();
+    }
     void carregarDocumentoFinanceiro(anexo.href, controller.signal).then((blob) => {
       if (controller.signal.aborted) return;
       objectUrl = URL.createObjectURL(blob);
@@ -1934,6 +1950,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && (ehEntrada || novaEntradaAvulsa)} fluxoInicial={ehEntrada || novaEntradaAvulsa ? "entrada" : "saida"} />
       {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
+          entradaReembolsoShare={ehEntradaReembolsoShare(contaBaixa)}
           progresso={progressoBaixa}
           onConfirmar={async (dados) => {
             await darBaixaContaAReceber(contaBaixa.id, dados);
@@ -1952,6 +1969,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             lancamentoId: (contaBaixa.raw as unknown as ContaAPagar).lancamentoId ?? contaBaixa.id,
             fonteLancamento: true,
           }}
+          entradaReembolsoShare={ehEntradaReembolsoShare(contaBaixa)}
           aberto
           onFechar={fecharBaixa}
           contasBancarias={contasBancarias}

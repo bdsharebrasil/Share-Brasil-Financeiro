@@ -21,6 +21,10 @@ test('baixa do cotista renderiza somente o flip e persiste os dados no próprio 
 	 assert.match(dialog,/salvarAnexosCotista\(lancamentoId,/);
 	 assert.match(dialog,/confirmarBaixasCotistas\(lancamentoId,\s*pagamentosDiretos,\s*tabela\)/);
 	 assert.match(dialog,/id: `novo-\$\{cotista\.id\}`/);
+	 assert.match(dialog,/permitirRemoverCotistaRateio=\{contexto\.natureza === "PAGAMENTO_DIRETO"\}/);
+	 assert.match(dialog,/percentual: Number\(rateio\.percentual\)/);
+	 assert.match(card,/percentuaisAposEdicao/);
+	 assert.match(card,/percentuaisAposRemocao/);
 	 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
 	 assert.match(card,/BaixaDocumentos[\s\S]*?documentos=\{anexos\.filter\(/);
 	 assert.match(card,/Pago por/);
@@ -68,12 +72,50 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
 	 assert.match(css,/@media \(max-width: 640px\)[\s\S]*?\.baixa-campos \{[\s\S]*?grid-template-columns: minmax\(0,\s*1fr\)/);
 	 assert.match(receber,/className="baixa-moeda"/);
 	 assert.match(card,/Valor total \(R\$\)/);
- assert.match(card,/Valor individual \(R\$\)/);
+	 assert.match(card,/exigirCotistaCadastrado \? "Valor rateado \(R\$\)" : "Valor individual \(R\$\)"/);
+	 assert.match(card,/Campo label="Valor pago \(R\$\)"/);
+	 assert.match(card,/bruto\.valor_pago_real_centavos/);
+	 assert.match(card,/label="Registrado por"/);
+	 assert.match(card,/observacoes: exigirCotistaCadastrado \? undefined/);
+	 assert.match(pagar,/registrado_por/);
+	 assert.match(pagar,/valorPagoRealCentavos/);
+	 assert.match(pagar,/!\s*ehEntrada\s*\?\s*\[\{\s*id:\s*"SHARE"/);
  assert.doesNotMatch(receber,/baixa-valor-com-prefixo/);
  assert.doesNotMatch(card,/baixa-valor-com-prefixo/);
  assert.match(pagar,/exigirContaBancaria/);
 });
-test('telas de baixa usam o classificador central e bloqueiam reembolsos no financeiro cotista',async()=>{
+test('entrada de reembolso no caixa Share destaca o cartão sem remover o flip',async()=>{
+ const [modal,card,receber]=await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-share/ModalContaAReceber.tsx',
+ ].map(ler));
+ assert.match(modal,/const ehEntradaReembolso = ehEntrada && \([\s\S]*?entradaReembolsoShare[\s\S]*?ehEntradaReembolsoShareRegra\(itemBaixa\)/);
+ assert.match(modal,/destaqueReembolso=\{ehEntradaReembolso\}/);
+ assert.match(modal,/buscarCotistasAeronave\(conta\.aeronaveId\)/);
+ assert.match(modal,/cotistasDisponiveis=\{ehEntradaReembolso \? cotistasDisponiveis : \[\]\}/);
+ assert.match(modal,/ehEntradaReembolso \? "Entrada de reembolso Share" : "Entrada Caixa Share"/);
+ assert.match(receber,/entradaReembolsoShare \? "Entrada de reembolso Share" : "Entrada"/);
+ assert.match(card,/destaqueReembolso\s*\?\s*"#4ade80"/);
+ assert.match(card,/multiple/);
+ assert.match(card,/Adicionar arquivos/);
+ assert.match(card,/transition: "transform 620ms cubic-bezier\(0\.22, 1, 0\.36, 1\)"/);
+ assert.match(card,/text-white\/80/);
+});
+test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',async()=>{
+ const [modal,card,receber]=await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-share/ModalContaAReceber.tsx',
+ ].map(ler));
+ assert.match(modal,/entradaCaixaShare=\{ehEntrada\}/);
+ assert.match(modal,/Entrada Caixa Share/);
+ assert.match(card,/entradaCaixaShare \? "Dados do recebimento" : "Dados da despesa"/);
+ assert.match(card,/entradaCaixaShare \? "Rateio e recebimento" : "Rateio e baixa"/);
+ assert.match(receber,/aria-label="Progresso do recebimento"/);
+ assert.match(receber,/aria-valuenow=\{Number\(percentualRecebido\.toFixed\(1\)\)\}/);
+});
+test('telas de baixa usam o classificador central e permitem reembolsos no financeiro cotista',async()=>{
  const [arquivo,gestor,unificado,regra]=await Promise.all([
   'src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx',
   'src/components/FinanceiroCotista/LancamentosDespesaCotista.tsx',
@@ -93,10 +135,10 @@ test('telas de baixa usam o classificador central e bloqueiam reembolsos no fina
   'src/components/financeiro-design/FlipCardBaixa.tsx',
  ].map(ler));
  assert.match(modal,/fluxo: ehEntrada \? "ENTRADA" : "SAIDA"/);
- assert.match(modal,/rotuloBaixa=\{rotuloBaixa\}/);
+ assert.match(modal,/ehEntradaReembolso \? "Entrada de reembolso Share" : "Entrada Caixa Share"/);
+ assert.match(unificado,/entradaReembolsoShare=\{ehEntradaReembolsoShare\(contaBaixa\)\}/);
  assert.match(flip,/rotuloBaixa \?\?/);
- assert.doesNotMatch(gestor,/Baixa pelo caixa Share/);
- assert.doesNotMatch(gestor,/item\.baixaShare/);
+ assert.match(gestor,/Baixa pelo caixa Share|baixaShare|reembolsavel/);
  assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);
  const [dialog, api] = await Promise.all(['src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));
  assert.doesNotMatch(dialog,/podeOferecerShare/);

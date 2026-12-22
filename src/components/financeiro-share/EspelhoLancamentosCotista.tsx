@@ -121,7 +121,6 @@ export function EspelhoLancamentosCotista() {
       <LancamentosDespesaCotista
         lancamentos={lancamentosVisiveis}
         cotistasAeronave={cotistasVisiveis}
-        aoNovo={semAcao}
         aoAtualizar={semAcaoAsync}
         aoAtualizarFornecedores={semAcao}
         mesesSelecionados={meses}

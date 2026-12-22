@@ -60,6 +60,7 @@ export function httpError(
   };
   const mensagensOperacionais: Record<string, string> = {
     banco_em_importacao: "O banco de dados está ocupado processando uma importação. Aguarde alguns segundos e tente criar o lançamento novamente.",
+    jornada_impossivel: "A jornada excede 24 horas entre apresentação e corte. Corrija os horários do voo antes de encerrá-la.",
   };
   const mensagensFinanceiras: Record<string, string> = {
     despesa_origem_ja_enviada: "Esta despesa já foi enviada para este cotista. O envio foi bloqueado para evitar duplicidade; selecione outra despesa ou confira o envio existente.",

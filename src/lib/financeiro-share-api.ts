@@ -382,6 +382,8 @@ function normalizarContaFinanceira(row: RegistroApi): ContaAPagar & ContaARecebe
 
     criadoPor: textoDaLinha(row, "criadoPor", "criado_por"),
 
+    registradoPor: textoDaLinha(row, "registradoPor", "lancamento_registrado_por", "movimento_registrado_por", "registrado_por"),
+
     aeronaveId: textoDaLinha(row, "aeronaveId", "aeronave_id"),
 
     aeronaveMatricula: textoDaLinha(row, "aeronaveMatricula", "aeronave_matricula"),
@@ -1133,6 +1135,7 @@ export type ReembolsoShareCotista = ReembolsoVinculado & {
 export type LancamentoEconomico = {
   vooEmprestimo?: boolean;
   valorTotalCentavos?: number;
+  registradoPor?: string | null;
 
   id: string;
 

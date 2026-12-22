@@ -81,7 +81,7 @@ import {
 } from "@/lib/financeiro-share-api";
 import { comoContaAPagar, useContasAPagar } from "@/hooks/useContasAPagar";
 import { useContasAReceber } from "@/hooks/useContasAReceber";
-import { ehEntradaReembolsoShare as ehEntradaReembolsoShareRegra, ehReembolso as ehReembolsoRegra, podeDarBaixa as podeDarBaixaRegra, type ItemBaixa } from "@/lib/regras-baixa";
+import { ehEntradaReembolsoShare as ehEntradaReembolsoShareRegra, ehReembolso as ehReembolsoRegra, normalizarGrupoReembolsoEntrada, podeDarBaixa as podeDarBaixaRegra, type ItemBaixa } from "@/lib/regras-baixa";
 import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./tipos";
 import {
   linhasDeContasAPagar,
@@ -669,7 +669,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return {
       ...linha,
       valor: ["PAGO", "RECEBIDO", "REEMBOLSADO"].includes(String(raw.status).toUpperCase()) && raw.valorEfetivoBaixaCentavos != null ? Number(raw.valorEfetivoBaixaCentavos) / 100 : linha.valor,
-      grupoCategoria: grupoResolvido,
+      grupoCategoria: normalizarGrupoReembolsoEntrada(grupoResolvido, linha.fluxo) || null,
       aeronave: linha.aeronave || (linha.aeronaveId ? matriculasAeronaves[linha.aeronaveId] : null) || null,
     };
   }, [gruposPorCategoria, matriculasAeronaves]);

@@ -65,6 +65,16 @@ export function emAberto(item: ItemBaixa): boolean {
   return STATUS_ABERTO.has(sem(item.status));
 }
 
+/** Unifica rótulos de grupos de reembolso somente para entradas no Caixa Share. */
+export function normalizarGrupoReembolsoEntrada(grupoCategoria: string | null | undefined, fluxo: string | null | undefined): string {
+  const grupoNormalizado = sem(grupoCategoria);
+  const fluxoNormalizado = sem(fluxo).replace(/_/g, " ");
+  if (fluxoNormalizado.startsWith("ENTRADA") && grupoNormalizado.includes("REEMBOLS")) {
+    return "REEMBOLSO · ENTRADA";
+  }
+  return String(grupoCategoria ?? "").trim();
+}
+
 export function ehReembolso(item: ItemBaixa): boolean {
   const natureza = sem(item.naturezaBaixa ?? item.natureza);
   if (natureza === "RECEBIMENTO_SHARE") return true;

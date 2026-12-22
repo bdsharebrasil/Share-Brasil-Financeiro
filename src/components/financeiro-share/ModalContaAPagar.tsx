@@ -357,7 +357,7 @@ export function ModalContaAPagar({
                 || null,
               tipoRateio: conta.tipoRateio,
               anexos: conta.anexos,
-              registradoPor: String(contaBruta.registrado_por ?? contaBruta.registradoPor ?? ""),
+              registradoPor: String(conta.registradoPor ?? contaBruta.lancamento_registrado_por ?? contaBruta.movimento_registrado_por ?? contaBruta.registrado_por ?? contaBruta.registradoPor ?? ""),
             }}
             contasBancarias={contasBancarias}
             exigirContaBancaria

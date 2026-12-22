@@ -34,6 +34,7 @@ export type FlipCotista = {
   valorPagoRealCentavos?: number;
   valorPagoRealEditado?: boolean;
   pagoPor?: string | null;
+  registradoPor?: string | null;
   pagoPorId?: string | null;
   tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
   dataPagamento?: string | null;
@@ -1419,6 +1420,12 @@ export function FlipCardBaixa({
                 />
               </div>
             </div>
+            {conta.registradoPor && (
+              <div className="mt-3 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-xs">
+                <span className="text-white/55">Registrado por</span>
+                <strong className="ml-2 font-semibold text-white/90">{conta.registradoPor}</strong>
+              </div>
+            )}
 
             <div className="mt-4 rounded-2xl border border-white/15 bg-black/25 p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -2032,6 +2039,7 @@ export function FlipCardBaixa({
                                   Data: {formatarDataBR(r.dataPagamento)} · Forma:{" "}
                                   {rotuloForma(r.formaPagamento || formaPagamento)}
                                 </p>
+                                {r.registradoPor && <p>Registrado por: {r.registradoPor}</p>}
                                 {r.comprovanteUrl && (
                                   <BaixaDocumentos
                                     documentos={[

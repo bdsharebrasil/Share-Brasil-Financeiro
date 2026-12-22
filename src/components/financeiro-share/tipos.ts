@@ -95,6 +95,7 @@ export interface ContaAPagar {
   subcategoria?: string | null;
   descricao: string | null;
   criadoPor: string | null;
+  registradoPor?: string | null;
   aeronaveId: string | null;
   aeronaveMatricula?: string | null;
   fornecedor: string | null;

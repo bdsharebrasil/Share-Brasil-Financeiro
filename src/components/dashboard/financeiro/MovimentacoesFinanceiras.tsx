@@ -615,7 +615,7 @@ export default function MovimentacoesFinanceiras({
             }`}
           >
             Abastecimentos pendentes
-            <span className="badge-warning badge-solid px-2 py-0.5 text-[11px] font-extrabold">
+            <span className="badge-warning badge-solid !shadow-none px-2 py-0.5 text-[11px] font-extrabold">
               {abastecimentosPendentes.length}
             </span>
           </button>

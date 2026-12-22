@@ -1,4 +1,8 @@
-import type { PastaMovimentacoesFinanceiras } from "./colaborador-api";
+import type {
+  AeronavePastaMovimentacoesFinanceiras,
+  PastaMovimentacoesFinanceiras,
+  VooPastaMovimentacoesFinanceiras,
+} from "./colaborador-api";
 
 export type CategoriaPastaFinanceira = "cliente" | "holding" | "socio_hold";
 
@@ -20,7 +24,9 @@ export function classificarPastaFinanceira(pasta: PastaMovimentacoesFinanceiras)
     pasta.id,
     pasta.holding_id ? "holding" : "",
     pasta.socio_hold_id ? "socio hold" : "",
-    ...pasta.voos.flatMap((voo) => voo.despesas.map((despesa) => despesa.tipo_caixa)),
+    ...pasta.aeronaves.flatMap((aeronave) =>
+      aeronave.voos.flatMap((voo) => voo.despesas.map((despesa) => despesa.tipo_caixa)),
+    ),
   ].map(textoNormalizado).join(" ");
 
   const socio = marcadores.includes("socio");
@@ -29,15 +35,15 @@ export function classificarPastaFinanceira(pasta: PastaMovimentacoesFinanceiras)
   return holding ? "holding" : "cliente";
 }
 
-function chaveVoo(voo: PastaMovimentacoesFinanceiras["voos"][number]) {
+function chaveVoo(voo: VooPastaMovimentacoesFinanceiras) {
   return voo.id || `${textoNormalizado(voo.numero_voo)}:${textoNormalizado(voo.periodo)}`;
 }
 
 function mesclarVoos(
-  atuais: PastaMovimentacoesFinanceiras["voos"],
-  novos: PastaMovimentacoesFinanceiras["voos"],
+  atuais: VooPastaMovimentacoesFinanceiras[],
+  novos: VooPastaMovimentacoesFinanceiras[],
 ) {
-  const porId = new Map<string, PastaMovimentacoesFinanceiras["voos"][number]>();
+  const porId = new Map<string, VooPastaMovimentacoesFinanceiras>();
   for (const voo of [...atuais, ...novos]) {
     const chave = chaveVoo(voo);
     const atual = porId.get(chave);
@@ -57,6 +63,31 @@ function mesclarVoos(
       ...voo,
       despesas: despesasUnicas,
       quantidade: despesasUnicas.length || Math.max(atual.quantidade, voo.quantidade),
+    });
+  }
+  return [...porId.values()];
+}
+
+function chaveAeronave(aeronave: AeronavePastaMovimentacoesFinanceiras) {
+  return aeronave.aeronave_id
+    ? `id:${aeronave.aeronave_id}`
+    : `nome:${textoNormalizado(aeronave.aeronave)}`;
+}
+
+function mesclarAeronaves(
+  atuais: AeronavePastaMovimentacoesFinanceiras[],
+  novas: AeronavePastaMovimentacoesFinanceiras[],
+) {
+  const porId = new Map<string, AeronavePastaMovimentacoesFinanceiras>();
+  for (const aeronave of [...atuais, ...novas]) {
+    const chave = chaveAeronave(aeronave);
+    const atual = porId.get(chave);
+    const voos = mesclarVoos(atual?.voos ?? [], aeronave.voos);
+    porId.set(chave, {
+      ...(atual ?? aeronave),
+      ...aeronave,
+      voos,
+      quantidade: voos.reduce((total, voo) => total + voo.quantidade, 0),
     });
   }
   return [...porId.values()];
@@ -83,15 +114,15 @@ export function deduplicarPastasMovimentacoes(pastas: PastaMovimentacoesFinancei
     const nomeChave = nomesNormalizados.has(nomePrincipal) ? nomePrincipal : nomeNormalizado;
     const chave = `${categoria}:${nomeChave || textoNormalizado(pasta.id)}`;
     const atual = grupos.get(chave);
-    const voos = mesclarVoos(atual?.voos ?? [], pasta.voos);
-    const quantidade = voos.reduce((total, voo) => total + voo.quantidade, 0);
+    const aeronaves = mesclarAeronaves(atual?.aeronaves ?? [], pasta.aeronaves);
+    const quantidade = aeronaves.reduce((total, aeronave) => total + aeronave.quantidade, 0);
 
     grupos.set(chave, {
       ...(atual ?? pasta),
       ...pasta,
       id: chave,
       nome: nomesExibicao.get(nomeChave) ?? pasta.nome,
-      voos,
+      aeronaves,
       quantidade,
     });
   }

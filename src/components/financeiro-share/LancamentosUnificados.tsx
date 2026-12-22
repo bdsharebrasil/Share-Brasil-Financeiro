@@ -86,7 +86,7 @@ import type { ContaAPagar, ContaAReceber, Lancamento, TipoDocumento } from "./ti
 import {
   linhasDeContasAPagar,
   linhasDeContasAReceber,
-  linhasDeLancamentosEntradaShare,
+  linhasDeLancamentosEntradaShareNaoRepresentadas,
   linhasDeMovimentosHoldingNoCaixaShare,
   movimentoImpactaCaixaShare,
   type FluxoLinha,
@@ -589,14 +589,29 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const titulo = tituloPersonalizado ?? (fluxo === "TODOS" ? "CAIXA SHARE · ENTRADAS e SAÍDAS" : `${ehEntrada ? "REGISTRAR ENTRADA" : "REGISTRAR SAÍDA"}`);
   const [vinculosReembolso, setVinculosReembolso] = useState<ReembolsoVinculado[]>([]);
   const [erroVinculos, setErroVinculos] = useState<string | null>(null);
+  const [erroLancamentosShareDiretos, setErroLancamentosShareDiretos] = useState<string | null>(null);
   const [agruparReembolsos, setAgruparReembolsos] = useState(false);
   const [lancamentosShareDiretos, setLancamentosShareDiretos] = useState<Lancamento[]>([]);
   const [movimentosHoldingShare, setMovimentosHoldingShare] = useState<MovimentoHoldingPendente[]>([]);
   const carregarAuxiliaresShare = useCallback(async () => {
     try {
+      let diretosPromise = Promise.resolve([] as Lancamento[]);
+      if (ehTodos || ehEntrada) {
+        diretosPromise = buscarLancamentosComContasBancarias()
+          .then((lancamentos) => {
+            setErroLancamentosShareDiretos(null);
+            return lancamentos;
+          })
+          .catch((error) => {
+            setErroLancamentosShareDiretos(userFacingMessage(error, "Não foi possível carregar as entradas diretas do Caixa Share."));
+            return [] as Lancamento[];
+          });
+      } else {
+        setErroLancamentosShareDiretos(null);
+      }
       const [movimentos, diretos, vinculos] = await Promise.all([
         buscarMovimentosHolding().catch(() => [] as MovimentoHoldingPendente[]),
-        ehTodos ? buscarLancamentosComContasBancarias().catch(() => [] as Lancamento[]) : Promise.resolve([] as Lancamento[]),
+        diretosPromise,
         buscarVinculosReembolso().then(r => { setErroVinculos(null); return r; }).catch(() => { setErroVinculos("Não foi possível conferir os vínculos dos reembolsos. Atualize para tentar novamente."); return [] as ReembolsoVinculado[]; }),
       ]);
       setVinculosReembolso(vinculos);
@@ -605,7 +620,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     } catch {
       // Silencioso: os hooks principais exibem erros primários.
     }
-  }, [ehTodos]);
+  }, [ehTodos, ehEntrada]);
   useEffect(() => {
     void carregarAuxiliaresShare();
   }, [carregarAuxiliaresShare]);
@@ -676,8 +691,11 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
 
   const todasLinhasShareUnificadas = useMemo(() => {
     const entradasReceber = linhasDeContasAReceber(receber.contas);
-    const idsReceber = new Set(receber.contas.flatMap((c) => [c.id, c.lancamentoId].filter((v): v is string => Boolean(v))));
-    const entradasDiretas = linhasDeLancamentosEntradaShare(lancamentosShareDiretos).filter((l) => !idsReceber.has(l.id));
+    const entradasDiretas = linhasDeLancamentosEntradaShareNaoRepresentadas(
+      lancamentosShareDiretos,
+      receber.contas,
+      vinculosReembolso,
+    );
     const saidasPagar = linhasDeContasAPagar(pagar.contas);
     const movimentosShare = linhasDeMovimentosHoldingNoCaixaShare(
       movimentosHoldingShare.filter((movimento) =>
@@ -685,7 +703,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         && !pagar.contas.some((conta) => conta.movimentoHoldingId === movimento.id)),
     );
     return [...entradasReceber, ...entradasDiretas, ...saidasPagar, ...movimentosShare].map(enriquecerLinha);
-  }, [receber.contas, lancamentosShareDiretos, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
+  }, [receber.contas, lancamentosShareDiretos, vinculosReembolso, pagar.contas, movimentosHoldingShare, enriquecerLinha]);
 
   const [lancamentosExcluidos, setLancamentosExcluidos] = useState<string[]>([]);
   const [modoData, setModoData] = useState<ModoData>(() => filtroInicial?.inicio || filtroInicial?.fim ? "VENCIMENTO" : "EMISSAO");
@@ -721,7 +739,14 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const base = ehTodos
       ? todasLinhasShareUnificadas
       : ehEntrada
-        ? linhasDeContasAReceber(receber.contas).map(enriquecerLinha)
+        ? [
+          ...linhasDeContasAReceber(receber.contas),
+          ...linhasDeLancamentosEntradaShareNaoRepresentadas(
+            lancamentosShareDiretos,
+            receber.contas,
+            vinculosReembolso,
+          ),
+        ].map(enriquecerLinha)
         : [
           ...linhasDeContasAPagar(contasSaidasShare),
             ...linhasDeMovimentosHoldingNoCaixaShare(movimentosHoldingShare.filter((movimento) =>
@@ -732,7 +757,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     return segmentoFixo && segmentoFixo !== "TODOS"
       ? visiveis.filter((linha) => correspondeAoSegmentoCaixa(linha, segmentoFixo))
       : visiveis;
-  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, pagar.contas, contasSaidasShare, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
+  }, [ehTodos, ehEntrada, todasLinhasShareUnificadas, receber.contas, lancamentosShareDiretos, vinculosReembolso, pagar.contas, contasSaidasShare, movimentosHoldingShare, enriquecerLinha, segmentoFixo, lancamentosExcluidos]);
   const [busca, setBusca] = useState("");
   const [relatorioMensalAberto, setRelatorioMensalAberto] = useState(false);
   const [espelhoCotistaAberto, setEspelhoCotistaAberto] = useState(false);
@@ -819,6 +844,53 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       : null,
     [contaBaixa, pagar.contas, vinculosReembolso, receber.contas],
   );
+  const entradaReembolsoBaixa = useMemo(() => {
+    if (!contaBaixa || !ehEntradaReembolsoShare(contaBaixa)) return null;
+    const raw = contaBaixa.raw as ContaAReceber & Record<string, unknown>;
+    const idsEntrada = new Set([
+      contaBaixa.id,
+      String(raw.lancamentoId ?? raw.lancamento_id ?? ""),
+      String(raw.contaReceberId ?? raw.conta_receber_id ?? ""),
+    ].filter(Boolean));
+    const reembolsos = vinculosReembolso.filter((reembolso) =>
+      idsEntrada.has(String(reembolso.conta_receber_id ?? ""))
+      || idsEntrada.has(String(reembolso.entrada_id ?? "")),
+    );
+    const idsSaida = new Set(reembolsos.flatMap((reembolso) => [
+      ...(reembolso.saida_ids ?? []),
+      reembolso.lancamento_origem_id,
+      reembolso.lancamento_cliente_id,
+    ].filter((id): id is string => Boolean(id))));
+    const idsSaidaPaga = new Set(reembolsos
+      .filter((reembolso) =>
+        reembolso.saida_paga === true
+        || ["PAGO", "QUITADO", "BAIXADO"].includes(String(reembolso.status_saida ?? "").toUpperCase()),
+      )
+      .flatMap((reembolso) => [
+        ...(reembolso.saida_ids ?? []),
+        reembolso.lancamento_origem_id,
+        reembolso.lancamento_cliente_id,
+      ].filter((id): id is string => Boolean(id))));
+    const anexosOrigem = pagar.contas
+      .filter((despesa) => idsSaida.has(despesa.id) || idsSaida.has(despesa.lancamentoId ?? ""))
+      .filter((despesa) =>
+        idsSaidaPaga.has(despesa.id)
+        || idsSaidaPaga.has(despesa.lancamentoId ?? "")
+        || ["PAGO", "QUITADO", "BAIXADO"].includes(String(despesa.status).toUpperCase()),
+      )
+      .flatMap((despesa) => anexosFinanceiros(despesa).map((anexo) => ({
+        ...anexo,
+        nome: `Despesa Share · ${anexo.nome}`,
+      })));
+    const urlsExistentes = new Set(anexosFinanceiros(raw).map((anexo) => anexo.url));
+    return {
+      ...raw,
+      anexos: [
+        ...anexosFinanceiros(raw),
+        ...anexosOrigem.filter((anexo) => !urlsExistentes.has(anexo.url)),
+      ],
+    } as ContaAReceber;
+  }, [contaBaixa, vinculosReembolso, pagar.contas]);
   useEffect(() => {
     if (!contaPagarInicialId || fluxo !== "SAIDA" || pagar.carregando || carregandoSaidasShareMes) return;
     if (contaNotificadaProcessada.current === contaPagarInicialId) return;
@@ -1567,6 +1639,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           </div>
         )}
         {erro && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div></TransientNotice>}
+        {erroLancamentosShareDiretos && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{erroLancamentosShareDiretos}</span><button type="button" className="erp-btn" onClick={() => void carregarAuxiliaresShare()}>Tentar novamente</button></div></TransientNotice>}
 
         <div
           className={`erp-tabela-container ${arrastandoTabela ? "erp-arrastando" : ""}`}
@@ -1948,9 +2021,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       <NovoLancamentoShareDialog aberto={novo || Boolean(lancamentoEditando)} aoFechar={() => { setNovo(false); setNovaEntradaAvulsa(false); setLancamentoEditando(null); }} categorias={categorias}
         fornecedores={fornecedores} contasBancarias={contasBancarias} lancamentoInicial={lancamentoEditando ?? undefined}
         aoCriar={() => void recarregar()} somenteDespesa={!lancamentoEditando && fluxo === "SAIDA"} somenteEntrada={!lancamentoEditando && (ehEntrada || novaEntradaAvulsa)} fluxoInicial={ehEntrada || novaEntradaAvulsa ? "entrada" : "saida"} />
-      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !ehEntradaReembolsoShare(contaBaixa) && Boolean((contaBaixa.raw as ContaAReceber).rateios?.length || !(contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
         <ModalContaAReceber conta={contaBaixa.raw as ContaAReceber} aberto onFechar={fecharBaixa} contasBancarias={contasBancarias}
-          entradaReembolsoShare={ehEntradaReembolsoShare(contaBaixa)}
           progresso={progressoBaixa}
           onConfirmar={async (dados) => {
             await darBaixaContaAReceber(contaBaixa.id, dados);
@@ -1959,15 +2031,15 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             await recarregar(); toast.success("Baixa registrada.");
           }} />
       )}
-      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && !(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento) && (
+      {contaBaixa && !movimentoBaixa && fluxoRelatorio(contaBaixa) === "ENTRADA" && (ehEntradaReembolsoShare(contaBaixa) || (!(contaBaixa.raw as ContaAReceber).rateios?.length && Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento))) && (
         <ModalContaAPagar
           key={contaBaixa.id}
           direcao="ENTRADA"
           conta={{
-            ...(contaBaixa.raw as unknown as ContaAPagar),
+            ...((entradaReembolsoBaixa ?? contaBaixa.raw) as unknown as ContaAPagar),
             id: contaBaixa.id,
             lancamentoId: (contaBaixa.raw as unknown as ContaAPagar).lancamentoId ?? contaBaixa.id,
-            fonteLancamento: true,
+            fonteLancamento: Boolean((contaBaixa.raw as unknown as Record<string, unknown>).fonteLancamento),
           }}
           entradaReembolsoShare={ehEntradaReembolsoShare(contaBaixa)}
           aberto
@@ -1975,7 +2047,50 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           contasBancarias={contasBancarias}
           progresso={progressoBaixa}
           onConfirmar={async (dados) => {
-            await darBaixaFinanceiroShare({ id: (contaBaixa.raw as unknown as ContaAPagar).lancamentoId || contaBaixa.id, fluxo: "recebimento", dados });
+            const raw = contaBaixa.raw as ContaAReceber & Record<string, unknown>;
+            if (Boolean(raw.fonteLancamento)) {
+              await darBaixaFinanceiroShare({ id: (raw.lancamentoId as string | null) || contaBaixa.id, fluxo: "recebimento", dados });
+            } else {
+              const rateioPorId = new Map((raw.rateios ?? []).map((rateio) => [rateio.id, rateio]));
+              const pagamentos = (dados.rateioLinhas ?? [])
+                .filter((rateio) => rateio.pagarAgora !== false && Number(rateio.valorPagoRealCentavos ?? 0) > 0)
+                .map((rateio) => {
+                  const recebido = Number(rateio.valorPagoRealCentavos);
+                  const rateioOriginal = rateioPorId.get(rateio.id);
+                  const tipoPagador: "COTISTA" | "SHARE" | "HOLDING" =
+                    rateio.tipoPagador === "SHARE" || rateio.tipoPagador === "HOLDING"
+                    ? rateio.tipoPagador
+                    : "COTISTA";
+                  const pagadorId = rateio.pagoPorId || rateio.cotistaId || rateioOriginal?.cotista_id || "";
+                  return {
+                    idempotency_key: crypto.randomUUID(),
+                    data_pagamento: rateio.dataPagamento || dados.dataPagamento,
+                    conta_bancaria_id: dados.contaBancariaId,
+                    comprovante_url: rateio.comprovanteUrl || dados.comprovantePagamentoUrl || null,
+                    forma_pagamento: rateio.formaPagamento || dados.formaPagamento,
+                    observacoes: dados.observacoes || null,
+                    tipo_pagador: tipoPagador,
+                    ...(tipoPagador === "HOLDING"
+                      ? { pagador_holding_id: pagadorId }
+                      : tipoPagador === "COTISTA"
+                        ? { pagador_cotista_id: pagadorId }
+                        : {}),
+                    valor_centavos: recebido,
+                    rateios: [{ rateio_id: rateio.id, valor_centavos: recebido }],
+                  };
+                });
+              if (!pagamentos.length || pagamentos.some((pagamento) => !pagamento.rateios[0].rateio_id)) {
+                throw new Error("Informe o cotista e o valor recebido em cada rateio.");
+              }
+              await darBaixaContaAReceber(contaBaixa.id, {
+                dataRecebimento: dados.dataPagamento,
+                bancoRecebimento: dados.contaBancariaId,
+                formaPagamento: dados.formaPagamento,
+                comprovanteRecebimentoUrl: dados.comprovantePagamentoUrl,
+                observacoes: dados.observacoes,
+                pagamentos,
+              });
+            }
             setSelecionados((atuais) => atuais.filter((item) => item !== contaBaixa.id));
             concluirBaixa();
             await recarregar();

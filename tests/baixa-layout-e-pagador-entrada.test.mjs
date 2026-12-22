@@ -102,6 +102,11 @@ test('entrada de reembolso no caixa Share destaca o cartão sem remover o flip',
  assert.match(card,/transition: "transform 620ms cubic-bezier\(0\.22, 1, 0\.36, 1\)"/);
  assert.match(card,/text-white\/80/);
 });
+test('perfis user_profiles sem papel financeiro explícito continuam disponíveis em Registrado por',async()=>{
+ const modal=await ler('src/components/financeiro-share/ModalContaAPagar.tsx');
+ assert.match(modal,/"colaborador"/);
+ assert.match(modal,/perfil\.origem === "user_profiles" && papeisPermitidos\.has\(papel\)/);
+});
 test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',async()=>{
  const [modal,card,receber]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',

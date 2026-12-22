@@ -164,6 +164,8 @@ export function ModalContaAPagar({
           "administrador",
           "gestor_master",
           "gestormaster",
+          // A API nem sempre expõe o papel; perfis autorizados podem vir como colaborador.
+          "colaborador",
         ]);
         const nomes = [...new Set(recebedores
           .filter((perfil) => {

@@ -1,4 +1,4 @@
-.fb .fb-custos{display:flex;flex-wrap:wrap;align-items:stretch;gap:37px;padding-inline:178px}
+.fb .fb-custos{display:flex;flex-wrap:nowrap;align-items:stretch;gap:37px;padding-inline:178px}
 .fb .fb-custo{display:grid;flex:1 1 0;min-width:0;gap:8px;padding:18px 20px}
 .fb .fb-custo span{font-size:var(--app-font-small)}
 .fb .fb-custo strong{font-size:clamp(20px,2vw,28px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}

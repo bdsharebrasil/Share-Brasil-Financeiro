@@ -439,3 +439,20 @@
     transform: scale(0.97);
   }
 }
+/* Ajustes do modo escuro conforme a referência */
+.dark * { scrollbar-color: #2a3f60 transparent; }
+.dark *::-webkit-scrollbar-track { background: transparent; }
+.dark *::-webkit-scrollbar-thumb { background-color: #2a3f60; }
+.dark *::-webkit-scrollbar-thumb:hover { background-color: #118af0; }
+
+.dark table thead th,
+.dark table thead th *,
+.dark .financeiro-kpi-label {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.dark .financeiro-kpi-icon {
+  background: transparent;
+  color: #118af0;
+}

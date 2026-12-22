@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const page = await readFile(new URL('../src/pages/GerenciarCotistas.tsx', import.meta.url), 'utf8');
-const financeiro = await readFile(new URL('../src/components/FinanceiroCotista/FinanceiroCotista.tsx', import.meta.url), 'utf8');
+const dialogoLancamento = await readFile(new URL('../src/components/FinanceiroCotista/NovoLancamentoCotistaDialog.tsx', import.meta.url), 'utf8');
 
 test('cadastro de holding oferece Share e fluxo próprio', () => {
   assert.match(page, /fluxo_financeiro: "share"/);
@@ -29,11 +29,11 @@ test('holding exige aeronave no primeiro vínculo e oferece edição/exclusão d
 });
 
 test('aporte de holding grava aeronave, conta e forma com rateio fixo de 100% ao depositante', () => {
-  assert.match(financeiro, /aeronave_id: aeronaveId \|\| undefined/);
-  assert.match(financeiro, /categoria_nome: aporteHolding[\s\S]*?"ENTRADA BANCARIA"/);
-  assert.match(financeiro, /grupo_categoria: aporteHolding \? "APORTE CLIENTE"/);
-  assert.match(financeiro, /tipo_rateio: aporteHolding \? "FIXO"/);
-  assert.match(financeiro, /conta_bancaria_id: aporteHolding[\s\S]*?contaBancariaAporteId/);
-  assert.match(financeiro, /forma_pagamento: aporteHolding[\s\S]*?formaPagamentoAporte/);
-  assert.match(financeiro, /percentual: 100,\s*valor_centavos: valorCentavos/);
+  assert.match(dialogoLancamento, /aeronave_id: aeronaveId \|\| undefined/);
+  assert.match(dialogoLancamento, /categoria_nome: aporteHolding[\s\S]*?"ENTRADA BANCARIA"/);
+  assert.match(dialogoLancamento, /grupo_categoria: aporteHolding \? "APORTE CLIENTE"/);
+  assert.match(dialogoLancamento, /tipo_rateio: aporteHolding \? "FIXO"/);
+  assert.match(dialogoLancamento, /conta_bancaria_id: aporteHolding[\s\S]*?contaBancariaAporteId/);
+  assert.match(dialogoLancamento, /forma_pagamento: aporteHolding[\s\S]*?formaPagamentoAporte/);
+  assert.match(dialogoLancamento, /percentual: 100,\s*valor_centavos: valorCentavos/);
 });

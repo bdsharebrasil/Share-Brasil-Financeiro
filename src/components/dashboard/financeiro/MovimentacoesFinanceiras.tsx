@@ -68,6 +68,8 @@ type DespesaExpandida = Despesa & {
   status_email?: string | null;
   email_status?: string | null;
   email_enviado?: boolean | null;
+  categoria_nome?: string | null;
+  categoria?: string | null;
 };
 
 /* =========================================================
@@ -140,230 +142,68 @@ function DespesasTabela({
     <div className={`${painelGestor} w-full min-w-0 overflow-hidden`}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[hsl(var(--border))] bg-[hsl(var(--muted))]/60 px-4 py-4 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="app-section-icon app-section-icon--info">
-            <FileText size={17} aria-hidden="true" />
-          </div>
+          <div className="app-section-icon app-section-icon--info"><FileText size={17} aria-hidden="true" /></div>
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-extrabold text-[hsl(var(--foreground))] md:text-base">
-              Documentos e movimentações
-            </h3>
-            <p className="mt-0.5 text-xs font-semibold text-[var(--app-muted)]">
-              Documento e descrição de cada lançamento
-            </p>
+            <h3 className="truncate text-sm font-extrabold text-[hsl(var(--foreground))] md:text-base">Lançamentos</h3>
+            <p className="mt-0.5 text-xs font-semibold text-[var(--app-muted)]">Documentos e dados financeiros do voo</p>
           </div>
-          <span className={`${badgeContagem} ml-1 shrink-0`}>
-            {despesas.length} {despesas.length === 1 ? "item" : "itens"}
-          </span>
+          <span className={`${badgeContagem} ml-1 shrink-0`}>{despesas.length} {despesas.length === 1 ? "item" : "itens"}</span>
         </div>
       </div>
 
-      <div className="app-table-frame hidden w-full max-w-full overflow-x-auto rounded-none border-0 shadow-none lg:block">
-        <table
-          aria-label="Lista de documentos e despesas"
-          className="app-table w-full min-w-[980px] table-fixed border-collapse text-left text-sm"
-        >
+      <div className="app-table-frame w-full max-w-full overflow-x-auto rounded-none border-0 shadow-none">
+        <table aria-label="Tabela de lançamentos financeiros" className="app-table w-full min-w-[1180px] border-collapse text-left text-sm">
           <colgroup>
-            <col className="w-[210px]" />
-            <col />
-            <col className="w-[135px]" />
-            <col className="w-[125px]" />
-            <col className="w-[145px]" />
+            <col className="w-[112px]" /><col className="w-[150px]" /><col className="w-[260px]" /><col className="w-[190px]" />
+            <col className="w-[190px]" /><col className="w-[135px]" /><col className="w-[125px]" /><col className="w-[180px]" />
           </colgroup>
           <thead>
             <tr>
-              <th className="db-cabecalho">Documento</th>
+              <th className="db-cabecalho">Data</th>
+              <th className="db-cabecalho">Nº doc</th>
               <th className="db-cabecalho">Descrição</th>
+              <th className="db-cabecalho">Fornecedor</th>
+              <th className="db-cabecalho">Categoria</th>
               <th className="db-cabecalho text-right">Valor</th>
               <th className="db-cabecalho">Status</th>
-              <th className="db-cabecalho">E-mail</th>
+              <th className="db-cabecalho">Anexos</th>
             </tr>
           </thead>
-
           <tbody>
             {despesas.map((item) => {
               const despesa = item as DespesaExpandida;
-              const fornecedor = obterFornecedor(despesa);
-              const email = obterStatusEmail(despesa);
               const anexos = anexosFinanceiros(despesa);
-              const numeroDoc = String(
-                despesa.numero_doc ?? despesa.numero_nf ?? despesa.numero_comanda ?? "",
-              ).trim();
-
+              const numeroDoc = String(despesa.numero_doc ?? despesa.numero_nf ?? despesa.numero_comanda ?? "").trim();
+              const categoria = String(despesa.categoria_nome ?? despesa.categoria ?? "—").trim() || "—";
               return (
                 <tr key={`${despesa.id}-${despesa.origem || "despesa"}`}>
+                  <td className="whitespace-nowrap align-middle font-semibold text-[var(--app-muted)]">{dataBruta(despesa.data)}</td>
                   <td className="align-middle">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[hsl(var(--primary))]/30 bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]">
-                        <FileText size={16} aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        {anexos.length ? (
-                          <div className="flex min-w-0 flex-col items-start gap-1">
-                            {anexos.map((anexo, index) => (
-                              <button
-                                key={`${anexo.url}-${index}`}
-                                type="button"
-                                title={`Abrir ${anexo.nome}`}
-                                onClick={() => onAbrirDocumento(anexo)}
-                                className="inline-flex max-w-full items-center gap-1.5 rounded-md text-left text-sm font-extrabold text-[var(--app-info)] outline-none transition-colors hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]"
-                              >
-                                <span className="truncate">{anexo.numero || numeroDoc || anexo.nome}</span>
-                                <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
-                              </button>
-                            ))}
-                            <span className="truncate text-[11px] font-semibold text-[var(--app-muted)]">
-                              {dataBruta(despesa.data)}
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            <p
-                              className="truncate text-sm font-bold text-[hsl(var(--foreground))]"
-                              title={numeroDoc || "Documento não informado"}
-                            >
-                              {numeroDoc || "Documento não informado"}
-                            </p>
-                            <p className="mt-0.5 truncate text-[11px] font-semibold text-[var(--app-muted)]">
-                              {dataBruta(despesa.data)} · Sem arquivo anexado
-                            </p>
-                          </>
-                        )}
+                    <span className="font-extrabold text-[hsl(var(--foreground))]">{numeroDoc || "—"}</span>
+                  </td>
+                  <td className="align-middle">
+                    <span className="block truncate font-bold text-[hsl(var(--foreground))]" title={despesa.descricao || "Lançamento sem descrição"}>{despesa.descricao || "Lançamento sem descrição"}</span>
+                  </td>
+                  <td className="align-middle"><span className="block truncate font-semibold text-[hsl(var(--foreground))]" title={obterFornecedor(despesa)}>{obterFornecedor(despesa)}</span></td>
+                  <td className="align-middle"><span className="block truncate font-semibold text-[hsl(var(--foreground))]" title={categoria}>{categoria}</span></td>
+                  <td className="whitespace-nowrap text-right align-middle font-extrabold tabular-nums text-[hsl(var(--foreground))]">{formatarMoeda(Number(despesa.valor) || 0)}</td>
+                  <td className="align-middle"><EtiquetaStatus tone={statusTone(despesa.status)}>{statusLabel(despesa.status)}</EtiquetaStatus></td>
+                  <td className="align-middle">
+                    {anexos.length ? (
+                      <div className="flex min-w-0 flex-col items-start gap-1">
+                        {anexos.map((anexo, index) => (
+                          <button key={`${anexo.url}-${index}`} type="button" title={`Abrir ${anexo.nome}`} onClick={() => onAbrirDocumento(anexo)} className="inline-flex max-w-full items-center gap-1.5 rounded-md text-left text-xs font-extrabold text-[var(--app-info)] outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]">
+                            <span className="truncate">{anexo.numero || anexo.nome}</span><ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+                          </button>
+                        ))}
                       </div>
-                    </div>
-                  </td>
-
-                  <td className="align-middle">
-                    <div className="min-w-0">
-                      <p
-                        className="truncate font-bold text-[hsl(var(--foreground))]"
-                        title={despesa.descricao || "Despesa sem descrição"}
-                      >
-                        {despesa.descricao || "Despesa sem descrição"}
-                      </p>
-                      <p className="mt-1 truncate text-xs font-semibold text-[var(--app-muted)]" title={fornecedor}>
-                        {fornecedor}
-                      </p>
-                    </div>
-                  </td>
-
-                  <td className="whitespace-nowrap text-right align-middle font-extrabold tabular-nums text-[hsl(var(--foreground))]">
-                    {formatarMoeda(Number(despesa.valor) || 0)}
-                  </td>
-
-                  <td className="align-middle">
-                    <EtiquetaStatus tone={statusTone(despesa.status)}>
-                      {statusLabel(despesa.status)}
-                    </EtiquetaStatus>
-                  </td>
-
-                  <td className="align-middle">
-                    <div
-                      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-bold ${
-                        email.enviado ? "text-[var(--app-success)]" : "text-[var(--app-muted)]"
-                      }`}
-                    >
-                      {email.enviado ? (
-                        <MailCheck size={14} className="shrink-0" />
-                      ) : (
-                        <MailX size={14} className="shrink-0" />
-                      )}
-                      <span>{email.label}</span>
-                    </div>
+                    ) : <span className="text-xs font-semibold text-[var(--app-muted)]">Sem anexo</span>}
                   </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
-
-      <div className="grid w-full gap-3 p-3 lg:hidden">
-        {despesas.map((item) => {
-          const despesa = item as DespesaExpandida;
-          const email = obterStatusEmail(despesa);
-          const anexos = anexosFinanceiros(despesa);
-          const numeroDoc = String(
-            despesa.numero_doc ?? despesa.numero_nf ?? despesa.numero_comanda ?? "",
-          ).trim();
-
-          return (
-            <article
-              key={`${despesa.id}-${despesa.origem || "despesa"}`}
-              className={`${painelGestor} min-w-0 p-3.5`}
-            >
-              <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
-                <div className="flex min-w-0 items-start gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[hsl(var(--primary))]/30 bg-[hsl(var(--primary))]/10 text-[hsl(var(--primary))]">
-                    <FileText size={16} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
-                      Documento
-                    </p>
-                    {anexos.length ? (
-                      anexos.map((anexo, index) => (
-                        <button
-                          key={`${anexo.url}-${index}`}
-                          type="button"
-                          title={`Abrir ${anexo.nome}`}
-                          onClick={() => onAbrirDocumento(anexo)}
-                          className="mt-1 inline-flex max-w-full items-center gap-1.5 text-left text-xs font-extrabold text-[var(--app-info)] hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]"
-                        >
-                          <span className="truncate">{anexo.numero || numeroDoc || anexo.nome}</span>
-                          <ExternalLink size={12} className="shrink-0" aria-hidden="true" />
-                        </button>
-                      ))
-                    ) : (
-                      <p className="mt-1 truncate text-xs font-bold text-[hsl(var(--foreground))]">
-                        {numeroDoc || "Sem documento anexado"}
-                      </p>
-                    )}
-                    <p className="mt-1 truncate text-[11px] font-semibold text-[var(--app-muted)]">
-                      {dataBruta(despesa.data)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
-                    Descrição
-                  </p>
-                  <p
-                    className="mt-1 truncate text-sm font-extrabold text-[hsl(var(--foreground))]"
-                    title={despesa.descricao || "Despesa sem descrição"}
-                  >
-                    {despesa.descricao || "Despesa sem descrição"}
-                  </p>
-                  <p
-                    className="mt-1 truncate text-xs font-semibold text-[var(--app-muted)]"
-                    title={obterFornecedor(despesa)}
-                  >
-                    {obterFornecedor(despesa)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[hsl(var(--border))] pt-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <EtiquetaStatus tone={statusTone(despesa.status)}>
-                    {statusLabel(despesa.status)}
-                  </EtiquetaStatus>
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-bold ${
-                      email.enviado ? "text-[var(--app-success)]" : "text-[var(--app-muted)]"
-                    }`}
-                  >
-                    {email.enviado ? <MailCheck size={13} /> : <MailX size={13} />}
-                    {email.label}
-                  </span>
-                </div>
-                <p className="text-sm font-extrabold tabular-nums text-[hsl(var(--foreground))]">
-                  {formatarMoeda(Number(despesa.valor) || 0)}
-                </p>
-              </div>
-            </article>
-          );
-        })}
       </div>
     </div>
   );

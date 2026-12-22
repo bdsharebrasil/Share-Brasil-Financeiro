@@ -14,6 +14,27 @@ function textoNormalizado(valor: unknown) {
     .toLocaleLowerCase("pt-BR");
 }
 
+function dataMovimentacao(valor: Record<string, unknown>) {
+  return String(valor.data ?? valor.data_emissao ?? valor.data_despesa ?? valor.criado_em ?? "").slice(0, 10);
+}
+
+function textoNatural(a: unknown, b: unknown) {
+  return String(a ?? "").localeCompare(String(b ?? ""), "pt-BR", { numeric: true, sensitivity: "base" });
+}
+
+function ordenarVoos(voos: VooPastaMovimentacoesFinanceiras[]) {
+  return voos
+    .map((voo) => ({
+      ...voo,
+      despesas: [...voo.despesas].sort((a, b) => dataMovimentacao(a).localeCompare(dataMovimentacao(b)) || textoNatural(a.numero_doc, b.numero_doc) || textoNatural(a.id, b.id)),
+    }))
+    .sort((a, b) => {
+      const dataA = dataMovimentacao(a.despesas[0] ?? {});
+      const dataB = dataMovimentacao(b.despesas[0] ?? {});
+      return dataA.localeCompare(dataB) || textoNatural(a.periodo, b.periodo) || textoNatural(a.numero_voo, b.numero_voo);
+    });
+}
+
 export function classificarPastaFinanceira(pasta: PastaMovimentacoesFinanceiras): CategoriaPastaFinanceira {
   const marcadores = [
     pasta.tipo,
@@ -86,7 +107,11 @@ function mesclarAeronaves(
     porId.set(chave, {
       ...(atual ?? aeronave),
       ...aeronave,
-      voos,
+      aeronave: aeronave.aeronave && aeronave.aeronave !== "Aeronave não informada"
+        ? aeronave.aeronave
+        : (atual?.aeronave ?? aeronave.aeronave),
+      aeronave_id: aeronave.aeronave_id ?? atual?.aeronave_id ?? null,
+      voos: ordenarVoos(voos),
       quantidade: voos.reduce((total, voo) => total + voo.quantidade, 0),
     });
   }
@@ -127,7 +152,10 @@ export function deduplicarPastasMovimentacoes(pastas: PastaMovimentacoesFinancei
     });
   }
 
-  return [...grupos.values()].sort((a, b) => {
+  return [...grupos.values()].map((pasta) => ({
+    ...pasta,
+    aeronaves: [...pasta.aeronaves].sort((a, b) => textoNatural(a.aeronave, b.aeronave)),
+  })).sort((a, b) => {
     const ordemCategoria = classificarPastaFinanceira(a).localeCompare(classificarPastaFinanceira(b));
     return ordemCategoria || a.nome.localeCompare(b.nome, "pt-BR");
   });

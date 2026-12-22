@@ -891,3 +891,34 @@ html:not(.dark) .lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-
 .cotista-legenda-pagamentos { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 16px; border-top: 1px solid hsl(var(--border)); color: var(--app-text); font-size: 11px; }
 .cotista-legenda-pagamentos span { display: inline-flex; gap: 6px; align-items: center; }
 .cotista-legenda-pagamentos i { display: inline-block; width: 10px; height: 10px; border: 1px solid; border-radius: 50%; }
+
+/* Seleção múltipla para exclusão em cascata */
+.fc-selecao-lote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--app-info-line, var(--grid-border));
+  border-bottom: 0;
+  background: var(--app-info-soft, var(--grid-surface));
+}
+.fc-selecao-contagem { font-size: 12px; font-weight: 700; color: var(--app-info, var(--grid-text)); }
+.fc-selecao-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fc-btn-perigo { border-color: color-mix(in srgb, #ef4444 45%, transparent) !important; color: #dc2626 !important; }
+.fc-btn-perigo:hover { background: color-mix(in srgb, #ef4444 10%, transparent) !important; }
+.fc-btn-perigo:disabled { opacity: .5; }
+.fc-col-selecionar { width: 36px; text-align: center; }
+.fc-col-selecionar input { width: 15px; height: 15px; accent-color: var(--app-info, #2563eb); cursor: pointer; }
+.fc-linha[data-selecionado="true"] > td { background: var(--app-info-soft, var(--grid-row-hover)); }
+.fc-item-mobile { position: relative; }
+.fc-item-mobile[data-selecionado="true"] { background: var(--app-info-soft, var(--grid-row-hover)); }
+.fc-item-selecionar { position: absolute; top: 12px; right: 14px; z-index: 1; display: inline-flex; }
+.fc-item-selecionar input { width: 16px; height: 16px; accent-color: var(--app-info, #2563eb); cursor: pointer; }
+.fc-item-mobile:has(.fc-item-selecionar) .fc-item-resumo { padding-right: 26px; }
+@media print {
+  .fc-lancamentos .fc-selecao-lote,
+  .fc-lancamentos .fc-col-selecionar,
+  .fc-lancamentos .fc-item-selecionar { display: none !important; }
+}

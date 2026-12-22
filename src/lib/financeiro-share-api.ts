@@ -2502,6 +2502,24 @@ export function darBaixaLancamento(id: string, dados: { dataPagamento?: string; 
 
 }
 
+export type ResultadoExclusaoLancamentos = {
+  excluidos: string[];
+  caixaShare: string[];
+  reembolsos: number;
+  contasApagar: number;
+  contasReceber: number;
+  rateios: number;
+  recebidosNaoEncontrados: string[];
+};
+
+/** Exclui definitivamente (cascata) os lançamentos e, se houver reembolso, a saída/entrada do Caixa Share. */
+export function excluirLancamentosEmLote(ids: string[]) {
+  return financeiroRequest<ResultadoExclusaoLancamentos>("/api/financeiro/lancamentos/exclusao-em-lote", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
 export function excluirLancamento(id: string) {
 
   return financeiroRequest<Record<string, unknown>>(`/api/financeiro/lancamentos/${encodeURIComponent(id)}`, { method: "DELETE" });

@@ -73,6 +73,7 @@ import {
   editarLancamento,
   carregarDocumentoFinanceiro,
   excluirLancamento,
+  excluirLancamentosEmLote,
   formatarCentavos,
   formatarData,
   type LancamentoEconomico,
@@ -524,6 +525,11 @@ export function LancamentosDespesaCotista({
   const [statusFiltro, setStatusFiltro] = useState("");
   const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
   const [menuColunasAberto, setMenuColunasAberto] = useState(false);
+  const [selecionados, setSelecionados] = useState<Set<string>>(() => new Set());
+  const [confirmarExclusaoLote, setConfirmarExclusaoLote] = useState(false);
+  const [excluindoLote, setExcluindoLote] = useState(false);
+  const [erroExclusaoLote, setErroExclusaoLote] = useState<string | null>(null);
+  const caixaSelecionarTodas = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setCotistaFiltroId((atual) =>
@@ -534,6 +540,14 @@ export function LancamentosDespesaCotista({
   useEffect(() => {
     setExpandidos(new Set());
   }, [lancamentos, cotistasAeronave]);
+
+  useEffect(() => {
+    setSelecionados((atuais) => {
+      const ids = new Set(lancamentos.map((item) => item.id));
+      const proximo = new Set([...atuais].filter((id) => ids.has(id)));
+      return proximo.size === atuais.size ? atuais : proximo;
+    });
+  }, [lancamentos]);
 
   // Estados de Edição / Exclusão
   type AcaoDespesa = { tipo: "editar" | "excluir"; item: LancamentoEconomico };
@@ -710,6 +724,43 @@ export function LancamentosDespesaCotista({
       return texto.includes(termo);
     });
   }, [despesas, cotistaFiltro, partesPorLancamento, buscaTabela, categoriaFiltro, fornecedorFiltro, statusFiltro, fornecedoresEdicao]);
+
+  const idsFiltrados = useMemo(() => filtradas.map((item) => item.id), [filtradas]);
+  const todosSelecionados = idsFiltrados.length > 0 && idsFiltrados.every((id) => selecionados.has(id));
+  const algunsSelecionados = selecionados.size > 0 && !todosSelecionados;
+  useEffect(() => {
+    if (caixaSelecionarTodas.current) caixaSelecionarTodas.current.indeterminate = algunsSelecionados;
+  }, [algunsSelecionados]);
+  const alternarSelecionado = (id: string, marcar: boolean) => setSelecionados((atuais) => {
+    const proximo = new Set(atuais);
+    if (marcar) proximo.add(id); else proximo.delete(id);
+    return proximo;
+  });
+  const alternarSelecionarTodas = (marcar: boolean) => setSelecionados((atuais) => {
+    const proximo = new Set(atuais);
+    for (const id of idsFiltrados) { if (marcar) proximo.add(id); else proximo.delete(id); }
+    return proximo;
+  });
+  const excluirSelecionados = async () => {
+    if (!selecionados.size || excluindoLote) return;
+    setExcluindoLote(true);
+    setErroExclusaoLote(null);
+    try {
+      const resultado = await excluirLancamentosEmLote([...selecionados]);
+      const partes = [`${resultado.excluidos.length} lançamento(s) excluído(s)`];
+      if (resultado.reembolsos > 0) partes.push(`${resultado.reembolsos} reembolso(s)`);
+      if (resultado.caixaShare?.length) partes.push(`${resultado.caixaShare.length} movimento(s) do Caixa Share`);
+      toast.success(partes.join(" · ") + ".");
+      setSelecionados(new Set());
+      setConfirmarExclusaoLote(false);
+      await aoAtualizar();
+      avisarAtualizacaoFinanceiro();
+    } catch (error) {
+      setErroExclusaoLote(userFacingMessage(error, "Não foi possível excluir os lançamentos selecionados."));
+    } finally {
+      setExcluindoLote(false);
+    }
+  };
 
   const totalDaParte = useMemo(
     () =>
@@ -1438,6 +1489,26 @@ export function LancamentosDespesaCotista({
                 </button>
               </div>
             </div>
+            {!somenteLeitura && selecionados.size > 0 && (
+              <div className="fc-selecao-lote" role="status" aria-live="polite">
+                <span className="fc-selecao-contagem">
+                  {selecionados.size === 1 ? "1 lançamento selecionado" : `${selecionados.size} lançamentos selecionados`}
+                </span>
+                <div className="fc-selecao-acoes">
+                  <button type="button" className="fc-btn" onClick={() => setSelecionados(new Set())} disabled={excluindoLote}>
+                    Limpar seleção
+                  </button>
+                  <button
+                    type="button"
+                    className="fc-btn fc-btn-perigo"
+                    onClick={() => { setErroExclusaoLote(null); setConfirmarExclusaoLote(true); }}
+                    disabled={excluindoLote}
+                  >
+                    <Trash2 size={14} aria-hidden="true" /> Excluir selecionados
+                  </button>
+                </div>
+              </div>
+            )}
             {filtrosAbertos && (
               <div className="fc-table-filter-panel">
                 <label>
@@ -1506,6 +1577,7 @@ export function LancamentosDespesaCotista({
                 >
                   <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela, zoom: zoom / 100 }}>
                     <colgroup>
+                      {!somenteLeitura && <col style={{ width: 36 }} />}
                       {colunaVisivel("data") && <col style={{ width: 112 }} />}
                       {colunaVisivel("descricao") && <col />}
                       {colunaVisivel("categoria") && <col style={{ width: 148 }} />}
@@ -1516,6 +1588,15 @@ export function LancamentosDespesaCotista({
                     </colgroup>
                     <thead>
                       <tr>
+                        {!somenteLeitura && <th scope="col" className="fc-col-selecionar">
+                          <input
+                            ref={caixaSelecionarTodas}
+                            type="checkbox"
+                            aria-label={todosSelecionados ? "Desmarcar todos os lançamentos" : "Selecionar todos os lançamentos"}
+                            checked={todosSelecionados}
+                            onChange={(evento) => alternarSelecionarTodas(evento.target.checked)}
+                          />
+                        </th>}
                         {colunaVisivel("data") && <th scope="col">Data</th>}
                         {colunaVisivel("descricao") && <th scope="col">Descrição</th>}
                         {colunaVisivel("categoria") && <th scope="col">Categoria</th>}
@@ -1531,7 +1612,16 @@ export function LancamentosDespesaCotista({
                         const fornecedor = nomeFornecedorLancamento(item, fornecedoresEdicao) || "—";
                         return (
                           <Fragment key={item.id}>
-                            <tr className="fc-linha" data-expanded={aberto}>
+                            <tr className="fc-linha" data-expanded={aberto} data-selecionado={selecionados.has(item.id)}>
+                              {!somenteLeitura && <td className="fc-col-selecionar">
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Selecionar ${item.descricao || "lançamento"}`}
+                                  checked={selecionados.has(item.id)}
+                                  onClick={(evento) => evento.stopPropagation()}
+                                  onChange={(evento) => alternarSelecionado(item.id, evento.target.checked)}
+                                />
+                              </td>}
                               {colunaVisivel("data") && <td>
                                 <div className="fc-celula-data">
                                   <button
@@ -1579,7 +1669,7 @@ export function LancamentosDespesaCotista({
                             </tr>
                             {aberto && (
                               <tr className="fc-linha-detalhe">
-                                <td colSpan={7 - colunasOcultas.length}>
+                                <td colSpan={7 - colunasOcultas.length + (somenteLeitura ? 0 : 1)}>
                                   <DetalhesLancamento
                                     lancamento={item}
                                     cotistasAeronave={cotistasAeronave}
@@ -1604,7 +1694,17 @@ export function LancamentosDespesaCotista({
                     const aberto = expandidos.has(item.id);
                     const fornecedor = nomeFornecedorLancamento(item, fornecedoresEdicao) || "—";
                     return (
-                      <li key={item.id} className="fc-item-mobile">
+                      <li key={item.id} className="fc-item-mobile" data-selecionado={selecionados.has(item.id)}>
+                        {!somenteLeitura && (
+                          <label className="fc-item-selecionar">
+                            <input
+                              type="checkbox"
+                              aria-label={`Selecionar ${item.descricao || "lançamento"}`}
+                              checked={selecionados.has(item.id)}
+                              onChange={(evento) => alternarSelecionado(item.id, evento.target.checked)}
+                            />
+                          </label>
+                        )}
                         <button
                           type="button"
                           className="fc-item-resumo"
@@ -1671,6 +1771,33 @@ export function LancamentosDespesaCotista({
           toast.success("Pagamento registrado.");
         }}
       />}
+
+      {/* Confirmação de exclusão em lote */}
+      <Dialog open={confirmarExclusaoLote} onOpenChange={(open) => { if (!open && !excluindoLote) setConfirmarExclusaoLote(false); }}>
+        <DialogContent className="max-w-lg rounded-2xl border-border bg-background p-6 text-foreground">
+          <DialogHeader>
+            <DialogTitle>Excluir {selecionados.size === 1 ? "1 lançamento" : `${selecionados.size} lançamentos`}?</DialogTitle>
+            <DialogDescription className="text-slate-400">
+              Esta ação é definitiva e apaga os registros do banco de dados.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <ul className="list-disc space-y-1 pl-5 text-slate-300">
+              <li>Rateios por cotista, contas a pagar e a receber e histórico de baixas.</li>
+              <li>Se o lançamento for reembolso, a saída e a entrada correspondentes no Caixa Share também serão excluídas.</li>
+              <li>Não é possível desfazer.</li>
+            </ul>
+            {erroExclusaoLote && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-2 text-red-200">{erroExclusaoLote}</p>}
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmarExclusaoLote(false)} disabled={excluindoLote}>Cancelar</Button>
+            <Button type="button" variant="destructive" onClick={() => void excluirSelecionados()} disabled={excluindoLote}>
+              {excluindoLote ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : <Trash2 size={14} className="mr-1.5" />}
+              {excluindoLote ? "Excluindo..." : "Excluir definitivamente"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Modal de Edição / Exclusão */}
       <Dialog

@@ -151,6 +151,7 @@
   --cerulean-950: 202.86 100% 4.12%;
 }
 
+
 /* 02. TOKENS — MODO ESCURO */
 .dark {
   color-scheme: dark;
@@ -162,88 +163,81 @@
   --app-card-radius: 1rem;
   --app-control-radius: .5rem;
   --app-chip-radius: .5rem;
-  --app-control-height: 32px;
-  --app-gap: .625rem;
+  --app-control-height: 36px;
+  --app-gap: .75rem;
   --app-table-head: var(--erp-section-head);
   --app-table-text: var(--erp-section-text);
-
-  --radius: 1rem;
-
-  --background:  228 28% 6%;
-  --foreground: 210 20% 96%;
-  --card: 219 29% 9.4%;
-  --card-foreground: 210 20% 96%;
-  --card-border: 216 25% 27%;
-  --border: 216 25% 24%;
-  --popover: 218 38% 14%;
-  --popover-foreground: 210 20% 96%;
-  --popover-border: 216 25% 27%;
-
-  --primary: 221 87% 53%;
+  --radius: .75rem;
+ 
+  /* Superfícies azul-marinho */
+  --background: 224 51% 9%;
+  --foreground: 210 40% 96%;
+  --card: 222 47% 11%;
+  --card-foreground: 210 40% 96%;
+  --card-border: 220 39% 21%;
+  --border: 220 39% 22%;
+  --popover: 222 46% 15%;
+  --popover-foreground: 210 40% 96%;
+  --popover-border: 220 39% 26%;
+ 
+  --primary: 212 64% 40%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 218 30% 19%;
-  --secondary-foreground: 210 20% 96%;
-  --muted: 218 30% 19%;
-  --muted-foreground: 215 12% 62%;
-  --accent: 221 70% 45%;
+  --secondary: 221 40% 16%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 221 40% 16%;
+  --muted-foreground: 221 28% 67%;
+  --accent: 216 52% 19%;
   --accent-foreground: 0 0% 100%;
   --destructive: 0 62% 45%;
   --destructive-foreground: 0 0% 100%;
-  --input: 216 25% 28%;
-  --ring: 221 87% 58%;
-
-  --sidebar: 218 79% 7.45%;
-  --sidebar-foreground: 210 20% 96%;
-  --sidebar-border: 216 25% 24%;
-  --sidebar-primary: 221 87% 53%;
+  --input: 219 35% 28%;
+  --ring: 210 73% 55%;
+ 
+  --sidebar: 222 52% 6%;
+  --sidebar-foreground: 210 40% 96%;
+  --sidebar-border: 221 40% 15%;
+  --sidebar-primary: 212 64% 40%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 218 30% 18%;
-  --sidebar-accent-foreground: 210 20% 96%;
-  --sidebar-ring: 221 87% 58%;
-
-  --table-head: 218 32% 18%;
-  --table-head-fg: 210 20% 96%;
+  --sidebar-accent: 221 45% 13%;
+  --sidebar-accent-foreground: 210 40% 96%;
+  --sidebar-ring: 210 73% 55%;
+ 
+  /* Tabelas */
+  --table-head: 221 47% 14%;
+  --table-head-fg: 210 40% 96%;
   --erp-section-head: hsl(var(--table-head));
   --erp-section-text: hsl(var(--table-head-fg));
-  --table-row-alt: 218 35% 13% / 0.65;
-  --table-row-hover: 218 30% 19%;
-  --table-line: 216 25% 23%;
-
-  --chart-1: 221 87% 58%;
-  --chart-2: 221 70% 45%;
-  --chart-3: 215 12% 62%;
-  --chart-4: 228 20% 18%;
-  --chart-5: 0 0% 100%;
-
-  --app-action: #2a6fd0;
-  --app-action-hover: #3b82e6;
+  --table-row-alt: 221 40% 14% / .45;
+  --table-row-hover: 216 52% 19%;
+  --table-line: 220 39% 19%;
+ 
+  --chart-1: 210 73% 55%;
+  --chart-2: 152 60% 48%;
+  --chart-3: 42 100% 60%;
+  --chart-4: 260 80% 70%;
+  --chart-5: 354 80% 64%;
+ 
+  --app-action: #2563a8;
+  --app-action-hover: #2d74c4;
   --app-action-text: #ffffff;
-  --app-action-line: #3b82e6;
-  --app-action-line-hover: #5594f0;
+  --app-action-line: #2563a8;
+  --app-action-line-hover: #3b8ee0;
   --app-cabecalho: hsl(var(--sidebar));
-  --app-hl: hsl(0 0% 100% / .07);
-  --app-elevation:
-    inset 0 1px 0 var(--app-hl),
-    0 1px 2px hsl(220 40% 2% / .5),
-    0 6px 14px -4px hsl(220 40% 2% / .55),
-    0 18px 36px -12px hsl(220 40% 2% / .6);
-  --app-elevation-lift:
-    inset 0 1px 0 var(--app-hl),
-    0 2px 4px hsl(220 40% 2% / .55),
-    0 12px 24px -6px hsl(220 40% 2% / .65),
-    0 28px 48px -16px hsl(220 40% 2% / .7);
+ 
+  /* Relevo mais limpo: menos brilho, sombra suave */
+  --app-hl: hsl(0 0% 100% / .03);
+  --app-elevation: 0 12px 28px -14px hsl(224 60% 2% / .7);
+  --app-elevation-lift: 0 18px 36px -14px hsl(224 60% 2% / .8);
   --app-elevation-card: var(--app-elevation);
-  --app-elevation-popover:
-    inset 0 1px 0 hsl(0 0% 100% / .08),
-    0 4px 10px hsl(220 40% 2% / .6),
-    0 20px 44px -8px hsl(220 40% 2% / .7);
-  --app-inset: inset 0 2px 5px hsl(220 40% 2% / .55), inset 0 0 0 1px hsl(0 0% 100% / .03);
-  --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 2px hsl(220 40% 2% / .5), 0 3px 6px -2px hsl(220 40% 2% / .5);
-  --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .2), inset 0 -2px 0 hsl(0 0% 0% / .3), 0 1px 2px hsl(220 40% 2% / .6), 0 6px 12px -4px hsl(214 80% 20% / .5);
-  --app-sheen: linear-gradient(180deg, hsl(0 0% 100% / .14), hsl(0 0% 100% / 0) 55%);
-  --app-sheen-soft: linear-gradient(180deg, hsl(0 0% 100% / .06), hsl(0 0% 100% / 0));
-  --app-card-sheen: linear-gradient(180deg, hsl(0 0% 100% / .04), hsl(0 0% 100% / 0) 50%);
-
+  --app-elevation-popover: 0 20px 44px -8px hsl(224 60% 2% / .75);
+  --app-inset: inset 0 1px 2px hsl(224 60% 2% / .35);
+  --app-raise-soft: 0 1px 2px hsl(224 60% 2% / .4);
+  --app-raise-btn: 0 6px 14px -8px hsl(212 80% 30% / .8);
+  --app-sheen: none;
+  --app-sheen-soft: none;
+  --app-card-sheen: none;
+ 
+  /* Semânticos (sem mudança) */
   --app-info: hsl(214 95% 72%);
   --app-info-soft: hsl(214 90% 62% / .14);
   --app-info-line: hsl(214 90% 62% / .38);
@@ -259,7 +253,6 @@
   --app-violet: #b9a0ff;
   --app-violet-soft: rgb(139 92 246 / .18);
   --app-violet-line: rgb(139 92 246 / .42);
-
   --app-info-solid: #4d8bff;
   --app-success-solid: #2bc98a;
   --app-warning-solid: #ffd04d;
@@ -267,10 +260,11 @@
   --app-violet-solid: #8d73ff;
   --app-teal-solid: #26b8d1;
   --app-solid-fg: #07101f;
-
+ 
   --brand-blue: #1e74aa;
   --brand-green: #19c37d;
   --brand-gold: #f2bd11;
+
 }
 
 /* 03. ALIASES SEMÂNTICOS — cores completas, resolvidas por tema */

@@ -14,17 +14,23 @@ const despesa = (id) => ({
   email: "",
 });
 
-const pasta = (id, nome, tipo, vooId, despesaId) => ({
+const pasta = (id, nome, tipo, vooId, despesaId, aeronaveId = "aeronave-1") => ({
   id,
   nome,
   tipo,
   quantidade: 1,
-  voos: [{
-    id: vooId,
-    numero_voo: "GRF-0104/26",
-    periodo: null,
+  aeronaves: [{
+    id: aeronaveId,
+    aeronave_id: aeronaveId,
+    aeronave: aeronaveId,
     quantidade: 1,
-    despesas: [despesa(despesaId)],
+    voos: [{
+      id: vooId,
+      numero_voo: "GRF-0104/26",
+      periodo: null,
+      quantidade: 1,
+      despesas: [despesa(despesaId)],
+    }],
   }],
 });
 
@@ -43,7 +49,8 @@ test("deduplica pastas por nome e categoria, mesclando voos e despesas sem colap
   const socioHold = pastas.find((item) => item.id.startsWith("socio_hold:"));
 
   assert.equal(cliente?.quantidade, 2);
-  assert.equal(cliente?.voos.length, 2);
+  assert.equal(cliente?.aeronaves.length, 1);
+  assert.equal(cliente?.aeronaves[0].voos.length, 2);
   assert.equal(holding?.quantidade, 1);
   assert.equal(socioHold?.quantidade, 1);
   assert.equal(classificarPastaFinanceira(cliente), "cliente");
@@ -75,8 +82,19 @@ test("deduplica variações com complemento após vírgula quando o nome princip
     const cliente = pastas.find((item) => item.nome === nomePrincipal);
     assert.ok(cliente);
     assert.equal(cliente.quantidade, 2);
-    assert.equal(cliente.voos.length, 2);
+    assert.equal(cliente.aeronaves[0].voos.length, 2);
   }
+});
+
+test("mantém aeronaves distintas dentro da mesma pasta de cotista", () => {
+  const [cliente] = deduplicarPastasMovimentacoes([
+    pasta("cliente:1", "Cliente Árvore", "cliente", "voo-1", "despesa-1", "aeronave-550"),
+    pasta("cliente:1", "Cliente Árvore", "cliente", "voo-2", "despesa-2", "aeronave-cheyenne"),
+  ]);
+
+  assert.equal(cliente.aeronaves.length, 2);
+  assert.deepEqual(cliente.aeronaves.map((item) => item.aeronave_id), ["aeronave-550", "aeronave-cheyenne"]);
+  assert.equal(cliente.quantidade, 2);
 });
 
 test("mantém separados nomes parecidos sem correspondência exata antes da vírgula", () => {
@@ -113,6 +131,8 @@ test("pastas de cotistas usam tamanho compacto e grade de quatro colunas sem cai
   ]);
 
   assert.match(tela, /sm:grid-cols-3 lg:grid-cols-4/);
+  assert.match(tela, /pastaSelecionada\.aeronaves\.map/);
+  assert.match(tela, /aeronaveSelecionada\.voos\.map/);
   assert.match(tela, /<Folder color=\{corPasta\} size="xs"/);
   assert.match(tela, /<th[^>]*>Descrição<\/th>[\s\S]*?<th[^>]*>Valor<\/th>/);
   assert.doesNotMatch(tela, /<th[^>]*>Caixa<\/th>/);

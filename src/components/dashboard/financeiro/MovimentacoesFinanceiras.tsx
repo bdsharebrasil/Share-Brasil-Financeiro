@@ -56,11 +56,10 @@ const badgeContagem =
    TIPOS
 ========================================================= */
 
-type Despesa =
-  PastaMovimentacoesFinanceiras["voos"][number]["despesas"][number];
-
 type Pasta = PastaMovimentacoesFinanceiras;
-type Voo = Pasta["voos"][number];
+type Aeronave = Pasta["aeronaves"][number];
+type Voo = Aeronave["voos"][number];
+type Despesa = Voo["despesas"][number];
 
 type DespesaExpandida = Despesa & {
   fornecedor?: string | null;
@@ -480,6 +479,7 @@ export default function MovimentacoesFinanceiras({
   const [abastecimentoEmEdicao, setAbastecimentoEmEdicao] = useState<string | null>(null);
   const [documentoAberto, setDocumentoAberto] = useState<AnexoFinanceiro | null>(null);
   const [pastaAberta, setPastaAberta] = useState<string | null>(null);
+  const [aeronaveAberta, setAeronaveAberta] = useState<string | null>(null);
   const [vooAberto, setVooAberto] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -509,13 +509,25 @@ export default function MovimentacoesFinanceiras({
     [pastas, pastaAberta],
   );
 
+  const aeronaveSelecionada = useMemo(
+    () => pastaSelecionada?.aeronaves.find((aeronave) => aeronave.id === aeronaveAberta) || null,
+    [pastaSelecionada, aeronaveAberta],
+  );
+
   const vooSelecionado = useMemo(
-    () => pastaSelecionada?.voos.find((voo) => voo.id === vooAberto) || null,
-    [pastaSelecionada, vooAberto],
+    () => aeronaveSelecionada?.voos.find((voo) => voo.id === vooAberto) || null,
+    [aeronaveSelecionada, vooAberto],
   );
 
   const abrirPasta = (id: string) => {
     setPastaAberta(id);
+    setAeronaveAberta(null);
+    setVooAberto(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const abrirAeronave = (id: string) => {
+    setAeronaveAberta(id);
     setVooAberto(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -528,6 +540,10 @@ export default function MovimentacoesFinanceiras({
   const voltar = () => {
     if (vooAberto) {
       setVooAberto(null);
+      return;
+    }
+    if (aeronaveAberta) {
+      setAeronaveAberta(null);
       return;
     }
     if (pastaAberta) {
@@ -654,7 +670,7 @@ export default function MovimentacoesFinanceiras({
                 Pastas de cotistas
               </h2>
               <p className="mt-1 max-w-2xl text-xs font-semibold text-[var(--app-muted)]">
-                Abra uma pasta para consultar as movimentações por voo e competência.
+                Abra a pasta de um cotista e selecione a aeronave para consultar as movimentações por voo e competência.
               </p>
             </div>
 
@@ -701,8 +717,8 @@ export default function MovimentacoesFinanceiras({
               </div>
             )}
           </section>
-        ) : !vooSelecionado ? (
-          /* LISTAGEM DE VOOS */
+        ) : !aeronaveSelecionada ? (
+          /* LISTAGEM DE AERONAVES */
           <section className="space-y-5">
             <div className={`${painelGestor} flex items-start gap-3.5 px-5 py-4`}>
               <span className="app-section-icon app-section-icon--info">
@@ -718,7 +734,68 @@ export default function MovimentacoesFinanceiras({
               </div>
             </div>
 
-            {!pastaSelecionada.voos.length ? (
+            {!pastaSelecionada.aeronaves.length ? (
+              <EstadoVazio label="Nenhuma aeronave com despesas vinculadas" />
+            ) : (
+              <div className={`${painelGestor} financeiro-movimentacoes__lista overflow-hidden`}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_24px] items-center border-b border-[hsl(var(--border))] bg-[var(--erp-table-head)] px-4 py-3 text-[11px] font-extrabold uppercase tracking-wider text-[var(--erp-table-text)] sm:grid-cols-[minmax(0,1fr)_160px_24px] sm:px-5">
+                  <span>Aeronave</span>
+                  <span className="hidden text-right sm:block">Movimentações</span>
+                  <span aria-hidden="true" />
+                </div>
+                <div className="divide-y divide-[hsl(var(--table-line))]">
+                  {pastaSelecionada.aeronaves.map((aeronave: Aeronave) => (
+                    <button
+                      key={aeronave.id}
+                      type="button"
+                      onClick={() => abrirAeronave(aeronave.id)}
+                      className="financeiro-movimentacoes__linha group grid w-full grid-cols-[minmax(0,1fr)_auto_24px] items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[hsl(var(--table-row-hover))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[hsl(var(--ring))] sm:grid-cols-[minmax(0,1fr)_160px_24px] sm:px-5"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span className="grid size-9 shrink-0 place-items-center rounded-xl border border-[hsl(var(--border))] bg-[hsl(var(--muted))] text-[hsl(var(--foreground))] group-hover:text-[var(--app-info)]">
+                          <Plane size={16} aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-extrabold text-[hsl(var(--foreground))]">
+                            {aeronave.aeronave}
+                          </span>
+                          <span className="financeiro-movimentacoes__subtitulo mt-0.5 block text-xs font-semibold text-[var(--app-muted)]">
+                            Aeronave do cotista
+                          </span>
+                        </span>
+                      </span>
+                      <span className={`${badgeContagem} financeiro-movimentacoes__contagem whitespace-nowrap text-right`}>
+                        {aeronave.quantidade} {aeronave.quantidade === 1 ? "movimentação" : "movimentações"}
+                      </span>
+                      <ChevronRight
+                        size={16}
+                        className="text-[var(--app-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[hsl(var(--foreground))]"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        ) : !vooSelecionado ? (
+          /* LISTAGEM DE VOOS */
+          <section className="space-y-5">
+            <div className={`${painelGestor} flex items-start gap-3.5 px-5 py-4`}>
+              <span className="app-section-icon app-section-icon--info">
+                <Plane size={18} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
+                  {pastaSelecionada.nome}
+                </p>
+                <h2 className="mt-0.5 truncate text-xl font-extrabold tracking-tight text-[hsl(var(--foreground))]">
+                  {aeronaveSelecionada.aeronave}
+                </h2>
+              </div>
+            </div>
+
+            {!aeronaveSelecionada.voos.length ? (
               <EstadoVazio label="Nenhum voo com despesas vinculadas" />
             ) : (
               <div className={`${painelGestor} financeiro-movimentacoes__lista overflow-hidden`}>
@@ -728,7 +805,7 @@ export default function MovimentacoesFinanceiras({
                   <span aria-hidden="true" />
                 </div>
                 <div className="divide-y divide-[hsl(var(--table-line))]">
-                  {pastaSelecionada.voos.map((voo: Voo) => {
+                  {aeronaveSelecionada.voos.map((voo: Voo) => {
                     const porMes = Boolean(voo.periodo);
                     const rotulo = porMes ? rotuloPeriodo(voo.periodo) : `Voo ${voo.numero_voo}`;
                     return (
@@ -775,7 +852,7 @@ export default function MovimentacoesFinanceiras({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
-                  {pastaSelecionada.nome}
+                  {pastaSelecionada.nome} · {aeronaveSelecionada.aeronave}
                 </p>
                 <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-[hsl(var(--foreground))]">
                   {vooSelecionado.periodo ? rotuloPeriodo(vooSelecionado.periodo) : `Voo ${vooSelecionado.numero_voo}`}

@@ -709,6 +709,33 @@ export type PainelFinanceiroResponse = {
   emails_enviados?: RegistroFinanceiro[];
 };
 
+export type DespesaPastaMovimentacoesFinanceiras = Record<string, unknown> & {
+  id: string;
+  data: string | null;
+  descricao: string | null;
+  numero_doc: string | null;
+  tipo_caixa: string | null;
+  valor: number;
+  status: string | null;
+  email: string;
+};
+
+export type VooPastaMovimentacoesFinanceiras = {
+  id: string;
+  numero_voo: string;
+  periodo: string | null;
+  quantidade: number;
+  despesas: DespesaPastaMovimentacoesFinanceiras[];
+};
+
+export type AeronavePastaMovimentacoesFinanceiras = {
+  id: string;
+  aeronave_id: string | null;
+  aeronave: string;
+  quantidade: number;
+  voos: VooPastaMovimentacoesFinanceiras[];
+};
+
 export type PastaMovimentacoesFinanceiras = {
   id: string;
   nome: string;
@@ -722,13 +749,7 @@ export type PastaMovimentacoesFinanceiras = {
   holding_id?: string | null;
   socio_id?: string | null;
   socio_hold_id?: string | null;
-  voos: Array<{
-    id: string;
-    numero_voo: string;
-    periodo: string | null;
-    quantidade: number;
-    despesas: Array<Record<string, unknown> & { id: string; data: string | null; descricao: string | null; numero_doc: string | null; tipo_caixa: string | null; valor: number; status: string | null; email: string }>;
-  }>;
+  aeronaves: AeronavePastaMovimentacoesFinanceiras[];
 };
 
 export type AbastecimentoPendenteFinanceiro = {

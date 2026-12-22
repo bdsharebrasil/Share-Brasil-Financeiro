@@ -1,6 +1,5 @@
-.fb .fb-custos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:37px;padding-inline:178px}
-.fb .fb-custo{display:grid;gap:8px;padding:18px 20px;background:var(--app-surface);border:1px solid var(--app-card-line);border-radius:var(--app-card-radius);box-shadow:var(--app-elevation)}
-.fb .fb-custo:first-child{background:var(--app-action);border-color:var(--app-action);color:var(--app-action-text)}
+.fb .fb-custos{display:flex;flex-wrap:wrap;align-items:stretch;gap:37px;padding-inline:178px}
+.fb .fb-custo{display:grid;flex:1 1 0;min-width:0;gap:8px;padding:18px 20px}
 .fb .fb-custo span{font-size:var(--app-font-small)}
 .fb .fb-custo strong{font-size:clamp(20px,2vw,28px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .fb .fb-exec-indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}

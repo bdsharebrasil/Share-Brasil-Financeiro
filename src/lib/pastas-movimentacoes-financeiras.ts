@@ -57,6 +57,11 @@ export function classificarPastaFinanceira(pasta: PastaMovimentacoesFinanceiras)
 }
 
 function chaveVoo(voo: VooPastaMovimentacoesFinanceiras) {
+  const periodo = String(voo.periodo ?? "").trim();
+  const iso = periodo.match(/^(\d{4})-(\d{2})(?:-\d{2})?$/);
+  const brasileiro = periodo.match(/^(\d{1,2})\/(\d{4})$/);
+  const anoMes = iso ? `${iso[1]}-${iso[2]}` : brasileiro ? `${brasileiro[2]}-${brasileiro[1].padStart(2, "0")}` : null;
+  if (anoMes) return `mes:${anoMes}`;
   return voo.id || `${textoNormalizado(voo.numero_voo)}:${textoNormalizado(voo.periodo)}`;
 }
 
@@ -101,8 +106,21 @@ function mesclarAeronaves(
 ) {
   const porId = new Map<string, AeronavePastaMovimentacoesFinanceiras>();
   for (const aeronave of [...atuais, ...novas]) {
-    const chave = chaveAeronave(aeronave);
-    const atual = porId.get(chave);
+    let chave = chaveAeronave(aeronave);
+    let atual = porId.get(chave);
+    const nomeNormalizado = textoNormalizado(aeronave.aeronave);
+    if (!atual && nomeNormalizado && nomeNormalizado !== "aeronave nao informada") {
+      const entradaSemId = [...porId.entries()].find(([, item]) =>
+        (!aeronave.aeronave_id || !item.aeronave_id) && textoNormalizado(item.aeronave) === nomeNormalizado,
+      );
+      if (entradaSemId) {
+        const [chaveAntiga, encontrada] = entradaSemId;
+        atual = encontrada;
+        porId.delete(chaveAntiga);
+      }
+    }
+    const idCanonico = aeronave.aeronave_id ?? atual?.aeronave_id;
+    if (idCanonico) chave = `id:${idCanonico}`;
     const voos = mesclarVoos(atual?.voos ?? [], aeronave.voos);
     porId.set(chave, {
       ...(atual ?? aeronave),

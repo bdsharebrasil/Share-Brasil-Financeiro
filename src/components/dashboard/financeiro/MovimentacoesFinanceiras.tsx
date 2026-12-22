@@ -6,7 +6,6 @@ import {
   ChevronRight,
   CircleAlert,
   Download,
-  ExternalLink,
   FileText,
   FolderOpen,
   LoaderCircle,
@@ -192,8 +191,9 @@ function DespesasTabela({
                     {anexos.length ? (
                       <div className="flex min-w-0 flex-col items-start gap-1">
                         {anexos.map((anexo, index) => (
-                          <button key={`${anexo.url}-${index}`} type="button" title={`Abrir ${anexo.nome}`} onClick={() => onAbrirDocumento(anexo)} className="inline-flex max-w-full items-center gap-1.5 rounded-md text-left text-xs font-extrabold text-[var(--app-info)] outline-none hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]">
-                            <span className="truncate">{anexo.numero || anexo.nome}</span><ExternalLink size={12} className="shrink-0" aria-hidden="true" />
+                          <button key={`${anexo.url}-${index}`} type="button" title={`Abrir ${anexo.numero || anexo.nome}`} aria-label={`Abrir ${anexo.numero || anexo.nome}`} onClick={() => onAbrirDocumento(anexo)} className="grid size-8 place-items-center rounded-md text-[var(--app-info)] outline-none transition-colors hover:bg-[hsl(var(--muted))] hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[hsl(var(--ring))]">
+                            <FileText size={17} aria-hidden="true" />
+                            <span className="sr-only">{anexo.numero || anexo.nome}</span>
                           </button>
                         ))}
                       </div>

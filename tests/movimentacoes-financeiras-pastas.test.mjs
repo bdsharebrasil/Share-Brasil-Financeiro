@@ -97,6 +97,43 @@ test("mantém aeronaves distintas dentro da mesma pasta de cotista", () => {
   assert.equal(cliente.quantidade, 2);
 });
 
+test("mantém a chave canônica ao mesclar aeronave sem ID entre registros identificados", () => {
+  const identificado = pasta("cliente:1", "Cliente Árvore", "cliente", "voo-1", "despesa-1", "air-550");
+  identificado.aeronaves[0].aeronave = "PT-OJG";
+  const semId = pasta("cliente:1", "Cliente Árvore", "cliente", "voo-2", "despesa-2", "");
+  semId.aeronaves[0].aeronave = "PT-OJG";
+  semId.aeronaves[0].aeronave_id = null;
+  const repetido = pasta("cliente:1", "Cliente Árvore", "cliente", "voo-3", "despesa-3", "air-550");
+  repetido.aeronaves[0].aeronave = "PT-OJG";
+  const [cliente] = deduplicarPastasMovimentacoes([identificado, semId, repetido]);
+
+  assert.equal(cliente.aeronaves.length, 1);
+  assert.equal(cliente.aeronaves[0].aeronave_id, "air-550");
+  assert.equal(cliente.aeronaves[0].voos.length, 3);
+  assert.equal(cliente.quantidade, 3);
+});
+
+test("mescla competências mensais duplicadas mesmo quando período e ID têm formatos diferentes", () => {
+  const mensal = (id, periodo, despesaId) => ({
+    id,
+    numero_voo: "Sem número de voo",
+    periodo,
+    quantidade: 1,
+    despesas: [despesa(despesaId)],
+  });
+  const [cliente] = deduplicarPastasMovimentacoes([{
+    ...pasta("cliente:1", "Cliente Árvore", "cliente", "voo:1", "despesa:1"),
+    aeronaves: [{
+      id: "air:1", aeronave_id: "air-550", aeronave: "PT-OJG", quantidade: 2,
+      voos: [mensal("month:2026-10", "2026-10", "out-1"), mensal("month:duplicate", "10/2026", "out-2")],
+    }],
+  }]);
+
+  assert.equal(cliente.aeronaves[0].voos.length, 1);
+  assert.equal(cliente.aeronaves[0].voos[0].quantidade, 2);
+  assert.equal(cliente.aeronaves[0].voos[0].despesas.length, 2);
+});
+
 test("mantém separados nomes parecidos sem correspondência exata antes da vírgula", () => {
   const pastas = deduplicarPastasMovimentacoes([
     pasta("cliente:1", "WATT - DISTRIBUIDORA BRASIL", "cliente", "voo-1", "despesa-1"),
@@ -135,6 +172,8 @@ test("pastas de cotistas usam tamanho compacto e grade de quatro colunas sem cai
   assert.match(tela, /aeronaveSelecionada\.voos\.map/);
   assert.match(tela, /<Folder color=\{corPasta\} size="xs"/);
   assert.match(tela, /<th[^>]*>Descrição<\/th>[\s\S]*?<th[^>]*>Valor<\/th>/);
+  assert.match(tela, /aria-label=\{`Abrir \$\{anexo\.numero \|\| anexo\.nome\}`\}/);
+  assert.match(tela, /<FileText size=\{17\} aria-hidden="true" \/>/);
   assert.doesNotMatch(tela, /<th[^>]*>Caixa<\/th>/);
   assert.match(folder, /container: "size-20 rounded-\[20px\]"/);
 });

@@ -402,6 +402,7 @@ function Recebimento({ conta, onFechar, onConfirmar, contasBancarias, envioEmCur
       </DialogDescription>
       <FlipCardFlow
         ariaLabel="Cartão de recebimento do Caixa Share"
+        appearance="baixa"
         kicker={`Financeiro Share · Entrada${progresso ? ` · ${progresso}` : ""}`}
         title="Registrar recebimento"
         backTitle="Dados do recebimento"

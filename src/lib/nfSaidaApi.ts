@@ -6,6 +6,7 @@ export interface CotistaOpcao { cotista_id: string; aeronave_id: string; cliente
 export interface CategoriaOpcao { id: string; nome: string; grupo_categoria?: string | null; tipo?: string | null; }
 export interface CategoriaDespesaOpcao { id: string; nome: string; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; }
 export interface FinanciadorOpcao { id: string; nome: string; cotista_id?: string | null; }
+export interface ContaBancariaOpcao { id: string; banco: string; numero_conta: string | null; }
 export interface NotaOuReciboSaidaRow {
 	id: string;
 	origem?: DocumentoSaidaOrigem;

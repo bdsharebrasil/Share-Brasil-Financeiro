@@ -795,9 +795,7 @@ export default function PreparacaoVoo({
     onChange: (v: string) => void,
     tipo = 'text',
     placeholder?: string,
-    permitirLimpar?: boolean,
   ) => {
-    const podeLimpar = permitirLimpar ?? (!readonly && tipo !== 'date' && tipo !== 'file');
     return (
       <Field key={titulo} className="gap-1.5">
         <FieldLabel className="text-xs font-semibold text-muted-foreground">{titulo}</FieldLabel>
@@ -807,7 +805,6 @@ export default function PreparacaoVoo({
           placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
           disabled={readonly}
-          allowClear={podeLimpar}
           className="h-11 rounded-lg text-sm sm:h-10 sm:text-xs"
         />
       </Field>
@@ -2584,7 +2581,6 @@ export default function PreparacaoVoo({
                               <Input
                                 value={h.nome || ''}
                                 disabled={readonly}
-                                allowClear={!readonly}
                                 placeholder="Nome completo"
                                 onChange={(ev) => {
                                   const n = [...hospedesAtuais];
@@ -2597,7 +2593,6 @@ export default function PreparacaoVoo({
                               <Input
                                 value={h.cpf || ''}
                                 disabled={readonly}
-                                allowClear={!readonly}
                                 placeholder="CPF (opcional)"
                                 onChange={(ev) => {
                                   const n = [...hospedesAtuais];

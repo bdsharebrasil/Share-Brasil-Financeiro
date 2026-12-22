@@ -1,4 +1,3 @@
-import { PreviaBalancoPdf, type ArquivoBalancoPdf } from "./PreviaBalancoPdf";
 import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
@@ -8,12 +7,11 @@ import "./fechamento-balanco.css";
 import "./lancamentos-cotista-table.css";
 import "./fechamento-custos.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Eye, FileDown, Filter, Fuel, MoreHorizontal, Paperclip, ReceiptText, Utensils } from "lucide-react";
+import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Columns2, Eye, EyeOff, FileDown, Filter, Fuel, List, MoreHorizontal, Paperclip, Printer, ReceiptText, Search, Utensils, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
@@ -66,6 +64,7 @@ import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
 import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
+import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
 
 type Props = {
   dashboard: DashboardCotista | null;
@@ -85,9 +84,9 @@ type Props = {
 type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 
 const ABAS: { id: Aba; nome: string }[] = [
-  { id: "balanco", nome: "Balanço" },
+  { id: "balanco", nome: "Resumo Geral" },
   { id: "acerto", nome: "Acerto entre cotistas" },
-  { id: "lancamentos", nome: "Lançamentos" },
+  { id: "lancamentos", nome: "Centro de Custo" },
   { id: "diario", nome: "Diário de bordo" },
   { id: "periodo-voo", nome: "Seu período em voo" },
 ];
@@ -172,16 +171,17 @@ export function FechamentoBalancoReferencia({
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
   const [alvoEdicao, setAlvoEdicao] = useState<EdicaoFechamento | null>(null);
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
-  const [dialogPdfAberto, setDialogPdfAberto] = useState(false);
-  const [cotistasPdfSelecionados, setCotistasPdfSelecionados] = useState<string[]>([]);
-  const [gerandoPdf, setGerandoPdf] = useState(false);
-  const [previaPdf, setPreviaPdf] = useState<ArquivoBalancoPdf | null>(null);
   const [subMes, setSubMes] = useState<"custos" | "uso">("custos");
   const [subAbaPeriodoVoo, setSubAbaPeriodoVoo] = useState("resumo-voo");
   const [subAbaDiario, setSubAbaDiario] = useState<"voos" | "emprestimos">("voos");
 
   const [larguras, setLarguras] = useState<Record<string, number>>({});
+  const [buscaLancamentos, setBuscaLancamentos] = useState("");
+  const [filtrosLancamentosAbertos, setFiltrosLancamentosAbertos] = useState(false);
+  const [colunasLancamentosOcultas, setColunasLancamentosOcultas] = useState<string[]>([]);
+  const [menuColunasLancamentosAberto, setMenuColunasLancamentosAberto] = useState(false);
   const [arrastandoLancamentos, setArrastandoLancamentos] = useState(false);
+  const { zoom: zoomLancamentos, alterar: alterarZoomLancamentos, definir: definirZoomLancamentos } = useZoomTabela("balanco-cotista-centro-custo-zoom");
   const scrollLancamentosRef = useRef<HTMLDivElement>(null);
   const limparGestoLancamentosRef = useRef<(() => void) | null>(null);
   const bloquearCliqueLancamentosRef = useRef(false);
@@ -214,8 +214,6 @@ export function FechamentoBalancoReferencia({
   const periodo = anoCompleto ? `Ano inteiro · ${competencias[0].slice(0, 4)}` : competencias.length > 3
     ? `${competencias.length} meses selecionados`
     : competencias.map(rotuloMesCotista).join(" · ");
-  const aeronave = b?.aeronave || "Aeronave selecionada";
-
   const lancamentos = (d?.lancamentos ?? [])
     .filter(
       (item) =>
@@ -243,7 +241,18 @@ export function FechamentoBalancoReferencia({
   const lancamentosFiltrados = lancamentos.filter((origem) => {
     const valorTotal = origem.valorTotalCentavos ?? origem.valorCentavos;
     const pagoPor = pagadoresDoLancamento(origem, cotistas);
-    return (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
+    const termo = norm(buscaLancamentos.trim());
+    const textoBusca = norm([
+      numeroDocLancamento(origem),
+      origem.descricao,
+      nomeFornecedorLancamento(origem, fornecedores),
+      origem.categoria,
+      tipoRateioLancamento(origem),
+      nomePagadoresDoLancamento(origem, cotistas),
+      origem.status,
+    ].filter(Boolean).join(" "));
+    return (!termo || textoBusca.includes(termo)) &&
+      (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
       (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
       valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
@@ -301,11 +310,6 @@ export function FechamentoBalancoReferencia({
       setSalvandoEdicao(false);
     }
   };
-
-  const totalListado = lancamentosFiltrados.reduce(
-    (soma, item) => soma + (item.valorCentavos ?? 0),
-    0,
-  );
 
   const projecao =
     total && b ? projetarCustos(total, totalHoras, b.meses.length, horasProjetadas, fatorFixo) : null;
@@ -391,13 +395,39 @@ export function FechamentoBalancoReferencia({
   }));
 
   const larguraDaColuna = (chave: string, padrao: number) => larguras[chave] ?? padrao;
+  const colunaLancamentosVisivel = (chave: string) => !colunasLancamentosOcultas.includes(chave);
+  const colunasLancamentosDisponiveis = [
+    { chave: "data", rotulo: "Data" },
+    { chave: "doc", rotulo: "Doc" },
+    { chave: "descricao", rotulo: "Descrição" },
+    { chave: "favorecido", rotulo: "Favorecido" },
+    { chave: "categoria", rotulo: "Categoria" },
+    { chave: "tipoRateio", rotulo: "Tipo Rateio" },
+    { chave: "valorTotal", rotulo: "Valor total" },
+    { chave: "pagoPor", rotulo: "Pago por" },
+    { chave: "situacao", rotulo: "Situação" },
+    ...cotistas.map((cotista) => ({ chave: `cotista:${cotista.id}`, rotulo: cotista.nome })),
+  ];
+  const todasLancamentosExpandidas = lancamentosFiltrados.length > 0 &&
+    lancamentosFiltrados.every((item) => lancamentosExpandidos.has(item.id));
+  const alternarTodasLancamentosExpandidas = () => setLancamentosExpandidos((atuais) => {
+    const proximos = new Set(atuais);
+    if (todasLancamentosExpandidas) lancamentosFiltrados.forEach((item) => proximos.delete(item.id));
+    else lancamentosFiltrados.forEach((item) => proximos.add(item.id));
+    return proximos;
+  });
+  const restaurarTabelaLancamentos = () => {
+    setLarguras({});
+    setColunasLancamentosOcultas([]);
+    setMenuColunasLancamentosAberto(false);
+  };
 
   const larguraTabelaLancamentos =
-    Object.entries(COLUNAS_LANCAMENTOS).reduce(
+    Object.entries(COLUNAS_LANCAMENTOS).filter(([id]) => colunaLancamentosVisivel(id)).reduce(
       (soma, [id, coluna]) => soma + larguraDaColuna(id, coluna.largura),
       0,
     ) +
-    cotistas.reduce(
+    cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).reduce(
       (soma, cotista) => soma + larguraDaColuna(`cotista:${cotista.id}`, COLUNA_COTISTA.largura),
       0,
     );
@@ -575,67 +605,12 @@ export function FechamentoBalancoReferencia({
     />
   );
 
-  const abrirDialogPdf = () => {
-    const selecionado = participante ? [participante.id] : b.participantes.map((item) => item.id);
-    setCotistasPdfSelecionados(selecionado);
-    setPreviaPdf(null);
-    setDialogPdfAberto(true);
-  };
-
   const alternarDetalhes = (id: string) => setLancamentosExpandidos((atuais) => {
     const proximos = new Set(atuais);
     if (proximos.has(id)) proximos.delete(id);
     else proximos.add(id);
     return proximos;
   });
-
-  const gerarRelatorioPdf = async () => {
-    if (gerandoPdf) return;
-    const participantesDoRelatorio = b.participantes.filter((item) =>
-      cotistasPdfSelecionados.includes(item.id),
-    );
-    if (!participantesDoRelatorio.length) {
-      toast.error("Selecione ao menos um cotista para gerar o relatório.");
-      return;
-    }
-    setGerandoPdf(true);
-    try {
-      const [{ pdf }, { BalancoClientePdf }] = await Promise.all([
-        import("@react-pdf/renderer"),
-        import("./BalancoClientePdf"),
-      ]);
-      const arquivo = await pdf(
-        <BalancoClientePdf
-          balanco={b}
-          dashboard={d}
-          participantes={participantesDoRelatorio}
-          aeronave={aeronave}
-          baseAeronave={baseAeronave}
-          cotistas={cotistas}
-          fornecedores={fornecedores}
-          horasProjetadas={horasProjetadas}
-          fatorFixo={fatorFixo}
-          consolidado={participantesDoRelatorio.length === b.participantes.length}
-          resultadoAcerto={acerto}
-        />,
-      ).toBlob();
-      const slug = `${aeronave}-${b.meses.join("_")}-${
-        participantesDoRelatorio.length === b.participantes.length
-          ? "todos-cotistas"
-          : participantesDoRelatorio.map((item) => item.nome).join("-")
-      }`
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/gi, "-")
-        .replace(/^-|-$/g, "")
-        .toLowerCase();
-      setPreviaPdf({ blob: arquivo, nome: `fechamento-financeiro-${slug}.pdf` });
-    } catch (cause) {
-      toast.error(userFacingMessage(cause, "Não foi possível gerar o relatório PDF."));
-    } finally {
-      setGerandoPdf(false);
-    }
-  };
 
   return (
     <div className="fb">
@@ -644,11 +619,6 @@ export function FechamentoBalancoReferencia({
           <h1>Fechamento de balanço</h1>
         </div>
         {filtrosAbas && <div className="fb-tab-filtros fb-page-filtros">{filtrosAbas}</div>}
-        <div className="fb-page-actions">
-          <button type="button" className="fb-button fb-export" onClick={abrirDialogPdf} disabled={!b.participantes.length}>
-            <FileDown size={15} /> Gerar PDF
-          </button>
-        </div>
       </header>
       {b.voosSemVinculo.length > 0 && (
         <p className="fb-warning-banner" role="status">
@@ -681,21 +651,6 @@ export function FechamentoBalancoReferencia({
         </SlidingTabs>
       </div>
 
-      {aba === "lancamentos" && (
-        <div className="fb-controles" data-secao={aba} aria-label="Filtros e exportação do fechamento">
-          <div className="cotista-ledger-kpis fb-lancamentos-kpis">
-            <div className="cotista-kpi-item">
-              <span>Lançamentos</span>
-              <strong>{lancamentosFiltrados.length}</strong>
-            </div>
-            <div className="cotista-kpi-item">
-              <span>Total listado</span>
-              <strong>{formatarCentavos(totalListado)}</strong>
-            </div>
-          </div>
-        </div>
-      )}
-
       {aba === "balanco" && (
         <section
           id="fb-panel-balanco"
@@ -703,17 +658,6 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="fb-section-stack"
         >
-          <div className="fb-custos">
-            {([["Custo total", total.total], ["Fixos", total.fixos], ["Variáveis", total.variaveis], ["Extras", total.extras]] as const).map(([nome, valor], indice) => (
-              <Fragment key={nome}>
-                {indice > 0 && <Separator orientation="vertical" className="h-auto self-stretch" />}
-                <div className="fb-custo">
-                  <span>{nome}</span>
-                  <strong>{money(valor)}</strong>
-                </div>
-              </Fragment>
-            ))}
-          </div>
           <div className="px-[17px]">
             <section className="fb-card fb-exec-card self-start">
               <div className="fb-card-head">
@@ -758,7 +702,7 @@ export function FechamentoBalancoReferencia({
                   <thead>
                     <tr>
                       <th>Categoria</th>
-                      {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
+                      {!participante && <th className="fb-num">Empréstimos</th>}
                       <th className="fb-num">{participante ? "Valor atribuído" : "Valor total"}</th>
                       <th className="fb-num">%</th>
                       <th aria-label="Participação"></th>
@@ -770,7 +714,7 @@ export function FechamentoBalancoReferencia({
                       return (
                         <tr key={item.nome}>
                           <td>{item.nome}</td>
-                          {!participante && <><td className="fb-num">{money(item.valor-item.emprestimo)}</td><td className="fb-num">{money(item.emprestimo)}</td></>}
+                          {!participante && <td className="fb-num">{money(item.emprestimo)}</td>}
                           <td className="fb-num">{money(item.valor)}</td>
                           <td className="fb-num">{fmt(pct, 1)}%</td>
                           <td>
@@ -785,7 +729,7 @@ export function FechamentoBalancoReferencia({
                   <tfoot>
                     <tr>
                       <td>Total geral</td>
-                      {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
+                      {!participante && <td className="fb-num">{money(b.totalEmprestimos)}</td>}
                       <td className="fb-num">{money(total.total)}</td>
                       <td className="fb-num">100%</td>
                       <td />
@@ -832,7 +776,7 @@ export function FechamentoBalancoReferencia({
                       <th className="fb-num">Variáveis</th>
                       <th className="fb-num">Extras</th>
                       <th className="fb-num">Sem natureza</th>
-                      {!participante && <><th className="fb-num">Sem empréstimo</th><th className="fb-num">Empréstimos</th></>}
+                      {!participante && <th className="fb-num">Empréstimos</th>}
                       <th className="fb-num">Total</th>
                     </tr>
                   </thead>
@@ -844,7 +788,7 @@ export function FechamentoBalancoReferencia({
                         <td className="fb-num">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
                         <td className="fb-num">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
                         <td className="fb-num">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
-                        {!participante && <><td className="fb-num">{money(mes.total-(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0))}</td><td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td></>}
+                        {!participante && <td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td>}
                         <td className="fb-num">
                           <b>{money(mes.total)}</b>
                         </td>
@@ -858,7 +802,7 @@ export function FechamentoBalancoReferencia({
                       <td className="fb-num">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
                       <td className="fb-num">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
                       <td className="fb-num">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
-                      {!participante && <><td className="fb-num">{money(total.total-b.totalEmprestimos)}</td><td className="fb-num">{money(b.totalEmprestimos)}</td></>}
+                      {!participante && <td className="fb-num">{money(b.totalEmprestimos)}</td>}
                       <td className="fb-num">{money(total.total)}</td>
                     </tr>
                   </tfoot>
@@ -912,6 +856,133 @@ export function FechamentoBalancoReferencia({
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
           <section className="cotista-ledger-shell fb-ledger" aria-label="Lançamentos do fechamento">
+            <div className="fb-lancamentos-toolbar" role="group" aria-label="Ações da tabela de centro de custo">
+              <div className="fb-lancamentos-toolbar-grupo">
+                <label className="fb-lancamentos-busca">
+                  <span className="sr-only">Buscar lançamento</span>
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Buscar lançamento..."
+                    value={buscaLancamentos}
+                    onChange={(evento) => setBuscaLancamentos(evento.target.value)}
+                  />
+                  {buscaLancamentos && (
+                    <button type="button" aria-label="Limpar busca" onClick={() => setBuscaLancamentos("")}>
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+                <button
+                  type="button"
+                  className="cotista-btn"
+                  aria-expanded={filtrosLancamentosAbertos}
+                  onClick={() => setFiltrosLancamentosAbertos((aberto) => !aberto)}
+                >
+                  <Filter size={14} aria-hidden="true" />
+                  Filtrar
+                  {(categoria || pagador || valorMinimo || valorMaximo || tipoData !== "emissao") && (
+                    <span className="fc-table-count">!</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  className="cotista-btn"
+                  disabled={!lancamentosFiltrados.length}
+                  title={todasLancamentosExpandidas ? "Recolher todos os detalhes" : "Expandir todos os detalhes"}
+                  onClick={alternarTodasLancamentosExpandidas}
+                >
+                  <List size={14} aria-hidden="true" />
+                  {todasLancamentosExpandidas ? "Recolher" : "Expandir"}
+                </button>
+                <button type="button" className="cotista-btn" title="Restaurar tabela" onClick={restaurarTabelaLancamentos}>
+                  <Columns2 size={14} aria-hidden="true" /> Restaurar
+                </button>
+              </div>
+              <div className="fb-lancamentos-toolbar-grupo fb-lancamentos-toolbar-direita">
+                <ControleZoomTabela
+                  zoom={zoomLancamentos}
+                  alterar={alterarZoomLancamentos}
+                  restaurar={() => definirZoomLancamentos(100)}
+                />
+                <div className="fb-lancamentos-colunas">
+                  <button
+                    type="button"
+                    className="cotista-btn"
+                    aria-expanded={menuColunasLancamentosAberto}
+                    aria-controls="fb-lancamentos-colunas"
+                    onClick={() => setMenuColunasLancamentosAberto((aberto) => !aberto)}
+                  >
+                    <List size={14} aria-hidden="true" /> Colunas
+                  </button>
+                  {menuColunasLancamentosAberto && (
+                    <div
+                      id="fb-lancamentos-colunas"
+                      className="fb-lancamentos-colunas-menu"
+                      role="listbox"
+                      aria-label="Exibir ou ocultar colunas"
+                      aria-multiselectable="true"
+                    >
+                      {colunasLancamentosDisponiveis.map((coluna) => {
+                        const visivel = colunaLancamentosVisivel(coluna.chave);
+                        return (
+                          <button
+                            key={coluna.chave}
+                            type="button"
+                            role="option"
+                            aria-selected={visivel}
+                            onClick={() => setColunasLancamentosOcultas((atuais) =>
+                              visivel
+                                ? [...atuais, coluna.chave]
+                                : atuais.filter((chave) => chave !== coluna.chave),
+                            )}
+                          >
+                            <span>{coluna.rotulo}</span>
+                            {visivel ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <button type="button" className="cotista-btn" disabled={!lancamentosFiltrados.length} onClick={() => window.print()}>
+                  <Printer size={14} aria-hidden="true" /> Imprimir
+                </button>
+              </div>
+            </div>
+            {filtrosLancamentosAbertos && (
+              <div className="fb-lancamentos-filtros">
+                <label>
+                  <span>Tipo de data</span>
+                  <select value={tipoData} onChange={(evento) => setTipoData(evento.target.value as TipoData)}>
+                    {TIPOS_DATA.map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nome}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Categoria</span>
+                  <select value={categoria} onChange={(evento) => setCategoria(evento.target.value)}>
+                    <option value="">Todas as categorias</option>
+                    {categorias.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Pago por</span>
+                  <select value={pagador} onChange={(evento) => setPagador(evento.target.value)}>
+                    <option value="">Todos os pagadores</option>
+                    <option value="__sem_pagador__">Pagador não informado</option>
+                    {pagadores.map((item) => <option key={item}>{item}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Valor mínimo (R$)</span>
+                  <input type="number" min="0" step="0.01" value={valorMinimo} onChange={(evento) => setValorMinimo(evento.target.value)} />
+                </label>
+                <label>
+                  <span>Valor máximo (R$)</span>
+                  <input type="number" min="0" step="0.01" value={valorMaximo} onChange={(evento) => setValorMaximo(evento.target.value)} />
+                </label>
+              </div>
+            )}
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
@@ -928,12 +999,12 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="cotista-grid-table app-table" style={{ width: larguraTabelaLancamentos }}>
+              <table className="cotista-grid-table app-table" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
                 <colgroup>
-                  {Object.entries(COLUNAS_LANCAMENTOS).map(([id, coluna]) => (
+                  {Object.entries(COLUNAS_LANCAMENTOS).filter(([id]) => colunaLancamentosVisivel(id)).map(([id, coluna]) => (
                     <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
                   ))}
-                  {cotistas.map((cotista) => (
+                  {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista) => (
                     <col
                       key={cotista.id}
                       style={{ width: larguraDaColuna(`cotista:${cotista.id}`, COLUNA_COTISTA.largura) }}
@@ -942,8 +1013,8 @@ export function FechamentoBalancoReferencia({
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col" className="cotista-sticky-left" aria-label="Detalhes e ações" />
-                    <th scope="col">
+                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="cotista-sticky-left" aria-label="Detalhes e ações" />}
+                    {colunaLancamentosVisivel("data") && <th scope="col">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
                           <select value={tipoData} aria-label="Tipo de data" onChange={(event) => setTipoData(event.target.value as TipoData)}>
@@ -952,11 +1023,11 @@ export function FechamentoBalancoReferencia({
                         </FiltroColuna>,
                       )}
                       {renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}
-                    </th>
-                    <th scope="col">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>
-                    <th scope="col">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>
-                    <th scope="col">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>
-                    <th scope="col">
+                    </th>}
+                    {colunaLancamentosVisivel("doc") && <th scope="col">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>}
+                    {colunaLancamentosVisivel("descricao") && <th scope="col">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>}
+                    {colunaLancamentosVisivel("favorecido") && <th scope="col">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>}
+                    {colunaLancamentosVisivel("categoria") && <th scope="col">
                       {renderizarOrdenacao("categoria", "Categoria", undefined,
                         <FiltroColuna rotulo="Filtrar por categoria" ativo={Boolean(categoria)}>
                           <select value={categoria} aria-label="Filtrar por categoria" onChange={(event) => setCategoria(event.target.value)}>
@@ -966,9 +1037,9 @@ export function FechamentoBalancoReferencia({
                         </FiltroColuna>,
                       )}
                       {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
-                    </th>
-                    <th scope="col">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>
-                    <th scope="col" className="text-right">
+                    </th>}
+                    {colunaLancamentosVisivel("tipoRateio") && <th scope="col">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>}
+                    {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="text-right">
                       {renderizarOrdenacao("valorTotal", "Valor total", undefined,
                         <FiltroColuna rotulo="Filtrar por valor total" ativo={Boolean(valorMinimo || valorMaximo)}>
                           <div className="grid grid-cols-2 gap-2">
@@ -980,8 +1051,8 @@ export function FechamentoBalancoReferencia({
                         </FiltroColuna>,
                       )}
                       {renderizarRedimensionador("valorTotal", COLUNAS_LANCAMENTOS.valorTotal)}
-                    </th>
-                    <th scope="col">
+                    </th>}
+                    {colunaLancamentosVisivel("pagoPor") && <th scope="col">
                       {renderizarOrdenacao("pagoPor", "Pago por", undefined,
                         <FiltroColuna rotulo="Filtrar por pagador" ativo={Boolean(pagador)}>
                           <select value={pagador} aria-label="Filtrar por pagador" onChange={(event) => setPagador(event.target.value)}>
@@ -992,9 +1063,9 @@ export function FechamentoBalancoReferencia({
                         </FiltroColuna>,
                       )}
                       {renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}
-                    </th>
-                    <th scope="col">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>
-                    {cotistas.map((cotista, indice) => (
+                    </th>}
+                    {colunaLancamentosVisivel("situacao") && <th scope="col">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>}
+                    {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista, indice) => (
                       <th
                         key={cotista.id}
                         scope="col"
@@ -1015,7 +1086,7 @@ export function FechamentoBalancoReferencia({
                     return (
                       <Fragment key={origem.id}>
                         <tr className="cotista-row">
-                          <td className="cotista-sticky-left">
+                          {colunaLancamentosVisivel("acoes") && <td className="cotista-sticky-left">
                             <div className="fb-lancamento-acoes">
                               <button type="button" className="fb-acao-icone" aria-expanded={expandido}
                                 aria-controls={expandido ? detalhesId : undefined}
@@ -1035,60 +1106,60 @@ export function FechamentoBalancoReferencia({
                                 </DropdownMenu>
                               )}
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap font-mono">{formatarData(dataDoLancamento(origem, tipoData))}</td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("data") && <td className="whitespace-nowrap font-mono">{formatarData(dataDoLancamento(origem, tipoData))}</td>}
+                          {colunaLancamentosVisivel("doc") && <td>
                             <span
                               className="cotista-cell-ellipsis font-mono text-[11.5px]"
                               title={numeroDocLancamento(origem) || undefined}
                             >
                               {numeroDocLancamento(origem) || "—"}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("descricao") && <td>
                             <span
                               className="cotista-cell-ellipsis font-medium"
                               title={origem.descricao || undefined}
                             >
                               {origem.descricao || "—"}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("favorecido") && <td>
                             <span
                               className="cotista-cell-ellipsis"
                               title={nomeFornecedorLancamento(origem, fornecedores) || undefined}
                             >
                               {nomeFornecedorLancamento(origem, fornecedores) || "Não informado"}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("categoria") && <td>
                             <span
                               className="cotista-cell-ellipsis"
                               title={origem.categoria || undefined}
                             >
                               {origem.categoria || "Sem categoria"}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("tipoRateio") && <td>
                             <span className="cotista-cell-ellipsis text-[11.5px]">
                               {tipoRateioLancamento(origem)}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("valorTotal") && <td>
                             <span className="cotista-cell-money">
                               {formatarCentavos(origem.valorTotalCentavos ?? origem.valorCentavos)}
                             </span>
-                          </td>
-                          <td>
+                          </td>}
+                          {colunaLancamentosVisivel("pagoPor") && <td>
                             <span
                               className="cotista-cell-ellipsis"
                               title={nomePagadoresDoLancamento(origem, cotistas) || undefined}
                             >
                               {nomePagadoresDoLancamento(origem, cotistas)}
                             </span>
-                          </td>
-                          <td><StatusPagamentoCotista lancamento={origem} /></td>
-                          {cotistas.map((cotista, indice) => {
+                          </td>}
+                          {colunaLancamentosVisivel("situacao") && <td><StatusPagamentoCotista lancamento={origem} /></td>}
+                          {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista, indice) => {
                             const rateio = rateioDoCotista(origem, cotista, cotistas);
                             return (
                               <td
@@ -1113,7 +1184,7 @@ export function FechamentoBalancoReferencia({
                         </tr>
                         {expandido && (
                           <tr id={detalhesId}>
-                            <td colSpan={Object.keys(COLUNAS_LANCAMENTOS).length + cotistas.length} className="fb-lancamento-detalhes-celula">
+                            <td colSpan={Object.keys(COLUNAS_LANCAMENTOS).filter(colunaLancamentosVisivel).length + cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).length} className="fb-lancamento-detalhes-celula">
                               <DetalhesLancamentoFechamento lancamento={origem} cotistas={cotistas} />
                             </td>
                           </tr>
@@ -1132,16 +1203,6 @@ export function FechamentoBalancoReferencia({
 
             <LegendaPagamentosCotista />
             <footer className="cotista-summary-footer">
-              <div className="flex flex-wrap items-center gap-3">
-                <span>
-                  Total listado (<strong>{lancamentosFiltrados.length}</strong> itens):{" "}
-                  <strong className="font-mono text-foreground">{formatarCentavos(totalListado)}</strong>
-                </span>
-                <span className="text-muted-foreground">|</span>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Rateio por Cotista:
-                </span>
-              </div>
               <div className="cotista-summary-cotistas">
                 {cotistas.map((cotista) => {
                   const totalRateado = lancamentosFiltrados.reduce(
@@ -1538,98 +1599,6 @@ export function FechamentoBalancoReferencia({
         />
       )}
 
-      <Dialog open={dialogPdfAberto} onOpenChange={(aberto) => {
-        if (gerandoPdf) return;
-        setDialogPdfAberto(aberto);
-        if (!aberto) setPreviaPdf(null);
-      }}>
-        <DialogContent className={previaPdf ? "max-h-[94dvh] w-[calc(100vw-1rem)] max-w-6xl min-w-0 overflow-y-auto bg-background text-foreground" : "despesas-theme despesa-dialog max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg min-w-0 overflow-x-hidden overflow-y-auto sm:max-w-lg"}>
-          <DialogHeader className="min-w-0">
-            <DialogTitle className="break-words">{previaPdf ? "Prévia do balanço financeiro" : "Gerar relatório do fechamento"}</DialogTitle>
-            <DialogDescription className="break-words">
-              {previaPdf ? "Confira as páginas do documento antes de exportar. O arquivo baixado será exatamente esta versão." : `Selecione um ou mais cotistas para visualizar o relatório de ${aeronave}, no período ${periodo}.`}
-            </DialogDescription>
-          </DialogHeader>
-          {previaPdf ? <PreviaBalancoPdf arquivo={previaPdf} aoVoltar={() => setPreviaPdf(null)} /> : <>
-          <div className="min-w-0 space-y-3">
-            <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2.5">
-              <Checkbox
-                checked={
-                  cotistasPdfSelecionados.length === b.participantes.length &&
-                  b.participantes.length > 0
-                }
-                onCheckedChange={(checked) =>
-                  setCotistasPdfSelecionados(checked ? b.participantes.map((item) => item.id) : [])
-                }
-                disabled={gerandoPdf}
-                aria-label="Selecionar todos os cotistas"
-              />
-              <span className="min-w-0">
-                <strong className="block text-sm">Todos os cotistas</strong>
-                <span className="text-xs text-muted-foreground">
-                  Relatório consolidado de todos os participantes.
-                </span>
-              </span>
-            </label>
-            <div className="max-h-[38dvh] space-y-1 overflow-y-auto rounded-lg border border-border p-2">
-              {b.participantes.map((item) => {
-                const marcado = cotistasPdfSelecionados.includes(item.id);
-                return (
-                  <label
-                    key={item.id}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 hover:bg-muted/50"
-                  >
-                    <Checkbox
-                      checked={marcado}
-                      onCheckedChange={(checked) =>
-                        setCotistasPdfSelecionados((atuais) =>
-                          checked
-                            ? [...new Set([...atuais, item.id])]
-                            : atuais.filter((id) => id !== item.id),
-                        )
-                      }
-                      disabled={gerandoPdf}
-                      aria-label={`Incluir ${item.nome} no PDF`}
-                    />
-                    <span className="min-w-0 flex-1 break-words text-sm font-medium">
-                      {item.nome}
-                    </span>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
-                      {item.holding ? "Holding" : "Cotista"}
-                    </span>
-                  </label>
-                );
-              })}
-              {!b.participantes.length && (
-                <p className="p-4 text-center text-sm text-muted-foreground">
-                  Nenhum cotista disponível para este fechamento.
-                </p>
-              )}
-            </div>
-          </div>
-          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full sm:w-auto"
-              onClick={() => setDialogPdfAberto(false)}
-              disabled={gerandoPdf}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              className="w-full sm:w-auto"
-              onClick={() => void gerarRelatorioPdf()}
-              disabled={gerandoPdf || cotistasPdfSelecionados.length === 0}
-            >
-              <Eye size={15} className="mr-2" />
-              {gerandoPdf ? "Gerando prévia…" : "Visualizar PDF"}
-            </Button>
-          </DialogFooter>
-          </>}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

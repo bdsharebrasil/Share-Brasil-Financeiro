@@ -1042,6 +1042,7 @@ export function AbaMovimentosHolding() {
           </DialogDescription>
           <FlipCardFlow
             ariaLabel="Cartão de baixa do Caixa Holding"
+            appearance="baixa"
             kicker={`Caixa Holding · ${movimentoEhEntrada(alvo) ? "Entrada" : "Saída"}`}
             title={movimentoEhEntrada(alvo)
               ? "Registrar recebimento da holding"
@@ -1055,12 +1056,12 @@ export function AbaMovimentosHolding() {
             closeDisabled={salvando}
             front={
               <>
-                <div className="rounded-xl border border-[var(--fin-border)] bg-[var(--fin-soft)] p-4">
-                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-[var(--fin-muted)]">
+                <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+                  <p className="mb-2 text-[10px] font-semibold uppercase tracking-[.14em] text-white/60">
                     {movimentoEhEntrada(alvo) ? "Entrada pendente" : "Saída pendente"}
                   </p>
-                  <p className="break-words text-base font-semibold text-foreground">{alvo?.descricao}</p>
-                  <p className="mt-1 text-sm text-[var(--fin-muted)]">{alvo?.holding_nome}</p>
+                  <p className="break-words text-base font-semibold text-white">{alvo?.descricao}</p>
+                  <p className="mt-1 text-sm text-white/60">{alvo?.holding_nome}</p>
                 </div>
                 <dl className="baixa-totais">
                   <div>
@@ -1073,7 +1074,7 @@ export function AbaMovimentosHolding() {
                   </div>
                 </dl>
                 {pagamentoDireto && (
-                  <p className="rounded-lg border border-border bg-card/70 p-3 text-sm text-muted-foreground">
+                  <p className="rounded-lg border border-white/10 bg-white/5 p-3 text-sm text-white/70">
                     Registre a despesa como paga diretamente pelo sócio, sem movimentar o caixa da holding.
                   </p>
                 )}

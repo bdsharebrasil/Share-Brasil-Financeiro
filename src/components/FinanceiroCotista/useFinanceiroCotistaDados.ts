@@ -42,6 +42,7 @@ export function useFinanceiroCotistaDados({
   const [carregandoAeronaves, setCarregandoAeronaves] = useState(true);
   const [erroAeronaves, setErroAeronaves] = useState<string | null>(null);
   const [cotistasAeronave, setCotistasAeronave] = useState<CotistaAeronave[]>([]);
+  const [carregandoCotistas, setCarregandoCotistas] = useState(true);
   const dashboardRequestId = useRef(0);
   const cotistasRequestId = useRef(0);
   const aeronaveAtualRef = useRef(aeronaveId);
@@ -95,8 +96,11 @@ export function useFinanceiroCotistaDados({
     const requestId = ++cotistasRequestId.current;
     if (!id) {
       setCotistasAeronave([]);
+      setCarregandoCotistas(false);
       return;
     }
+    setCotistasAeronave([]);
+    setCarregandoCotistas(true);
     try {
       const resp = await buscarCotistasAeronave(id);
       if (requestId === cotistasRequestId.current && aeronaveAtualRef.current === id) {
@@ -105,6 +109,10 @@ export function useFinanceiroCotistaDados({
     } catch {
       if (requestId === cotistasRequestId.current && aeronaveAtualRef.current === id) {
         setCotistasAeronave([]);
+      }
+    } finally {
+      if (requestId === cotistasRequestId.current && aeronaveAtualRef.current === id) {
+        setCarregandoCotistas(false);
       }
     }
   }, []);
@@ -163,6 +171,7 @@ export function useFinanceiroCotistaDados({
     carregandoAeronaves,
     erroAeronaves,
     cotistasAeronave,
+    carregandoCotistas,
     carregar,
     carregarAeronaves,
   };

@@ -19,17 +19,23 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Columns2,
   CircleAlert,
   CircleCheck,
   Clock3,
   Coins,
   Eye,
+  EyeOff,
+  Filter,
   FileDown,
+  List,
   MoreHorizontal,
   Paperclip,
   Pencil,
   Plus,
+  Printer,
   ReceiptText,
+  Search,
   Trash2,
   Undo2,
   X,
@@ -123,7 +129,7 @@ export function SeletorMesesCotista({
   const [aberto, setAberto] = useState(false);
   const anoSelecionado = Number(mesReferencia.slice(0, 4));
   const anoInteiro = mesesSelecionados.length === 12 && Array.from({ length: 12 }, (_, i) => `${anoSelecionado}-${String(i + 1).padStart(2, "0")}`).every(mes => mesesSelecionados.includes(mes));
-  const rotulo = anoInteiro ? `Ano inteiro · ${anoSelecionado}` : mesesSelecionados.length > 1 ? `${mesesSelecionados.length} meses` : mesReferencia === mesAtual ? "Mês atual" : "Selecionar período";
+  const rotulo = anoInteiro ? `Ano inteiro · ${anoSelecionado}` : mesesSelecionados.length === 0 ? "Nenhum mês" : mesesSelecionados.length > 1 ? `${mesesSelecionados.length} meses` : mesReferencia === mesAtual ? "Mês atual" : "Selecionar período";
 
   useEffect(() => {
     setAno(Number(mesReferencia.slice(0, 4)));
@@ -514,6 +520,13 @@ export function LancamentosDespesaCotista({
 
   const [cotistaFiltroId, setCotistaFiltroId] = useState<string | null>(null);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("financeiro-cotista-lancamentos-zoom");
+  const [buscaTabela, setBuscaTabela] = useState("");
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [fornecedorFiltro, setFornecedorFiltro] = useState("");
+  const [statusFiltro, setStatusFiltro] = useState("");
+  const [colunasOcultas, setColunasOcultas] = useState<string[]>([]);
+  const [menuColunasAberto, setMenuColunasAberto] = useState(false);
 
   useEffect(() => {
     setCotistaFiltroId((atual) =>
@@ -680,12 +693,26 @@ export function LancamentosDespesaCotista({
     const ordenadas = [...despesas].sort((a, b) =>
       String(a.dataEmissao || a.data).localeCompare(String(b.dataEmissao || b.data)),
     );
-    if (!cotistaFiltro) return ordenadas;
+    const termo = normalizarBusca(buscaTabela.trim());
     return ordenadas.filter((item) => {
-      const parte = partesPorLancamento.get(item.id)?.get(cotistaFiltro.id);
-      return Boolean(parte && (parte.valorCentavos > 0 || parte.pagoCentavos > 0));
+      if (cotistaFiltro) {
+        const parte = partesPorLancamento.get(item.id)?.get(cotistaFiltro.id);
+        if (!parte || (parte.valorCentavos <= 0 && parte.pagoCentavos <= 0)) return false;
+      }
+      if (categoriaFiltro && (item.categoria || "Sem categoria") !== categoriaFiltro) return false;
+      if (fornecedorFiltro && nomeFornecedorLancamento(item, fornecedoresEdicao) !== fornecedorFiltro) return false;
+      if (statusFiltro && statusLancamento(item.status).value !== statusFiltro) return false;
+      if (!termo) return true;
+      const texto = normalizarBusca([
+        item.descricao,
+        item.categoria,
+        nomeFornecedorLancamento(item, fornecedoresEdicao),
+        documentoDoLancamento(item),
+        statusLancamento(item.status).label,
+      ].filter(Boolean).join(" "));
+      return texto.includes(termo);
     });
-  }, [despesas, cotistaFiltro, partesPorLancamento]);
+  }, [despesas, cotistaFiltro, partesPorLancamento, buscaTabela, categoriaFiltro, fornecedorFiltro, statusFiltro, fornecedoresEdicao]);
 
   const totalDaParte = useMemo(
     () =>
@@ -703,6 +730,32 @@ export function LancamentosDespesaCotista({
     cotistaFiltro
       ? partesPorLancamento.get(item.id)?.get(cotistaFiltro.id)?.valorCentavos ?? 0
       : item.valorCentavos;
+
+  const colunasTabela = [
+    { chave: "data", rotulo: "Data" },
+    { chave: "descricao", rotulo: "Descrição" },
+    { chave: "categoria", rotulo: "Categoria" },
+    { chave: "fornecedor", rotulo: "Fornecedor" },
+    { chave: "valor", rotulo: "Valor" },
+    { chave: "status", rotulo: "Status" },
+  ] as const;
+  const colunaVisivel = (chave: string) => !colunasOcultas.includes(chave);
+  const filtrosAtivos = [categoriaFiltro, fornecedorFiltro, statusFiltro].filter(Boolean).length;
+  const todasExpandidas = filtradas.length > 0 && filtradas.every((item) => expandidos.has(item.id));
+
+  const alternarTodasExpandidas = () => {
+    setExpandidos((atuais) => {
+      const proximos = new Set(atuais);
+      if (todasExpandidas) filtradas.forEach((item) => proximos.delete(item.id));
+      else filtradas.forEach((item) => proximos.add(item.id));
+      return proximos;
+    });
+  };
+
+  const restaurarTabela = () => {
+    setColunasOcultas([]);
+    setMenuColunasAberto(false);
+  };
 
   const alternarExpandido = (id: string) =>
     setExpandidos((atual) => {
@@ -1304,14 +1357,141 @@ export function LancamentosDespesaCotista({
                   {rotuloPeriodo}
                 </p>
               </div>
-              <div className="fc-tabela-ferramentas">
-                <ControleZoomTabela
-                  zoom={zoom}
-                  alterar={alterarZoom}
-                  restaurar={() => definirZoom(100)}
-                />
-              </div>
             </header>
+
+            <div className="fc-table-toolbar" role="group" aria-label="Ações da tabela de lançamentos">
+              <div className="fc-table-toolbar-left">
+                <label className="fc-table-search">
+                  <span className="sr-only">Buscar lançamento</span>
+                  <Search size={14} aria-hidden="true" />
+                  <input
+                    type="search"
+                    placeholder="Buscar lançamento..."
+                    value={buscaTabela}
+                    onChange={(evento) => setBuscaTabela(evento.target.value)}
+                  />
+                  {buscaTabela && (
+                    <button type="button" aria-label="Limpar busca" onClick={() => setBuscaTabela("")}>
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+                <button
+                  type="button"
+                  className="fc-btn"
+                  aria-expanded={filtrosAbertos}
+                  onClick={() => setFiltrosAbertos((aberto) => !aberto)}
+                >
+                  <Filter size={14} aria-hidden="true" />
+                  Filtrar
+                  {filtrosAtivos > 0 && <span className="fc-table-count">{filtrosAtivos}</span>}
+                </button>
+                <button
+                  type="button"
+                  className="fc-btn"
+                  disabled={!filtradas.length}
+                  title={todasExpandidas ? "Recolher todos os detalhes" : "Expandir todos os detalhes"}
+                  onClick={alternarTodasExpandidas}
+                >
+                  <List size={14} aria-hidden="true" />
+                  {todasExpandidas ? "Recolher" : "Expandir"}
+                </button>
+                <button type="button" className="fc-btn" title="Restaurar tabela" onClick={restaurarTabela}>
+                  <Columns2 size={14} aria-hidden="true" />
+                  Restaurar
+                </button>
+              </div>
+              <div className="fc-table-toolbar-right">
+                <ControleZoomTabela zoom={zoom} alterar={alterarZoom} restaurar={() => definirZoom(100)} />
+                <div className="fc-table-columns">
+                  <button
+                    type="button"
+                    className="fc-btn"
+                    aria-expanded={menuColunasAberto}
+                    aria-controls="cotista-lancamentos-colunas"
+                    onClick={() => setMenuColunasAberto((aberto) => !aberto)}
+                  >
+                    <List size={14} aria-hidden="true" /> Colunas
+                  </button>
+                  {menuColunasAberto && (
+                    <div
+                      className="fc-table-columns-menu"
+                      id="cotista-lancamentos-colunas"
+                      role="listbox"
+                      aria-label="Exibir ou ocultar colunas"
+                      aria-multiselectable="true"
+                    >
+                      {colunasTabela.map((coluna) => {
+                        const visivel = colunaVisivel(coluna.chave);
+                        return (
+                          <button
+                            key={coluna.chave}
+                            type="button"
+                            role="option"
+                            aria-selected={visivel}
+                            onClick={() => setColunasOcultas((atuais) =>
+                              visivel
+                                ? [...atuais, coluna.chave]
+                                : atuais.filter((chave) => chave !== coluna.chave),
+                            )}
+                          >
+                            {coluna.rotulo}
+                            {visivel ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+                <button type="button" className="fc-btn" disabled={!filtradas.length} onClick={() => window.print()}>
+                  <Printer size={14} aria-hidden="true" /> Imprimir
+                </button>
+              </div>
+            </div>
+            {filtrosAbertos && (
+              <div className="fc-table-filter-panel">
+                <label>
+                  <span>Categoria</span>
+                  <select value={categoriaFiltro} onChange={(evento) => setCategoriaFiltro(evento.target.value)}>
+                    <option value="">Todas as categorias</option>
+                    {[...new Set(despesas.map((item) => item.categoria || "Sem categoria"))]
+                      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+                      .map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Fornecedor</span>
+                  <select value={fornecedorFiltro} onChange={(evento) => setFornecedorFiltro(evento.target.value)}>
+                    <option value="">Todos os fornecedores</option>
+                    {[...new Set(despesas.map((item) => nomeFornecedorLancamento(item, fornecedoresEdicao)).filter(Boolean))]
+                      .sort((a, b) => a.localeCompare(b, "pt-BR"))
+                      .map((fornecedor) => <option key={fornecedor} value={fornecedor}>{fornecedor}</option>)}
+                  </select>
+                </label>
+                <label>
+                  <span>Status</span>
+                  <select value={statusFiltro} onChange={(evento) => setStatusFiltro(evento.target.value)}>
+                    <option value="">Todos os status</option>
+                    {[...new Map(despesas.map((item) => {
+                      const status = statusLancamento(item.status);
+                      return [status.value, status] as const;
+                    })).values()]
+                      .filter((status) => Boolean(status.value))
+                      .sort((a, b) => a.label.localeCompare(b.label, "pt-BR"))
+                      .map((status) => <option key={status.value || "sem-status"} value={status.value}>{status.label}</option>)}
+                  </select>
+                </label>
+                {filtrosAtivos > 0 && (
+                  <button type="button" className="fc-btn" onClick={() => {
+                    setCategoriaFiltro("");
+                    setFornecedorFiltro("");
+                    setStatusFiltro("");
+                  }}>
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
+            )}
 
             {cotistaFiltro && (
               <div className="fc-filtro-ativo">
@@ -1336,22 +1516,22 @@ export function LancamentosDespesaCotista({
                 >
                   <table className="erp-tabela cotista-grid-table" style={{ width: larguraTabela, zoom: zoom / 100 }}>
                     <colgroup>
-                      <col style={{ width: 112 }} />
-                      <col />
-                      <col style={{ width: 148 }} />
-                      <col style={{ width: 168 }} />
-                      <col style={{ width: 144 }} />
-                      <col style={{ width: 132 }} />
+                      {colunaVisivel("data") && <col style={{ width: 112 }} />}
+                      {colunaVisivel("descricao") && <col />}
+                      {colunaVisivel("categoria") && <col style={{ width: 148 }} />}
+                      {colunaVisivel("fornecedor") && <col style={{ width: 168 }} />}
+                      {colunaVisivel("valor") && <col style={{ width: 144 }} />}
+                      {colunaVisivel("status") && <col style={{ width: 132 }} />}
                       <col style={{ width: 152 }} />
                     </colgroup>
                     <thead>
                       <tr>
-                        <th scope="col">Data</th>
-                        <th scope="col">Descrição</th>
-                        <th scope="col">Categoria</th>
-                        <th scope="col">Fornecedor</th>
-                        <th scope="col" className="fc-col-valor">Valor</th>
-                        <th scope="col">Status</th>
+                        {colunaVisivel("data") && <th scope="col">Data</th>}
+                        {colunaVisivel("descricao") && <th scope="col">Descrição</th>}
+                        {colunaVisivel("categoria") && <th scope="col">Categoria</th>}
+                        {colunaVisivel("fornecedor") && <th scope="col">Fornecedor</th>}
+                        {colunaVisivel("valor") && <th scope="col" className="fc-col-valor">Valor</th>}
+                        {colunaVisivel("status") && <th scope="col">Status</th>}
                         <th scope="col" className="fc-col-acoes">Ações</th>
                       </tr>
                     </thead>
@@ -1362,7 +1542,7 @@ export function LancamentosDespesaCotista({
                         return (
                           <Fragment key={item.id}>
                             <tr className="fc-linha" data-expanded={aberto}>
-                              <td>
+                              {colunaVisivel("data") && <td>
                                 <div className="fc-celula-data">
                                   <button
                                     type="button"
@@ -1379,37 +1559,37 @@ export function LancamentosDespesaCotista({
                                   </button>
                                   <span>{formatarDataCurta(item.dataEmissao || item.data)}</span>
                                 </div>
-                              </td>
-                              <td>
+                              </td>}
+                              {colunaVisivel("descricao") && <td>
                                 <span className="fc-celula-descricao" title={item.descricao}>
                                   {item.descricao || "—"}
                                 </span>
-                              </td>
-                              <td>
+                              </td>}
+                              {colunaVisivel("categoria") && <td>
                                 <span
                                   className="fc-celula-categoria"
                                   title={item.categoria || "Sem categoria"}
                                 >
                                   {item.categoria || "Sem categoria"}
                                 </span>
-                              </td>
-                              <td>
+                              </td>}
+                              {colunaVisivel("fornecedor") && <td>
                                 <span className="fc-celula-fornecedor" title={fornecedor}>
                                   {fornecedor}
                                 </span>
-                              </td>
-                              <td className="fc-celula-valor">
+                              </td>}
+                              {colunaVisivel("valor") && <td className="fc-celula-valor">
                                 {formatarCentavos(valorDaLinha(item))}
                                 {cotistaFiltro && (
                                   <small>de {formatarCentavos(item.valorCentavos)}</small>
                                 )}
-                              </td>
-                              <td>{seloStatus(item)}</td>
+                              </td>}
+                              {colunaVisivel("status") && <td>{seloStatus(item)}</td>}
                               <td>{acoesDaLinha(item, aberto)}</td>
                             </tr>
                             {aberto && (
                               <tr className="fc-linha-detalhe">
-                                <td colSpan={7}>
+                                <td colSpan={7 - colunasOcultas.length}>
                                   <DetalhesLancamento
                                     lancamento={item}
                                     cotistasAeronave={cotistasAeronave}

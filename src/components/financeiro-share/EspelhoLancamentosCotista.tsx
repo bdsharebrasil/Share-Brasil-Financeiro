@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LancamentosDespesaCotista, SeletorMesesCotista } from "@/components/FinanceiroCotista/LancamentosDespesaCotista";
 import { buscarAeronavesShare, buscarCotistasAeronave, type AeronaveShare, type CotistaAeronave } from "@/lib/colaborador-api";
 import { buscarDashboardCotista, type LancamentoEconomico } from "@/lib/financeiro-share-api";
-import { mesAtualLocal, periodoDoMes } from "@/lib/financeiro-cotista-periodo";
+import { alternarMesSelecionado, alternarMesesAno, mesAtualLocal, periodoDoMes } from "@/lib/financeiro-cotista-periodo";
 
 const semAcao = () => undefined;
 const semAcaoAsync = async () => undefined;
@@ -27,9 +27,14 @@ export function EspelhoLancamentosCotista() {
 
   useEffect(() => {
     const requisicao = ++requisicaoAtual.current;
-    const periodo = periodoDosMeses(meses);
     setCarregando(true);
     setErro(null);
+    if (!meses.length) {
+      setLancamentos([]);
+      setCarregando(false);
+      return;
+    }
+    const periodo = periodoDosMeses(meses);
 
     async function carregar() {
       try {
@@ -105,18 +110,9 @@ export function EspelhoLancamentosCotista() {
             Período
             <SeletorMesesCotista
               mesesSelecionados={meses}
-              aoAlternar={(mes) =>
-                setMeses((atual) => {
-                  const proximos = atual.includes(mes)
-                    ? atual.filter((item) => item !== mes)
-                    : [...atual, mes];
-                  return proximos.length ? [...proximos].sort() : atual;
-                })
-              }
+              aoAlternar={(mes) => setMeses((atual) => alternarMesSelecionado(atual, mes))}
               aoSelecionarMesAtual={() => setMeses([mesAtualLocal()])}
-              aoSelecionarAno={(ano) =>
-                setMeses(Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`))
-              }
+              aoSelecionarAno={(ano) => setMeses((atual) => alternarMesesAno(atual, ano))}
             />
           </div>
         </div>

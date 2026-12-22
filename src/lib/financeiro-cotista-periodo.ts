@@ -15,6 +15,19 @@ export function periodoDoMes(competencia: string): PeriodoCotista | null {
   return { inicio: `${competencia}-01`, fim }
 }
 
+export function alternarMesesAno(mesesSelecionados: readonly string[], ano: number): string[] {
+  const mesesDoAno = Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, '0')}`)
+  const anoCompletoSelecionado = mesesSelecionados.length === 12 && mesesDoAno.every((mes) => mesesSelecionados.includes(mes))
+  return anoCompletoSelecionado ? [] : mesesDoAno
+}
+
+export function alternarMesSelecionado(mesesSelecionados: readonly string[], competencia: string): string[] {
+  if (!periodoDoMes(competencia)) return [...mesesSelecionados]
+  return mesesSelecionados.includes(competencia)
+    ? mesesSelecionados.filter((mes) => mes !== competencia).sort()
+    : [...mesesSelecionados, competencia].sort()
+}
+
 export function periodoPersonalizadoValido(inicio: string, fim: string): boolean {
   const formatoValido = (data: string) => {
     const correspondencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data)

@@ -3,7 +3,7 @@ import "./financeiro-cotista-overrides.css";
 import "./fechamento-compacto.css";
 import "./financeiro-cotista-painel.css";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleAlert, Landmark, Plane, Plus, Search, User } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, Plane, Plus, Search, User } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Input } from "@/components/ui/input";
 import { useFornecedores } from "@/hooks/useFornecedores";
@@ -11,7 +11,7 @@ import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { PortalClienteTab } from "./PortalClienteTab";
 import { FechamentoBalancoReferencia } from "./FechamentoBalancoReferencia";
 import CaixaHolding from "@/pages/CaixaHolding";
-import { mesAtualLocal, periodoDoMes, rotuloMesCotista, type PeriodoCotista } from "@/lib/financeiro-cotista-periodo";
+import { alternarMesSelecionado, alternarMesesAno, mesAtualLocal, periodoDoMes, rotuloMesCotista, type PeriodoCotista } from "@/lib/financeiro-cotista-periodo";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 import { useFinanceiroCotistaDados } from "./useFinanceiroCotistaDados";
 import { hoje } from "./lancamento-cotista-utils";
@@ -56,6 +56,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     carregandoAeronaves,
     erroAeronaves,
     cotistasAeronave,
+    carregandoCotistas,
     carregar,
     carregarAeronaves,
   } = useFinanceiroCotistaDados({
@@ -102,6 +103,12 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const [paginaAberta, setPaginaAberta] = useState(Boolean(estadoUrlInicial.aeronave || modoFechamento));
 
   useEffect(() => {
+    if (!carregandoCotistas && !possuiHolding && abaAtiva === "extrato") {
+      setAbaAtiva("lancamentos");
+    }
+  }, [abaAtiva, carregandoCotistas, possuiHolding]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     const query = atualizarEstadoFinanceiroUrl(window.location.search, {
       aeronave: aeronaveSelecionada,
@@ -137,7 +144,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   }] : [
     { id: "lancamentos", rotulo: "Lançamentos" },
     { id: "fechamento-balanco", rotulo: "Fechamento" },
-    { id: "extrato", rotulo: "Extrato holding" },
+    ...(possuiHolding ? [{ id: "extrato", rotulo: "Extrato holding" }] : []),
     { id: "portal-cliente", rotulo: "Portal do cliente" },
   ];
 
@@ -151,17 +158,14 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   };
   const atualizarMeses = (proximos: string[]) => {
     const ordenados = [...new Set(proximos)].sort();
-    if (!ordenados.length) return; // Mantém ao menos uma competência válida.
     setMesesAplicados(ordenados);
     setPeriodoAplicado(periodoDosMeses(ordenados));
   };
-  const alternarMesSelecionado = (mes: string) => {
-    if (!periodoDoMes(mes)) return;
-    atualizarMeses(
-      mesesAplicados.includes(mes)
-        ? mesesAplicados.filter((item) => item !== mes)
-        : [...mesesAplicados, mes],
-    );
+  const selecionarAno = (ano: number) => {
+    atualizarMeses(alternarMesesAno(mesesAplicados, ano));
+  };
+  const alternarMes = (mes: string) => {
+    atualizarMeses(alternarMesSelecionado(mesesAplicados, mes));
   };
   const selecionarMesUnico = (mes: string) => {
     if (!periodoDoMes(mes)) return;
@@ -169,6 +173,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   };
   const mesReferencia = mesesAplicados[mesesAplicados.length - 1] || mesAtual;
   const rotuloMesSelecionado = (() => {
+    if (!mesesAplicados.length) return "Nenhum mês selecionado";
     if (mesesAplicados.length !== 1) return `${mesesAplicados.length} meses selecionados`;
     const rotulo = rotuloMesCotista(mesReferencia);
     return rotulo.charAt(0).toLocaleUpperCase("pt-BR") + rotulo.slice(1);
@@ -184,13 +189,9 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     <div className="cotista-meses flex flex-wrap items-center gap-2 px-0">
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
-        aoAlternar={alternarMesSelecionado}
+        aoAlternar={alternarMes}
         aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
-        aoSelecionarAno={(ano) =>
-          atualizarMeses(
-            Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`),
-          )
-        }
+        aoSelecionarAno={selecionarAno}
       />
       <button
         type="button"
@@ -262,16 +263,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               >
                 <ChevronLeft size={16} aria-hidden="true" />
               </button>
-              <SeletorMesesCotista
-                mesesSelecionados={mesesAplicados}
-                aoAlternar={alternarMesSelecionado}
-                aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
-                aoSelecionarAno={(ano) =>
-                  atualizarMeses(
-                    Array.from({ length: 12 }, (_, indice) => `${ano}-${String(indice + 1).padStart(2, "0")}`),
-                  )
-                }
-              />
               <span className="fc-mes-rotulo" aria-live="polite">
                 {rotuloMesSelecionado}
               </span>
@@ -283,6 +274,17 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               >
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
+            </div>
+          )}
+
+          {!modoFechamento && (
+            <div className="fc-topbar-bloco">
+              <SeletorMesesCotista
+                mesesSelecionados={mesesAplicados}
+                aoAlternar={alternarMes}
+                aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
+                aoSelecionarAno={selecionarAno}
+              />
             </div>
           )}
 
@@ -451,7 +453,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 }
               />
             </div>
-          ) : carregando && abaAtiva !== "lancamentos" ? (
+          ) : (abaAtiva === "extrato" && carregandoCotistas) || (carregando && abaAtiva !== "lancamentos") ? (
             <div className="flex items-center justify-center py-16 text-muted-foreground">
               <Loader2 size={20} className="animate-spin" />
             </div>
@@ -480,16 +482,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                   carregando={carregando}
                 />
               )}
-              {abaAtiva === "extrato" &&
-                (possuiHolding ? (
-                  <CaixaHolding somenteEspelhoBanco />
-                ) : (
-                  <div className="fc-estado">
-                    <Landmark size={22} aria-hidden="true" />
-                    <h3>Esta aeronave não possui holding cadastrada</h3>
-                    <p>O extrato da holding aparece aqui quando houver uma holding vinculada.</p>
-                  </div>
-                ))}
+              {abaAtiva === "extrato" && possuiHolding && <CaixaHolding somenteEspelhoBanco />}
 
             </>
           )}

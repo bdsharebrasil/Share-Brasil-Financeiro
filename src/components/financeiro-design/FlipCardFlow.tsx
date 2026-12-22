@@ -12,6 +12,7 @@ interface FlipCardFlowProps {
   disabled?: boolean;
   closeDisabled?: boolean;
   ariaLabel: string;
+  appearance?: "default" | "baixa";
 }
 
 const FLIP_FLOW_CSS = `
@@ -29,6 +30,31 @@ const FLIP_FLOW_CSS = `
 .fcf-action:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
 .fcf-action:disabled{cursor:not-allowed;opacity:.6}
 .fcf-root :is(button,input,select,textarea):focus-visible{outline:2px solid var(--fin-accent);outline-offset:2px}
+.fcf-root[data-appearance="baixa"]{max-width:520px}
+.fcf-root[data-appearance="baixa"] .fcf-face{border:1px solid rgba(255,255,255,.22);background:linear-gradient(158deg,rgba(54,56,62,.88) 0%,rgba(24,25,29,.93) 56%,rgba(12,13,16,.97) 100%);color:#fff;backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);box-shadow:0 28px 56px -18px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.08)}
+.fcf-root[data-appearance="baixa"] .fcf-face .text-foreground:not(input):not(textarea):not(select):not(button){color:rgba(255,255,255,.94)}
+.fcf-root[data-appearance="baixa"] .fcf-face .text-muted-foreground:not(input):not(textarea):not(select):not(button){color:rgba(255,255,255,.62)}
+.fcf-root[data-appearance="baixa"] .fcf-face :is(h2,h3,h4,h5){color:#fff}
+.fcf-root[data-appearance="baixa"] .fcf-face .baixa-resumo{display:grid;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.14);border-radius:16px;background:rgba(0,0,0,.22);color:#fff}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-topo{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-topo h3{margin:0;color:#fff;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-topo p{margin:4px 0 0;color:rgba(255,255,255,.62);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-valor{display:grid;gap:2px;text-align:right;white-space:nowrap}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-valor span{color:rgba(255,255,255,.62);font-size:10px;line-height:1.3}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-valor strong{color:#fff;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.25}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos>div{display:flex;min-width:0;align-items:flex-start;gap:7px;border-top:1px solid rgba(255,255,255,.12);padding-top:9px}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos svg{flex:0 0 auto;color:rgba(255,255,255,.62)}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos dt{color:rgba(255,255,255,.62);font-size:10px;line-height:1.3}
+.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos dd{margin:3px 0 0;color:#fff;font-size:11px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.fcf-root[data-appearance="baixa"] .baixa-totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:0}
+.fcf-root[data-appearance="baixa"] .baixa-totais>div{min-width:0;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.05);padding:9px 10px}
+.fcf-root[data-appearance="baixa"] .baixa-totais dt{color:rgba(255,255,255,.62);font-size:10px;line-height:1.35}
+.fcf-root[data-appearance="baixa"] .baixa-totais dd{margin:4px 0 0;color:#fff;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.fcf-root[data-appearance="baixa"] .fcf-face .fcf-icon-button{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:rgba(255,255,255,.85)}
+.fcf-root[data-appearance="baixa"] .fcf-face .fcf-icon-button:hover:not(:disabled){background:rgba(255,255,255,.2)}
+.fcf-root[data-appearance="baixa"] .fcf-face .fcf-action{border-color:rgba(255,255,255,.85);background:linear-gradient(180deg,#fff 0%,#e4e4e7 56%,#d4d4d8 100%);color:#0b0b0c;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+@media(max-width:480px){.fcf-root[data-appearance="baixa"] .baixa-resumo-topo{grid-template-columns:minmax(0,1fr)}.fcf-root[data-appearance="baixa"] .baixa-resumo-valor{text-align:left}.fcf-root[data-appearance="baixa"] .baixa-resumo-fatos{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.fcf-stage,.fcf-icon-button,.fcf-action{transition-duration:.01ms!important}}
 `;
 
@@ -43,6 +69,7 @@ export function FlipCardFlow({
   disabled = false,
   closeDisabled = false,
   ariaLabel,
+  appearance = "default",
 }: FlipCardFlowProps) {
   const [verso, setVerso] = useState(false);
   const frenteRef = useRef<HTMLElement | null>(null);
@@ -54,7 +81,7 @@ export function FlipCardFlow({
   }, [verso]);
 
   return (
-    <section className="fcf-root fcf-scene mx-auto w-full" aria-label={ariaLabel}>
+    <section className="fcf-root fcf-scene mx-auto w-full" aria-label={ariaLabel} data-appearance={appearance}>
       <style>{FLIP_FLOW_CSS}</style>
       <div className="fcf-stage" data-side={verso ? "verso" : "frente"}>
         <article

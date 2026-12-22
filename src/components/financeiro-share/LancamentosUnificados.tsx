@@ -2052,34 +2052,63 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               await darBaixaFinanceiroShare({ id: (raw.lancamentoId as string | null) || contaBaixa.id, fluxo: "recebimento", dados });
             } else {
               const rateioPorId = new Map((raw.rateios ?? []).map((rateio) => [rateio.id, rateio]));
-              const pagamentos = (dados.rateioLinhas ?? [])
-                .filter((rateio) => rateio.pagarAgora !== false && Number(rateio.valorPagoRealCentavos ?? 0) > 0)
-                .map((rateio) => {
-                  const recebido = Number(rateio.valorPagoRealCentavos);
-                  const rateioOriginal = rateioPorId.get(rateio.id);
-                  const tipoPagador: "COTISTA" | "SHARE" | "HOLDING" =
-                    rateio.tipoPagador === "SHARE" || rateio.tipoPagador === "HOLDING"
-                    ? rateio.tipoPagador
-                    : "COTISTA";
-                  const pagadorId = rateio.pagoPorId || rateio.cotistaId || rateioOriginal?.cotista_id || "";
-                  return {
-                    idempotency_key: crypto.randomUUID(),
-                    data_pagamento: rateio.dataPagamento || dados.dataPagamento,
-                    conta_bancaria_id: dados.contaBancariaId,
-                    comprovante_url: rateio.comprovanteUrl || dados.comprovantePagamentoUrl || null,
-                    forma_pagamento: rateio.formaPagamento || dados.formaPagamento,
-                    observacoes: dados.observacoes || null,
-                    tipo_pagador: tipoPagador,
-                    ...(tipoPagador === "HOLDING"
-                      ? { pagador_holding_id: pagadorId }
-                      : tipoPagador === "COTISTA"
-                        ? { pagador_cotista_id: pagadorId }
-                        : {}),
-                    valor_centavos: recebido,
-                    rateios: [{ rateio_id: rateio.id, valor_centavos: recebido }],
-                  };
-                });
-              if (!pagamentos.length || pagamentos.some((pagamento) => !pagamento.rateios[0].rateio_id)) {
+              type LinhaBaixaConta = NonNullable<NonNullable<Parameters<typeof darBaixaContaAReceber>[1]["rateioLinhas"]>[number]>;
+              const tipoDe = (rateio: LinhaBaixaConta): "COTISTA" | "SHARE" | "HOLDING" =>
+                rateio.tipoPagador === "SHARE" || rateio.tipoPagador === "HOLDING" ? rateio.tipoPagador : "COTISTA";
+              const pagadorDe = (rateio: LinhaBaixaConta) =>
+                rateio.pagoPorId || rateio.cotistaId || String(rateioPorId.get(rateio.id)?.cotista_id ?? "");
+              const linhas = (dados.rateioLinhas ?? [])
+                .filter((rateio) => Number(rateio.percentual || 0) > 0 && rateio.pagarAgora !== false);
+              // Cobertura: cada linha recebe no máximo o seu valor rateado; o excedente
+              // pago por um cotista cobre as linhas zeradas (ex.: Estância paga tudo, outro fica 0).
+              const coberturas = linhas.map((rateio) => {
+                const rateado = Number(rateio.valorCentavos || 0);
+                const pago = Number(rateio.valorPagoRealCentavos ?? 0);
+                return { rateio, rateado, pago, alocacoes: [{ pagador: pagadorDe(rateio), tipo: tipoDe(rateio), valor: Math.max(0, Math.min(pago, rateado)) }] };
+              });
+              const sobras = coberturas.map((c) => Math.max(0, c.pago - c.rateado));
+              for (const c of coberturas) {
+                let falta = c.rateado - c.alocacoes.reduce((s, a) => s + a.valor, 0);
+                for (let i = 0; i < coberturas.length && falta > 0; i += 1) {
+                  if (i === coberturas.indexOf(c) || sobras[i] <= 0) continue;
+                  const abate = Math.min(falta, sobras[i]);
+                  sobras[i] -= abate;
+                  falta -= abate;
+                  const doador = coberturas[i];
+                  c.alocacoes.push({ pagador: pagadorDe(doador.rateio), tipo: tipoDe(doador.rateio), valor: abate });
+                }
+              }
+              const porPagador = new Map<string, { idempotency_key: string; data_pagamento: string; conta_bancaria_id?: string; comprovante_url: string | null; forma_pagamento?: string; observacoes: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }>();
+              for (const { rateio, alocacoes } of coberturas) {
+                for (const alocacao of alocacoes) {
+                  if (alocacao.valor <= 0) continue;
+                  const chave = `${alocacao.tipo}:${alocacao.pagador}`;
+                  let pagamento = porPagador.get(chave);
+                  if (!pagamento) {
+                    pagamento = {
+                      idempotency_key: crypto.randomUUID(),
+                      data_pagamento: rateio.dataPagamento || dados.dataPagamento,
+                      conta_bancaria_id: dados.contaBancariaId,
+                      comprovante_url: rateio.comprovanteUrl || dados.comprovantePagamentoUrl || null,
+                      forma_pagamento: rateio.formaPagamento || dados.formaPagamento,
+                      observacoes: dados.observacoes || null,
+                      tipo_pagador: alocacao.tipo,
+                      ...(alocacao.tipo === "HOLDING"
+                        ? { pagador_holding_id: alocacao.pagador }
+                        : alocacao.tipo === "COTISTA"
+                          ? { pagador_cotista_id: alocacao.pagador }
+                          : {}),
+                      valor_centavos: 0,
+                      rateios: [],
+                    };
+                    porPagador.set(chave, pagamento);
+                  }
+                  pagamento.valor_centavos += alocacao.valor;
+                  pagamento.rateios.push({ rateio_id: rateio.id, valor_centavos: alocacao.valor });
+                }
+              }
+              const pagamentos = [...porPagador.values()];
+              if (!pagamentos.length || pagamentos.some((pagamento) => pagamento.valor_centavos <= 0 || pagamento.rateios.some((item) => !item.rateio_id))) {
                 throw new Error("Informe o cotista e o valor recebido em cada rateio.");
               }
               await darBaixaContaAReceber(contaBaixa.id, {
@@ -2088,6 +2117,17 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                 formaPagamento: dados.formaPagamento,
                 comprovanteRecebimentoUrl: dados.comprovantePagamentoUrl,
                 observacoes: dados.observacoes,
+                tipoRateio: dados.tipoRateio,
+                descricao: dados.descricao?.trim() || undefined,
+                dataEmissao: dados.dataEmissao,
+                dataVencimento: dados.dataVencimento,
+                rateioLinhas: linhas.map((rateio) => ({
+                  id: rateio.id,
+                  cotistaId: rateio.cotistaId || "",
+                  percentual: Number(rateio.percentual),
+                  valorCentavos: Number(rateio.valorCentavos || 0),
+                  pagoPorId: rateio.pagoPorId || null,
+                })),
                 pagamentos,
               });
             }

@@ -794,13 +794,24 @@ type BaixaLancamentoShare = {
   motivoDivergenciaBaixa?: string;
   observacoes?: string;
   pagoPor?: string;
+  tipoRateio?: string;
+  descricao?: string;
+  dataEmissao?: string;
+  dataVencimento?: string;
   rateioLinhas?: Array<{
+    id?: string;
     cotistaId: string;
     socioId?: string | null;
     percentual: number;
     valorCentavos: number;
     valorPagoRealCentavos?: number;
     pagoPor?: string | null;
+    pagoPorId?: string | null;
+    tipoPagador?: "COTISTA" | "HOLDING" | "SHARE";
+    dataPagamento?: string | null;
+    formaPagamento?: string | null;
+    comprovanteUrl?: string | null;
+    pagarAgora?: boolean;
   }>;
 };
 
@@ -846,9 +857,14 @@ export function darBaixaFinanceiroShare(input: BaixaFinanceiroShareInput): Promi
       motivo_divergencia_baixa: pagamento.motivoDivergenciaBaixa,
       motivo: pagamento.observacoes,
       pago_por: pagamento.pagoPor,
+      ...(pagamento.tipoRateio ? { tipo_rateio: pagamento.tipoRateio } : {}),
+      ...(pagamento.descricao ? { descricao: pagamento.descricao } : {}),
+      ...(pagamento.dataEmissao ? { data_emissao: pagamento.dataEmissao } : {}),
+      ...(pagamento.dataVencimento ? { data_vencimento: pagamento.dataVencimento } : {}),
       ...(pagamento.rateioLinhas?.length
         ? {
             rateio_linhas: pagamento.rateioLinhas.map((linha) => ({
+              ...(linha.id && !linha.id.startsWith("novo-") ? { rateio_id: linha.id } : {}),
               cotista_id: linha.cotistaId,
               socio_id: linha.socioId,
               percentual: linha.percentual,
@@ -857,6 +873,13 @@ export function darBaixaFinanceiroShare(input: BaixaFinanceiroShareInput): Promi
                 ? {}
                 : { valor_pago_real_centavos: linha.valorPagoRealCentavos }),
               pago_por: linha.pagoPor,
+              ...(linha.tipoPagador ? { tipo_pagador: linha.tipoPagador } : {}),
+              ...(linha.tipoPagador === "COTISTA" && linha.pagoPorId ? { pagador_cotista_id: linha.pagoPorId } : {}),
+              ...(linha.tipoPagador === "HOLDING" && linha.pagoPorId ? { pagador_holding_id: linha.pagoPorId } : {}),
+              ...(linha.dataPagamento ? { data_pagamento: linha.dataPagamento } : {}),
+              ...(linha.formaPagamento ? { forma_pagamento: linha.formaPagamento } : {}),
+              ...(linha.comprovanteUrl ? { comprovante_url: linha.comprovanteUrl } : {}),
+              ...(linha.pagarAgora === false ? { pagar_agora: false } : {}),
             })),
           }
         : {}),
@@ -883,13 +906,15 @@ export async function buscarContasAReceber(filtros: FiltrosContasAReceber & { mo
   return contas.map((conta) => normalizarContaFinanceira(registroApi(conta)));
 }
 
-export async function darBaixaContaAReceber(id: string, dados: { dataRecebimento?: string; bancoRecebimento?: string; formaPagamento?: string; comprovanteRecebimentoUrl?: string; observacoes?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; pagamentos: Array<{ idempotency_key?: string; data_pagamento?: string; conta_bancaria_id?: string; comprovante_url?: string | null; forma_pagamento?: string | null; observacoes?: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; saida_pagamento?: "DGA_BRADESCO" | "CONTA_COTISTA"; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }> }): Promise<ContaAReceber> {
+export type RateioLinhaBaixa = { id: string; cotistaId: string; socioId?: string | null; percentual: number; valorCentavos: number; valorPagoRealCentavos?: number; pagoPor?: string | null; pagoPorId?: string | null; tipoPagador?: "COTISTA" | "HOLDING" | "SHARE" };
+
+export async function darBaixaContaAReceber(id: string, dados: { rateioLinhas?: RateioLinhaBaixa[]; tipoRateio?: string; descricao?: string; dataEmissao?: string; dataVencimento?: string; dataRecebimento?: string; bancoRecebimento?: string; formaPagamento?: string; comprovanteRecebimentoUrl?: string; observacoes?: string; valorEfetivoBaixaCentavos?: number; motivoDivergenciaBaixa?: string; pagamentos: Array<{ idempotency_key?: string; data_pagamento?: string; conta_bancaria_id?: string; comprovante_url?: string | null; forma_pagamento?: string | null; observacoes?: string | null; tipo_pagador: "COTISTA" | "SHARE" | "HOLDING"; pagador_cotista_id?: string; pagador_holding_id?: string; saida_pagamento?: "DGA_BRADESCO" | "CONTA_COTISTA"; valor_centavos: number; rateios: Array<{ rateio_id: string; valor_centavos: number }> }> }): Promise<ContaAReceber> {
 
   const resposta = await financeiroRequest<Record<string, unknown>>(`/api/financeiro/contas-areceber/${encodeURIComponent(id)}/baixa`, {
 
     method: "POST",
 
-    body: JSON.stringify({ data_recebimento: dados.dataRecebimento, banco_recebimento: dados.bancoRecebimento, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, pagamentos: dados.pagamentos }),
+    body: JSON.stringify({ data_recebimento: dados.dataRecebimento, banco_recebimento: dados.bancoRecebimento, forma_pagamento: dados.formaPagamento, observacoes: dados.observacoes, valor_efetivo_baixa_centavos: dados.valorEfetivoBaixaCentavos, motivo_divergencia_baixa: dados.motivoDivergenciaBaixa, ...(dados.tipoRateio ? { tipo_rateio: dados.tipoRateio } : {}), ...(dados.descricao ? { descricao: dados.descricao } : {}), ...(dados.dataEmissao ? { data_emissao: dados.dataEmissao } : {}), ...(dados.dataVencimento ? { data_vencimento: dados.dataVencimento } : {}), ...(dados.rateioLinhas?.length ? { rateio_linhas: dados.rateioLinhas.map((linha) => ({ ...(linha.id ? { rateio_id: linha.id } : {}), cotista_id: linha.cotistaId, percentual: linha.percentual, valor_centavos: linha.valorCentavos, ...(linha.pagoPorId ? { pago_por: linha.pagoPorId } : {}) })) } : {}), pagamentos: dados.pagamentos }),
 
   });
 

@@ -251,6 +251,13 @@ const formatarDataBR = (v?: string | null) => {
 const moeda = (c: number) =>
   (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const formatarPercentualTexto = (valor: number) => String(valor).replace(".", ",");
+/** Percentual da pílula ao lado do cotista: reflete o rateio atual (máx. 2 casas, vírgula). */
+const textoPercentualPill = (valor: unknown) => {
+  const numero = Number(valor);
+  if (!Number.isFinite(numero)) return "0%";
+  const arredondado = Math.round(numero * 100) / 100;
+  return `${String(arredondado).replace(".", ",")}%`;
+};
 const parseDecimalBR = (texto: string): number | null => {
   const limpo = texto.replace(/R\$/gi, "").replace(/\s+/g, "").trim();
   if (!limpo) return 0;
@@ -1046,6 +1053,7 @@ export function FlipCardBaixa({
     rateioIncompleto ||
     (exigirCotistaCadastrado && !rateioFechado) ||
     (exigirCotistaCadastrado && !valoresPagosRateioValidos) ||
+    (exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos) ||
     (!pagamentoPorRateio &&
       (!valorEfetivoValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim()))) ||
     (requerConta && contasBancarias.length > 0 && !contaBancariaId);
@@ -1682,6 +1690,44 @@ export function FlipCardBaixa({
             </>
             )}
 
+            {exigirCotistaCadastrado && (
+              <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-black/25 p-4">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Total</span>
+                    <strong className="text-sm font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Recebido</span>
+                    <strong className="text-sm font-bold tabular-nums text-white">{moeda(valorPagoRateioCentavos)}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Percentual</span>
+                    <strong className={`text-sm font-bold tabular-nums ${rateioFechado ? "text-emerald-400" : "text-amber-300"}`}>
+                      {somaPercentual.toFixed(2)}%
+                    </strong>
+                  </div>
+                </div>
+                {valorPagoRateioCentavos !== valorCentavos && (
+                  <p className="text-center text-[11px] font-medium text-amber-300">
+                    Faltam {moeda(Math.abs(valorCentavos - valorPagoRateioCentavos))} para fechar o recebimento.
+                  </p>
+                )}
+                <div
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(100, Math.max(0, somaPercentual)))}
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${rateioFechado ? "bg-emerald-400" : "bg-amber-300"}`}
+                    style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Campos financeiros principais (largura extra para Tipo de rateio) */}
             <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
               {!exigirCotistaCadastrado && <Campo label="Valor total (R$)">
@@ -1937,9 +1983,10 @@ export function FlipCardBaixa({
                             onClick={() => definirCemPorCento(r.id)}
                             disabled={disabled}
                             className="shrink-0 rounded-full border border-white/20 bg-white/[.08] px-2 py-1 text-[10px] font-bold text-white/85 transition hover:border-amber-300/40 hover:bg-amber-400/15 hover:text-amber-200 disabled:opacity-40"
-                            title="100% para este cotista; os demais ficam com 0"
+                            title={`Percentual atual ${textoPercentualPill(r.percentual)}. Clique para dar 100% a este cotista (os demais ficam com 0).`}
+                            aria-label={`Percentual de ${r.nome || "cotista"}: ${textoPercentualPill(r.percentual)}. Definir 100%`}
                           >
-                            100%
+                            {textoPercentualPill(r.percentual)}
                           </button>
                           {mostrarLinhaPagamento && comprovantePorLinha && (
                             <UploadIcone

@@ -25,6 +25,10 @@ interface DadosBaixa {
   valorEfetivoBaixaCentavos?: number;
   motivoDivergenciaBaixa?: string;
   pagoPor?: string;
+  tipoRateio?: string;
+  descricao?: string;
+  dataEmissao?: string;
+  dataVencimento?: string;
   rateioLinhas?: Array<{
     id: string;
     cotistaId: string;
@@ -170,19 +174,27 @@ export function ModalContaAPagar({
       const recebidoCentavos = Number(rateio.valor_pago_real_centavos ?? 0);
       const cotistaId = String(rateio.cotista_id ?? "");
       const cotista = cotistasDisponiveis.find((item) => item.id === cotistaId);
+      // percentual_uso do rateio é a fonte de verdade; sem ele, deriva do valor rateado.
+      const percentualInformado = Number(rateio.percentual_uso ?? rateio.percentual);
+      const percentual = Number.isFinite(percentualInformado) && percentualInformado > 0
+        ? percentualInformado
+        : originalCentavos > 0 ? (rateioCentavos * 100) / originalCentavos : 0;
+      const pagoPorId = String(rateio.pago_por ?? "") || cotistaId;
+      const pagador = cotistasDisponiveis.find((item) => item.id === pagoPorId);
+      const tipoPagador = (["COTISTA", "HOLDING", "SHARE"] as const).find((tipo) => tipo === String(rateio.tipo_pagador ?? "")) ?? "COTISTA";
       return {
         id: String(rateio.id ?? `rateio-${index + 1}`),
         nome: String(rateio.cotista_nome ?? cotista?.nome ?? ""),
         cotistaId,
-        percentual: originalCentavos > 0 ? (rateioCentavos * 100) / originalCentavos : 0,
+        percentual,
         valorCentavos: rateioCentavos,
         valorPagoRealCentavos: Math.max(0, rateioCentavos - recebidoCentavos),
         valorPagoRealEditado: true,
-        pagoPor: cotista?.nome ?? String(rateio.cotista_nome ?? ""),
-        pagoPorId: cotistaId,
-        tipoPagador: "COTISTA" as const,
-        dataPagamento: "",
-        formaPagamento: "PIX",
+        pagoPor: pagador?.nome ?? cotista?.nome ?? String(rateio.cotista_nome ?? ""),
+        pagoPorId,
+        tipoPagador,
+        dataPagamento: String(rateio.data_pagamento ?? ""),
+        formaPagamento: String(rateio.forma_pagamento ?? "") || "PIX",
         comprovanteUrl: null,
         pagarAgora: rateioCentavos > recebidoCentavos,
         saldoPendente: rateioCentavos > recebidoCentavos,
@@ -344,6 +356,10 @@ export function ModalContaAPagar({
         comprovantePagamentoUrl: dados.comprovanteUrl || undefined,
         observacoes: dados.observacoes?.trim() || undefined,
         pagoPor: dados.pagoPor,
+        tipoRateio: dados.tipoRateio,
+        descricao: dados.descricao?.trim() || undefined,
+        dataEmissao: dados.dataEmissao,
+        dataVencimento: dados.dataVencimento,
         rateioLinhas: dados.rateios
           .filter((rateio) => Number(rateio.percentual) > 0)
           .map((rateio) => ({

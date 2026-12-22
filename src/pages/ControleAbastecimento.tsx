@@ -136,6 +136,7 @@ export default function ControleAbastecimento({
   const [clienteSelecionado, setClienteSelecionado] = useState<string | null>(null);
   const [buscaCliente, setBuscaCliente] = useState("");
   const [mesAberto, setMesAberto] = useState<string | null>(null);
+  const [somenteDuplicados, setSomenteDuplicados] = useState(false);
   const initialRecordOpened = useRef(false);
   const loadRequestId = useRef(0);
 
@@ -271,6 +272,28 @@ export default function ControleAbastecimento({
     [cotistasDisponiveis, buscaCliente]
   );
 
+  const chaveDuplicidade = (item: Abastecimento) => [
+    item.cliente_id || "", item.socio_id || "", String(item.data || "").slice(0, 10),
+    String(item.numero_nf || "").trim(), String(item.numero_comanda || "").trim(),
+    Number(item.litros || 0).toFixed(6), Number(item.valor_total || 0).toFixed(2),
+  ].join("|");
+  const chavesDuplicadas = useMemo(() => {
+    const contagem = new Map<string, number>();
+    records.forEach((item) => {
+      const chave = chaveDuplicidade(item);
+      contagem.set(chave, (contagem.get(chave) || 0) + 1);
+    });
+    return new Set(Array.from(contagem.entries()).filter(([, count]) => count > 1).map(([key]) => key));
+  }, [records]);
+  const duplicadosPorMes = useMemo(() => {
+    const mapa = new Map<string, number>();
+    records.filter((item) => chavesDuplicadas.has(chaveDuplicidade(item))).forEach((item) => {
+      const mes = String(item.data || "").slice(0, 7) || "sem-data";
+      mapa.set(mes, (mapa.get(mes) || 0) + 1);
+    });
+    return mapa;
+  }, [records, chavesDuplicadas]);
+
   const registrosCliente = useMemo(() => {
     if (!clienteSelecionado) return [];
     let itens = records.filter((item) => {
@@ -282,8 +305,9 @@ export default function ControleAbastecimento({
     if (filters.busca.trim())
       itens = itens.filter((item) => abastecimentoCorrespondeBusca(item, filters.busca));
     if (filters.status) itens = itens.filter((item) => item.status === filters.status);
+    if (somenteDuplicados) itens = itens.filter((item) => chavesDuplicadas.has(chaveDuplicidade(item)));
     return itens.sort((a, b) => new Date(b.data || "").getTime() - new Date(a.data || "").getTime());
-  }, [clienteSelecionado, records, filters, tabCliente]);
+  }, [clienteSelecionado, records, filters, tabCliente, somenteDuplicados, chavesDuplicadas]);
 
   const registrosClientePorMes = useMemo(() => {
     const grupos = new Map<string, Abastecimento[]>();
@@ -436,7 +460,10 @@ export default function ControleAbastecimento({
       closeForm();
       await load();
     } catch (reason) {
-      setError(userFacingMessage(reason, "Não foi possível salvar o abastecimento."));
+      const code = String((reason as any)?.code || (reason as any)?.message || "");
+      setError(code.includes("abastecimento_duplicado") || code.includes("ABASTECIMENTO_DUPLICADO")
+        ? "Este abastecimento já está lançado para o mesmo cotista, data, nota, comanda, litros e valor. O novo lançamento foi bloqueado."
+        : userFacingMessage(reason, "Não foi possível salvar o abastecimento."));
     } finally {
       setSaving(false);
     }
@@ -778,6 +805,11 @@ export default function ControleAbastecimento({
                             >
                               {titulo.charAt(0).toUpperCase() + titulo.slice(1)}
                             </strong>
+                            {duplicadosPorMes.get(mes) ? (
+                              <span className="mt-1 inline-flex rounded-full border border-red-300 bg-red-50 px-2 py-0.5 text-[10px] font-extrabold text-red-700">
+                                {duplicadosPorMes.get(mes)} duplicado(s)
+                              </span>
+                            ) : null}
                             <span className="mt-1 block text-[11px] font-semibold text-[var(--app-muted)]">
                               Clique para abrir
                             </span>
@@ -818,6 +850,9 @@ export default function ControleAbastecimento({
                       <span className="cotista-badge-count ml-auto rounded-full border border-[var(--app-info-line)] px-3 py-1 text-xs font-extrabold tabular-nums">
                         {pastaSelecionada[1].length} registro(s)
                       </span>
+                      <Button type="button" variant={somenteDuplicados ? "default" : "outline"} size="sm" onClick={() => setSomenteDuplicados((value) => !value)}>
+                        {somenteDuplicados ? "Mostrar todos" : `Somente duplicados${duplicadosPorMes.get(pastaSelecionada[0]) ? ` (${duplicadosPorMes.get(pastaSelecionada[0])})` : ""}`}
+                      </Button>
                       <button
                         type="button"
                         onClick={() => setMesAberto(null)}

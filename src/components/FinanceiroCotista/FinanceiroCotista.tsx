@@ -232,16 +232,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     <div className={`financeiro-shell financeiro-profissional -mt-2 min-w-0 max-w-full ${modoFechamento ? "financeiro-fechamento-compacto space-y-2" : "space-y-3"}`}>
       {aeronaveSelecionada && (
         <header className="fc-topbar cotista-contexto" aria-label="Contexto do financeiro cotista">
-          {modoFechamento && aoVoltarDashboard && (
-            <button
-              type="button"
-              className="fc-btn"
-              onClick={aoVoltarDashboard}
-            >
-              <ChevronLeft size={15} aria-hidden="true" />
-              Dashboard financeiro
-            </button>
-          )}
           {modoFechamento && botaoTodasAeronaves}
           <div className="fc-topbar-bloco fc-topbar-aeronave cotista-contexto-acoes">
             <SearchableCombobox

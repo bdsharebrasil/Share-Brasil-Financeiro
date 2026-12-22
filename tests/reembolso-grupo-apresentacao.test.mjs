@@ -13,8 +13,7 @@ test("grupo de despesas reembolsáveis de saída mantém sua classificação ori
   assert.equal(normalizarGrupoReembolsoEntrada("OUTRAS ENTRADAS", "ENTRADA"), "OUTRAS ENTRADAS");
 });
 
-test("cartão apresenta o responsável registrado no lançamento e no rateio pago", async () => {
+test("cartão não apresenta Registrado por", async () => {
   const card = await readFile(new URL("../src/components/financeiro-design/FlipCardBaixa.tsx", import.meta.url), "utf8");
-  assert.match(card, /conta\.registradoPor[\s\S]*Registrado por/);
-  assert.match(card, /r\.registradoPor && <p>Registrado por: \{r\.registradoPor\}/);
+  assert.doesNotMatch(card, /conta\.registradoPor|r\.registradoPor|Registrado por/);
 });

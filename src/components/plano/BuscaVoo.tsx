@@ -1,6 +1,6 @@
 import { TituloPlano } from "./Secao";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { Plane } from "lucide-react";
+import { Plane, Search } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { chaveNumeroVoo, formatarData } from "@/lib/format";
 import type { SugestaoVoo } from "@/lib/tipos";
@@ -17,9 +17,27 @@ interface Props {
 
 export function BuscaVoo({ carregando, erro, resumo, sugestoes, selecionado, aoBuscar, aoRecarregar }: Props) {
   const vooSelecionado = sugestoes.find(voo => voo.id === selecionado);
+  const hoje = new Date().toISOString().slice(0, 10);
+  const proximos = sugestoes
+    .filter(voo => (voo.data_agendada?.slice(0, 10) ?? "") >= hoje && !/cancel/i.test(voo.status ?? ""))
+    .sort((a, b) => a.data_agendada!.localeCompare(b.data_agendada!))
+    .slice(0, 5);
   return (
-    <div className="rounded-lg border border-border bg-card p-2.5">
-      <header className="plano-faixa-cabecalho plano-faixa-avulsa mb-2"><TituloPlano titulo="Número do voo" descricao="Selecione um agendamento para carregar os dados" icone={Plane} /></header><label htmlFor="numero-voo" className="sr-only">Número do voo</label>
+    <div className="rounded-xl border border-border bg-card p-4">
+      <header className="plano-faixa-cabecalho mb-3"><TituloPlano titulo="Importar dados de um voo da Coordenação" icone={Search} /></header>
+      {proximos.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {proximos.map(voo => (
+            <button key={voo.id} type="button" disabled={carregando} aria-pressed={voo.id === selecionado} onClick={() => aoBuscar(voo.id)}
+              className={`inline-flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2 font-mono text-xs transition-colors disabled:opacity-50 ${voo.id === selecionado ? "border-primary/60 bg-primary/15 text-primary" : "border-border bg-background text-foreground hover:border-primary/45"}`}>
+              <strong>{voo.numero_voo}</strong>
+              <span>{voo.origem} → {voo.destino}</span>
+              <span className="text-[10px] text-muted-foreground">{[formatarData(voo.data_agendada), voo.matricula_registro].filter(Boolean).join(" · ")}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <label htmlFor="numero-voo" className="sr-only">Número do voo</label>
       <SearchableCombobox
         id="numero-voo"
         icon={<Plane size={16} />}

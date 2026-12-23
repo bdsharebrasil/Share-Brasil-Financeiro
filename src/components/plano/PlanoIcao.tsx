@@ -1,9 +1,8 @@
-import { Plane, Radio, Navigation, Clock, FileText, Route, MapPin, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { montarRascunhoDct } from "@/lib/plano-voo";
 import { Input as InputCalendario } from "@/components/ui/input";
-import { Campo, TituloPlano } from "./Secao";
+import { Campo } from "./Secao";
 import type { FormularioIcao } from "@/lib/tipos";
 
 export const classeEntrada =
@@ -29,13 +28,12 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
   );
 
   return (
-    <div className="grid gap-3">
-      <Bloco titulo="Item 7 — Identificação da aeronave" descricao="Matrícula ou identificação do voo" icone={Plane}>
-        <Campo rotulo="Identificação / número do voo">{texto("identificacao", "SB123")}</Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 8 — Regra e tipo de voo" descricao="Classificação operacional" icone={Route}>
-        <Campo rotulo="Regra de voo">
+    <div className="grid gap-4">
+      <div className="border-t border-border pt-4 first:border-0 first:pt-0">
+        <h3 className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Itens 7 a 10 · Identificação, regras e equipamentos</h3>
+        <div className="plano-grade">
+        <Campo rotulo="Item 7 · Indicativo">{texto("identificacao", "SB123")}</Campo>
+        <Campo rotulo="Item 8 · Regra">
           <select
             value={formulario.regraVoo}
             onChange={(e) => atualizar("regraVoo", e.target.value as FormularioIcao["regraVoo"])}
@@ -47,7 +45,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             <option value="Z">Z — VFR seguido de IFR</option>
           </select>
         </Campo>
-        <Campo rotulo="Tipo de voo">
+        <Campo rotulo="Item 8 · Tipo">
           <select
             value={formulario.tipoVoo}
             onChange={(e) => atualizar("tipoVoo", e.target.value as FormularioIcao["tipoVoo"])}
@@ -60,12 +58,9 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             <option value="X">X — Outros</option>
           </select>
         </Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 9 — Número, tipo e esteira" descricao="Quantidade, tipo ICAO e categoria de esteira" icone={Plane}>
-        <Campo rotulo="Número de aeronaves">{texto("numeroAeronaves", "1")}</Campo>
-        <Campo rotulo="Tipo da aeronave">{texto("tipoAeronave", "C56X")}</Campo>
-        <Campo rotulo="Categoria de esteira">
+        <Campo rotulo="Quantidade">{texto("numeroAeronaves", "1")}</Campo>
+        <Campo rotulo="Item 9 · Aeronave">{texto("tipoAeronave", "C56X")}</Campo>
+        <Campo rotulo="Esteira">
           <select
             value={formulario.esteira}
             onChange={(e) => atualizar("esteira", e.target.value as FormularioIcao["esteira"])}
@@ -78,19 +73,18 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             <option value="J">J — Super</option>
           </select>
         </Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 10 — Equipamento" descricao="Comunicação, navegação e vigilância" icone={Radio}>
         <Campo
-          rotulo="Equipamento e capacidades"
+          rotulo="Item 10 · Equipamentos / vigilância" extra="plano-col-2"
           ajuda="Formato: equipamento de comunicação/navegação, barra, vigilância. Exemplo: SDFG/LB1. Preencha conforme o equipamento real da aeronave."
         >
           {texto("equipamento", "SDFG/LB1")}
         </Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 13 — Partida" descricao="Aeródromo e horário estimado" icone={Clock}>
-        <Campo rotulo="ADEP">{texto("adep", "SBMT")}</Campo>
+        </div>
+      </div>
+      <div className="border-t border-border pt-4 first:border-0 first:pt-0">
+        <h3 className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Itens 13 a 16 · Partida, rota e destino</h3>
+        <div className="plano-grade">
+        <Campo rotulo="Item 13 · ADEP">{texto("adep", "SBMT")}</Campo>
         <Campo rotulo="Data do voo">
           <InputCalendario
             type="date"
@@ -102,12 +96,9 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
         <Campo rotulo="EOBT (UTC)" ajuda="Sempre em UTC, formato HH:MM.">
           <SeletorHorario valor={formulario.eobt} formato="HH:MM" aoMudar={valor => atualizar("eobt", valor)} />
         </Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 15 — Cruzeiro" descricao="Velocidade, nível e rota" icone={Navigation}>
-        <Campo rotulo="Velocidade">{texto("velocidade", "N0250")}</Campo>
-        <Campo rotulo="Nível">{texto("nivel", "F250")}</Campo>
-        <Campo rotulo="Rota" extra="col-span-full">
+        <Campo rotulo="Item 15 · Velocidade">{texto("velocidade", "N0250")}</Campo>
+        <Campo rotulo="Item 15 · Nível">{texto("nivel", "F250")}</Campo>
+        <Campo rotulo="Item 15 · Rota" extra="plano-col-3">
           <textarea
             value={formulario.rota}
             onChange={(e) => atualizar("rota", e.target.value.toUpperCase())}
@@ -130,18 +121,17 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
           />
         )}
         {observacoesRota && <p className="col-span-full text-xs text-muted-foreground">{observacoesRota}</p>}
-      </Bloco>
-
-      <Bloco titulo="Item 16 — Destino, EET e alternados" descricao="Destino, duração estimada e alternativas" icone={MapPin}>
-        <Campo rotulo="ADES">{texto("ades", "SBBR")}</Campo>
-        <Campo rotulo="EET (HHMM)"><SeletorHorario valor={formulario.eet} formato="HHMM" aoMudar={valor => atualizar("eet", valor)} /></Campo>
-        <Campo rotulo="Alternado 1">{texto("alternado1", "SBGO")}</Campo>
-        <Campo rotulo="Alternado 2">{texto("alternado2")}</Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 18 — Outras informações" descricao="Dados complementares" icone={FileText}>
+        <Campo rotulo="Item 16 · ADES">{texto("ades", "SBBR")}</Campo>
+        <Campo rotulo="EET total (HHMM)"><SeletorHorario valor={formulario.eet} formato="HHMM" aoMudar={valor => atualizar("eet", valor)} /></Campo>
+        <Campo rotulo="ALTN 1">{texto("alternado1", "SBGO")}</Campo>
+        <Campo rotulo="ALTN 2">{texto("alternado2")}</Campo>
+        </div>
+      </div>
+      <div className="border-t border-border pt-4 first:border-0 first:pt-0">
+        <h3 className="mb-2.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Itens 18 e 19 · Outras informações e suplementares</h3>
+        <div className="plano-grade">
         <Campo
-          rotulo="Outras informações"
+          rotulo="Item 18 · Outros dados"
           ajuda="OPR/ é preenchido pelo campo Operador do cadastro da aeronave, quando informado. Revise antes do lançamento; confirme os demais indicadores (RMK/ RALT/ TYP/ REG/ PBN/ NAV/ DAT/)."
           extra="col-span-full"
         >
@@ -153,9 +143,6 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             placeholder="REG/PRMDL TYP/C56X RMK/..."
           />
         </Campo>
-      </Bloco>
-
-      <Bloco titulo="Item 19 — Informação suplementar" descricao="Autonomia, pessoas a bordo e emergência" icone={ShieldCheck}>
         <Campo rotulo="Autonomia (HH:MM)" ajuda="Confirme a autonomia para o combustível a bordo neste voo."><SeletorHorario valor={formulario.autonomia} formato="HH:MM" aoMudar={valor => atualizar("autonomia", valor)} /></Campo>
         <Campo rotulo="Pessoas a bordo">{texto("pessoasABordo", "6")}</Campo>
         <Campo rotulo="Rádio de emergência">{texto("radioEmergencia", "UHF VHF ELT")}</Campo>
@@ -163,7 +150,7 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
         <Campo rotulo="Coletes salva-vidas">{texto("coletes", "J L F U V")}</Campo>
         <Campo rotulo="Botes">{texto("botes")}</Campo>
         <Campo rotulo="Cor e marcas da aeronave">{texto("corAeronave")}</Campo>
-        <Campo rotulo="Piloto em comando">{texto("piloto")}</Campo>
+        <Campo rotulo="Piloto em comando" extra="plano-col-2">{texto("piloto")}</Campo>
         <Campo rotulo="Observações" extra="col-span-full">
           <textarea
             value={formulario.observacoes}
@@ -172,7 +159,8 @@ export function PlanoIcao({ formulario, atualizar, avisoCruzeiro, observacoesRot
             className={`${classeEntrada} resize-y`}
           />
         </Campo>
-      </Bloco>
+        </div>
+      </div>
     </div>
   );
 }
@@ -231,15 +219,6 @@ function SeletorHorario({ valor, aoMudar, formato }: { valor: string; aoMudar: (
         <option value="">MM</option>
         {opcoes(60).map(item => <option key={item} value={item}>{item}</option>)}
       </select>
-    </div>
-  );
-}
-
-function Bloco({ titulo, descricao, icone, children }: { titulo: string; descricao: string; icone: LucideIcon; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-lg border border-border bg-background">
-      <header className="plano-faixa-cabecalho plano-faixa-interna"><TituloPlano nivel="h3" titulo={titulo} descricao={descricao} icone={icone} /></header>
-      <div className="plano-campos p-3">{children}</div>
     </div>
   );
 }

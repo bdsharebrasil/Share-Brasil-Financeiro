@@ -9,6 +9,7 @@ import {
   FolderOpen,
   MapPin,
   Plane,
+  Route,
   Save,
   Send,
   ShieldCheck,
@@ -21,9 +22,9 @@ import { ConsultaAerodromo, CriarRotas } from "@/components/plano/ConsultasPlano
 import { PlanoIcao } from "@/components/plano/PlanoIcao";
 import PlanosVooSalvos from "@/components/plano/PlanosVooSalvos";
 import { ResumoVoo } from "@/components/plano/ResumoVoo";
-import { Secao, TituloPlano } from "@/components/plano/Secao";
+import { Secao } from "@/components/plano/Secao";
 import { TrechosDoVoo } from "@/components/plano/TrechosDoVoo";
-import { MorphingTabs, type MorphingTabsItem } from "@/components/motion/morphing-tabs";
+import { AeronavePlano, ResumoRota } from "@/components/plano/CartoesPlano";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +47,11 @@ import "@/styles/plano-de-voo.css";
 
 type AbaPlano = "completo" | "aerodromo" | "meteorologia" | "salvos";
 type AbaCompleto = "formulario" | "rotas";
+
+const SUBMENU_PLANO: { id: AbaCompleto; label: string; icon: typeof FilePlus2 }[] = [
+  { id: "formulario", label: "Formulário ICAO", icon: FileText },
+  { id: "rotas", label: "Rotas e mapa", icon: Route },
+];
 
 const MENU_PLANO: { id: AbaPlano; label: string; icon: typeof FilePlus2 }[] = [
   { id: "completo", label: "Planejamento", icon: FilePlus2 },
@@ -96,9 +102,10 @@ export default function PlanoDeVoo({
     }
   }, []);
 
+  const vendoSalvos = aba === "salvos";
   useEffect(() => {
-    if (aba === "salvos") void carregarPlanosSalvos();
-  }, [aba, carregarPlanosSalvos]);
+    void carregarPlanosSalvos();
+  }, [vendoSalvos, carregarPlanosSalvos]);
 
   const icaos = plano.icaosDoVoo;
   const adepAtual = plano.formulario.adep.trim().toUpperCase();
@@ -163,6 +170,7 @@ export default function PlanoDeVoo({
       setPlanoSalvoId(saved.id);
       setSalvo(true);
       setMensagem("Plano de voo salvo com sucesso.");
+      void carregarPlanosSalvos();
     } catch (error) {
       setMensagem(userFacingMessage(error, "Não foi possível salvar o plano de voo."));
     } finally {
@@ -209,55 +217,51 @@ export default function PlanoDeVoo({
     }
   };
 
-  const abasPlanejamento: MorphingTabsItem[] = [
-    {
-      id: "formulario",
-      label: "Formulário ICAO",
-      content: (
-        <>
-          <div className="mb-3">
-            <BuscaVoo
-              carregando={plano.carregando || plano.carregandoSugestoes}
-              selecionado={plano.contexto?.solicitacao.id}
-              aoRecarregar={plano.recarregarVoos}
-              erro={plano.erro}
-              resumo={plano.contexto ? `${adepAtual} → ${adesAtual}` : null}
-              sugestoes={plano.sugestoes}
-              aoBuscar={(numero) => {
-                setSalvo(false);
-                setMensagem(null);
-                void plano.buscarVoo(numero);
-              }}
-            />
-          </div>
+  const formularioIcao = (
+    <div className="grid min-w-0 gap-4">
+      <BuscaVoo
+        carregando={plano.carregando || plano.carregandoSugestoes}
+        selecionado={plano.contexto?.solicitacao.id}
+        aoRecarregar={plano.recarregarVoos}
+        erro={plano.erro}
+        resumo={plano.contexto ? `${adepAtual} → ${adesAtual}` : null}
+        sugestoes={plano.sugestoes}
+        aoBuscar={(numero) => {
+          setSalvo(false);
+          setMensagem(null);
+          void plano.buscarVoo(numero);
+        }}
+      />
 
-          <div className="plano-colunas">
-            <div className="plano-contexto">
-              <TrechosDoVoo
-                pernas={plano.pernas}
-                selecionada={plano.pernaSelecionadaId}
-                aoSelecionar={(id) => {
-                  plano.selecionarPerna(id);
-                  setSalvo(false);
-                  setMensagem(null);
-                }}
+      <div className="plano-colunas">
+        <div className="plano-contexto">
+          <AeronavePlano plano={plano} />
+          <TrechosDoVoo
+            pernas={plano.pernas}
+            selecionada={plano.pernaSelecionadaId}
+            aoSelecionar={(id) => {
+              plano.selecionarPerna(id);
+              setSalvo(false);
+              setMensagem(null);
+            }}
+          />
+          {plano.contexto && (
+            <Secao
+              titulo="Resumo do voo consultado"
+              icone={ClipboardList}
+              descricao="Dados do agendamento usados no preenchimento"
+            >
+              <ResumoVoo
+                contexto={plano.contexto}
+                perna={plano.pernaSelecionada}
+                formulario={plano.formulario}
               />
-              {plano.contexto && (
-                <Secao
-                  titulo="Resumo do voo consultado"
-                  icone={ClipboardList}
-                  descricao="Dados do agendamento usados para auxiliar o preenchimento"
-                >
-                  <ResumoVoo
-                    contexto={plano.contexto}
-                    perna={plano.pernaSelecionada}
-                    formulario={plano.formulario}
-                  />
-                </Secao>
-              )}
-            </div>
+            </Secao>
+          )}
+          <ResumoRota plano={plano} aoVerMapa={() => setAbaCompleto("rotas")} />
+        </div>
 
-            <div className="plano-editor">
+        <div className="plano-editor">
               <Secao
                 titulo="Formulário de plano de voo ICAO"
                 icone={FileText}
@@ -466,82 +470,63 @@ export default function PlanoDeVoo({
                   {salvando ? "Salvando..." : salvo ? "Plano salvo" : "Salvar plano de voo"}
                 </button>
               </div>
-            </div>
-          </div>
-        </>
-      ),
-    },
-    {
-      id: "rotas",
-      label: "Rotas e mapa",
-      content: <CriarRotas plano={plano} icaos={icaos} />,
-    },
-  ];
+        </div>
+      </div>
+    </div>
+  );
 
-  const abasPlano: MorphingTabsItem[] = MENU_PLANO.map(({ id, label, icon: Icon }) => {
-    let content: MorphingTabsItem["content"];
-    if (id === "completo") {
-      content = (
-        <div className="plano-moldura">
-          <MorphingTabs
-            className="plano-tabs-inline"
-            ariaLabel="Planejamento"
-            value={abaCompleto}
-            onValueChange={(valor) => {
-              if (valor === "formulario" || valor === "rotas") setAbaCompleto(valor);
-            }}
-            items={abasPlanejamento}
-            labels={{ label: "Planejamento" }}
-            classNames={{
-              root: "bg-transparent text-[var(--app-text)] rounded-none",
-              activeTab: "plano-tabs-superficie-secundaria",
-              tab: "plano-tabs-botao plano-tabs-botao-secundaria",
-              content: "plano-tabs-conteudo plano-tabs-conteudo-secundaria",
-            }}
-          />
-        </div>
-      );
-    } else if (id === "aerodromo") {
-      content = (
-        <div className="plano-moldura">
-          <ConsultaAerodromo plano={plano} icaos={icaos} />
-        </div>
-      );
-    } else if (id === "meteorologia") {
-      content = (
-        <div className="plano-moldura">
-          <ConsultaMeteorologia />
-        </div>
-      );
-    } else {
-      content = (
-        <div className="plano-moldura">
-          <PlanosVooSalvos
-            planos={planosSalvos}
-            carregando={carregandoPlanos}
-            erro={erroPlanos}
-            aoAbrir={(item) => {
-              plano.abrirSalvo(item.payload);
-              setPlanoSalvoId(item.id);
-              setAwareDcerta(false);
-              setAba("completo");
-              setAbaCompleto("formulario");
-              setSalvo(false);
-              setMensagem(null);
-            }}
-            onRecarregar={() => void carregarPlanosSalvos()}
-          />
-        </div>
+  const abrirAerodromo = (icao: string) => {
+    plano.setConsultaAerodromo(icao);
+    plano.setAerodromoAtivo(icao);
+    setAba("aerodromo");
+  };
+
+  const conteudo = () => {
+    if (aba === "aerodromo") return <ConsultaAerodromo plano={plano} icaos={icaos} />;
+    if (aba === "meteorologia") return <ConsultaMeteorologia icaos={icaos} />;
+    if (aba === "salvos") {
+      return (
+        <PlanosVooSalvos
+          planos={planosSalvos}
+          carregando={carregandoPlanos}
+          erro={erroPlanos}
+          aoAbrir={(item) => {
+            plano.abrirSalvo(item.payload);
+            setPlanoSalvoId(item.id);
+            setAwareDcerta(false);
+            setAba("completo");
+            setAbaCompleto("formulario");
+            setSalvo(false);
+            setMensagem(null);
+          }}
+          onRecarregar={() => void carregarPlanosSalvos()}
+        />
       );
     }
-
-    return {
-      id,
-      label,
-      icon: <Icon size={16} />,
-      content,
-    };
-  });
+    return (
+      <div className="grid min-w-0 gap-4">
+        <div role="tablist" aria-label="Planejamento" className="flex gap-2 border-b border-border">
+          {SUBMENU_PLANO.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={abaCompleto === id}
+              onClick={() => setAbaCompleto(id)}
+              className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-xs font-semibold transition-colors ${
+                abaCompleto === id
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon size={15} aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+        {abaCompleto === "formulario" ? formularioIcao : <CriarRotas plano={plano} aoAbrirAerodromo={abrirAerodromo} />}
+      </div>
+    );
+  };
 
   if (!plano.pronto) {
     return (
@@ -553,26 +538,25 @@ export default function PlanoDeVoo({
 
   return (
     <div className="plano-pagina">
-      <header className="plano-cabecalho">
-        <div className="plano-aba-titulo plano-faixa-cabecalho">
-          <TituloPlano
-            nivel="h1"
-            titulo="Plano de voo"
-            descricao="Planejamento, rotas e consultas aeronáuticas"
-            icone={Plane}
-          />
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+            <Plane size={22} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-tight text-foreground">Plano de voo</h1>
+            <p className="text-xs text-muted-foreground">
+              Planejamento ICAO (itens 7 a 19), rotas, combustível e consultas aeronáuticas
+            </p>
+          </div>
         </div>
 
-        <div className="plano-cabecalho-acoes">
+        <div className="flex flex-wrap items-center gap-2.5">
           {(plano.formulario.identificacao || adepAtual || adesAtual) && (
-            <div className="plano-status-voo" aria-label="Resumo operacional ativo">
-              <span className="font-bold">
-                {plano.formulario.identificacao || "SEM IND."}
-              </span>
+            <div className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-3 font-mono text-xs tabular-nums text-foreground" aria-label="Resumo operacional ativo">
+              <span className="font-bold text-primary">{plano.formulario.identificacao || "SEM IND."}</span>
               <span className="opacity-40">·</span>
-              <span>
-                {adepAtual || "----"} → {adesAtual || "----"}
-              </span>
+              <span>{adepAtual || "----"} → {adesAtual || "----"}</span>
               {plano.formulario.eobt && (
                 <>
                   <span className="opacity-40">·</span>
@@ -582,29 +566,35 @@ export default function PlanoDeVoo({
             </div>
           )}
 
-          <button type="button" onClick={iniciarNovo} className="plano-novo">
-            <FilePlus2 size={16} aria-hidden /> Novo plano
+          <button type="button" onClick={iniciarNovo} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-primary/30 bg-primary/15 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/25">
+            <FilePlus2 size={16} aria-hidden="true" /> Novo plano
           </button>
         </div>
       </header>
 
-      <MorphingTabs
-        className="plano-tabs-main"
-        ariaLabel="Menu do plano de voo"
-        value={aba}
-        onValueChange={(valor) => {
-          const item = MENU_PLANO.find(({ id }) => id === valor);
-          if (item) setAba(item.id);
-        }}
-        items={abasPlano}
-        labels={{ label: "Menu do plano de voo" }}
-        classNames={{
-          root: "bg-transparent text-[var(--app-text)] rounded-none",
-          activeTab: "plano-tabs-superficie",
-          tab: "plano-tabs-botao",
-          content: "plano-tabs-conteudo",
-        }}
-      />
+      <div role="tablist" aria-label="Menu do plano de voo" className="flex flex-wrap gap-1.5 rounded-xl border border-border bg-card p-1">
+        {MENU_PLANO.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={aba === id}
+            onClick={() => setAba(id)}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-xs font-semibold transition-colors ${
+              aba === id
+                ? "border-primary/35 bg-primary/15 text-primary"
+                : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <Icon size={16} aria-hidden="true" /> {label}
+            {id === "salvos" && planosSalvos.length > 0 && (
+              <span className="rounded bg-muted px-1.5 font-mono text-[10px]">{planosSalvos.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div className="min-w-0">{conteudo()}</div>
 
       <Dialog open={modalConformidade} onOpenChange={setModalConformidade}>
         <DialogContent className="dark:border-[#283449] dark:bg-[#151c2a] dark:text-slate-100">

@@ -80,20 +80,20 @@
   filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--paleta-black-0) 12%, transparent));
 }
 .rh-folder-tone-0 {
-  --pasta-frente: var(--paleta-steelblue-48-2);
-  --pasta-fundo: var(--paleta-darkcyan-36);
+  --pasta-frente: #1b4f8a;
+  --pasta-fundo: #14365e;
 }
 .rh-folder-tone-1 {
-  --pasta-frente: var(--paleta-indianred-56);
-  --pasta-fundo: var(--paleta-maroon-44);
+  --pasta-frente: #1e5aa3;
+  --pasta-fundo: #173f78;
 }
 .rh-folder-tone-2 {
-  --pasta-frente: var(--paleta-slategrey-48);
-  --pasta-fundo: var(--paleta-darkslategrey-34);
+  --pasta-frente: #26507f;
+  --pasta-fundo: #1b3d63;
 }
 .rh-folder-tone-3 {
-  --pasta-frente: var(--paleta-mediumseagreen-43);
-  --pasta-fundo: var(--paleta-darkslategrey-31);
+  --pasta-frente: #2f6db3;
+  --pasta-fundo: #1d4e89;
 }
 .rh-folder-back {
   fill: var(--pasta-fundo);

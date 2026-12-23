@@ -190,8 +190,8 @@
   --popover-foreground: 216 30% 94%;
   --popover-border: 216 36% 24%;
 
-  --primary: 144 80% 43%;
-  --primary-foreground: 214 47% 6%;
+  --primary: 207 91% 48%;
+  --primary-foreground: 0 0% 100%;
   --secondary: 216 38% 15%;
   --secondary-foreground: 216 28% 92%;
   --muted: 216 35% 14%;
@@ -201,16 +201,16 @@
   --destructive: 0 68% 52%;
   --destructive-foreground: 0 0% 100%;
   --input: 216 29% 29%;
-  --ring: 144 80% 43%;
+  --ring: 207 91% 55%;
 
   --sidebar: 214 47% 3%;
   --sidebar-foreground: 216 28% 92%;
   --sidebar-border: 216 38% 17%;
-  --sidebar-primary: 144 80% 43%;
-  --sidebar-primary-foreground: 214 47% 6%;
+  --sidebar-primary: 207 91% 55%;
+  --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 210 58% 17%;
   --sidebar-accent-foreground: 216 30% 96%;
-  --sidebar-ring: 144 80% 43%;
+  --sidebar-ring: 207 91% 55%;
 
   --table-head: 216 42% 14%;
   --table-head-fg: 216 30% 95%;
@@ -226,16 +226,16 @@
   --chart-4: 260 78% 70%;
   --chart-5: 0 76% 63%;
 
-  --app-action: #16c75e;
-  --app-action-hover: #2ee076;
-  --app-action-text: #04070b;
-  --app-action-line: #16c75e;
-  --app-action-line-hover: #2ee076;
+  --app-action: #168be0;
+  --app-action-hover: #3aa5ee;
+  --app-action-text: #ffffff;
+  --app-action-line: #168be0;
+  --app-action-line-hover: #3aa5ee;
   --app-cabecalho: hsl(var(--sidebar));
   --botao-claro: #173f78;
   --botao-claro-hover: #2a62b8;
-  --app-selected: hsl(144 80% 43% / .16);
-  --app-selected-line: hsl(144 80% 50% / .72);
+  --app-selected: hsl(207 91% 52% / .16);
+  --app-selected-line: hsl(207 91% 60% / .72);
 
   --app-hl: hsl(0 0% 100% / .035);
   --app-elevation: 0 8px 22px -14px hsl(222 70% 2% / .78);

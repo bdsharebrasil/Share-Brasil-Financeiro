@@ -41,7 +41,7 @@ export function FolderCard({
           className={cn(
             "absolute left-[2px] top-0 h-[15px] w-[27px]",
             "rounded-t-[5px]",
-            "bg-[#159bd3]",
+            "bg-[#173f78]",
             "transition-all duration-200",
             isOpen && "w-[31px]"
           )}
@@ -52,7 +52,7 @@ export function FolderCard({
           className={cn(
             "absolute bottom-[2px] left-0 h-[39px] w-[58px]",
             "rounded-[3px_3px_6px_6px]",
-            "bg-gradient-to-b from-[#19a8df] to-[#078ac5]",
+            "bg-gradient-to-b from-[#1d4e89] to-[#14365e]",
             "shadow-[0_4px_8px_rgba(0,0,0,0.20)]",
             "transition-transform duration-200",
             "group-hover:-translate-y-[1px]",
@@ -66,7 +66,7 @@ export function FolderCard({
             "absolute bottom-[7px] left-[6px]",
             "h-[29px] w-[49px]",
             "rounded-[2px_2px_4px_4px]",
-            "bg-gradient-to-b from-[#25b1e8] to-[#0b96d0]",
+            "bg-gradient-to-b from-[#26507f] to-[#1b4f8a]",
             "shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]",
             "transition-all duration-200",
             "group-hover:brightness-110",
@@ -80,7 +80,7 @@ export function FolderCard({
             absolute left-[15px] top-[7px]
             h-[8px] w-[40px]
             rounded-[2px]
-            bg-[#3db7e7]
+            bg-[#2f6db3]
             opacity-90
           "
         />

@@ -135,7 +135,8 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
               </div>
             </div>
           </header>
-          <Table className="rh-table min-w-[820px]" data-theme-table="off">
+          <div className="rh-table-wrap">
+          <Table className="rh-table min-w-[760px]" data-theme-table="off">
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead className="min-w-[240px]">Descrição</TableHead>
@@ -180,6 +181,7 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
                 })}
               </TableBody>
           </Table>
+          </div>
           <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-4 py-3">
             <strong className="shrink-0">Holerite</strong>
             {erroHolerites ? (
@@ -206,6 +208,16 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
     <section className="rh-panel rh-documentos-pastas" aria-label="Meses do extrato bancário">
       <header className="rh-panel-head">
         <div>
+          <h3>Extrato bancário</h3>
+          <p>
+            {carregando
+              ? "Carregando meses..."
+              : erro
+                ? "Não foi possível carregar"
+                : pastas.length
+                  ? `${pastas.length} ${pastas.length === 1 ? "mês" : "meses"} · ${formatarCentavos(pagamentos.reduce((soma, item) => soma + item.valor_centavos, 0))}`
+                  : "Nenhuma movimentação encontrada"}
+          </p>
         </div>
       </header>
       {carregando ? (

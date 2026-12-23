@@ -537,6 +537,8 @@ html:not(.dark) .erp-financeiro .erp-tabela thead > tr > th {
   text-overflow: ellipsis;
 }
 .erp-financeiro .erp-status-sucesso { color: var(--erp-success); background: var(--erp-success-bg); border-color: var(--erp-success-border); }
+.erp-financeiro .erp-status-entrada { color: hsl(144 62% 32%); background: hsl(144 80% 43% / .14); border-color: hsl(144 80% 43% / .38); }
+.dark .erp-financeiro .erp-status-entrada { color: hsl(144 80% 50%); }
 .erp-financeiro .erp-status-pendente { color: var(--erp-warning); background: var(--erp-warning-bg); border-color: var(--erp-warning-border); }
 .erp-financeiro .erp-status-atrasado { color: var(--erp-danger); background: var(--erp-danger-bg); border-color: var(--erp-danger-border); }
 .erp-financeiro .erp-status-aguardando { color: var(--erp-accent); background: var(--erp-accent-bg); border-color: var(--erp-accent-border); }

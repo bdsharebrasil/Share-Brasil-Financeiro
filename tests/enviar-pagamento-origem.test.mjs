@@ -18,6 +18,8 @@ test("envio direto oferece origens de despesa após a seleção do cotista", () 
 test("seleção de despesa preenche valor, descrição, categoria e anexos", () => {
   assert.match(pagina, /descricao: String\(item\.descricao \|\| item\.numero_recibo \|\| item\.numero_relatorio/);
   assert.match(historico, /texto\(dados\.descricao, dados\.numero_recibo, dados\.numero_relatorio, form\.descricao\)/);
+  assert.match(pagina, /value=\{form\.origem_id \|\| ""\}/);
+  assert.match(pagina, /onView=\{visualizarAnexoVinculado\}/);
   assert.match(pagina, /valor: item\.valor == null/);
   assert.match(pagina, /grupo_categoria:/);
   assert.match(pagina, /anexos: documentos\.length/);

@@ -344,16 +344,15 @@ export default function AnexosDinamicosField({
                         else removeLinha(a.id);
                       }}
                     />
-                    {a.url && !a.file && (
-                      <a
-                        href={a.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block px-1 py-2 text-xs text-primary underline"
-                      >
+                    {a.url && !a.file && (onView ? (
+                      <Button type="button" variant="ghost" onClick={() => onView(a.url!, a.numero || undefined)} className="h-8 px-1 text-xs text-primary underline">
+                        Abrir documento vinculado
+                      </Button>
+                    ) : (
+                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="block px-1 py-2 text-xs text-primary underline">
                         Abrir documento vinculado
                       </a>
-                    )}
+                    ))}
                   </>
                 ) : (
                   <AnexosDinamicos

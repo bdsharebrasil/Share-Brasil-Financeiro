@@ -116,6 +116,8 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const [aniversariantesHoje, setAniversariantesHoje] = useState<AniversarioShare[]>([]);
   const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
+  const [abastecimentoDiarioDestino, setAbastecimentoDiarioDestino] = useState<{ abastecimentoId: string; nonce: number } | undefined>(undefined);
+  const [diarioAbastecimentoDestino, setDiarioAbastecimentoDestino] = useState<{ lancamentoId: string; aeronaveId?: string; ano?: number; mes?: number; nonce: number } | undefined>(undefined);
   const [menuAtivo, setMenuAtivo] = useState(navegacaoFinanceiroShareLegada ? "financeiro-share" : navegacaoInicial.menuAtivo);
   const [tema, setTema] = useState<Tema>(() => lerTemaUsuario(usuarioSessaoId));
   const [menuAberto, setMenuAberto] = useState(false);
@@ -516,10 +518,10 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     if (menuAtivo === "perfil") return <Perfil tema={tema} onAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} />;
     if (ambiente === "operacoes" && menuAtivo === "agendamentos") return <Agendamentos aoFechar={() => setMenuAtivo("overview")} aoAbrirPlano={(id) => { setPlanoAgendamentoId(id); setMenuAtivo("plano-de-voo"); }} />;
     if (ambiente === "operacoes" && menuAtivo === "plano-de-voo") return <PlanoDeVoo key={planoAgendamentoId || "novo-plano"} agendamentoInicialId={planoAgendamentoId} />;
-    if (ambiente === "operacoes" && menuAtivo === "diario-de-bordo") return <DiarioBordo usuarioId={usuarioAtualId} aoVoltar={() => setMenuAtivo("overview")} aoAbrirAerodromos={() => setMenuAtivo("aerodromos")} />;
+    if (ambiente === "operacoes" && menuAtivo === "diario-de-bordo") return <DiarioBordo usuarioId={usuarioAtualId} aoVoltar={() => setMenuAtivo("overview")} aoAbrirAerodromos={() => setMenuAtivo("aerodromos")} abastecimentoInicialId={abastecimentoDiarioDestino?.abastecimentoId} destinoLancamento={diarioAbastecimentoDestino} aoAbrirAbastecimento={(abastecimentoId) => { setAbastecimentoDiarioDestino({ abastecimentoId, nonce: Date.now() }); setAmbiente("operacoes"); setMenuAtivo("abastecimentos"); setMenuAberto(false); }} />;
     if (ambiente === "operacoes" && menuAtivo === "aerodromos") return <Aerodromos aoVoltar={() => setMenuAtivo("diario-de-bordo")} />;
     if (ambiente === "operacoes" && menuAtivo === "tripulacao") return <GestaoTripulacao aoVoltar={() => setMenuAtivo("overview")} />;
-    if (ambiente === "operacoes" && menuAtivo === "abastecimentos") return <ControleAbastecimento aoVoltar={() => setMenuAtivo("overview")} />;
+    if (ambiente === "operacoes" && menuAtivo === "abastecimentos") return <ControleAbastecimento key={`abastecimentos-${abastecimentoDiarioDestino?.nonce || "lista"}`} initialRecordId={abastecimentoDiarioDestino?.abastecimentoId} aoVoltar={() => setMenuAtivo("overview")} aoAbrirLancamentoDiario={(destino) => { setDiarioAbastecimentoDestino({ ...destino, nonce: Date.now() }); setAmbiente("operacoes"); setMenuAtivo("diario-de-bordo"); setMenuAberto(false); }} />;
     if (ambiente === "operacoes" && menuAtivo === "ctm") return <CTM />;
     if (ambiente === "gestor" && menuAtivo === "gestao-ponto" && podeGerirPonto) return <PontoShareBrasil gestaoInicial />;
     if (ambiente === "gestor" && menuAtivo === "ferias") return <Ferias />;

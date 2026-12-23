@@ -24,7 +24,9 @@ const chaveDetalheDiario = (aeronaveId: string, periodo: { ano: number; mes: num
 const chaveMesDiario = (periodo: { ano: number; mes: number }) => `${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
 type RelatorioDiarioImpressao = { meses: DiarioDetalhesResponse[]; modoConsumo: "celula" | "tvoo" };
 
-export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
+export type DestinoLancamentoDiario = { lancamentoId: string; aeronaveId?: string; ano?: number; mes?: number; nonce: number };
+
+export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos, abastecimentoInicialId, destinoLancamento, aoAbrirAbastecimento }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void; abastecimentoInicialId?: string; destinoLancamento?: DestinoLancamentoDiario; aoAbrirAbastecimento?: (abastecimentoId: string) => void }) {
   const now = useMemo(() => new Date(), []);
   const [ano, setAno] = useState(now.getFullYear());
   const [aeronaves, setAeronaves] = useState<DiarioAeronaveResumo[]>([]);
@@ -61,6 +63,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [modoConsumo, setModoConsumo] = useState<"celula" | "tvoo">("celula");
   const [modoCelula, setModoCelula] = useState<"ttotal" | "tvoo">("ttotal");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<string[]>([]);
+  const [lancamentoDestacadoId, setLancamentoDestacadoId] = useState<string | null>(null);
   const [preferenciasTabelaCarregadas, setPreferenciasTabelaCarregadas] = useState(false);
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
@@ -205,6 +208,30 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   };
   const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); void loadList(true); };
   const changePeriod = useCallback((value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); }, [selected, loadDetails]);
+
+  const destinoConsumido = useRef<number | null>(null);
+  useEffect(() => {
+    if (!destinoLancamento || destinoConsumido.current === destinoLancamento.nonce) return;
+    destinoConsumido.current = destinoLancamento.nonce;
+    setLancamentoDestacadoId(destinoLancamento.lancamentoId);
+    setLancamentosExpandidos((current) => [...new Set([...current, destinoLancamento.lancamentoId])]);
+    setFlightSearch("");
+    setTableTab("todos");
+    if (destinoLancamento.aeronaveId && aeronaves.length) {
+      const aeronaveDestino = aeronaves.find((item) => item.id === destinoLancamento.aeronaveId);
+      if (aeronaveDestino && selected?.id !== aeronaveDestino.id) {
+        openAircraft(aeronaveDestino);
+        if (destinoLancamento.ano && destinoLancamento.mes) {
+          window.setTimeout(() => changePeriod(`${destinoLancamento.ano}-${destinoLancamento.mes}`), 0);
+        }
+        return;
+      }
+    }
+    if (destinoLancamento.ano && destinoLancamento.mes && (destinoLancamento.ano !== period.ano || destinoLancamento.mes !== period.mes)) {
+      changePeriod(`${destinoLancamento.ano}-${destinoLancamento.mes}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destinoLancamento?.nonce]);
 
   const abrirDialogoImpressao = () => {
     setErroImpressao(null);
@@ -525,7 +552,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
                 <button type="button" className="btn" onClick={fecharDiarioFlutuante}>Trazer de volta</button>
               </div>
             ) : (
-              <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} onDestacar={abrirDiarioFlutuante} />
+              <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} onDestacar={abrirDiarioFlutuante} onAbrirAbastecimento={aoAbrirAbastecimento} lancamentoDestacadoId={lancamentoDestacadoId} />
             )}
           </div>
         )}

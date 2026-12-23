@@ -39,10 +39,12 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
     [fontes, mesesSelecionados, resultado],
   );
   const acumulado = useMemo(() => calcularAcertoAcumuladoCotistas(fontes, calculo.fim), [fontes, calculo.fim]);
-  const [valorSimulado, setValorSimulado] = useState("");
+  const [valorSimulado, setValorSimulado] = useState("12000");
+  const [categoriaSimulada, setCategoriaSimulada] = useState("Combustível");
   const [pesosSimulados, setPesosSimulados] = useState<Record<string, string>>({});
   const [par, setPar] = useState<[string, string] | null>(null);
   const [pagador, setPagador] = useState("");
+  const [cotistaIntegral, setCotistaIntegral] = useState("");
   const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("periodo");
 
   if (!calculo.balanco) {
@@ -72,7 +74,9 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
     id: item.id,
     valor: percentual(Math.floor(10000 / participantes.length) + (index < 10000 % participantes.length ? 1 : 0)),
   }));
-  const pesoAtual = (id: string) => pesosSimulados[id] ?? pesosIguais.find(p => p.id === id)?.valor ?? "";
+  const pesoAtual = (id: string) => cotistaIntegral
+    ? (id === cotistaIntegral ? "100" : "0")
+    : pesosSimulados[id] ?? pesosIguais.find(p => p.id === id)?.valor ?? "";
   const pesos = participantes.map(item => ({ id: item.id, peso: parsePeso(pesoAtual(item.id)) }));
   const somaPesos = pesos.reduce((soma, item) => soma + item.peso, 0);
   const valorCentavos = parseValor(valorSimulado);
@@ -185,10 +189,25 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
         </article>
 
         <article className="acx-card acx-card-simulador">
-          <h2>Simular próxima despesa</h2>
-          <p className="acx-hint">Prévia sem gravar lançamentos ou pagamentos</p>
-          <label className="acx-field">Valor (R$)<input inputMode="decimal" value={valorSimulado} onChange={(e) => setValorSimulado(e.target.value)} placeholder="0,00" /></label>
-          <div className="acx-row"><span>Divisão: <b>{Number.isFinite(somaPesos) ? percentual(somaPesos) : "—"}%</b></span><button type="button" className="acx-link" onClick={() => setPesosSimulados({})}>Dividir igualmente</button></div>
+          <div className="acx-simulador-head">
+            <h2>Simular próxima despesa</h2>
+            <p className="acx-hint">Descubra para quem direcionar o pagamento para equilibrar quem deve mais. Prévia sem gravar lançamentos ou pagamentos.</p>
+          </div>
+          {melhor && (
+            <div className="acx-recomendacao">
+              <strong>DIRECIONAMENTO RECOMENDADO</strong>
+              <div><b>{melhor.nome}</b><span>Saldo: {money(Math.abs(melhor.saldos.find((item) => item.id === melhor.pagadorId)?.saldoCentavos ?? 0))}</span></div>
+              <p>É quem gera o menor acerto projetado no fechamento atual. A prévia não grava lançamento nem pagamento.</p>
+            </div>
+          )}
+          <div className="acx-simulador-fields">
+            <label className="acx-field">Valor da próxima despesa (R$)<input inputMode="decimal" value={valorSimulado} onChange={(e) => setValorSimulado(e.target.value)} placeholder="0,00" /></label>
+            <label className="acx-field">Categoria<select value={categoriaSimulada} onChange={(e) => setCategoriaSimulada(e.target.value)}><option>Combustível</option><option>Manutenção / OAS</option><option>Hangaragem</option><option>Tripulação / Diárias</option><option>Tarifas INFRAERO / DECEA</option><option>Seguro</option></select></label>
+            <label className="acx-field">Regra de rateio<select value={cotistaIntegral ? "individual" : "pesos"} onChange={(e) => { if (e.target.value === "individual") setCotistaIntegral(participantes[0]?.id ?? ""); else setCotistaIntegral(""); }}><option value="pesos">Participação personalizada</option><option value="individual">100% para um cotista</option></select></label>
+            <label className="acx-field">Quem paga (simular)<select value={pagador || melhor?.pagadorId || ""} onChange={(e) => setPagador(e.target.value)}>{melhor && <option value={melhor.pagadorId}>Recomendado ({melhor.nome})</option>}{participantes.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
+          </div>
+          <label className="acx-field">Atribuir 100% para um cotista específico (opcional)<select value={cotistaIntegral} onChange={(e) => setCotistaIntegral(e.target.value)}><option value="">Usar regra de rateio acima ({categoriaSimulada})</option>{participantes.map((p) => <option key={p.id} value={p.id}>Somente {p.nome} (100%)</option>)}</select></label>
+          <div className="acx-row"><span>Divisão: <b>{Number.isFinite(somaPesos) ? percentual(somaPesos) : "—"}%</b></span><button type="button" className="acx-link" onClick={() => { setPesosSimulados({}); setCotistaIntegral(""); }}>Dividir igualmente</button></div>
           {participantes.map((p) => (
             <label key={p.id} className="acx-weight"><span>{p.nome}</span><input aria-label={"Percentual de " + p.nome} inputMode="decimal" value={pesoAtual(p.id)} onChange={(e) => setPesosSimulados((v) => ({ ...v, [p.id]: e.target.value }))} /></label>
           ))}

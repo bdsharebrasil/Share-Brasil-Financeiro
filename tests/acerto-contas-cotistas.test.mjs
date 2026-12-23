@@ -97,6 +97,19 @@ test("card Quem deve a quem apresenta matriz devedor por credor", async () => {
   assert.match(estilos, /\.acx-matrix td\[data-destaque="sim"\]/);
 });
 
+test("simulador de próxima despesa exibe direcionamento e parâmetros da referência", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  const estilos = await readFile(new URL("../src/components/FinanceiroCotista/acerto-cotistas.css", import.meta.url), "utf8");
+  assert.match(componente, /DIRECIONAMENTO RECOMENDADO/);
+  assert.match(componente, /Categoria/);
+  assert.match(componente, /Regra de rateio/);
+  assert.match(componente, /Quem paga \(simular\)/);
+  assert.match(componente, /Atribuir 100% para um cotista específico/);
+  assert.match(componente, /setCategoriaSimulada/);
+  assert.match(estilos, /\.acx-recomendacao/);
+  assert.match(estilos, /\.acx-simulador-fields/);
+});
+
 test("acerto mensal e acumulado até o corte são separados, inclusive meses não selecionados", () => {
   const periodo = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-11"]);
   const acumulado = calcularAcertoAcumuladoCotistas(fontes, periodo.fim);

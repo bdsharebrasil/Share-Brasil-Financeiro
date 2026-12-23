@@ -334,7 +334,11 @@ function formFromEntry(
     ),
     local_combustivel: entry?.local_combustivel || "",
 
-    abastecido: Boolean(extra?.abastecido || extra?.abastecimento_id),
+    abastecido: Boolean(
+      extra?.abastecido ||
+        extra?.abastecimento_id ||
+        Number(entry?.litros_combustivel_abastecido || 0) > 0,
+    ),
     abastecimento_id: texto(extra?.abastecimento_id),
     abastecimento_litros: texto(
       extra?.abastecimento_litros ??
@@ -342,8 +346,12 @@ function formFromEntry(
     ),
     abastecimento_data:
       texto(extra?.abastecimento_data).slice(0, 10) || dataRegistro,
-    abastecimento_cliente_id: texto(extra?.abastecimento_cliente_id),
-    abastecimento_socio_id: texto(extra?.abastecimento_socio_id),
+    abastecimento_cliente_id:
+      texto(extra?.abastecimento_cliente_id) ||
+      (extra?.abastecimento_id ? "" : texto(entry?.cliente_id)),
+    abastecimento_socio_id:
+      texto(extra?.abastecimento_socio_id) ||
+      (extra?.abastecimento_id ? "" : texto(entry?.socio_id)),
     abastecimento_local:
       texto(extra?.abastecimento_local) || entry?.local_combustivel || "",
     abastecimento_numero_comanda: texto(
@@ -431,7 +439,12 @@ export default function DiarioLancamentoForm({
   const [abastecimentosReload, setAbastecimentosReload] = useState(0);
   const [abastecimentoModo, setAbastecimentoModo] = useState<
     "existente" | "novo"
-  >("existente");
+  >(() =>
+    initialData?.abastecimento_id ||
+    Number(initialData?.litros_combustivel_abastecido || 0) <= 0
+      ? "existente"
+      : "novo",
+  );
 
   const [coordenadasAerodromos, setCoordenadasAerodromos] = useState<
     Record<string, Coordenada>
@@ -472,7 +485,12 @@ export default function DiarioLancamentoForm({
       ),
     );
     setSolicitacaoSelecionada("");
-    setAbastecimentoModo("existente");
+    setAbastecimentoModo(
+      initialData?.abastecimento_id ||
+        Number(initialData?.litros_combustivel_abastecido || 0) <= 0
+        ? "existente"
+        : "novo",
+    );
     setError(null);
   }, [initialData, diarioMesId, aeronaveId, sugestaoTrecho]);
 
@@ -1161,8 +1179,16 @@ export default function DiarioLancamentoForm({
               litros: number("abastecimento_litros"),
               data:
                 value("abastecimento_data") || value("data_registro"),
-              cliente_id: value("abastecimento_cliente_id") || null,
-              socio_id: value("abastecimento_socio_id") || null,
+              cliente_id:
+                value("abastecimento_cliente_id") ||
+                (Boolean(form.voo_emprestado)
+                  ? value("cliente_tomador_emprestimo_id") || null
+                  : null),
+              socio_id:
+                value("abastecimento_socio_id") ||
+                (Boolean(form.voo_emprestado)
+                  ? value("socio_tomador_emprestimo_id") || null
+                  : null),
               local:
                 value("abastecimento_local") ||
                 value("local_combustivel") ||

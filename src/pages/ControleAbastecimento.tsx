@@ -517,6 +517,7 @@ function AbastecimentoLinhaCotista({
   deletingSelected,
   onUpload,
   onPreview,
+  onAbrirDiario,
 }: {
   record: Abastecimento;
   onEdit: (record: Abastecimento) => void;
@@ -526,18 +527,24 @@ function AbastecimentoLinhaCotista({
   deletingSelected: boolean;
   onUpload: (id: string, type: TipoArquivo, file?: File) => void;
   onPreview: (id: string, type: TipoArquivo) => void;
+  onAbrirDiario?: (record: Abastecimento) => void;
 }) {
   const comandaInputRef = useRef<HTMLInputElement>(null);
   const notaInputRef = useRef<HTMLInputElement>(null);
   const boletoInputRef = useRef<HTMLInputElement>(null);
   const recordLabel =
     record.numero_comanda || record.numero_nf || record.numero_voo || date(record.data);
+  const vinculadoDiario = Boolean(record.lancamento_diario_id);
 
   return (
     <tr
       aria-selected={selected}
       className={`transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03] ${
-        selected ? "bg-sky-50 dark:bg-white/[0.06]" : ""
+        vinculadoDiario
+          ? "bg-amber-200/70 font-bold dark:bg-amber-400/15"
+          : selected
+            ? "bg-sky-50 dark:bg-white/[0.06]"
+            : ""
       }`}
     >
       <td className="px-2 py-3 text-center">
@@ -554,16 +561,39 @@ function AbastecimentoLinhaCotista({
         {date(record.data)}
       </td>
       <td className="px-3 py-3 font-mono tabular-nums text-slate-900 dark:text-white">
-        <div
-          title={record.numero_voo || undefined}
-          className="break-words text-sm leading-tight"
-        >
-          {record.numero_voo || "—"}
-        </div>
+        {vinculadoDiario ? (
+          <button
+            type="button"
+            onClick={() => onAbrirDiario?.(record)}
+            title="Abrir lançamento no Diário de Bordo"
+            aria-label={`Abrir lançamento do abastecimento ${recordLabel} no Diário de Bordo`}
+            className="cursor-pointer break-words text-left text-sm font-bold leading-tight text-amber-700 underline decoration-amber-500 decoration-2 underline-offset-2 hover:opacity-80 dark:text-amber-300"
+          >
+            {record.numero_voo || "Ver no Diário"}
+          </button>
+        ) : (
+          <div
+            title={record.numero_voo || undefined}
+            className="break-words text-sm leading-tight"
+          >
+            {record.numero_voo || "—"}
+          </div>
+        )}
         {record.matricula_registro && (
           <div className="text-[10px] text-slate-500 dark:text-slate-400">
             {record.matricula_registro}
           </div>
+        )}
+        {vinculadoDiario && (
+          <button
+            type="button"
+            onClick={() => onAbrirDiario?.(record)}
+            title="Abrir lançamento no Diário de Bordo"
+            aria-label={`Abrir no Diário de Bordo o abastecimento ${recordLabel}`}
+            className="mt-1 cursor-pointer rounded bg-amber-300/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 underline decoration-amber-600 underline-offset-2 hover:bg-amber-300 dark:bg-amber-400/25 dark:text-amber-200"
+          >
+            Diário de Bordo
+          </button>
         )}
       </td>
       <td className="px-3 py-3">
@@ -770,9 +800,11 @@ const FILTROS_PASTA = { ano: "", status: "", tipo: "", busca: "" };
 export default function ControleAbastecimento({
   aoVoltar,
   initialRecordId,
+  aoAbrirLancamentoDiario,
 }: {
   aoVoltar?: () => void;
   initialRecordId?: string;
+  aoAbrirLancamentoDiario?: (destino: { lancamentoId: string; aeronaveId?: string; ano?: number; mes?: number }) => void;
 }) {
   const [tab, setTab] = useState<"registros" | "fornecedores">("registros");
   const [options, setOptions] = useState<AbastecimentoOpcoes | null>(null);
@@ -1539,6 +1571,17 @@ export default function ControleAbastecimento({
                             deletingSelected={excluindo}
                             onUpload={(id, type, file) => void upload(id, type, file)}
                             onPreview={(id, type) => void previewFile(id, type)}
+                            onAbrirDiario={(item) => {
+                              if (!item.lancamento_diario_id) return;
+                              const ano = Number(String(item.data || "").slice(0, 4));
+                              const mes = Number(String(item.data || "").slice(5, 7));
+                              aoAbrirLancamentoDiario?.({
+                                lancamentoId: item.lancamento_diario_id,
+                                aeronaveId: item.aeronave_id ?? undefined,
+                                ano: Number.isFinite(ano) && ano > 0 ? ano : undefined,
+                                mes: Number.isFinite(mes) && mes > 0 ? mes : undefined,
+                              });
+                            }}
                           />
                         ))
                       ) : (

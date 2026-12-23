@@ -2,17 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const ler=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
-test('cartão de baixa usa stepper em três etapas e mantém o diálogo rolável em telas menores',async()=>{
+test('cartão de baixa usa duas etapas no padrão do multi-step-form e mantém o diálogo rolável em telas menores',async()=>{
 	 const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
 	 assert.match(css,/overflow-y: auto/);
 	 assert.match(css,/max-height: min\(94dvh, 62rem\)/);
-	 assert.match(cartao,/<Stepper[\s\S]*?value=\{etapa\}[\s\S]*?onValueChange=\{setEtapa\}/);
+	 assert.match(cartao,/aria-label="Progresso da baixa"/);
+	 assert.doesNotMatch(cartao,/<Stepper/);
 	 assert.match(cartao,/title: entradaCaixaShare \? "Recebimento" : "Despesa"/);
-	 assert.match(cartao,/\{ id: 2, title: "Rateio"/);
-	 assert.match(cartao,/\{ id: 3, title: "Pagamento"/);
+	 assert.match(cartao,/\{ id: 2, title: "Pagamento"/);
+	 assert.doesNotMatch(cartao,/title: "Rateio"/);
 	 assert.match(cartao,/etapa === 1 &&/);
 	 assert.match(cartao,/etapa === 2 &&/);
-	 assert.match(cartao,/etapa === 3 &&/);
+	 assert.doesNotMatch(cartao,/etapa === 3/);
+	 assert.doesNotMatch(cartao,/bg-black\/|text-white|bg-zinc-900/);
 	 assert.doesNotMatch(cartao,/rotateY|versoRef|frenteRef/);
 });
 test('baixa do cotista renderiza somente o stepper e persiste os dados no próprio envio',async()=>{
@@ -103,8 +105,8 @@ test('entrada de reembolso no caixa Share destaca o cartão no stepper',async()=
  assert.match(card,/destaqueReembolso\s*\?\s*"#4ade80"/);
  assert.match(card,/multiple/);
  assert.match(card,/Adicionar arquivos/);
- assert.match(card,/<Stepper[\s\S]*?steps=\{wizardSteps\}/);
- assert.match(card,/text-white\/80/);
+ assert.match(card,/aria-label="Progresso da baixa"/);
+ assert.match(card,/tracking-\[\.14em\] text-muted-foreground">\{rotuloTipo\}/);
 });
 test('Registrado por não é coletado no modal nem apresentado no cartão',async()=>{
  const [modal,card,api]=await Promise.all([
@@ -126,7 +128,7 @@ test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',as
  assert.match(modal,/entradaCaixaShare=\{ehEntrada\}/);
  assert.match(modal,/Entrada Caixa Share/);
  assert.match(card,/entradaCaixaShare \? "Dados do recebimento" : "Dados da despesa"/);
- assert.match(card,/\{ id: 2, title: "Rateio"/);
+ assert.match(card,/\{ id: 2, title: "Pagamento"/);
  assert.match(receber,/aria-label="Progresso do recebimento"/);
  assert.match(receber,/aria-valuenow=\{Number\(percentualRecebido\.toFixed\(1\)\)\}/);
 });

@@ -4,6 +4,7 @@ import { CreditCard, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import type React from "react";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface Transaction {
   id: string;
@@ -30,9 +31,11 @@ const formatarValor = (valor: number) =>
 export default function TransactionList({
   transactions,
   header,
+  className,
 }: {
   transactions: Transaction[];
   header?: React.ReactNode;
+  className?: string;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = transactions.find((t) => t.id === selectedId) ?? null;
@@ -41,7 +44,7 @@ export default function TransactionList({
     <div className="w-full font-sans">
       <motion.div
         layout
-        className="w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm"
+        className={cn("w-full overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm", className)}
         transition={spring}
       >
         {header && <div className="border-b border-dashed border-border px-4 pb-4 pt-4">{header}</div>}

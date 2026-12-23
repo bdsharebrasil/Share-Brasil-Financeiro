@@ -64,10 +64,11 @@ export default function VooEmOperacaoMapa({
   const posicaoAoVivo: Coord | null = useMemo(() => pernaAtualVisivel && !historico && vooComSinalNoAr(voo) && voo.rastreio
     && coordenadaRastreioValida(voo.rastreio)
     ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [historico, pernaAtualVisivel, voo]);
-  const ultimaPosicaoSemAgendamento: Coord | null = useMemo(() => pernaAtualVisivel && voo.sem_agendamento && voo.rastreio
+  // Sem agendamento, o marcador ao vivo aparece também com sinal atrasado (até 120 s) ou em solo: a aeronave da frota não some do mapa.
+  const ultimaPosicaoSemAgendamento: Coord | null = useMemo(() => pernaAtualVisivel && voo.sem_agendamento && !posicaoAoVivo && voo.rastreio
     && voo.rastreio.visto_ha_s !== null && voo.rastreio.visto_ha_s >= 0 && voo.rastreio.visto_ha_s <= 120
     && coordenadaRastreioValida(voo.rastreio)
-    ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [pernaAtualVisivel, voo]);
+    ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [pernaAtualVisivel, voo, posicaoAoVivo]);
   const trilhaVisivel = useMemo(() => (voo.trilha || []).filter((ponto) => !pernaId || ponto.trilha_id === pernaId), [voo.trilha, pernaId]);
 
   // Cada ponto do mapa é de uma fonte conhecida: aeródromo, trilha ou ADS-B atual.
@@ -231,7 +232,7 @@ export default function VooEmOperacaoMapa({
           <Marker longitude={ultimaPosicaoSemAgendamento.lon} latitude={ultimaPosicaoSemAgendamento.lat} anchor="center">
             <div className="relative flex items-center justify-center" title="Última posição recebida do ADS-B">
               <span className="absolute -top-9 whitespace-nowrap rounded-md border border-amber-300/50 bg-slate-950/90 px-2 py-1 font-mono text-[10px] font-bold text-white shadow-lg">
-                {voo.matricula_registro || "Aeronave"} · última posição {Math.max(0, Math.round(voo.rastreio.visto_ha_s ?? 0))}s atrás
+                {voo.matricula_registro || "Aeronave"}{voo.rastreio.no_solo ? " · em solo" : ""} · última posição {Math.max(0, Math.round(voo.rastreio.visto_ha_s ?? 0))}s atrás
               </span>
               <div style={{ transform: `rotate(${(voo.rastreio.rumo_graus ?? 0) - 45}deg)` }}>
                 <Plane size={27} fill="#f59e0b" className="text-white drop-shadow-[0_1px_4px_rgba(0,0,0,.8)]" />

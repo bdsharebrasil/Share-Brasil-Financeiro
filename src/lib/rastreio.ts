@@ -1,6 +1,10 @@
 import type { VooEmOperacao, PontoRastreio } from './colaborador-api';
 
 export function vooComSinalNoAr(voo: VooEmOperacao): boolean {
+  // Aeronave da frota sem agendamento também é exibida ao vivo no mapa (como marcador de última posição).
+  if (voo.sem_agendamento) {
+    return Boolean(voo.rastreio && !voo.rastreio.no_solo && voo.rastreio.visto_ha_s !== null && voo.rastreio.visto_ha_s >= 0 && voo.rastreio.visto_ha_s <= 120);
+  }
   return voo.status !== 'encerrada' && voo.rastreio_status === 'ao_vivo' && Boolean(voo.rastreio && !voo.rastreio.no_solo);
 }
 

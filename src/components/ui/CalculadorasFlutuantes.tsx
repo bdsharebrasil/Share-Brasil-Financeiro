@@ -2,13 +2,6 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeftRight, Calculator, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import ConversorUnidades from "@/components/ui/ConversorUnidades";
 
 type CalculadoraAberta = "simples" | "conversor" | null;
@@ -153,6 +146,91 @@ function CalculadoraSimples() {
   );
 }
 
+function JanelaCalculadora({ tipo, onFechar }: { tipo: CalculadoraAberta; onFechar: () => void }) {
+  const [posicao, setPosicao] = useState<{ left: number; top: number } | null>(null);
+  const janelaRef = useRef<HTMLDivElement>(null);
+  const arrasteRef = useRef<{ pointerId: number; deslocamentoX: number; deslocamentoY: number } | null>(null);
+
+  const limitarJanela = (left: number, top: number) => {
+    const janela = janelaRef.current;
+    return {
+      left: Math.max(0, Math.min(window.innerWidth - (janela?.offsetWidth ?? 0), left)),
+      top: Math.max(0, Math.min(window.innerHeight - (janela?.offsetHeight ?? 0), top)),
+    };
+  };
+
+  useEffect(() => {
+    const janela = janelaRef.current;
+    if (!janela) return;
+    janela.focus({ preventScroll: true });
+    const ajustar = () => setPosicao((atual) => atual && limitarJanela(atual.left, atual.top));
+    const observador = new ResizeObserver(ajustar);
+    observador.observe(janela);
+    window.addEventListener("resize", ajustar);
+    return () => {
+      observador.disconnect();
+      window.removeEventListener("resize", ajustar);
+    };
+  }, [tipo]);
+
+  if (!tipo) return null;
+
+  const titulo = tipo === "conversor" ? "Conversor de unidades" : "Calculadora simples";
+
+  const iniciarArraste = (evento: PointerEvent<HTMLDivElement>) => {
+    const janela = janelaRef.current;
+    if (!janela || evento.button !== 0 || (evento.target as Element).closest("button")) return;
+    const retangulo = janela.getBoundingClientRect();
+    arrasteRef.current = {
+      pointerId: evento.pointerId,
+      deslocamentoX: evento.clientX - retangulo.left,
+      deslocamentoY: evento.clientY - retangulo.top,
+    };
+    evento.currentTarget.setPointerCapture(evento.pointerId);
+  };
+
+  const mover = (evento: PointerEvent<HTMLDivElement>) => {
+    const arraste = arrasteRef.current;
+    if (!arraste || arraste.pointerId !== evento.pointerId) return;
+    setPosicao(limitarJanela(evento.clientX - arraste.deslocamentoX, evento.clientY - arraste.deslocamentoY));
+  };
+
+  const finalizarArraste = () => {
+    arrasteRef.current = null;
+  };
+
+  return (
+    <div
+      ref={janelaRef}
+      role="dialog"
+      aria-label={titulo}
+      tabIndex={-1}
+      onKeyDown={(evento) => {
+        // Esc fecha primeiro o menu do conversor, se estiver aberto.
+        if (evento.key === "Escape" && !evento.currentTarget.querySelector('[role="menu"]')) onFechar();
+      }}
+      style={posicao ?? { right: 16, bottom: 96 }}
+      className={`fixed z-40 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl outline-none ${tipo === "conversor" ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(20rem,calc(100vw-2rem))]"}`}
+    >
+      <div
+        onPointerDown={iniciarArraste}
+        onPointerMove={mover}
+        onPointerUp={finalizarArraste}
+        onPointerCancel={finalizarArraste}
+        className="flex shrink-0 cursor-grab touch-none select-none items-center justify-between gap-2 border-b border-border bg-muted/60 py-1.5 pl-4 pr-1.5 active:cursor-grabbing"
+      >
+        <span className="text-sm font-semibold">{titulo}</span>
+        <Button type="button" variant="ghost" size="icon" aria-label="Fechar calculadora" onClick={onFechar} className="h-8 w-8">
+          <X size={16} />
+        </Button>
+      </div>
+      <div className="scroll-fino min-h-0 overflow-y-auto overscroll-contain p-3">
+        {tipo === "conversor" ? <ConversorUnidades className="!border-0 !p-0 !shadow-none" /> : <CalculadoraSimples />}
+      </div>
+    </div>
+  );
+}
+
 export function CalculadorasFlutuantes() {
   const [menuAberto, setMenuAberto] = useState(false);
   const [calculadoraAberta, setCalculadoraAberta] = useState<CalculadoraAberta>(null);
@@ -171,10 +249,6 @@ export function CalculadorasFlutuantes() {
     window.addEventListener("resize", ajustarPosicao);
     return () => window.removeEventListener("resize", ajustarPosicao);
   }, []);
-
-  const fecharCalculadora = (aberta: boolean) => {
-    if (!aberta) setCalculadoraAberta(null);
-  };
 
   const iniciarArraste = (evento: PointerEvent<HTMLButtonElement>) => {
     if (evento.button !== 0) return;
@@ -270,21 +344,7 @@ export function CalculadorasFlutuantes() {
         </Button>
       </div>
 
-      <Dialog open={calculadoraAberta !== null} onOpenChange={fecharCalculadora}>
-        <DialogContent className={calculadoraAberta === "conversor" ? "max-w-2xl" : "max-w-sm"}>
-          <DialogHeader>
-            <DialogTitle>
-              {calculadoraAberta === "conversor" ? "Conversor de unidades" : "Calculadora simples"}
-            </DialogTitle>
-            <DialogDescription>
-              {calculadoraAberta === "conversor"
-                ? "Converta valores entre diferentes unidades."
-                : "Faça operações básicas de adição, subtração, multiplicação e divisão."}
-            </DialogDescription>
-          </DialogHeader>
-          {calculadoraAberta === "conversor" ? <ConversorUnidades /> : <CalculadoraSimples />}
-        </DialogContent>
-      </Dialog>
+      <JanelaCalculadora tipo={calculadoraAberta} onFechar={() => setCalculadoraAberta(null)} />
       </>,
       document.body,
     )

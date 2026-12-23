@@ -75,7 +75,7 @@
 
   /* Relevo universal estilo Gestor */
   --app-hl: hsl(0 0% 100% / .96);
-  --app-elevation: inset 0 1px 0 rgba(255,255,255,.8), 0 18px 32px -14px rgba(15,23,42,.4), 0 2px 6px rgba(15,23,42,.08);
+  --app-elevation: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 hsl(222 35% 18% / .07), 0 1px 3px hsl(222 40% 14% / .20), 0 8px 18px -4px hsl(222 40% 14% / .30), 0 18px 32px -14px rgba(15,23,42,.38);
   --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 3px 8px hsl(222 40% 14% / .24), 0 14px 26px -5px hsl(222 40% 14% / .34);
   --app-elevation-card: var(--app-elevation);
   --app-elevation-popover:
@@ -87,7 +87,8 @@
   --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .28), inset 0 -2px 0 hsl(0 0% 0% / .16), 0 1px 2px hsl(222 45% 12% / .35), 0 6px 12px -4px hsl(222 60% 25% / .38);
   --app-sheen: linear-gradient(180deg, hsl(0 0% 100% / .22), hsl(0 0% 100% / 0) 60%);
   --app-sheen-soft: linear-gradient(180deg, hsl(0 0% 100% / .28), hsl(0 0% 100% / 0));
-  --app-card-sheen: linear-gradient(to bottom, hsl(var(--card)), hsl(var(--muted) / .6));
+  --app-card-sheen: linear-gradient(180deg, hsl(0 0% 100% / .34), hsl(0 0% 100% / 0) 42%, hsl(222 45% 45% / .07)), linear-gradient(180deg, hsl(var(--card)), hsl(var(--secondary) / .55));
+  --app-canvas-sheen: radial-gradient(72rem 34rem at 100% -10%, hsl(var(--primary) / .13), transparent 62%), radial-gradient(52rem 26rem at -8% 0%, hsl(var(--chart-4) / .10), transparent 66%), radial-gradient(46rem 24rem at 50% 112%, hsl(var(--chart-2) / .07), transparent 68%), linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / .82));
 
   /* Semânticos */
   --app-info: #1d4fc4;
@@ -377,10 +378,13 @@ table, table * { font-family: var(--app-font) !important; }
 
 /* Reforço tipográfico universal no modo claro */
 html:not(.dark) body { color: hsl(var(--foreground)); font-weight: 500; }
-html:not(.dark) :where(h1, h2, h3, h4, h5, h6) { font-weight: 750; text-shadow: none; }
+html:not(.dark) :where(h1, h2, h3, h4, h5, h6) { font-weight: 800; letter-spacing: -.015em; text-shadow: none; }
+html:not(.dark) .app-page-header h1 { font-size: clamp(1.3rem, 2.6cqi, 1.625rem); font-weight: 800; letter-spacing: -.025em; }
 html:not(.dark) :is(label, th, legend, strong, b, [data-erp-card-title], .campo-rotulo) { font-weight: 700; }
 html:not(.dark) :is(.font-normal, .font-light) { font-weight: 500; }
 html:not(.dark) .font-medium { font-weight: 600; }
+html:not(.dark) .font-semibold { font-weight: 700; }
+html:not(.dark) .font-bold { font-weight: 800; }
 
 /* 05. SHELL E CABEÇALHO */
 html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecalho); }
@@ -392,6 +396,8 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
   background-color: var(--app-canvas);
   color: var(--app-text);
 }
+html:not(.dark) .app-shell { background-image: var(--app-canvas-sheen); }
+html:not(.dark) .app-main-scroll { background-color: transparent; background-image: var(--app-canvas-sheen); }
 
 @media (min-width: 768px) {
   .app-shell {
@@ -458,6 +464,36 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-elevation);
 }
+/* Cards genéricos do Tailwind (bg-card) ganham o mesmo relevo no light */
+html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card\/65, .bg-card\/70, .bg-card\/75, .bg-card\/80, .bg-card\/85, .bg-card\/90, .bg-card\/95) {
+  background-image: var(--app-card-sheen);
+  border-color: var(--app-card-line);
+  box-shadow: var(--app-elevation);
+}
+html:not(.dark) .aero-card { overflow: hidden; }
+/* Padrão da página de aeronaves restaurado: tom colorido, borda da cor e título forte */
+.aero-card, .aero-grupo {
+  --tom-bg: var(--app-surface);
+  --tom-line: var(--app-card-line);
+  --tom-fg: var(--app-text);
+  background-color: var(--tom-bg);
+  border-color: var(--tom-line);
+}
+.aero-grupo > h2 { color: var(--tom-fg); font-weight: 800; }
+.aero-tom-info    { --tom-bg: var(--app-info-soft);    --tom-line: var(--app-info-line);    --tom-fg: var(--app-info); }
+.aero-tom-success { --tom-bg: var(--app-success-soft); --tom-line: var(--app-success-line); --tom-fg: var(--app-success); }
+.aero-tom-warning { --tom-bg: var(--app-warning-soft); --tom-line: var(--app-warning-line); --tom-fg: var(--app-warning); }
+.aero-tom-violet  { --tom-bg: var(--app-violet-soft);  --tom-line: var(--app-violet-line);  --tom-fg: var(--app-violet); }
+.aero-tom-danger  { --tom-bg: var(--app-danger-soft);  --tom-line: var(--app-danger-line);  --tom-fg: var(--app-danger); }
+html:not(.dark) :is(.aero-card, .aero-grupo) { background-image: var(--app-card-sheen), var(--app-sheen-soft); }
+html:not(.dark) :is(.aero-tom-info, .aero-tom-success, .aero-tom-warning, .aero-tom-violet, .aero-tom-danger) {
+  background-image: linear-gradient(180deg, hsl(0 0% 100% / .38), hsl(0 0% 100% / 0) 46%), linear-gradient(180deg, var(--tom-bg), color-mix(in srgb, var(--tom-bg) 72%, hsl(var(--secondary))));
+}
+@media (hover: hover) and (pointer: fine) {
+  button.aero-card { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+  button.aero-card:hover:not(:disabled) { transform: translateY(-2px); border-color: hsl(var(--primary) / .55); box-shadow: var(--app-elevation-lift); }
+}
+@media (prefers-reduced-motion: reduce) { button.aero-card:hover:not(:disabled) { transform: none; } }
 
 :where(
   .financeiro-panel-header, .sb-panel-header, .fb-card-header,
@@ -472,6 +508,15 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
   border-start-end-radius: inherit;
   box-shadow: inset 0 1px 0 var(--app-hl);
 }
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) {
+  background-color: var(--erp-section-head);
+  background-image: var(--app-sheen-soft), linear-gradient(180deg, hsl(var(--sidebar) / .96), hsl(var(--sidebar) / .86));
+  color: var(--erp-section-text);
+  border-bottom: 1px solid var(--app-card-line);
+  box-shadow: inset 0 1px 0 var(--app-hl), 0 6px 14px -8px hsl(222 45% 15% / .45);
+}
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) :is(h1, h2, h3, h4, h5, h6, [data-erp-card-title], [data-erp-card-description]) { color: var(--erp-section-text); }
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) :where(h1, h2, h3, h4, h5, h6, [data-erp-card-title]) { font-weight: 800; letter-spacing: -.015em; }
 
 :where(
   .financeiro-panel-header, .sb-panel-header, .fb-card-header,
@@ -481,6 +526,7 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
   font-weight: 650;
 }
 :where([data-erp-card-description]) { color: var(--app-muted); }
+html:not(.dark) [data-erp-card-header] [data-erp-card-description] { color: hsl(var(--sidebar-foreground) / .82); }
 
 .app-card-interactive, .financeiro-kpi {
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
@@ -491,6 +537,8 @@ html:has(.app-shell), body:has(.app-shell) { background-color: var(--app-cabecal
     box-shadow: var(--app-elevation-lift);
   }
 }
+html:not(.dark) .financeiro-kpi { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--accent) / .55), transparent 58%); }
+html:not(.dark) .financeiro-kpi--primary { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--primary) / .16), transparent 62%); border-color: hsl(var(--primary) / .55); }
 
 /* 07. TABELAS UNIVERSAIS */
 :where(

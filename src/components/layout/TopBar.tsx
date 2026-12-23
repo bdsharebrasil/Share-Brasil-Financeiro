@@ -81,7 +81,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-sidebar-ring")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, "[html:not(.dark)_&]:bg-[#07162c]", open && "border-sidebar-ring")}>
         <WeatherIcon size={14} className={weatherIconClass} />
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -357,7 +357,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
       <div className="flex shrink-0 items-center justify-end justify-self-end gap-1 md:gap-[13px] md:mx-px md:px-3">
         <div
           className={cn(
-            "tophead-control hidden items-center gap-2 bg-sidebar-accent font-mono text-muted-foreground lg:flex lg:mx-px",
+            "tophead-control hidden items-center gap-2 bg-sidebar-accent font-mono text-muted-foreground lg:flex lg:mx-px [html:not(.dark)_&]:bg-[#07162c]",
             TOPHEAD_CONTROL_SURFACE_CLASS,
             pontoAtivo && ambiente === "share-brasil"
               ? "!border-emerald-400/40 !bg-emerald-400/10 text-emerald-200 dark:!border-emerald-400/40 [html:not(.dark)_&]:!border-emerald-400/40"
@@ -414,7 +414,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             onClick={() => setNotificacoesAbertas((aberta) => !aberta)}
             aria-expanded={notificacoesAbertas}
             title="Notificações"
-            className="tophead-control relative inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-sidebar-border bg-sidebar-accent p-0 text-sidebar-foreground transition-colors hover:border-sidebar-ring"
+            className="tophead-control relative inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-sidebar-border bg-sidebar-accent p-0 text-sidebar-foreground transition-colors hover:border-sidebar-ring [html:not(.dark)_&]:bg-[#07162c]"
           />
           {notificacoesAbertas &&
             typeof document !== "undefined" &&

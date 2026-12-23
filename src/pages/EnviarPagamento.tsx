@@ -1227,7 +1227,19 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     setSalvando(true);
     setErro("");
     const criados: Record<string, EnvioPagamento> = { ...enviosPorCotista };
-    const cotistasParaCriar = tipo === "share" ? [] : cotistasSelecionados.filter((cotista) => linhasAlocadas.some((linha) => linha.cotista_id === cotista.id));
+    const cotistasComAnexoExclusivo = [...new Set(form.anexos.map((anexo) => anexo.cotista_id).filter((id): id is string => Boolean(id)))];
+    const cotistaPagadorReembolso = tipo === "reembolso" && !vinculoRelatorio
+      ? (cotistasComAnexoExclusivo.length === 1 ? cotistasComAnexoExclusivo[0] : cotistasSelecionados.length === 1 ? cotistasSelecionados[0].id : null)
+      : null;
+    if (tipo === "reembolso" && !vinculoRelatorio && !cotistaPagadorReembolso) {
+      setErro("Selecione os documentos exclusivos do cotista que fará o pagamento. O reembolso será enviado uma única vez pelo valor integral.");
+      setSalvando(false);
+      return;
+    }
+    const cotistasParaCriar = tipo === "share" ? [] : cotistasSelecionados.filter((cotista) =>
+      linhasAlocadas.some((linha) => linha.cotista_id === cotista.id)
+      && (tipo !== "reembolso" || cotista.id === cotistaPagadorReembolso),
+    );
     const progressoLote: Record<string, string> = Object.fromEntries(cotistasParaCriar.map((cotista) => [cotista.id, criados[cotista.id] ? "CRIADO" : "PENDENTE"]));
     const persistirProgressoLote = () => persistirRascunho({
       etapa: totalEtapas,
@@ -1257,7 +1269,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         fornecedor: form.fornecedor, fornecedor_id: form.fornecedor_id,
         categoria_id: vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id, categoria_cliente_id: tipo === "cliente" ? form.categoria_id : undefined, categoria_nome: vinculoRelatorio ? categoriaViagemShare?.nome : form.categoria_nome, tipo_caixa: tipo === "cliente" ? "CLIENTE" : "SHARE", gera_rateio: exigeCliente, pago_diretamente: false,
         grupo_categoria: form.grupo_categoria, tipo_despesa: form.tipo_despesa,
-        pago_por: tipo === "cliente" ? null : form.pago_por || "share", periodicidade: form.periodicidade,
+        pago_por: tipo === "cliente" ? null : tipo === "reembolso" && cotistaPagadorReembolso ? cotistaPagadorReembolso : form.pago_por || "share", periodicidade: form.periodicidade,
         ...numerosDocumento(form.anexos),
         anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id }) => ({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id })),
         tipo_rateio: form.tipo_rateio,
@@ -1273,11 +1285,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         return {
           ...payload,
           idempotency_key: `${idempotency_key}:${cotistaId}`,
-          valor_centavos: linha.valor_centavos,
+          valor_centavos: tipo === "reembolso" ? valorCentavos : linha.valor_centavos,
           cotista_id: cotistaId,
           // O percentual interno da solicitação é 100% do valor desta linha;
           // percentual_uso preserva a fração real do rateio original.
-          rateio_linhas: [{ ...linha, percentual: 100, percentual_uso: Number(linha.percentual) }],
+          rateio_linhas: tipo === "reembolso"
+            ? linhasAlocadas.map((rateio) => ({ ...rateio, percentual_uso: Number(rateio.percentual) }))
+            : [{ ...linha, percentual: 100, percentual_uso: Number(linha.percentual) }],
           anexos: vinculoRelatorio ? payload.anexos.map((anexo: { cotista_id?: string }) => { const { cotista_id: _cotista, ...compartilhado } = anexo; return compartilhado; }) : anexosDoCotista,
           ...numerosDocumento(vinculoRelatorio ? form.anexos : form.anexos.filter((anexo) => !anexo.cotista_id || anexo.cotista_id === cotistaId)),
         };

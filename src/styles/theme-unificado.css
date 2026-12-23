@@ -411,7 +411,7 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
 }
 
 .app-shell .app-topbar {
-  --sidebar: 215 68% 28%;
+  --sidebar: 215 47% 12%;
   --sidebar-accent: 216 70% 21%;
   --sidebar-border: 213 50% 46%;
   --sidebar-ring: 210 100% 78%;

@@ -429,11 +429,13 @@ function FolderCard({
   name,
   description,
   count,
+  duplicates = 0,
   onClick,
 }: {
   name: string;
   description: string;
   count: number;
+  duplicates?: number;
   onClick: () => void;
 }) {
   return (
@@ -448,7 +450,18 @@ function FolderCard({
         <div className="absolute bottom-[7px] left-[6px] h-[29px] w-[49px] rounded-[2px_2px_4px_4px] bg-gradient-to-b from-[#25b1e8] to-[#0b96d0] shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] transition-all duration-200 group-hover:brightness-110" />
         <div className="absolute left-[15px] top-[7px] h-[8px] w-[40px] rounded-[2px] bg-[#3db7e7] opacity-90" />
       </div>
-      <span className="block max-w-full truncate text-sm font-semibold text-foreground">{name}</span>
+      <span className="flex max-w-full items-center justify-center gap-1.5 text-sm font-semibold text-foreground">
+        {duplicates > 0 && (
+          <span
+            title={`${duplicates} lançamentos duplicados`}
+            className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border border-amber-500/50 bg-amber-500/15 px-1.5 text-[11px] font-bold tabular-nums text-amber-700 dark:text-amber-300"
+          >
+            {duplicates}
+            <span className="sr-only"> lançamentos duplicados em </span>
+          </span>
+        )}
+        <span className="truncate">{name}</span>
+      </span>
       <span className="block max-w-full truncate text-xs text-muted-foreground">{description}</span>
       <span className="text-[11px] text-muted-foreground">
         {count} {count === 1 ? "documento" : "documentos"}
@@ -1573,6 +1586,7 @@ export default function ControleAbastecimento({
                       name={nomeMesAno(mes.chave)}
                       description={`${litrosTexto(somar(mes.registros).litros)} · ${money(somar(mes.registros).valor)}`}
                       count={mes.registros.length}
+                      duplicates={mes.registros.filter((r) => duplicados.has(chaveDuplicidadeAbastecimento(r))).length}
                       onClick={() => setMesSel(mes.chave)}
                     />
                   ))}

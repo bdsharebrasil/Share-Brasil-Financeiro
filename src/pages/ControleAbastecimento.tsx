@@ -1494,7 +1494,7 @@ export default function ControleAbastecimento({
               {/* Tabela de lançamentos */}
               <div className="overflow-hidden rounded-xl border border-[rgba(34,62,100,1)] bg-white dark:border-white/[0.08] dark:bg-[#0C131B]">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1280px] table-fixed border-collapse text-xs">
+                  <table className="w-full min-w-[1040px] table-fixed border-collapse text-[11px]">
                     <colgroup>
                       <col style={{ width: "3%" }} />
                       <col style={{ width: "8%" }} />

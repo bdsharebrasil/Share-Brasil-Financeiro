@@ -10,12 +10,14 @@ import {
 } from "@/lib/acerto-contas-cotistas";
 import { cn } from "@/lib/utils";
 import { CartaoWidget, GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
+import { ContasPagoPor } from "./ContasPagoPor";
 
 type Props = {
   fontes: FontesAcertoCotistas;
   erroFonte?: string | null;
   mesesSelecionados: string[];
   resultado?: ResultadoAcertoCotistas;
+  aeronaveId?: string;
 };
 
 type Simulacao = ReturnType<typeof simularProximaDespesa>;
@@ -48,14 +50,25 @@ const competenciaAviso = (valor: string) => {
 };
 
 export function AcertoContasCotistasResumo({
-  fontes,
+  aeronaveId,
+  fontes: fontesOriginais,
   erroFonte,
   mesesSelecionados,
   resultado,
 }: Props) {
+  // "Pago por" alterado nesta tela, aplicado sem esperar recarregar o painel.
+  const [marcados, setMarcados] = useState<Record<string, string | null>>({});
+  const alterado = Object.keys(marcados).length > 0;
+  const fontes = useMemo(
+    () => !alterado || !fontesOriginais ? fontesOriginais : {
+      ...fontesOriginais,
+      rateios: fontesOriginais.rateios.map((r) => r.id in marcados ? { ...r, responsavelId: marcados[r.id] } : r),
+    },
+    [fontesOriginais, marcados, alterado],
+  );
   const calculo = useMemo(
-    () => resultado ?? calcularAcertoContasCotistas(fontes, mesesSelecionados),
-    [fontes, mesesSelecionados, resultado],
+    () => (!alterado && resultado) || calcularAcertoContasCotistas(fontes, mesesSelecionados),
+    [fontes, mesesSelecionados, resultado, alterado],
   );
   const acumulado = useMemo(
     () => calcularAcertoAcumuladoCotistas(fontes, calculo.fim),
@@ -68,7 +81,7 @@ export function AcertoContasCotistasResumo({
   const [par, setPar] = useState<[string, string] | null>(null);
   const [pagador, setPagador] = useState("");
   const [cotistaIntegral, setCotistaIntegral] = useState("");
-  const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("periodo");
+  const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("acumulado");
 
   if (!calculo.balanco) {
     return (
@@ -253,7 +266,8 @@ export function AcertoContasCotistasResumo({
       </div>
 
       <GradeWidgetsCotista
-        rowHeight={180}
+        // Mais altura quando algum card tem a linha "Em aberto".
+        rowHeight={participantes.some((p) => p.emAbertoCentavos > 0) ? 204 : 180}
         maxColumns={Math.min(4, participantes.length || 1)}
         widgets={participantes.map((p) => {
           const isCredor = p.saldoCentavos > 0;
@@ -302,12 +316,25 @@ export function AcertoContasCotistasResumo({
                 <dl className="mt-auto grid gap-1.5">
                   <LinhaWidget rotulo="Rateio lançado" valor={money(p.devidoCentavos)} />
                   <LinhaWidget rotulo="Valor pago" valor={money(p.pagoCentavos)} />
+                  {p.emAbertoCentavos > 0 && (
+                    <LinhaWidget rotulo="Em aberto na conta dele" valor={money(p.emAbertoCentavos)} />
+                  )}
                 </dl>
               </CartaoWidget>
             ),
           };
         })}
       />
+
+      {aeronaveId && (
+        <ContasPagoPor
+          aeronaveId={aeronaveId}
+          balanco={balanco}
+          onSalvo={(ids, responsavel) =>
+            setMarcados((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, responsavel])) }))
+          }
+        />
+      )}
 
       {/* Grid principal: Matriz/Quitação + Simulador */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">

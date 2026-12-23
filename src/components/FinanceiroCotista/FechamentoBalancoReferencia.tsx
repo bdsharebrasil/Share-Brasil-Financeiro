@@ -1056,6 +1056,7 @@ export function FechamentoBalancoReferencia({
               erroFonte={d.balanco_detalhado_erro}
               mesesSelecionados={b.meses}
               resultado={acerto}
+              aeronaveId={d.balanco_operacional?.aeronaveId}
             />
         </section>
       )}

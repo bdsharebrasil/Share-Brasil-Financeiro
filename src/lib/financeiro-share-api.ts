@@ -2652,3 +2652,11 @@ export function confirmarConciliacaoBaixaDireta(id: string, previa: PreviaConcil
     method: "POST", body: JSON.stringify({token:previa.token, confirmado:true, motivo, valor_pago_centavos:previa.totalCentavos, pagador_id:previa.pagadorId}),
   });
 }
+
+/** Grava o "Pago por" de uma despesa ainda sem baixa; null volta a cada um pagar a sua parte. */
+export function definirResponsavelConta(aeronaveId: string, rateioIds: string[], responsavelId: string | null) {
+  return financeiroRequest<{ success: boolean; atualizados: number }>("/api/financeiro/cotista/balanco-responsavel", {
+    method: "POST",
+    body: JSON.stringify({ aeronave_id: aeronaveId, rateio_ids: rateioIds, responsavel_conta_id: responsavelId }),
+  });
+}

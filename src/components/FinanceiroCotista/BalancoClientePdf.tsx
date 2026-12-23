@@ -401,8 +401,8 @@ function AcertoPage({ resultado, ids, aeronave, periodo, participante }: { resul
       <Title sub="Custo atribuído × pagamentos pessoais confirmados no período">Acerto entre cotistas</Title>
       {!b ? <Elevated accent={C.loan}><Text style={STYLE.paragraph}>{resultado.erro || "Fonte detalhada indisponível para o acerto entre cotistas."}</Text></Elevated> : <>
         <Elevated accent={C.blue} pad={0}>
-          <Table headers={["Cotista", "Custo atribuído", "Pagamento pessoal", "Diferença"]} widths={[2.4, 1, 1, 1]}
-            rows={saldos.map((s) => [s.nome, money(s.devidoCentavos), money(s.pagoCentavos), money(s.saldoCentavos)])} tone={tomSaldo} />
+          <Table headers={["Cotista", "Custo atribuído", "Pagamento pessoal", "Em aberto na conta", "Diferença"]} widths={[2.4, 1, 1, 1, 1]}
+            rows={saldos.map((s) => [s.nome, money(s.devidoCentavos), money(s.pagoCentavos), money(s.emAbertoCentavos), money(s.saldoCentavos)])} tone={tomSaldo} />
         </Elevated>
         <Text style={[STYLE.sectionTitle, { marginTop: 12 }]}>Quem deve a quem</Text>
         {comps.length ? comps.map((c, i) => (

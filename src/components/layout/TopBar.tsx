@@ -16,7 +16,7 @@ import { classePapelPerfil } from "@/lib/papel-perfil";
 const AVATAR_PADRAO = "/icon.pilot.png";
 
 const TOPHEAD_CONTROL_SURFACE_CLASS =
-  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71,140,172,0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
+  "rounded-[9px] border border-sidebar-border bg-sidebar-accent px-2.5 py-0.5 text-[11px] transition-colors hover:border-sidebar-ring sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:text-[rgb(251,254,255)]";
 
 const CIDADES_METEOROLOGIA = [
   { id: "SBSP", label: "São Paulo · SBSP" },
@@ -81,7 +81,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-sidebar-ring")}>
         <WeatherIcon size={14} className={weatherIconClass} />
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -312,7 +312,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
   const naoLidas = notificacoes.filter((item) => !item.lido).length;
 
   return (
-    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b border-border bg-sidebar [html:not(.dark)_&]:border-b-[rgb(39,59,73)] md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
+    <header className="app-topbar relative z-40 flex shrink-0 items-center justify-between md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 border-b border-sidebar-border bg-sidebar md:-ml-[calc(var(--sidebar-w,76px)_+_1px)] md:w-[calc(100%+var(--sidebar-w,76px))] md:pr-[44px] md:pl-px">
       <div className="flex min-w-0 flex-1 items-center gap-1 md:gap-3 md:justify-center">
         <button
           type="button"
@@ -329,7 +329,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           id="dashboard-mobile"
           value={ambiente}
           onChange={(event) => aoTrocarAmbiente(event.target.value as Ambiente)}
-          className="tophead-control min-w-0 h-11 max-w-[128px] rounded-[6px] border border-border bg-card px-2 text-xs font-bold text-sidebar-foreground outline-none focus:border-primary md:hidden"
+          className="tophead-control min-w-0 h-11 max-w-[128px] rounded-[6px] border border-sidebar-border bg-sidebar-accent px-2 text-xs font-bold text-sidebar-foreground outline-none focus:border-primary md:hidden"
         >
           {ambientesVisiveis.map((item) => (
             <option key={item} value={item}>
@@ -338,7 +338,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           ))}
         </select>
       </div>
-      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-border bg-card/70 px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start [html:not(.dark)_&]:border-[rgba(81,91,99,1)] [html:not(.dark)_&]:bg-[rgba(10,18,29,1)]">
+      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-sidebar-border bg-sidebar-accent px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start">
         {ambientesVisiveis.map((item) => (
           <button
             type="button"
@@ -347,9 +347,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             aria-pressed={ambiente === item}
             className={cn(
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
-              ambiente === item
-                ? "!border-[rgba(77,108,131,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]"
-                : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              ambiente !== item && "text-muted-foreground hover:bg-sidebar hover:text-sidebar-accent-foreground",
             )}
           >
             {nomesAmbiente[item]}
@@ -416,7 +414,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             onClick={() => setNotificacoesAbertas((aberta) => !aberta)}
             aria-expanded={notificacoesAbertas}
             title="Notificações"
-            className="tophead-control relative inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-[rgba(208,216,226,0.35)] bg-[#0a121d] p-0 text-[rgb(240,247,252)] transition-colors hover:border-[rgba(71,140,172,0.55)] hover:bg-[rgb(14,25,36)] [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)]"
+            className="tophead-control relative inline-flex size-9 shrink-0 items-center justify-center rounded-[9px] border border-sidebar-border bg-sidebar-accent p-0 text-sidebar-foreground transition-colors hover:border-sidebar-ring"
           />
           {notificacoesAbertas &&
             typeof document !== "undefined" &&

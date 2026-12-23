@@ -411,11 +411,15 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
 }
 
 .app-shell .app-topbar {
+  --sidebar: 215 68% 28%;
+  --sidebar-accent: 216 70% 21%;
+  --sidebar-border: 213 50% 46%;
+  --sidebar-ring: 210 100% 78%;
   box-sizing: border-box;
   height: var(--app-header-height);
   padding-block: calc(var(--safe-area-top) + 11px) 10px;
   padding-inline: max(12px, var(--safe-area-left)) max(12px, var(--safe-area-right));
-  background-color: var(--app-cabecalho);
+  background-color: hsl(var(--sidebar));
   background-image: none;
   color: hsl(var(--sidebar-foreground));
   border-color: hsl(var(--sidebar-border));
@@ -441,10 +445,11 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   color: hsl(var(--sidebar-foreground));
 }
 .app-topbar :where(button, select, a):focus-visible { outline-color: hsl(var(--sidebar-ring)); }
-.app-topbar .menu-cabecalho[aria-pressed="true"] {
-  background-color: hsl(var(--sidebar-accent));
-  color: hsl(var(--sidebar-accent-foreground));
-  box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
+.app-shell .app-topbar .menu-cabecalho[aria-pressed="true"] {
+  background-color: hsl(var(--sidebar-ring));
+  border-color: hsl(var(--sidebar-ring));
+  color: #0b2450;
+  box-shadow: none;
 }
 
 /* 06. SUPERFÍCIES UNIVERSAIS — mesmo contorno e relevo do Gestor em todo o app */
@@ -789,7 +794,7 @@ html:not(.dark) :is(.agenda-primary, .sb-toggle) {
     border-color: color-mix(in srgb, var(--app-action-hover) 85%, white);
   }
 }
-html:not(.dark) :is(.agenda-primary, .agenda-control:is([aria-current="page"], [aria-pressed="true"]), .app-topbar .menu-cabecalho[aria-pressed="true"], .sb-toggle) {
+html:not(.dark) :is(.agenda-primary, .agenda-control:is([aria-current="page"], [aria-pressed="true"]), .sb-toggle) {
   background-color: var(--app-action);
   border-color: var(--app-action-line);
   color: var(--app-action-text);

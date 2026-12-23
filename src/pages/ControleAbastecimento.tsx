@@ -239,6 +239,7 @@ type CotistaRateioForm = {
   cotista_id: string;
   numero_comanda: string;
   numero_nf: string;
+  valor: string;
   arquivos: Arquivos;
   existente?: { comanda_url: string | null; nota_url: string | null; boleto_url: string | null } | null;
 };
@@ -248,9 +249,13 @@ const novoCotistaRateio = (cotista_tipo: "cliente" | "socio", cotista_id: string
   cotista_id,
   numero_comanda: "",
   numero_nf: "",
+  valor: "",
   arquivos: semArquivos(),
   existente: null,
 });
+const centavos = (valor: string | number) => Math.round(Number(valor || 0) * 100);
+const totalRateadoCentavos = (cotistas: CotistaRateioForm[]) =>
+  cotistas.reduce((soma, c) => soma + centavos(c.valor), 0);
 
 /* ============================================================
  * Componentes pequenos
@@ -1102,6 +1107,7 @@ export default function ControleAbastecimento({
         ...novoCotistaRateio(anexo.cotista_tipo, anexo.cotista_id),
         numero_comanda: anexo.numero_comanda || "",
         numero_nf: anexo.numero_nf || "",
+        valor: anexo.valor_rateado_centavos != null ? (Number(anexo.valor_rateado_centavos) / 100).toFixed(2) : "",
         existente: { comanda_url: anexo.comanda_url, nota_url: anexo.nota_url, boleto_url: anexo.boleto_url },
       }))
     );
@@ -1127,6 +1133,10 @@ export default function ControleAbastecimento({
     }
     if (form.status === "pago" && !form.data_pagamento) {
       notifyError("Informe a data do pagamento para um abastecimento pago.");
+      return;
+    }
+    if (form.rateio_entre_cotistas && totalRateadoCentavos(rateioCotistas) > centavos(valorTotal)) {
+      notifyError("O valor rateado não pode ser maior que o valor total da despesa.");
       return;
     }
 
@@ -1160,7 +1170,9 @@ export default function ControleAbastecimento({
         const idsRateio = rateioCotistas.map((c) => c.cotista_id).filter(Boolean);
         if (!idsRateio.length) falhas.push("selecione ao menos um cotista no rateio");
         try {
-          await salvarCotistasRateioAbastecimento(recordId, rateioCotistas.filter((c) => c.cotista_id).map((c) => ({ cotista_tipo: c.cotista_tipo, cotista_id: c.cotista_id, numero_comanda: c.numero_comanda || null, numero_nf: c.numero_nf || null })));
+          const { cotistas: gravados } = await salvarCotistasRateioAbastecimento(recordId, rateioCotistas.filter((c) => c.cotista_id).map((c) => ({ cotista_tipo: c.cotista_tipo, cotista_id: c.cotista_id, numero_comanda: c.numero_comanda || null, numero_nf: c.numero_nf || null, valor_rateado_centavos: c.valor ? centavos(c.valor) : null })));
+          const valorNaoGravado = rateioCotistas.some((c) => c.valor && Number(gravados?.find((g) => g.cotista_id === c.cotista_id && g.cotista_tipo === c.cotista_tipo)?.valor_rateado_centavos) !== centavos(c.valor));
+          if (valorNaoGravado) falhas.push("valores do rateio (o servidor não os gravou)");
           for (const cotista of rateioCotistas) {
             if (!cotista.cotista_id) continue;
             for (const type of ["comanda", "nota", "boleto"] as const) {
@@ -1914,7 +1926,7 @@ function AbastecimentoForm({
   const removerCotistaRateio = (chave: string) => {
     setRateioCotistas((atual) => atual.filter((c) => c.chave !== chave));
   };
-  const atualizarCotistaRateio = (chave: string, campo: "numero_comanda" | "numero_nf", valor: string) => {
+  const atualizarCotistaRateio = (chave: string, campo: "numero_comanda" | "numero_nf" | "valor", valor: string) => {
     setRateioCotistas((atual) => atual.map((c) => (c.chave === chave ? { ...c, [campo]: valor } : c)));
   };
   const atualizarArquivoCotistaRateio = (chave: string, type: TipoAnexo, file: File) => {
@@ -1936,6 +1948,9 @@ function AbastecimentoForm({
     />
   );
   const statusConhecido = ["pendente", "pago", "cancelado"].includes(form.status);
+  const totalDespesa = centavos(form.valor_total);
+  const totalRateado = totalRateadoCentavos(rateioCotistas);
+  const restante = totalDespesa - totalRateado;
 
   return (
     <section ref={formRef} className="my-[55px] space-y-4 rounded-xl border border-[rgba(25,55,93,1)] bg-white px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#0C131B]">
@@ -1987,7 +2002,7 @@ function AbastecimentoForm({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="pendente">Pendente</SelectItem>
-              <SelectItem value="pago">Pago</SelectItem>
+              {editing && <SelectItem value="pago">Pago</SelectItem>}
               <SelectItem value="cancelado">Cancelado</SelectItem>
               {form.status && !statusConhecido && <SelectItem value={form.status}>{form.status}</SelectItem>}
             </SelectContent>
@@ -2163,7 +2178,7 @@ function AbastecimentoForm({
             <div>
               <p className="text-sm font-bold">Rateio entre cotistas</p>
               <p className="text-xs text-slate-500">
-                A mesma despesa para cada cotista, mas com Nº comanda, Nº NF e anexos próprios (comanda, nota fiscal e boleto de cada um).
+                A mesma despesa dividida entre os cotistas, cada um com seu valor, Nº comanda, Nº NF e anexos (comanda, nota fiscal e boleto).
               </p>
             </div>
             <div className="flex min-w-56 items-center gap-2">
@@ -2194,18 +2209,21 @@ function AbastecimentoForm({
                       <Trash2 size={14} aria-hidden="true" />
                     </Button>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <Campo label="Valor do rateio (R$)">
+                      <Input type="number" min="0" step="0.01" value={cotista.valor} onChange={(e) => atualizarCotistaRateio(cotista.chave, "valor", e.target.value)} placeholder="0,00" className={`${fieldControl} min-w-0`} />
+                    </Campo>
                     <Campo label="Nº comanda">
-                      <Input value={cotista.numero_comanda} onChange={(e) => atualizarCotistaRateio(cotista.chave, "numero_comanda", e.target.value)} placeholder="Comanda do cotista" className={`${fieldControl} min-w-0`} />
+                      <div className="flex min-w-0 gap-2">
+                        <Input value={cotista.numero_comanda} onChange={(e) => atualizarCotistaRateio(cotista.chave, "numero_comanda", e.target.value)} placeholder="Comanda" className={`${fieldControl} min-w-0 flex-1`} />
+                        <CampoAnexo label={`comanda de ${nomeCotistaRateio(cotista)}`} file={cotista.arquivos.comanda} existingUrl={cotista.existente?.comanda_url} onFileChange={(file) => atualizarArquivoCotistaRateio(cotista.chave, "comanda", file)} onVisualizar={() => onVisualizarAnexoRateio(cotista, "comanda")} onError={onError} />
+                      </div>
                     </Campo>
                     <Campo label="Nº NF">
-                      <Input value={cotista.numero_nf} onChange={(e) => atualizarCotistaRateio(cotista.chave, "numero_nf", e.target.value)} placeholder="NF do cotista" className={`${fieldControl} min-w-0`} />
-                    </Campo>
-                    <Campo label="Comanda">
-                      <CampoAnexo label={`comanda de ${nomeCotistaRateio(cotista)}`} file={cotista.arquivos.comanda} existingUrl={cotista.existente?.comanda_url} onFileChange={(file) => atualizarArquivoCotistaRateio(cotista.chave, "comanda", file)} onVisualizar={() => onVisualizarAnexoRateio(cotista, "comanda")} onError={onError} />
-                    </Campo>
-                    <Campo label="Nota fiscal">
-                      <CampoAnexo label={`nota fiscal de ${nomeCotistaRateio(cotista)}`} file={cotista.arquivos.nota} existingUrl={cotista.existente?.nota_url} onFileChange={(file) => atualizarArquivoCotistaRateio(cotista.chave, "nota", file)} onVisualizar={() => onVisualizarAnexoRateio(cotista, "nota")} onError={onError} />
+                      <div className="flex min-w-0 gap-2">
+                        <Input value={cotista.numero_nf} onChange={(e) => atualizarCotistaRateio(cotista.chave, "numero_nf", e.target.value)} placeholder="NF" className={`${fieldControl} min-w-0 flex-1`} />
+                        <CampoAnexo label={`nota fiscal de ${nomeCotistaRateio(cotista)}`} file={cotista.arquivos.nota} existingUrl={cotista.existente?.nota_url} onFileChange={(file) => atualizarArquivoCotistaRateio(cotista.chave, "nota", file)} onVisualizar={() => onVisualizarAnexoRateio(cotista, "nota")} onError={onError} />
+                      </div>
                     </Campo>
                     <Campo label="Boleto">
                       <CampoAnexo label={`boleto de ${nomeCotistaRateio(cotista)}`} file={cotista.arquivos.boleto} existingUrl={cotista.existente?.boleto_url} onFileChange={(file) => atualizarArquivoCotistaRateio(cotista.chave, "boleto", file)} onVisualizar={() => onVisualizarAnexoRateio(cotista, "boleto")} onError={onError} />
@@ -2217,6 +2235,23 @@ function AbastecimentoForm({
           ) : (
             <p className="text-xs text-slate-500">Nenhum cotista adicionado ao rateio. Use o botão + Cotista para vincular outro cotista a esta mesma despesa.</p>
           )}
+
+          <dl className="grid gap-3 rounded-lg border border-[hsl(var(--border))] p-3 sm:grid-cols-3">
+            <div>
+              <dt className="text-xs text-slate-500">Valor total da despesa</dt>
+              <dd className="text-base font-bold tabular-nums">{money(totalDespesa / 100)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Valor rateado</dt>
+              <dd className="text-base font-bold tabular-nums">{money(totalRateado / 100)}</dd>
+            </div>
+            <div aria-live="polite">
+              <dt className="text-xs text-slate-500">{restante < 0 ? "Excedente" : "Falta ratear"}</dt>
+              <dd className={`text-base font-bold tabular-nums ${restante < 0 ? "text-red-600 dark:text-red-400" : restante > 0 ? "text-amber-700 dark:text-amber-300" : "text-[#15803D] dark:text-[#2EE076]"}`}>
+                {money(Math.abs(restante) / 100)}
+              </dd>
+            </div>
+          </dl>
         </section>
       )}
 

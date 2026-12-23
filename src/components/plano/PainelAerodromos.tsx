@@ -276,12 +276,12 @@ export function PainelAerodromos({ icaos, selecionado, aoSelecionar }: { icaos: 
       {dados && !dados.carregando && (
         <div className="space-y-3">
           <div className="grid gap-3 lg:grid-cols-2">
-            <Bloco titulo="METAR · AISWEB/DECEA" descricao="Observação meteorológica" icone={CloudSun}>
+            <Bloco titulo={`METAR · ${dados.meteorologia?.source || "AISWEB/DECEA"}`} descricao="Observação meteorológica" icone={CloudSun}>
               <p className="break-words font-mono text-xs text-foreground">
                 {dados.meteorologia?.metar || "Sem METAR disponível."}
               </p>
             </Bloco>
-            <Bloco titulo="TAF · AISWEB/DECEA" descricao="Previsão meteorológica" icone={CalendarDays}>
+            <Bloco titulo={`TAF · ${dados.meteorologia?.source || "AISWEB/DECEA"}`} descricao="Previsão meteorológica" icone={CalendarDays}>
               <p className="break-words font-mono text-xs text-foreground">
                 {dados.meteorologia?.taf || "Sem TAF disponível."}
               </p>

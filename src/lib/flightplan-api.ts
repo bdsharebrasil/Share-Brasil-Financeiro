@@ -121,6 +121,85 @@ export async function buscarClima(icao: string): Promise<WeatherResponse> {
   return apiFetch(`/api/weather/${encodeURIComponent(icao)}`) as Promise<WeatherResponse>;
 }
 
+export type RedemetSigmet = {
+  fir: string;
+  numero: string | null;
+  validadeInicial: string | null;
+  validadeFinal: string | null;
+  mensagem: string;
+  fenomeno: string | null;
+  fenomenoCompleto: string | null;
+  cor: string | null;
+  transparencia: string | null;
+  /** Polígono [[lat, lon], ...] oficial da REDMET. */
+  poligono: Array<[number, number]>;
+};
+
+export type RedemetSigwxResponse = {
+  imagemInferior: string | null;
+  imagemSuperior: string | null;
+  source?: string;
+};
+
+export type RedemetRadarFrame = {
+  localidade: string;
+  nome: string | null;
+  raioKm: number | null;
+  centro: [number, number] | null;
+  limites: { latMin: number; latMax: number; lonMin: number; lonMax: number } | null;
+  imagem: string;
+  data: string | null;
+};
+
+export type RedemetRadarResponse = {
+  tipo: string;
+  frames: RedemetRadarFrame[];
+  total?: number;
+  source?: string;
+};
+
+/** SIGMETs vigentes (Brasil) via proxy backend REDMET — a chave fica no servidor. */
+export async function buscarSigmetsRedemet(pais = "Brasil"): Promise<{ sigmets: RedemetSigmet[] }> {
+  return apiFetch(`/api/redemet/sigmet?pais=${encodeURIComponent(pais)}`) as Promise<{ sigmets: RedemetSigmet[] }>;
+}
+
+/** Carta SIGWX atual via proxy backend REDMET. */
+export async function buscarSigwxRedemet(): Promise<RedemetSigwxResponse> {
+  return apiFetch("/api/redemet/sigwx") as Promise<RedemetSigwxResponse>;
+}
+
+/** Ecos de radar REDMET (maxcappi por padrão), opcionalmente de uma área. */
+export async function buscarRadarRedemet(
+  tipo = "maxcappi",
+  area?: string,
+): Promise<RedemetRadarResponse> {
+  const query = new URLSearchParams({ tipo });
+  if (area) query.set("area", area);
+  return apiFetch(`/api/redemet/radar?${query.toString()}`) as Promise<RedemetRadarResponse>;
+}
+
+export type CartoConfigResponse = {
+  configured: boolean;
+  key: string | null;
+};
+
+/**
+ * Chave pública do CARTO Basemaps entregue pelo backend (`CARTO_API_KEY` no
+ * Worker). É chave de navegador por design do CARTO (vai na URL do tile);
+ * a chave REDMET nunca passa por aqui — ela fica só no servidor.
+ * Fallback para `VITE_CARTO_API_KEY` quando o backend não a fornece.
+ */
+export async function buscarConfigCarto(): Promise<CartoConfigResponse> {
+  try {
+    const config = (await apiFetch("/api/carto/config")) as CartoConfigResponse;
+    if (config?.key?.trim()) return { configured: true, key: config.key.trim() };
+  } catch {
+    // Backend sem a rota/chave: usa o fallback de ambiente abaixo.
+  }
+  const envKey = (import.meta.env.VITE_CARTO_API_KEY as string | undefined)?.trim();
+  return envKey ? { configured: true, key: envKey } : { configured: false, key: null };
+}
+
 export async function buscarCartas(icao: string): Promise<{ charts?: ChartResponse[] }> {
   return apiFetch(`/api/charts/${encodeURIComponent(icao)}`) as Promise<{ charts?: ChartResponse[] }>;
 }

@@ -10,9 +10,11 @@ import {
   Minimize2,
   Pause,
   Play,
+  Radar,
   RotateCcw,
   Ruler,
   Satellite,
+  TriangleAlert,
   Trash2,
   Undo2,
   X,
@@ -24,6 +26,14 @@ import {
   proaVerdadeira,
 } from "@/lib/navegacao";
 import type { PontoRota } from "@/lib/tipos";
+import {
+  buscarConfigCarto,
+  buscarRadarRedemet,
+  buscarSigwxRedemet,
+  buscarSigmetsRedemet,
+  type RedemetRadarFrame,
+  type RedemetSigmet,
+} from "@/lib/flightplan-api";
 
 /**
  * Mapa do plano de voo — modelo enxuto da referência (Leaflet).
@@ -98,6 +108,13 @@ const BASES: Record<BaseMapMode, { url: string; attribution: string }> = {
   },
 };
 
+/** Aplica `?key=` do CARTO Basemaps nas bases CARTO; satélite Esri fica intacto. */
+function urlBaseComChaveCarto(modo: BaseMapMode, chave: string | null): string {
+  const base = BASES[modo];
+  if (!chave || modo === "satelite") return base.url;
+  return `${base.url}?key=${encodeURIComponent(chave)}`;
+}
+
 export function PlanoVooMap({
   pontos,
   tasKt = 240,
@@ -117,6 +134,8 @@ export function PlanoVooMap({
   const fixesRef = useRef<L.TileLayer.WMS | null>(null);
   const cloudSatRef = useRef<L.TileLayer | null>(null);
   const radarLayerRef = useRef<L.TileLayer | null>(null);
+  const sigmetGroupRef = useRef<L.LayerGroup | null>(null);
+  const redemetRadarGroupRef = useRef<L.LayerGroup | null>(null);
   const routeGroupRef = useRef<L.LayerGroup | null>(null);
   const rulerGroupRef = useRef<L.LayerGroup | null>(null);
 
@@ -142,6 +161,23 @@ export function PlanoVooMap({
   const [radarPlaying, setRadarPlaying] = useState(false);
   const [radarLoading, setRadarLoading] = useState(false);
   const [radarError, setRadarError] = useState<string | null>(null);
+  // Chave pública CARTO vinda do backend (/api/carto/config); sem ela, as
+  // URLs públicas atuais continuam sendo usadas.
+  const [chaveCarto, setChaveCarto] = useState<string | null>(null);
+
+  // Produtos REDMET/DECEA via backend (chave server-side): SIGMET, radar e SIGWX.
+  const [showSigmet, setShowSigmet] = useState(false);
+  const [sigmets, setSigmets] = useState<RedemetSigmet[]>([]);
+  const [sigmetLoading, setSigmetLoading] = useState(false);
+  const [sigmetError, setSigmetError] = useState<string | null>(null);
+  const [showRedemetRadar, setShowRedemetRadar] = useState(false);
+  const [redemetRadarFrames, setRedemetRadarFrames] = useState<RedemetRadarFrame[]>([]);
+  const [redemetRadarLoading, setRedemetRadarLoading] = useState(false);
+  const [redemetRadarError, setRedemetRadarError] = useState<string | null>(null);
+  const [sigwxUrl, setSigwxUrl] = useState<string | null>(null);
+  const [sigwxLoading, setSigwxLoading] = useState(false);
+  const [sigwxError, setSigwxError] = useState<string | null>(null);
+  const [sigwxAberta, setSigwxAberta] = useState(false);
 
   const [rulerActive, setRulerActive] = useState(false);
   const [rulerPoints, setRulerPoints] = useState<RulerPoint[]>([]);
@@ -205,6 +241,13 @@ export function PlanoVooMap({
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
+    let cancelado = false;
+    void buscarConfigCarto()
+      .then((config) => {
+        if (!cancelado && config.key) setChaveCarto(config.key);
+      })
+      .catch(() => undefined);
+
     const map = L.map(containerRef.current, {
       center: [-16.5, -51.5],
       zoom: 5,
@@ -219,6 +262,8 @@ export function PlanoVooMap({
 
     routeGroupRef.current = L.layerGroup().addTo(map);
     rulerGroupRef.current = L.layerGroup().addTo(map);
+    sigmetGroupRef.current = L.layerGroup().addTo(map);
+    redemetRadarGroupRef.current = L.layerGroup().addTo(map);
 
     // Clique no mapa adiciona ponto quando a régua está ativa (snap p/ aeródromo da rota)
     map.on("click", (e: L.LeafletMouseEvent) => {
@@ -276,12 +321,12 @@ export function PlanoVooMap({
       baseLayerRef.current = null;
     }
     const base = BASES[baseMap];
-    baseLayerRef.current = L.tileLayer(base.url, {
+    baseLayerRef.current = L.tileLayer(urlBaseComChaveCarto(baseMap, chaveCarto), {
       maxZoom: 18,
       attribution: base.attribution,
     }).addTo(map);
     baseLayerRef.current.bringToBack();
-  }, [baseMap]);
+  }, [baseMap, chaveCarto]);
 
   // WMS DECEA: ENRC-L (baixa)
   useEffect(() => {
@@ -438,6 +483,89 @@ export function PlanoVooMap({
       attribution: "Radar &copy; RainViewer",
     }).addTo(map);
   }, [showRadar, radarHost, radarFrames, radarIdx, weatherOpacity]);
+
+  // SIGMETs REDMET: busca sob demanda e desenha os polígonos oficiais.
+  useEffect(() => {
+    if (!showSigmet) return;
+    let cancelado = false;
+    setSigmetLoading(true);
+    setSigmetError(null);
+    buscarSigmetsRedemet()
+      .then((resposta) => {
+        if (!cancelado) setSigmets(resposta.sigmets ?? []);
+      })
+      .catch(() => {
+        if (!cancelado) setSigmetError("SIGMETs REDMET indisponíveis no momento.");
+      })
+      .finally(() => {
+        if (!cancelado) setSigmetLoading(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [showSigmet]);
+
+  useEffect(() => {
+    const group = sigmetGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!showSigmet) return;
+    for (const sigmet of sigmets) {
+      if (sigmet.poligono.length < 3) continue;
+      const cor = sigmet.cor && /^#[0-9a-f]{6}$/i.test(sigmet.cor) ? sigmet.cor : "#FF0000";
+      const polygon = L.polygon(sigmet.poligono, {
+        color: cor,
+        weight: 2,
+        opacity: 0.9,
+        fillColor: cor,
+        fillOpacity: 0.18,
+      });
+      polygon.bindPopup(
+        `<div style="font-family:monospace;font-size:11px;white-space:pre-wrap;max-width:320px">${sigmet.mensagem.replace(/[<>&"]/g, "")}</div>`,
+      );
+      polygon.addTo(group);
+    }
+  }, [showSigmet, sigmets]);
+
+  // Radar REDMET: busca os ecos e projeta cada imagem nos seus bounds oficiais.
+  useEffect(() => {
+    if (!showRedemetRadar) return;
+    let cancelado = false;
+    setRedemetRadarLoading(true);
+    setRedemetRadarError(null);
+    buscarRadarRedemet("maxcappi")
+      .then((resposta) => {
+        if (!cancelado) setRedemetRadarFrames(resposta.frames ?? []);
+      })
+      .catch(() => {
+        if (!cancelado) setRedemetRadarError("Radar REDMET indisponível no momento.");
+      })
+      .finally(() => {
+        if (!cancelado) setRedemetRadarLoading(false);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [showRedemetRadar]);
+
+  useEffect(() => {
+    const group = redemetRadarGroupRef.current;
+    if (!group) return;
+    group.clearLayers();
+    if (!showRedemetRadar) return;
+    for (const frame of redemetRadarFrames) {
+      if (!frame.limites || !frame.imagem) continue;
+      const bounds: L.LatLngBoundsExpression = [
+        [frame.limites.latMin, frame.limites.lonMin],
+        [frame.limites.latMax, frame.limites.lonMax],
+      ];
+      const overlay = L.imageOverlay(frame.imagem, bounds, { opacity: weatherOpacity });
+      overlay.bindPopup(
+        `<div style="font-family:monospace;font-size:11px">${(frame.nome || `Radar ${frame.localidade}`).replace(/[<>&"]/g, "")}${frame.data ? `<br/>${frame.data.replace(/[<>&"]/g, "")}` : ""}</div>`,
+      );
+      overlay.addTo(group);
+    }
+  }, [showRedemetRadar, redemetRadarFrames, weatherOpacity]);
 
   // Rota principal + alternados (pontos reais do hook)
   useEffect(() => {
@@ -695,6 +823,24 @@ export function PlanoVooMap({
               <CloudRain className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Radar</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setShowSigmet((v) => !v)}
+              className={btnToggle(showSigmet, "border-red-500/60 bg-red-500/15 text-red-800 dark:text-red-300")}
+              title="SIGMETs vigentes REDMET/DECEA (polígonos oficiais)"
+            >
+              <TriangleAlert className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">SIGMET</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRedemetRadar((v) => !v)}
+              className={btnToggle(showRedemetRadar, "border-teal-500/60 bg-teal-500/15 text-teal-800 dark:text-teal-300")}
+              title="Radar meteorológico REDMET/DECEA (MaxCAPPI)"
+            >
+              <Radar className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Radar REDMET</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -848,6 +994,41 @@ export function PlanoVooMap({
                     <span>Radar Chuva (RainViewer)</span>
                     <input type="checkbox" checked={showRadar} onChange={(e) => setShowRadar(e.target.checked)} className="accent-[#173f78] dark:accent-[#2EE076]" />
                   </label>
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span>SIGMETs (REDMET/DECEA)</span>
+                    <input type="checkbox" checked={showSigmet} onChange={(e) => setShowSigmet(e.target.checked)} className="accent-red-600" />
+                  </label>
+                  <label className="flex items-center justify-between cursor-pointer">
+                    <span>Radar MaxCAPPI (REDMET)</span>
+                    <input type="checkbox" checked={showRedemetRadar} onChange={(e) => setShowRedemetRadar(e.target.checked)} className="accent-teal-600" />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSigwxAberta((v) => !v);
+                      if (!sigwxUrl && !sigwxLoading) {
+                        setSigwxLoading(true);
+                        setSigwxError(null);
+                        buscarSigwxRedemet()
+                          .then((resposta) => setSigwxUrl(resposta.imagemInferior ?? resposta.imagemSuperior ?? null))
+                          .catch(() => setSigwxError("Carta SIGWX REDMET indisponível no momento."))
+                          .finally(() => setSigwxLoading(false));
+                      }
+                    }}
+                    className="w-full rounded-lg border border-slate-300 dark:border-white/[0.12] px-2 py-1.5 text-left font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.05] cursor-pointer"
+                  >
+                    Carta SIGWX (REDMET/DECEA)
+                  </button>
+                  {(sigmetLoading || sigmetError || (showSigmet && sigmets.length > 0)) && (
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {sigmetLoading ? "Consultando SIGMETs REDMET…" : sigmetError ?? `${sigmets.length} SIGMET(s) no mapa — clique no polígono para ler.`}
+                    </p>
+                  )}
+                  {(redemetRadarLoading || redemetRadarError) && (
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {redemetRadarLoading ? "Consultando radar REDMET…" : redemetRadarError}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -910,6 +1091,35 @@ export function PlanoVooMap({
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${radarLoading ? "animate-spin" : ""}`} />
               </button>
+            </div>
+          )}
+
+          {sigwxAberta && (
+            <div className="absolute bottom-8 right-3 z-[440] w-[min(92vw,420px)] rounded-xl border border-slate-300/80 dark:border-white/[0.14] bg-white/97 dark:bg-[#0A131E]/97 backdrop-blur-md p-3 shadow-xl text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-slate-900 dark:text-white">Carta SIGWX · REDMET/DECEA</span>
+                <button
+                  type="button"
+                  onClick={() => setSigwxAberta(false)}
+                  className="p-1 rounded hover:bg-slate-200/70 dark:hover:bg-white/[0.08] text-slate-500 cursor-pointer"
+                  title="Fechar carta SIGWX"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              {sigwxLoading && <p className="mt-2 text-slate-500 dark:text-slate-400">Consultando carta SIGWX na REDMET…</p>}
+              {!sigwxLoading && sigwxError && <p className="mt-2 text-red-600 dark:text-red-300">{sigwxError}</p>}
+              {!sigwxLoading && !sigwxError && sigwxUrl && (
+                <img
+                  src={sigwxUrl}
+                  alt="Carta de tempo significativo (SIGWX) da REDMET/DECEA"
+                  className="mt-2 max-h-[52vh] w-full rounded-lg border border-slate-200 dark:border-white/[0.1] object-contain bg-white"
+                  loading="lazy"
+                />
+              )}
+              {!sigwxLoading && !sigwxError && !sigwxUrl && (
+                <p className="mt-2 text-slate-500 dark:text-slate-400">A REDMET não retornou imagem SIGWX no momento.</p>
+              )}
             </div>
           )}
         </div>

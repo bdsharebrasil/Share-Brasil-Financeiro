@@ -76,8 +76,8 @@ export default function ConsultaMeteorologia() {
           </div>
 
           <div className="grid gap-3 lg:grid-cols-2">
-            <Bloco titulo="METAR · AISWEB/DECEA" descricao="Observação meteorológica" icone={Wind}>{dados.met.metar || "METAR indisponível."}</Bloco>
-            <Bloco titulo="TAF · AISWEB/DECEA" descricao="Previsão do aeródromo" icone={CalendarDays}>{dados.met.taf || "TAF indisponível."}</Bloco>
+            <Bloco titulo={`METAR · ${dados.met.source || "AISWEB/DECEA"}`} descricao="Observação meteorológica" icone={Wind}>{dados.met.metar || "METAR indisponível."}</Bloco>
+            <Bloco titulo={`TAF · ${dados.met.source || "AISWEB/DECEA"}`} descricao="Previsão do aeródromo" icone={CalendarDays}>{dados.met.taf || "TAF indisponível."}</Bloco>
           </div>
 
           <section className="space-y-3">

@@ -1,20 +1,13 @@
+/* ==========================================================================
+   index.css — TAILWIND + BASE CORRIGIDA + UTILITÁRIOS UNIVERSAIS
+   ========================================================================== */
 @tailwind base;
-
 @custom-variant dark (&:is(.dark *));
-
 @tailwind components;
 @tailwind utilities;
 
-/* ==========================================================================
-   INDEX GLOBAL — só Tailwind, base e componentes de infraestrutura.
-   Tokens, cores, cards, tabelas, formulários (.campo) e botões vivem no
-   theme.css (importe o theme.css ANTES deste arquivo).
-   Sem CSS por página: nada de .diario-bordo / .db-* aqui.
-   ========================================================================== */
-
-/* 1. BASE, RESET E SCROLLBARS */
 @layer base {
-  * {
+  *, *::before, *::after {
     @apply border-border;
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--primary) / 0.55) transparent;
@@ -32,10 +25,7 @@
 
   ::selection { background: hsl(var(--primary) / 0.24); }
 
-  html, body {
-    overflow-x: hidden;
-    overscroll-behavior-y: none;
-  }
+  html, body { overflow-x: hidden; overscroll-behavior-y: none; }
   body {
     @apply antialiased;
     min-width: 320px;
@@ -56,7 +46,6 @@
   :where(table) { max-width: 100%; font-variant-numeric: tabular-nums; }
 }
 
-/* 2. SHELL (Radix ScrollArea) */
 @layer components {
   .app-shell { padding-inline: var(--safe-area-left) var(--safe-area-right); }
   .app-sidebar { border-color: hsl(var(--sidebar-border)); }
@@ -69,10 +58,7 @@
     padding: 0;
     overscroll-behavior: contain;
   }
-  .app-main-scroll [data-radix-scroll-area-viewport] > div {
-    display: block !important;
-    width: 100% !important;
-  }
+  .app-main-scroll [data-radix-scroll-area-viewport] > div { display: block !important; width: 100% !important; }
 
   .safe-area-header {
     min-height: var(--app-header-height);
@@ -80,7 +66,6 @@
     padding-bottom: 12px;
   }
 
-  /* Menus e abas: anel fino colorido no hover/foco */
   .menu-dashboard, .menu-cabecalho, .aba-dashboard {
     --menu-ring: hsl(var(--primary));
     transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease;
@@ -90,16 +75,12 @@
       border-color: var(--menu-ring);
       box-shadow: inset 0 0 0 1px var(--menu-ring);
     }
-    .aba-dashboard:hover {
-      background-color: hsl(var(--accent));
-      color: hsl(var(--accent-foreground));
-    }
+    .aba-dashboard:hover { background-color: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
   }
   .menu-dashboard:focus-visible, .menu-cabecalho:focus-visible, .aba-dashboard:focus-visible {
     box-shadow: inset 0 0 0 1px var(--menu-ring);
   }
 
-  /* Botão primário do Tailwind usa o token de ação */
   :is(button, a).bg-primary {
     background-color: var(--app-action);
     border-color: var(--app-action);
@@ -110,177 +91,51 @@
     border-color: var(--app-action-hover);
   }
 
-  /* 3. MAPA — marcadores de rota/aeródromo */
   .marcador {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 34px;
-    padding: 5px 8px;
-    border: 2px solid hsl(var(--primary));
-    border-radius: 999px;
-    background: hsl(var(--card));
-    box-shadow: 0 3px 12px rgb(0 0 0 / 0.25);
-    color: hsl(var(--foreground));
-    font: 700 10px/1 var(--app-font-mono);
-    transform: translateY(-50%);
-    white-space: nowrap;
+    display: flex; align-items: center; justify-content: center; min-width: 34px; padding: 5px 8px;
+    border: 2px solid hsl(var(--primary)); border-radius: 999px; background: hsl(var(--card));
+    box-shadow: 0 3px 12px rgb(0 0 0 / 0.25); color: hsl(var(--foreground));
+    font: 700 10px/1 var(--app-font-mono); transform: translateY(-50%); white-space: nowrap;
   }
   .marcador--adep { border-color: hsl(var(--chart-2)); }
   .marcador--ades { border-color: hsl(var(--chart-3)); }
   .marcador--alternado { border-color: hsl(var(--chart-4)); }
-  .marcador--regua {
-    min-width: 24px;
-    padding: 5px;
-    background: hsl(var(--chart-3));
-    border-color: hsl(var(--chart-3));
-    color: hsl(var(--background));
-  }
-  .marcador--regua-distancia {
-    min-width: auto;
-    padding: 6px 9px;
-    border-color: hsl(var(--warning));
-    background: hsl(var(--card));
-    color: hsl(var(--foreground));
-    font-size: 11px;
-  }
-  .marcador--meteo {
-    min-width: auto;
-    max-width: 260px;
-    padding: 5px 7px;
-    border-color: hsl(var(--primary));
-    background: hsl(var(--card));
-    font-size: 9px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .marcador--regua { min-width: 24px; padding: 5px; background: hsl(var(--chart-3)); border-color: hsl(var(--chart-3)); color: hsl(var(--background)); }
+  .marcador--regua-distancia { min-width: auto; padding: 6px 9px; border-color: hsl(var(--warning)); background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 11px; }
+  .marcador--meteo { min-width: auto; max-width: 260px; padding: 5px 7px; border-color: hsl(var(--primary)); background: hsl(var(--card)); font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
 
-  /* 4. TASK COMPOSE */
-  .task-compose {
-    border-color: hsl(var(--border));
-    background: hsl(var(--card));
-    box-shadow: var(--app-elevation);
-  }
+  .task-compose { border-color: hsl(var(--border)); background: hsl(var(--card)); box-shadow: var(--app-elevation); }
   .task-compose--closed { padding-block: 0.9rem; }
   .task-compose--closed > :nth-child(n + 2) { display: none; }
   .task-compose .bg-background\/50 { background-color: hsl(var(--secondary)); border-color: hsl(var(--border)); }
   .task-compose select { color-scheme: inherit; }
 
-  /* 5. TOASTS (Radix) */
   [data-radix-toast-viewport] { gap: 10px; padding: 14px; }
-  [data-radix-toast] {
-    min-height: 62px;
-    border-color: hsl(var(--border));
-    border-radius: var(--app-card-radius);
-    background: hsl(var(--card));
-    box-shadow: var(--app-elevation-popover);
-  }
+  [data-radix-toast] { min-height: 62px; border-color: hsl(var(--border)); border-radius: var(--app-card-radius); background: hsl(var(--card)); box-shadow: var(--app-elevation-popover); }
   [data-radix-toast-title] { font-size: 13px; font-weight: 650; letter-spacing: -0.01em; }
   [data-radix-toast-description] { margin-top: 2px; color: hsl(var(--muted-foreground)); font-size: 12px; line-height: 1.45; }
-  [data-radix-toast][data-variant="destructive"] {
-    border-color: var(--app-danger-line);
-    border-inline-start: 4px solid var(--app-danger-solid);
-    background: var(--app-danger-soft);
-    color: hsl(var(--foreground));
-  }
-  @media (max-width: 640px) {
-    [data-radix-toast-viewport] { right: 0; left: 0; width: 100%; padding: 10px; }
-    [data-radix-dialog-content] { padding: 1rem; }
-  }
+  [data-radix-toast][data-variant="destructive"] { border-color: var(--app-danger-line); border-inline-start: 4px solid var(--app-danger-solid); background: var(--app-danger-soft); color: hsl(var(--foreground)); }
 
-  /* 6. FINANCEIRO — só o que não está no theme.css */
-  .financeiro-eyebrow {
-    color: hsl(var(--primary));
-    font-size: 11px;
-    line-height: 1.2;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .financeiro-title-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--app-chip-radius);
-    color: var(--app-solid-fg);
-    background: var(--app-info-solid);
-  }
-  .financeiro-kpi {
-    position: relative;
-    overflow: hidden;
-    padding: 16px;
-    font-variant-numeric: tabular-nums;
-    transition: border-color 0.16s ease, box-shadow 0.16s ease;
-  }
+  .financeiro-eyebrow { color: hsl(var(--primary)); font-size: 11px; line-height: 1.2; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+  .financeiro-kpi { position: relative; overflow: hidden; padding: 16px; font-variant-numeric: tabular-nums; }
   .financeiro-kpi:hover { border-color: hsl(var(--primary) / 0.5); }
   .financeiro-kpi--primary { border-color: hsl(var(--primary) / 0.5); }
-  .financeiro-kpi-label {
-    font-size: 11px;
-    line-height: 1.25;
-    font-weight: 650;
-    letter-spacing: 0.04em;
-    color: hsl(var(--muted-foreground));
-    text-transform: uppercase;
-  }
-  .financeiro-kpi-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--app-chip-radius);
-    background: var(--app-violet-solid);
-    color: var(--app-solid-fg);
-  }
+  .financeiro-kpi-label { font-size: 11px; line-height: 1.25; font-weight: 650; letter-spacing: 0.04em; color: hsl(var(--muted-foreground)); text-transform: uppercase; }
   .financeiro-panel { overflow: hidden; }
-  .financeiro-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 15px 18px;
-  }
-  .financeiro-live-dot {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: 0 0 auto;
-    color: hsl(var(--muted-foreground));
-    font-size: 11px;
-    font-weight: 600;
-  }
+  .financeiro-panel-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; }
+  .financeiro-live-dot { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; color: hsl(var(--muted-foreground)); font-size: 11px; font-weight: 600; }
   .financeiro-live-dot i { width: 6px; height: 6px; border-radius: 999px; background: var(--app-success-solid); }
   .financeiro-tabs { scrollbar-width: thin; }
   .financeiro-shell .recharts-cartesian-axis-tick-value { fill: hsl(var(--muted-foreground)); }
   .financeiro-shell .recharts-tooltip-wrapper { outline: none; }
-  .financeiro-shell .recharts-default-tooltip {
-    border: 1px solid hsl(var(--border)) !important;
-    border-radius: 12px !important;
-    background: hsl(var(--popover)) !important;
-    box-shadow: var(--app-elevation-popover);
-  }
-  @media (max-width: 640px) {
-    .financeiro-kpi { padding: 14px; }
-    .financeiro-panel-header { padding: 13px 14px; flex-wrap: wrap; }
-    .financeiro-panel-header > :last-child { width: 100%; }
-    .financeiro-live-dot { display: none; }
-  }
+  .financeiro-shell .recharts-default-tooltip { border: 1px solid hsl(var(--border)) !important; border-radius: 12px !important; background: hsl(var(--popover)) !important; box-shadow: var(--app-elevation-popover); }
 
-  /* 7. ABASTECIMENTO (container queries) */
   .abastecimento-registros { container-type: inline-size; min-width: 0; }
   .abastecimento-tabela { display: none; }
   .abastecimento-cartoes { display: grid; gap: 0.5rem; }
-  @container (min-width: 56rem) {
-    .abastecimento-tabela { display: block; }
-    .abastecimento-cartoes { display: none; }
-  }
-
-  /* Cores semânticas de agenda/jornada vêm dos tokens e dos componentes. */
+  @container (min-width: 56rem) { .abastecimento-tabela { display: block; } .abastecimento-cartoes { display: none; } }
 }
 
-/* 9. UTILITÁRIOS E ANIMAÇÕES */
 @layer utilities {
   .command-grid {
     background-image:
@@ -292,49 +147,22 @@
   .font-mono { font-family: var(--app-font-mono); font-variant-numeric: tabular-nums; }
   .tabular-nums { font-variant-numeric: tabular-nums; }
   .page-grid { min-width: 0; }
-  .responsive-table {
-    max-width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-  }
+  .responsive-table { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
   .responsive-table > table { min-width: 680px; }
   [aria-label="Notifications (F8)"] { margin-block: -20px; }
 }
 
 .route-enter { animation: route-enter .22s cubic-bezier(0.16, 1, 0.3, 1) both; }
-@keyframes route-enter {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+@keyframes route-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 .pulse-dot { animation: pulse-dot 2.6s ease-in-out infinite; }
-@keyframes pulse-dot {
-  0%, 100% { opacity: 0.55; transform: scale(0.92); }
-  50% { opacity: 1; transform: scale(1.08); }
-}
-.skeleton {
-  background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 75%);
-  background-size: 200% 100%;
-  animation: skeleton 1.5s ease-in-out infinite;
-}
-@keyframes skeleton {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
-}
-@keyframes accordion-down { from { height: 0; } to { height: var(--radix-accordion-content-height); } }
-@keyframes accordion-up { from { height: var(--radix-accordion-content-height); } to { height: 0; } }
-@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes pulse-dot { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.08); } }
+.skeleton { background: linear-gradient(90deg, hsl(var(--muted)) 25%, hsl(var(--secondary)) 50%, hsl(var(--muted)) 75%); background-size: 200% 100%; animation: skeleton 1.5s ease-in-out infinite; }
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 .spinner { animation: spin-slow 1s linear infinite; }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-}
-
-/* 10. IMPRESSÃO — a impressão de relatórios usa .app-print-root (theme.css) */
-@media print {
-  html:not(.dark) :is(.app-card, .app-table-frame, .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi, .fb-card, .fb-kpi) {
-    box-shadow: none;
-  }
 }
 
 @theme inline {
@@ -345,37 +173,10 @@
   --color-neon: var(--neon);
   --color-success: var(--success);
   --color-warning: var(--warning);
-  --animate-marquee: marquee 30s linear infinite;
-  --animate-marquee-vertical: marquee-vertical 30s linear infinite;
-  --animate-shimmer: shimmer 2.5s linear infinite;
   --color-glass-thin-bg: var(--glass-thin-bg);
   --color-glass-strong-bg: var(--glass-strong-bg);
   --color-glass-border: var(--glass-border);
   --color-glass-bg: var(--glass-bg);
-  @keyframes marquee {
-  from {
-    transform: translateX(0);
-    }
-  to {
-    transform: translateX(calc(-100% - var(--gap, 1rem)));
-    }
-  }
-  @keyframes marquee-vertical {
-  from {
-    transform: translateY(0);
-    }
-  to {
-    transform: translateY(calc(-100% - var(--gap, 1rem)));
-    }
-  }
-  @keyframes shimmer {
-  from {
-    background-position: 200% 0;
-    }
-  to {
-    background-position: -200% 0;
-    }
-  }
 }
 
 :root {
@@ -398,61 +199,18 @@
   --glass-border: rgb(255 255 255 / 0.08);
   --glass-strong-bg: rgb(28 28 28 / 0.6);
   --glass-thin-bg: rgb(21 21 21 / 0.45);
-}
-
-@utility scrollbar-hide {
-  &::-webkit-scrollbar {
-    display: none;
-  }
-    scrollbar-width: none;
-}
-
-@utility mask-radial-fade {
-    mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
-}
-
-@utility mask-b-fade {
-    mask-image: linear-gradient(to bottom, black 60%, transparent);
+  * { scrollbar-color: #2a3f60 transparent; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb { background-color: #2a3f60; }
+  *::-webkit-scrollbar-thumb:hover { background-color: #118af0; }
+  table thead th, table thead th *, .financeiro-kpi-label { text-transform: none; letter-spacing: 0; }
+  .financeiro-kpi-icon { background: transparent; color: #118af0; }
 }
 
 @utility glass {
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px) saturate(160%);
-    border: 1px solid var(--glass-border);
-    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.45);
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 60px -24px rgb(0 0 0 / 0.45);
 }
-
-@utility glass-strong {
-    background: var(--glass-strong-bg);
-    backdrop-filter: blur(16px);
-}
-
-@utility glass-thin {
-    background: var(--glass-thin-bg);
-    backdrop-filter: blur(12px);
-    border: 1px solid var(--glass-border);
-}
-
-@utility press {
-    transition: transform 120ms var(--ease-out);
-  &:active {
-    transform: scale(0.97);
-  }
-}
-/* Ajustes do modo escuro conforme a referência */
-.dark * { scrollbar-color: #2a3f60 transparent; }
-.dark *::-webkit-scrollbar-track { background: transparent; }
-.dark *::-webkit-scrollbar-thumb { background-color: #2a3f60; }
-.dark *::-webkit-scrollbar-thumb:hover { background-color: #118af0; }
-
-.dark table thead th,
-.dark table thead th *,
-.dark .financeiro-kpi-label {
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.dark .financeiro-kpi-icon {
-  background: transparent;
-  color: #118af0;
-}
+@utility press { transition: transform 120ms var(--ease-out); &:active { transform: scale(0.97); } }

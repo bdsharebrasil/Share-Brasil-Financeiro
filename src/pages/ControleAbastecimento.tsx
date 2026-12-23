@@ -1329,7 +1329,7 @@ export default function ControleAbastecimento({
               {grupoAeronave && grupoMes && (
                 <>
               {/* Cabeçalho da pasta aberta */}
-              <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-[#0C131B]">
+              <div className="space-y-4 rounded-xl border border-[rgba(17,46,85,1)] bg-white p-5 dark:border-white/[0.08] dark:bg-[#0C131B]">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <OriginButton
                     type="button"
@@ -1475,7 +1475,7 @@ export default function ControleAbastecimento({
               )}
 
               {/* Tabela de lançamentos */}
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-[#0C131B]">
+              <div className="overflow-hidden rounded-xl border border-[rgba(34,62,100,1)] bg-white dark:border-white/[0.08] dark:bg-[#0C131B]">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1280px] table-fixed border-collapse text-xs">
                     <colgroup>

@@ -376,10 +376,10 @@ const PARES_INICIAIS: Record<CategoriaId, Par> = CATEGORIAS.reduce(
 const REGEX_NUMERO = /^-?\d*([.,]\d*)?$/;
 
 const FOCO =
-  "outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-zinc-950";
+  "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const CLASSE_SELECT =
-  "w-full appearance-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 pr-9 text-sm font-medium text-slate-900 transition-colors hover:border-slate-300 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-50 dark:hover:border-white/20 " +
+  "w-full appearance-none rounded-xl border border-input bg-background px-3 py-2.5 pr-9 text-sm font-medium text-foreground transition-colors hover:border-primary/40 " +
   FOCO;
 
 /* ------------------------------------------------------------------ */
@@ -525,7 +525,7 @@ export default function ConversorUnidades({
 
   return (
     <div
-      className={`w-full max-w-md rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-50 ${className}`}
+      className={`w-full max-w-md text-foreground ${className}`}
     >
       <style>{`
         @keyframes conversor-pop {
@@ -553,7 +553,7 @@ export default function ConversorUnidades({
           aria-expanded={menuAberto}
           aria-controls={idMenu}
           onClick={() => setMenuAberto((a) => !a)}
-          className={`flex w-full items-center justify-between gap-3 rounded-xl bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-700 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white ${FOCO}`}
+          className={`flex w-full items-center justify-between gap-3 rounded-xl bg-primary px-3.5 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 ${FOCO}`}
         >
           <span className="flex items-center gap-2">
             <IconeCategoria id={categoria.id} />
@@ -569,7 +569,7 @@ export default function ConversorUnidades({
             id={idMenu}
             role="menu"
             aria-label="Tipo de conversão"
-            className="conversor-menu absolute left-0 right-0 top-full z-20 mt-2 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-white/10 dark:bg-zinc-900"
+            className="conversor-menu absolute left-0 right-0 top-full z-20 mt-2 grid grid-cols-2 gap-1 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
           >
             {CATEGORIAS.map((c) => {
               const ativa = c.id === categoriaId;
@@ -582,8 +582,8 @@ export default function ConversorUnidades({
                   onClick={() => escolherCategoria(c.id)}
                   className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${FOCO} ${
                     ativa
-                      ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                      ? "bg-accent text-accent-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   }`}
                 >
                   <IconeCategoria id={c.id} />
@@ -597,7 +597,7 @@ export default function ConversorUnidades({
 
       {/* De */}
       <div className="mt-4">
-        <label htmlFor={idValor} className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-zinc-500">
+        <label htmlFor={idValor} className="mb-1.5 block text-xs font-medium text-muted-foreground">
           De
         </label>
         <input
@@ -610,7 +610,7 @@ export default function ConversorUnidades({
           onChange={aoMudarValor}
           placeholder="0"
           aria-describedby={idFormula}
-          className={`w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-lg font-semibold tabular-nums text-slate-900 transition-colors placeholder:text-slate-400 hover:border-slate-300 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-50 dark:placeholder:text-zinc-600 dark:hover:border-white/20 ${FOCO}`}
+          className={`w-full rounded-xl border border-input bg-background px-3 py-2.5 text-lg font-semibold tabular-nums text-foreground transition-colors placeholder:text-muted-foreground hover:border-primary/40 ${FOCO}`}
         />
         <div className="relative mt-2">
           <select
@@ -625,18 +625,18 @@ export default function ConversorUnidades({
               </option>
             ))}
           </select>
-          <Seta className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+          <Seta className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         </div>
       </div>
 
       {/* Inverter */}
       <div className="my-3 flex items-center gap-3">
-        <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+        <span className="h-px flex-1 bg-border" />
         <button
           type="button"
           onClick={inverter}
           aria-label={`Inverter unidades — mostrar ${unidadePara.nome} em ${unidadeDe.nome}`}
-          className={`flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 ring-1 ring-slate-200 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:bg-zinc-900 dark:text-zinc-400 dark:ring-white/10 dark:hover:bg-zinc-800 dark:hover:text-zinc-100 ${FOCO}`}
+          className={`flex h-9 w-9 items-center justify-center rounded-full bg-background text-muted-foreground ring-1 ring-border transition-colors hover:bg-muted hover:text-foreground ${FOCO}`}
         >
           <svg
             width="16"
@@ -657,17 +657,17 @@ export default function ConversorUnidades({
             <path d="M14 17l3 3 3-3" />
           </svg>
         </button>
-        <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+        <span className="h-px flex-1 bg-border" />
       </div>
 
       {/* Para */}
       <div>
-        <p className="mb-1.5 text-xs font-medium text-slate-500 dark:text-zinc-500">Para</p>
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2.5 dark:border-indigo-400/25 dark:bg-indigo-500/10">
+        <p className="mb-1.5 text-xs font-medium text-muted-foreground">Para</p>
+        <div className="rounded-xl border border-border bg-muted/60 px-3 py-2.5">
           <output
             htmlFor={idValor}
             aria-live="polite"
-            className="block truncate font-semibold tabular-nums text-indigo-700 dark:text-indigo-200"
+            className="block truncate font-semibold tabular-nums text-primary"
           >
             <span key={resultadoTexto} className={`${tamanhoFonte} conversor-pop inline-block`}>
               {resultadoTexto}
@@ -687,20 +687,20 @@ export default function ConversorUnidades({
               </option>
             ))}
           </select>
-          <Seta className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-zinc-500" />
+          <Seta className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         </div>
       </div>
 
       {/* Fórmula + controles */}
-      <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 dark:border-white/10">
-        <p id={idFormula} className="font-mono text-xs text-slate-500 dark:text-zinc-500">
+      <div className="mt-4 space-y-3 border-t border-border pt-3">
+        <p id={idFormula} className="font-mono text-xs text-muted-foreground">
           {formula(unidadeDe, unidadePara)}
         </p>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <fieldset className="flex items-center gap-1.5">
             <legend className="sr-only">Casas decimais</legend>
-            <span aria-hidden="true" className="mr-1 text-xs font-medium text-slate-500 dark:text-zinc-500">
+            <span aria-hidden="true" className="mr-1 text-xs font-medium text-muted-foreground">
               Casas
             </span>
             {PRECISOES.map((p) => (
@@ -716,7 +716,7 @@ export default function ConversorUnidades({
                   }}
                   className="peer sr-only"
                 />
-                <span className="flex h-7 items-center justify-center rounded-lg px-2.5 text-xs font-semibold text-slate-500 ring-1 ring-slate-200 transition-colors hover:text-slate-900 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:ring-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-white dark:text-zinc-400 dark:ring-white/10 dark:hover:text-zinc-100 dark:peer-checked:bg-zinc-100 dark:peer-checked:text-zinc-950 dark:peer-checked:ring-zinc-100 dark:peer-focus-visible:ring-offset-zinc-950">
+                <span className="flex h-7 items-center justify-center rounded-lg px-2.5 text-xs font-semibold text-muted-foreground ring-1 ring-border transition-colors hover:text-foreground peer-checked:bg-primary peer-checked:text-primary-foreground peer-checked:ring-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-background">
                   {p.rotulo}
                 </span>
               </label>
@@ -727,7 +727,7 @@ export default function ConversorUnidades({
             type="button"
             onClick={copiarResultado}
             disabled={resultadoPuro === ""}
-            className={`flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white ${FOCO}`}
+            className={`flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40 ${FOCO}`}
           >
             {copiado ? (
               <svg

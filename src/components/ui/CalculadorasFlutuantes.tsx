@@ -225,7 +225,7 @@ function JanelaCalculadora({ tipo, onFechar }: { tipo: CalculadoraAberta; onFech
         </Button>
       </div>
       <div className="scroll-fino min-h-0 overflow-y-auto overscroll-contain p-3">
-        {tipo === "conversor" ? <ConversorUnidades className="!border-0 !p-0 !shadow-none" /> : <CalculadoraSimples />}
+        {tipo === "conversor" ? <ConversorUnidades /> : <CalculadoraSimples />}
       </div>
     </div>
   );

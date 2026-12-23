@@ -14,16 +14,16 @@ html .nf-workspace .nf-header h1 { margin: 6px 0 0; font-size: 20px; line-height
 html .nf-workspace .nf-header-actions { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 html .nf-workspace .nf-header-actions .nf-btn { margin: 0; }
 html .nf-workspace .nf-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 24px; padding: 0; }
-html .nf-workspace .nf-stat { padding: 18px 20px; border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-soft); box-shadow: none; }
+html .nf-workspace .nf-stat { padding: 18px 20px; border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-soft); }
 html .nf-workspace .nf-stat::before { top: 18px; bottom: 18px; width: 2px; background: var(--fin-accent); }
 html .nf-workspace .nf-stat.amber::before { background: var(--fin-warning); }
 html .nf-workspace .nf-stat-top { margin-bottom: 8px; color: var(--fin-muted); }
 html .nf-workspace .nf-stat-top span { font-size: 12px; }
 html .nf-workspace .nf-stat-top svg { width: 16px; height: 16px; color: var(--fin-accent); }
 html .nf-workspace .nf-stat.amber .nf-stat-top svg { color: var(--fin-warning); }
-html .nf-workspace .nf-stat strong { color: var(--fin-text); font-size: 24px; font-weight: 600; line-height: 1.4; }
+html .nf-workspace .nf-stat strong { color: var(--fin-text); font-size: 24px; font-weight: 800; line-height: 1.4; }
 html .nf-workspace .nf-stat small { margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--fin-muted); }
-html .nf-workspace .nf-panel { border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-surface); box-shadow: none; }
+html .nf-workspace .nf-panel { border: 1px solid var(--fin-border); border-radius: 8px; background: var(--fin-surface); }
 html .nf-workspace .nf-panel-top { padding: 16px; border-color: var(--fin-border); }
 html .nf-workspace .nf-segment { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin: 0; border: 1px solid var(--fin-border); border-radius: 7px; background: var(--fin-soft); }
 html .nf-workspace .nf-segment button { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 8px 12px; min-height: 34px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--fin-muted); background: transparent; box-shadow: none; }
@@ -59,8 +59,8 @@ html .nf-modal::backdrop { background: color-mix(in srgb, var(--paleta-black-10-
 html .nf-modal :is(.nf-modal-head, .nf-modal-footer) { padding: 18px 24px; background: var(--fin-soft); border-color: var(--fin-border); }
 html .nf-modal .nf-modal-body { padding: 24px; }
 html .nf-modal :is(input, select, textarea) { background: var(--fin-surface); color: var(--fin-text); border-color: var(--fin-border); font-size: 13px; }
-html .nf-workspace .nf-mobile-doc { border-color: var(--fin-border); background: var(--fin-surface); box-shadow: none; }
-html .nf-workspace .nf-folder { border-color: var(--fin-border); background: var(--fin-soft); box-shadow: none; }
+html .nf-workspace .nf-mobile-doc { border-color: var(--fin-border); background: var(--fin-surface); }
+html .nf-workspace .nf-folder { border-color: var(--fin-border); background: var(--fin-soft); }
 html .nf-workspace .nf-folder:hover { background: var(--fin-hover); }
 @container (max-width: 760px) {
   html .nf-workspace .nf-header { flex-wrap: wrap; }

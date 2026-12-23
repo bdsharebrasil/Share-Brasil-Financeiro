@@ -454,7 +454,10 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   .financeiro-panel, .financeiro-kpi, .sb-panel, .sb-kpi,
   .fb-card, .fb-kpi, .bcp-panel, .bcp-kpi,
   .cash-ledger-panel, .ac-card, .despesa-ledger,
-  .ct-painel, .aero-card, .aero-grupo, [data-erp-card]
+  .ct-painel, .aero-card, .aero-grupo, [data-erp-card],
+  .financeiro-header, .erp-financeiro, .bcp-owner, .acc-person,
+  .nf-workspace, .nf-panel, .nf-stat, .nf-mobile-doc, .nf-folder, .nf-modal,
+  .hero-panel, .fb-card-head
 ) {
   min-width: 0;
   background-color: var(--app-surface);
@@ -463,6 +466,15 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   border: 1px solid var(--app-card-line);
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-elevation);
+}
+/* Fontes locais do financeiro mapeiam para os tokens globais (fonte única) */
+:is(.financeiro-profissional, .despesas-theme, .nf-workspace, .nf-modal) {
+  --fin-surface: var(--app-surface);
+  --fin-soft: var(--app-soft);
+  --fin-border: var(--app-line);
+  --fin-grid: var(--app-line);
+  --fin-text: var(--app-text);
+  --fin-muted: var(--app-muted);
 }
 /* Cards genéricos do Tailwind (bg-card) ganham o mesmo relevo no light */
 html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card\/65, .bg-card\/70, .bg-card\/75, .bg-card\/80, .bg-card\/85, .bg-card\/90, .bg-card\/95) {
@@ -494,6 +506,18 @@ html:not(.dark) :is(.aero-tom-info, .aero-tom-success, .aero-tom-warning, .aero-
   button.aero-card:hover:not(:disabled) { transform: translateY(-2px); border-color: hsl(var(--primary) / .55); box-shadow: var(--app-elevation-lift); }
 }
 @media (prefers-reduced-motion: reduce) { button.aero-card:hover:not(:disabled) { transform: none; } }
+/* Tons semânticos globais: qualquer card pode tingir fundo, borda e título */
+.tom-info    { --tom-bg: var(--app-info-soft);    --tom-line: var(--app-info-line);    --tom-fg: var(--app-info); }
+.tom-success { --tom-bg: var(--app-success-soft); --tom-line: var(--app-success-line); --tom-fg: var(--app-success); }
+.tom-warning { --tom-bg: var(--app-warning-soft); --tom-line: var(--app-warning-line); --tom-fg: var(--app-warning); }
+.tom-violet  { --tom-bg: var(--app-violet-soft);  --tom-line: var(--app-violet-line);  --tom-fg: var(--app-violet); }
+.tom-danger  { --tom-bg: var(--app-danger-soft);  --tom-line: var(--app-danger-line);  --tom-fg: var(--app-danger); }
+html:not(.dark) :is(.tom-info, .tom-success, .tom-warning, .tom-violet, .tom-danger) {
+  background-color: var(--tom-bg);
+  background-image: linear-gradient(180deg, hsl(0 0% 100% / .38), hsl(0 0% 100% / 0) 46%), linear-gradient(180deg, var(--tom-bg), color-mix(in srgb, var(--tom-bg) 72%, hsl(var(--secondary))));
+  border-color: var(--tom-line);
+}
+html:not(.dark) :is(.tom-info, .tom-success, .tom-warning, .tom-violet, .tom-danger) :is(h1, h2, h3, h4) { color: var(--tom-fg); }
 
 :where(
   .financeiro-panel-header, .sb-panel-header, .fb-card-header,
@@ -517,6 +541,9 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
 }
 html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) :is(h1, h2, h3, h4, h5, h6, [data-erp-card-title], [data-erp-card-description]) { color: var(--erp-section-text); }
 html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) :where(h1, h2, h3, h4, h5, h6, [data-erp-card-title]) { font-weight: 800; letter-spacing: -.015em; }
+html:not(.dark) :is(.erp-cabecalho, .nf-panel-top, .fb-card-head, .ct-barra) :is(h1, h2, h3, h4) { font-weight: 800; letter-spacing: -.015em; }
+html:not(.dark) .erp-financeiro .erp-cabecalho h2 { font-weight: 800; }
+html:not(.dark) .nf-workspace .nf-header h1, html:not(.dark) .nf-workspace .nf-list-heading h2 { font-weight: 800; }
 
 :where(
   .financeiro-panel-header, .sb-panel-header, .fb-card-header,

@@ -35,7 +35,7 @@ html .financeiro-profissional .financeiro-tab[data-aba="fechamento-balanco"]:not
 }
 html .financeiro-profissional :is(.financeiro-panel, .financeiro-header, .financeiro-kpi) {
   border: 1px solid var(--fin-border); border-radius: 10px;
-  background: var(--fin-surface); box-shadow: none; color: var(--fin-text);
+  background: var(--fin-surface); color: var(--fin-text);
 }
 html .financeiro-profissional .financeiro-panel-header {
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
@@ -56,14 +56,14 @@ html .financeiro-profissional .erp-financeiro {
   width: 100%; min-width: 0; margin: 0; padding: 0;
   border: 1px solid var(--fin-border); border-radius: 10px;
   background: var(--fin-surface); color: var(--fin-text);
-  font-size: 13px; line-height: 1.5; box-shadow: none;
+  font-size: 13px; line-height: 1.5;
 }
 html .financeiro-profissional .erp-financeiro .erp-cabecalho {
   margin: 0; padding: 18px 20px; min-height: 76px; gap: 16px;
   align-items: center; border-bottom: 1px solid var(--fin-border);
 }
 html .financeiro-profissional .erp-financeiro .erp-titulo { margin: 0; min-width: 0; }
-html .financeiro-profissional .erp-financeiro .erp-cabecalho h2 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+html .financeiro-profissional .erp-financeiro .erp-cabecalho h2 { margin: 0; font-size: 18px; line-height: 1.4; }
 html .financeiro-profissional .erp-financeiro .erp-cabecalho-acoes { margin: 0; gap: 12px; }
 html .financeiro-profissional .erp-financeiro .erp-resumo {
   padding: 0 0 0 20px; border: 0; border-left: 1px solid var(--fin-border);
@@ -163,7 +163,7 @@ html .financeiro-profissional :is(.bcp-tabs) button {
   padding: 12px 16px; min-height: 44px; font-size: 12px; font-weight: 500; white-space: nowrap;
 }
 html .financeiro-profissional :is(.bcp-panel, .bcp-kpi, .bcp-owner, .acc-person) {
-  border: 1px solid var(--fin-border); border-radius: 10px; box-shadow: none; background: var(--fin-surface);
+  border: 1px solid var(--fin-border); border-radius: 10px; background: var(--fin-surface);
 }
 html .financeiro-profissional :is(.bcp-grid-two, .bcp-kpis) { gap: 16px; }
 
@@ -213,7 +213,6 @@ html .financeiro-profissional .cotista-portal > div:first-child { padding: 20px;
 
 /* A tabela global usa cabeçalhos escuros no modo claro. No cotista, a
    superfície neutra e a grade seguem o padrão dos demais demonstrativos. */
-html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela-container { background: var(--fin-surface); border-color: var(--fin-border); box-shadow: none; }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela thead { background: var(--fin-header); }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th { color: var(--erp-section-text); border-color: var(--fin-border); }
 html:not(.dark) .financeiro-profissional .erp-financeiro .erp-tabela th .erp-ordenar { color: var(--erp-section-text); }

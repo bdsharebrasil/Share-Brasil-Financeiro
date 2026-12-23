@@ -1306,3 +1306,20 @@ html .financeiro-profissional .fc-topbar.cotista-contexto {
     font-size: 11.5px;
   }
 }
+
+/* Refinamento: cabeçalho de período/balanço com contorno e relevo */
+.fc-topbar,
+html .financeiro-profissional .fc-topbar.cotista-contexto {
+  border: 1px solid var(--app-card-line);
+  box-shadow: var(--app-elevation);
+  background-image: var(--app-card-sheen);
+}
+.fc-mes-rotulo { font-weight: 700; }
+.fc-topbar .fc-btn { box-shadow: var(--app-raise-soft); }
+.fc-resumo, .fc-rateio, .fc-tabela-cartao { box-shadow: var(--app-elevation); }
+.dark .fc-topbar, .dark .fc-resumo, .dark .fc-rateio, .dark .fc-tabela-cartao {
+  border-color: hsl(var(--primary) / .35);
+  box-shadow: 0 10px 24px -14px hsl(222 70% 2% / .85), inset 0 1px 0 hsl(0 0% 100% / .06);
+}
+html:not(.dark) .fc-topbar { background-color: hsl(var(--card)); }
+

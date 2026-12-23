@@ -75,6 +75,7 @@ const card =
 const fieldControl =
   "campo h-10 rounded-[var(--app-control-radius)] border-[hsl(var(--input))] bg-[hsl(var(--card))] font-semibold text-[hsl(var(--foreground))] focus-visible:outline-none focus-visible:ring-0";
 const fieldLabel = "text-xs font-bold text-[hsl(var(--foreground))]";
+/* Contraste light do Controle de Abastecimento: textos auxiliares mais escuros */
 const selectNativo =
   "h-9 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 dark:border-white/[0.08] dark:bg-[#0C131B] dark:text-slate-200";
 const gradePastas = "mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
@@ -1786,7 +1787,7 @@ function CampoAnexo({
         variant="outline"
         aria-label={anexado ? `Visualizar ${label} anexado` : `Anexar ${label}`}
         title={anexado ? `Abrir ${label} anexado` : `Anexar ${label}`}
-        className={`h-10 w-10 min-h-0 shrink-0 p-0 ${anexado ? "text-[var(--app-info)]" : ""}`}
+        className={`h-10 w-10 min-h-0 shrink-0 p-0 ${anexado ? "!border-[var(--app-info)] !bg-[var(--app-info-soft)] !text-[var(--app-info)] shadow-[0_0_0_1px_var(--app-info-line)]" : ""}`}
         onClick={() => (anexado ? onVisualizar() : inputRef.current?.click())}
       >
         <CircleFadingArrowUpIcon aria-hidden="true" />
@@ -1818,7 +1819,7 @@ function CampoAnexo({
           event.currentTarget.value = "";
         }}
       />
-      {nome && <span className="max-w-20 truncate text-[10px] font-semibold">{nome}</span>}
+      {nome && <span className={`max-w-20 truncate text-[10px] font-bold ${anexado ? "text-[var(--app-info)]" : ""}`}>{nome}</span>}
     </div>
   );
 }

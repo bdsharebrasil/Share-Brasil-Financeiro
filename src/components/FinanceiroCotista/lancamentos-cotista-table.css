@@ -922,3 +922,55 @@ html:not(.dark) .lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-
   .fc-lancamentos .fc-col-selecionar,
   .fc-lancamentos .fc-item-selecionar { display: none !important; }
 }
+
+/* ==========================================================================
+   Refinamento visual (dark/light): superfície elevada, bordas nítidas,
+   inputs sem caixa cinza pesada e lupa integrada ao campo.
+   ========================================================================== */
+.cotista-ledger-shell {
+  --grid-border: hsl(var(--border) / .85);
+  --grid-border-strong: hsl(var(--input) / .8);
+}
+.dark .cotista-ledger-shell {
+  --grid-bg: hsl(var(--card) / .55);
+  --grid-surface: hsl(var(--card));
+  --grid-cotista-bg: hsl(var(--primary) / .1);
+  --grid-cotista-header: hsl(var(--primary) / .22);
+}
+.dark .cotista-ledger-shell .cotista-grid-table thead th {
+  background: linear-gradient(180deg, hsl(var(--table-head) / 1.08), hsl(var(--table-head)));
+  color: hsl(var(--table-head-fg));
+  border-bottom: 2px solid hsl(var(--primary) / .45);
+  box-shadow: inset 0 1px 0 hsl(0 0% 100% / .07);
+}
+.dark .cotista-ledger-shell .cotista-grid-table tbody td { color: hsl(var(--foreground) / .96); }
+.dark .cotista-ledger-shell .cotista-row:nth-of-type(even) { background: hsl(var(--table-row-alt)); }
+.dark .cotista-ledger-shell .cotista-row:hover { background: hsl(var(--primary) / .12); }
+.dark .cotista-ledger-shell .cotista-month-divider th {
+  background: hsl(var(--sidebar)); color: hsl(var(--sidebar-foreground));
+  border-bottom: 1px solid hsl(var(--primary) / .4);
+}
+/* Busca/filtros: sem fundo cinza chapado nem "quadrado" da lupa */
+.cotista-ledger-shell .fc-table-search input,
+.cotista-ledger-shell .cotista-search-box input,
+.cotista-ledger-shell .fc-table-filter-panel select,
+.cotista-ledger-shell .cotista-filter-bar :is(input, select) {
+  background: var(--app-surface);
+  border: 1px solid var(--grid-border-strong);
+  box-shadow: inset 0 1px 2px hsl(222 40% 10% / .06);
+}
+.cotista-ledger-shell .fc-table-search > svg,
+.cotista-ledger-shell .cotista-search-box svg {
+  width: 15px; height: 15px; opacity: .85; background: transparent; border: 0;
+}
+.cotista-ledger-shell .fc-table-search > button { border-radius: 999px; }
+.cotista-ledger-shell .fc-table-search input:focus-visible,
+.cotista-ledger-shell .cotista-search-box input:focus-visible,
+.cotista-ledger-shell .fc-table-filter-panel select:focus-visible {
+  outline: 2px solid var(--app-info); outline-offset: 1px; border-color: var(--app-info);
+}
+.cotista-ledger-shell .fc-table-toolbar,
+.cotista-ledger-shell .cotista-toolbar { background: var(--grid-surface); }
+html:not(.dark) .cotista-ledger-shell .fc-table-search input,
+html:not(.dark) .cotista-ledger-shell .cotista-search-box input { background: #fff; }
+

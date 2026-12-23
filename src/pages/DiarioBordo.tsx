@@ -11,6 +11,8 @@ import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
 import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
+import { LancamentosTableConfigurada, date, decimal, duration, tabelaDiarioStorageKey, type Aba } from "@/components/diario/LancamentosTabela";
+import { abrirDiarioFlutuante, fecharDiarioFlutuante, publicarSelecaoDiarioFlutuante, useDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
 import { AnimatedToastStack, useAnimatedToastStack } from "@/components/motion/animated-toast-stack";
 import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarAeronavesShare, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
 
@@ -53,6 +55,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [preferenciasTabelaCarregadas, setPreferenciasTabelaCarregadas] = useState(false);
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
+  const { aberta: tabelaFlutuante } = useDiarioFlutuante();
 
   useEffect(() => {
     setPreferenciasTabelaCarregadas(false);
@@ -80,6 +83,11 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
       // Preferências locais são opcionais.
     }
   }, [usuarioId, preferenciasTabelaCarregadas, tableTab, ascending, modoCelula, flightSearch, lancamentosExpandidos]);
+
+  useEffect(() => {
+    if (!selected) return;
+    publicarSelecaoDiarioFlutuante({ aeronaveId: selected.id, matricula: selected.matricula_registro, ano: period.ano, mes: period.mes });
+  }, [selected, period.ano, period.mes]);
 
   const loadList = useCallback(async (silent = false) => {
     if (silent) setRefreshing(true); else setLoading(true);
@@ -423,12 +431,19 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
         {entryEditor !== false && month && !closed && options && <div className="no-print"><DiarioLancamentoFormIntegrado aeronaveId={selected.id} consumoCombustivel={selected.consumo_combustivel} diarioMesId={month.id} opcoes={options} initialData={entryEditor || null} sugestaoTrecho={selectedDetails?.lancamentos?.length ? selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].trecho || `${selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].aerodromo_partida} X ${selectedDetails.lancamentos[selectedDetails.lancamentos.length - 1].aerodromo_chegada}` : undefined} temDiaria={Boolean(month.tem_tarifa_diaria)} onSubmit={saveEntry} onCancel={() => setEntryEditor(false)} saving={saving} /></div>}
         {month && (
           <div className="app-stack">
-            <div className="app-toolbar no-print">
+            {!tabelaFlutuante && <div className="app-toolbar no-print">
               <label className="app-search"><Search size={13} /><input aria-label="Filtrar registros de voo" value={flightSearch} onChange={(event) => setFlightSearch(event.target.value)} placeholder="Filtrar registros..." /></label>
               <button type="button" className="btn" onClick={() => setAscending((value) => !value)}>{ascending ? <ArrowUp size={12} /> : <ArrowDown size={12} />}{ascending ? "Crescente" : "Decrescente"}</button>
               <button type="button" className="btn" aria-label="Atualizar diário" title="Atualizar diário" onClick={() => void loadDetails(selected)} disabled={detailsLoading}><RefreshCw size={12} className={detailsLoading ? "animate-spin" : ""} /></button>
-            </div>
-            <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} />
+            </div>}
+            {tabelaFlutuante ? (
+              <div className="app-card flex flex-wrap items-center justify-between gap-3 p-4">
+                <p className="m-0 text-sm text-muted-foreground">Os lançamentos estão em uma janela flutuante, que pode ficar em outra tela do sistema.</p>
+                <button type="button" className="btn" onClick={fecharDiarioFlutuante}>Trazer de volta</button>
+              </div>
+            ) : (
+              <LancamentosTableConfigurada usuarioId={usuarioId} aba={tableTab} setAba={setTableTab} modoCelula={modoCelula} setModoCelula={setModoCelula} lancamentos={visibleEntries} closed={closed} expandidos={lancamentosExpandidos} setExpandidos={setLancamentosExpandidos} onEdit={(entry) => openEntryEditor(entry)} onDelete={(entry) => void removeEntry(entry)} onDestacar={abrirDiarioFlutuante} />
+            )}
           </div>
         )}
         {month && <DiarioBancoHoras lancamentos={selectedDetails?.lancamentos || []} horasCotistas={selectedDetails?.horas_cotistas} horasEmprestadas={selectedDetails?.horas_emprestadas} />}
@@ -477,4 +492,3 @@ function AircraftListContent({ loading, aeronaves, ano, search, onOpen }: { load
   if (aeronaves.length > 0) return <div className="app-grid app-grid--cards">{aeronaves.map((aircraft) => <DiarioAeronaveCard key={aircraft.id} aeronave={aircraft} ano={ano} onOpen={() => onOpen(aircraft)} />)}</div>;
   return <EstadoVazio label={search ? "Nenhuma aeronave corresponde à busca" : "Nenhuma aeronave ativa encontrada"} />;
 }
-

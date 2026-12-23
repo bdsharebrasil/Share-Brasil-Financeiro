@@ -2293,7 +2293,9 @@ function AprovacaoLinha({
   const copiarLink = async () => {
     if (link && await onCopiar(link)) setLinkCopiado(true);
   };
-  const aprovado = status === "aprovado";
+  // Relatórios aprovados antes da correção do backend podem vir com o status
+  // do tripulante vazio, mas com a data de aprovação preenchida.
+  const aprovado = status === "aprovado" || Boolean(aprovadoEm && !["reprovado", "rejeitado"].includes(String(status || "").toLowerCase()));
   const reprovado = status === "reprovado";
   const relatorioAjustado = status === "ajuste_concluido";
   return (

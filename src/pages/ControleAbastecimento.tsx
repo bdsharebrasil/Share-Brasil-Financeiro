@@ -339,7 +339,7 @@ const accentColor = openCount > 0 ? '#E6B84C' : '#2EE076';
             {aircraftList.join(" · ") || "FROTA"}
           </span>
         </div>
-        <div className="h-[calc(100%-1.5rem)] w-full rounded-tr-2xl rounded-b-2xl border border-[#003D6B]/35 bg-slate-100/90 dark:border-[#2EE076]/35 dark:bg-transparent" />
+        <div className="h-[calc(100%-1.5rem)] w-full rounded-tr-2xl rounded-b-2xl border border-[#003D6B]/35 bg-[rgba(248,248,71,0.9)] dark:border-[#2EE076]/35 dark:bg-transparent" />
       </div>
 
       {/* Folha interna de NF (só move no hover) */}
@@ -355,10 +355,10 @@ const accentColor = openCount > 0 ? '#E6B84C' : '#2EE076';
 
       {/* Frente da pasta com borda definitiva */}
       <div
-        className={`relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border bg-white p-5 dark:bg-[#0F1B2B]/95 ${
+        className={`relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border bg-[rgba(213,231,238,1)] p-5 dark:bg-[#0F1B2B]/95 ${
           isOpen
             ? "border-[#1f98a1] ring-1 ring-[#1f98a1]/40 dark:border-[#2EE076] dark:ring-[#2EE076]/40"
-            : "border-[#1f98a1]/45 dark:border-[#2EE076]/45"
+            : "border-[rgba(19,112,119,0.69)] dark:border-[#2EE076]/45"
         } shadow-[0_8px_20px_-10px_rgba(0,61,107,0.22)] dark:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.65)]`}
       >
         <FuelPumpGlyph className="pointer-events-none absolute -right-2 -bottom-2 h-24 w-24 text-[#003D6B]/[0.08] dark:text-white/[0.06]" />

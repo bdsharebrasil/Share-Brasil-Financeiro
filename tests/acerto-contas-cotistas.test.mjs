@@ -86,6 +86,17 @@ test("resumo apresenta transferências ordenadas e simulador sem persistência",
   assert.ok(componente.includes("simularProximaDespesa(balanco, valorCentavos, pesos)"));
 });
 
+test("card Quem deve a quem apresenta matriz devedor por credor", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  const estilos = await readFile(new URL("../src/components/FinanceiroCotista/acerto-cotistas.css", import.meta.url), "utf8");
+  assert.match(componente, /const matrizAcerto = participantes\.map/);
+  assert.match(componente, /Matriz do acerto: linhas são quem paga e colunas são quem recebe/);
+  assert.match(componente, /aria-label="Matriz de acerto entre cotistas"/);
+  assert.match(componente, /item\.deId === devedor\.id && item\.paraId === credor\.id/);
+  assert.match(estilos, /\.acx-matrix-wrap/);
+  assert.match(estilos, /\.acx-matrix td\[data-destaque="sim"\]/);
+});
+
 test("acerto mensal e acumulado até o corte são separados, inclusive meses não selecionados", () => {
   const periodo = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-11"]);
   const acumulado = calcularAcertoAcumuladoCotistas(fontes, periodo.fim);

@@ -50,3 +50,12 @@
 .acx-grid .acx-list button,.acx-grid .acx-list li.acx-row{padding:6px 10px}
 .acx-grid input{padding:6px 8px}
 .acx-grid .acx-weight{grid-template-columns:1fr 72px;gap:8px;font-size:12px}
+.acx-matrix-wrap{max-width:100%;overflow:auto;border:1px solid var(--app-line);border-radius:var(--app-control-radius,8px)}
+.acx-matrix{width:100%;min-width:420px;border-collapse:separate;border-spacing:0;font-size:12px}
+.acx-matrix th,.acx-matrix td{padding:9px 10px;border-right:1px solid var(--app-line);border-bottom:1px solid var(--app-line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.acx-matrix thead th{position:sticky;top:0;background:var(--app-soft);color:var(--app-muted);font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.03em}
+.acx-matrix thead th:first-child,.acx-matrix tbody th{position:sticky;left:0;text-align:left;background:var(--app-surface);color:var(--app-text);font-weight:650;z-index:1}
+.acx-matrix thead th:first-child{z-index:2;background:var(--app-soft)}
+.acx-matrix td[data-destaque="sim"]{background:var(--app-info-soft);color:var(--app-info);font-weight:700}
+.acx-matrix tr:last-child th,.acx-matrix tr:last-child td{border-bottom:0}
+.acx-matrix th:last-child,.acx-matrix td:last-child{border-right:0}

@@ -55,6 +55,15 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
     .filter((participante) => participante.dominio === "CLIENTES")
     .sort((a, z) => a.nome.localeCompare(z.nome, "pt-BR"));
   const nomes = new Map(participantes.map((participante) => [participante.id, participante.nome]));
+  const matrizAcerto = participantes.map((devedor) => ({
+    devedor,
+    valores: participantes.map((credor) => {
+      if (devedor.id === credor.id) return 0;
+      return balanco.compensacoes
+        .filter((item) => item.deId === devedor.id && item.paraId === credor.id)
+        .reduce((total, item) => total + item.valorCentavos, 0);
+    }),
+  }));
   const meses = [...new Set(mesesSelecionados)].sort();
   const rotuloPeriodo = meses.map(competenciaAviso).join(", ");
   const dataFim = calculo.fim ? dataBr(calculo.fim) : "";
@@ -132,6 +141,29 @@ export function AcertoContasCotistasResumo({ fontes, erroFonte, mesesSelecionado
         <article className="acx-card acx-card-devedores">
           <h2>Quem deve a quem</h2>
           {participantes.length < 2 ? <p className="acx-hint">São necessários dois cotistas.</p> : <>
+            <p className="acx-hint">Matriz do acerto: linhas são quem paga e colunas são quem recebe.</p>
+            <div className="acx-matrix-wrap" role="region" aria-label="Matriz de acerto entre cotistas" tabIndex={0}>
+              <table className="acx-matrix">
+                <thead>
+                  <tr>
+                    <th scope="col">Paga ↓ / Recebe →</th>
+                    {participantes.map((participante) => <th scope="col" key={participante.id}>{participante.nome}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {matrizAcerto.map(({ devedor, valores }) => (
+                    <tr key={devedor.id}>
+                      <th scope="row">{devedor.nome}</th>
+                      {valores.map((valor, index) => (
+                        <td key={participantes[index].id} data-destaque={valor > 0 ? "sim" : undefined}>
+                          {valor > 0 ? money(valor) : "—"}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <div className="acx-swap">
               {slot(0, "Quem paga", de)}
               <button type="button" className="acx-flip" aria-label="Inverter cotistas" onClick={() => setPar([para, de])}><ArrowUpDown size={16} /></button>

@@ -8,6 +8,7 @@ const cotista = ler("../src/components/FinanceiroCotista/FinanceiroCotista.tsx")
 const fechamento = ler("../src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx");
 const estilos = ler("../src/components/FinanceiroCotista/lancamentos-cotista-table.css");
 const compacto = ler("../src/components/FinanceiroCotista/fechamento-compacto.css");
+const fechamentoCss = ler("../src/components/FinanceiroCotista/fechamento-balanco.css");
 
 test("contexto do financeiro cotista organiza os controlos numa topbar responsiva", () => {
   assert.match(pagina, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
@@ -26,8 +27,25 @@ test("fechamento reúne filtros e PDF acima das abas e totais na aba de lançame
 test("tabela permite redimensionar colunas e restaurar a largura padrão", () => {
   assert.match(fechamento, /role="separator"/);
   assert.match(fechamento, /iniciarRedimensionamentoLancamento\(chave, coluna\.minimo, evento\)/);
-  assert.match(fechamento, /Math\.max\(minimo, larguraInicial \+ e\.clientX - inicioX\)/);
+  assert.match(fechamento, /limitarLarguraExcel\(larguraInicial \+ e\.clientX - inicioX, minimo\)/);
   assert.match(fechamento, /onDoubleClick=\{\(\) => setLarguras\(\(atual\) => \(\{ \.\.\.atual, \[chave\]: coluna\.largura \}\)\)\}/);
+  assert.match(fechamento, /ajustarLarguraPorTeclado/);
+  assert.match(fechamento, /aria-valuenow=/);
+});
+
+test("tabelas do fechamento usam grade visível estilo Excel", () => {
+  assert.match(fechamento, /className="fb-excel-table cotista-grid-table text-xs"/);
+  assert.match(fechamento, /className="fb-excel-table text-xs"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("categoria"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("custosMensais"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("usoMensal"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("sensibilidade"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("diario"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoCustos"/);
+  assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoVoos"/);
+  assert.match(fechamentoCss, /\.fb \.fb-excel-table\s*\{[^}]*table-layout: fixed/);
+  assert.match(fechamentoCss, /\.fb \.fb-excel-table :is\(th, td\)\s*\{[^}]*border: 1px solid/);
+  assert.match(fechamentoCss, /\.fb \.fb-column-resizer::after/);
 });
 
 test("larguras de colunas são calculadas sem ocultar dados, com rolagem horizontal como fallback", () => {

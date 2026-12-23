@@ -115,6 +115,73 @@ const COLUNAS_LANCAMENTOS = {
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
 const COR_CUSTOS = "var(--app-info)";
+const LARGURA_MINIMA_COLUNA_EXCEL = 64;
+const LARGURA_MAXIMA_COLUNA_EXCEL = 720;
+const COLUNAS_EXCEL = {
+  categoria: [
+    { chave: "categoria", rotulo: "Categoria", largura: 260, minimo: 140 },
+    { chave: "emprestimos", rotulo: "Empréstimos", largura: 150, minimo: 110 },
+    { chave: "valor", rotulo: "Valor", largura: 170, minimo: 120 },
+    { chave: "percentual", rotulo: "%", largura: 90, minimo: 72 },
+    { chave: "participacao", rotulo: "Participação", largura: 220, minimo: 140 },
+  ],
+  custosMensais: [
+    { chave: "mes", rotulo: "Mês", largura: 150, minimo: 100 },
+    { chave: "fixos", rotulo: "Fixos", largura: 140, minimo: 100 },
+    { chave: "variaveis", rotulo: "Variáveis", largura: 140, minimo: 100 },
+    { chave: "extras", rotulo: "Extras", largura: 140, minimo: 100 },
+    { chave: "semNatureza", rotulo: "Sem natureza", largura: 150, minimo: 110 },
+    { chave: "emprestimos", rotulo: "Empréstimos", largura: 150, minimo: 110 },
+    { chave: "total", rotulo: "Total", largura: 160, minimo: 120 },
+  ],
+  usoMensal: [
+    { chave: "mes", rotulo: "Mês", largura: 150, minimo: 100 },
+    { chave: "etapas", rotulo: "Etapas", largura: 110, minimo: 84 },
+    { chave: "horasVoo", rotulo: "H. voo", largura: 120, minimo: 90 },
+    { chave: "horasAtribuidas", rotulo: "H. totais atribuídas", largura: 180, minimo: 130 },
+    { chave: "distancia", rotulo: "Distância (NM)", largura: 150, minimo: 110 },
+    { chave: "diasVoo", rotulo: "Dias com voo", largura: 140, minimo: 100 },
+    { chave: "custoHora", rotulo: "Custo/h", largura: 140, minimo: 100 },
+  ],
+  sensibilidade: [
+    { chave: "horasVoadas", rotulo: "H. voadas", largura: 130, minimo: 96 },
+    { chave: "custoFixoHora", rotulo: "Custo fixo/h", largura: 150, minimo: 110 },
+    { chave: "custoVariavelHora", rotulo: "Custo variável/h", largura: 170, minimo: 120 },
+    { chave: "custoExtraHora", rotulo: "Custo extra/h", largura: 160, minimo: 120 },
+    { chave: "custoPorHora", rotulo: "Custo por hora", largura: 170, minimo: 120 },
+    { chave: "custoMensal", rotulo: "Custo mensal estimado", largura: 210, minimo: 140 },
+  ],
+  diario: [
+    { chave: "referencia", rotulo: "Ref.", largura: 80, minimo: 64 },
+    { chave: "data", rotulo: "Data", largura: 120, minimo: 96 },
+    { chave: "trecho", rotulo: "Trecho", largura: 220, minimo: 140 },
+    { chave: "dep", rotulo: "Dep", largura: 100, minimo: 80 },
+    { chave: "pou", rotulo: "Pou", largura: 100, minimo: 80 },
+    { chave: "tempoVoo", rotulo: "T. Voo", largura: 110, minimo: 84 },
+    { chave: "tempoTotal", rotulo: "T. Total", largura: 120, minimo: 90 },
+    { chave: "horasAtribuidas", rotulo: "Horas Atrib.", largura: 130, minimo: 100 },
+    { chave: "vooPara", rotulo: "Voo para", largura: 180, minimo: 120 },
+  ],
+  emprestimoCustos: [
+    { chave: "competencia", rotulo: "Competência", largura: 140, minimo: 110 },
+    { chave: "dataVoo", rotulo: "Data do voo", largura: 170, minimo: 120 },
+    { chave: "reciboDespesa", rotulo: "Recibo / Despesa", largura: 220, minimo: 140 },
+    { chave: "tomador", rotulo: "Tomador", largura: 180, minimo: 120 },
+    { chave: "custo", rotulo: "Custo", largura: 140, minimo: 100 },
+    { chave: "status", rotulo: "Status", largura: 140, minimo: 100 },
+  ],
+  emprestimoVoos: [
+    { chave: "data", rotulo: "Data", largura: 120, minimo: 96 },
+    { chave: "voo", rotulo: "Voo", largura: 120, minimo: 96 },
+    { chave: "trechoLocal", rotulo: "Trecho / Local", largura: 220, minimo: 140 },
+    { chave: "tomador", rotulo: "Tomador", largura: 180, minimo: 120 },
+    { chave: "emprestador", rotulo: "Emprestador", largura: 180, minimo: 120 },
+    { chave: "litros", rotulo: "Litros", largura: 120, minimo: 96 },
+    { chave: "valor", rotulo: "Valor", largura: 140, minimo: 100 },
+    { chave: "status", rotulo: "Status", largura: 160, minimo: 110 },
+  ],
+} as const;
+type TabelaExcelId = keyof typeof COLUNAS_EXCEL;
 
 function iconeCategoriaViagem(nome: string): ReactNode {
   const categoria = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("pt-BR");
@@ -392,6 +459,14 @@ export function FechamentoBalancoReferencia({
   }));
 
   const larguraDaColuna = (chave: string, padrao: number) => larguras[chave] ?? padrao;
+  const larguraColunaExcel = (tabela: TabelaExcelId, coluna: (typeof COLUNAS_EXCEL)[TabelaExcelId][number]) =>
+    larguraDaColuna(`excel:${tabela}:${coluna.chave}`, coluna.largura);
+  const larguraTabelaExcel = (tabela: TabelaExcelId, chavesVisiveis?: readonly string[]) =>
+    COLUNAS_EXCEL[tabela]
+      .filter((coluna) => !chavesVisiveis || chavesVisiveis.includes(coluna.chave))
+      .reduce((soma, coluna) => soma + larguraColunaExcel(tabela, coluna), 0);
+  const limitarLarguraExcel = (valor: number, minimo: number) =>
+    Math.min(LARGURA_MAXIMA_COLUNA_EXCEL, Math.max(Math.max(LARGURA_MINIMA_COLUNA_EXCEL, minimo), Math.round(valor)));
   const colunaLancamentosVisivel = (chave: string) => !colunasLancamentosOcultas.includes(chave);
   const colunasLancamentosDisponiveis = [
     { chave: "data", rotulo: "Data" },
@@ -494,7 +569,7 @@ export function FechamentoBalancoReferencia({
       if (e.pointerId !== evento.pointerId) return;
       setLarguras((atual) => ({
         ...atual,
-        [chave]: Math.max(minimo, larguraInicial + e.clientX - inicioX),
+        [chave]: limitarLarguraExcel(larguraInicial + e.clientX - inicioX, minimo),
       }));
     };
     const soltar = () => {
@@ -595,11 +670,71 @@ export function FechamentoBalancoReferencia({
   const renderizarRedimensionador = (chave: string, coluna: { largura: number; minimo: number }) => (
     <span
       role="separator"
+      tabIndex={0}
       aria-orientation="vertical"
-      className="absolute right-0 top-0 z-20 h-full w-2 cursor-col-resize touch-none"
+      aria-label={`Redimensionar coluna ${chave}`}
+      aria-valuemin={Math.max(LARGURA_MINIMA_COLUNA_EXCEL, coluna.minimo)}
+      aria-valuemax={LARGURA_MAXIMA_COLUNA_EXCEL}
+      aria-valuenow={Math.round(larguraDaColuna(chave, coluna.largura))}
+      aria-valuetext={`${Math.round(larguraDaColuna(chave, coluna.largura))} pixels. Use as setas para ajustar, Home para o mínimo e duplo clique para restaurar.`}
+      title="Arraste para redimensionar · duplo clique restaura"
+      className="fb-column-resizer absolute right-0 top-0 z-20 h-full w-2.5 cursor-col-resize touch-none select-none outline-none"
       onPointerDown={(evento) => iniciarRedimensionamentoLancamento(chave, coluna.minimo, evento)}
+      onKeyDown={(evento) => ajustarLarguraPorTeclado(chave, coluna, evento)}
       onDoubleClick={() => setLarguras((atual) => ({ ...atual, [chave]: coluna.largura }))}
     />
+  );
+
+  const ajustarLarguraPorTeclado = (
+    chaveCompleta: string,
+    coluna: { largura: number; minimo: number },
+    evento: ReactKeyboardEvent<HTMLSpanElement>,
+  ) => {
+    const atual = larguraDaColuna(chaveCompleta, coluna.largura);
+    let proxima: number | null = null;
+    if (evento.key === "ArrowLeft") proxima = atual - (evento.shiftKey ? 24 : 8);
+    else if (evento.key === "ArrowRight") proxima = atual + (evento.shiftKey ? 24 : 8);
+    else if (evento.key === "Home") proxima = Math.max(LARGURA_MINIMA_COLUNA_EXCEL, coluna.minimo);
+    else if (evento.key === "End") proxima = LARGURA_MAXIMA_COLUNA_EXCEL;
+    else if (evento.key === "Enter" || evento.key === " ") proxima = coluna.largura;
+    if (proxima === null) return;
+    evento.preventDefault();
+    evento.stopPropagation();
+    setLarguras((anterior) => ({ ...anterior, [chaveCompleta]: limitarLarguraExcel(proxima, coluna.minimo) }));
+  };
+
+  const renderizarRedimensionadorExcel = (
+    tabela: TabelaExcelId,
+    coluna: (typeof COLUNAS_EXCEL)[TabelaExcelId][number],
+  ) => {
+    const chaveCompleta = `excel:${tabela}:${coluna.chave}`;
+    return (
+      <span
+        role="separator"
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label={`Redimensionar coluna ${coluna.rotulo}`}
+        aria-valuemin={Math.max(LARGURA_MINIMA_COLUNA_EXCEL, coluna.minimo)}
+        aria-valuemax={LARGURA_MAXIMA_COLUNA_EXCEL}
+        aria-valuenow={Math.round(larguraColunaExcel(tabela, coluna))}
+        aria-valuetext={`${Math.round(larguraColunaExcel(tabela, coluna))} pixels. Use as setas para ajustar, Home para o mínimo e duplo clique para restaurar.`}
+        title="Arraste para redimensionar · duplo clique restaura"
+        className="fb-column-resizer absolute right-0 top-0 z-20 h-full w-2.5 cursor-col-resize touch-none select-none outline-none"
+        onPointerDown={(evento) => iniciarRedimensionamentoLancamento(chaveCompleta, coluna.minimo, evento)}
+        onKeyDown={(evento) => ajustarLarguraPorTeclado(chaveCompleta, coluna, evento)}
+        onDoubleClick={() => setLarguras((atual) => ({ ...atual, [chaveCompleta]: coluna.largura }))}
+      />
+    );
+  };
+
+  const renderizarColgroupExcel = (tabela: TabelaExcelId, chavesVisiveis?: readonly string[]) => (
+    <colgroup>
+      {COLUNAS_EXCEL[tabela]
+        .filter((coluna) => !chavesVisiveis || chavesVisiveis.includes(coluna.chave))
+        .map((coluna) => (
+          <col key={coluna.chave} style={{ width: larguraColunaExcel(tabela, coluna) }} />
+        ))}
+    </colgroup>
   );
 
   const alternarDetalhes = (id: string) => setLancamentosExpandidos((atuais) => {
@@ -723,17 +858,21 @@ export function FechamentoBalancoReferencia({
             </div>
             {custoPorCategoria.length ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-xs">
+                <table
+                  className="fb-excel-table text-xs"
+                  style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
+                >
+                  {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-2.5">Categoria</th>
-                      {!participante && <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos</th>}
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%</th>
-                      <th aria-label="Participação"></th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Categoria{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[0])}</th>
+                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[1])}</th>}
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[2])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[3])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Participação">Participação{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[4])}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border font-mono tabular-nums">
+                  <tbody className="font-mono tabular-nums">
                     {custoPorCategoria.map((item) => {
                       const pct = total.total ? (item.valor / total.total) * 100 : 0;
                       return (
@@ -795,19 +934,23 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-xs">
+                <table
+                  className="fb-excel-table text-xs"
+                  style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "extras", "semNatureza", "total"] : undefined) }}
+                >
+                  {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "extras", "semNatureza", "total"] : undefined)}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-2.5">Mês</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Fixos</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Variáveis</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Extras</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza</th>
-                      {!participante && <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos</th>}
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Mês{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[0])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Fixos{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[1])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Variáveis{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[2])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Extras{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[3])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[4])}</th>
+                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[5])}</th>}
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[6])}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border font-mono tabular-nums">
+                  <tbody className="font-mono tabular-nums">
                     {meses.map((mes) => (
                       <tr key={mes.mes}>
                         <td className="font-medium capitalize">{mes.nome}</td>
@@ -837,19 +980,20 @@ export function FechamentoBalancoReferencia({
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-xs">
+                <table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("usoMensal") }}>
+                  {renderizarColgroupExcel("usoMensal")}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-2.5">Mês</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Etapas</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. voo</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. totais atribuídas</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Distância (NM)</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Dias com voo</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo/h</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Mês{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[0])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Etapas{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[1])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. voo{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[2])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. totais atribuídas{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[3])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Distância (NM){renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[4])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Dias com voo{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[5])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo/h{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[6])}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border font-mono tabular-nums">
+                  <tbody className="font-mono tabular-nums">
                     {meses.map((mes) => (
                       <tr key={mes.mes}>
                         <td className="font-medium capitalize">{mes.nome}</td>
@@ -1026,7 +1170,7 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="w-max min-w-full border-collapse text-xs" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
+              <table className="fb-excel-table cotista-grid-table text-xs" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
                 <colgroup>
                   {Object.entries(COLUNAS_LANCAMENTOS).filter(([id]) => colunaLancamentosVisivel(id)).map(([id, coluna]) => (
                     <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
@@ -1040,7 +1184,7 @@ export function FechamentoBalancoReferencia({
                 </colgroup>
                 <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="sticky left-0 z-10 bg-card px-2 py-2" aria-label="Detalhes e ações" />}
+                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative sticky left-0 z-10 bg-card px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
                     {colunaLancamentosVisivel("data") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
@@ -1066,7 +1210,7 @@ export function FechamentoBalancoReferencia({
                       {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
                     </th>}
                     {colunaLancamentosVisivel("tipoRateio") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>}
-                    {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="text-right">
+                    {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="relative text-right">
                       {renderizarOrdenacao("valorTotal", "Valor total", undefined,
                         <FiltroColuna rotulo="Filtrar por valor total" ativo={Boolean(valorMinimo || valorMaximo)}>
                           <div className="grid grid-cols-2 gap-2">
@@ -1096,7 +1240,7 @@ export function FechamentoBalancoReferencia({
                       <th
                         key={cotista.id}
                         scope="col"
-                        className="border-l border-border px-3 py-2 text-right align-middle"
+                        className="relative border-l border-border px-3 py-2 text-right align-middle"
                       >
                         {renderizarOrdenacao(`cotista:${cotista.id}`, cotista.nome, "Rateio · % / valor")}
                         {renderizarRedimensionador(`cotista:${cotista.id}`, COLUNA_COTISTA)}
@@ -1104,7 +1248,7 @@ export function FechamentoBalancoReferencia({
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border font-mono tabular-nums">
+                <tbody className="font-mono tabular-nums">
                   {lancamentosExibidos.map((origem) => {
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
@@ -1384,22 +1528,26 @@ export function FechamentoBalancoReferencia({
             <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
               <h2>Tabela de sensibilidade por hora voada</h2>
               <div className="max-h-[32rem] overflow-auto">
-                <table>
+                <table
+                  className="fb-excel-table text-xs"
+                  style={{ width: larguraTabelaExcel("sensibilidade", projecao.metodo === "natureza_custo" ? undefined : ["horasVoadas", "custoPorHora", "custoMensal"]) }}
+                >
+                  {renderizarColgroupExcel("sensibilidade", projecao.metodo === "natureza_custo" ? undefined : ["horasVoadas", "custoPorHora", "custoMensal"])}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th className="whitespace-nowrap px-4 py-2.5">H. voadas</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">H. voadas{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[0])}</th>
                       {projecao.metodo === "natureza_custo" && (
                         <>
-                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo fixo/h</th>
-                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo variável/h</th>
-                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo extra/h</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo fixo/h{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[1])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo variável/h{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[2])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo extra/h{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[3])}</th>
                         </>
                       )}
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo por hora</th>
-                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo mensal estimado</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo por hora{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[4])}</th>
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo mensal estimado{renderizarRedimensionadorExcel("sensibilidade", COLUNAS_EXCEL.sensibilidade[5])}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border font-mono tabular-nums">
+                  <tbody className="font-mono tabular-nums">
                     {MESES_PROJECAO.map((h) => {
                       const item = projetarCustos(total, totalHoras, b.meses.length, h, fatorFixo);
                       return (
@@ -1484,21 +1632,25 @@ export function FechamentoBalancoReferencia({
               {diarioDisponivel ? (
                 voos.length ? (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-xs">
+                    <table
+                      className="fb-excel-table text-xs"
+                      style={{ width: larguraTabelaExcel("diario", participante ? undefined : ["referencia", "data", "trecho", "dep", "pou", "tempoVoo", "tempoTotal", "vooPara"]) }}
+                    >
+                      {renderizarColgroupExcel("diario", participante ? undefined : ["referencia", "data", "trecho", "dep", "pou", "tempoVoo", "tempoTotal", "vooPara"])}
                       <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                         <tr>
-                          <th aria-label="Referência">Ref.</th>
-                          <th className="whitespace-nowrap px-4 py-2.5">Data</th>
-                          <th className="whitespace-nowrap px-4 py-2.5">Trecho</th>
-                          <th className="whitespace-nowrap px-4 py-2.5">Dep</th>
-                          <th className="whitespace-nowrap px-4 py-2.5">Pou</th>
-                          <th className="font-semibold text-primary">T. Voo</th>
-                          <th className="whitespace-nowrap px-4 py-2.5">T. Total</th>
-                          {participante && <th className="whitespace-nowrap px-4 py-2.5">Horas Atrib.</th>}
-                          <th className="whitespace-nowrap px-4 py-2.5">Voo para</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Referência">Ref.{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[0])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[1])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Trecho{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[2])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Dep{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[3])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Pou{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[4])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 font-semibold text-primary">T. Voo{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[5])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">T. Total{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[6])}</th>
+                          {participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Horas Atrib.{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[7])}</th>}
+                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Voo para{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[8])}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-border font-mono tabular-nums">
+                      <tbody className="font-mono tabular-nums">
                         {voos.map((voo, index) => (
                           <tr key={voo.id}>
                             <td className="whitespace-nowrap font-mono text-muted-foreground">#{voo.numeroSequencial ?? index + 1}</td>
@@ -1535,23 +1687,24 @@ export function FechamentoBalancoReferencia({
                 </div>
               </header>
 
-              {custosEmprestimo.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-xs"><thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="whitespace-nowrap px-4 py-2.5">Competência</th><th className="whitespace-nowrap px-4 py-2.5">Data do voo</th><th className="whitespace-nowrap px-4 py-2.5">Recibo / Despesa</th><th className="whitespace-nowrap px-4 py-2.5">Tomador</th><th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo</th><th className="whitespace-nowrap px-4 py-2.5">Status</th></tr></thead><tbody className="divide-y divide-border font-mono tabular-nums">{custosEmprestimo.map(c=><tr key={c.id}><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.competencia)}</td><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.numero_recibo}<small className="block">{c.descricao}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.tomador_nome}</td><td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(c.valor_centavos)}</td><td className="whitespace-nowrap px-4 py-2.5">{c.status}</td></tr>)}</tbody></table></div>}
+              {custosEmprestimo.length > 0 && <div className="overflow-x-auto"><table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("emprestimoCustos") }}>{renderizarColgroupExcel("emprestimoCustos")}<thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Competência{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[0])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data do voo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[1])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Recibo / Despesa{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[2])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Tomador{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[3])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[4])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Status{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[5])}</th></tr></thead><tbody className="font-mono tabular-nums">{custosEmprestimo.map(c=><tr key={c.id}><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.competencia)}</td><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.numero_recibo}<small className="block">{c.descricao}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.tomador_nome}</td><td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(c.valor_centavos)}</td><td className="whitespace-nowrap px-4 py-2.5">{c.status}</td></tr>)}</tbody></table></div>}
               {emprestimosAeronave.length ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[760px] text-xs">
+                  <table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("emprestimoVoos") }}>
+                    {renderizarColgroupExcel("emprestimoVoos")}
                     <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                       <tr>
-                        <th className="whitespace-nowrap px-4 py-2.5">Data</th>
-                        <th className="whitespace-nowrap px-4 py-2.5">Voo</th>
-                        <th className="whitespace-nowrap px-4 py-2.5">Trecho / Local</th>
-                        <th className="whitespace-nowrap px-4 py-2.5">Tomador</th>
-                        <th className="whitespace-nowrap px-4 py-2.5">Emprestador</th>
-                        <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Litros</th>
-                        <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Valor</th>
-                        <th className="whitespace-nowrap px-4 py-2.5">Status</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[0])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Voo{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[1])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Trecho / Local{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[2])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Tomador{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[3])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Emprestador{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[4])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Litros{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[5])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Valor{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[6])}</th>
+                        <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Status{renderizarRedimensionadorExcel("emprestimoVoos", COLUNAS_EXCEL.emprestimoVoos[7])}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border font-mono tabular-nums">
+                    <tbody className="font-mono tabular-nums">
                       {emprestimosAeronave.map((voo) => (
                         <tr key={voo.id}>
                           <td className="whitespace-nowrap px-4 py-2.5">{formatarData(voo.data)}</td>
@@ -1846,3 +1999,4 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";

@@ -20,6 +20,7 @@ html:not(.dark) .sb-tab[aria-current="page"] svg{stroke-width:2.4;filter:drop-sh
 .sb-tab[aria-current="page"]{background:var(--sb-page);color:hsl(var(--foreground));z-index:1}
 .sb-tab[aria-current="page"]:hover{background:var(--sb-page)}
 .sb-tab[aria-current="page"] svg{color:hsl(var(--primary))}
+.dark .sb-tab[aria-current="page"],.dark .sb-tab[aria-current="page"] svg{color:hsl(144 74% 53%)}
 .sb-tab[aria-current="page"]::before,
 .sb-tab[aria-current="page"]::after{content:"";position:absolute;right:0;width:var(--sb-r);height:var(--sb-r);pointer-events:none}
 .sb-tab[aria-current="page"]::before{top:calc(var(--sb-r) * -1);background:radial-gradient(circle at 0 0,transparent var(--sb-r),var(--sb-page) calc(var(--sb-r) + .5px))}

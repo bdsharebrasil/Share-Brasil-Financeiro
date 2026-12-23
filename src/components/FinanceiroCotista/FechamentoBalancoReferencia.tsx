@@ -1035,6 +1035,7 @@ export function FechamentoBalancoReferencia({
                   <input
                     type="search"
                     placeholder="Buscar lançamento..."
+                    className="bg-transparent"
                     value={buscaLancamentos}
                     onChange={(evento) => setBuscaLancamentos(evento.target.value)}
                   />

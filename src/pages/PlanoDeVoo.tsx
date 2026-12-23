@@ -7,6 +7,7 @@ import {
   FilePlus2,
   FileText,
   FolderOpen,
+  Mail,
   MapPin,
   Plane,
   Route,
@@ -21,6 +22,7 @@ import ConsultaMeteorologia from "@/components/plano/ConsultaMeteorologia";
 import { ConsultaAerodromo, CriarRotas } from "@/components/plano/ConsultasPlano";
 import { PlanoIcao } from "@/components/plano/PlanoIcao";
 import PlanosVooSalvos from "@/components/plano/PlanosVooSalvos";
+import MensagensPlano from "@/components/plano/MensagensPlano";
 import { ResumoVoo } from "@/components/plano/ResumoVoo";
 import { Secao } from "@/components/plano/Secao";
 import { TrechosDoVoo } from "@/components/plano/TrechosDoVoo";
@@ -45,7 +47,7 @@ import { userFacingMessage } from "@/lib/errors";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import "@/styles/plano-de-voo.css";
 
-type AbaPlano = "completo" | "aerodromo" | "meteorologia" | "salvos";
+type AbaPlano = "completo" | "aerodromo" | "meteorologia" | "mensagens" | "salvos";
 type AbaCompleto = "formulario" | "rotas";
 
 const SUBMENU_PLANO: { id: AbaCompleto; label: string; icon: typeof FilePlus2 }[] = [
@@ -57,6 +59,7 @@ const MENU_PLANO: { id: AbaPlano; label: string; icon: typeof FilePlus2 }[] = [
   { id: "completo", label: "Planejamento", icon: FilePlus2 },
   { id: "aerodromo", label: "Aeródromos", icon: MapPin },
   { id: "meteorologia", label: "Meteorologia", icon: CloudSun },
+  { id: "mensagens", label: "Mensagens PLN", icon: Mail },
   { id: "salvos", label: "Planos salvos", icon: FolderOpen },
 ];
 
@@ -89,6 +92,7 @@ export default function PlanoDeVoo({
   const [confirmarCiencia, setConfirmarCiencia] = useState(false);
   const [modalEnvio, setModalEnvio] = useState(false);
   const [revisadoPeloPiloto, setRevisadoPeloPiloto] = useState(false);
+  const [mensagensNaoLidas, setMensagensNaoLidas] = useState(0);
 
   const carregarPlanosSalvos = useCallback(async () => {
     setCarregandoPlanos(true);
@@ -106,6 +110,22 @@ export default function PlanoDeVoo({
   useEffect(() => {
     void carregarPlanosSalvos();
   }, [vendoSalvos, carregarPlanosSalvos]);
+
+  const vendoMensagens = aba === "mensagens";
+  useEffect(() => {
+    if (vendoMensagens) return;
+    let cancelado = false;
+    const verificar = async () => {
+      try {
+        const { buscarMensagensPln } = await import("@/hooks/usePlnMensagens");
+        const resposta = await buscarMensagensPln();
+        if (!cancelado) setMensagensNaoLidas(resposta.naoLidas ?? 0);
+      } catch { /* o contador é apenas informativo */ }
+    };
+    void verificar();
+    const timer = window.setInterval(() => { void verificar(); }, 60_000);
+    return () => { cancelado = true; window.clearInterval(timer); };
+  }, [vendoMensagens]);
 
   const icaos = plano.icaosDoVoo;
   const adepAtual = plano.formulario.adep.trim().toUpperCase();
@@ -484,6 +504,15 @@ export default function PlanoDeVoo({
   const conteudo = () => {
     if (aba === "aerodromo") return <ConsultaAerodromo plano={plano} icaos={icaos} />;
     if (aba === "meteorologia") return <ConsultaMeteorologia icaos={icaos} />;
+    if (aba === "mensagens") {
+      return (
+        <MensagensPlano
+          ativo
+          aoAbrirPlano={() => { setAba("completo"); setAbaCompleto("formulario"); }}
+          aoVerAprovada={() => { setAba("completo"); setAbaCompleto("formulario"); }}
+        />
+      );
+    }
     if (aba === "salvos") {
       return (
         <PlanosVooSalvos
@@ -589,6 +618,9 @@ export default function PlanoDeVoo({
             <Icon size={16} aria-hidden="true" /> {label}
             {id === "salvos" && planosSalvos.length > 0 && (
               <span className="rounded bg-muted px-1.5 font-mono text-[10px]">{planosSalvos.length}</span>
+            )}
+            {id === "mensagens" && mensagensNaoLidas > 0 && (
+              <span className="rounded bg-primary px-1.5 font-mono text-[10px] text-primary-foreground">{mensagensNaoLidas}</span>
             )}
           </button>
         ))}

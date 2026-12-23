@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const ler = (arquivo) => readFile(arquivo, 'utf8');
 
 test('pílula ao lado do cotista mostra o percentual do rateio e mantém o atalho 100%', async () => {
-  const cartao = await ler('src/components/financeiro-design/FlipCardBaixa.tsx');
+  const cartao = await ler('src/components/financeiro-design/BaixaStepperCard.tsx');
   assert.match(cartao, /const textoPercentualPill = \(valor: unknown\)/);
   assert.match(cartao, /onClick=\{\(\) => definirCemPorCento\(r\.id\)\}/);
   assert.match(cartao, /\{textoPercentualPill\(r\.percentual\)\}/);
@@ -13,7 +13,7 @@ test('pílula ao lado do cotista mostra o percentual do rateio e mantém o atalh
 });
 
 test('cartão de recebimento de reembolso mostra total e recebido e exige fechar o valor', async () => {
-  const cartao = await ler('src/components/financeiro-design/FlipCardBaixa.tsx');
+  const cartao = await ler('src/components/financeiro-design/BaixaStepperCard.tsx');
   assert.match(cartao, /\{exigirCotistaCadastrado && \(\s*<div className="mt-4 space-y-3 rounded-2xl border border-white\/15 bg-black\/25 p-4">/);
   assert.match(cartao, />Recebido</);
   assert.match(cartao, /\(exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos\)/);

@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Check,
-  ChevronDown,
-  ChevronLeft,
   Landmark,
   Paperclip,
   Pencil,
   Plane,
   Plus,
-  RotateCw,
+  ReceiptText,
+  Scale,
   Store,
   Trash2,
   Upload,
+  Wallet,
   X,
 } from "lucide-react";
 import { BaixaDocumentos } from "@/components/financeiro-design/BaixaDocumentos";
@@ -21,6 +21,8 @@ import type { VarianteBaixa } from "@/lib/regras-baixa";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Stepper } from "@/components/ui/stepper";
 import { SearchableCombobox, type ComboboxItem } from "@/components/ui/searchableCombobox";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { userFacingMessage } from "@/lib/errors";
@@ -122,7 +124,7 @@ export type FlipBaixaForm = {
   criarRateio?: boolean;
 };
 
-interface FlipCardBaixaProps {
+interface BaixaStepperCardProps {
   conta: FlipConta;
   /** Variante explícita para evitar inferência de rateio pela descrição do caixa. */
   variante?: VarianteBaixa;
@@ -165,8 +167,6 @@ interface FlipCardBaixaProps {
   tituloBotao?: string;
 }
 
-type PayPhase = "idle" | "processing" | "success";
-
 type CampoDadosDespesa =
   | "descricao"
   | "direcionadaPara"
@@ -178,69 +178,6 @@ type CampoDadosDespesa =
   | "fornecedor"
   | "periodicidade";
 
-const BTN_H = 54;
-const BTN_R = BTN_H / 2;
-const BTN_GAP = 14;
-const COLLAPSED_COTISTAS_PX = 208;
-
-const FLIP_CSS = `
-.fcb-root{--fcb-ok:#34d399;--fcb-spring:cubic-bezier(.34,1.56,.64,1);--fcb-ease:cubic-bezier(.22,1,.36,1)}
-.fcb-face{background:linear-gradient(158deg,rgba(54,56,62,.88) 0%,rgba(24,25,29,.93) 56%,rgba(12,13,16,.97) 100%);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(24px) saturate(1.45);-webkit-backdrop-filter:blur(24px) saturate(1.45);box-shadow:0 28px 56px -18px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.08)}
-.fcb-blob{position:absolute;border-radius:50%;filter:blur(42px);pointer-events:none}
-.fcb-pay-container{container-type:inline-size}
-.fcb-pay-row{display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.fcb-pay-row>:first-child{grid-column:1 / -1}
-@container (min-width:420px){
-  .fcb-pay-row{grid-template-columns:minmax(0,1fr) 132px 108px}
-  .fcb-pay-row>:first-child{grid-column:auto}
-}
-.fcb-receipt{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .55s var(--fcb-ease),opacity .45s var(--fcb-ease),margin .45s var(--fcb-ease);margin-top:0}
-.fcb-receipt>div{overflow:hidden}
-.fcb-face[data-state="success"] .fcb-receipt{grid-template-rows:1fr;opacity:1;margin-top:10px}
-.fcb-btn-wrap{position:relative;width:100%;height:${BTN_H}px}
-.fcb-btn-stage{position:absolute;inset:0;transition:transform .35s var(--fcb-spring)}
-.fcb-face[data-state="idle"] .fcb-btn-wrap:not([data-disabled="true"]):hover .fcb-btn-stage{transform:translateY(-1.5px) scale(1.01)}
-.fcb-face[data-state="idle"] .fcb-btn-wrap:not([data-disabled="true"]):active .fcb-btn-stage{transform:scale(.965);transition-duration:.12s}
-.fcb-btn-stage>svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transition:filter .5s}
-.fcb-face[data-state="processing"] .fcb-btn-stage>svg,.fcb-face[data-state="success"] .fcb-btn-stage>svg{filter:drop-shadow(0 10px 18px rgba(52,211,153,.42))}
-.fcb-green{opacity:0;transition:opacity .5s}
-.fcb-face[data-state="processing"] .fcb-green,.fcb-face[data-state="success"] .fcb-green{opacity:1}
-.fcb-pay-btn{position:absolute;left:0;top:0;height:${BTN_H}px;width:100%;border:0;border-radius:${BTN_R}px;background:none;color:#0b0b0c;font-weight:700;font-size:13.5px;line-height:1;letter-spacing:.01em;text-shadow:0 1px 0 rgba(255,255,255,.45);cursor:pointer;overflow:hidden;white-space:nowrap;padding:0}
-.fcb-pay-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.fcb-pay-btn:disabled{cursor:not-allowed}
-.fcb-face[data-state="processing"] .fcb-pay-btn{cursor:progress}
-.fcb-face[data-state="processing"] .fcb-pay-btn,.fcb-face[data-state="success"] .fcb-pay-btn{pointer-events:none}
-.fcb-lb,.fcb-spin,.fcb-check{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .3s,transform .4s var(--fcb-spring)}
-.fcb-lb.fcb-proc,.fcb-lb.fcb-done,.fcb-spin,.fcb-check{opacity:0;transform:scale(.6)}
-.fcb-face[data-state="processing"] .fcb-lb.fcb-idle{opacity:0;transform:scale(.82) translateY(-7px)}
-.fcb-face[data-state="processing"] .fcb-lb.fcb-proc{opacity:1;transform:none}
-.fcb-face[data-state="processing"] .fcb-spin{opacity:1;transform:none}
-.fcb-face[data-state="success"] .fcb-lb.fcb-idle,.fcb-face[data-state="success"] .fcb-lb.fcb-proc{opacity:0;transform:scale(.82) translateY(-7px)}
-.fcb-face[data-state="success"] .fcb-lb.fcb-done{opacity:1;transform:none}
-.fcb-face[data-state="success"] .fcb-check{opacity:1;transform:none}
-.fcb-icon{position:absolute;top:0;left:0;width:${BTN_H}px;height:${BTN_H}px;opacity:0;pointer-events:none}
-.fcb-spin i{display:block;width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(0,0,0,.18);border-top-color:#0b0b0c;animation:fcb-rot .8s linear infinite}
-@keyframes fcb-rot{to{transform:rotate(360deg)}}
-.fcb-check svg{display:block;width:28px;height:28px}
-.fcb-check path{fill:none;stroke:#0b0b0c;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30}
-.fcb-face[data-state="success"] .fcb-check path{animation:fcb-draw .48s .18s var(--fcb-ease) forwards}
-@keyframes fcb-draw{to{stroke-dashoffset:0}}
-.fcb-ring{position:absolute;right:0;top:0;width:${BTN_H}px;height:${BTN_H}px;border-radius:50%;border:2px solid var(--fcb-ok);opacity:0;pointer-events:none}
-.fcb-face[data-state="success"] .fcb-ring{animation:fcb-ring .95s var(--fcb-ease)}
-@keyframes fcb-ring{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.8)}}
-@media (prefers-reduced-motion:reduce){
-  .fcb-root *,.fcb-root *::before,.fcb-root *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-`;
-
-const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeBack = (t: number) => {
-  const c1 = 1.1;
-  const c3 = c1 + 1;
-  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-};
-
 const hoje = () => new Date().toISOString().slice(0, 10);
 const formatarDataInput = (v?: string | null) => (v ? v.slice(0, 10) : "");
 const formatarDataBR = (v?: string | null) => {
@@ -251,7 +188,6 @@ const formatarDataBR = (v?: string | null) => {
 const moeda = (c: number) =>
   (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const formatarPercentualTexto = (valor: number) => String(valor).replace(".", ",");
-/** Percentual da pílula ao lado do cotista: reflete o rateio atual (máx. 2 casas, vírgula). */
 const textoPercentualPill = (valor: unknown) => {
   const numero = Number(valor);
   if (!Number.isFinite(numero)) return "0%";
@@ -393,12 +329,12 @@ function opcoesFormaPagamento(pagamentoPorRateio: boolean) {
   if (pagamentoPorRateio) {
     return [
       { value: "PIX", label: "PIX" },
-          { value: "TED", label: "TED / DOC" },
+      { value: "TED", label: "TED / DOC" },
       { value: "CHEQUE", label: "CHEQUE" },
       { value: "BOLETO", label: "BOLETO" },
       { value: "DINHEIRO", label: "DINHEIRO" },
       { value: "CARTAO", label: "CARTAO" },
-      {value: "DEBITO_AUTOMATICO", label: "DÉBITO AUTOMÁTICO" },
+      { value: "DEBITO_AUTOMATICO", label: "DÉBITO AUTOMÁTICO" },
     ];
   }
   return [
@@ -435,7 +371,7 @@ const sel =
 const selCompact =
   "h-8 w-full min-w-0 rounded-lg border border-white/15 bg-black/35 px-1.5 text-[11px] text-white outline-none transition focus:border-white/35 focus:ring-1 focus:ring-white/25 disabled:opacity-50 [color-scheme:dark]";
 
-export function FlipCardBaixa({
+export function BaixaStepperCard({
   conta,
   variante,
   despesaSoShare = false,
@@ -461,9 +397,8 @@ export function FlipCardBaixa({
   anexosEditaveis = true,
   disabled = false,
   tituloBotao = "Confirmar baixa",
-}: FlipCardBaixaProps) {
-  const uid = useId().replace(/:/g, "");
-  const ehDespesaShare = variante === "DESPESA_SHARE";
+}: BaixaStepperCardProps) {
+  // Mesma regra de borda do flip: cor por tipo de baixa.
   const corBorda = destaqueReembolso
     ? "#4ade80"
     : despesaSoShare
@@ -479,39 +414,18 @@ export function FlipCardBaixa({
     ? { borderColor: corBorda, borderWidth: destaqueReembolso ? "2px" : "1px", borderStyle: "solid" as const }
     : undefined;
   const naoCriarRateio = variante === "DESPESA_SHARE" || variante === "REEMBOLSO_SHARE";
+  const ehDespesaShare = variante === "DESPESA_SHARE";
   const totalInicial = calcularCentavos(conta);
-  const [verso, setVerso] = useState(false);
-  const [rateioExpandido, setRateioExpandido] = useState(false);
+
+  const [etapa, setEtapa] = useState(1);
   const [campoEditando, setCampoEditando] = useState<CampoDadosDespesa | null>(null);
   const [valorCampoEditado, setValorCampoEditado] = useState("");
   const [editandoAnexos, setEditandoAnexos] = useState(false);
   const [anexandoArquivos, setAnexandoArquivos] = useState(false);
-  const [alturaEstagio, setAlturaEstagio] = useState<number>(0);
-  const [alturaCotistas, setAlturaCotistas] = useState<number>(0);
-  const [phase, setPhase] = useState<PayPhase>("idle");
+  const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
-  const [recibo, setRecibo] = useState({ data: "", forma: "", valor: "" });
-  const rateioConteudoId = useId();
-
-  const frenteRef = useRef<HTMLElement | null>(null);
-  const versoRef = useRef<HTMLElement | null>(null);
-  const cotistasInnerRef = useRef<HTMLDivElement | null>(null);
+  const [recibo, setRecibo] = useState<{ data: string; forma: string; valor: string } | null>(null);
   const anexosInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Refs do botão líquido SVG
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const payRef = useRef<HTMLButtonElement | null>(null);
-  const iconRef = useRef<HTMLDivElement | null>(null);
-  const rectRef = useRef<SVGRectElement | null>(null);
-  const circleRef = useRef<SVGCircleElement | null>(null);
-  const dropRef = useRef<SVGCircleElement | null>(null);
-  const sheenRectRef = useRef<SVGRectElement | null>(null);
-  const sheenDotRef = useRef<SVGEllipseElement | null>(null);
-  const progressRef = useRef(0);
-  const btnWidthRef = useRef(480);
-  const rafRef = useRef(0);
-  const busyRef = useRef(false);
 
   const [descricao, setDescricao] = useState(conta.descricao || "");
   const [direcionadaPara, setDirecionadaPara] = useState(conta.direcionadaPara || conta.cotistaNome || "");
@@ -551,6 +465,15 @@ export function FlipCardBaixa({
   const [contaBancariaId, setContaBancariaId] = useState(conta.contaBancariaId || "");
   const [formaPagamento, setFormaPagamento] = useState(formaPadrao);
   const [comprovanteUrl, setComprovanteUrl] = useState(conta.comprovantePagamentoUrl || "");
+  const [quemPagouNome, setQuemPagouNome] = useState(
+    () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.pagoPor || "",
+  );
+  const [quemPagouId, setQuemPagouId] = useState<string | null>(
+    () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.pagoPorId || null,
+  );
+  const [quemPagouTipo, setQuemPagouTipo] = useState<FlipPagador["tipo"] | null>(
+    () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.tipoPagador || null,
+  );
   const [observacoes, setObservacoes] = useState(
     exigirCotistaCadastrado ? "" : conta.observacoes || "",
   );
@@ -679,97 +602,8 @@ export function FlipCardBaixa({
   const unicoResponsavel = participantes.length === 1 && Number(participantes[0].percentual) >= 99.95;
   const comprovantePorLinha = !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
-  const cotistasPrecisaExpandir = alturaCotistas > COLLAPSED_COTISTAS_PX + 8;
-  const cotistasPendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
 
-  // ====== Animação SVG do botão líquido ======
-  const drawBtn = useCallback(() => {
-    const p = progressRef.current;
-    const W = btnWidthRef.current;
-    const leftWidth = Math.max(BTN_H + 20, W - (BTN_H + BTN_GAP) * easeOut(p));
-    const cx = W / 2 + (W / 2 - BTN_R) * easeBack(clamp01((p - 0.1) / 0.9));
-    rectRef.current?.setAttribute("width", String(leftWidth));
-    circleRef.current?.setAttribute("cx", String(cx));
-    dropRef.current?.setAttribute("cx", String(W * 0.5 + (W / 2 - 42) * easeOut(p)));
-    dropRef.current?.setAttribute("r", String(11 * Math.sin(Math.PI * p)));
-    sheenRectRef.current?.setAttribute("width", String(Math.max(0, leftWidth - 24)));
-    sheenDotRef.current?.setAttribute("cx", String(cx));
-    sheenDotRef.current?.setAttribute("opacity", String(clamp01((p - 0.5) / 0.4) * 0.7));
-    if (payRef.current) payRef.current.style.width = `${leftWidth}px`;
-    if (iconRef.current) {
-      iconRef.current.style.left = `${cx - BTN_R}px`;
-      iconRef.current.style.opacity = String(clamp01((p - 0.55) / 0.35));
-    }
-  }, []);
-
-  const measureBtn = useCallback(() => {
-    const wrap = wrapRef.current;
-    const svg = svgRef.current;
-    if (!wrap || !svg) return;
-    const w = wrap.clientWidth;
-    if (w <= 0) return;
-    btnWidthRef.current = w;
-    svg.setAttribute("width", String(w));
-    svg.setAttribute("viewBox", `0 0 ${w} ${BTN_H}`);
-    drawBtn();
-  }, [drawBtn]);
-
-  const animateBtnTo = useCallback(
-    (to: number, duration: number, done?: () => void) => {
-      cancelAnimationFrame(rafRef.current);
-      const reduce =
-        typeof window !== "undefined" &&
-        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (reduce) {
-        progressRef.current = to;
-        drawBtn();
-        done?.();
-        return;
-      }
-      const from = progressRef.current;
-      const start = performance.now();
-      const step = (now: number) => {
-        const k = clamp01((now - start) / duration);
-        progressRef.current = from + (to - from) * k;
-        drawBtn();
-        if (k < 1) rafRef.current = requestAnimationFrame(step);
-        else done?.();
-      };
-      rafRef.current = requestAnimationFrame(step);
-    },
-    [drawBtn],
-  );
-
-  // ====== Altura dinâmica das faces 3D e do bloco de cotistas ======
-  const recalcularAltura = useCallback(() => {
-    const alvo = verso ? versoRef.current : frenteRef.current;
-    const h = alvo?.scrollHeight ?? 0;
-    setAlturaEstagio((atual) => (Math.abs(atual - h) > 1 ? h : atual));
-    const hc = cotistasInnerRef.current?.scrollHeight ?? 0;
-    setAlturaCotistas((atual) => (Math.abs(atual - hc) > 1 ? hc : atual));
-  }, [verso]);
-
-  useLayoutEffect(() => {
-    recalcularAltura();
-    measureBtn();
-  }, [recalcularAltura, measureBtn, rateioExpandido, phase, campoEditando, editandoAnexos]);
-
-  useEffect(() => {
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      recalcularAltura();
-      measureBtn();
-    });
-    if (frenteRef.current) observer.observe(frenteRef.current);
-    if (versoRef.current) observer.observe(versoRef.current);
-    if (cotistasInnerRef.current) observer.observe(cotistasInnerRef.current);
-    if (wrapRef.current) observer.observe(wrapRef.current);
-    return () => observer.disconnect();
-  }, [recalcularAltura, measureBtn]);
-
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
-
-  // ====== Edição inline (duplo clique) ======
+  // ====== Edição inline (lápis) ======
   const iniciarEdicaoCampo = (campo: CampoDadosDespesa, valorAtual: string) => {
     if (disabled) return;
     setCampoEditando(campo);
@@ -796,36 +630,33 @@ export function FlipCardBaixa({
           setDirecionadaPara(valorCampoEditado);
         }
         break;
-      case "aeronaveMatricula":
-        {
-          const aeronave = catalogosEdicao?.aeronaves.find((item) => item.id === valorCampoEditado);
-          setAeronaveId(aeronave?.id || "");
-          setAeronaveMatricula(aeronave?.label.toUpperCase() || valorCampoEditado.toUpperCase());
-        }
+      case "aeronaveMatricula": {
+        const aeronave = catalogosEdicao?.aeronaves.find((item) => item.id === valorCampoEditado);
+        setAeronaveId(aeronave?.id || "");
+        setAeronaveMatricula(aeronave?.label.toUpperCase() || valorCampoEditado.toUpperCase());
         break;
+      }
       case "dataEmissao":
         setDataEmissao(valorCampoEditado);
         break;
       case "dataVencimento":
         setDataVencimento(valorCampoEditado);
         break;
-      case "categoriaNome":
-        {
-          const categoria = catalogosEdicao?.categorias.find((item) => item.id === valorCampoEditado);
-          setCategoriaId(categoria?.id.split(":").slice(1).join(":") || "");
-          setCategoriaNome(categoria?.label.replace(/ · Cliente$/, "") || valorCampoEditado);
-        }
+      case "categoriaNome": {
+        const categoria = catalogosEdicao?.categorias.find((item) => item.id === valorCampoEditado);
+        setCategoriaId(categoria?.id.split(":").slice(1).join(":") || "");
+        setCategoriaNome(categoria?.label.replace(/ · Cliente$/, "") || valorCampoEditado);
         break;
+      }
       case "subcategoria":
         setSubcategoria(valorCampoEditado);
         break;
-      case "fornecedor":
-        {
-          const fornecedorSelecionado = catalogosEdicao?.fornecedores.find((item) => item.id === valorCampoEditado);
-          setFornecedorId(fornecedorSelecionado?.id.split(":").slice(1).join(":") || "");
-          setFornecedor(fornecedorSelecionado?.label.replace(/ · (favorito|combustivel|agenda)$/i, "") || valorCampoEditado);
-        }
+      case "fornecedor": {
+        const fornecedorSelecionado = catalogosEdicao?.fornecedores.find((item) => item.id === valorCampoEditado);
+        setFornecedorId(fornecedorSelecionado?.id.split(":").slice(1).join(":") || "");
+        setFornecedor(fornecedorSelecionado?.label.replace(/ · (favorito|combustivel|agenda)$/i, "") || valorCampoEditado);
         break;
+      }
       case "periodicidade":
         setPeriodicidade(valorCampoEditado);
         break;
@@ -841,11 +672,6 @@ export function FlipCardBaixa({
       event.preventDefault();
       cancelarEdicaoCampo();
     }
-  };
-
-  const virar = () => {
-    if (campoEditando) aplicarEdicaoCampo();
-    setVerso((atual) => !atual);
   };
 
   const atualizarCampoRateio = (
@@ -931,6 +757,29 @@ export function FlipCardBaixa({
     );
   };
 
+  /** "Quem pagou" da etapa de pagamento: grava na linha principal do rateio (quando há) e no campo geral. */
+  const alterarQuemPagouGeral = (pagador?: FlipPagador | null, nomeLivre?: string) => {
+    const nome = pagador?.nome || nomeLivre || "";
+    setQuemPagouNome(nome);
+    setQuemPagouId(pagador?.id || null);
+    setQuemPagouTipo(pagador?.tipo || null);
+    if (participantes.length) {
+      const idPrincipal = participantes[0].id;
+      setRateios((l) =>
+        l.map((i) =>
+          i.id === idPrincipal
+            ? {
+                ...i,
+                pagoPor: nome || null,
+                pagoPorId: pagador?.id || null,
+                tipoPagador: pagador?.tipo || i.tipoPagador,
+              }
+            : i,
+        ),
+      );
+    }
+  };
+
   const alterarValorTotal = (texto: string) => {
     setValor(texto);
     const novoTotal = paraCentavos(texto);
@@ -972,7 +821,7 @@ export function FlipCardBaixa({
           valorCentavos,
           valorPagoRealCentavos: valorCentavos,
           valorPagoRealEditado: false,
-          tipoPagador: "COTISTA",
+          tipoPagador: "COTISTA" as const,
           pagoPorId: cotista?.id || i.cotistaId || null,
           pagoPor: cotista?.nome || i.nome,
           dataPagamento: i.dataPagamento || dataPagamento || hoje(),
@@ -985,7 +834,6 @@ export function FlipCardBaixa({
   };
 
   const adicionarCotistaRateio = () => {
-    setRateioExpandido(true);
     const novoId = `novo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const restantePct = Math.max(0, Number((100 - somaPercentual).toFixed(2)));
     const restanteCentavos = Math.max(0, valorCentavos - somaRateio);
@@ -1049,6 +897,7 @@ export function FlipCardBaixa({
     disabled ||
     agendando ||
     anexandoArquivos ||
+    salvando ||
     valorCentavos <= 0 ||
     rateioIncompleto ||
     (exigirCotistaCadastrado && !rateioFechado) ||
@@ -1059,11 +908,9 @@ export function FlipCardBaixa({
     (requerConta && contasBancarias.length > 0 && !contaBancariaId);
 
   const salvar = async () => {
-    if (bloqueadoParaSalvar || phase !== "idle" || busyRef.current) return;
-    busyRef.current = true;
+    if (bloqueadoParaSalvar) return;
     setErroSalvar(null);
-    setPhase("processing");
-    animateBtnTo(1, 900);
+    setSalvando(true);
 
     const linhaPrincipal = participantes[0];
     const dataFinal =
@@ -1074,64 +921,50 @@ export function FlipCardBaixa({
     const divergencia = valorEfetivoBaixaCentavos !== valorCentavos;
 
     try {
-      await Promise.all([
-        onSalvar({
-          descricao,
-          direcionadaPara,
-          direcionadaParaId,
-          direcionadaParaTipo: !destinoEhColaborador
-            ? direcionadaParaId.startsWith("cliente:")
-              ? "CLIENTE"
-              : "COTISTA"
-            : undefined,
-          dataEmissao,
-          dataVencimento,
-          aeronaveMatricula,
-          aeronaveId,
-          fornecedor,
-          fornecedorId,
-          categoriaNome,
-          categoriaId,
-          subcategoria,
-          periodicidade,
-          tipoRateio: ehDespesaShare ? "" : tipoRateio,
-          dataPagamento: dataFinal,
-          valorEfetivoBaixaCentavos: valorFinal,
-          motivoDivergenciaBaixa:
-            !pagamentoPorRateio && divergencia ? motivoDivergencia.trim() : undefined,
-          anexos,
-          bancoPagamento,
-          contaBancariaId,
-          formaPagamento: formaFinal,
-          comprovanteUrl: comprovanteUrl || undefined,
-          observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
-          rateios: ehDespesaShare ? [] : rateios,
-          pagoPor: linhaPrincipal?.pagoPor || undefined,
-          criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
-        }),
-        new Promise((resolve) => window.setTimeout(resolve, 950)),
-      ]);
+      await onSalvar({
+        descricao,
+        direcionadaPara,
+        direcionadaParaId,
+        direcionadaParaTipo: !destinoEhColaborador
+          ? direcionadaParaId.startsWith("cliente:")
+            ? "CLIENTE"
+            : "COTISTA"
+          : undefined,
+        dataEmissao,
+        dataVencimento,
+        aeronaveMatricula,
+        aeronaveId,
+        fornecedor,
+        fornecedorId,
+        categoriaNome,
+        categoriaId,
+        subcategoria,
+        periodicidade,
+        tipoRateio: ehDespesaShare ? "" : tipoRateio,
+        dataPagamento: dataFinal,
+        valorEfetivoBaixaCentavos: valorFinal,
+        motivoDivergenciaBaixa:
+          !pagamentoPorRateio && divergencia ? motivoDivergencia.trim() : undefined,
+        anexos,
+        bancoPagamento,
+        contaBancariaId,
+        formaPagamento: formaFinal,
+        comprovanteUrl: comprovanteUrl || undefined,
+        observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
+        rateios: ehDespesaShare ? [] : rateios,
+        pagoPor: linhaPrincipal?.pagoPor || quemPagouNome.trim() || undefined,
+        criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
+      });
       setRecibo({
         data: formatarDataBR(dataFinal),
         forma: rotuloForma(formaFinal),
         valor: moeda(valorFinal),
       });
-      setPhase("success");
     } catch (error) {
       setErroSalvar(userFacingMessage(error, "Não foi possível confirmar a baixa."));
-      setPhase("idle");
-      animateBtnTo(0, 600, () => {
-        busyRef.current = false;
-      });
+    } finally {
+      setSalvando(false);
     }
-  };
-
-  const resetarEstadoBotao = () => {
-    setPhase("idle");
-    setErroSalvar(null);
-    animateBtnTo(0, 750, () => {
-      busyRef.current = false;
-    });
   };
 
   const agendarPagamento = async () => {
@@ -1160,311 +993,342 @@ export function FlipCardBaixa({
     }
   };
 
-  const estiloFaceBase: React.CSSProperties = {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    width: "100%",
-    isolation: "isolate",
-    backfaceVisibility: "hidden",
-    WebkitBackfaceVisibility: "hidden",
-  };
+  const rotuloTipo =
+    rotuloBaixa ??
+    (entradaCaixaShare
+      ? "Entrada Caixa Share"
+      : ehDespesaShare
+        ? "Despesa Share"
+        : ehHolding
+          ? "Despesa da Holding"
+          : ehReembolsoShare
+            ? "Reembolso Share"
+            : "Pagamento Direto");
 
-  const gooId = `${uid}-goo`;
-  const liveText =
-    phase === "processing"
-      ? entradaCaixaShare ? "Processando recebimento" : "Processando baixa"
-      : phase === "success"
-        ? `${entradaCaixaShare ? "Recebimento" : "Baixa"} registrado. ${recibo.valor} em ${recibo.data}`
-        : "";
+  const wizardSteps = [
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", icon: ReceiptText },
+    { id: 2, title: "Rateio", icon: Scale },
+    { id: 3, title: "Pagamento", icon: Wallet },
+  ];
+
+  const irParaEtapa = (novaEtapa: number) => {
+    if (campoEditando) aplicarEdicaoCampo();
+    setEtapa(Math.min(3, Math.max(1, novaEtapa)));
+  };
 
   return (
     <section
-      className="fcb-root mx-auto w-full max-w-[520px]"
+      className="mx-auto w-full max-w-[560px] rounded-[28px] border border-white/20 bg-[linear-gradient(158deg,rgba(54,56,62,.92)_0%,rgba(12,13,16,.98)_100%)] p-5 text-white shadow-[0_28px_56px_-18px_rgba(0,0,0,.62)] backdrop-blur-2xl"
+      style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
-      style={{ perspective: "1600px", WebkitPerspective: "1600px" }}
     >
-      <style>{FLIP_CSS}</style>
-      <div
-        className="relative w-full"
-        style={{
-          height: alturaEstagio ? `${alturaEstagio}px` : undefined,
-          minHeight: alturaEstagio ? undefined : "360px",
-          transformStyle: "preserve-3d",
-          WebkitTransformStyle: "preserve-3d",
-          transform: verso ? "rotateY(180deg)" : "rotateY(0deg)",
-          transition: "transform 620ms cubic-bezier(0.22, 1, 0.36, 1)",
-        }}
-      >
-        {/* ================= FRENTE: dados do lançamento ================= */}
-        <article
-          ref={frenteRef}
-          className="fcb-face relative rounded-[28px] p-5 text-white"
-          style={{
-            ...estiloFaceBase,
-            ...estiloBorda,
-            transform: "rotateY(0deg) translateZ(1px)",
-            pointerEvents: verso ? "none" : "auto",
+      {/* Input compartilhado: montado fora das etapas para os botões de anexos das etapas 2/3 funcionarem. */}
+      {permitirMultiplosAnexos && onAnexo && etapa !== 1 ? (
+        <input
+          ref={anexosInputRef}
+          type="file"
+          hidden
+          multiple
+          accept="application/pdf,image/jpeg,image/png,image/webp"
+          onChange={(event) => {
+            const arquivos = Array.from(event.currentTarget.files || []);
+            event.currentTarget.value = "";
+            void anexarMultiplosArquivos(arquivos);
           }}
-        >
-          {/* Glow monocromático interno contido no card */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
-            <div className="fcb-blob -left-16 -top-16 h-44 w-44 bg-white/15" />
-            <div className="fcb-blob -right-12 top-1/3 h-40 w-40 bg-zinc-400/12" />
+        />
+      ) : null}
+      <div className="pointer-events-none relative -mx-5 -mt-5 mb-4 overflow-hidden rounded-t-[28px]" aria-hidden="true">
+        <div className="absolute -left-16 -top-16 h-44 w-44 rounded-full bg-white/15 blur-[42px]" />
+      </div>
+
+      <div className="relative">
+        <div className="mb-1 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">{rotuloTipo}</p>
+            <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-white">
+              {entradaCaixaShare ? "Dados do recebimento" : "Dados da despesa"}
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-white/70">
+              {entradaCaixaShare ? "Confira os dados da entrada antes de registrar." : "Use o lápis para editar os campos"}
+            </p>
           </div>
+          <strong className="shrink-0 text-xl font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
+        </div>
 
-          <div className="relative">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">
-                  {rotuloBaixa ?? (entradaCaixaShare ? "Entrada Caixa Share" : ehDespesaShare ? "Despesa Share" : ehHolding ? "Despesa da Holding" : ehReembolsoShare ? "Reembolso Share" : "Pagamento Direto")}
-                </p>
-                <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-white">
-                  {entradaCaixaShare ? "Dados do recebimento" : "Dados da despesa"}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-white/70">
-                  {entradaCaixaShare ? "Confira os dados da entrada antes de registrar." : "Duplo clique nos campos para editar"}
-                </p>
+        <Stepper
+          value={etapa}
+          onValueChange={setEtapa}
+          steps={wizardSteps}
+          onStepClick={irParaEtapa}
+          className="my-4 max-w-xl [&_span]:!text-white/85"
+        />
+
+        {recibo && (
+          <div className="mb-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed" role="status">
+            <p className="mb-2 font-semibold text-emerald-200">
+              {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
+            </p>
+            <dl className="grid gap-2 border-t border-white/20 pt-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <dt className="text-white/60">Valor</dt>
+                <dd className="font-semibold tabular-nums text-white">{recibo.valor}</dd>
               </div>
-              <button
-                type="button"
-                onClick={virar}
-                className="shrink-0 rounded-full border border-white/20 bg-white/10 p-2 text-white/85 transition hover:bg-white/20"
-                aria-label="Virar cartão"
-              >
-                <RotateCw size={15} />
-              </button>
-            </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-white/60">Data</dt>
+                <dd className="font-medium text-white">{recibo.data}</dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-white/60">Forma</dt>
+                <dd className="font-medium text-white">{recibo.forma}</dd>
+              </div>
+              {aeronaveMatricula && (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-white/60">Aeronave</dt>
+                  <dd className="font-medium text-white">{aeronaveMatricula}</dd>
+                </div>
+              )}
+            </dl>
+            <button
+              type="button"
+              onClick={() => setRecibo(null)}
+              className="mt-2 text-[11px] font-medium text-emerald-300/80 underline-offset-4 transition hover:text-emerald-200 hover:underline"
+            >
+              Revisar baixa
+            </button>
+          </div>
+        )}
 
-            <div className="mt-5 space-y-3">
+        {/* ============ ETAPA 1: DADOS DA DESPESA + ANEXOS ============ */}
+        {etapa === 1 && (
+          <div className="space-y-3">
+            <CampoEditavel
+              label="Descrição"
+              value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
+              quebrarLinha
+              editando={campoEditando === "descricao"}
+              aoEditar={() => iniciarEdicaoCampo("descricao", descricao)}
+              aoCancelar={cancelarEdicaoCampo}
+              aoSalvar={aplicarEdicaoCampo}
+              desabilitado={disabled}
+              editor={
+                <Input
+                  autoFocus
+                  className={inp}
+                  value={valorCampoEditado}
+                  onChange={(event) => setValorCampoEditado(event.target.value)}
+                  onKeyDown={aoTeclarCampo}
+                  disabled={disabled}
+                />
+              }
+            />
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
               <CampoEditavel
-                label="Descrição"
-                value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
-                quebrarLinha
-                editando={campoEditando === "descricao"}
-                aoEditar={() => iniciarEdicaoCampo("descricao", descricao)}
+                label={rotuloDestino}
+                value={direcionadaPara || "Não informado"}
+                editando={campoEditando === "direcionadaPara"}
+                aoEditar={() =>
+                  iniciarEdicaoCampo(
+                    "direcionadaPara",
+                    destinoEhColaborador
+                      ? direcionadaPara
+                      : valorOpcaoAtual(catalogosEdicao?.clientes, direcionadaParaId, direcionadaPara),
+                  )
+                }
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  !destinoEhColaborador ? (
+                    <SearchableCombobox
+                      items={catalogosEdicao?.clientes ?? []}
+                      value={valorCampoEditado}
+                      onChange={setValorCampoEditado}
+                      placeholder="Selecione o cliente"
+                      searchPlaceholder="Buscar cotista ou cliente..."
+                      emptyMessage="Nenhum cotista ou cliente encontrado."
+                      disabled={disabled || !catalogosEdicao?.clientes.length}
+                      wrapSelectedLabel
+                      wrapItemLabels
+                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                    />
+                  ) : (
+                    <Input
+                      autoFocus
+                      className={inp}
+                      value={valorCampoEditado}
+                      onChange={(event) => setValorCampoEditado(event.target.value)}
+                      onKeyDown={aoTeclarCampo}
+                      disabled={disabled}
+                    />
+                  )
+                }
+              />
+              <CampoEditavel
+                label="Aeronave"
+                value={aeronaveMatricula || "Não informada"}
+                icon={<Plane size={11} />}
+                editando={campoEditando === "aeronaveMatricula"}
+                aoEditar={() => iniciarEdicaoCampo("aeronaveMatricula", valorOpcaoAtual(catalogosEdicao?.aeronaves, aeronaveId, aeronaveMatricula))}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <SearchableCombobox
+                    items={catalogosEdicao?.aeronaves ?? []}
+                    value={valorCampoEditado}
+                    onChange={setValorCampoEditado}
+                    placeholder="Selecione a aeronave"
+                    searchPlaceholder="Buscar aeronave..."
+                    emptyMessage="Nenhuma aeronave encontrada."
+                    disabled={disabled || !catalogosEdicao?.aeronaves.length}
+                    className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                  />
+                }
+              />
+              <CampoEditavel
+                label="Emissão"
+                value={formatarDataBR(dataEmissao)}
+                icon={<CalendarDays size={11} />}
+                editando={campoEditando === "dataEmissao"}
+                aoEditar={() => iniciarEdicaoCampo("dataEmissao", formatarDataInput(dataEmissao))}
                 aoCancelar={cancelarEdicaoCampo}
                 aoSalvar={aplicarEdicaoCampo}
                 desabilitado={disabled}
                 editor={
                   <Input
                     autoFocus
+                    type="date"
                     className={inp}
                     value={valorCampoEditado}
                     onChange={(event) => setValorCampoEditado(event.target.value)}
+                    onClick={(event) => event.stopPropagation()}
                     onKeyDown={aoTeclarCampo}
                     disabled={disabled}
                   />
                 }
               />
-
-              <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
-                <CampoEditavel
-                  label={rotuloDestino}
-                  value={direcionadaPara || "Não informado"}
-                  editando={campoEditando === "direcionadaPara"}
-                  aoEditar={() =>
-                    iniciarEdicaoCampo(
-                      "direcionadaPara",
-                      destinoEhColaborador
-                        ? direcionadaPara
-                        : valorOpcaoAtual(catalogosEdicao?.clientes, direcionadaParaId, direcionadaPara),
-                    )
-                  }
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    !destinoEhColaborador ? (
-                      <SearchableCombobox
-                        items={catalogosEdicao?.clientes ?? []}
-                        value={valorCampoEditado}
-                        onChange={setValorCampoEditado}
-                        placeholder="Selecione o cliente"
-                        searchPlaceholder="Buscar cotista ou cliente..."
-                        emptyMessage="Nenhum cotista ou cliente encontrado."
-                        disabled={disabled || !catalogosEdicao?.clientes.length}
-                        wrapSelectedLabel
-                        wrapItemLabels
-                        className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                      />
-                    ) : (
-                      <Input
-                        autoFocus
-                        className={inp}
-                        value={valorCampoEditado}
-                        onChange={(event) => setValorCampoEditado(event.target.value)}
-                        onKeyDown={aoTeclarCampo}
-                        disabled={disabled}
-                      />
-                    )
-                  }
-                />
-                <CampoEditavel
-                  label="Aeronave"
-                  value={aeronaveMatricula || "Não informada"}
-                  icon={<Plane size={11} />}
-                  editando={campoEditando === "aeronaveMatricula"}
-                  aoEditar={() => iniciarEdicaoCampo("aeronaveMatricula", valorOpcaoAtual(catalogosEdicao?.aeronaves, aeronaveId, aeronaveMatricula))}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <SearchableCombobox
-                      items={catalogosEdicao?.aeronaves ?? []}
-                      value={valorCampoEditado}
-                      onChange={setValorCampoEditado}
-                      placeholder="Selecione a aeronave"
-                      searchPlaceholder="Buscar aeronave..."
-                      emptyMessage="Nenhuma aeronave encontrada."
-                      disabled={disabled || !catalogosEdicao?.aeronaves.length}
-                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Emissão"
-                  value={formatarDataBR(dataEmissao)}
-                  icon={<CalendarDays size={11} />}
-                  editando={campoEditando === "dataEmissao"}
-                  aoEditar={() => iniciarEdicaoCampo("dataEmissao", formatarDataInput(dataEmissao))}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <Input
-                      autoFocus
-                      type="date"
-                      className={inp}
-                      value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onClick={(event) => event.stopPropagation()}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Vencimento"
-                  value={formatarDataBR(dataVencimento)}
-                  icon={<CalendarDays size={11} />}
-                  editando={campoEditando === "dataVencimento"}
-                  aoEditar={() => iniciarEdicaoCampo("dataVencimento", formatarDataInput(dataVencimento))}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <Input
-                      autoFocus
-                      type="date"
-                      className={inp}
-                      value={valorCampoEditado}
-                      onChange={(event) => setValorCampoEditado(event.target.value)}
-                      onClick={(event) => event.stopPropagation()}
-                      onKeyDown={aoTeclarCampo}
-                      disabled={disabled}
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Categoria"
-                  value={categoriaNome || "Sem categoria"}
-                  editando={campoEditando === "categoriaNome"}
-                  aoEditar={() => iniciarEdicaoCampo("categoriaNome", valorOpcaoAtual(catalogosEdicao?.categorias, categoriaId, categoriaNome))}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <SearchableCombobox
-                      items={catalogosEdicao?.categorias ?? []}
-                      value={valorCampoEditado}
-                      onChange={setValorCampoEditado}
-                      placeholder="Selecione a categoria"
-                      searchPlaceholder="Buscar categoria..."
-                      emptyMessage="Nenhuma categoria encontrada."
-                      disabled={disabled || !catalogosEdicao?.categorias.length}
-                      wrapSelectedLabel
-                      wrapItemLabels
-                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Subcategoria"
-                  value={subcategoria || "Não informada"}
-                  editando={campoEditando === "subcategoria"}
-                  aoEditar={() => iniciarEdicaoCampo("subcategoria", subcategoria)}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <SearchableCombobox
-                      items={catalogosEdicao?.subcategorias ?? []}
-                      value={valorCampoEditado}
-                      onChange={setValorCampoEditado}
-                      placeholder="Selecione a subcategoria"
-                      searchPlaceholder="Buscar subcategoria..."
-                      emptyMessage="Nenhuma subcategoria encontrada."
-                      disabled={disabled || !catalogosEdicao?.subcategorias.length}
-                      wrapSelectedLabel
-                      wrapItemLabels
-                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Fornecedor"
-                  value={rotuloFinanceiro(fornecedor || "Não informado")}
-                  icon={<Store size={11} />}
-                  editando={campoEditando === "fornecedor"}
-                  aoEditar={() => iniciarEdicaoCampo("fornecedor", valorOpcaoAtual(catalogosEdicao?.fornecedores, fornecedorId, fornecedor))}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <SearchableCombobox
-                      items={catalogosEdicao?.fornecedores ?? []}
-                      value={valorCampoEditado}
-                      onChange={setValorCampoEditado}
-                      placeholder="Selecione o fornecedor"
-                      searchPlaceholder="Buscar fornecedor..."
-                      emptyMessage="Nenhum fornecedor encontrado."
-                      disabled={disabled || !catalogosEdicao?.fornecedores.length}
-                      wrapSelectedLabel
-                      wrapItemLabels
-                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                    />
-                  }
-                />
-                <CampoEditavel
-                  label="Periodicidade"
-                  value={periodicidade || "Não informada"}
-                  editando={campoEditando === "periodicidade"}
-                  aoEditar={() => iniciarEdicaoCampo("periodicidade", periodicidade)}
-                  aoCancelar={cancelarEdicaoCampo}
-                  aoSalvar={aplicarEdicaoCampo}
-                  desabilitado={disabled}
-                  editor={
-                    <SearchableCombobox
-                      items={opcoesPeriodicidade}
-                      value={valorCampoEditado}
-                      onChange={setValorCampoEditado}
-                      placeholder="Selecione a periodicidade"
-                      searchPlaceholder="Buscar periodicidade..."
-                      emptyMessage="Nenhuma periodicidade encontrada."
-                      disabled={disabled}
-                      wrapSelectedLabel
-                      wrapItemLabels
-                      className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
-                    />
-                  }
-                />
-              </div>
+              <CampoEditavel
+                label="Vencimento"
+                value={formatarDataBR(dataVencimento)}
+                icon={<CalendarDays size={11} />}
+                editando={campoEditando === "dataVencimento"}
+                aoEditar={() => iniciarEdicaoCampo("dataVencimento", formatarDataInput(dataVencimento))}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <Input
+                    autoFocus
+                    type="date"
+                    className={inp}
+                    value={valorCampoEditado}
+                    onChange={(event) => setValorCampoEditado(event.target.value)}
+                    onClick={(event) => event.stopPropagation()}
+                    onKeyDown={aoTeclarCampo}
+                    disabled={disabled}
+                  />
+                }
+              />
+              <CampoEditavel
+                label="Categoria"
+                value={categoriaNome || "Sem categoria"}
+                editando={campoEditando === "categoriaNome"}
+                aoEditar={() => iniciarEdicaoCampo("categoriaNome", valorOpcaoAtual(catalogosEdicao?.categorias, categoriaId, categoriaNome))}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <SearchableCombobox
+                    items={catalogosEdicao?.categorias ?? []}
+                    value={valorCampoEditado}
+                    onChange={setValorCampoEditado}
+                    placeholder="Selecione a categoria"
+                    searchPlaceholder="Buscar categoria..."
+                    emptyMessage="Nenhuma categoria encontrada."
+                    disabled={disabled || !catalogosEdicao?.categorias.length}
+                    wrapSelectedLabel
+                    wrapItemLabels
+                    className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                  />
+                }
+              />
+              <CampoEditavel
+                label="Subcategoria"
+                value={subcategoria || "Não informada"}
+                editando={campoEditando === "subcategoria"}
+                aoEditar={() => iniciarEdicaoCampo("subcategoria", subcategoria)}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <SearchableCombobox
+                    items={catalogosEdicao?.subcategorias ?? []}
+                    value={valorCampoEditado}
+                    onChange={setValorCampoEditado}
+                    placeholder="Selecione a subcategoria"
+                    searchPlaceholder="Buscar subcategoria..."
+                    emptyMessage="Nenhuma subcategoria encontrada."
+                    disabled={disabled || !catalogosEdicao?.subcategorias.length}
+                    wrapSelectedLabel
+                    wrapItemLabels
+                    className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                  />
+                }
+              />
+              <CampoEditavel
+                label="Fornecedor"
+                value={rotuloFinanceiro(fornecedor || "Não informado")}
+                icon={<Store size={11} />}
+                editando={campoEditando === "fornecedor"}
+                aoEditar={() => iniciarEdicaoCampo("fornecedor", valorOpcaoAtual(catalogosEdicao?.fornecedores, fornecedorId, fornecedor))}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <SearchableCombobox
+                    items={catalogosEdicao?.fornecedores ?? []}
+                    value={valorCampoEditado}
+                    onChange={setValorCampoEditado}
+                    placeholder="Selecione o fornecedor"
+                    searchPlaceholder="Buscar fornecedor..."
+                    emptyMessage="Nenhum fornecedor encontrado."
+                    disabled={disabled || !catalogosEdicao?.fornecedores.length}
+                    wrapSelectedLabel
+                    wrapItemLabels
+                    className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                  />
+                }
+              />
+              <CampoEditavel
+                label="Periodicidade"
+                value={periodicidade || "Não informada"}
+                editando={campoEditando === "periodicidade"}
+                aoEditar={() => iniciarEdicaoCampo("periodicidade", periodicidade)}
+                aoCancelar={cancelarEdicaoCampo}
+                aoSalvar={aplicarEdicaoCampo}
+                desabilitado={disabled}
+                editor={
+                  <SearchableCombobox
+                    items={opcoesPeriodicidade}
+                    value={valorCampoEditado}
+                    onChange={setValorCampoEditado}
+                    placeholder="Selecione a periodicidade"
+                    searchPlaceholder="Buscar periodicidade..."
+                    emptyMessage="Nenhuma periodicidade encontrada."
+                    disabled={disabled}
+                    wrapSelectedLabel
+                    wrapItemLabels
+                    className="h-8 min-h-8 border-white/15 bg-black/30 text-xs text-white"
+                  />
+                }
+              />
             </div>
+
             <div className="mt-4 rounded-2xl border border-white/15 bg-black/25 p-3.5">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-white/80">
-                  <Paperclip size={11} /> Anexos
+                  <Paperclip size={11} /> Anexos da despesa
                 </p>
                 <div className="flex items-center gap-1.5">
                   {permitirMultiplosAnexos && onAnexo && (
@@ -1475,9 +1339,9 @@ export function FlipCardBaixa({
                       multiple
                       accept="application/pdf,image/jpeg,image/png,image/webp"
                       onChange={(event) => {
-                      const arquivos = Array.from(event.currentTarget.files || []);
-                      event.currentTarget.value = "";
-                      void anexarMultiplosArquivos(arquivos);
+                        const arquivos = Array.from(event.currentTarget.files || []);
+                        event.currentTarget.value = "";
+                        void anexarMultiplosArquivos(arquivos);
                       }}
                     />
                   )}
@@ -1547,147 +1411,56 @@ export function FlipCardBaixa({
                 <p className="text-xs text-white/70">Nenhum anexo informado.</p>
               )}
             </div>
-            {/* Total estilo payment card */}
-            {!exigirCotistaCadastrado && <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
-              <span className="text-xs font-medium text-white/60">{entradaCaixaShare ? "Total da entrada" : "Total"}</span>
-              <strong className="text-xl font-bold tracking-tight tabular-nums text-white">
-                {moeda(valorCentavos)}
-              </strong>
-            </div>}
 
-            <button
-              type="button"
-              onClick={virar}
-              className="mt-3 flex h-[48px] w-full items-center justify-center rounded-full bg-gradient-to-b from-white via-zinc-200 to-zinc-300 text-[13.5px] font-bold text-zinc-950 shadow-[0_10px_24px_rgba(0,0,0,.4),inset_0_1px_0_rgba(255,255,255,.85)] transition hover:brightness-105 active:scale-[.985]"
-            >
-              {entradaCaixaShare ? "Ver rateio e registrar recebimento" : "Ver rateio e registrar baixa"}
-            </button>
-          </div>
-        </article>
-
-        {/* ================= VERSO: rateio e baixa ================= */}
-        <article
-          ref={versoRef}
-          data-state={phase}
-          className="fcb-face relative rounded-[28px] px-5 py-5 text-white"
-          style={{
-            ...estiloFaceBase,
-            ...estiloBorda,
-            transform: "rotateY(180deg) translateZ(1px)",
-            pointerEvents: verso ? "auto" : "none",
-          }}
-        >
-          {/* Glow monocromático interno contido no card */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
-            <div className="fcb-blob -right-14 -top-14 h-44 w-44 bg-white/14" />
-            <div className="fcb-blob -left-16 bottom-10 h-40 w-40 bg-zinc-400/10" />
-          </div>
-
-          <div className="relative">
-            {/* Cabeçalho */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">
-                  {entradaCaixaShare ? "Rateio e recebimento" : "Rateio e baixa"}
-                </p>
-                <h3
-                  className="mt-1 line-clamp-2 text-base font-semibold leading-snug text-white"
-                  title={rotuloFinanceiro(descricao || "Despesa")}
-                >
-                  {rotuloFinanceiro(descricao || "Despesa")}
-                </h3>
+            {!exigirCotistaCadastrado && (
+              <div className="mt-3.5 flex items-baseline justify-between border-t border-white/15 pt-3">
+                <span className="text-xs font-medium text-white/60">{entradaCaixaShare ? "Total da entrada" : "Total"}</span>
+                <strong className="text-xl font-bold tracking-tight tabular-nums text-white">
+                  {moeda(valorCentavos)}
+                </strong>
               </div>
-              <button
-                type="button"
-                onClick={virar}
-                className="shrink-0 rounded-full border border-white/20 bg-white/10 p-2 text-white/85 transition hover:bg-white/20"
-                aria-label="Voltar aos dados da despesa"
-              >
-                <ChevronLeft size={16} />
-              </button>
-            </div>
+            )}
+          </div>
+        )}
 
-            {/* Comprovante retrátil exibido no sucesso (estilo payment-to-purchase) */}
-            <div className="fcb-receipt">
-              <div>
-                <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed">
-                  <p className="mb-2 font-semibold text-emerald-200">
-                    {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
-                  </p>
-                  <dl className="grid gap-2 border-t border-white/20 pt-2 text-xs">
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-white/60">Valor</dt>
-                      <dd className="font-semibold tabular-nums text-white">{recibo.valor}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-white/60">Data</dt>
-                      <dd className="font-medium text-white">{recibo.data}</dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <dt className="text-white/60">Forma</dt>
-                      <dd className="font-medium text-white">{recibo.forma}</dd>
-                    </div>
-                    {aeronaveMatricula && (
-                      <div className="flex justify-between gap-2">
-                        <dt className="text-white/60">Aeronave</dt>
-                        <dd className="font-medium text-white">{aeronaveMatricula}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </div>
-              </div>
-            </div>
+        {/* ============ ETAPA 2: RATEIO ============ */}
+        {etapa === 2 && (
+          <div>
+            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-white" title={rotuloFinanceiro(descricao || "Despesa")}>
+              {rotuloFinanceiro(descricao || "Despesa")}
+            </h3>
 
             {!ehDespesaShare && !exigirCotistaCadastrado && (
-            <>
-            {/* Resumo com barra de progresso (inspirado no v-card-11) */}
-            <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-black/25 p-4">
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div>
-                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
-                    Total
-                  </span>
-                  <strong className="text-sm font-bold tabular-nums text-white">
-                    {moeda(valorCentavos)}
-                  </strong>
+              <div className="mt-4 space-y-3 rounded-2xl border border-white/15 bg-black/25 p-4">
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Total</span>
+                    <strong className="text-sm font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Rateado</span>
+                    <strong className="text-sm font-bold tabular-nums text-white">{moeda(somaRateio)}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">Percentual</span>
+                    <strong className={`text-sm font-bold tabular-nums ${rateioFechado ? "text-emerald-400" : "text-amber-300"}`}>
+                      {somaPercentual.toFixed(2)}%
+                    </strong>
+                  </div>
                 </div>
-                <div>
-                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
-                    Rateado
-                  </span>
-                  <strong className="text-sm font-bold tabular-nums text-white">
-                    {moeda(somaRateio)}
-                  </strong>
-                </div>
-                <div>
-                  <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-white/70">
-                    Percentual
-                  </span>
-                  <strong
-                    className={`text-sm font-bold tabular-nums ${
-                      rateioFechado ? "text-emerald-400" : "text-amber-300"
-                    }`}
-                  >
-                    {somaPercentual.toFixed(2)}%
-                  </strong>
-                </div>
-              </div>
-              <div
-                className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(Math.min(100, Math.max(0, somaPercentual)))}
-              >
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ease-out ${
-                    rateioFechado ? "bg-emerald-400" : "bg-amber-300"
-                  }`}
-                  style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
-                />
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-white/10"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(Math.min(100, Math.max(0, somaPercentual)))}
+                >
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ease-out ${rateioFechado ? "bg-emerald-400" : "bg-amber-300"}`}
+                    style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
+                  />
+                </div>
               </div>
-            </div>
-            </>
             )}
 
             {exigirCotistaCadastrado && (
@@ -1728,209 +1501,74 @@ export function FlipCardBaixa({
               </div>
             )}
 
-            {/* Campos financeiros principais (largura extra para Tipo de rateio) */}
             <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
-              {!exigirCotistaCadastrado && <Campo label="Valor total (R$)">
-                <Input
-                  inputMode="decimal"
-                  className={`${inp} tabular-nums`}
-                  value={valor}
-                  onChange={(e) => alterarValorTotal(e.target.value)}
-                  disabled={disabled}
-                />
-              </Campo>}
-              {!ehDespesaShare && <Campo label="Tipo de rateio">
-                <select
-                  className={`${sel} text-[11px]`}
-                  value={tipoRateio}
-                  onChange={(e) => setTipoRateio(e.target.value)}
-                  disabled={disabled}
-                >
-                  <option value="" className="bg-zinc-900">Selecione</option>
-                  {opcoesRateio.map((opcao) => (
-                    <option key={opcao.id} value={opcao.id} className="bg-zinc-900">
-                      {opcao.label}
-                    </option>
-                  ))}
-                </select>
-              </Campo>}
-            </div>
-
-            {!pagamentoPorRateio && !exigirCotistaCadastrado && (
-              <div className="mt-2 space-y-1.5">
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <Campo label="Valor efetivo (R$)">
-                      <Input
-                        inputMode="decimal"
-                        className={`${inp} tabular-nums`}
-                        value={valorEfetivo}
-                        onChange={(e) => {
-                          setValorEfetivo(e.target.value);
-                          setValorEfetivoEditado(true);
-                        }}
-                        disabled={disabled}
-                      />
-                    </Campo>
-                  </div>
-                  <span
-                    className={`mb-1 shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold tabular-nums ${
-                      diferencaCentavos === 0
-                        ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
-                        : "border-amber-300/35 bg-amber-500/15 text-amber-200"
-                    }`}
-                  >
-                    {diferencaCentavos === 0
-                      ? "Confere"
-                      : `${diferencaCentavos > 0 ? "+" : "−"} ${moeda(Math.abs(diferencaCentavos))}`}
-                  </span>
-                  {permitirMultiplosAnexos && onAnexo && (
-                    <button
-                      type="button"
-                      onClick={() => anexosInputRef.current?.click()}
-                      disabled={disabled || anexandoArquivos}
-                      className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                      aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
-                    >
-                      <Paperclip size={11} />
-                      {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
-                    </button>
-                  )}
-                </div>
-                {diferencaCentavos !== 0 && (
-                  <Textarea
-                    className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
-                    value={motivoDivergencia}
-                    onChange={(e) => setMotivoDivergencia(e.target.value)}
+              {!exigirCotistaCadastrado && (
+                <Campo label="Valor total (R$)">
+                  <Input
+                    inputMode="decimal"
+                    className={`${inp} tabular-nums`}
+                    value={valor}
+                    onChange={(e) => alterarValorTotal(e.target.value)}
                     disabled={disabled}
-                    rows={2}
-                    placeholder="Motivo da divergência (obrigatório)"
                   />
-                )}
-              </div>
-            )}
-            {/* Dados bancários: holding e reembolso Share */}
-            {exigirDadosBancarios && (
-              <div className="mt-2.5 rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-200">
-                  <Landmark size={12} />
-                  {ehDespesaShare
-                    ? "Conta Share do pagamento"
-                    : ehHolding || pagadorHolding
-                    ? "Dados bancários da Holding"
-                    : ehReembolsoShare || pagadorShare
-                      ? "Conta para Reembolso Share"
-                      : "Dados bancários"}
-                </p>
-                <Campo label="Conta bancária">
+                </Campo>
+              )}
+              {!ehDespesaShare && (
+                <Campo label="Tipo de rateio">
                   <select
-                    className={sel}
-                    value={contaBancariaId}
-                    onChange={(e) => setContaBancariaId(e.target.value)}
+                    className={`${sel} text-[11px]`}
+                    value={tipoRateio}
+                    onChange={(e) => setTipoRateio(e.target.value)}
                     disabled={disabled}
                   >
                     <option value="" className="bg-zinc-900">Selecione</option>
-                    {contasAtivas.map((cb) => (
-                      <option key={cb.id} value={cb.id} className="bg-zinc-900">
-                        {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
+                    {opcoesRateio.map((opcao) => (
+                      <option key={opcao.id} value={opcao.id} className="bg-zinc-900">
+                        {opcao.label}
                       </option>
                     ))}
                   </select>
                 </Campo>
-              </div>
-            )}
-
-            {ehDespesaShare && (
-              <div className="mt-3 rounded-2xl border border-white/12 bg-white/[.03] p-2.5" data-no-flip="true">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
-                  Pagamento da despesa Share
-                </p>
-                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                  <Campo label="Data do pagamento">
-                    <Input
-                      type="date"
-                      className={inp}
-                      value={dataPagamento}
-                      onChange={(e) => setDataPagamento(e.target.value)}
-                      disabled={disabled}
-                    />
-                  </Campo>
-                  <Campo label="Forma de pagamento">
-                    <select
-                      className={sel}
-                      value={formaPagamento}
-                      onChange={(e) => setFormaPagamento(e.target.value)}
-                      disabled={disabled}
-                    >
-                      {formasLista.map((f) => (
-                        <option key={f.value} value={f.value} className="bg-zinc-900">
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
-                </div>
-              </div>
-            )}
+              )}
+            </div>
 
             {!ehDespesaShare && (
-            <>
-            {/* Cotistas expansíveis (fade + botão circular flutuante estilo v-card-11) */}
-            <div
-              className={`relative mt-3 overflow-visible rounded-2xl border border-white/12 bg-white/[.03] px-1.5 pt-2.5 ${
-                cotistasPrecisaExpandir ? "mb-6 pb-4" : "pb-2.5"
-              }`}
-              data-no-flip="true"
-            >
-              <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
-                    Cotistas e rateio
-                  </span>
-                  <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-white/80">
-                    {rateios.length}
-                  </span>
+              <div className="relative mt-3 overflow-visible rounded-2xl border border-white/12 bg-white/[.03] px-1.5 pb-2.5 pt-2.5">
+                <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
+                      Cotistas e rateio
+                    </span>
+                    <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-white/80">
+                      {rateios.length}
+                    </span>
+                  </div>
+                  {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
+                    <button
+                      type="button"
+                      onClick={adicionarCotistaRateio}
+                      disabled={disabled}
+                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[.07] px-2.5 py-1 text-[10px] font-semibold text-white/90 transition hover:bg-white/15 disabled:opacity-50"
+                    >
+                      <Plus size={11} /> Adicionar
+                    </button>
+                  )}
                 </div>
-                {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
-                  <button
-                    type="button"
-                    onClick={adicionarCotistaRateio}
-                    disabled={disabled}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/[.07] px-2.5 py-1 text-[10px] font-semibold text-white/90 transition hover:bg-white/15 disabled:opacity-50"
-                  >
-                    <Plus size={11} /> Adicionar
-                  </button>
+
+                {semRateioOriginal && (
+                  <p className="mx-1 mb-2 rounded-xl border border-amber-300/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">
+                    Esta despesa não tem rateio salvo. Preencha abaixo: ele será criado ao confirmar a baixa.
+                  </p>
                 )}
-              </div>
 
-              {semRateioOriginal && (
-                <p className="mx-1 mb-2 rounded-xl border border-amber-300/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-100">
-                  Esta despesa não tem rateio salvo. Preencha abaixo: ele será criado ao confirmar a baixa.
-                </p>
-              )}
-
-              <div
-                id={rateioConteudoId}
-                className="relative overflow-hidden transition-[max-height] duration-500 ease-in-out"
-                style={{
-                  maxHeight: cotistasPrecisaExpandir
-                    ? rateioExpandido
-                      ? `${alturaCotistas + 8}px`
-                      : `${COLLAPSED_COTISTAS_PX}px`
-                    : undefined,
-                }}
-              >
-                <div ref={cotistasInnerRef} className="space-y-2 pb-1">
+                <div className="space-y-2 pb-1">
                   {rateios.map((r) => {
                     const temPercentual = Number(r.percentual || 0) > 0;
                     const mostrarLinhaPagamento =
                       temPercentual && r.pagarAgora !== false && r.saldoPendente !== false;
 
                     return (
-                      <div
-                        key={r.id}
-                        className="rounded-xl border border-white/12 bg-black/25 p-2"
-                      >
+                      <div key={r.id} className="rounded-xl border border-white/12 bg-black/25 p-2">
                         <div className="flex items-center gap-1.5">
                           {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
                             <select
@@ -1947,7 +1585,7 @@ export function FlipCardBaixa({
                                           socioId: c?.socioId || null,
                                           nome: c?.nome || "",
                                           pagoPorId: c?.id || null,
-                                          tipoPagador: "COTISTA",
+                                          tipoPagador: "COTISTA" as const,
                                           pagoPor: c?.nome || "",
                                         }
                                       : it,
@@ -2004,7 +1642,7 @@ export function FlipCardBaixa({
                                 event.stopPropagation();
                                 removerCotistaRateio(r.id);
                               }}
-                              disabled={disabled || (permitirRemoverCotistaRateio && (r.saldoPendente === false || cotistasPendentes.length <= 1))}
+                              disabled={disabled || (permitirRemoverCotistaRateio && (r.saldoPendente === false || rateios.filter((x) => x.saldoPendente !== false).length <= 1))}
                               className="shrink-0 rounded-full p-1 text-white/45 transition hover:bg-red-500/20 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"
                               title={permitirRemoverCotistaRateio ? "Remover cotista do rateio" : "Remover cotista"}
                               aria-label={`Remover ${r.nome || "cotista"} do rateio`}
@@ -2096,91 +1734,94 @@ export function FlipCardBaixa({
                             )}
 
                             {mostrarLinhaPagamento && (
-                              <div className="fcb-pay-container">
-                                <div className="fcb-pay-row">
-                                  <Campo label="Pago por">
-                                    {pagadoresDisponiveisFiltrados.length ? (
-                                      <select
-                                        className={selCompact}
-                                        value={
-                                          r.pagoPorId
-                                            ? `${r.tipoPagador || "COTISTA"}:${r.pagoPorId}`
-                                            : ""
-                                        }
-                                        onChange={(e) => {
-                                          const [tipo, pid] = e.target.value.split(":");
-                                          const p = pagadoresDisponiveisFiltrados.find(
-                                            (i) => i.tipo === tipo && i.id === pid,
-                                          );
-                                          setRateios((l) =>
-                                            l.map((it) =>
-                                              it.id === r.id
-                                                ? {
-                                                    ...it,
-                                                    tipoPagador: p?.tipo || "COTISTA",
-                                                    pagoPorId: p?.id || null,
-                                                    pagoPor: p?.nome || "",
-                                                  }
-                                                : it,
-                                            ),
-                                          );
-                                        }}
-                                        disabled={disabled}
-                                      >
-                                        <option value="" className="bg-zinc-900">Quem pagou</option>
-                                        {pagadoresDisponiveisFiltrados.map((p) => (
-                                          <option
-                                            key={`${p.tipo}:${p.id}`}
-                                            value={`${p.tipo}:${p.id}`}
-                                            className="bg-zinc-900"
-                                          >
-                                            {p.nome}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    ) : (
-                                      <Input
-                                        className={inpCompact}
-                                        placeholder="Quem pagou"
-                                        value={r.pagoPor || ""}
-                                        onChange={(e) =>
-                                          atualizarCampoRateio(r.id, "pagoPor", e.target.value)
-                                        }
-                                        disabled={disabled}
-                                      />
-                                    )}
-                                  </Campo>
-
-                                  <Campo label="Data">
-                                    <Input
-                                      type="date"
-                                      className={inpCompact}
-                                      value={formatarDataInput(r.dataPagamento)}
-                                      onChange={(e) => alterarDataLinha(r.id, e.target.value)}
-                                      onClick={(e) => e.stopPropagation()}
-                                      disabled={disabled}
-                                    />
-                                  </Campo>
-
-                                  <Campo label="Forma">
+                              <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-[minmax(0,1fr)_132px_108px]">
+                                <Campo label="Pago por">
+                                  {pagadoresDisponiveisFiltrados.length ? (
                                     <select
                                       className={selCompact}
-                                      value={r.formaPagamento || formaPagamento}
-                                      onChange={(e) => alterarFormaLinha(r.id, e.target.value)}
+                                      value={
+                                        r.pagoPorId
+                                          ? `${r.tipoPagador || "COTISTA"}:${r.pagoPorId}`
+                                          : ""
+                                      }
+                                      onChange={(e) => {
+                                        const [tipo, pid] = e.target.value.split(":");
+                                        const p = pagadoresDisponiveisFiltrados.find(
+                                          (i) => i.tipo === tipo && i.id === pid,
+                                        );
+                                        if (r.id === participantes[0]?.id) {
+                                          setQuemPagouNome(p?.nome || "");
+                                          setQuemPagouId(p?.id || null);
+                                          setQuemPagouTipo(p?.tipo || null);
+                                        }
+                                        setRateios((l) =>
+                                          l.map((it) =>
+                                            it.id === r.id
+                                              ? {
+                                                  ...it,
+                                                  tipoPagador: (p?.tipo || "COTISTA") as FlipCotista["tipoPagador"],
+                                                  pagoPorId: p?.id || null,
+                                                  pagoPor: p?.nome || "",
+                                                }
+                                              : it,
+                                          ),
+                                        );
+                                      }}
                                       disabled={disabled}
                                     >
-                                      {formasLista.map((opcao) => (
+                                      <option value="" className="bg-zinc-900">Quem pagou</option>
+                                      {pagadoresDisponiveisFiltrados.map((p) => (
                                         <option
-                                          key={opcao.value}
-                                          value={opcao.value}
+                                          key={`${p.tipo}:${p.id}`}
+                                          value={`${p.tipo}:${p.id}`}
                                           className="bg-zinc-900"
                                         >
-                                          {opcao.label}
+                                          {p.nome}
                                         </option>
                                       ))}
                                     </select>
-                                  </Campo>
-                                </div>
+                                  ) : (
+                                    <Input
+                                      className={inpCompact}
+                                      placeholder="Quem pagou"
+                                      value={r.pagoPor || ""}
+                                      onChange={(e) =>
+                                        atualizarCampoRateio(r.id, "pagoPor", e.target.value)
+                                      }
+                                      disabled={disabled}
+                                    />
+                                  )}
+                                </Campo>
+
+                                <Campo label="Data">
+                                  <Input
+                                    type="date"
+                                    className={inpCompact}
+                                    value={formatarDataInput(r.dataPagamento)}
+                                    onChange={(e) => alterarDataLinha(r.id, e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    disabled={disabled}
+                                  />
+                                </Campo>
+
+                                <Campo label="Forma">
+                                  <select
+                                    className={selCompact}
+                                    value={r.formaPagamento || formaPagamento}
+                                    onChange={(e) => alterarFormaLinha(r.id, e.target.value)}
+                                    disabled={disabled}
+                                  >
+                                    {formasLista.map((opcao) => (
+                                      <option
+                                        key={opcao.value}
+                                        value={opcao.value}
+                                        className="bg-zinc-900"
+                                      >
+                                        {opcao.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </Campo>
                               </div>
                             )}
                           </div>
@@ -2189,70 +1830,291 @@ export function FlipCardBaixa({
                     );
                   })}
                 </div>
+              </div>
+            )}
 
-                {/* Fade inferior enquanto recolhido */}
-                {cotistasPrecisaExpandir && (
-                  <div
-                    className={`pointer-events-none absolute inset-x-0 bottom-0 h-16 rounded-b-xl bg-gradient-to-t from-[#16171b] via-[#16171b]/80 to-transparent transition-opacity duration-300 ${
-                      rateioExpandido ? "opacity-0" : "opacity-100"
+            {ehDespesaShare && (
+              <p className="mt-3 rounded-xl border border-white/12 bg-white/[.03] px-3 py-2.5 text-[11px] text-white/70">
+                Despesa da Share: sem rateio por cotista. Informe data, forma e valor na etapa de pagamento.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* ============ ETAPA 3: PAGAMENTO ============ */}
+        {etapa === 3 && (
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-white">
+              {entradaCaixaShare ? "Pagamento e recebimento" : "Pagamento da baixa"}
+            </h3>
+
+            {!pagamentoPorRateio && !exigirCotistaCadastrado && (
+              <div className="space-y-1.5">
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Campo label="Valor efetivo (R$)">
+                      <Input
+                        inputMode="decimal"
+                        className={`${inp} tabular-nums`}
+                        value={valorEfetivo}
+                        onChange={(e) => {
+                          setValorEfetivo(e.target.value);
+                          setValorEfetivoEditado(true);
+                        }}
+                        disabled={disabled}
+                      />
+                    </Campo>
+                  </div>
+                  <span
+                    className={`mb-1 shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold tabular-nums ${
+                      diferencaCentavos === 0
+                        ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-300"
+                        : "border-amber-300/35 bg-amber-500/15 text-amber-200"
                     }`}
+                  >
+                    {diferencaCentavos === 0
+                      ? "Confere"
+                      : `${diferencaCentavos > 0 ? "+" : "−"} ${moeda(Math.abs(diferencaCentavos))}`}
+                  </span>
+                </div>
+                {diferencaCentavos !== 0 && (
+                  <Textarea
+                    className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
+                    value={motivoDivergencia}
+                    onChange={(e) => setMotivoDivergencia(e.target.value)}
+                    disabled={disabled}
+                    rows={2}
+                    placeholder="Motivo da divergência (obrigatório)"
                   />
                 )}
               </div>
-
-              {/* Botão circular flutuante de expandir/recolher */}
-              {cotistasPrecisaExpandir && (
-                <button
-                  type="button"
-                  onClick={() => setRateioExpandido((aberto) => !aberto)}
-                  aria-expanded={rateioExpandido}
-                  aria-controls={rateioConteudoId}
-                  aria-label={rateioExpandido ? "Recolher cotistas" : "Expandir todos os cotistas"}
-                  className="absolute -bottom-3.5 left-1/2 z-10 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full border border-white/25 bg-[#1b1c20] text-white/90 shadow-md transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                >
-                  <ChevronDown
-                    size={14}
-                    className={`transition-transform duration-300 ${
-                      rateioExpandido ? "rotate-180" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                </button>
-              )}
-            </div>
-            </>
             )}
 
-            {/* Observações + comprovante geral */}
-            <div className="mt-2.5 flex items-end gap-2">
-              {!exigirCotistaCadastrado && <div className="flex-1">
-                <Label className="text-[10px] font-medium text-white/65">Observações</Label>
-                <Textarea
-                  className="mt-0.5 min-h-[36px] rounded-xl border-white/15 bg-black/25 text-xs text-white placeholder:text-white/35"
-                  value={observacoes}
-                  onChange={(e) => setObservacoes(e.target.value)}
-                  disabled={disabled}
-                  rows={1}
-                />
-              </div>}
-              {!pagamentoPorRateio && !comprovantePorLinha && (
-                <UploadIcone
-                  titulo="Comprovante de pagamento"
-                  rotulo="Comprovante"
-                  anexado={Boolean(comprovanteUrl)}
-                  maxMb={comprovanteMaxSizeMb}
-                  disabled={disabled || !onComprovante}
-                  onFile={(f) => {
-                    if (f && onComprovante) {
-                      void onComprovante(f).then((url) => url && setComprovanteUrl(url));
-                    }
-                  }}
-                />
-              )}
-            </div>
+            {exigirDadosBancarios && (
+              <div className="rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
+                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-200">
+                  <Landmark size={12} />
+                  {ehDespesaShare
+                    ? "Conta Share do pagamento"
+                    : ehHolding || pagadorHolding
+                      ? "Dados bancários da Holding"
+                      : ehReembolsoShare || pagadorShare
+                        ? "Conta para Reembolso Share"
+                        : "Dados bancários"}
+                </p>
+                <Campo label="Conta bancária">
+                  <select
+                    className={sel}
+                    value={contaBancariaId}
+                    onChange={(e) => setContaBancariaId(e.target.value)}
+                    disabled={disabled}
+                  >
+                    <option value="" className="bg-zinc-900">Selecione</option>
+                    {contasAtivas.map((cb) => (
+                      <option key={cb.id} value={cb.id} className="bg-zinc-900">
+                        {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
+              </div>
+            )}
+
+            {ehDespesaShare ? (
+              <div className="rounded-2xl border border-white/12 bg-white/[.03] p-2.5">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
+                  Pagamento da despesa Share
+                </p>
+                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                  <Campo label="Data do pagamento">
+                    <Input
+                      type="date"
+                      className={inp}
+                      value={dataPagamento}
+                      onChange={(e) => setDataPagamento(e.target.value)}
+                      disabled={disabled}
+                    />
+                  </Campo>
+                  <Campo label="Forma de pagamento">
+                    <select
+                      className={sel}
+                      value={formaPagamento}
+                      onChange={(e) => setFormaPagamento(e.target.value)}
+                      disabled={disabled}
+                    >
+                      {formasLista.map((f) => (
+                        <option key={f.value} value={f.value} className="bg-zinc-900">
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                  <Campo label="Quem pagou">
+                    {pagadoresDisponiveisFiltrados.length ? (
+                      <select
+                        className={sel}
+                        value={quemPagouId ? `${quemPagouTipo || "COTISTA"}:${quemPagouId}` : ""}
+                        onChange={(e) => {
+                          const [tipo, pid] = e.target.value.split(":");
+                          const p = pagadoresDisponiveisFiltrados.find(
+                            (i) => i.tipo === tipo && i.id === pid,
+                          );
+                          alterarQuemPagouGeral(p || null);
+                        }}
+                        disabled={disabled}
+                      >
+                        <option value="" className="bg-zinc-900">Quem pagou</option>
+                        {pagadoresDisponiveisFiltrados.map((p) => (
+                          <option key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`} className="bg-zinc-900">
+                            {p.nome}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        className={inp}
+                        placeholder="Quem pagou"
+                        value={quemPagouNome}
+                        onChange={(e) => alterarQuemPagouGeral(null, e.target.value)}
+                        disabled={disabled}
+                      />
+                    )}
+                  </Campo>
+                </div>
+                <div className="mt-2 flex items-end gap-2">
+                  <UploadIcone
+                    titulo="Comprovante de pagamento"
+                    rotulo="Comprovante"
+                    anexado={Boolean(comprovanteUrl)}
+                    maxMb={comprovanteMaxSizeMb}
+                    disabled={disabled || !onComprovante}
+                    onFile={(f) => {
+                      if (f && onComprovante) {
+                        void onComprovante(f).then((url) => url && setComprovanteUrl(url));
+                      }
+                    }}
+                  />
+                  <span className="pb-1 text-[11px] text-white/55">
+                    {comprovanteUrl ? "Comprovante anexado." : "Anexe o comprovante do pagamento."}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-white/12 bg-white/[.03] p-2.5">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-white/70">
+                  Dados do pagamento
+                </p>
+                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                  <Campo label="Data do pagamento">
+                    <Input
+                      type="date"
+                      className={inp}
+                      value={dataPagamento}
+                      onChange={(e) => setDataPagamento(e.target.value)}
+                      disabled={disabled}
+                    />
+                  </Campo>
+                  <Campo label="Forma de pagamento">
+                    <select
+                      className={sel}
+                      value={formaPagamento}
+                      onChange={(e) => setFormaPagamento(e.target.value)}
+                      disabled={disabled}
+                    >
+                      {formasLista.map((f) => (
+                        <option key={f.value} value={f.value} className="bg-zinc-900">
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                  <Campo label="Quem pagou">
+                    {pagadoresDisponiveisFiltrados.length ? (
+                      <select
+                        className={sel}
+                        value={
+                          quemPagouId
+                            ? `${quemPagouTipo || participantes[0]?.tipoPagador || "COTISTA"}:${quemPagouId}`
+                            : participantes[0]?.pagoPorId
+                              ? `${participantes[0].tipoPagador || "COTISTA"}:${participantes[0].pagoPorId}`
+                              : ""
+                        }
+                        onChange={(e) => {
+                          const [tipo, pid] = e.target.value.split(":");
+                          const p = pagadoresDisponiveisFiltrados.find(
+                            (i) => i.tipo === tipo && i.id === pid,
+                          );
+                          alterarQuemPagouGeral(p || null);
+                        }}
+                        disabled={disabled}
+                      >
+                        <option value="" className="bg-zinc-900">Quem pagou</option>
+                        {pagadoresDisponiveisFiltrados.map((p) => (
+                          <option key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`} className="bg-zinc-900">
+                            {p.nome}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <Input
+                        className={inp}
+                        placeholder="Quem pagou"
+                        value={participantes[0]?.pagoPor || quemPagouNome}
+                        onChange={(e) => alterarQuemPagouGeral(null, e.target.value)}
+                        disabled={disabled}
+                      />
+                    )}
+                  </Campo>
+                </div>
+                <div className="mt-2 flex items-end gap-2">
+                  <UploadIcone
+                    titulo="Comprovante de pagamento"
+                    rotulo="Comprovante"
+                    anexado={Boolean(comprovanteUrl)}
+                    maxMb={comprovanteMaxSizeMb}
+                    disabled={disabled || !onComprovante}
+                    onFile={(f) => {
+                      if (f && onComprovante) {
+                        void onComprovante(f).then((url) => url && setComprovanteUrl(url));
+                      }
+                    }}
+                  />
+                  <span className="pb-1 text-[11px] text-white/55">
+                    {comprovanteUrl ? "Comprovante anexado." : "Anexe o comprovante do pagamento."}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {!exigirCotistaCadastrado && (
+              <div className="flex items-end gap-2">
+                <div className="flex-1">
+                  <Label className="text-[10px] font-medium text-white/65">Observações</Label>
+                  <Textarea
+                    className="mt-0.5 min-h-[36px] rounded-xl border-white/15 bg-black/25 text-xs text-white placeholder:text-white/35"
+                    value={observacoes}
+                    onChange={(e) => setObservacoes(e.target.value)}
+                    disabled={disabled}
+                    rows={1}
+                  />
+                </div>
+                {permitirMultiplosAnexos && onAnexo && (
+                  <button
+                    type="button"
+                    onClick={() => anexosInputRef.current?.click()}
+                    disabled={disabled || anexandoArquivos}
+                    className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                    aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
+                  >
+                    <Paperclip size={11} />
+                    {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
+                  </button>
+                )}
+              </div>
+            )}
 
             {onAgendarPagamento && (
-              <div className="mt-2.5 rounded-2xl border border-white/12 bg-black/20 p-2.5">
+              <div className="rounded-2xl border border-white/12 bg-black/20 p-2.5">
                 <p className="text-[11px] font-semibold text-white/85">Não vai pagar hoje?</p>
                 <div className="mt-1.5 flex items-end gap-2">
                   <div className="flex-1">
@@ -2286,155 +2148,80 @@ export function FlipCardBaixa({
             )}
 
             {exigirCotistaCadastrado && diferencaCentavos !== 0 && (
-              <div className="mt-2.5 rounded-xl border border-white/12 bg-black/20 p-2.5">
-                {diferencaCentavos !== 0 && (
-                  <div className="mt-2 space-y-1">
-                    <p className="text-[11px] text-amber-200">
-                      A soma dos valores pagos difere do valor do lançamento.
-                    </p>
-                    <Textarea
-                      aria-label="Motivo da divergência"
-                      className="border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
-                      value={motivoDivergencia}
-                      onChange={(event) => setMotivoDivergencia(event.target.value)}
-                      disabled={disabled}
-                      rows={2}
-                      placeholder="Motivo da divergência (obrigatório)"
-                    />
-                  </div>
-                )}
+              <div className="rounded-xl border border-white/12 bg-black/20 p-2.5">
+                <p className="text-[11px] text-amber-200">
+                  A soma dos valores pagos difere do valor do lançamento.
+                </p>
+                <Textarea
+                  aria-label="Motivo da divergência"
+                  className="mt-2 border-white/15 bg-black/30 text-xs text-white placeholder:text-white/40"
+                  value={motivoDivergencia}
+                  onChange={(event) => setMotivoDivergencia(event.target.value)}
+                  disabled={disabled}
+                  rows={2}
+                  placeholder="Motivo da divergência (obrigatório)"
+                />
               </div>
             )}
 
             {erroSalvar && (
               <p
                 role="alert"
-                className="mt-2.5 rounded-xl border border-red-400/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-200"
+                className="rounded-xl border border-red-400/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-200"
               >
                 {erroSalvar}
               </p>
             )}
 
-            {/* Botão líquido gooey SVG (inspirado no PaymentToPurchase) */}
-            <div className="mt-3.5" data-no-flip="true">
-              <div
-                className="fcb-btn-wrap"
-                ref={wrapRef}
-                data-disabled={bloqueadoParaSalvar && phase === "idle" ? "true" : "false"}
-                style={{ opacity: bloqueadoParaSalvar && phase === "idle" ? 0.45 : 1 }}
-              >
-                <div className="fcb-btn-stage">
-                  <svg ref={svgRef} height={BTN_H} aria-hidden="true">
-                    <defs>
-                      <linearGradient id={`${uid}-gB`} x1="0.1" y1="0" x2="0.3" y2="1">
-                        <stop offset="0" stopColor="#ffffff" />
-                        <stop offset=".32" stopColor="#d6dae0" />
-                        <stop offset=".5" stopColor="#f6f8fa" />
-                        <stop offset=".78" stopColor="#b3b9c2" />
-                        <stop offset="1" stopColor="#e8ebef" />
-                      </linearGradient>
-                      <linearGradient id={`${uid}-gG`} x1="0.1" y1="0" x2="0.3" y2="1">
-                        <stop offset="0" stopColor="#8af3c6" />
-                        <stop offset=".32" stopColor="#1fbf77" />
-                        <stop offset=".5" stopColor="#72e6b0" />
-                        <stop offset=".78" stopColor="#0b8754" />
-                        <stop offset="1" stopColor="#3fd69a" />
-                      </linearGradient>
-                      <linearGradient id={`${uid}-sheen`} x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#fff" stopOpacity=".6" />
-                        <stop offset="1" stopColor="#fff" stopOpacity="0" />
-                      </linearGradient>
-                      <filter
-                        id={gooId}
-                        x="-10%"
-                        y="-60%"
-                        width="120%"
-                        height="220%"
-                        colorInterpolationFilters="sRGB"
-                      >
-                        <feGaussianBlur in="SourceGraphic" stdDeviation="5.5" />
-                        <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
-                      </filter>
-                      <g id={`${uid}-shapes`}>
-                        <rect ref={rectRef} x="0" y="0" width="480" height={BTN_H} rx={BTN_R} />
-                        <circle ref={circleRef} cx="240" cy={BTN_R} r={BTN_R} />
-                        <circle ref={dropRef} cx="240" cy={BTN_R} r="0" />
-                      </g>
-                    </defs>
-                    <g filter={`url(#${gooId})`}>
-                      <use href={`#${uid}-shapes`} fill={`url(#${uid}-gB)`} />
-                    </g>
-                    <g filter={`url(#${gooId})`} className="fcb-green">
-                      <use href={`#${uid}-shapes`} fill={`url(#${uid}-gG)`} />
-                    </g>
-                    <rect
-                      ref={sheenRectRef}
-                      x="12"
-                      y="5"
-                      width="456"
-                      height="17"
-                      rx="8.5"
-                      fill={`url(#${uid}-sheen)`}
-                      opacity=".68"
-                    />
-                    <ellipse
-                      ref={sheenDotRef}
-                      cx="240"
-                      cy="14"
-                      rx="14"
-                      ry="7"
-                      fill={`url(#${uid}-sheen)`}
-                      opacity="0"
-                    />
-                  </svg>
-
-                  <button
-                    ref={payRef}
-                    className="fcb-pay-btn"
-                    type="button"
-                    disabled={bloqueadoParaSalvar && phase === "idle"}
-                    aria-label={tituloBotao}
-                    onClick={() => void salvar()}
-                  >
-                    <span className="fcb-lb fcb-idle">{tituloBotao}</span>
-                    <span className="fcb-lb fcb-proc" aria-hidden="true">Processando…</span>
-                    <span className="fcb-lb fcb-done" aria-hidden="true">{entradaCaixaShare ? "Recebimento confirmado" : "Baixa confirmada"}</span>
-                  </button>
-
-                  <div ref={iconRef} className="fcb-icon" aria-hidden="true">
-                    <span className="fcb-spin"><i /></span>
-                    <span className="fcb-check">
-                      <svg viewBox="0 0 32 32">
-                        <path d="M9.5 16.5l4.5 4.5 8.5-10" />
-                      </svg>
-                    </span>
-                  </div>
-                  <span className="fcb-ring" aria-hidden="true" />
-                </div>
+            <div className="border-t border-white/15 pt-3">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs font-medium text-white/60">
+                  {entradaCaixaShare ? "Total do recebimento" : "Total da baixa"}
+                </span>
+                <strong className="text-lg font-bold tabular-nums text-white">
+                  {moeda(pagamentoPorRateio ? valorCentavos : valorEfetivoBaixaCentavos)}
+                </strong>
               </div>
-
-              <div className="mt-2 flex items-center justify-center gap-4">
-                <button
-                  type="button"
-                  onClick={virar}
-                  className="text-[11px] font-medium text-white/55 underline-offset-4 transition hover:text-white hover:underline"
-                >
-                  Voltar aos dados
-                </button>
-                {phase === "success" && (
-                  <button
-                    type="button"
-                    onClick={resetarEstadoBotao}
-                    className="text-[11px] font-medium text-emerald-300/80 underline-offset-4 transition hover:text-emerald-200 hover:underline"
-                  >
-                    Revisar baixa
-                  </button>
-                )}
-              </div>
-              <div className="sr-only" role="status">{liveText}</div>
             </div>
           </div>
-        </article>
+        )}
+
+        {/* Navegação do wizard (padrão Prev/Next do exemplo) */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={etapa === 1 || disabled}
+            onClick={() => irParaEtapa(etapa - 1)}
+            className="border-white/25 bg-white/[.06] text-white hover:bg-white/15 hover:text-white"
+          >
+            Voltar
+          </Button>
+          {etapa < 3 ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={disabled}
+              onClick={() => irParaEtapa(etapa + 1)}
+            >
+              {etapa === 1 ? "Ir para o rateio" : "Ir para o pagamento"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              disabled={bloqueadoParaSalvar}
+              onClick={() => void salvar()}
+              aria-label={tituloBotao}
+            >
+              {salvando ? "Processando…" : tituloBotao}
+            </Button>
+          )}
+          <span className="ml-2 text-xs text-white/60">
+            Etapa {etapa} de {wizardSteps.length}
+          </span>
+        </div>
       </div>
     </section>
   );
@@ -2516,7 +2303,7 @@ function CampoEditavel({
 }) {
   const labelId = useId();
   return (
-    <div className="min-w-0" data-no-flip="true">
+    <div className="min-w-0">
       <span
         id={labelId}
         className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[.1em] text-white/75"

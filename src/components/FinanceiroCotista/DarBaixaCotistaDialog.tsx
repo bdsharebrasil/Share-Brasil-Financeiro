@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { FlipCardBaixa, type FlipBaixaForm, type FlipCotista, type FlipPagador } from "@/components/financeiro-design/FlipCardBaixa";
+import { BaixaStepperCard, type FlipBaixaForm, type FlipCotista, type FlipPagador } from "@/components/financeiro-design/BaixaStepperCard";
 import {
   Dialog,
   DialogContent,
@@ -697,7 +697,7 @@ export function DarBaixaCotistaDialog({
                   </div>
                 </TransientNotice>
               ) : (
-                <FlipCardBaixa
+                <BaixaStepperCard
                   key={lancamentoId}
                   variante={variante}
                   conta={{

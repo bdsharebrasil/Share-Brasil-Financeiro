@@ -14,6 +14,6 @@ test("grupo de despesas reembolsáveis de saída mantém sua classificação ori
 });
 
 test("cartão não apresenta Registrado por", async () => {
-  const card = await readFile(new URL("../src/components/financeiro-design/FlipCardBaixa.tsx", import.meta.url), "utf8");
+  const card = await readFile(new URL("../src/components/financeiro-design/BaixaStepperCard.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(card, /conta\.registradoPor|r\.registradoPor|Registrado por/);
 });

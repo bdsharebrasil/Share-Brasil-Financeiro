@@ -2,19 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const ler=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
-test('cartão de baixa acompanha a face ativa e mantém o diálogo rolável em telas menores',async()=>{
-	 const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/FlipCardBaixa.tsx'].map(ler));
+test('cartão de baixa usa stepper em três etapas e mantém o diálogo rolável em telas menores',async()=>{
+	 const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
 	 assert.match(css,/overflow-y: auto/);
 	 assert.match(css,/max-height: min\(94dvh, 62rem\)/);
-	 assert.match(cartao,/const alvo = verso \? versoRef\.current : frenteRef\.current/);
-	 assert.match(cartao,/const h = alvo\?\.scrollHeight \?\? 0/);
-	 assert.match(cartao,/Math\.abs\(atual - h\) > 1 \? h : atual/);
-	 assert.match(cartao,/new ResizeObserver\(\(\) => \{/);
-	 assert.doesNotMatch(cartao,/minHeight: "100%"/);
+	 assert.match(cartao,/<Stepper[\s\S]*?value=\{etapa\}[\s\S]*?onValueChange=\{setEtapa\}/);
+	 assert.match(cartao,/title: entradaCaixaShare \? "Recebimento" : "Despesa"/);
+	 assert.match(cartao,/\{ id: 2, title: "Rateio"/);
+	 assert.match(cartao,/\{ id: 3, title: "Pagamento"/);
+	 assert.match(cartao,/etapa === 1 &&/);
+	 assert.match(cartao,/etapa === 2 &&/);
+	 assert.match(cartao,/etapa === 3 &&/);
+	 assert.doesNotMatch(cartao,/rotateY|versoRef|frenteRef/);
 });
-test('baixa do cotista renderiza somente o flip e persiste os dados no próprio envio',async()=>{
- const [dialog,card]=await Promise.all(['src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx','src/components/financeiro-design/FlipCardBaixa.tsx'].map(ler));
- assert.equal((dialog.match(/<FlipCardBaixa/g)||[]).length,1);
+test('baixa do cotista renderiza somente o stepper e persiste os dados no próprio envio',async()=>{
+ const [dialog,card]=await Promise.all(['src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
+ assert.equal((dialog.match(/<BaixaStepperCard/g)||[]).length,1);
  assert.doesNotMatch(dialog,/<DialogHeader|<DialogFooter|<BaixaDocumentos|baixa-secao|baixa-tipo-rateio|Reembolso do cliente à Share/);
  assert.match(dialog,/onSalvar=\{salvarBaixa\}/);
 	 assert.match(dialog,/editarLancamento\(lancamentoId,\s*\{/);
@@ -34,27 +37,27 @@ test('baixa do cotista renderiza somente o flip e persiste os dados no próprio 
 	 assert.match(card,/percentual: 0,\s*valorCentavos: 0/);
  assert.match(card,/setTipoRateio\("EXTRA"\)/);
 });
-test('flip de baixa usa cadastro do rateio, destino, matrícula e seleção de pagador',async()=>{
+test('stepper de baixa usa cadastro do rateio, destino, matrícula e seleção de pagador',async()=>{
  const [dialog,card]=await Promise.all([
   'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
  ].map(ler));
 	 assert.match(dialog,/contaAeronaveMatricula\?\.matricula_registro\?\.trim\(\)[\s\S]*?contaAeronaveMatricula\?\.aeronaveMatricula\?\.trim\(\)/);
 	 assert.match(card,/opcoesRateio\.map/);
 	 assert.match(card,/const rotuloDestino = destinoEhColaborador \? "Colaborador" : "Cliente"/);
 	 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
-	 assert.match(card,/tipoPagador: "COTISTA",\s*pagoPorId: cotista\?\.id/);
+	 assert.match(card,/tipoPagador: "COTISTA" as const,[\s\S]*?pagoPorId: cotista\?\.id/);
 	 assert.match(dialog,/id: "SHARE", nome: "Share Brasil", tipo: "SHARE"/);
 	 assert.match(card,/pagadoresDisponiveisFiltrados\.map\(\(p\) =>/);
  assert.doesNotMatch(card,/<Campo label="Banco">/);
  assert.match(card,/onClick=\{\(e\) => e\.stopPropagation\(\)\}/);
 });
-test('baixa de conta usa somente o flip e mantém conciliação, conta e agendamento nele',async()=>{
+test('baixa de conta usa somente o stepper e mantém conciliação, conta e agendamento nele',async()=>{
  const [dialog,card]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
  ].map(ler));
- assert.equal((dialog.match(/<FlipCardBaixa/g)||[]).length,1);
+ assert.equal((dialog.match(/<BaixaStepperCard/g)||[]).length,1);
 	 assert.doesNotMatch(dialog,/<DialogHeader|<DialogFooter|<fieldset|<AnexosDinamicos|baixa-secao|Conciliação do valor|Dados do \{acao\}/);
 	 assert.match(dialog,/exigirContaBancaria/);
 	 assert.match(dialog,/onSalvar=\{confirmar\}/);
@@ -65,7 +68,7 @@ test('baixa de conta usa somente o flip e mantém conciliação, conta e agendam
 });
 test('baixas Share e cotista mantêm os campos monetários responsivos',async()=>{
  const [css,receber,pagar,card]=await Promise.all([
- 'src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-share/ModalContaAReceber.tsx','src/components/financeiro-share/ModalContaAPagar.tsx','src/components/financeiro-design/FlipCardBaixa.tsx'].map(ler));
+ 'src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-share/ModalContaAReceber.tsx','src/components/financeiro-share/ModalContaAPagar.tsx','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
  assert.match(css,/max-width: 46rem/);
  assert.match(css,/\.baixa-moeda\s*\{[\s\S]*?display: flex/);
  assert.match(css,/\.baixa-moeda > input[^{]+\{[\s\S]*?flex: 1 1 0;[\s\S]*?min-width: 0;[\s\S]*?width: 0/);
@@ -85,10 +88,10 @@ test('baixas Share e cotista mantêm os campos monetários responsivos',async()=
  assert.doesNotMatch(card,/baixa-valor-com-prefixo/);
  assert.match(pagar,/exigirContaBancaria/);
 });
-test('entrada de reembolso no caixa Share destaca o cartão sem remover o flip',async()=>{
+test('entrada de reembolso no caixa Share destaca o cartão no stepper',async()=>{
  const [modal,card,receber]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
   'src/components/financeiro-share/ModalContaAReceber.tsx',
  ].map(ler));
  assert.match(modal,/const ehEntradaReembolso = ehEntrada && \([\s\S]*?entradaReembolsoShare[\s\S]*?ehEntradaReembolsoShareRegra\(itemBaixa\)/);
@@ -100,13 +103,13 @@ test('entrada de reembolso no caixa Share destaca o cartão sem remover o flip',
  assert.match(card,/destaqueReembolso\s*\?\s*"#4ade80"/);
  assert.match(card,/multiple/);
  assert.match(card,/Adicionar arquivos/);
- assert.match(card,/transition: "transform 620ms cubic-bezier\(0\.22, 1, 0\.36, 1\)"/);
+ assert.match(card,/<Stepper[\s\S]*?steps=\{wizardSteps\}/);
  assert.match(card,/text-white\/80/);
 });
 test('Registrado por não é coletado no modal nem apresentado no cartão',async()=>{
  const [modal,card,api]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
   'src/lib/financeiro-share-api.ts',
  ].map(ler));
  assert.doesNotMatch(modal,/registradoPor|registradosPor|registrado_por|Registrado por/);
@@ -117,13 +120,13 @@ test('Registrado por não é coletado no modal nem apresentado no cartão',async
 test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',async()=>{
  const [modal,card,receber]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
   'src/components/financeiro-share/ModalContaAReceber.tsx',
  ].map(ler));
  assert.match(modal,/entradaCaixaShare=\{ehEntrada\}/);
  assert.match(modal,/Entrada Caixa Share/);
  assert.match(card,/entradaCaixaShare \? "Dados do recebimento" : "Dados da despesa"/);
- assert.match(card,/entradaCaixaShare \? "Rateio e recebimento" : "Rateio e baixa"/);
+ assert.match(card,/\{ id: 2, title: "Rateio"/);
  assert.match(receber,/aria-label="Progresso do recebimento"/);
  assert.match(receber,/aria-valuenow=\{Number\(percentualRecebido\.toFixed\(1\)\)\}/);
 });
@@ -142,14 +145,14 @@ test('telas de baixa usam o classificador central e permitem reembolsos no finan
  assert.match(regra,/natureza === "DESPESA_SHARE"/);
  assert.match(regra,/temContaAReceber/);
  assert.match(regra,/contexto === "FINANCEIRO_COTISTA"\) return variante === "PAGAMENTO_DIRETO_COTISTA"/);
- const [modal, flip] = await Promise.all([
+ const [modal, card] = await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
-  'src/components/financeiro-design/FlipCardBaixa.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
  ].map(ler));
  assert.match(modal,/fluxo: ehEntrada \? "ENTRADA" : "SAIDA"/);
  assert.match(modal,/ehEntradaReembolso \? "Entrada de reembolso Share" : "Entrada Caixa Share"/);
  assert.match(unificado,/entradaReembolsoShare=\{ehEntradaReembolsoShare\(contaBaixa\)\}/);
- assert.match(flip,/rotuloBaixa \?\?/);
+ assert.match(card,/rotuloBaixa \?\?/);
  assert.match(gestor,/Baixa pelo caixa Share|baixaShare|reembolsavel/);
  assert.match(gestor,/DropdownMenuItem disabled=\{item\.id\.startsWith\('emprestimo:'\)\} onSelect=\{\(\) => abrirAcao\("editar", item\)\}/);
  const [dialog, api] = await Promise.all(['src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));

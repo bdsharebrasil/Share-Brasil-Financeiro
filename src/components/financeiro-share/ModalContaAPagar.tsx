@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FlipCardBaixa, type FlipBaixaForm } from "@/components/financeiro-design/FlipCardBaixa";
+import { BaixaStepperCard, type FlipBaixaForm } from "@/components/financeiro-design/BaixaStepperCard";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
@@ -425,7 +425,7 @@ export function ModalContaAPagar({
           {progresso ? ` · ${progresso}` : ""}. Revise os dados no cartão e confirme.
         </DialogDescription>
         <div className="baixa-body">
-          <FlipCardBaixa
+          <BaixaStepperCard
             variante={variante}
             despesaSoShare={!ehEntrada && ehDespesaSoShare(itemBaixa)}
             destaqueReembolso={ehEntradaReembolso}

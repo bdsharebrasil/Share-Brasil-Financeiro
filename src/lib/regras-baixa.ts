@@ -169,7 +169,7 @@ export function podeDarBaixa(item: ItemBaixa, contexto: ContextoBaixa): boolean 
   return variante === "PAGAMENTO_DIRETO_COTISTA" || variante === "HOLDING";
 }
 
-/** Configuração semântica consumida pelo FlipCardBaixa. */
+/** Configuração semântica consumida pelo BaixaStepperCard. */
 export const CONFIG_VARIANTE: Record<
   Exclude<VarianteBaixa, "BLOQUEADA">,
   {

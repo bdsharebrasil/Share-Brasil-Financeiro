@@ -206,11 +206,11 @@
   --sidebar: 214 47% 3%;
   --sidebar-foreground: 216 28% 92%;
   --sidebar-border: 216 38% 17%;
-  --sidebar-primary: 207 91% 55%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary: 144 80% 43%;
+  --sidebar-primary-foreground: 214 47% 6%;
   --sidebar-accent: 210 58% 17%;
   --sidebar-accent-foreground: 216 30% 96%;
-  --sidebar-ring: 207 91% 55%;
+  --sidebar-ring: 144 80% 43%;
 
   --table-head: 216 42% 14%;
   --table-head-fg: 216 30% 95%;
@@ -1052,4 +1052,25 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 }
 
 html .text-primary { color: hsl(201, 54%, 50%); }
+
+/* Chrome do dark (sidebar/tophead): ícones e bordas de hover no verde
+   original (#16c55c). Os botões de ação seguem azuis via --app-action. */
+.dark {
+  --app-chrome-icon: hsl(144 80% 43%);
+  --app-chrome-icon-strong: hsl(144 80% 50%);
+  --app-chrome-hover-line: hsl(144 80% 43% / .75);
+  --app-chrome-hover-ring: hsl(144 80% 43%);
+}
+.dark .app-sidebar .sb-tab svg { color: var(--app-chrome-icon); }
+.dark .app-sidebar .sb-tab[aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
+.dark .app-topbar svg { color: var(--app-chrome-icon); }
+.dark .app-topbar .tophead-control svg,
+.dark .app-topbar .menu-cabecalho svg { color: var(--app-chrome-icon); }
+.dark [data-slot="sidebar"] svg { color: var(--app-chrome-icon); }
+.dark .app-topbar .tophead-control:hover { border-color: var(--app-chrome-hover-line); }
+.dark .app-topbar .tophead-control:hover svg { color: var(--app-chrome-icon-strong); }
+.dark .app-topbar .menu-cabecalho:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
+.dark .menu-cabecalho:hover, .dark .menu-dashboard:hover, .dark .aba-dashboard:hover { --menu-ring: var(--app-chrome-hover-ring); border-color: var(--app-chrome-hover-ring); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
+.dark .app-sidebar .sb-tab:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
+.dark .app-sidebar .sb-tab:focus-visible { outline-color: var(--app-chrome-hover-ring); }
 html .bg-primary\/10 { background-color: hsl(201 54% 50% / .10); }

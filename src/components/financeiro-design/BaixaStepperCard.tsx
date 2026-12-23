@@ -1006,8 +1006,8 @@ export function BaixaStepperCard({
             : "Pagamento Direto");
 
   const wizardSteps = [
-    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e rateio entre cotistas" },
-    { id: 2, title: "Pagamento", description: "Quem pagou e a data" },
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e anexos" },
+    { id: 2, title: "Pagamento", description: "Rateio, quem pagou e a data" },
   ];
 
   const irParaEtapa = (novaEtapa: number) => {
@@ -1479,7 +1479,7 @@ export function BaixaStepperCard({
         )}
 
         {/* ============ DESPESA: COTISTAS E RATEIO ============ */}
-        {etapa === 1 && (
+        {etapa === 2 && (
           <div>
             <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground" title={rotuloFinanceiro(descricao || "Despesa")}>
               {rotuloFinanceiro(descricao || "Despesa")}

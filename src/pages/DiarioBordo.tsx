@@ -11,7 +11,8 @@ import DiarioAeronaveCard from "@/components/diario/DiarioAeronaveCard";
 import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
 import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
-import { LancamentosTableConfigurada, date, decimal, duration, tabelaDiarioStorageKey, type Aba } from "@/components/diario/LancamentosTabela";
+import { LancamentosTableConfigurada } from "@/components/diario/LancamentosTabela";
+import { date, decimal, duration, tabelaDiarioStorageKey, type Aba, type PreferenciasTabelaDiario } from "@/components/diario/lancamentos-formatacao";
 import { abrirDiarioFlutuante, fecharDiarioFlutuante, publicarSelecaoDiarioFlutuante, useDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
 import { AnimatedToastStack, useAnimatedToastStack } from "@/components/motion/animated-toast-stack";
 import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarAeronavesShare, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
@@ -19,7 +20,6 @@ import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario
 const card = "app-card";
 const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
 const chaveDetalheDiario = (aeronaveId: string, periodo: { ano: number; mes: number }) => `${aeronaveId}:${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
-type PreferenciasTabelaDiario = { aba?: Aba; ascending?: boolean; modoCelula?: "ttotal" | "tvoo"; flightSearch?: string; expandidos?: string[] };
 
 export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
   const now = useMemo(() => new Date(), []);

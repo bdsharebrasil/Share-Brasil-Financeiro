@@ -1061,8 +1061,8 @@ html .text-primary { color: hsl(201, 54%, 50%); }
   --app-chrome-hover-line: hsl(144 80% 43% / .75);
   --app-chrome-hover-ring: hsl(144 80% 43%);
 }
-.dark .app-sidebar .sb-tab svg { color: var(--app-chrome-icon); }
-.dark .app-sidebar .sb-tab[aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
+.dark .app-sidebar .sb-tab[aria-current="page"] svg,
+.dark [data-mobile="true"].bg-sidebar [aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
 .dark .app-topbar svg { color: var(--app-chrome-icon); }
 .dark .app-topbar .tophead-control svg,
 .dark .app-topbar .menu-cabecalho svg { color: var(--app-chrome-icon); }

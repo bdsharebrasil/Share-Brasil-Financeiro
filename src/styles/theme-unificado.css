@@ -1157,31 +1157,35 @@ html .text-primary { color: hsl(201, 54%, 50%); }
 }
 html .bg-primary\/10 { background-color: hsl(201 54% 50% / .10); }
 
-/* Topbar no modo light: fundo claro com texto escuro; hover dos atalhos em azul */
+/* Topbar igual ao sidebar nos dois modos: no light o fundo é o mesmo navy do
+   sidebar (--sidebar), nunca branco. Texto claro sobre o fundo escuro e
+   hover dos atalhos com borda azul (--sidebar-ring no light é azul). */
 html:not(.dark) .app-shell .app-topbar {
-  background-color: hsl(var(--card));
-  color: hsl(var(--foreground));
-  border-bottom: 1px solid hsl(var(--border));
-  box-shadow: 0 1px 0 hsl(0 0% 100% / .7) inset, 0 8px 20px -12px hsl(222 45% 18% / .35);
+  background-color: hsl(var(--sidebar));
+  color: hsl(var(--sidebar-foreground));
+  border-bottom: 1px solid hsl(var(--sidebar-border));
+  box-shadow: none;
 }
 html:not(.dark) .app-topbar :where(button, select, a, span, strong).tophead-control,
 html:not(.dark) .app-topbar .tophead-control :is(.text-muted-foreground, .text-foreground) {
-  color: hsl(var(--foreground));
+  color: hsl(var(--sidebar-foreground));
 }
-html:not(.dark) .app-topbar .menu-cabecalho:not([aria-pressed="true"]) { color: hsl(var(--foreground) / .82); }
-html:not(.dark) .app-topbar .menu-cabecalho[aria-pressed="true"] {
-  background-color: hsl(var(--primary) / .12); color: hsl(var(--primary));
-  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .55);
+html:not(.dark) .app-topbar .tophead-control {
+  background-color: hsl(var(--sidebar-accent));
+  border-color: hsl(var(--sidebar-border));
+}
+html:not(.dark) .app-topbar .menu-cabecalho:not([aria-pressed="true"]) { color: hsl(var(--sidebar-foreground) / .78); }
+html:not(.dark) .app-shell .app-topbar .menu-cabecalho[aria-pressed="true"] {
+  background-color: hsl(var(--sidebar-accent)); color: hsl(var(--sidebar-accent-foreground));
+  box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
 }
 @media (hover: hover) and (pointer: fine) {
   html:not(.dark) .app-topbar .menu-cabecalho:hover:not(:disabled) {
-    border-color: hsl(var(--primary)); color: hsl(var(--primary));
-    box-shadow: inset 0 0 0 1px hsl(var(--primary) / .6);
+    border-color: hsl(var(--sidebar-ring)); color: hsl(var(--sidebar-accent-foreground));
+    box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
   }
-  html:not(.dark) .app-topbar .tophead-control:hover { border-color: hsl(var(--primary) / .7); }
+  html:not(.dark) .app-topbar .tophead-control:hover { border-color: hsl(var(--sidebar-ring) / .75); }
 }
 
-/* Contraste light do Controle de Abastecimento */
+/* Contraste light do Controle de Abastecimento (escopado à área do app) */
 html:not(.dark) .app-page :is(.text-slate-400, .text-slate-500, .text-muted-foreground) { color: hsl(var(--foreground) / .78); }
-html:not(.dark) :is([class*="text-slate-400"], [class*="text-slate-500"]) { color: hsl(var(--foreground) / .8); }
-

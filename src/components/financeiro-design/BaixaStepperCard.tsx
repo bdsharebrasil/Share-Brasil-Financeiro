@@ -44,6 +44,9 @@ export type FlipCotista = {
   comprovanteUrl?: string | null;
   pagarAgora?: boolean;
   saldoPendente?: boolean;
+  /** Data já informada no lançamento do cotista (rateio.data_pagamento). Quando
+   *  presente, a etapa de pagamento não repete o campo de data. */
+  dataInformadaCotista?: boolean;
 };
 
 export type FlipPagador = { id: string; nome: string; tipo: "COTISTA" | "HOLDING" | "SHARE" };
@@ -1006,19 +1009,24 @@ export function BaixaStepperCard({
             : "Pagamento Direto");
 
   const wizardSteps = [
-    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", icon: ReceiptText },
-    { id: 2, title: "Rateio", icon: Scale },
-    { id: 3, title: "Pagamento", icon: Wallet },
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", icon: ReceiptText, description: entradaCaixaShare ? "Confira os dados da entrada" : "Confira os dados da despesa" },
+    { id: 2, title: "Rateio", icon: Scale, description: "Cotistas e valores" },
+    { id: 3, title: "Pagamento", icon: Wallet, description: "Quem pagou e a data" },
   ];
 
   const irParaEtapa = (novaEtapa: number) => {
     if (campoEditando) aplicarEdicaoCampo();
     setEtapa(Math.min(3, Math.max(1, novaEtapa)));
   };
+  const etapaAtual = wizardSteps[etapa - 1];
+  // Data já informada no lançamento do cotista: quando todas as parcelas a
+  // baixar têm dataInformadaCotista, a etapa de pagamento não repete o campo.
+  const linhasBaixaAgora = rateios.filter((r) => Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false);
+  const dataJaInformada = pagamentoPorRateio && linhasBaixaAgora.length > 0 && linhasBaixaAgora.every((r) => r.dataInformadaCotista);
 
   return (
     <section
-      className="mx-auto w-full max-w-[560px] rounded-[28px] border border-white/20 bg-[linear-gradient(158deg,rgba(54,56,62,.92)_0%,rgba(12,13,16,.98)_100%)] p-5 text-white shadow-[0_28px_56px_-18px_rgba(0,0,0,.62)] backdrop-blur-2xl"
+      className="mx-auto w-full max-w-[640px] rounded-[28px] border border-white/20 bg-[linear-gradient(158deg,rgba(54,56,62,.92)_0%,rgba(12,13,16,.98)_100%)] p-6 text-white shadow-[0_28px_56px_-18px_rgba(0,0,0,.62)] backdrop-blur-2xl"
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1046,10 +1054,11 @@ export function BaixaStepperCard({
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/80">{rotuloTipo}</p>
             <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-white">
-              {entradaCaixaShare ? "Dados do recebimento" : "Dados da despesa"}
+              {entradaCaixaShare ? "Dados do recebimento" : etapa === 1 ? "Dados da despesa" : etapa === 2 ? "Rateio da despesa" : "Pagamento da baixa"}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-white/70">
-              {entradaCaixaShare ? "Confira os dados da entrada antes de registrar." : "Use o lápis para editar os campos"}
+              {etapaAtual?.description}
+              {etapa === 1 && !entradaCaixaShare ? " · Use o lápis para editar os campos" : ""}
             </p>
           </div>
           <strong className="shrink-0 text-xl font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
@@ -1060,7 +1069,7 @@ export function BaixaStepperCard({
           onValueChange={setEtapa}
           steps={wizardSteps}
           onStepClick={irParaEtapa}
-          className="my-4 max-w-xl [&_span]:!text-white/85"
+          className="my-5 max-w-xl [&_span]:!text-white/85"
         />
 
         {recibo && (
@@ -1794,14 +1803,20 @@ export function BaixaStepperCard({
                                 </Campo>
 
                                 <Campo label="Data">
-                                  <Input
-                                    type="date"
-                                    className={inpCompact}
-                                    value={formatarDataInput(r.dataPagamento)}
-                                    onChange={(e) => alterarDataLinha(r.id, e.target.value)}
-                                    onClick={(e) => e.stopPropagation()}
-                                    disabled={disabled}
-                                  />
+                                  {r.dataInformadaCotista ? (
+                                    <p className="flex h-8 items-center rounded-lg border border-white/10 bg-white/[.04] px-2 text-[11px] text-white/75" title="Data já informada no lançamento do cotista">
+                                      {formatarDataBR(r.dataPagamento)} <span className="ml-1 text-white/45">(do cotista)</span>
+                                    </p>
+                                  ) : (
+                                    <Input
+                                      type="date"
+                                      className={inpCompact}
+                                      value={formatarDataInput(r.dataPagamento)}
+                                      onChange={(e) => alterarDataLinha(r.id, e.target.value)}
+                                      onClick={(e) => e.stopPropagation()}
+                                      disabled={disabled}
+                                    />
+                                  )}
                                 </Campo>
 
                                 <Campo label="Forma">
@@ -2005,15 +2020,17 @@ export function BaixaStepperCard({
                   Dados do pagamento
                 </p>
                 <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                  <Campo label="Data do pagamento">
-                    <Input
-                      type="date"
-                      className={inp}
-                      value={dataPagamento}
-                      onChange={(e) => setDataPagamento(e.target.value)}
-                      disabled={disabled}
-                    />
-                  </Campo>
+                  {!dataJaInformada && (
+                    <Campo label="Data do pagamento">
+                      <Input
+                        type="date"
+                        className={inp}
+                        value={dataPagamento}
+                        onChange={(e) => setDataPagamento(e.target.value)}
+                        disabled={disabled}
+                      />
+                    </Campo>
+                  )}
                   <Campo label="Forma de pagamento">
                     <select
                       className={sel}
@@ -2187,7 +2204,7 @@ export function BaixaStepperCard({
         )}
 
         {/* Navegação do wizard (padrão Prev/Next do exemplo) */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/15 pt-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/15 pt-4">
           <Button
             type="button"
             variant="outline"
@@ -2196,16 +2213,21 @@ export function BaixaStepperCard({
             onClick={() => irParaEtapa(etapa - 1)}
             className="border-white/25 bg-white/[.06] text-white hover:bg-white/15 hover:text-white"
           >
+            {etapa > 1 ? <span aria-hidden="true">‹</span> : null}
             Voltar
           </Button>
+          <span className="mx-auto text-xs text-white/60">
+            Etapa {etapa} de {wizardSteps.length}
+          </span>
           {etapa < 3 ? (
             <Button
               type="button"
               size="sm"
               disabled={disabled}
               onClick={() => irParaEtapa(etapa + 1)}
+              className="ml-auto"
             >
-              {etapa === 1 ? "Ir para o rateio" : "Ir para o pagamento"}
+              {etapa === 1 ? "Ir para o rateio" : "Ir para o pagamento"} <span aria-hidden="true">›</span>
             </Button>
           ) : (
             <Button
@@ -2214,13 +2236,11 @@ export function BaixaStepperCard({
               disabled={bloqueadoParaSalvar}
               onClick={() => void salvar()}
               aria-label={tituloBotao}
+              className="ml-auto"
             >
               {salvando ? "Processando…" : tituloBotao}
             </Button>
           )}
-          <span className="ml-2 text-xs text-white/60">
-            Etapa {etapa} de {wizardSteps.length}
-          </span>
         </div>
       </div>
     </section>

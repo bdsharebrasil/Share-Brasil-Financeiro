@@ -274,6 +274,8 @@ export function DarBaixaCotistaDialog({
           pagoPorId: pagador?.id || pagoPorId,
           tipoPagador: pagador?.tipo || ("COTISTA" as const),
           dataPagamento: pendente ? HOJE() : pagamento?.data_pagamento || rateio.data_pagamento || HOJE(),
+          dataInformadaCotista: Boolean(rateio.data_pagamento),
+          valorPagoRealCentavos: Number(rateio.valor_pago_real_centavos || 0),
           comprovanteUrl: pendente ? null : pagamento?.comprovante_url || null,
           pagarAgora: pendente,
           saldoPendente: pendente,
@@ -316,6 +318,8 @@ export function DarBaixaCotistaDialog({
           pagoPorId: rateio.cotistaId || cotista?.id || null,
           tipoPagador: "COTISTA" as const,
           dataPagamento: rateio.dataPagamento || HOJE(),
+          dataInformadaCotista: Boolean(rateio.dataPagamento),
+          valorPagoRealCentavos: Number((rateio as { valorPagoRealCentavos?: number }).valorPagoRealCentavos || 0),
           pagarAgora: !rateio.status || !QUITADOS.has(String(rateio.status).toUpperCase()),
           saldoPendente: !rateio.status || !QUITADOS.has(String(rateio.status).toUpperCase()),
         };

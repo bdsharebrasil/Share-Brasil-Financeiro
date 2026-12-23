@@ -14,6 +14,14 @@ import {
   formatarData,
   rotuloTipoPagamento,
 } from "@/components/RelatorioPagamentosExtrato";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { IconePasta } from "./DocumentosColaborador";
 import { VazioColaboradores } from "./ComponentesColaboradores";
 import "./documentos-colaborador.css";
@@ -127,37 +135,36 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
               </div>
             </div>
           </header>
-          <div className="rh-table-wrap">
-            <table className="rh-table">
-              <thead>
-                <tr>
-                  <th>Descrição</th>
-                  <th>Pagamento</th>
-                  <th>Banco</th>
-                  <th style={{ textAlign: "right" }}>Valor</th>
-                  <th>Comprovante</th>
-                </tr>
-              </thead>
-              <tbody>
+          <Table className="rh-table min-w-[820px]" data-theme-table="off">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="min-w-[240px]">Descrição</TableHead>
+                  <TableHead className="w-[150px]">Pagamento</TableHead>
+                  <TableHead className="min-w-[140px]">Banco</TableHead>
+                  <TableHead className="w-[150px] text-right">Valor</TableHead>
+                  <TableHead className="min-w-[180px]">Comprovante</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pasta.pagamentos.map((pagamento) => {
                   const comprovantes = comprovantesDoPagamento(pagamento);
                   return (
-                    <tr key={pagamento.id}>
-                      <td>
+                    <TableRow key={pagamento.id}>
+                      <TableCell>
                         <strong>{rotuloTipoPagamento(pagamento.tipo_pagamento)}</strong>
                         {pagamento.descricao && <p className="rh-inline-meta">{pagamento.descricao}</p>}
-                      </td>
-                      <td style={{ whiteSpace: "nowrap" }}>{formatarData(pagamento.data_pagamento!.slice(0, 10))}</td>
-                      <td>{pagamento.banco_pagamento_nome || "—"}</td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap", fontWeight: 600 }}>{formatarCentavos(pagamento.valor_centavos)}</td>
-                      <td>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap">{formatarData(pagamento.data_pagamento!.slice(0, 10))}</TableCell>
+                      <TableCell>{pagamento.banco_pagamento_nome || "—"}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right font-semibold">{formatarCentavos(pagamento.valor_centavos)}</TableCell>
+                      <TableCell>
                         {comprovantes.length ? (
-                          <div className="rh-actions">
+                          <div className="flex flex-wrap gap-2">
                             {comprovantes.map((url, indice) => (
                               <button
                                 key={url}
                                 type="button"
-                                className="rh-btn"
+                                className="rh-btn whitespace-nowrap text-[11px]"
                                 onClick={() => setArquivoAberto({ url, nome: `Comprovante de pagamento ${indice + 1}` })}
                               >
                                 <FileCheck2 size={14} /> Comprovante{comprovantes.length > 1 ? ` ${indice + 1}` : ""}
@@ -165,21 +172,20 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
                             ))}
                           </div>
                         ) : (
-                          <span className="rh-inline-meta">Sem comprovante</span>
+                          <span className="rh-inline-meta whitespace-nowrap">Sem comprovante</span>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-          <div className="rh-actions" style={{ padding: "12px 16px" }}>
-            <strong>Holerite</strong>
+              </TableBody>
+          </Table>
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/70 px-4 py-3">
+            <strong className="shrink-0">Holerite</strong>
             {erroHolerites ? (
-              <span className="rh-inline-meta">{erroHolerites}</span>
+              <span className="rh-inline-meta min-w-0 flex-1">{erroHolerites}</span>
             ) : !holeritesDoMes ? (
-              <span className="rh-inline-meta">Carregando holerite...</span>
+              <span className="rh-inline-meta min-w-0 flex-1">Carregando holerite...</span>
             ) : holeritesDoMes.length ? (
               holeritesDoMes.map((arquivo) => (
                 <button key={arquivo.url} type="button" className="rh-btn" onClick={() => setArquivoAberto(arquivo)}>
@@ -187,7 +193,7 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
                 </button>
               ))
             ) : (
-              <span className="rh-inline-meta">Não há holerite anexado para este mês.</span>
+              <span className="rh-inline-meta min-w-0 flex-1">Não há holerite anexado para este mês.</span>
             )}
           </div>
         </section>

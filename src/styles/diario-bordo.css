@@ -20,7 +20,14 @@
   gap: .75rem;
 }
 .db-fleet-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); }
-.db-fuel-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.db-fuel-summary { container: consumo-combustivel / inline-size; }
+.db-fuel-grid { grid-template-columns: minmax(0, 1fr); }
+@container consumo-combustivel (min-width: 34rem) {
+  .db-fuel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container consumo-combustivel (min-width: 56rem) {
+  .db-fuel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 
 .db-month > * + * { margin-block-start: .875rem; }
 .db-topbar, .db-topbar .db-heading, .db-actions, .db-period,
@@ -150,6 +157,9 @@ button.db-stat { padding-right: 1.25rem; }
 }
 
 @page diario-mensal { size: A4 landscape; margin: 8mm; }
+@page diario-bordo-impressao { size: A4 landscape; margin: 8mm; }
+
+.diario-print-root { display: none; }
 
 @media print {
   body:has(.db-month) { page: diario-mensal; }
@@ -185,4 +195,58 @@ button.db-stat { padding-right: 1.25rem; }
   .db-month .db-panel, .db-month tr { break-inside: avoid; }
   .db-month thead { display: table-header-group; }
   .db-month tfoot { position: static !important; }
+
+  .diario-print-root {
+    display: block !important;
+    page: diario-bordo-impressao;
+    color: #000;
+    background: #fff;
+  }
+  .diario-print-month { color: #000; }
+  .diario-print-flights { break-after: page; page-break-after: always; }
+  .diario-print-break-after { break-after: page; page-break-after: always; }
+  .diario-print-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 2px solid #222;
+    padding-bottom: 5mm;
+    margin-bottom: 4mm;
+  }
+  .diario-print-header h1 { margin: 0; font-size: 18pt; font-weight: 700; }
+  .diario-print-header h2 { margin: 0; font-size: 14pt; font-weight: 700; }
+  .diario-print-header p { margin: 1.5mm 0 0; font-size: 9pt; }
+  .diario-print-periodo { text-align: right; text-transform: capitalize; }
+  .diario-print-resumo {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    margin-bottom: 3mm;
+    font-size: 8pt;
+  }
+  .diario-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    font-size: 6.5pt;
+  }
+  .diario-print-table :is(th, td) {
+    border: 1px solid #777;
+    padding: 1.2mm .7mm;
+    color: #000;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+  .diario-print-table th { background: #e8e8e8; font-weight: 700; }
+  .diario-print-table tbody tr, .diario-print-table tfoot tr { break-inside: avoid; }
+  .diario-print-table thead { display: table-header-group; }
+  .diario-print-table tfoot { display: table-footer-group; }
+  .diario-print-table tfoot td { font-weight: 700; }
+  .diario-print-vazio { padding: 8mm !important; }
+  .diario-print-consumo .db-fuel-summary { container-type: normal; }
+  .diario-print-consumo .db-fuel-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .diario-print-consumo .db-fuel-grid > div { min-height: 22mm; border-color: #999; background: #fff; }
+  .diario-print-consumo :is(.text-muted-foreground, [class*="text-[var(--app-warning)]"]) { color: #444 !important; }
 }

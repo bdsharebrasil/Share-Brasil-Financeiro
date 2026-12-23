@@ -14,45 +14,41 @@ export default function DiarioConsumo({ lancamentos, modo }: { lancamentos: Diar
     ["Consumo estimado no período", numero(resumo.consumo, "L")],
     ["Litros abastecidos", numero(resumo.abastecido, "L")],
   ];
-  return <div>
-    <section className="p-3 sm:p-4">
-      <div>
-        <p className="block text-sm font-bold">Combustível e custo por hora</p>
-        <p className="mt-1 block text-xs text-muted-foreground">Aeronave e mês selecionados · Base: {modo === "celula" ? "tempo total (acionamento ao corte)" : "tempo de voo (decolagem ao pouso)"} · {numero(resumo.horas, "h")}</p>
-      </div>
+  return (
+    <section className="db-fuel-summary p-3 sm:p-4">
+      <header>
+        <p className="text-sm font-bold">Combustível e custo por hora</p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Aeronave e mês selecionados · Base: {modo === "celula" ? "tempo total (acionamento ao corte)" : "tempo de voo (decolagem ao pouso)"} · {numero(resumo.horas, "h")}
+        </p>
+      </header>
 
-      <div>
-        <div>
-          <div className="db-fuel-grid mt-3">
-            {indicadores.map(([titulo, valor]) => (
-              <div
-                key={titulo}
-                className="rounded-lg border border-border bg-muted/20 p-3"
-              >
-                <p className="text-xs text-muted-foreground">{titulo}</p>
-                <p className="mt-1 text-base font-semibold tabular-nums">
-                  {valor}
-                </p>
-              </div>
-            ))}
+      <div className="db-fuel-grid mt-3">
+        {indicadores.map(([titulo, valor]) => (
+          <div
+            key={titulo}
+            className="flex min-h-[72px] flex-col justify-between gap-2 rounded-lg border border-border bg-muted/20 p-3"
+          >
+            <p className="text-[10.5px] leading-tight text-muted-foreground">{titulo}</p>
+            <p className="break-words text-sm font-semibold leading-tight tabular-nums">{valor}</p>
           </div>
-
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            Consumo estimado pelos lançamentos: litros ÷ horas. O preço médio é
-            ponderado pelos litros com valor de compra informado. Custo por hora
-            = L/h × R$/L, apenas combustível. 
-          </p>
-
-          {resumo.semConsumo > 0 && (
-            <p className="mt-2 text-xs text-[var(--app-warning)]">
-              Média parcial: {resumo.semConsumo} lançamento(s) com horas e sem
-              consumo positivo informado foram excluídos da média.
-            </p>
-          )}
-        </div>
+        ))}
       </div>
+
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+        Consumo estimado pelos lançamentos: litros ÷ horas. O preço médio é
+        ponderado pelos litros com valor de compra informado. Custo por hora
+        = L/h × R$/L, apenas combustível.
+      </p>
+
+      {resumo.semConsumo > 0 && (
+        <p className="mt-2 text-xs text-[var(--app-warning)]">
+          Média parcial: {resumo.semConsumo} lançamento(s) com horas e sem
+          consumo positivo informado foram excluídos da média.
+        </p>
+      )}
     </section>
-  </div>;
+  );
 }
 
 export function DiarioDiscrepancias({ lancamentos, fechado, onEdit }: { lancamentos: DiarioLancamento[]; fechado: boolean; onEdit: (entry: DiarioLancamento) => void }) {

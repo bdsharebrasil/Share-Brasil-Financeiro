@@ -247,7 +247,7 @@ html .financeiro-profissional .erp-financeiro .erp-tabela .erp-ordenar-cotista >
 html .financeiro-profissional .erp-financeiro .erp-tabela .erp-celula-quebra .despesa-cell-text { overflow-wrap: break-word; line-height: 1.5; }
 html .financeiro-profissional .erp-financeiro .erp-valor { font-family: inherit; font-size: 12px; }
 html .financeiro-profissional :is(.text-\[8px\], .text-\[9px\]) { font-size: 11px; line-height: 1.5; }
-html .financeiro-profissional .cotista-portal .text-emerald-600 { color: var(--fin-success); }
+html .financeiro-profissional .cotista-portal .cotista-portal-status-ativo { color: var(--fin-success); background: var(--fin-success-soft); }
 html .financeiro-profissional .cotista-portal .text-amber-600 { color: var(--fin-warning); }
 @media (max-width: 900px) {
 

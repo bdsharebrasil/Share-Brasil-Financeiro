@@ -105,3 +105,38 @@
 @media print {
   .despesas-theme { --bg-page:var(--light-surface, #fff); --bg-surface:var(--light-surface, #f2f2f2); --bg-hover:var(--light-surface, #f2f2f2); --bg-selected:var(--light-surface, #f2f2f2); --ledger-border:var(--light-line, #ccc); --text:var(--light-muted, #000); --text-muted:var(--light-muted, #444); }
 }
+
+html.dark .financeiro-profissional {
+  --app-success: hsl(201, 54%, 50%);
+  --app-success-soft: hsl(201, 54%, 50% / 0.14);
+  --app-success-line: hsl(201, 54%, 50% / 0.34);
+  --fin-success: hsl(201, 54%, 50%);
+  --fin-success-soft: hsl(201, 54%, 50% / 0.14);
+}
+.financeiro-profissional .financeiro-tab.is-active {
+  color: hsl(201, 54%, 50%);
+}
+
+.financeiro-profissional .cotista-view-tabs { width: 100%; min-width: 0; }
+.financeiro-profissional .cotista-view-tabs-list {
+  gap: 4px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--app-line);
+  border-radius: 0;
+  background: transparent;
+}
+.financeiro-profissional .cotista-view-tabs-trigger {
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--app-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.financeiro-profissional .cotista-view-tabs-trigger:hover { color: var(--app-text); }
+.financeiro-profissional .cotista-view-tabs-trigger[data-state="active"] {
+  color: #fff;
+}
+.financeiro-profissional .cotista-view-tabs-trigger[data-state="active"] > span[aria-hidden="true"] {
+  background: hsl(201, 54%, 50%);
+}

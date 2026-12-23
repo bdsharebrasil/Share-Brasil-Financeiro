@@ -577,7 +577,7 @@ export default function Perfil({ tema, onAlternarTema }: { tema: Tema; onAlterna
       </section>}
 
       {aba === "extrato" && <section className={cartaoDashboard}>
-        <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Extrato bancário</h2><p className="mt-0.5 text-xs text-muted-foreground">Consulte suas movimentações e holerites.</p></div>
+        <div className="border-b border-border px-4 py-3 sm:px-5 sm:py-3.5"><h2 className="text-sm font-bold tracking-tight">Extrato bancário</h2></div>
         <nav aria-label="Seções do extrato bancário" className="flex gap-1 border-b border-border px-4 pt-3">
           <button type="button" onClick={() => setAbaExtrato("movimentacoes")} aria-pressed={abaExtrato === "movimentacoes"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "movimentacoes" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Movimentações</button>
           <button type="button" onClick={() => setAbaExtrato("holerites")} aria-pressed={abaExtrato === "holerites"} className={`rounded-t-md px-3 py-2 text-[11px] font-bold ${abaExtrato === "holerites" ? "border-b-2 border-primary text-primary" : "text-muted-foreground hover:text-foreground"}`}>Holerites</button>

@@ -93,9 +93,9 @@
   --app-info: #1d4fc4;
   --app-info-soft: #e3ecfb;
   --app-info-line: #7295d8;
-  --app-success: #0b7a4a;
-  --app-success-soft: #dcf7e8;
-  --app-success-line: #8fdcb4;
+  --app-success: hsl(201, 54%, 50%);
+  --app-success-soft: hsl(201 54% 50% / .14);
+  --app-success-line: hsl(201 54% 50% / .34);
   --app-warning: #8a5300;
   --app-warning-soft: #fff2cc;
   --app-warning-line: #f2cd63;
@@ -108,7 +108,7 @@
 
   /* Semânticos sólidos */
   --app-info-solid: #3260bb;
-  --app-success-solid: #087c4b;
+  --app-success-solid: hsl(201, 54%, 50%);
   --app-warning-solid: #ffc233;
   --app-danger-solid: #c62842;
   --app-violet-solid: #6842d8;
@@ -252,9 +252,9 @@
   --app-info: #69B9F5;
   --app-info-soft: hsl(207 91% 52% / .13);
   --app-info-line: hsl(207 91% 62% / .34);
-  --app-success: #55D6A0;
-  --app-success-soft: hsl(153 58% 46% / .14);
-  --app-success-line: hsl(153 58% 52% / .34);
+  --app-success: hsl(201, 54%, 50%);
+  --app-success-soft: hsl(201 54% 50% / .14);
+  --app-success-line: hsl(201 54% 50% / .34);
   --app-warning: #F4C96B;
   --app-warning-soft: hsl(43 92% 58% / .13);
   --app-warning-line: hsl(43 92% 60% / .34);
@@ -265,7 +265,7 @@
   --app-violet-soft: hsl(258 90% 70% / .14);
   --app-violet-line: hsl(258 90% 72% / .34);
   --app-info-solid: #168BE0;
-  --app-success-solid: #087C59;
+  --app-success-solid: hsl(201, 54%, 50%);
   --app-warning-solid: #EABF4E;
   --app-danger-solid: #C9364D;
   --app-violet-solid: #7658D8;
@@ -1050,3 +1050,6 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
   .app-print-root { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; padding: 0; color: #000; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .app-stat, .btn, .app-event, .app-today, .app-alert, .app-hatch { box-shadow: none; background-image: none; }
 }
+
+html .text-primary { color: hsl(201, 54%, 50%); }
+html .bg-primary\/10 { background-color: hsl(201 54% 50% / .10); }

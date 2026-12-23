@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleAlert, Plane, Search, User } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFornecedores } from "@/hooks/useFornecedores";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { PortalClienteTab } from "./PortalClienteTab";
@@ -279,26 +280,6 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
 
         </header>
       )}
-      {aeronaveSelecionada && paginaAberta && !modoFechamento && (
-        <div className="cotista-navegacao">
-          <nav className="fc-tabs" role="tablist" aria-label="Visões do financeiro cotista">
-            {abasCotista.map(({ id, rotulo }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={abaAtiva === id}
-                data-aba={id}
-                onClick={() => setAbaAtiva(id as typeof abaAtiva)}
-                className="fc-tab"
-              >
-                {rotulo}
-              </button>
-            ))}
-          </nav>
-        </div>
-      )}
-
       {!aeronaveSelecionada ? (
         <section className="fc-selecao" aria-label="Selecionar aeronave">
           <header className="fc-selecao-cabecalho">
@@ -387,7 +368,23 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           )}
         </section>
       ) : (
-        <>
+        <Tabs
+          value={abaAtiva}
+          onValueChange={(valor) => setAbaAtiva(valor as AbaFinanceiroCotista)}
+          className="cotista-view-tabs"
+        >
+          {paginaAberta && !modoFechamento && (
+            <div className="cotista-navegacao">
+              <TabsList aria-label="Visões do financeiro cotista" className="cotista-view-tabs-list">
+                {abasCotista.map(({ id, rotulo }) => (
+                  <TabsTrigger key={id} value={id} className="cotista-view-tabs-trigger">
+                    {rotulo}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+          )}
+          <TabsContent value={abaAtiva} className="cotista-view-tabs-panel">
           {abaAtiva === "portal-cliente" ? (
             <PortalClienteTab aeronaveId={aeronaveSelecionada} />
           ) : abaAtiva === "fechamento-balanco" ? (
@@ -462,7 +459,8 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
 
             </>
           )}
-        </>
+          </TabsContent>
+        </Tabs>
       )}
     </div>
   );

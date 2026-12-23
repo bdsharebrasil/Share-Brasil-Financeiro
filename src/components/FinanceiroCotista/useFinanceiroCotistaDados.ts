@@ -8,9 +8,7 @@ import {
 } from "@/lib/colaborador-api";
 import {
   buscarDashboardCotista,
-  buscarOpcoesLancamento,
   type DashboardCotista,
-  type OpcoesLancamento,
 } from "@/lib/financeiro-share-api";
 import type { OpcaoEdicao } from "./LancamentosDespesaCotista";
 import type { PeriodoCotista } from "@/lib/financeiro-cotista-periodo";
@@ -33,7 +31,6 @@ export function useFinanceiroCotistaDados({
   periodo: PeriodoCotista;
   meses: string[];
 }) {
-  const [opcoes, setOpcoes] = useState<OpcoesLancamento | null>(null);
   const [categoriasClienteEdicao, setCategoriasClienteEdicao] = useState<OpcaoEdicao[]>([]);
   const [dashboard, setDashboard] = useState<DashboardCotista | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -118,7 +115,6 @@ export function useFinanceiroCotistaDados({
   }, []);
 
   useEffect(() => {
-    void buscarOpcoesLancamento().then(setOpcoes).catch(() => setOpcoes(null));
     void carregarAeronaves();
   }, [carregarAeronaves]);
 
@@ -162,7 +158,6 @@ export function useFinanceiroCotistaDados({
   }, [aeronaveId, carregar, carregarCotistas]);
 
   return {
-    opcoes,
     categoriasClienteEdicao,
     dashboard,
     carregando,

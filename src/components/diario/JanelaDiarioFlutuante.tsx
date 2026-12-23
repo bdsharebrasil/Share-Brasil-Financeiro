@@ -1,19 +1,30 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronUp, PlaneTakeoff, RefreshCw, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, Minimize2, PlaneTakeoff, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LancamentosTableConfigurada } from "@/components/diario/LancamentosTabela";
 import type { Aba } from "@/components/diario/lancamentos-formatacao";
-import { fecharDiarioFlutuante, useDiarioFlutuante, type SelecaoDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
+import { fecharDiarioFlutuante, publicarSelecaoDiarioFlutuante, useDiarioFlutuante, type SelecaoDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
 import { buscarDetalhesDiario, type DiarioDetalhesResponse } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
 
 type Geometria = { left: number; top: number; width: number; height: number };
+type BordaRedimensionamento = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 
 const CHAVE_GEOMETRIA = "diario-bordo-janela-flutuante";
 const GEOMETRIA_PADRAO: Geometria = { left: 16, top: 96, width: 1100, height: 560 };
 const LARGURA_MINIMA = 480;
 const ALTURA_MINIMA = 240;
+const BORDAS_REDIMENSIONAMENTO: Array<{ borda: BordaRedimensionamento; classe: string }> = [
+  { borda: "n", classe: "inset-x-3 top-0 h-1.5 cursor-n-resize" },
+  { borda: "s", classe: "inset-x-3 bottom-0 h-1.5 cursor-s-resize" },
+  { borda: "e", classe: "inset-y-3 right-0 w-1.5 cursor-e-resize" },
+  { borda: "w", classe: "inset-y-3 left-0 w-1.5 cursor-w-resize" },
+  { borda: "ne", classe: "right-0 top-0 size-4 cursor-ne-resize" },
+  { borda: "nw", classe: "left-0 top-0 size-4 cursor-nw-resize" },
+  { borda: "se", classe: "bottom-0 right-0 size-4 cursor-se-resize" },
+  { borda: "sw", classe: "bottom-0 left-0 size-4 cursor-sw-resize" },
+];
 
 function limitarGeometria(geometria: Geometria): Geometria {
   const width = Math.min(Math.max(geometria.width, Math.min(LARGURA_MINIMA, window.innerWidth)), window.innerWidth);
@@ -41,13 +52,14 @@ function lerGeometriaSalva(): Geometria {
 export function JanelaDiarioFlutuante({ usuarioId }: { usuarioId?: string | null }) {
   const { aberta, selecao } = useDiarioFlutuante();
   if (!aberta || !selecao) return null;
-  return <JanelaDiarioAberta key={`${selecao.aeronaveId}-${selecao.ano}-${selecao.mes}`} selecao={selecao} usuarioId={usuarioId} />;
+  return <JanelaDiarioAberta key={selecao.aeronaveId} selecao={selecao} usuarioId={usuarioId} />;
 }
 
 function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlutuante; usuarioId?: string | null }) {
   const { aeronaveId, matricula, ano, mes } = selecao;
   const [geometria, setGeometria] = useState(lerGeometriaSalva);
   const [minimizada, setMinimizada] = useState(false);
+  const [maximizada, setMaximizada] = useState(false);
   const [detalhes, setDetalhes] = useState<DiarioDetalhesResponse | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
@@ -57,7 +69,7 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
   const [expandidos, setExpandidos] = useState<string[]>([]);
   const janelaRef = useRef<HTMLDivElement>(null);
   const arrasteRef = useRef<{ pointerId: number; deslocamentoX: number; deslocamentoY: number } | null>(null);
-  const redimensionamentoRef = useRef<{ pointerId: number; inicioX: number; inicioY: number; largura: number; altura: number } | null>(null);
+  const redimensionamentoRef = useRef<{ pointerId: number; inicioX: number; inicioY: number; geometria: Geometria; borda: BordaRedimensionamento } | null>(null);
 
   useEffect(() => {
     window.localStorage.setItem(CHAVE_GEOMETRIA, JSON.stringify(geometria));
@@ -73,6 +85,7 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
     let ativo = true;
     setCarregando(true);
     setErro(null);
+    setDetalhes(null);
     buscarDetalhesDiario(aeronaveId, ano, mes)
       .then((resposta) => {
         if (ativo) setDetalhes(resposta);
@@ -88,9 +101,18 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
     };
   }, [aeronaveId, ano, mes, recarga]);
 
+  const alterarMes = (deslocamento: number) => {
+    const proximo = new Date(ano, mes - 1 + deslocamento, 1);
+    publicarSelecaoDiarioFlutuante({
+      ...selecao,
+      ano: proximo.getFullYear(),
+      mes: proximo.getMonth() + 1,
+    });
+  };
+
   const iniciarArraste = (evento: PointerEvent<HTMLDivElement>) => {
     const janela = janelaRef.current;
-    if (!janela || evento.button !== 0 || (evento.target as Element).closest("button")) return;
+    if (maximizada || !janela || evento.button !== 0 || (evento.target as Element).closest("button")) return;
     const retangulo = janela.getBoundingClientRect();
     arrasteRef.current = {
       pointerId: evento.pointerId,
@@ -112,14 +134,15 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
     arrasteRef.current = null;
   };
 
-  const iniciarRedimensionamento = (evento: PointerEvent<HTMLDivElement>) => {
+  const iniciarRedimensionamento = (evento: PointerEvent<HTMLDivElement>, borda: BordaRedimensionamento) => {
     if (evento.button !== 0) return;
+    evento.preventDefault();
     redimensionamentoRef.current = {
       pointerId: evento.pointerId,
       inicioX: evento.clientX,
       inicioY: evento.clientY,
-      largura: geometria.width,
-      altura: geometria.height,
+      geometria,
+      borda,
     };
     evento.currentTarget.setPointerCapture(evento.pointerId);
   };
@@ -127,13 +150,30 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
   const redimensionar = (evento: PointerEvent<HTMLDivElement>) => {
     const redimensionamento = redimensionamentoRef.current;
     if (!redimensionamento || redimensionamento.pointerId !== evento.pointerId) return;
-    setGeometria((atual) =>
-      limitarGeometria({
-        ...atual,
-        width: redimensionamento.largura + evento.clientX - redimensionamento.inicioX,
-        height: redimensionamento.altura + evento.clientY - redimensionamento.inicioY,
-      }),
-    );
+    const { geometria: inicial, borda } = redimensionamento;
+    const dx = evento.clientX - redimensionamento.inicioX;
+    const dy = evento.clientY - redimensionamento.inicioY;
+    const direita = inicial.left + inicial.width;
+    const base = inicial.top + inicial.height;
+    const minimoLargura = Math.min(LARGURA_MINIMA, window.innerWidth);
+    const minimoAltura = Math.min(ALTURA_MINIMA, window.innerHeight);
+    let left = inicial.left;
+    let top = inicial.top;
+    let width = inicial.width;
+    let height = inicial.height;
+
+    if (borda.includes("e")) width = Math.min(Math.max(inicial.width + dx, minimoLargura), window.innerWidth - inicial.left);
+    if (borda.includes("w")) {
+      width = Math.min(Math.max(inicial.width - dx, minimoLargura), direita);
+      left = direita - width;
+    }
+    if (borda.includes("s")) height = Math.min(Math.max(inicial.height + dy, minimoAltura), window.innerHeight - inicial.top);
+    if (borda.includes("n")) {
+      height = Math.min(Math.max(inicial.height - dy, minimoAltura), base);
+      top = base - height;
+    }
+
+    setGeometria({ left, top, width, height });
   };
 
   const finalizarRedimensionamento = () => {
@@ -145,8 +185,10 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
       ref={janelaRef}
       role="dialog"
       aria-label="Diário de bordo em janela flutuante"
-      style={{ left: geometria.left, top: geometria.top, width: geometria.width, height: minimizada ? undefined : geometria.height }}
-      className="fixed z-40 flex max-w-[100vw] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+      style={maximizada
+        ? { inset: 0, width: "100vw", height: "100vh" }
+        : { left: geometria.left, top: geometria.top, width: geometria.width, height: minimizada ? undefined : geometria.height }}
+      className="fixed z-50 flex max-w-[100vw] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
     >
       <div
         onPointerDown={iniciarArraste}
@@ -158,9 +200,36 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
         <div className="flex min-w-0 items-center gap-2">
           <PlaneTakeoff size={14} className="shrink-0 text-primary" />
           <span className="truncate text-sm font-semibold">Diário de bordo</span>
-          <span className="truncate text-xs tabular-nums text-muted-foreground">
-            {matricula} · {String(mes).padStart(2, "0")}/{ano}
-          </span>
+          <span className="truncate text-xs text-muted-foreground">{matricula}</span>
+          <div className="flex shrink-0 items-center gap-0.5 rounded-lg border border-border/70 bg-background/70">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Mês anterior"
+              title="Mês anterior"
+              disabled={carregando}
+              onClick={() => alterarMes(-1)}
+              className="h-7 w-7"
+            >
+              <ChevronLeft size={15} />
+            </Button>
+            <span aria-live="polite" className="min-w-[7.5rem] text-center text-xs font-semibold capitalize tabular-nums">
+              {new Date(ano, mes - 1, 1).toLocaleDateString("pt-BR", { month: "long" })} {ano}
+            </span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Próximo mês"
+              title="Próximo mês"
+              disabled={carregando}
+              onClick={() => alterarMes(1)}
+              className="h-7 w-7"
+            >
+              <ChevronRight size={15} />
+            </Button>
+          </div>
         </div>
         <div className="flex shrink-0 items-center">
           <Button
@@ -179,9 +248,26 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
             type="button"
             variant="ghost"
             size="icon"
+            aria-label={maximizada ? "Restaurar janela" : "Maximizar janela"}
+            title={maximizada ? "Restaurar janela" : "Maximizar janela"}
+            onClick={() => {
+              setMinimizada(false);
+              setMaximizada((atual) => !atual);
+            }}
+            className="h-8 w-8"
+          >
+            {maximizada ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
             aria-label={minimizada ? "Expandir janela" : "Minimizar janela"}
             aria-expanded={!minimizada}
-            onClick={() => setMinimizada((atual) => !atual)}
+            onClick={() => {
+              setMaximizada(false);
+              setMinimizada((atual) => !atual);
+            }}
             className="h-8 w-8"
           >
             {minimizada ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -223,14 +309,17 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
               </div>
             ) : null}
           </div>
-          <div
-            aria-hidden="true"
-            onPointerDown={iniciarRedimensionamento}
-            onPointerMove={redimensionar}
-            onPointerUp={finalizarRedimensionamento}
-            onPointerCancel={finalizarRedimensionamento}
-            className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none"
-          />
+          {!maximizada && !minimizada && BORDAS_REDIMENSIONAMENTO.map(({ borda, classe }) => (
+            <div
+              key={borda}
+              aria-hidden="true"
+              onPointerDown={(evento) => iniciarRedimensionamento(evento, borda)}
+              onPointerMove={redimensionar}
+              onPointerUp={finalizarRedimensionamento}
+              onPointerCancel={finalizarRedimensionamento}
+              className={`absolute z-20 touch-none rounded-sm bg-transparent transition-colors hover:bg-primary/50 ${classe}`}
+            />
+          ))}
         </>
       )}
     </div>,

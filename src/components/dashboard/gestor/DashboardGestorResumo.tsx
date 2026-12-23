@@ -80,7 +80,7 @@ const TEXTO_PENDENTES: Partial<Record<Modulo, (quantidade: number) => string>> =
 
 /** Classes estáticas (o Tailwind precisa enxergar a string completa) — funcionam em light e dark. */
 const TONS: Record<Tom, string> = {
-  receber: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+  receber: "bg-primary/10 text-primary",
   pagar: "bg-red-500/10 text-red-700 dark:text-red-400",
   alerta: "bg-amber-500/12 text-amber-700 dark:text-amber-400",
   info: "bg-sky-500/10 text-sky-700 dark:text-sky-400",
@@ -194,9 +194,9 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPend
       type="button"
       onClick={onClick}
       title={detalhe}
-      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-card dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
+      className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-card dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-[hsl(201_54%_50%)] hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
-      <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground motion-reduce:transition-none">
+      <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-[hsl(201_54%_50%)] group-hover:text-white motion-reduce:transition-none">
         <Icon size={16} />
         {pendentes > 0 && <span role="status" className="absolute -right-1.5 -top-1.5 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold leading-4 text-destructive-foreground ring-2 ring-card"
           aria-label={`${pendentes} ${textoPendentes?.(pendentes) ?? "pendente(s)"}`}>
@@ -207,7 +207,7 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPend
         <strong className="block truncate text-[13px] font-semibold leading-tight text-foreground">{rotulo}</strong>
         <span className="block truncate text-[11px] leading-tight text-muted-foreground">{detalhe}</span>
       </span>
-      <ArrowRight size={14} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary motion-reduce:transition-none" />
+      <ArrowRight size={14} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[hsl(201_54%_50%)] motion-reduce:transition-none" />
     </button>
   );
 }
@@ -566,7 +566,7 @@ export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFin
             </div>
             <div className="grid grid-cols-[5.5rem_repeat(2,minmax(0,1fr))] border-b border-border bg-muted/40 text-[11px] font-medium text-muted-foreground sm:grid-cols-[6rem_1fr_1fr]">
               <span className="px-3 py-1.5 sm:px-4">Vencimento</span>
-              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-emerald-700 dark:text-emerald-400 sm:px-4">
+              <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-primary sm:px-4">
                 <TrendingUp size={12} /> A receber
               </span>
               <span className="flex items-center gap-1.5 border-l border-border px-2 py-1.5 text-red-700 dark:text-red-400 sm:px-4">

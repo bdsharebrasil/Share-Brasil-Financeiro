@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
 import { DiarioDiscrepancias } from "@/components/diario/DiarioConsumo";
 import type { DiarioLancamento } from "@/lib/colaborador-api";
-import { dataCurta, date, decimal, duration, nomeDestinoDiario, tabelaDiarioStorageKey, time, type Aba } from "@/components/diario/lancamentos-formatacao";
+import { dataCurta, date, decimal, duration, nomeDestinoDiario, tabelaDiarioStorageKey, time, type Aba, type PreferenciasTabelaDiario } from "@/components/diario/lancamentos-formatacao";
 
 function AjudaRegistros() {
   return (

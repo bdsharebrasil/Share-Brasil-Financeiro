@@ -36,7 +36,7 @@ test("duplicados são contados no cotista/aeronave e filtrados sem trocar a past
   assert.match(controle, /data-duplicate-badge/);
   assert.match(controle, /setSomenteDuplicados\(clicouDuplicados\)/);
   assert.match(controle, /registrosPastaVisiveis\.map/);
-  const filtroBaseCotista = controle.match(/const registrosCliente = useMemo\([\s\S]*?\n  \}, \[clienteSelecionado, records, filters, tabCliente\]\);/)?.[0];
+  const filtroBaseCotista = controle.match(/const registrosCliente = useMemo\([\s\S]*?\n {2}\}, \[clienteSelecionado, records, filters, tabCliente\]\);/)?.[0];
   assert.ok(filtroBaseCotista, "o conjunto base do cotista precisa estar explícito");
   assert.doesNotMatch(filtroBaseCotista, /somenteDuplicados/);
 });

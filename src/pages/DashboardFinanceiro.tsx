@@ -206,26 +206,18 @@ export default function DashboardFinanceiro({
     setCarregandoAbastecimentos(true);
     setErro(null);
     setErroAbastecimentos(null);
-    try {
-      const [painel, abastecimentos] = await Promise.allSettled([
-        buscarPainelFinanceiro(),
-        buscarAbastecimentosPendentesFinanceiro(),
-      ]);
-      if (painel.status === "fulfilled") {
-        setDados(painel.value);
-      } else {
-        setErro("Não foi possível carregar os dados financeiros reais.");
-      }
-      if (abastecimentos.status === "fulfilled") {
-        setAbastecimentosPendentes(abastecimentos.value?.abastecimentos_pendentes ?? []);
-      } else {
-        setErroAbastecimentos("Não foi possível carregar os abastecimentos pendentes.");
-      }
-    } finally {
-      setCarregando(false);
-      setCarregandoAbastecimentos(false);
-      setAtualizando(false);
-    }
+    const carregarPainel = buscarPainelFinanceiro()
+      .then(setDados)
+      .catch(() => setErro("Não foi possível carregar os dados financeiros reais."))
+      .finally(() => {
+        setCarregando(false);
+        setAtualizando(false);
+      });
+    const carregarAbastecimentos = buscarAbastecimentosPendentesFinanceiro()
+      .then((response) => setAbastecimentosPendentes(response?.abastecimentos_pendentes ?? []))
+      .catch(() => setErroAbastecimentos("Não foi possível carregar os abastecimentos pendentes."))
+      .finally(() => setCarregandoAbastecimentos(false));
+    await Promise.all([carregarPainel, carregarAbastecimentos]);
   }, []);
 
   useEffect(() => {

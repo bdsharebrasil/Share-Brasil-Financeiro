@@ -12,14 +12,17 @@ import { CreateMonthDialog } from "@/components/diario/CreateMonthDialog";
 import DiarioBancoHoras from "@/components/diario/DiarioBancoHoras";
 import DiarioLancamentoFormIntegrado from "@/components/diario/DiarioLancamentoForm";
 import { LancamentosTableConfigurada } from "@/components/diario/LancamentosTabela";
-import { date, decimal, duration, tabelaDiarioStorageKey, type Aba, type PreferenciasTabelaDiario } from "@/components/diario/lancamentos-formatacao";
+import { date, decimal, duration, nomeDestinoDiario, tabelaDiarioStorageKey, type Aba, type PreferenciasTabelaDiario } from "@/components/diario/lancamentos-formatacao";
 import { abrirDiarioFlutuante, fecharDiarioFlutuante, publicarSelecaoDiarioFlutuante, useDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
 import { AnimatedToastStack, useAnimatedToastStack } from "@/components/motion/animated-toast-stack";
 import { atualizarHorimetroDiario, atualizarLancamentoDiario, atualizarMesDiario, buscarAeronavesShare, buscarDetalhesDiario, buscarOpcoesDiario, buscarResumoDiario, criarLancamentoDiario, criarMesDiario, excluirLancamentoDiario, anexarArquivoAbastecimento, type DiarioAeronaveResumo, type DiarioDetalhesResponse, type DiarioLancamento, type DiarioOpcoesResponse } from "@/lib/colaborador-api";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const card = "app-card";
 const monthName = (month: number) => new Date(2000, month - 1, 1).toLocaleDateString("pt-BR", { month: "long" });
 const chaveDetalheDiario = (aeronaveId: string, periodo: { ano: number; mes: number }) => `${aeronaveId}:${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
+const chaveMesDiario = (periodo: { ano: number; mes: number }) => `${periodo.ano}-${String(periodo.mes).padStart(2, "0")}`;
+type RelatorioDiarioImpressao = { meses: DiarioDetalhesResponse[]; modoConsumo: "celula" | "tvoo" };
 
 export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: { usuarioId?: string | null; aoVoltar?: () => void; aoAbrirAerodromos?: () => void }) {
   const now = useMemo(() => new Date(), []);
@@ -36,6 +39,12 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [period, setPeriod] = useState({ ano, mes: now.getMonth() + 1 });
   const [details, setDetails] = useState<DiarioDetalhesResponse | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [dialogoImpressao, setDialogoImpressao] = useState(false);
+  const [mesesSelecionadosImpressao, setMesesSelecionadosImpressao] = useState<string[]>([]);
+  const [preparandoImpressao, setPreparandoImpressao] = useState(false);
+  const [erroImpressao, setErroImpressao] = useState<string | null>(null);
+  const [relatorioImpressao, setRelatorioImpressao] = useState<RelatorioDiarioImpressao | null>(null);
+  const [imprimirRelatorio, setImprimirRelatorio] = useState(false);
   const detailsContext = useRef<string | null>(null);
   const detailsRequest = useRef(0);
   const [monthEditor, setMonthEditor] = useState(false);
@@ -55,7 +64,8 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
   const [preferenciasTabelaCarregadas, setPreferenciasTabelaCarregadas] = useState(false);
   const [editingHorimeter, setEditingHorimeter] = useState(false);
   const [horimeterDraft, setHorimeterDraft] = useState({ inicio: "", final: "", ativo: "" });
-  const { aberta: tabelaFlutuante } = useDiarioFlutuante();
+  const { aberta: tabelaFlutuante, selecao: selecaoTabelaFlutuante } = useDiarioFlutuante();
+  const tabelaFlutuanteEstavaAberta = useRef(false);
 
   useEffect(() => {
     setPreferenciasTabelaCarregadas(false);
@@ -178,13 +188,85 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
     for (const item of detalhesAtivos?.meses_disponiveis || []) values.set(`${item.ano}-${item.mes}`, { ano: item.ano, mes: item.mes });
     return [...values.values()].sort((a, b) => b.ano - a.ano || b.mes - a.mes);
   }, [details, selected, period, now]);
+  const mesesParaImprimir = useMemo(() => {
+    const valores = new Map<string, { ano: number; mes: number }>();
+    for (const item of details?.meses_disponiveis || []) {
+      valores.set(chaveMesDiario(item), { ano: item.ano, mes: item.mes });
+    }
+    if (details?.diario_mes) {
+      valores.set(chaveMesDiario(details.diario_mes), { ano: details.diario_mes.ano, mes: details.diario_mes.mes });
+    }
+    return [...valores.values()].sort((a, b) => b.ano - a.ano || b.mes - a.mes);
+  }, [details]);
 
   const openAircraft = (aircraft: DiarioAeronaveResumo) => {
     const nextPeriod = { ano, mes: aircraft.mes_referencia || now.getMonth() + 1 };
     setEditingHorimeter(false); setCellEditor(null); detailsContext.current = chaveDetalheDiario(aircraft.id, nextPeriod); setDetails(null); setDetailsLoading(true); setSelected(aircraft); setPeriod(nextPeriod); setMonthEditor(false); setEntryEditor(false); setModoConsumo("celula"); void loadDetails(aircraft, nextPeriod, true);
   };
   const backToList = () => { detailsRequest.current++; detailsContext.current = null; setDetailsLoading(false); setSelected(null); setDetails(null); setEntryEditor(false); setMonthEditor(false); void loadList(true); };
-  const changePeriod = (value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); };
+  const changePeriod = useCallback((value: string) => { const [year, month] = value.split("-").map(Number); const next = { ano: year, mes: month }; setEditingHorimeter(false); setCellEditor(null); detailsContext.current = selected ? chaveDetalheDiario(selected.id, next) : null; setDetails(null); setDetailsLoading(Boolean(selected)); setPeriod(next); if (selected) void loadDetails(selected, next); setEntryEditor(false); setMonthEditor(false); }, [selected, loadDetails]);
+
+  const abrirDialogoImpressao = () => {
+    setErroImpressao(null);
+    setMesesSelecionadosImpressao([chaveMesDiario(period)]);
+    setDialogoImpressao(true);
+  };
+  const prepararImpressao = async () => {
+    if (!selected || !mesesSelecionadosImpressao.length) return;
+    const periodos = mesesParaImprimir
+      .filter((item) => mesesSelecionadosImpressao.includes(chaveMesDiario(item)))
+      .sort((a, b) => a.ano - b.ano || a.mes - b.mes);
+    if (!periodos.length) {
+      setErroImpressao("Selecione ao menos um mês disponível.");
+      return;
+    }
+    setPreparandoImpressao(true);
+    setErroImpressao(null);
+    try {
+      const meses = await Promise.all(periodos.map((item) => buscarDetalhesDiario(selected.id, item.ano, item.mes)));
+      const indiceSemDiario = meses.findIndex((item) => !item.diario_mes);
+      if (indiceSemDiario >= 0) {
+        const indisponivel = periodos[indiceSemDiario];
+        throw new Error(`O diário de ${monthName(indisponivel.mes)} ${indisponivel.ano} não está disponível para impressão.`);
+      }
+      setRelatorioImpressao({ meses, modoConsumo });
+      setDialogoImpressao(false);
+      setImprimirRelatorio(true);
+    } catch (causa) {
+      setErroImpressao(userFacingMessage(causa, "Não foi possível preparar a impressão."));
+    } finally {
+      setPreparandoImpressao(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!imprimirRelatorio || !relatorioImpressao) return;
+    const timer = window.setTimeout(() => window.print(), 100);
+    const finalizarImpressao = () => {
+      setImprimirRelatorio(false);
+      setRelatorioImpressao(null);
+    };
+    window.addEventListener("afterprint", finalizarImpressao);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", finalizarImpressao);
+    };
+  }, [imprimirRelatorio, relatorioImpressao]);
+
+  useEffect(() => {
+    if (tabelaFlutuante) {
+      tabelaFlutuanteEstavaAberta.current = true;
+      return;
+    }
+    if (!tabelaFlutuanteEstavaAberta.current) return;
+    tabelaFlutuanteEstavaAberta.current = false;
+    if (
+      !selected ||
+      selecaoTabelaFlutuante?.aeronaveId !== selected.id ||
+      (selecaoTabelaFlutuante.ano === period.ano && selecaoTabelaFlutuante.mes === period.mes)
+    ) return;
+    changePeriod(`${selecaoTabelaFlutuante.ano}-${selecaoTabelaFlutuante.mes}`);
+  }, [tabelaFlutuante, selecaoTabelaFlutuante, selected, period.ano, period.mes, changePeriod]);
 
   const saveMonth = async (payload: Record<string, unknown>, id?: string) => {
     if (!selected) return;
@@ -338,7 +420,8 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
       finally { setSaving(false); }
     };
     return (
-      <div className="app-page app-print-root diario-ref route-enter" aria-busy={detailsLoading}>
+      <>
+      <div className={`app-page ${relatorioImpressao ? "" : "app-print-root"} diario-ref route-enter`} aria-busy={detailsLoading}>
         <header className="app-page-header">
           <div className="app-row">
             <button type="button" onClick={backToList} className="btn no-print"><ArrowLeft size={12} /> Voltar</button>
@@ -355,7 +438,7 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
               </select>
             </div>
             <button type="button" onClick={() => openEntryEditor(null)} disabled={!month || closed || detailsLoading || saving} className="btn btn-primary db-new-flight"><Plus size={13} /> Novo Voo</button>
-            <button type="button" onClick={() => window.print()} disabled={!month || detailsLoading} className="btn btn-secondary" title="Imprimir ou salvar como PDF"><FileText size={12} /> PDF</button>
+            <button type="button" onClick={abrirDialogoImpressao} disabled={!month || detailsLoading} className="btn btn-secondary" title="Imprimir ou salvar como PDF"><FileText size={12} /> PDF</button>
             <button type="button" onClick={() => setMonthEditor(true)} disabled={detailsLoading || saving} className="btn btn-secondary"><CalendarDays size={12} /> Novo Mês</button>
           </div>
         </header>
@@ -449,6 +532,55 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
         {month && <DiarioBancoHoras lancamentos={selectedDetails?.lancamentos || []} horasCotistas={selectedDetails?.horas_cotistas} horasEmprestadas={selectedDetails?.horas_emprestadas} />}
         {toastStack}
       </div>
+      <Dialog open={dialogoImpressao} onOpenChange={(aberto) => { if (!preparandoImpressao) setDialogoImpressao(aberto); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Imprimir diário de bordo</DialogTitle>
+            <DialogDescription>
+              Selecione um ou mais meses. Cada mês será impresso com os registros de voo e, em uma página separada, o consumo de combustível.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-between gap-2">
+            <p className="m-0 text-xs text-muted-foreground">{mesesSelecionadosImpressao.length} mês(es) selecionado(s)</p>
+            <div className="flex gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setMesesSelecionadosImpressao(mesesParaImprimir.map(chaveMesDiario))} disabled={preparandoImpressao || !mesesParaImprimir.length}>Selecionar todos</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setMesesSelecionadosImpressao([])} disabled={preparandoImpressao}>Limpar</Button>
+            </div>
+          </div>
+          <div className="scroll-fino max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+            {mesesParaImprimir.map((item) => {
+              const chave = chaveMesDiario(item);
+              return (
+                <label key={chave} className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted/60">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={mesesSelecionadosImpressao.includes(chave)}
+                    disabled={preparandoImpressao}
+                    onChange={(evento) => setMesesSelecionadosImpressao((atuais) =>
+                      evento.target.checked ? [...new Set([...atuais, chave])] : atuais.filter((valor) => valor !== chave),
+                    )}
+                  />
+                  <span className="capitalize">{monthName(item.mes)} {item.ano}</span>
+                  {selectedMonthOptions.some((opcao) => opcao.ano === item.ano && opcao.mes === item.mes) && item.ano === period.ano && item.mes === period.mes && (
+                    <span className="ml-auto text-xs text-muted-foreground">Mês atual</span>
+                  )}
+                </label>
+              );
+            })}
+            {!mesesParaImprimir.length && <p className="p-3 text-sm text-muted-foreground">Nenhum mês disponível para impressão.</p>}
+          </div>
+          {erroImpressao && <p role="alert" className="text-sm text-destructive">{erroImpressao}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setDialogoImpressao(false)} disabled={preparandoImpressao}>Cancelar</Button>
+            <Button type="button" onClick={() => void prepararImpressao()} disabled={preparandoImpressao || !mesesSelecionadosImpressao.length}>
+              <FileText size={14} /> {preparandoImpressao ? "Preparando..." : `Imprimir ${mesesSelecionadosImpressao.length || ""} mês(es)`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {relatorioImpressao && <DiarioImpressao relatorio={relatorioImpressao} aeronave={selected} />}
+      </>
     );
   }
 
@@ -472,6 +604,98 @@ export default function DiarioBordo({ usuarioId, aoVoltar, aoAbrirAerodromos }: 
 function StatTile({ label, value, accent = "", onClick }: { label: string; value: string; accent?: string; onClick?: () => void }) {
   const content = <><span className="app-stat-label">{label}</span><strong>{value}</strong>{onClick && <Edit3 size={12} aria-hidden="true" className="absolute right-2 top-2 text-muted-foreground" />}</>;
   return onClick ? <button type="button" className={`app-stat cursor-pointer pr-6 ${accent}`} onClick={onClick} aria-label={`Editar ${label}: ${value}`}>{content}</button> : <div className={`app-stat ${accent}`}>{content}</div>;
+}
+
+function DiarioImpressao({ relatorio, aeronave }: { relatorio: RelatorioDiarioImpressao; aeronave: DiarioAeronaveResumo }) {
+  return (
+    <div className="diario-print-root app-print-root">
+      {relatorio.meses.map((detalhes, indice) => {
+        const mes = detalhes.diario_mes;
+        if (!mes) return null;
+        const totais = detalhes.lancamentos.reduce((acumulado, lancamento) => ({
+          voo: acumulado.voo + Number(lancamento.tempo_voo || 0),
+          total: acumulado.total + Number(lancamento.tempo_total || 0),
+          pousos: acumulado.pousos + Number(lancamento.pousos_total || 0),
+          abastecido: acumulado.abastecido + Number(lancamento.litros_combustivel_abastecido || 0),
+          combustivelInicial: acumulado.combustivelInicial + Number(lancamento.litros_combustivel_inicio_voo || 0),
+        }), { voo: 0, total: 0, pousos: 0, abastecido: 0, combustivelInicial: 0 });
+        const cabecalho = (titulo: string) => (
+          <header className="diario-print-header">
+            <div>
+              <h1>Diário de Bordo</h1>
+              <p>{aeronave.matricula_registro} · {aeronave.modelo || "Aeronave"}</p>
+            </div>
+            <div className="diario-print-periodo">
+              <h2>{titulo}</h2>
+              <p>{monthName(mes.mes)} {mes.ano}</p>
+            </div>
+          </header>
+        );
+        return (
+          <div key={mes.id} className="diario-print-month">
+            <section className="diario-print-flights">
+              {cabecalho("Registros de voo")}
+              <div className="diario-print-resumo">
+                <span>Base: {mes.aerodromo_base || "—"}</span>
+                <span>{detalhes.lancamentos.length} voos registrados</span>
+                <span>{mes.fechado ? "Diário fechado" : "Diário aberto"}</span>
+              </div>
+              <table className="diario-print-table">
+                <thead>
+                  <tr>
+                    <th>#</th><th>DATA</th><th>DE</th><th>PARA</th><th>AC</th><th>DEP</th><th>POU</th><th>COR</th>
+                    <th>T VOO</th><th>T DIA</th><th>T NOIT</th><th>IFR</th><th>T TOTAL</th><th>POUSOS</th><th>ABAST. L</th>
+                    <th>FUEL L</th><th>CÉLULA</th><th>PIC</th><th>SIC</th><th>VOO PARA</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detalhes.lancamentos.map((lancamento) => (
+                    <tr key={lancamento.id}>
+                      <td>{lancamento.numero_sequencial}</td>
+                      <td>{date(lancamento.data_registro)}</td>
+                      <td>{lancamento.aerodromo_partida}</td>
+                      <td>{lancamento.aerodromo_chegada}</td>
+                      <td>{lancamento.tempo_ac?.slice(0, 5) || "—"}</td>
+                      <td>{lancamento.tempo_dep?.slice(0, 5) || "—"}</td>
+                      <td>{lancamento.tempo_pou?.slice(0, 5) || "—"}</td>
+                      <td>{lancamento.tempo_cor?.slice(0, 5) || "—"}</td>
+                      <td>{duration(lancamento.tempo_voo)}</td>
+                      <td>{duration(lancamento.horas_diurnas)}</td>
+                      <td>{duration(lancamento.horas_noturnas)}</td>
+                      <td>{duration(lancamento.tempo_ifr)}</td>
+                      <td>{duration(lancamento.tempo_total)}</td>
+                      <td>{lancamento.pousos_total}</td>
+                      <td>{decimal(lancamento.litros_combustivel_abastecido, 1)}</td>
+                      <td>{decimal(lancamento.litros_combustivel_inicio_voo, 1)}</td>
+                      <td>{decimal(lancamento.celula, 2)}</td>
+                      <td>{lancamento.pic_nome_exibicao || lancamento.pic_nome || lancamento.pic_canac || "—"}</td>
+                      <td>{lancamento.sic_nome_exibicao || lancamento.sic_nome || lancamento.sic_canac || "—"}</td>
+                      <td>{nomeDestinoDiario(lancamento)}</td>
+                    </tr>
+                  ))}
+                  {!detalhes.lancamentos.length && <tr><td colSpan={20} className="diario-print-vazio">Nenhum voo registrado neste mês.</td></tr>}
+                </tbody>
+                {detalhes.lancamentos.length > 0 && (
+                  <tfoot>
+                    <tr>
+                      <td colSpan={8}>TOTAIS</td>
+                      <td>{duration(totais.voo)}</td><td colSpan={3} />
+                      <td>{duration(totais.total)}</td><td>{totais.pousos}</td>
+                      <td>{decimal(totais.abastecido, 1)}</td><td>{decimal(totais.combustivelInicial, 1)}</td><td colSpan={4} />
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </section>
+            <section className={`diario-print-consumo${indice < relatorio.meses.length - 1 ? " diario-print-break-after" : ""}`}>
+              {cabecalho("Consumo de combustível")}
+              <DiarioConsumo lancamentos={detalhes.lancamentos} modo={relatorio.modoConsumo} />
+            </section>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 function tempoRestanteAeronave(aeronave: DiarioAeronaveResumo) {

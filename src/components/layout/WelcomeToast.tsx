@@ -1,8 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { LottieSvg } from "lottie-react";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import airplaneMode from "@/assets/animations/airplane-welcome.json";
+import { LazyLottieLight } from "@/components/ui/lazy-lottie-light";
 
 const FALLBACK_MS = 6000;
 const REDUCED_MOTION_MS = 2500;
@@ -52,7 +52,7 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
           >
             <X size={16} aria-hidden="true" />
           </button>
-          <LottieSvg
+          <LazyLottieLight
             key={reduceMotion ? "still" : "playing"}
             src={airplaneMode}
             autoplay={!reduceMotion}
@@ -60,7 +60,8 @@ export default function WelcomeToast({ name, onClose }: WelcomeToastProps) {
             subscriptions={{ complete: () => setVisible(false) }}
             aria-hidden="true"
             rendererSettings={{ preserveAspectRatio: "xMidYMid meet" }}
-            className="mx-auto aspect-[900/332] w-56 max-w-full"
+            className="mx-auto block aspect-[900/332] w-56 max-w-full"
+            fallback={<span aria-hidden="true" className="mx-auto block aspect-[900/332] w-56 max-w-full" />}
           />
           <div className="mt-2 min-w-0 text-center">
             <p className="text-base font-medium text-muted-foreground">Bem-vindo de volta,</p>

@@ -15,6 +15,14 @@
 .rh-documentos-galeria {
   min-width: 0;
 }
+.rh-documentos-galeria .app-table-frame {
+  max-width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+}
 .rh-documentos-titulo {
   display: flex;
   align-items: center;

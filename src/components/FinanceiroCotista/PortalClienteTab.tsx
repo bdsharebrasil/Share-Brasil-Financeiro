@@ -204,7 +204,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
                 return <tr key={cotista.cotista_id} className="border-b border-border/60 last:border-0 hover:bg-muted/20">
                   <td className="px-4 py-3"><p className="text-xs font-semibold">{cotista.nome}</p><p className="mt-1 text-[10px] text-muted-foreground">{cotista.codigo_cliente || "Cotista"}{cotista.percentual_sociedade != null ? ` · ${cotista.percentual_sociedade}%` : ""}</p></td>
                   <td className="px-4 py-3 font-mono text-xs">{cotista.login || "—"}</td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${existe ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600"}`}>{existe ? "Ativo" : "Não criado"}</span></td>
+                  <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${existe ? "cotista-portal-status-ativo" : "bg-amber-500/10 text-amber-600"}`}>{existe ? "Ativo" : "Não criado"}</span></td>
                   <td className="px-4 py-3 text-right"><div className="flex justify-end gap-2">{acoes}</div></td>
                 </tr>;
               })}</tbody>
@@ -219,7 +219,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
                 <Button type="button" variant="outline" size="sm" disabled={Boolean(processando)} onClick={() => abrirEnvio(cotista)} className="h-8 flex-1 gap-1.5 px-2 text-[10px]"><Mail size={13} /> Enviar senha</Button>
               </> : <Button type="button" size="sm" disabled={Boolean(processando) || (!cotista.cliente_id && !cotista.socio_id)} onClick={() => abrirCriacao(cotista)} className="h-8 w-full gap-1.5 text-[10px]">{ocupado ? <Loader2 size={13} className="animate-spin" /> : <KeyRound size={13} />} Criar login e senha</Button>;
               return <article key={cotista.cotista_id} className="rounded-xl border border-border bg-background/40 p-3">
-                <div className="flex items-start gap-2"><span className="mt-0.5 text-primary">{cotista.socio_id ? <Building2 size={15} /> : <UserRound size={15} />}</span><div className="min-w-0 flex-1"><p className="text-xs font-bold">{cotista.nome}</p><p className="mt-1 text-[10px] text-muted-foreground">{cotista.codigo_cliente || "Cotista"}{cotista.percentual_sociedade != null ? ` · ${cotista.percentual_sociedade}%` : ""}</p></div><span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${existe ? "bg-emerald-500/10 text-emerald-600" : "bg-amber-500/10 text-amber-600"}`}>{existe ? "Ativo" : "Não criado"}</span></div>
+                <div className="flex items-start gap-2"><span className="mt-0.5 text-primary">{cotista.socio_id ? <Building2 size={15} /> : <UserRound size={15} />}</span><div className="min-w-0 flex-1"><p className="text-xs font-bold">{cotista.nome}</p><p className="mt-1 text-[10px] text-muted-foreground">{cotista.codigo_cliente || "Cotista"}{cotista.percentual_sociedade != null ? ` · ${cotista.percentual_sociedade}%` : ""}</p></div><span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold ${existe ? "cotista-portal-status-ativo" : "bg-amber-500/10 text-amber-600"}`}>{existe ? "Ativo" : "Não criado"}</span></div>
                 <p className="mt-3 text-[10px] text-muted-foreground">Login: <span className="font-mono text-foreground">{cotista.login || "—"}</span></p>
                 <div className="mt-3 flex gap-2">{acoes}</div>
               </article>;

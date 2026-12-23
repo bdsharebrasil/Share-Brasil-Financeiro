@@ -1109,8 +1109,8 @@ html .text-primary { color: hsl(201, 54%, 50%); }
   --app-chrome-hover-line: hsl(144 80% 43% / .75);
   --app-chrome-hover-ring: hsl(144 80% 43%);
 }
-.dark .app-sidebar .sb-tab svg { color: var(--app-chrome-icon); }
-.dark .app-sidebar .sb-tab[aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
+.dark .app-sidebar .sb-tab[aria-current="page"] svg,
+.dark [data-mobile="true"].bg-sidebar [aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
 .dark .app-topbar svg { color: var(--app-chrome-icon); }
 .dark .app-topbar .tophead-control svg,
 .dark .app-topbar .menu-cabecalho svg { color: var(--app-chrome-icon); }
@@ -1121,4 +1121,11 @@ html .text-primary { color: hsl(201, 54%, 50%); }
 .dark .menu-cabecalho:hover, .dark .menu-dashboard:hover, .dark .aba-dashboard:hover { --menu-ring: var(--app-chrome-hover-ring); border-color: var(--app-chrome-hover-ring); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .app-sidebar .sb-tab:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .app-sidebar .sb-tab:focus-visible { outline-color: var(--app-chrome-hover-ring); }
+.dark .app-sidebar .sb-tab[aria-current="page"],
+.dark .app-sidebar .sb-tab[aria-current="page"]:hover {
+  background-color: var(--sb-page);
+  border-color: transparent;
+  box-shadow: none;
+  color: hsl(var(--sidebar-foreground) / .7);
+}
 html .bg-primary\/10 { background-color: hsl(201 54% 50% / .10); }

@@ -133,6 +133,20 @@ test("seleção de meses descontínuos não inclui voos intermediários", () => 
   assert.equal(b.participantes.find((p) => p.id === "a").voos.length, 2);
 });
 
+test("combustível calcula preço médio por litro e consumo por hora de voo", () => {
+  const d = dashboard([cotista("a")], [voo({ horas: 2, consumoEstimadoLitros: 30 })], [
+    despesa(50000, "FIXO", { categoria: "Combustível" }),
+  ]);
+  d.balanco_operacional.abastecimentos = [
+    { id: "ab-1", data: "2026-08-12", litros: 100, clienteId: "cliente-a", socioId: null },
+  ];
+
+  const b = montar(d);
+  assert.equal(b.precoMedioLitro, 500, "500 centavos/litro devem ser apresentados como R$ 5,00/L");
+  assert.equal(b.consumoHora, 15, "30 litros estimados em 2 horas equivalem a 15 L/h");
+  assert.equal(b.abastecidoHora, 50, "o volume abastecido por hora continua uma métrica distinta do consumo");
+});
+
 test("três cotistas conservam horas e consumo compartilhado sem arredondar cada parcela", () => {
   const b = montar(dashboard([cotista("a", 33.33), cotista("b", 33.33), cotista("c", 33.34)], [voo({ horas: 1, consumoEstimadoLitros: 60 })]));
   near(b.participantes.reduce((s, p) => s + p.horas, 0), 1);

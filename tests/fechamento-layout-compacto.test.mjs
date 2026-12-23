@@ -8,7 +8,6 @@ const cotista = ler("../src/components/FinanceiroCotista/FinanceiroCotista.tsx")
 const fechamento = ler("../src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx");
 const estilos = ler("../src/components/FinanceiroCotista/lancamentos-cotista-table.css");
 const compacto = ler("../src/components/FinanceiroCotista/fechamento-compacto.css");
-const geral = ler("../src/components/FinanceiroCotista/financeiro-cotista.css");
 
 test("contexto do financeiro cotista organiza os controlos numa topbar responsiva", () => {
   assert.match(pagina, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
@@ -56,6 +55,14 @@ test("Financeiro Cotista dispensa CSS local e mantém os layouts responsivos", (
   assert.match(fechamento, /sticky left-0 z-10 bg-card/);
   assert.match(fechamento, /print:hidden/);
   assert.match(fechamento, /print:shadow-none/);
+});
+
+test("cartão de combustível mostra preço médio por litro e consumo por hora de voo", () => {
+  assert.match(fechamento, /Preço médio por litro/);
+  assert.match(fechamento, /money\(b\.precoMedioLitro\)\}\/L/);
+  assert.match(fechamento, /Consumo por hora de voo/);
+  assert.match(fechamento, /participante \? participante\.consumoHora : b\.consumoHora/);
+  assert.match(fechamento, /L\/h/);
 });
 
 test("balanço distingue custos reais e de empréstimos e mantém acerto independente", () => {

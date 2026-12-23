@@ -49,7 +49,6 @@ import { buscarAniversariantesHoje, buscarPerfilColaborador, type AniversarioSha
 import { limparNavegacao, restaurarNavegacao, salvarNavegacao } from "@/lib/navigation-state";
 import { supabase } from "@/lib/supabase";
 import { lerTemaUsuario, salvarTemaUsuario, aplicarTema } from "@/lib/tema-usuario";
-import WelcomeToast from "@/components/layout/WelcomeToast";
 import AniversariantesHojeAlert from "@/components/layout/AniversariantesHojeAlert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useDiarioFlutuante } from "@/components/diario/diario-janela-flutuante-store";
@@ -114,8 +113,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   const [acessoRestrito, setAcessoRestrito] = useState(false);
   const [usuarioPontoId, setUsuarioPontoId] = useState<string | null>(null);
   const [usuarioAtualId, setUsuarioAtualId] = useState<string | null>(null);
-  const [nomeColaborador, setNomeColaborador] = useState<string | null>(null);
-  const [exibirBoasVindas, setExibirBoasVindas] = useState(false);
   const [aniversariantesHoje, setAniversariantesHoje] = useState<AniversarioShare[]>([]);
   const [dataAniversariantesHoje, setDataAniversariantesHoje] = useState<string | null>(null);
   const [planoAgendamentoId, setPlanoAgendamentoId] = useState<string>();
@@ -290,7 +287,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     ]);
 
     let papeisSession: string[] = [];
-    let nomeSession: string | null = null;
     let flagAdminSession = false;
     let flagAdminMenuSession = false;
     try {
@@ -342,8 +338,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
           extrairListaPapeis(userMeta.permissoes),
           extrairListaPapeis(userMeta.permissions),
         );
-      const possivelNome = userMeta.nome_exibicao || userMeta.nome_completo || userMeta.full_name || userMeta.name;
-      if (typeof possivelNome === "string" && possivelNome.trim()) nomeSession = possivelNome.trim();
     } catch {
       // ignora falha pontual ao ler sessão local
     }
@@ -404,19 +398,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
       setPodeVerNotificacaoFinanceira(!bloqueadoGestor && papeisPerfil.some((papel) => papeisNotificacaoFinanceira.has(papel)));
       const permitido = !bloqueadoGestor && (flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosGestor, tokensPermitidosGestor));
       const menuGestorPermitido = !bloqueadoGestor && (flagAdminPerfil || flagAdminSession || possuiAlgumPapel(papeisPerfil, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor));
-      const nome =
-        (typeof perfilBruto?.nome_exibicao === "string" && perfilBruto.nome_exibicao.trim()) ||
-        (typeof perfilBruto?.nome_completo === "string" && perfilBruto.nome_completo.trim()) ||
-        nomeSession ||
-        null;
-      if (nome) {
-        setNomeColaborador(nome);
-        const chaveBoasVindas = `share-brasil-boas-vindas:${nome}`;
-        if (!window.localStorage.getItem(chaveBoasVindas)) {
-          window.localStorage.setItem(chaveBoasVindas, "1");
-          setExibirBoasVindas(true);
-        }
-      }
       setPodeAcessarGestor(permitido);
       setPodeAcessarMenuGestor(menuGestorPermitido);
       setPodeVerMenuGestor(!bloqueadoGestor && (flagAdminMenuPerfil || papeisPerfil.some((papel) => papeisVerMenuGestor.has(papel))));
@@ -433,7 +414,6 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
       setPodeVerNotificacaoFinanceira(!bloqueadoGestorSession && papeisSession.some((papel) => papeisNotificacaoFinanceira.has(papel)));
       const permitidoSession = !bloqueadoGestorSession && (flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosGestor, tokensPermitidosGestor));
       const menuGestorSession = !bloqueadoGestorSession && (flagAdminSession || possuiAlgumPapel(papeisSession, papeisPermitidosMenuGestor, tokensPermitidosMenuGestor));
-      if (nomeSession) setNomeColaborador(nomeSession);
       setPodeAcessarGestor(permitidoSession);
       setPodeAcessarMenuGestor(menuGestorSession);
       setPodeVerMenuGestor(!bloqueadoGestorSession && (flagAdminMenuSession || papeisSession.some((papel) => papeisVerMenuGestor.has(papel))));
@@ -577,5 +557,5 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
   };
 
   const aniversarianteAtual = useMemo(() => aniversariantesHoje.find((item) => item.user_profile_id === usuarioAtualId) ?? null, [aniversariantesHoje, usuarioAtualId]);
-  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": rotaEmailPessoal ? "0px" : sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}>{!rotaEmailPessoal && <Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} restrito={acessoRestrito} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} />}<div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} podeVerNotificacaoFinanceira={podeVerNotificacaoFinanceira} restrito={acessoRestrito} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => { if(rotaEmailPessoal) navegar("/"); setMenuAberto(true); }} aoAbrirPerfil={abrirPerfil} aoAbrirEmail={abrirEmailPessoal} aoAbrirRelatorio={abrirRelatorioNotificado} aoAbrirCalendario={abrirCalendarioNotificado} aoAbrirSolicitacoesPagamento={abrirSolicitacoesPagamentoNotificadas} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main data-painel-gestor={!rotaEmailPessoal && ((ambiente === "operacoes" && ["agendamentos", "tripulacao"].includes(menuAtivo)) || (ambiente === "gestor" && ["gestor", "financeiro-cotista", "overview"].includes(menuAtivo)) || (ambiente === "financeiro" && ["despesas", "balanco-cotista"].includes(menuAtivo)) || (ambiente === "share-brasil" && menuAtivo === "balanco-cotista")) ? "true" : undefined} className={rotaEmailPessoal ? "min-w-0 w-full p-2 md:p-4 dark:bg-background" : `mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{diarioFlutuanteAberto && <Suspense fallback={null}><JanelaDiarioFlutuante usuarioId={usuarioAtualId} /></Suspense>}{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{exibirBoasVindas && nomeColaborador && menuAtivo !== "perfil" && <WelcomeToast name={nomeColaborador} onClose={() => setExibirBoasVindas(false)} />}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
+  return <div className="app-shell app-noise fixed inset-0 flex min-w-0 max-w-[100vw] overflow-hidden bg-background" style={{ "--sidebar-w": rotaEmailPessoal ? "0px" : sidebarRecolhida ? "76px" : "232px" } as import("react").CSSProperties}>{!rotaEmailPessoal && <Sidebar usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} menuAtivo={menuAtivo} restrito={acessoRestrito} aberta={menuAberto} recolhida={sidebarRecolhida} podeAcessarMenuGestor={podeAcessarMenuGestor} podeGerirPonto={podeGerirPonto} podeVerMenuGestor={podeVerMenuGestor} aoFechar={() => setMenuAberto(false)} aoAlternarRecolhimento={() => setSidebarRecolhida((atual) => !atual)} aoSelecionar={selecionarMenu} />}<div className="conteudo-principal flex min-h-0 min-w-0 flex-1 flex-col md:pl-[var(--sidebar-w,76px)] md:transition-[padding] md:duration-200"><BarraSuperior usuarioSessaoId={usuarioSessaoId} ambiente={ambiente} podeAcessarGestor={podeAcessarGestor} podeVerNotificacaoFinanceira={podeVerNotificacaoFinanceira} restrito={acessoRestrito} tema={tema} aoTrocarAmbiente={trocarAmbiente} aoAlternarTema={() => setTema(tema === "dark" ? "light" : "dark")} aoAbrirMenu={() => { if(rotaEmailPessoal) navegar("/"); setMenuAberto(true); }} aoAbrirPerfil={abrirPerfil} aoAbrirEmail={abrirEmailPessoal} aoAbrirRelatorio={abrirRelatorioNotificado} aoAbrirCalendario={abrirCalendarioNotificado} aoAbrirSolicitacoesPagamento={abrirSolicitacoesPagamentoNotificadas} aoSair={sair} /><ScrollArea ref={scrollAreaRef} className="app-main-scroll min-h-0 min-w-0 flex-1"><main data-painel-gestor={!rotaEmailPessoal && ((ambiente === "operacoes" && ["agendamentos", "tripulacao"].includes(menuAtivo)) || (ambiente === "gestor" && ["gestor", "financeiro-cotista", "overview"].includes(menuAtivo)) || (ambiente === "financeiro" && ["despesas", "balanco-cotista"].includes(menuAtivo)) || (ambiente === "share-brasil" && menuAtivo === "balanco-cotista")) ? "true" : undefined} className={rotaEmailPessoal ? "min-w-0 w-full p-2 md:p-4 dark:bg-background" : `mx-auto md:mx-[-2px] min-w-0 w-full ${menuAtivo === "plano-de-voo" ? "" : "max-w-[1540px] "}dark:bg-background px-4 py-6 md:px-[22px] md:py-8`}><Suspense fallback={<div className="flex min-h-[50vh] items-center justify-center"><AirplaneLoader size={160} className="max-w-[70vw]" label="Carregando módulo" /></div>}>{renderConteudo()}</Suspense></main></ScrollArea></div>{diarioFlutuanteAberto && <Suspense fallback={null}><JanelaDiarioFlutuante usuarioId={usuarioAtualId} /></Suspense>}{usuarioPontoId && <Suspense fallback={null}><AvisoEntradaPonto key={usuarioPontoId} usuarioId={usuarioPontoId} /></Suspense>}{aniversariantesHoje.length > 0 && <AniversariantesHojeAlert aniversariantes={aniversariantesHoje} aniversarianteAtual={aniversarianteAtual} onClose={() => setAniversariantesHoje([])} />}</div>;
 }

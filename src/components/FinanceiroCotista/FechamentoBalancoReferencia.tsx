@@ -686,6 +686,22 @@ export function FechamentoBalancoReferencia({
                   <span className="text-xs font-medium text-muted-foreground">Combustível ({indicadoresDespesas.combustivel.quantidade})</span>
                   <strong className="my-2 font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
                   <small className="text-xs text-muted-foreground">Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small>
+                  <div className="mt-3 space-y-2 border-t border-border pt-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">Preço médio por litro</span>
+                      <strong className="shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
+                        {b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`}
+                      </strong>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">Consumo por hora de voo</span>
+                      <strong className="shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
+                        {(participante ? participante.consumoHora : b.consumoHora) == null
+                          ? "—"
+                          : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
+                      </strong>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>

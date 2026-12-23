@@ -513,7 +513,7 @@ function celulaLancamento(chave: ChaveColuna, linha: LinhaConta, modoData: ModoD
       return <td key={chave} title={textoCat}>{linha.categoria || "—"}</td>;
     }
     case "fluxo":
-      return <td key={chave}><span className={`erp-status erp-status-${fluxoRelatorio(linha) === "ENTRADA" ? "sucesso" : "atrasado"}`}>{fluxoRelatorio(linha) === "ENTRADA" ? "ENTRADA" : "SAÍDA"}</span></td>;
+      return <td key={chave}><span className={`erp-status erp-status-${fluxoRelatorio(linha) === "ENTRADA" ? "entrada" : "atrasado"}`}>{fluxoRelatorio(linha) === "ENTRADA" ? "ENTRADA" : "SAÍDA"}</span></td>;
     case "periodicidade": {
       const rotulo = opcoesPeriodicidade.find((opcao) => opcao.id === linha.periodicidade)?.label ?? linha.periodicidade ?? "—";
       return <td key={chave}>{rotulo.toLocaleUpperCase("pt-BR")}</td>;

@@ -1531,7 +1531,7 @@ export default function ControleAbastecimento({
                         <th className="px-3 py-3 font-medium">Nº da nota</th>
                         <th className="px-3 py-3 font-medium">Boleto</th>
                         <th className="px-3 py-3 text-right font-medium">Litros</th>
-                        <th className="px-3 py-3 text-right font-medium">Valor unitário</th>
+                        <th className="whitespace-nowrap px-3 py-3 text-right font-medium">Valor Un.</th>
                         <th className="px-3 py-3 text-right font-medium">Valor total</th>
                         <th className="px-3 py-3 font-medium">Status</th>
                         <th className="px-2 py-3 text-right font-medium">Ações</th>

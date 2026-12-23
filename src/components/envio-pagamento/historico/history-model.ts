@@ -149,7 +149,7 @@ function montarItem(fonte: EnvioPagamento | RascunhoEnvioPagamento, origem: "env
     : situacaoEnvio(dados);
   const email = registro(dados.email);
   const dadosAeronave = registro(dados.aeronave);
-  const descricao = texto(dados.descricao, form.descricao) || "Programação sem descrição";
+  const descricao = texto(dados.descricao, dados.numero_recibo, dados.numero_relatorio, form.descricao) || "Programação sem descrição";
   const matriculaNaDescricao = descricao.match(/\b(?:PP|PR|PS|PT|PU)-[A-Z]{3}\b/i)?.[0]?.toUpperCase() || "";
   const aeronaveId = texto(dados.aeronave_id, dados.aeronaveId, dadosAeronave.id, form.aeronave_id);
   const matriculaAeronave = texto(dados.matricula_registro, dados.aeronave_matricula, dadosAeronave.matricula_registro, form.matricula_registro, aeronaveId ? matriculasAeronaves[aeronaveId] : "", matriculaNaDescricao);

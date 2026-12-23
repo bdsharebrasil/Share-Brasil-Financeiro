@@ -560,7 +560,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   };
 
   const concluirProgramacaoSemEmail = async () => {
-    if (!envioRecemCriado || (envioRecemCriado.tipo !== "cliente" && !envioRecemCriado.solicitacao_relatorio_id) || salvando || envioConvertido) return;
+    if (!envioRecemCriado || (!['cliente', 'reembolso'].includes(envioRecemCriado.tipo) && !envioRecemCriado.solicitacao_relatorio_id) || salvando || envioConvertido) return;
     setSalvando(true);
     setErro("");
     setMensagem("");
@@ -1167,7 +1167,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
     const categoria = dadosOpcoes.categorias_cliente.find((opcao) => opcao.nome.toLocaleLowerCase() === String(item.grupo_categoria || item.categoria_nome || "").toLocaleLowerCase());
     const gruposValidos: Categoria[] = ["FOLHA DE PAGAMENTO", "DESPESAS EMPRESA", "DESPESAS EMPRESA-BANCO", "DESPESAS PARTICULARES", "IMPOSTOS", "RECEITAS OPERACIONAIS", "CAIXA CLIENTE", "DESPESAS REEMBOLSÁVEIS", "REEMBOLSOS ENTRADAS"];
     const origemTipo = origemDespesa === "ABASTECIMENTO" ? "ABASTECIMENTO" : origemDespesa === "RECIBOS" ? "RECIBO" : "RELATORIO_VIAGEM";
-    setForm((atual) => ({ ...atual, origem_tipo: origemTipo, origem_id: item.id, descricao: String(item.descricao || (origemDespesa === "ABASTECIMENTO" ? "Abastecimento" : origemDespesa === "RECIBOS" ? "Recibo" : "Despesa de viagem")), valor: item.valor == null ? atual.valor : Number(item.valor).toFixed(2).replace(".", ","), data_despesa: item.data_despesa?.slice(0, 10) || atual.data_despesa, fornecedor: item.fornecedor || atual.fornecedor, fornecedor_id: "", categoria_id: categoria?.id || atual.categoria_id, categoria_nome: categoria?.nome || item.categoria_nome || atual.categoria_nome, grupo_categoria: gruposValidos.includes(item.grupo_categoria as Categoria) ? item.grupo_categoria as Categoria : atual.grupo_categoria, anexos: documentos.length ? documentos : atual.anexos }));
+    setForm((atual) => ({ ...atual, origem_tipo: origemTipo, origem_id: item.id, descricao: String(item.descricao || item.numero_recibo || item.numero_relatorio || (origemDespesa === "ABASTECIMENTO" ? "Abastecimento" : origemDespesa === "RECIBOS" ? "Recibo" : "Despesa de viagem")), valor: item.valor == null ? atual.valor : Number(item.valor).toFixed(2).replace(".", ","), data_despesa: item.data_despesa?.slice(0, 10) || atual.data_despesa, fornecedor: item.fornecedor || atual.fornecedor, fornecedor_id: "", categoria_id: categoria?.id || atual.categoria_id, categoria_nome: categoria?.nome || item.categoria_nome || atual.categoria_nome, grupo_categoria: gruposValidos.includes(item.grupo_categoria as Categoria) ? item.grupo_categoria as Categoria : atual.grupo_categoria, anexos: documentos.length ? documentos : atual.anexos }));
   };
 
   const podeAvancar = () => {
@@ -1313,7 +1313,7 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
         }
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
-      if ((modoConclusao === "programar" && tipo === "cliente") || vinculoRelatorio) {
+      if ((modoConclusao === "programar" && (tipo === "cliente" || tipo === "reembolso")) || vinculoRelatorio) {
         for (const cotista of cotistasParaCriar) {
           const envio = criados[cotista.id];
           if (!envio) continue;

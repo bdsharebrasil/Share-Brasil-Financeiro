@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const pagina = await readFile(new URL("../src/pages/EnviarPagamento.tsx", import.meta.url), "utf8");
+const historico = await readFile(new URL("../src/components/envio-pagamento/historico/history-model.ts", import.meta.url), "utf8");
 const api = await readFile(new URL("../src/lib/colaborador-api.ts", import.meta.url), "utf8");
 const erros = await readFile(new URL("../src/lib/errors.ts", import.meta.url), "utf8");
 
@@ -15,7 +16,8 @@ test("envio direto oferece origens de despesa após a seleção do cotista", () 
 });
 
 test("seleção de despesa preenche valor, descrição, categoria e anexos", () => {
-  assert.match(pagina, /descricao: String\(item\.descricao/);
+  assert.match(pagina, /descricao: String\(item\.descricao \|\| item\.numero_recibo \|\| item\.numero_relatorio/);
+  assert.match(historico, /texto\(dados\.descricao, dados\.numero_recibo, dados\.numero_relatorio, form\.descricao\)/);
   assert.match(pagina, /valor: item\.valor == null/);
   assert.match(pagina, /grupo_categoria:/);
   assert.match(pagina, /anexos: documentos\.length/);

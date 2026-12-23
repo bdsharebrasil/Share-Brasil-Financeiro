@@ -19,7 +19,7 @@ test("selecionar todos os destinatários não transforma anexos exclusivos em co
   assert.match(pagina, /const anexosDoCotista = filtrarAnexosDoCotista\(payload\.anexos, cotistaId\)/);
   assert.doesNotMatch(pagina, /selecionouTodosCotistas\(cotistas, form\.cotista_ids\)/);
   assert.match(pagina, /idempotency_key: `\$\{idempotency_key\}:\$\{cotistaId\}`/);
-  assert.match(pagina, /cotista_aeronave_id: cotistaId/);
+  assert.match(pagina, /cotista_id: cotistaId/);
   assert.match(pagina, /const documentosEmail = form\.anexos/);
 });
 
@@ -31,7 +31,8 @@ test("modo somente programar não inicia o fluxo de e-mail", () => {
 });
 
 test("programação direta sem e-mail converte cotistas Holding em despesas abertas", () => {
-  assert.match(pagina, /if \(\(modoConclusao === "programar" && tipo === "cliente"\) \|\| vinculoRelatorio\) \{\s*for \(const cotista of cotistasParaCriar\)[\s\S]*?await converterEnvio\(envio\)/);
+  assert.match(pagina, /if \(\(modoConclusao === "programar" && \(tipo === "cliente" \|\| tipo === "reembolso"\)\) \|\| vinculoRelatorio\) \{\s*for \(const cotista of cotistasParaCriar\)[\s\S]*?await converterEnvio\(envio\)/);
+  assert.match(pagina, /\['cliente', 'reembolso'\]\.includes\(envioRecemCriado\.tipo\)/);
 });
 
 test("reabre e reenvia anexos mantendo a titularidade individual", () => {

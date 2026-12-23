@@ -568,6 +568,11 @@ function montarHtmlRelatorio(
         vertical-align: top;
       }
 
+      tbody tr, .summary, .summary-card, .grand-total, .observacoes, .info-item {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
       th {
         background: #eef0f2;
         color: #1e3a8a;
@@ -1127,6 +1132,7 @@ function adicionarCanvasAoPdf(
   formato: "PNG" | "JPEG",
   qualidadeJpeg: number,
   tolerancia: number,
+  pontosQuebraPx?: number[],
 ): void {
   const imagem =
     formato === "PNG"
@@ -1157,28 +1163,89 @@ function adicionarCanvasAoPdf(
   }
 
   /*
-   * Conteúdo maior que uma página A4: divide verticalmente.
+   * Conteúdo maior que uma página A4: divide em fatias A4. Quando há
+   * pontos seguros de quebra (fim de cada linha da tabela e blocos como
+   * resumo/observações), a quebra acontece sempre no maior ponto seguro
+   * que cabe na página — nunca no meio de uma despesa. Sem pontos
+   * seguros (comprovantes), mantém o corte vertical simples.
    */
-  let offset = 0;
+  const paginaPx = PAGE_HEIGHT_MM / proporcao;
+  const seguros = (pontosQuebraPx || [])
+    .filter((p) => p > 0 && p < canvas.height)
+    .sort((a, b) => a - b);
 
-  while (offset < altura - 1) {
-    if (offset > 0) {
+  let offsetPx = 0;
+  let primeira = true;
+
+  while (offsetPx < canvas.height - 1) {
+    if (!primeira) {
       pdf.addPage();
     }
+    primeira = false;
+
+    const limitePx = offsetPx + paginaPx;
+    let cortePx = Math.min(limitePx, canvas.height);
+
+    if (limitePx < canvas.height) {
+      const candidatos = seguros.filter((p) => p > offsetPx && p <= limitePx);
+      const ultimoSeguro = candidatos[candidatos.length - 1];
+      // Só recua se o ponto seguro deixar um respiro mínimo na página;
+      // senão (linha maior que a página) cai para o corte simples.
+      if (ultimoSeguro && limitePx - ultimoSeguro <= paginaPx * 0.45) {
+        cortePx = ultimoSeguro;
+      }
+    }
+
+    const offsetMm = offsetPx * proporcao;
+    const alturaFatiasMm = (cortePx - offsetPx) * proporcao;
 
     pdf.addImage(
       imagem,
       formato,
       0,
-      -offset,
+      -offsetMm,
       PAGE_WIDTH_MM,
       altura,
       undefined,
       compressao,
     );
 
-    offset += PAGE_HEIGHT_MM;
+    // Área branca sobre o que excede a fatia atual (evita vazamento p/ a próxima página).
+    if (cortePx < canvas.height) {
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(0, alturaFatiasMm, PAGE_WIDTH_MM, PAGE_HEIGHT_MM - alturaFatiasMm, "F");
+    }
+
+    offsetPx = cortePx;
   }
+}
+
+/**
+ * Pontos seguros de quebra do relatório principal, em pixels do canvas
+ * (escala ESCALA_RELATORIO): fim de cada linha da tabela de despesas e
+ * início/fim dos blocos resumo, total e observações. Medidos no DOM
+ * renderizado antes do html2canvas para a paginação nunca cortar uma
+ * despesa ao meio entre páginas.
+ */
+function coletarPontosQuebraRelatorio(node: HTMLElement): number[] {
+  const pagina = node.querySelector(".pdf-page");
+  if (!pagina) return [];
+
+  const base = pagina.getBoundingClientRect().top;
+  const pontos: number[] = [];
+
+  const adicionar = (el: Element | null | undefined) => {
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0) pontos.push((rect.bottom - base) * ESCALA_RELATORIO);
+  };
+
+  node.querySelectorAll("tbody tr").forEach((tr) => adicionar(tr));
+  adicionar(node.querySelector(".summary"));
+  adicionar(node.querySelector(".grand-total"));
+  adicionar(node.querySelector(".observacoes"));
+
+  return pontos;
 }
 
 /* ============================================================================
@@ -1233,6 +1300,8 @@ export async function gerarPdfRelatorioViagem(
       }),
     );
 
+    const pontosQuebra = coletarPontosQuebraRelatorio(node);
+
     const canvas = await html2canvas(node, {
       scale: ESCALA_RELATORIO,
       useCORS: true,
@@ -1249,7 +1318,7 @@ export async function gerarPdfRelatorioViagem(
     });
 
     // JPEG de alta qualidade reduz PDFs com múltiplas páginas e anexos.
-    adicionarCanvasAoPdf(pdf, canvas, "JPEG", 0.92, 4);
+    adicionarCanvasAoPdf(pdf, canvas, "JPEG", 0.92, 4, pontosQuebra);
     liberarCanvas(canvas);
 
     // Cada comprovante começa obrigatoriamente em uma nova página.

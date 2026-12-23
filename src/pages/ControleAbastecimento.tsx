@@ -1832,7 +1832,7 @@ function AbastecimentoForm({
   const statusConhecido = ["pendente", "pago", "cancelado"].includes(form.status);
 
   return (
-    <section ref={formRef} className={`${card} space-y-4 p-5`}>
+    <section ref={formRef} className="my-10 space-y-4 rounded-xl border border-[rgba(25,55,93,1)] bg-white px-5 py-[25px] dark:border-white/[0.08] dark:bg-[#0C131B]">
       <div className="flex items-center justify-between border-b border-[hsl(var(--border))] pb-3">
         <h3 className="text-sm font-extrabold">{editing ? "Editar abastecimento" : "Novo abastecimento"}</h3>
         <button type="button" onClick={onClose} aria-label="Fechar formulário" className="btn min-h-0 p-1.5">

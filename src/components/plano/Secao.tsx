@@ -1,5 +1,5 @@
-import { ChevronRight, FileText, type LucideIcon } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { FileText, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface Props {
   titulo: string;
@@ -7,7 +7,6 @@ interface Props {
   icone?: LucideIcon;
   acessorio?: ReactNode;
   children: ReactNode;
-  abertaInicialmente?: boolean;
 }
 
 export function TituloPlano({ titulo, descricao, icone: Icone = FileText, nivel = "h2" }: { titulo: ReactNode; descricao?: ReactNode; icone?: LucideIcon; nivel?: "h1" | "h2" | "h3" | "span" }) {
@@ -22,25 +21,14 @@ export function TituloPlano({ titulo, descricao, icone: Icone = FileText, nivel 
   </Grupo>;
 }
 
-export function Secao({ titulo, descricao, icone, acessorio, children, abertaInicialmente = true }: Props) {
-  const painelId = useId();
-  const [aberta, setAberta] = useState(abertaInicialmente);
+export function Secao({ titulo, descricao, icone, acessorio, children }: Props) {
   return (
-    <section className="min-w-0 rounded-xl border border-border bg-card">
-      <header className="plano-faixa-cabecalho flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <button
-          type="button"
-          aria-expanded={aberta}
-          aria-controls={aberta ? painelId : undefined}
-          onClick={() => setAberta((v) => !v)}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
-        >
-          <ChevronRight size={15} aria-hidden="true" className={`plano-cabecalho-chevron shrink-0 transition-transform ${aberta ? "rotate-90" : ""}`} />
-          <TituloPlano titulo={titulo} descricao={descricao} icone={icone} nivel="span" />
-        </button>
-        {acessorio && <div className="shrink-0">{acessorio}</div>}
+    <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+      <header className="plano-faixa-cabecalho flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <TituloPlano titulo={titulo} descricao={descricao} icone={icone} />
+        {acessorio}
       </header>
-      {aberta && <div id={painelId} className="plano-corpo p-3 sm:p-4">{children}</div>}
+      <div className="p-4">{children}</div>
     </section>
   );
 }
@@ -58,7 +46,7 @@ export function Campo({
 }) {
   return (
     <label className={`block min-w-0 ${extra ?? ""}`}>
-      <span className="mb-0.5 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="mb-1 block text-[11px] font-semibold text-foreground/80">
         {rotulo}
       </span>
       {children}

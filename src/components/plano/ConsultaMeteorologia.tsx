@@ -19,16 +19,15 @@ const CAMADAS: { id: Camada; nome: string }[] = [
   { id: "visibility", nome: "Visibilidade" },
 ];
 
-export default function ConsultaMeteorologia() {
+export default function ConsultaMeteorologia({ icaos = [] }: { icaos?: string[] }) {
   const [icao, setIcao] = useState("");
   const [dados, setDados] = useState<{ icao: string; met: WeatherResponse; aeroporto: AirportDetail } | null>(null);
   const [camada, setCamada] = useState<Camada>("temp");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState("");
 
-  async function consultar(event: React.FormEvent) {
-    event.preventDefault();
-    const codigo = icao.trim().toUpperCase();
+  async function consultar(valor: string) {
+    const codigo = valor.trim().toUpperCase();
     if (!codigoAerodromoValido(codigo)) {
       setErro("Informe um código de aeródromo com quatro letras ou números, por exemplo SN9T.");
       setDados(null);
@@ -56,12 +55,21 @@ export default function ConsultaMeteorologia() {
   return (
     <section className="space-y-4">
       <header className="plano-faixa-cabecalho plano-faixa-avulsa"><TituloPlano titulo="Meteorologia do aeródromo" descricao="Consulte METAR, TAF e camadas meteorológicas" icone={CloudSun} /></header>
-      <form onSubmit={consultar} className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3">
-        <input value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} maxLength={4} placeholder="Código ICAO · ex.: SBGR" aria-label="Código ICAO para meteorologia" className="h-11 min-w-[9rem] flex-1 rounded-lg border border-input bg-background px-3 font-mono text-sm tracking-widest text-foreground" />
-        <button type="submit" disabled={carregando} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50">
-          {carregando ? <LoaderCircle size={15} className="animate-spin" /> : <CloudSun size={15} />} Consultar
-        </button>
-      </form>
+      <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+        <form onSubmit={(event) => { event.preventDefault(); void consultar(icao); }} className="flex flex-wrap items-center gap-2">
+          <input value={icao} onChange={(event) => setIcao(event.target.value.toUpperCase())} maxLength={4} placeholder="Código ICAO · ex.: SBGR" aria-label="Código ICAO para meteorologia" className="h-11 min-w-[9rem] max-w-xs flex-1 rounded-lg border border-input bg-background px-3 font-mono text-sm tracking-widest text-foreground" />
+          <button type="submit" disabled={carregando} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-50">
+            {carregando ? <LoaderCircle size={15} className="animate-spin" /> : <CloudSun size={15} />} Consultar
+          </button>
+          {icaos.map((codigo) => (
+            <button key={codigo} type="button" disabled={carregando} aria-pressed={dados?.icao === codigo} onClick={() => { setIcao(codigo); void consultar(codigo); }}
+              className={`rounded-lg border px-3 py-2 font-mono text-xs font-semibold ${dados?.icao === codigo ? "border-primary/60 bg-primary/15 text-primary" : "border-border text-muted-foreground hover:text-foreground"}`}>
+              {codigo}
+            </button>
+          ))}
+        </form>
+        <p className="text-[11px] text-muted-foreground">Confirme sempre METAR, TAF e SIGMET oficiais na REDEMET/AISWEB antes da decolagem.</p>
+      </div>
       {erro && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{erro}</p></TransientNotice>}
 
       {dados && (
@@ -75,7 +83,7 @@ export default function ConsultaMeteorologia() {
             <Resumo rotulo="QNH" valor={dados.met.qnh_hpa == null ? "—" : `${dados.met.qnh_hpa} hPa`} />
           </div>
 
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3">
             <Bloco titulo={`METAR · ${dados.met.source || "AISWEB/DECEA"}`} descricao="Observação meteorológica" icone={Wind}>{dados.met.metar || "METAR indisponível."}</Bloco>
             <Bloco titulo={`TAF · ${dados.met.source || "AISWEB/DECEA"}`} descricao="Previsão do aeródromo" icone={CalendarDays}>{dados.met.taf || "TAF indisponível."}</Bloco>
           </div>

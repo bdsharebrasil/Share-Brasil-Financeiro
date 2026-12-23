@@ -953,7 +953,7 @@ export function PlanoVooMap({
           )}
 
           {panelOpen && (
-            <div className="absolute top-3 right-3 z-[440] w-60 rounded-xl border border-slate-300/80 dark:border-white/[0.12] bg-white/95 dark:bg-[#0A131E]/92 backdrop-blur-md p-3 shadow-xl text-[11px] space-y-2.5">
+            <div className="absolute top-3 right-3 z-[440] w-60 rounded-xl border border-slate-300/80 dark:border-white/[0.12] bg-white/95 dark:bg-[#0A131E]/95 backdrop-blur-md p-3 shadow-xl text-[11px] space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-900 dark:text-white inline-flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-[#173f78] dark:text-[#2EE076]" />
@@ -1052,7 +1052,7 @@ export function PlanoVooMap({
           )}
 
           {showRadar && (
-            <div className="absolute bottom-8 left-3 z-[440] flex items-center gap-2 rounded-xl border border-slate-300/80 dark:border-white/[0.14] bg-white/95 dark:bg-[#0A131E]/92 backdrop-blur-md px-3 py-2 shadow-xl text-[11px] max-w-[92%]">
+            <div className="absolute bottom-8 left-3 z-[440] flex items-center gap-2 rounded-xl border border-slate-300/80 dark:border-white/[0.14] bg-white/95 dark:bg-[#0A131E]/95 backdrop-blur-md px-3 py-2 shadow-xl text-[11px] max-w-[92%]">
               <button
                 type="button"
                 onClick={() => setRadarPlaying((p) => !p)}

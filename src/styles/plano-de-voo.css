@@ -1,495 +1,56 @@
-
-/* =========================================================
-   PLANO DE VOO — ESTILIZAÇÃO COMPLETA
-   Layout responsivo | Light / Dark | React
-   ========================================================= */
-
-/* =========================================================
-   1. CONTAINER PRINCIPAL
-   ========================================================= */
+/* PLANO DE VOO — cartões planos sobre os tokens do tema (claro e escuro) */
 
 .plano-pagina {
   container-type: inline-size;
   container-name: plano;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
   width: 100%;
-  max-width: 100%;
   min-width: 0;
-  padding: 0.75rem;
-  margin: -15px -13px;
-  border-radius: 1rem;
-  background: #102136;
-  font-family: Inter, system-ui, sans-serif;
-  color: var(--app-text, #1e293b);
+  color: var(--app-text);
   overflow-wrap: break-word;
-
-  --mk-dur-enter: 200ms;
-  --mk-dur-exit: 140ms;
-
-  --plano-acao: #26538a;
-  --plano-acao-hover: #1e4473;
-
-  --plano-superficie: #e9ecf1;
-  --plano-superficie-interna: #f7f8fa;
-  --plano-borda: #cbd5e1;
 
   --plano-cabecalho-fundo: #13263e;
   --plano-cabecalho-titulo: #e2e8f0;
   --plano-cabecalho-subtitulo: #cbd5e1;
   --plano-cabecalho-icone: #93c5fd;
-  --plano-cabecalho-borda: #2d4666;
-
-  --plano-foco: #3b82f6;
 }
 
 .dark .plano-pagina {
-  background: #080b11;
-  color: #e2e8f0;
-
-  --plano-acao: #2563eb;
-  --plano-acao-hover: #1d4ed8;
-
-  --plano-superficie: #101520;
-  --plano-superficie-interna: #151c2a;
-  --plano-borda: #283449;
-
-  --plano-cabecalho-fundo: #0d131f;
+  --plano-cabecalho-fundo: #0d151c;
   --plano-cabecalho-titulo: #f1f5f9;
   --plano-cabecalho-subtitulo: #94a3b8;
-  --plano-cabecalho-icone: #60a5fa;
-  --plano-cabecalho-borda: #222e42;
+  --plano-cabecalho-icone: #2ee076;
 }
 
-/* =========================================================
-   2. CABEÇALHO SUPERIOR
-   ========================================================= */
-
-.plano-cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.25rem 0.5rem 0.875rem;
-  min-width: 0;
+.plano-pagina,
+.plano-pagina * {
+  box-sizing: border-box;
 }
 
-.plano-cabecalho-acoes {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-left: auto;
-}
-
-.plano-status-voo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0 0.75rem;
-  border-radius: 0.5rem;
-  background: var(--plano-cabecalho-fundo);
-  border: 1px solid var(--plano-cabecalho-borda);
-  color: var(--plano-cabecalho-titulo);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.plano-aba-titulo {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  padding: 0.625rem 1rem;
-  border: 1px solid var(--plano-cabecalho-borda);
-  border-radius: 0.75rem;
-  overflow: hidden;
-  background: var(--plano-cabecalho-fundo);
-}
-
-.plano-novo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0.5rem 1rem;
-  border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: var(--plano-acao);
-  color: #fff;
-  font-weight: 600;
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.plano-novo:hover {
-  background: var(--plano-acao-hover);
-}
-
-.plano-novo:active {
-  transform: scale(0.98);
-}
-
-.plano-pagina .plano-novo:focus-visible {
-  outline: 2px solid var(--plano-cabecalho-icone);
-  outline-offset: 2px;
-}
-
-.dark .plano-pagina .plano-novo {
-  background: #162033;
-  border-color: #2e3e59;
-  color: #f1f5f9;
-}
-
-.dark .plano-pagina .plano-novo:hover {
-  background: #1e2b45;
-  border-color: #3b82f6;
-}
-
-/* =========================================================
-   3. MARCADORES DE DISTÂNCIA
-   ========================================================= */
-
-.marcador--regua-distancia {
-  position: relative;
-  z-index: 6;
-  background: #0f172a;
-  color: #ffc247;
-  border: 1.5px solid #ffc247;
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
-}
-
-.marcador--regua {
-  position: relative;
-  z-index: 6;
-  background: #ffc247;
-  color: #0f172a;
-  border: 1.5px solid #0f172a;
-  border-radius: 999px;
-  padding: 1px 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-/* =========================================================
-   4. NAVEGAÇÃO PRINCIPAL — MORPHING TABS
-   ========================================================= */
-
-.plano-tabs-main {
-  margin-top: 0;
-}
-
-.plano-pagina :is(
-  .plano-tabs-main,
-  .plano-tabs-inline
-) {
-  overflow: visible;
-  background: transparent;
-  color: var(--app-text);
-}
-
-.plano-pagina .plano-tabs-superficie {
-  color: var(--plano-superficie);
-}
-
-.plano-pagina .plano-tabs-superficie-secundaria {
-  color: var(--plano-superficie-interna);
-}
-
-.plano-pagina .plano-tabs-botao {
-  background: transparent;
-  color: var(--plano-cabecalho-subtitulo);
-  font-weight: 600;
-  transition: color 0.15s ease;
-}
-
-.plano-pagina .plano-tabs-botao:hover {
-  color: #ffffff;
-}
-
-.plano-pagina .plano-tabs-botao[aria-selected="true"],
-.plano-pagina .plano-tabs-botao[aria-selected="true"]:hover {
-  color: var(--app-text);
-}
-
-.dark .plano-pagina .plano-tabs-botao[aria-selected="true"],
-.dark .plano-pagina .plano-tabs-botao[aria-selected="true"]:hover {
-  color: #f8fafc;
-}
-
-.plano-pagina .plano-tabs-botao[aria-selected="true"] {
-  border: 1px solid var(--plano-superficie);
-  box-shadow: none;
-}
-
-.plano-pagina div:has(> .plano-tabs-botao[aria-selected="true"]) {
-  border: 1px solid var(--plano-superficie);
-  border-radius: 1rem 1rem 0 0;
-}
-
-.dark .plano-pagina div:has(> .plano-tabs-botao[aria-selected="true"]) {
-  border-color: var(--plano-borda);
-  border-bottom-color: var(--plano-superficie);
-}
-
-.plano-pagina .plano-tabs-botao-secundaria {
-  font-size: 0.75rem;
-  color: var(--app-muted);
-}
-
-.plano-pagina .plano-tabs-botao-secundaria:hover {
-  color: var(--app-text);
-}
-
-.plano-pagina .plano-tabs-botao-secundaria[aria-selected="true"] {
-  border-color: transparent;
-}
-
-.plano-pagina div:has(> .plano-tabs-botao-secundaria[aria-selected="true"]) {
-  border-color: transparent;
-}
-
-.plano-pagina .plano-tabs-main [role="tab"][id$="-tab-completo"]:not([aria-selected="true"]) {
-  color: var(--plano-cabecalho-subtitulo);
-  border: 1px solid transparent;
-}
-
-.plano-pagina .plano-tabs-main .plano-tabs-botao-secundaria:not([aria-selected="true"]) {
-  color: var(--app-muted);
-}
-
-/* =========================================================
-   5. CONTEÚDO DAS ABAS
-   ========================================================= */
-
-.plano-pagina .plano-tabs-conteudo {
-  min-height: 0;
-  min-width: 0;
-  overflow: visible;
-  border-radius: 1.25rem;
-  background: var(--plano-superficie);
-  color: var(--app-text);
-}
-
-.dark .plano-pagina .plano-tabs-conteudo {
-  border: 1px solid var(--plano-borda);
-  color: #e2e8f0;
-}
-
-.plano-pagina .plano-tabs-conteudo-secundaria {
-  background: var(--plano-superficie-interna);
-  border-radius: 0.875rem;
-}
-
-.dark .plano-pagina .plano-tabs-conteudo-secundaria {
-  border: 1px solid var(--plano-borda);
-}
-
-.plano-pagina .plano-tabs-conteudo > div {
-  min-height: 0;
-  min-width: 0;
-}
-
-.plano-moldura {
-  min-width: 0;
-  padding: 1rem;
-}
-
-/* =========================================================
-   6. CARDS E SEÇÕES INTERNAS
-   ========================================================= */
-
-.plano-pagina section.rounded-xl {
-  border-radius: 10px;
-  border-color: var(--app-line);
-  background: var(--app-surface);
-  min-width: 0;
-}
-
-.dark .plano-pagina section.rounded-xl {
-  background: #1a2233;
-  border-color: #283449;
-}
-
-.plano-pagina section.rounded-xl > header:first-child {
-  background: var(--erp-section-head);
-  border-bottom-color: var(--app-line);
-  border-radius: 10px 10px 0 0;
-}
-
-.plano-pagina section.rounded-xl > header:first-child .text-foreground {
-  color: var(--erp-section-text);
-}
-
-.dark .plano-pagina section.rounded-xl > header:first-child {
-  background: #121826;
-  border-bottom-color: #283449;
-}
-
-.dark .plano-pagina section.rounded-xl > header:first-child .text-foreground {
-  color: #f1f5f9;
-}
-
-.plano-pagina .rounded-lg.border,
-.plano-pagina .rounded-md.border {
-  border-color: var(--app-line);
-}
-
-.dark .plano-pagina .rounded-lg.border,
-.dark .plano-pagina .rounded-md.border {
-  border-color: #283449;
-}
-
-.plano-pagina .rounded-lg.border {
-  border-radius: 10px;
-}
-
-/* =========================================================
-   7. CAMPOS E FORMULÁRIOS
-   ========================================================= */
-
-.plano-pagina input,
-.plano-pagina select,
-.plano-pagina textarea {
+.plano-pagina :is(input, select, textarea) {
   max-width: 100%;
   min-width: 0;
-  font-family: inherit;
 }
 
-.dark .plano-pagina :is(
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  textarea
-) {
-  background-color: #0b0f18;
-  border-color: #2b384f;
-  color: #f1f5f9;
-}
-
-.dark .plano-pagina :is(
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  textarea
-)::placeholder {
-  color: #64748b;
-}
-
-.dark .plano-pagina :is(
-  input:not([type="checkbox"]):not([type="radio"]),
-  select,
-  textarea
-):focus {
-  border-color: #3b82f6;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
-}
-
-.plano-pagina :is(input, select, textarea, button):focus-visible {
-  outline-color: var(--plano-foco);
-  outline-offset: 2px;
-}
-
-/* =========================================================
-   8. GRID E ORGANIZAÇÃO DO EDITOR
-   ========================================================= */
-
-.plano-colunas,
-.plano-contexto,
-.plano-editor,
-.plano-campos {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.plano-campos {
-  grid-template-columns: repeat(
-    auto-fit,
-    minmax(min(100%, 12rem), 1fr)
-  );
-}
-
-.plano-rota-form {
-  display: grid;
-  gap: 0.5rem;
-  align-items: end;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.plano-rota-form input {
-  min-width: 0;
-}
-
-.plano-rota-icone {
-  display: none;
-}
-
-.plano-metricas {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-/* =========================================================
-   9. MAPA E FERRAMENTAS
-   ========================================================= */
-
-.plano-mapa {
-  position: relative;
-  min-width: 0;
-  width: 100%;
-}
-
-.plano-mapa [data-superficie-mapa] {
-  min-width: 0;
-  width: 100%;
-}
-
-.plano-mapa [data-ferramentas-mapa] {
-  z-index: 10;
-}
-
-.plano-mapa [data-ferramentas-mapa] button {
-  cursor: pointer;
-}
-
-/* =========================================================
-   10. CABEÇALHOS DE SEÇÃO
-   ========================================================= */
+/* Títulos de cartão */
 
 .plano-pagina .plano-faixa-cabecalho {
   background: var(--plano-cabecalho-fundo);
   color: var(--plano-cabecalho-titulo);
-  border-color: var(--plano-cabecalho-borda);
-  text-shadow: none;
 }
 
 .plano-pagina .plano-faixa-avulsa {
-  padding: 0.65rem 0.85rem;
-  border: 1px solid var(--plano-cabecalho-borda);
-  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
 }
 
 .plano-pagina .plano-faixa-interna {
-  padding: 0.55rem 0.75rem;
-  border-radius: 9px 9px 0 0;
-  border-bottom: 1px solid var(--plano-cabecalho-borda);
+  padding: 0.65rem 0.85rem;
+  border-bottom: 1px solid hsl(var(--border));
+  border-radius: 0.5rem 0.5rem 0 0;
 }
 
 .plano-pagina .plano-titulo-grupo {
@@ -502,12 +63,7 @@
 .plano-pagina .plano-titulo-icone {
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
   flex-shrink: 0;
-  border-radius: 0.5rem;
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid var(--plano-cabecalho-borda);
   color: var(--plano-cabecalho-icone);
 }
 
@@ -516,213 +72,97 @@
   min-width: 0;
 }
 
-.plano-pagina .plano-faixa-cabecalho .plano-titulo-texto {
+.plano-pagina .plano-titulo-texto {
   display: block;
   margin: 0;
-  padding: 0;
   color: var(--plano-cabecalho-titulo);
   font-size: 0.875rem;
   line-height: 1.35;
   font-weight: 700;
-  text-shadow: none;
   overflow-wrap: anywhere;
 }
 
-.plano-pagina .plano-faixa-cabecalho .plano-titulo-subtexto {
+.plano-pagina .plano-titulo-subtexto {
   display: block;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
   color: var(--plano-cabecalho-subtitulo);
   font-size: 0.75rem;
   line-height: 1.4;
-  font-weight: 500;
-  overflow-wrap: anywhere;
 }
 
-.plano-pagina .plano-cabecalho-chevron {
-  color: var(--plano-cabecalho-icone);
+/* Grades */
+
+.plano-colunas,
+.plano-contexto,
+.plano-editor,
+.plano-rotas,
+.plano-rotas-principal,
+.plano-rotas-lateral {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
 }
 
-.plano-pagina .plano-faixa-cabecalho button:focus-visible {
-  outline: 2px solid var(--plano-cabecalho-icone);
-  outline-offset: 2px;
-  border-radius: 6px;
+.plano-editor {
+  container-type: inline-size;
 }
 
-.plano-pagina .plano-aba-titulo.plano-faixa-cabecalho {
-  background: var(--plano-cabecalho-fundo);
+.plano-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
 }
 
-.plano-pagina .plano-aba-titulo .plano-titulo-texto {
-  font-size: clamp(1.125rem, 2.4cqi, 1.5rem);
+.plano-grade > :is(.plano-col-2, .plano-col-3, .col-span-full) {
+  grid-column: 1 / -1;
 }
 
-/* =========================================================
-   11. ANIMAÇÕES
-   ========================================================= */
+@container (min-width: 40rem) {
+  .plano-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 
-@media (prefers-reduced-motion: no-preference) {
-  .plano-corpo {
-    animation: plano-abrir 0.16s ease-out;
+  .plano-grade > .plano-col-2 {
+    grid-column: span 2;
+  }
+
+  .plano-grade > .plano-col-3 {
+    grid-column: span 3;
   }
 }
 
-@keyframes plano-abrir {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
+@container plano (min-width: 62rem) {
+  .plano-colunas {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .plano-rotas {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
   }
 }
-
-/* =========================================================
-   12. RESPONSIVIDADE — TABLETS E DESKTOP
-   ========================================================= */
-
-@container plano (min-width: 36rem) {
-  .plano-rota-form {
-    grid-template-columns:
-      minmax(0, 1fr)
-      auto
-      minmax(0, 1fr)
-      auto;
-  }
-
-  .plano-rota-icone {
-    display: block;
-  }
-
-  .plano-metricas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* =========================================================
-   13. RESPONSIVIDADE — MOBILE
-   ========================================================= */
 
 @container plano (max-width: 37rem) {
-  .plano-pagina :is(
-    input:not([type="checkbox"]),
-    select,
-    textarea
-  ) {
+  .plano-pagina :is(input:not([type="checkbox"]), select, textarea) {
     font-size: 1rem;
-    min-width: 0;
   }
 
   .plano-editor button:has(svg) {
     min-height: 44px;
   }
-
-  .plano-editor > div:last-child > button {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .plano-pagina .plano-aba-titulo {
-    padding: 0.65rem 0.75rem;
-    max-width: 100%;
-  }
-
-  .plano-pagina .plano-cabecalho {
-    padding-inline: 0;
-  }
-
-  .plano-pagina .plano-cabecalho-acoes {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .plano-pagina .plano-novo {
-    min-height: 44px;
-  }
-
-  .plano-moldura {
-    padding: 0.65rem;
-  }
-
-  .plano-pagina .plano-tabs-conteudo {
-    border-radius: 0.875rem;
-  }
-
-  .plano-mapa {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .plano-mapa [data-ferramentas-mapa] {
-    position: static;
-    order: -1;
-    background: var(--app-surface);
-    border-bottom: 1px solid var(--app-line);
-  }
-
-  .plano-mapa [data-ferramentas-mapa] > div {
-    max-width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .plano-mapa [data-ferramentas-mapa] button {
-    min-height: 44px;
-  }
-
-  .plano-mapa [data-superficie-mapa] {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-  }
 }
 
-/* =========================================================
-   14. PROTEÇÃO CONTRA OVERFLOW
-   ========================================================= */
-
-.plano-pagina,
-.plano-pagina * {
-  box-sizing: border-box;
+/* O tema geral pinta .text-primary de azul e emoldura [role="tab"]. */
+html.dark .plano-pagina .text-primary {
+  color: #2ee076 !important;
 }
 
-.plano-pagina img,
-.plano-pagina svg,
-.plano-pagina canvas {
-  max-width: 100%;
+.plano-pagina [role="tablist"][aria-label="Planejamento"] [role="tab"] {
+  background: transparent !important;
+  border-width: 0 0 2px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
-
-.plano-pagina table {
-  max-width: 100%;
-}
-
-.plano-pagina :is(
-  .overflow-x-auto,
-  [data-radix-scroll-area-viewport]
-) {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.plano-pagina [role="tabpanel"] {
-  min-width: 0;
-}
-
-/* =========================================================
-   15. ACESSIBILIDADE
-   ========================================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .plano-pagina *,
-  .plano-pagina *::before,
-  .plano-pagina *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* =========================================================
-   FIM — PLANO DE VOO
-   ========================================================= */

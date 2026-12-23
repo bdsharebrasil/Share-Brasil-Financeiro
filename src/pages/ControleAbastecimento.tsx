@@ -580,17 +580,6 @@ function AbastecimentoLinhaCotista({
             {record.matricula_registro}
           </div>
         )}
-        {vinculadoDiario && (
-          <button
-            type="button"
-            onClick={() => onAbrirDiario?.(record)}
-            title="Abrir lançamento no Diário de Bordo"
-            aria-label={`Abrir no Diário de Bordo o abastecimento ${recordLabel}`}
-            className="mt-1 cursor-pointer rounded bg-amber-300/70 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 underline decoration-amber-600 underline-offset-2 hover:bg-amber-300 dark:bg-amber-400/25 dark:text-amber-200"
-          >
-            Diário de Bordo
-          </button>
-        )}
       </td>
       <td className="px-3 py-3">
         <div className="max-w-[220px] truncate font-mono font-semibold text-slate-900 dark:text-white">
@@ -687,7 +676,7 @@ function AbastecimentoLinhaCotista({
         )}
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-right font-mono tabular-nums">
-        <div className={`font-semibold text-slate-900 dark:text-white${vinculadoDiario ? " rounded bg-amber-200/70 px-1.5 py-0.5 dark:bg-amber-400/15" : ""}`}>
+        <div className={vinculadoDiario ? "font-black text-yellow-500 dark:text-yellow-300" : "font-semibold text-slate-900 dark:text-white"}>
           {Number(record.litros || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1 })} L
         </div>
       </td>

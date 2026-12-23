@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Maximize2, Minimize2, PlaneTakeoff, RefreshCw, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, PlaneTakeoff, RefreshCw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LancamentosTableConfigurada } from "@/components/diario/LancamentosTabela";
 import type { Aba } from "@/components/diario/lancamentos-formatacao";
@@ -256,7 +256,12 @@ function JanelaDiarioAberta({ selecao, usuarioId }: { selecao: SelecaoDiarioFlut
             }}
             className="h-8 w-8"
           >
-            {maximizada ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            <img
+              src="https://cdn.builder.io/api/v1/image/assets%2F0681677547244a3f93f11506253543db%2Fdc6a4990509f4f5e9f9034cb567f0710?format=webp&width=800&height=1200"
+              alt=""
+              aria-hidden="true"
+              className="h-3.5 w-3.5 object-contain"
+            />
           </Button>
           <Button
             type="button"

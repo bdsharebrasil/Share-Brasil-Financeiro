@@ -14,7 +14,7 @@ test('pílula ao lado do cotista mostra o percentual do rateio e mantém o atalh
 
 test('cartão de recebimento de reembolso mostra total e recebido e exige fechar o valor', async () => {
   const cartao = await ler('src/components/financeiro-design/BaixaStepperCard.tsx');
-  assert.match(cartao, /\{exigirCotistaCadastrado && \(\s*<div className="mt-4 space-y-3 rounded-2xl border border-white\/15 bg-black\/25 p-4">/);
+  assert.match(cartao, /\{exigirCotistaCadastrado && \(\s*<div className="mt-4 space-y-3 rounded-2xl border border-border bg-background p-4">/);
   assert.match(cartao, />Recebido</);
   assert.match(cartao, /\(exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos\)/);
 });

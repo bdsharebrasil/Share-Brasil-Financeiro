@@ -57,6 +57,7 @@ import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } 
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
 import TransactionList from "@/components/animata/list/transaction-list";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
+import { CartaoWidget, GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
@@ -791,67 +792,102 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="min-w-0 space-y-4"
         >
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
-                <h2 className="text-sm font-bold text-foreground">Indicadores de viagem e combustível</h2>
-              </div>
-              <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 p-4 md:grid-cols-12 sm:p-5">
-                <div className="min-w-0 space-y-2 md:col-span-8">
-                  <TransactionList
-                    header={
-                      <div className="grid gap-1">
-                        <span className="text-[13px] text-muted-foreground">Ticket médio despesa de viagem</span>
-                        <strong className="text-[28px] font-semibold leading-tight tabular-nums text-foreground">{money(indicadoresDespesas.viagens.ticketMedioCentavos)}</strong>
-                        <span className="text-[12px] text-muted-foreground">{indicadoresDespesas.viagens.quantidade} despesa(s) de viagem</span>
+          <GradeWidgetsCotista
+            rowHeight={190}
+            widgets={[
+              {
+                id: "viagem",
+                size: "lg",
+                label: "Despesas de viagem",
+                conteudo: (
+                  <CartaoWidget
+                    titulo="Indicadores de viagem"
+                    meta={`${indicadoresDespesas.viagens.quantidade} despesa(s)`}
+                  >
+                    <div className="grid gap-1">
+                      <span className="text-xs text-muted-foreground">Ticket médio despesa de viagem</span>
+                      <strong className="text-[28px] font-semibold leading-tight tabular-nums text-foreground">{money(indicadoresDespesas.viagens.ticketMedioCentavos)}</strong>
+                    </div>
+                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+                      {mediasViagem.categorias.length > 0 && (
+                        <TransactionList
+                          className="rounded-none border-0 bg-transparent shadow-none [&>div>div]:px-0"
+                          transactions={mediasViagem.categorias.map((c) => ({
+                            id: c.nome,
+                            name: c.nome,
+                            type: "Média por relatório",
+                            amount: c.mediaCentavos / 100,
+                            icon: iconeCategoriaViagem(c.nome),
+                          }))}
+                        />
+                      )}
+                      {mediasViagem.categorias.length === 0 && <small className="block text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
+                      {mediasViagem.semDetalhamento > 0 && <small role="status" className="block text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
+                    </div>
+                  </CartaoWidget>
+                ),
+              },
+              {
+                id: "total",
+                size: "wide",
+                label: "Resumo do período",
+                conteudo: (
+                  <CartaoWidget titulo="Resumo do período" meta={`${lancamentos.length} itens`}>
+                    <div>
+                      <span className="text-xs text-muted-foreground">Total consolidado</span>
+                      <strong className="block font-mono text-2xl font-bold tabular-nums text-primary">{money(total.total)}</strong>
+                    </div>
+                    <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      <span className="rounded-full bg-primary" style={{ width: `${total.total > 0 ? (total.fixos / total.total) * 100 : 0}%` }} />
+                      <span className="rounded-full bg-primary/45" style={{ width: `${total.total > 0 ? (total.variaveis / total.total) * 100 : 0}%` }} />
+                    </div>
+                    <dl className="mt-auto grid gap-1.5">
+                      <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary" />Custos fixos</>} valor={money(total.fixos)} />
+                      <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary/45" />Custos variáveis</>} valor={money(total.variaveis)} />
+                    </dl>
+                  </CartaoWidget>
+                ),
+              },
+              {
+                id: "combustivel",
+                size: "sm",
+                label: "Combustível",
+                conteudo: (
+                  <CartaoWidget titulo="Combustível" meta={indicadoresDespesas.combustivel.quantidade}>
+                    <strong className="font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
+                    <dl className="mt-auto">
+                      <LinhaWidget rotulo="Ticket médio" valor={money(indicadoresDespesas.combustivel.ticketMedioCentavos)} />
+                    </dl>
+                  </CartaoWidget>
+                ),
+              },
+              {
+                id: "consumo",
+                size: "sm",
+                label: "Consumo e preço do combustível",
+                conteudo: (
+                  <CartaoWidget titulo="Consumo e preço">
+                    <dl className="flex flex-1 flex-col justify-center gap-4">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Preço médio por litro</dt>
+                        <dd className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                          {b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`}
+                        </dd>
                       </div>
-                    }
-                    transactions={mediasViagem.categorias.map((c) => ({
-                      id: c.nome,
-                      name: c.nome,
-                      type: "Média por relatório",
-                      amount: c.mediaCentavos / 100,
-                      icon: iconeCategoriaViagem(c.nome),
-                    }))}
-                  />
-                  {mediasViagem.categorias.length === 0 && <small className="text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
-                  {mediasViagem.semDetalhamento > 0 && <small role="status" className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
-                </div>
-                <div className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-muted/30 p-4 md:col-span-4">
-                  <span className="text-xs font-medium text-muted-foreground">Combustível ({indicadoresDespesas.combustivel.quantidade})</span>
-                  <strong className="my-2 font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
-                  <small className="text-xs text-muted-foreground">Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small>
-                  <div className="mt-3 space-y-2 border-t border-border pt-3">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">Preço médio por litro</span>
-                      <strong className="shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
-                        {b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`}
-                      </strong>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">Consumo por hora de voo</span>
-                      <strong className="shrink-0 font-mono text-sm font-semibold tabular-nums text-foreground">
-                        {(participante ? participante.consumoHora : b.consumoHora) == null
-                          ? "—"
-                          : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
-                      </strong>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-            <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-4">
-              <div className="flex items-center justify-between border-b border-border px-4 py-3.5 sm:px-5">
-                <h2 className="text-sm font-bold text-foreground">Resumo do período</h2>
-                <span className="font-mono text-xs text-muted-foreground">{lancamentos.length} itens</span>
-              </div>
-              <div className="flex flex-1 flex-col justify-center gap-2.5 p-4 text-xs sm:p-5">
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5"><span className="text-muted-foreground">Custos fixos</span><span className="font-mono font-semibold tabular-nums text-foreground">{money(total.fixos)}</span></div>
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5"><span className="text-muted-foreground">Custos variáveis</span><span className="font-mono font-semibold tabular-nums text-foreground">{money(total.variaveis)}</span></div>
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5"><span className="font-medium text-foreground">Total consolidado</span><span className="font-mono text-sm font-bold tabular-nums text-primary">{money(total.total)}</span></div>
-              </div>
-            </section>
-          </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Consumo por hora de voo</dt>
+                        <dd className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                          {(participante ? participante.consumoHora : b.consumoHora) == null
+                            ? "—"
+                            : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
+                        </dd>
+                      </div>
+                    </dl>
+                  </CartaoWidget>
+                ),
+              },
+            ]}
+          />
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
               <h2 className="text-sm font-bold text-foreground">Detalhamento por categoria</h2>

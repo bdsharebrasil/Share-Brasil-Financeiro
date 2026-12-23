@@ -9,6 +9,7 @@ import {
   type ResultadoAcertoCotistas,
 } from "@/lib/acerto-contas-cotistas";
 import { cn } from "@/lib/utils";
+import { CartaoWidget, GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
 
 type Props = {
   fontes: FontesAcertoCotistas;
@@ -251,71 +252,62 @@ export function AcertoContasCotistasResumo({
         )}
       </div>
 
-      {/* Cards individuais alinhados */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {participantes.map((p) => {
+      <GradeWidgetsCotista
+        rowHeight={180}
+        maxColumns={Math.min(4, participantes.length || 1)}
+        widgets={participantes.map((p) => {
           const isCredor = p.saldoCentavos > 0;
           const isDevedor = p.saldoCentavos < 0;
-          return (
-            <article
-              key={p.id}
-              className="flex h-full flex-col justify-between rounded-xl border border-border bg-card p-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="truncate text-sm font-semibold text-foreground">
-                  {p.nome}
-                </h3>
-                <span
-                  className={cn(
-                    "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                    isCredor
-                      ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                      : isDevedor
-                        ? "bg-destructive/10 text-destructive"
-                        : "bg-muted text-muted-foreground",
-                  )}
-                >
-                  {isCredor
-                    ? "Pagou a mais"
-                    : isDevedor
-                      ? "Devendo"
-                      : "Sem diferença"}
-                </span>
-              </div>
-
-              <dl className="mt-3 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Rateio lançado</dt>
-                  <dd className="font-mono font-medium tabular-nums text-foreground">
-                    {money(p.devidoCentavos)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <dt className="text-muted-foreground">Valor pago</dt>
-                  <dd className="font-mono font-medium tabular-nums text-foreground">
-                    {money(p.pagoCentavos)}
-                  </dd>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                  <dt className="font-medium text-foreground">Total</dt>
-                  <dd
+          return {
+            id: p.id,
+            size: "sm",
+            label: p.nome,
+            conteudo: (
+              <CartaoWidget
+                titulo={p.nome}
+                meta={
+                  <span
                     className={cn(
-                      "font-mono text-sm font-bold tabular-nums",
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       isCredor
-                        ? "text-emerald-700 dark:text-emerald-400"
+                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                         : isDevedor
-                          ? "text-destructive"
-                          : "text-muted-foreground",
+                          ? "bg-destructive/10 text-destructive"
+                          : "bg-muted text-muted-foreground",
                     )}
                   >
-                    {money(Math.abs(p.saldoCentavos))}
-                  </dd>
+                    {isCredor ? "Pagou a mais" : isDevedor ? "Devendo" : "Sem diferença"}
+                  </span>
+                }
+              >
+                <p
+                  className={cn(
+                    "font-mono text-2xl font-bold tabular-nums",
+                    isCredor
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : isDevedor
+                        ? "text-destructive"
+                        : "text-muted-foreground",
+                  )}
+                >
+                  <span className="sr-only">Total: </span>
+                  {money(Math.abs(p.saldoCentavos))}
+                </p>
+                <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${p.devidoCentavos > 0 ? Math.min(100, Math.max(0, (p.pagoCentavos / p.devidoCentavos) * 100)) : 0}%` }}
+                  />
                 </div>
-              </dl>
-            </article>
-          );
+                <dl className="mt-auto grid gap-1.5">
+                  <LinhaWidget rotulo="Rateio lançado" valor={money(p.devidoCentavos)} />
+                  <LinhaWidget rotulo="Valor pago" valor={money(p.pagoCentavos)} />
+                </dl>
+              </CartaoWidget>
+            ),
+          };
         })}
-      </div>
+      />
 
       {/* Grid principal: Matriz/Quitação + Simulador */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">

@@ -68,7 +68,7 @@ test("Financeiro Cotista dispensa CSS local e mantém os layouts responsivos", (
   assert.doesNotMatch(fechamento, /^import .*\.(?:css|scss|sass)/m);
   assert.match(cotista, /modoFechamento \? "space-y-3" : "space-y-4"/);
   assert.match(cotista, /grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4/);
-  assert.match(fechamento, /grid grid-cols-1 gap-4 lg:grid-cols-12/);
+  assert.match(fechamento, /<GradeWidgetsCotista/);
   assert.match(fechamento, /overflow-x-auto/);
   assert.match(fechamento, /sticky left-0 z-10 bg-card/);
   assert.match(fechamento, /print:hidden/);

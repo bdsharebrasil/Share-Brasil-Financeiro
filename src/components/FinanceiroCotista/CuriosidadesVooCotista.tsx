@@ -12,6 +12,7 @@ import { Clock3, Globe, MapPin, Shuffle } from "lucide-react";
  */
 
 import { calcularInformativosVoo, NM_EM_KM, CIRCUNFERENCIA_TERRA_KM, formatar, formatarHoras } from "@/lib/informativos-voo-cotista";
+import { GradeWidgetsCotista } from "./WidgetsCotista";
 
 const SAO_PAULO_RIO_KM = 360;
 type Unidade = "km" | "nm";
@@ -151,75 +152,82 @@ export function CuriosidadesVooCotista({
         </div>
       </header>
 
-      <div className="bcp-cur-grade">
-        <article className="bcp-cur-card">
-          <span className="bcp-cur-icone"><Clock3 size={16} aria-hidden="true" /></span>
-          <p className="bcp-cur-rotulo">Tempo de voo</p>
-          <strong className="bcp-cur-numero">{formatarHoras(horasAnimadas)}</strong>
-          <p className="bcp-cur-legenda">
-            {dados.quantidade > 0
-              ? `${formatar(dados.quantidade)} ${dados.quantidade === 1 ? "etapa" : "etapas"} · ${formatar(horasExibidas / 24, 1)} dia(s) no ar`
-              : "Sem etapas detalhadas no período"}
-          </p>
-        </article>
-
-        <article className="bcp-cur-card">
-          <span className="bcp-cur-icone"><Globe size={16} aria-hidden="true" /></span>
-          <p className="bcp-cur-rotulo">Distância percorrida</p>
-          {distanciaKm > 0 ? (
-            <div className="bcp-cur-distancia">
-              <div>
-                <strong className="bcp-cur-numero">
-                  {formatar(distanciaAnimada)}
-                  <small>{unidade === "km" ? " km" : " NM"}</small>
-                </strong>
-                <p className="bcp-cur-legenda">
-                  {voltas
-                    ? `${formatar(fracaoTerra, 1)} voltas ao redor da Terra`
-                    : `${formatar(fracaoTerra * 100, 1)}% de uma volta ao redor da Terra`}
-                </p>
-              </div>
-              <div className="bcp-cur-anel-caixa">
-                <AnelTerra fracao={fracaoTerra} />
-                <span>{voltas ? `${formatar(fracaoTerra, 1)}×` : `${formatar(fracaoTerra * 100)}%`}</span>
-              </div>
-            </div>
-          ) : (
-            <p className="bcp-cur-legenda">Nenhuma distância registrada nas etapas deste período.</p>
-          )}
-        </article>
-
-        <article className="bcp-cur-card">
-          <span className="bcp-cur-icone"><MapPin size={16} aria-hidden="true" /></span>
-          <p className="bcp-cur-rotulo">Destino mais visitado</p>
-          {!chaveIgnorados.trim() && <p className="bcp-cur-legenda">Base não cadastrada; ranking sem exclusão.</p>}
-          {campeao ? (
-            <>
-              <strong className="bcp-cur-destino">{campeao.nome || campeao.icao}</strong>
+      <GradeWidgetsCotista
+        rowHeight={250}
+        widgets={[
+          { id: "tempo", size: "sm", label: "Tempo de voo", conteudo: (
+            <article className="bcp-cur-card">
+              <span className="bcp-cur-icone"><Clock3 size={16} aria-hidden="true" /></span>
+              <p className="bcp-cur-rotulo">Tempo de voo</p>
+              <strong className="bcp-cur-numero">{formatarHoras(horasAnimadas)}</strong>
               <p className="bcp-cur-legenda">
-                {campeao.nome ? `${campeao.icao} · ` : ""}
-                {campeao.quantidade} {campeao.quantidade === 1 ? "pouso" : "pousos"}
+                {dados.quantidade > 0
+                  ? `${formatar(dados.quantidade)} ${dados.quantidade === 1 ? "etapa" : "etapas"} · ${formatar(horasExibidas / 24, 1)} dia(s) no ar`
+                  : "Sem etapas detalhadas no período"}
               </p>
-              {dados.destinos.length > 1 && (
-                <ol className="bcp-cur-ranking">
-                  {dados.destinos.slice(1).map((d, i) => (
-                    <li key={d.icao}>
-                      <span className="bcp-cur-posicao">{i + 2}º</span>
-                      <span className="bcp-cur-nome" title={d.nome || d.icao}>{d.nome || d.icao}</span>
-                      <span className="bcp-cur-barra">
-                        <i style={{ width: `${(d.quantidade / maximoVisitas) * 100}%` }} />
-                      </span>
-                      <span className="bcp-cur-qtd">{d.quantidade}</span>
-                    </li>
-                  ))}
-                </ol>
+            </article>
+          ) },
+          { id: "distancia", size: "sm", label: "Distância percorrida", conteudo: (
+            <article className="bcp-cur-card">
+              <span className="bcp-cur-icone"><Globe size={16} aria-hidden="true" /></span>
+              <p className="bcp-cur-rotulo">Distância percorrida</p>
+              {distanciaKm > 0 ? (
+                <div className="bcp-cur-distancia">
+                  <div>
+                    <strong className="bcp-cur-numero">
+                      {formatar(distanciaAnimada)}
+                      <small>{unidade === "km" ? " km" : " NM"}</small>
+                    </strong>
+                    <p className="bcp-cur-legenda">
+                      {voltas
+                        ? `${formatar(fracaoTerra, 1)} voltas ao redor da Terra`
+                        : `${formatar(fracaoTerra * 100, 1)}% de uma volta ao redor da Terra`}
+                    </p>
+                  </div>
+                  <div className="bcp-cur-anel-caixa">
+                    <AnelTerra fracao={fracaoTerra} />
+                    <span>{voltas ? `${formatar(fracaoTerra, 1)}×` : `${formatar(fracaoTerra * 100)}%`}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="bcp-cur-legenda">Nenhuma distância registrada nas etapas deste período.</p>
               )}
-            </>
-          ) : (
-            <p className="bcp-cur-legenda">{chaveIgnorados ? "Sem destinos fora da base registrados no período." : "Sem destinos registrados no período."}</p>
-          )}
-        </article>
-      </div>
+            </article>
+          ) },
+          { id: "destino", size: "wide", label: "Destino mais visitado", conteudo: (
+            <article className="bcp-cur-card">
+              <span className="bcp-cur-icone"><MapPin size={16} aria-hidden="true" /></span>
+              <p className="bcp-cur-rotulo">Destino mais visitado</p>
+              {!chaveIgnorados.trim() && <p className="bcp-cur-legenda">Base não cadastrada; ranking sem exclusão.</p>}
+              {campeao ? (
+                <>
+                  <strong className="bcp-cur-destino">{campeao.nome || campeao.icao}</strong>
+                  <p className="bcp-cur-legenda">
+                    {campeao.nome ? `${campeao.icao} · ` : ""}
+                    {campeao.quantidade} {campeao.quantidade === 1 ? "pouso" : "pousos"}
+                  </p>
+                  {dados.destinos.length > 1 && (
+                    <ol className="bcp-cur-ranking">
+                      {dados.destinos.slice(1).map((d, i) => (
+                        <li key={d.icao}>
+                          <span className="bcp-cur-posicao">{i + 2}º</span>
+                          <span className="bcp-cur-nome" title={d.nome || d.icao}>{d.nome || d.icao}</span>
+                          <span className="bcp-cur-barra">
+                            <i style={{ width: `${(d.quantidade / maximoVisitas) * 100}%` }} />
+                          </span>
+                          <span className="bcp-cur-qtd">{d.quantidade}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </>
+              ) : (
+                <p className="bcp-cur-legenda">{chaveIgnorados ? "Sem destinos fora da base registrados no período." : "Sem destinos registrados no período."}</p>
+              )}
+            </article>
+          ) },
+        ]}
+      />
 
       {fatoAtual && (
         <footer className="bcp-cur-fato" aria-live="polite">
@@ -247,8 +255,7 @@ const CSS_CURIOSIDADES = `
 .bcp .bcp-cur-unidade{display:inline-flex;padding:3px;border-radius:9px;background:var(--bcp-soft);gap:2px}
 .bcp .bcp-cur-unidade button{border:0;background:none;padding:6px 11px;border-radius:7px;font-size:12px;color:var(--bcp-muted)}
 .bcp .bcp-cur-unidade button[aria-pressed="true"]{background:var(--bcp-card);color:var(--bcp-fg);box-shadow:0 1px 2px rgba(0,0,0,.18)}
-.bcp .bcp-cur-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.bcp .bcp-cur-card{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;padding:16px;border-radius:12px;background:var(--bcp-soft)}
+.bcp .bcp-cur-card{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;height:100%;overflow-y:auto;padding:16px}
 .bcp .bcp-cur-icone{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--bcp-card);color:var(--bcp-accent);margin-bottom:6px}
 .bcp .bcp-cur-rotulo{font-size:12px;color:var(--bcp-muted)}
 .bcp .bcp-cur-numero{font-size:30px;line-height:1.15;font-weight:650;letter-spacing:-.6px;font-variant-numeric:tabular-nums}
@@ -273,7 +280,6 @@ const CSS_CURIOSIDADES = `
 .bcp .bcp-cur-fato b{color:var(--bcp-accent);font-weight:600}
 .bcp .bcp-cur-fato button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--bcp-border);background:var(--bcp-card);border-radius:8px;padding:7px 11px;font-size:12px}
 .bcp .bcp-cur-fato button:hover{background:var(--bcp-soft)}
-@container(max-width:900px){.bcp .bcp-cur-grade{grid-template-columns:repeat(2,minmax(0,1fr))}.bcp .bcp-cur-grade>:last-child{grid-column:1 / -1}}
-@container(max-width:560px){.bcp .bcp-cur{padding:14px}.bcp .bcp-cur-grade{grid-template-columns:minmax(0,1fr)}.bcp .bcp-cur-numero{font-size:26px}}
+@container(max-width:560px){.bcp .bcp-cur{padding:14px}.bcp .bcp-cur-numero{font-size:26px}}
 @media(prefers-reduced-motion:no-preference){.bcp .bcp-cur-anel-valor{transition:stroke-dashoffset .9s cubic-bezier(.4,0,.2,1)}}
 `;

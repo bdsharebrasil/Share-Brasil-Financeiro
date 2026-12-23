@@ -540,11 +540,7 @@ function AbastecimentoLinhaCotista({
     <tr
       aria-selected={selected}
       className={`transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.03] ${
-        vinculadoDiario
-          ? "bg-amber-200/70 font-bold dark:bg-amber-400/15"
-          : selected
-            ? "bg-sky-50 dark:bg-white/[0.06]"
-            : ""
+        selected ? "bg-sky-50 dark:bg-white/[0.06]" : ""
       }`}
     >
       <td className="px-2 py-3 text-center">
@@ -691,7 +687,7 @@ function AbastecimentoLinhaCotista({
         )}
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-right font-mono tabular-nums">
-        <div className="font-semibold text-slate-900 dark:text-white">
+        <div className={`font-semibold text-slate-900 dark:text-white${vinculadoDiario ? " rounded bg-amber-200/70 px-1.5 py-0.5 dark:bg-amber-400/15" : ""}`}>
           {Number(record.litros || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1 })} L
         </div>
       </td>

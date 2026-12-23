@@ -1213,6 +1213,15 @@ export default function ControleAbastecimento({
     setPreview(null);
   };
 
+  const visualizarAnexoDoFormulario = (type: TipoAnexo, file: File | null) => {
+    if (!file) {
+      if (editing) void previewFile(editing.id, type);
+      return;
+    }
+    if (preview) URL.revokeObjectURL(preview.url);
+    setPreview({ url: URL.createObjectURL(file), mime: file.type, tipo: type });
+  };
+
   return (
     <div className="app-page diario-bordo route-enter space-y-5">
       <AnimatedToastStack
@@ -1278,6 +1287,7 @@ export default function ControleAbastecimento({
               files={files}
               setFiles={setFiles}
               setField={setField}
+              onVisualizarAnexo={visualizarAnexoDoFormulario}
               onError={notifyError}
               onClose={closeForm}
               onSave={() => void save()}
@@ -1679,15 +1689,18 @@ function CampoAnexo({
   file,
   existingUrl,
   onFileChange,
+  onVisualizar,
   onError,
 }: {
   label: string;
   file: File | null;
   existingUrl?: string | null;
   onFileChange: (file: File) => void;
+  onVisualizar: () => void;
   onError: (message: string) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const anexado = Boolean(file || existingUrl);
   const nome = file?.name || (existingUrl ? "Anexado" : "");
 
   return (
@@ -1696,13 +1709,26 @@ function CampoAnexo({
         type="button"
         size="icon"
         variant="outline"
-        aria-label={`Anexar ou substituir ${label}`}
-        title={file?.name || `${existingUrl ? "Substituir" : "Anexar"} ${label}`}
-        className="h-10 w-10 min-h-0 shrink-0 p-0"
-        onClick={() => inputRef.current?.click()}
+        aria-label={anexado ? `Visualizar ${label} anexado` : `Anexar ${label}`}
+        title={anexado ? `Abrir ${label} anexado` : `Anexar ${label}`}
+        className={`h-10 w-10 min-h-0 shrink-0 p-0 ${anexado ? "text-[var(--app-info)]" : ""}`}
+        onClick={() => (anexado ? onVisualizar() : inputRef.current?.click())}
       >
         <CircleFadingArrowUpIcon aria-hidden="true" />
       </Button>
+      {anexado && (
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={`Substituir ${label}`}
+          title={`Substituir ${label}`}
+          className="h-8 w-8 min-h-0 shrink-0 p-0"
+          onClick={() => inputRef.current?.click()}
+        >
+          <Upload size={14} aria-hidden="true" />
+        </Button>
+      )}
       <input
         ref={inputRef}
         className="hidden"
@@ -1740,6 +1766,7 @@ function AbastecimentoForm({
   files,
   setFiles,
   setField,
+  onVisualizarAnexo,
   onError,
   onClose,
   onSave,
@@ -1752,6 +1779,7 @@ function AbastecimentoForm({
   files: Arquivos;
   setFiles: React.Dispatch<React.SetStateAction<Arquivos>>;
   setField: (key: keyof Form, value: string | boolean) => void;
+  onVisualizarAnexo: (type: TipoAnexo, file: File | null) => void;
   onError: (message: string) => void;
   onClose: () => void;
   onSave: () => void;
@@ -1787,6 +1815,7 @@ function AbastecimentoForm({
       file={files[type]}
       existingUrl={existingUrl}
       onFileChange={(file) => setFiles((atual) => ({ ...atual, [type]: file }))}
+      onVisualizar={() => onVisualizarAnexo(type, files[type])}
       onError={onError}
     />
   );

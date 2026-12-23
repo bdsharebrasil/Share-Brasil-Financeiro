@@ -328,7 +328,9 @@ export default function PlanoDeVoo({
                       {pln.credenciais?.cadastrado
                         ? pln.credenciais.envioHabilitado
                           ? "ENVIO ATIVO"
-                          : "MODO SEGURO"
+                          : pln.credenciais.integracaoConfigurada
+                            ? "MODO SEGURO"
+                            : "INTEGRAÇÃO PENDENTE"
                         : "SEM CREDENCIAIS"}
                     </span>
                   )}
@@ -337,10 +339,16 @@ export default function PlanoDeVoo({
                 <div className="space-y-3 p-4">
                  
 
-                  {pln.credenciais?.cadastrado && !pln.credenciais.envioHabilitado && (
+                  {pln.credenciais?.cadastrado && !pln.credenciais.integracaoConfigurada && (
                     <p className="flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
                       <AlertTriangle size={14} className="shrink-0" />
-                      Modo seguro: envio real desabilitado.
+                      Integração pendente: os contratos oficiais de validação/envio do SIGMA ainda não estão configurados. Validação e envio real estão indisponíveis.
+                    </p>
+                  )}
+                  {pln.credenciais?.cadastrado && pln.credenciais.integracaoConfigurada && !pln.credenciais.envioHabilitado && (
+                    <p className="flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                      <AlertTriangle size={14} className="shrink-0" />
+                      Modo seguro: envio real desabilitado pela configuração.
                     </p>
                   )}
 
@@ -359,7 +367,7 @@ export default function PlanoDeVoo({
                       {pln.conectando
                         ? "Conectando…"
                         : pln.conectado
-                          ? "Conectado ao SIGMA/PLN"
+                          ? "Sessão autenticada no SIGMA"
                           : "Conectar ao SIGMA/PLN"}
                     </button>
 
@@ -369,7 +377,8 @@ export default function PlanoDeVoo({
                       disabled={
                         pln.validando ||
                         pln.carregandoCredenciais ||
-                        !pln.credenciais?.cadastrado
+                        !pln.credenciais?.cadastrado ||
+                        !pln.credenciais.integracaoConfigurada
                       }
                       className="inline-flex h-9 items-center gap-2 rounded-lg border border-primary/40 bg-primary/5 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/10 disabled:opacity-45"
                     >
@@ -718,11 +727,10 @@ export default function PlanoDeVoo({
             />
             <span>Revisei e confirmo o envio deste plano de voo real ao PLN/AFTN.</span>
           </label>
-          {!pln.credenciais?.envioHabilitado && (
-            <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">
-              Envio indisponível: o modo seguro permanece desligado.
-            </p>
-          )}
+          <p className="text-xs text-amber-700 dark:text-amber-300">
+            A validação usa a rota observada no SIGMA. A rota de envio é uma tentativa não confirmada; a resposta/erro será exibida aqui.
+          </p>
+          {pln.erro && <Aviso erro>{pln.erro}</Aviso>}
           <DialogFooter>
             <button
               type="button"

@@ -131,6 +131,12 @@ test('item 18 recebe operador do cadastro em OPR/ e substitui valor antigo sem d
     'REG/PRABC OPR/SHARE BRASIL AVIAÇÃO');
 });
 
+test('remove dados suplementares Item 19 anexados com hífens ao Campo 18 sem perder ORGN', () => {
+  const contaminado = 'PBN/B2C2D2O2S1 DOF/261224 OPR/TRANSPORTADORA ALDO-E/0430 P/003 R/VHF-A/BRANCA E PRETA-C/RODRIGO M. TOSCANO ORGN/SBSPSIGX';
+  assert.equal(atualizarOperadorItem18(contaminado, 'Transportadora Aldo'),
+    'PBN/B2C2D2O2S1 DOF/261224 ORGN/SBSPSIGX OPR/TRANSPORTADORA ALDO');
+});
+
 test('monta rascunho DCT com ou sem fixos sem duplicar os aeródromos', () => {
   assert.equal(montarRascunhoDct('', 'SBGR', 'SBBR'), 'DCT');
   assert.equal(montarRascunhoDct('BOKAT, dct METIM', 'SBGR', 'SBBR'), 'DCT BOKAT DCT METIM DCT');

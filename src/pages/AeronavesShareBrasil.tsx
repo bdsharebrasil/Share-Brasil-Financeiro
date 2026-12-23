@@ -41,6 +41,7 @@ const desempenho: Campo[] = [
   { chave: "performance_taxa_descida_fpm", rotulo: "Taxa de descida (ft/min)", numero: true },
 ];
 const equipamentos: Campo[] = [
+  { chave: "operador", rotulo: "Operador (ICAO Item 18 · OPR/)", exemplo: "SHARE BRASIL AVIAÇÃO" },
   { chave: "designador_icao", rotulo: "Designador ICAO", exemplo: "SR20" },
   { chave: "equipamentos_icao", rotulo: "Comunicação e navegação (10a)", exemplo: "SDFGR" },
   { chave: "vigilancia_icao", rotulo: "Vigilância (10b)", exemplo: "LB1" },

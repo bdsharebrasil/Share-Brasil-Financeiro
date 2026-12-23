@@ -58,13 +58,21 @@ export function pessoasNoPlano(passageiros: number | null | undefined, tripulant
 
 export function atualizarOperadorItem18(texto: string, operador: string): string {
   const nome = operador.trim().replace(/\s+/g, " ").toUpperCase();
-  const campos = [...texto.matchAll(/(^|\s)([A-Z]{3})\//gi)];
-  const prefixo = campos.length ? texto.slice(0, campos[0]!.index).trim() : texto.trim();
+  const marcadorItem19 = /-E\//i.exec(texto);
+  let textoItem18 = texto;
+  if (marcadorItem19?.index !== undefined) {
+    const inicioItem18 = marcadorItem19.index;
+    const sufixo = texto.slice(inicioItem18);
+    const proximoIndicador = /\s+(?=(?:RMK|REG|TYP|PBN|NAV|DAT|SUR|DEP|DEST|DOF|SEL|CODE|DLE|OPR|ORGN|PER|ALTN|RALT|TALT|RIF|STS|COM|EET|TAS|IFP)\/)/i.exec(sufixo);
+    textoItem18 = `${texto.slice(0, inicioItem18).trim()}${proximoIndicador ? ` ${sufixo.slice(proximoIndicador.index).trim()}` : ""}`.trim();
+  }
+  const campos = [...textoItem18.matchAll(/(^|\s)([A-Z]{3,4})\//gi)];
+  const prefixo = campos.length ? textoItem18.slice(0, campos[0]!.index).trim() : textoItem18.trim();
   const restantes = campos
     .map((campo, indice) => {
       const inicio = campo.index! + campo[1].length + campo[2].length + 1;
-      const fim = campos[indice + 1]?.index ?? texto.length;
-      return { codigo: campo[2].toUpperCase(), valor: texto.slice(inicio, fim).trim() };
+      const fim = campos[indice + 1]?.index ?? textoItem18.length;
+      return { codigo: campo[2].toUpperCase(), valor: textoItem18.slice(inicio, fim).trim() };
     })
     .filter(campo => campo.codigo !== "OPR" && campo.valor)
     .map(campo => `${campo.codigo}/${campo.valor}`);

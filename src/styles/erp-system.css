@@ -5,7 +5,7 @@
  */
 
 /* Superfície de trabalho suave no modo claro para destacar os painéis brancos */
-html:not(.dark) :is(.app-shell, .conteudo-principal) {
+html:not(.dark) .app-shell {
   background-color: var(--erp-workspace) !important;
 }
 

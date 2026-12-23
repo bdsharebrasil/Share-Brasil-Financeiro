@@ -18,7 +18,7 @@
   --popover-border: 218 20% 60%;
 
   /* Cores de marca/ação */
-  --primary: 218 88% 44%;
+  --primary: 215 68% 28%;
   --primary-foreground: 0 0% 100%;
   --secondary: 216 22% 81%;
   --secondary-foreground: 224 56% 7%;
@@ -29,9 +29,9 @@
   --destructive: 354 78% 52%;
   --destructive-foreground: 0 0% 100%;
   --input: 218 20% 48%;
-  --ring: 218 88% 52%;
+  --ring: 215 68% 28%;
 
-  --sidebar: 222 50% 12%;
+  --sidebar: 216 48% 12%;
   --sidebar-foreground: 215 51% 93%;
   --sidebar-border: 220 35% 22%;
   --sidebar-primary: 217 100% 68%;
@@ -63,7 +63,7 @@
   --app-action-text: #ffffff;
   --app-action-line: var(--app-action);
   --app-action-line-hover: var(--app-action-hover);
-  --app-cabecalho: #101c2e;
+  --app-cabecalho: hsl(var(--sidebar));
   --botao-claro: #173f78;
   --botao-claro-hover: #2a62b8;
   --app-selected: hsl(var(--primary) / .10);
@@ -171,19 +171,19 @@
   --radius: .75rem;
 
   /* Superfícies: marinho profundo com camadas perceptíveis */
-  --background: 218 45% 7%;
+  --background: 213 50% 7%;
   --foreground: 216 30% 94%;
-  --card: 216 48% 10%;
+  --card: 212 38% 8%;
   --card-foreground: 216 30% 94%;
-  --card-border: 216 36% 19%;
+  --card-border: 210 18% 15%;
   --border: 216 34% 20%;
   --popover: 216 45% 13%;
   --popover-foreground: 216 30% 94%;
   --popover-border: 216 36% 24%;
 
   /* Ação principal: azul Share, sem amarelo como cor dominante */
-  --primary: 207 91% 52%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 144 80% 43%;
+  --primary-foreground: 214 47% 6%;
   --secondary: 216 38% 15%;
   --secondary-foreground: 216 28% 92%;
   --muted: 216 35% 14%;
@@ -193,17 +193,17 @@
   --destructive: 0 68% 52%;
   --destructive-foreground: 0 0% 100%;
   --input: 216 29% 29%;
-  --ring: 207 91% 58%;
+  --ring: 144 80% 43%;
 
   /* Sidebar */
-  --sidebar: 218 62% 7%;
+  --sidebar: 214 47% 3%;
   --sidebar-foreground: 216 28% 92%;
   --sidebar-border: 216 38% 17%;
-  --sidebar-primary: 207 91% 52%;
-  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-primary: 144 80% 43%;
+  --sidebar-primary-foreground: 214 47% 6%;
   --sidebar-accent: 210 58% 17%;
   --sidebar-accent-foreground: 216 30% 96%;
-  --sidebar-ring: 207 91% 58%;
+  --sidebar-ring: 144 80% 43%;
 
   /* Tabelas: cabeçalho mais claro que o corpo e separadores discretos */
   --table-head: 216 42% 14%;
@@ -222,16 +222,16 @@
   --chart-5: 0 76% 63%;
 
   /* Botões e ações */
-  --app-action: #168BE0;
-  --app-action-hover: #269CF0;
-  --app-action-text: #FFFFFF;
-  --app-action-line: #168BE0;
-  --app-action-line-hover: #42A9F4;
-  --app-cabecalho: #070F1D;
+  --app-action: #16c75e;
+  --app-action-hover: #2ee076;
+  --app-action-text: #04070b;
+  --app-action-line: #16c75e;
+  --app-action-line-hover: #2ee076;
+  --app-cabecalho: hsl(var(--sidebar));
   --botao-claro: #173f78;
   --botao-claro-hover: #2a62b8;
-  --app-selected: hsl(207 91% 52% / .16);
-  --app-selected-line: hsl(207 91% 60% / .72);
+  --app-selected: hsl(144 80% 43% / .16);
+  --app-selected-line: hsl(144 80% 50% / .72);
 
   /* Elevação discreta: sem glow azul e sem sombras pesadas */
   --app-hl: hsl(0 0% 100% / .035);
@@ -520,6 +520,17 @@ body:has(.app-shell) {
   color: hsl(var(--sidebar-foreground));
   border-color: hsl(var(--sidebar-border));
   flex-shrink: 0;
+}
+
+.app-shell .conteudo-principal {
+  background-color: var(--app-cabecalho);
+}
+
+@media (min-width: 768px) {
+  .app-shell .app-main-scroll {
+    border-top-left-radius: 16px;
+    overflow: hidden;
+  }
 }
 
 .app-main-scroll {
@@ -3032,13 +3043,13 @@ html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .finance
 
 /* Sidebar e navegação ativa */
 .dark .app-topbar {
-  background: #070F1D;
+  background: hsl(var(--sidebar));
   border-color: hsl(216 38% 17%);
 }
 .dark :is(
   .bg-sidebar, [data-sidebar="sidebar"], .sidebar, .app-sidebar
 ) {
-  background-color: #070F1D;
+  background-color: hsl(var(--sidebar));
   color: #E8EEF7;
   border-color: hsl(216 38% 17%);
 }
@@ -3051,21 +3062,21 @@ html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .finance
   .agenda-control[aria-current="page"],
   .agenda-control[aria-pressed="true"]
 ) {
-  background-color: hsl(207 82% 31% / .72);
+  background-color: var(--app-selected);
   color: #FFFFFF;
-  box-shadow: inset 0 0 0 1px hsl(207 91% 60% / .35);
+  box-shadow: inset 0 0 0 1px var(--app-selected-line);
 }
 
-/* Ações primárias sempre azuis no dark */
+/* Ações primárias no dark */
 .dark :is(
   .financeiro-primary-action, .cotista-btn-primary,
   .agenda-primary, .btn-primary, .btn-primary:not(:disabled),
   [data-erp-button][data-variant="default"]
 ) {
-  background-color: #168BE0;
-  border-color: #168BE0;
-  color: #FFFFFF;
-  box-shadow: 0 4px 10px -7px hsl(207 91% 52% / .48);
+  background-color: var(--app-action);
+  border-color: var(--app-action);
+  color: var(--app-action-text);
+  box-shadow: 0 4px 10px -7px hsl(144 80% 43% / .48);
 }
 @media (hover: hover) and (pointer: fine) {
   .dark :is(
@@ -3073,9 +3084,9 @@ html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .finance
     .agenda-primary, .btn-primary,
     [data-erp-button][data-variant="default"]
   ):hover:not(:disabled) {
-    background-color: #269CF0;
-    border-color: #42A9F4;
-    color: #FFFFFF;
+    background-color: var(--app-action-hover);
+    border-color: var(--app-action-line-hover);
+    color: var(--app-action-text);
   }
 }
 
@@ -3085,7 +3096,7 @@ html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .finance
 }
 .dark :is(input, select, textarea, .campo, .app-control, .app-search):focus,
 .dark :is(input, select, textarea, .campo, .app-control, .app-search):focus-within {
-  border-color: #168BE0;
+  border-color: var(--app-action);
 }
 .dark select option {
   background: #101B2D;
@@ -3118,8 +3129,8 @@ html:not(.dark) :is(.app-card, .app-table-frame, .erp-tabela-container, .finance
 .dark :is(.app-segmented > button.is-active,
   .app-segmented > button[aria-pressed="true"],
   .app-segmented > button[aria-selected="true"]) {
-  background-color: #168BE0;
-  color: #FFFFFF;
+  background-color: var(--app-action);
+  color: var(--app-action-text);
 }
 .dark .hp-status-tab[aria-pressed="true"] {
   box-shadow: none;

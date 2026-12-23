@@ -913,10 +913,15 @@ export function BaixaStepperCard({
     setSalvando(true);
 
     const linhaPrincipal = participantes[0];
-    const dataFinal =
-      (!pagamentoPorRateio && linhaPrincipal?.dataPagamento) || dataPagamento || hoje();
-    const formaFinal =
-      (!pagamentoPorRateio && linhaPrincipal?.formaPagamento) || formaPagamento;
+    const linhaPagadora = participantes.find(
+      (r) => r.pagarAgora !== false && r.saldoPendente !== false,
+    );
+    const dataFinal = pagamentoPorRateio
+      ? linhaPagadora?.dataPagamento || hoje()
+      : linhaPrincipal?.dataPagamento || dataPagamento || hoje();
+    const formaFinal = pagamentoPorRateio
+      ? linhaPagadora?.formaPagamento || formaPagamento
+      : linhaPrincipal?.formaPagamento || formaPagamento;
     const valorFinal = pagamentoPorRateio ? valorCentavos : valorEfetivoBaixaCentavos;
     const divergencia = valorEfetivoBaixaCentavos !== valorCentavos;
 
@@ -2071,7 +2076,7 @@ export function BaixaStepperCard({
                   </span>
                 </div>
               </div>
-            ) : (
+            ) : !pagamentoPorRateio && (
               <div className="rounded-2xl border border-border bg-muted/50 p-2.5">
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
                   Dados do pagamento

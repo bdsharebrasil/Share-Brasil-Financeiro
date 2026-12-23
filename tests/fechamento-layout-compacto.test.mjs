@@ -10,10 +10,12 @@ const estilos = ler("../src/components/FinanceiroCotista/lancamentos-cotista-tab
 const compacto = ler("../src/components/FinanceiroCotista/fechamento-compacto.css");
 const geral = ler("../src/components/FinanceiroCotista/financeiro-cotista.css");
 
-test("retorno ao dashboard usa a mesma linha do contexto da aeronave", () => {
+test("contexto do financeiro cotista organiza os controlos numa topbar responsiva", () => {
   assert.match(pagina, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
   assert.doesNotMatch(pagina, /mb-3 flex justify-end[\s\S]{0,160}Dashboard financeiro/);
-  assert.match(cotista, /cotista-contexto-acoes/);
+  assert.match(cotista, /aria-label="Contexto do financeiro cotista"/);
+  assert.match(cotista, /className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"/);
+  assert.match(cotista, /className="flex min-w-0 flex-1 flex-wrap items-center gap-2"/);
   assert.match(cotista, /onClick=\{aoVoltarDashboard\}/);
 });
 
@@ -44,12 +46,16 @@ test("a tabela usa rolagem própria com cabeçalho fixo e limite responsivo", ()
   assert.match(compacto, /\.app-main-scroll main:has\(\.balanco-cotista-workspace\)/);
 });
 
-test("o CSS compacto é isolado do restante do Financeiro Cotista", () => {
-  assert.match(cotista, /import "\.\/fechamento-compacto\.css"/);
-  assert.match(cotista, /modoFechamento \? "financeiro-fechamento-compacto space-y-2"/);
-  assert.match(compacto, /\.financeiro-profissional\.financeiro-fechamento-compacto/);
-  assert.doesNotMatch(compacto, /\.fb(?:[-\s.{])/);
-  assert.doesNotMatch(geral, /\.fb(?:[-\s.{])/);
+test("Financeiro Cotista dispensa CSS local e mantém os layouts responsivos", () => {
+  assert.doesNotMatch(cotista, /^import .*\.(?:css|scss|sass)/m);
+  assert.doesNotMatch(fechamento, /^import .*\.(?:css|scss|sass)/m);
+  assert.match(cotista, /modoFechamento \? "space-y-3" : "space-y-4"/);
+  assert.match(cotista, /grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4/);
+  assert.match(fechamento, /grid grid-cols-1 gap-4 lg:grid-cols-12/);
+  assert.match(fechamento, /overflow-x-auto/);
+  assert.match(fechamento, /sticky left-0 z-10 bg-card/);
+  assert.match(fechamento, /print:hidden/);
+  assert.match(fechamento, /print:shadow-none/);
 });
 
 test("balanço distingue custos reais e de empréstimos e mantém acerto independente", () => {

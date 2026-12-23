@@ -3,9 +3,6 @@ import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { userFacingMessage } from "@/lib/errors";
 import { tryParseReaisToCentavos } from "@/lib/money";
-import "./fechamento-balanco.css";
-import "./lancamentos-cotista-table.css";
-import "./fechamento-custos.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Columns2, Eye, EyeOff, FileDown, Filter, Fuel, List, MoreHorizontal, Paperclip, Printer, ReceiptText, Search, Utensils, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
@@ -353,26 +350,26 @@ export function FechamentoBalancoReferencia({
 
   if (carregando && !d)
     return (
-      <div className="fb" role="status">
-        <div className="fb-empty">Carregando fechamento…</div>
+      <div className="min-w-0 max-w-full space-y-4 print:space-y-2" role="status">
+        <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Carregando fechamento…</div>
       </div>
     );
   if (erro)
     return (
-      <TransientNotice status="error"><div className="fb" role="alert">
-        <div className="fb-empty">Não foi possível carregar o balanço: {erro}</div>
+      <TransientNotice status="error"><div className="min-w-0 max-w-full space-y-4 print:space-y-2" role="alert">
+        <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Não foi possível carregar o balanço: {erro}</div>
       </div></TransientNotice>
     );
   if (!d || !b || !total || !b.meses.length)
     return (
-      <div className="fb">
-        <div className="fb-empty">Selecione a aeronave e os meses do fechamento.</div>
+      <div className="min-w-0 max-w-full space-y-4 print:space-y-2 print:shadow-none">
+        <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">Selecione a aeronave e os meses do fechamento.</div>
       </div>
     );
   if (d.balanco_escopo && d.balanco_escopo !== "aeronave")
     return (
-      <div className="fb">
-        <div className="fb-empty">O fechamento precisa dos dados consolidados da aeronave.</div>
+      <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
+        <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">O fechamento precisa dos dados consolidados da aeronave.</div>
       </div>
     );
 
@@ -576,15 +573,15 @@ export function FechamentoBalancoReferencia({
     const direcao = ordenacaoLancamentos?.chave === chave ? ordenacaoLancamentos.direcao : null;
     const Icone = direcao === "asc" ? ChevronUp : direcao === "desc" ? ChevronDown : ChevronsUpDown;
     return (
-      <div className="cotista-th-inner">
+      <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"
-          className="cotista-sort-btn"
+          className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold text-foreground hover:text-primary"
           data-active={direcao !== null}
           title={`Ordenar por ${rotulo}`}
           onClick={() => alternarOrdenacaoLancamento(chave)}
         >
-          <span className="cotista-th-title">
+          <span className="flex min-w-0 flex-col">
             <span>{rotulo}</span>
             {subtitulo && <small>{subtitulo}</small>}
           </span>
@@ -599,7 +596,7 @@ export function FechamentoBalancoReferencia({
     <span
       role="separator"
       aria-orientation="vertical"
-      className="cotista-resizer"
+      className="absolute right-0 top-0 z-20 h-full w-2 cursor-col-resize touch-none"
       onPointerDown={(evento) => iniciarRedimensionamentoLancamento(chave, coluna.minimo, evento)}
       onDoubleClick={() => setLarguras((atual) => ({ ...atual, [chave]: coluna.largura }))}
     />
@@ -613,30 +610,31 @@ export function FechamentoBalancoReferencia({
   });
 
   return (
-    <div className="fb">
-      <header className="fb-page-header" data-secao={aba}>
-        <div className="fb-page-heading">
-          <h1>Fechamento de balanço</h1>
+    <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
+      <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between" data-secao={aba}>
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">Fechamento de balanço</h1>
+          <p className="text-xs text-muted-foreground">{periodo || "Período consolidado"} · {competencias.length} {competencias.length === 1 ? "competência" : "competências"}</p>
         </div>
-        {filtrosAbas && <div className="fb-tab-filtros fb-page-filtros">{filtrosAbas}</div>}
+        {filtrosAbas && <div className="flex flex-wrap items-center gap-2 print:hidden">{filtrosAbas}</div>}
       </header>
       {b.voosSemVinculo.length > 0 && (
-        <p className="fb-warning-banner" role="status">
+        <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200" role="status">
           <strong>Atenção:</strong> {b.voosSemVinculo.length} voo(s) sem titular identificado entram
           no total da aeronave, mas precisam de vínculo no diário para compor as horas individuais.
         </p>
       )}
 
-      <div className="fb-commandbar" data-secao={aba}>
+      <div className="overflow-x-auto pb-1 print:hidden" data-secao={aba}>
         <SlidingTabs
-          className="fb-tabs-raiz"
+          className="w-max min-w-full"
           value={aba}
           onValueChange={(valor) => {
             const item = ABAS.find(({ id }) => id === valor);
             if (item) setAba(item.id);
           }}
         >
-          <SlidingTabsList aria-label="Seções do fechamento" className="fb-tabs">
+          <SlidingTabsList aria-label="Seções do fechamento" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
             {ABAS.map((item) => (
               <SlidingTabsTab
                 key={item.id}
@@ -656,15 +654,15 @@ export function FechamentoBalancoReferencia({
           id="fb-panel-balanco"
           role="tabpanel"
           aria-labelledby="fb-tab-balanco"
-          className="fb-section-stack"
+          className="min-w-0 space-y-4"
         >
-          <div className="px-[17px]">
-            <section className="fb-card fb-exec-card self-start">
-              <div className="fb-card-head">
-                <h2>Indicadores de viagem e combustível</h2>
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+                <h2 className="text-sm font-bold text-foreground">Indicadores de viagem e combustível</h2>
               </div>
-              <div className="fb-exec-indicadores">
-                <div className="grid gap-2 min-w-0">
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 p-4 md:grid-cols-12 sm:p-5">
+                <div className="min-w-0 space-y-2 md:col-span-8">
                   <TransactionList
                     header={
                       <div className="grid gap-1">
@@ -684,54 +682,65 @@ export function FechamentoBalancoReferencia({
                   {mediasViagem.categorias.length === 0 && <small className="text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
                   {mediasViagem.semDetalhamento > 0 && <small role="status" className="text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
                 </div>
-                <div className="fb-exec-indicador">
-                  <span>Combustível ({indicadoresDespesas.combustivel.quantidade})</span>
-                  <strong>{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
-                  <small>Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small>
+                <div className="flex min-w-0 flex-col justify-between rounded-xl border border-border bg-muted/30 p-4 md:col-span-4">
+                  <span className="text-xs font-medium text-muted-foreground">Combustível ({indicadoresDespesas.combustivel.quantidade})</span>
+                  <strong className="my-2 font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
+                  <small className="text-xs text-muted-foreground">Ticket médio: {money(indicadoresDespesas.combustivel.ticketMedioCentavos)}</small>
                 </div>
               </div>
             </section>
+            <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:col-span-4">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3.5 sm:px-5">
+                <h2 className="text-sm font-bold text-foreground">Resumo do período</h2>
+                <span className="font-mono text-xs text-muted-foreground">{lancamentos.length} itens</span>
+              </div>
+              <div className="flex flex-1 flex-col justify-center gap-2.5 p-4 text-xs sm:p-5">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5"><span className="text-muted-foreground">Custos fixos</span><span className="font-mono font-semibold tabular-nums text-foreground">{money(total.fixos)}</span></div>
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3.5 py-2.5"><span className="text-muted-foreground">Custos variáveis</span><span className="font-mono font-semibold tabular-nums text-foreground">{money(total.variaveis)}</span></div>
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-2.5"><span className="font-medium text-foreground">Total consolidado</span><span className="font-mono text-sm font-bold tabular-nums text-primary">{money(total.total)}</span></div>
+              </div>
+            </section>
           </div>
-          <section className="fb-card fb-card-categorias">
-            <div className="fb-card-head">
-              <h2>Detalhamento por categoria</h2>
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+              <h2 className="text-sm font-bold text-foreground">Detalhamento por categoria</h2>
             </div>
             {custoPorCategoria.length ? (
-              <div className="fb-scroll">
-                <table>
-                  <thead>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-xs">
+                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th>Categoria</th>
-                      {!participante && <th className="fb-num">Empréstimos</th>}
-                      <th className="fb-num">{participante ? "Valor atribuído" : "Valor total"}</th>
-                      <th className="fb-num">%</th>
+                      <th className="whitespace-nowrap px-4 py-2.5">Categoria</th>
+                      {!participante && <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos</th>}
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%</th>
                       <th aria-label="Participação"></th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-border font-mono tabular-nums">
                     {custoPorCategoria.map((item) => {
                       const pct = total.total ? (item.valor / total.total) * 100 : 0;
                       return (
                         <tr key={item.nome}>
-                          <td>{item.nome}</td>
-                          {!participante && <td className="fb-num">{money(item.emprestimo)}</td>}
-                          <td className="fb-num">{money(item.valor)}</td>
-                          <td className="fb-num">{fmt(pct, 1)}%</td>
-                          <td>
-                            <div className="fb-bar">
-                              <i style={{ width: `${Math.min(100, pct)}%` }} />
+                          <td className="whitespace-nowrap px-4 py-2.5">{item.nome}</td>
+                          {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.emprestimo)}</td>}
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.valor)}</td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{fmt(pct, 1)}%</td>
+                          <td className="whitespace-nowrap px-4 py-2.5">
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                              <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pct)}%` }} />
                             </div>
                           </td>
                         </tr>
                       );
                     })}
                   </tbody>
-                  <tfoot>
+                  <tfoot className="border-t border-border bg-muted/30 font-semibold">
                     <tr>
-                      <td>Total geral</td>
-                      {!participante && <td className="fb-num">{money(b.totalEmprestimos)}</td>}
-                      <td className="fb-num">{money(total.total)}</td>
-                      <td className="fb-num">100%</td>
+                      <td className="whitespace-nowrap px-4 py-2.5">Total geral</td>
+                      {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.totalEmprestimos)}</td>}
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.total)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">100%</td>
                       <td />
                     </tr>
                   </tfoot>
@@ -741,18 +750,19 @@ export function FechamentoBalancoReferencia({
               <Vazio>Não há despesas classificadas no período.</Vazio>
             )}
           </section>
-          <section className="fb-card fb-exec-card fb-card-recuo-minimo">
-            <div className="fb-card-head">
-              <h2>
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+              <h2 className="text-sm font-bold text-foreground">
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
               </h2>
-              <div className="fb-subtabs" role="group" aria-label="Alternar visão mensal">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Alternar visão mensal">
                 <button
                   type="button"
                   aria-pressed={subMes === "custos"}
                   onClick={() => setSubMes("custos")}
+                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "custos" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                 >
                   Custos
                 </button>
@@ -760,6 +770,7 @@ export function FechamentoBalancoReferencia({
                   type="button"
                   aria-pressed={subMes === "uso"}
                   onClick={() => setSubMes("uso")}
+                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "uso" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                 >
                   Utilização
                 </button>
@@ -767,71 +778,71 @@ export function FechamentoBalancoReferencia({
             </div>
 
             {subMes === "custos" ? (
-              <div className="fb-scroll">
-                <table>
-                  <thead>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-xs">
+                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th>Mês</th>
-                      <th className="fb-num">Fixos</th>
-                      <th className="fb-num">Variáveis</th>
-                      <th className="fb-num">Extras</th>
-                      <th className="fb-num">Sem natureza</th>
-                      {!participante && <th className="fb-num">Empréstimos</th>}
-                      <th className="fb-num">Total</th>
+                      <th className="whitespace-nowrap px-4 py-2.5">Mês</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Fixos</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Variáveis</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Extras</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza</th>
+                      {!participante && <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos</th>}
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-border font-mono tabular-nums">
                     {meses.map((mes) => (
                       <tr key={mes.mes}>
                         <td className="font-medium capitalize">{mes.nome}</td>
-                        <td className="fb-num">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
-                        <td className="fb-num">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
-                        <td className="fb-num">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
-                        <td className="fb-num">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
-                        {!participante && <td className="fb-num">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td>}
-                        <td className="fb-num">
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
+                        {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td>}
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                           <b>{money(mes.total)}</b>
                         </td>
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot>
+                  <tfoot className="border-t border-border bg-muted/30 font-semibold">
                     <tr>
-                      <td>Total do período</td>
-                      <td className="fb-num">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
-                      <td className="fb-num">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
-                      <td className="fb-num">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
-                      <td className="fb-num">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
-                      {!participante && <td className="fb-num">{money(b.totalEmprestimos)}</td>}
-                      <td className="fb-num">{money(total.total)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5">Total do período</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
+                      {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.totalEmprestimos)}</td>}
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.total)}</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
             ) : (
-              <div className="fb-scroll">
-                <table>
-                  <thead>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] text-xs">
+                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th>Mês</th>
-                      <th className="fb-num">Etapas</th>
-                      <th className="fb-num">H. voo</th>
-                      <th className="fb-num">H. totais atribuídas</th>
-                      <th className="fb-num">Distância (NM)</th>
-                      <th className="fb-num">Dias com voo</th>
-                      <th className="fb-num">Custo/h</th>
+                      <th className="whitespace-nowrap px-4 py-2.5">Mês</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Etapas</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. voo</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">H. totais atribuídas</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Distância (NM)</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Dias com voo</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo/h</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-border font-mono tabular-nums">
                     {meses.map((mes) => (
                       <tr key={mes.mes}>
                         <td className="font-medium capitalize">{mes.nome}</td>
-                        <td className="fb-num">{fmt(mes.voos, 0)}</td>
-                        <td className="fb-num">{horas(mes.horasVoo)}</td>
-                        <td className="fb-num">{horas(mes.horas)}</td>
-                        <td className="fb-num">{fmt(mes.distanciaNm)}</td>
-                        <td className="fb-num">{fmt(mes.diasVoo, 0)}</td>
-                        <td className="fb-num">{money(mes.custoHora)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{fmt(mes.voos, 0)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{horas(mes.horasVoo)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{horas(mes.horas)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{fmt(mes.distanciaNm)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{fmt(mes.diasVoo, 0)}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.custoHora)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -855,10 +866,10 @@ export function FechamentoBalancoReferencia({
 
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
-          <section className="cotista-ledger-shell fb-ledger" aria-label="Lançamentos do fechamento">
-            <div className="fb-lancamentos-toolbar" role="group" aria-label="Ações da tabela de centro de custo">
-              <div className="fb-lancamentos-toolbar-grupo">
-                <label className="fb-lancamentos-busca">
+          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-label="Lançamentos do fechamento">
+            <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between print:hidden" role="group" aria-label="Ações da tabela de centro de custo">
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 text-muted-foreground sm:max-w-xs">
                   <span className="sr-only">Buscar lançamento</span>
                   <Search size={14} aria-hidden="true" />
                   <input
@@ -875,19 +886,19 @@ export function FechamentoBalancoReferencia({
                 </label>
                 <button
                   type="button"
-                  className="cotista-btn"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                   aria-expanded={filtrosLancamentosAbertos}
                   onClick={() => setFiltrosLancamentosAbertos((aberto) => !aberto)}
                 >
                   <Filter size={14} aria-hidden="true" />
                   Filtrar
                   {(categoria || pagador || valorMinimo || valorMaximo || tipoData !== "emissao") && (
-                    <span className="fc-table-count">!</span>
+                    <span className="inline-grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">!</span>
                   )}
                 </button>
                 <button
                   type="button"
-                  className="cotista-btn"
+                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                   disabled={!lancamentosFiltrados.length}
                   title={todasLancamentosExpandidas ? "Recolher todos os detalhes" : "Expandir todos os detalhes"}
                   onClick={alternarTodasLancamentosExpandidas}
@@ -895,20 +906,20 @@ export function FechamentoBalancoReferencia({
                   <List size={14} aria-hidden="true" />
                   {todasLancamentosExpandidas ? "Recolher" : "Expandir"}
                 </button>
-                <button type="button" className="cotista-btn" title="Restaurar tabela" onClick={restaurarTabelaLancamentos}>
+                <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50" title="Restaurar tabela" onClick={restaurarTabelaLancamentos}>
                   <Columns2 size={14} aria-hidden="true" /> Restaurar
                 </button>
               </div>
-              <div className="fb-lancamentos-toolbar-grupo fb-lancamentos-toolbar-direita">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
                 <ControleZoomTabela
                   zoom={zoomLancamentos}
                   alterar={alterarZoomLancamentos}
                   restaurar={() => definirZoomLancamentos(100)}
                 />
-                <div className="fb-lancamentos-colunas">
+                <div className="relative">
                   <button
                     type="button"
-                    className="cotista-btn"
+                    className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50"
                     aria-expanded={menuColunasLancamentosAberto}
                     aria-controls="fb-lancamentos-colunas"
                     onClick={() => setMenuColunasLancamentosAberto((aberto) => !aberto)}
@@ -918,7 +929,7 @@ export function FechamentoBalancoReferencia({
                   {menuColunasLancamentosAberto && (
                     <div
                       id="fb-lancamentos-colunas"
-                      className="fb-lancamentos-colunas-menu"
+                      className="absolute right-0 top-full z-30 mt-1 grid max-h-80 w-64 gap-1 overflow-y-auto rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg"
                       role="listbox"
                       aria-label="Exibir ou ocultar colunas"
                       aria-multiselectable="true"
@@ -945,13 +956,13 @@ export function FechamentoBalancoReferencia({
                     </div>
                   )}
                 </div>
-                <button type="button" className="cotista-btn" disabled={!lancamentosFiltrados.length} onClick={() => window.print()}>
+                <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50" disabled={!lancamentosFiltrados.length} onClick={() => window.print()}>
                   <Printer size={14} aria-hidden="true" /> Imprimir
                 </button>
               </div>
             </div>
             {filtrosLancamentosAbertos && (
-              <div className="fb-lancamentos-filtros">
+              <div className="grid grid-cols-1 gap-3 border-b border-border bg-muted/20 p-3 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
                 <label>
                   <span>Tipo de data</span>
                   <select value={tipoData} onChange={(evento) => setTipoData(evento.target.value as TipoData)}>
@@ -986,7 +997,7 @@ export function FechamentoBalancoReferencia({
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
-              className="cotista-table-viewport"
+              className="max-w-full overflow-x-auto overscroll-x-contain"
               role="region"
               aria-label="Tabela de lançamentos do fechamento"
               tabIndex={0}
@@ -999,7 +1010,7 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="cotista-grid-table app-table" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
+              <table className="w-max min-w-full border-collapse text-xs" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
                 <colgroup>
                   {Object.entries(COLUNAS_LANCAMENTOS).filter(([id]) => colunaLancamentosVisivel(id)).map(([id, coluna]) => (
                     <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
@@ -1011,10 +1022,10 @@ export function FechamentoBalancoReferencia({
                     />
                   ))}
                 </colgroup>
-                <thead>
+                <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="cotista-sticky-left" aria-label="Detalhes e ações" />}
-                    {colunaLancamentosVisivel("data") && <th scope="col">
+                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="sticky left-0 z-10 bg-card px-2 py-2" aria-label="Detalhes e ações" />}
+                    {colunaLancamentosVisivel("data") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
                           <select value={tipoData} aria-label="Tipo de data" onChange={(event) => setTipoData(event.target.value as TipoData)}>
@@ -1024,10 +1035,10 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}
                     </th>}
-                    {colunaLancamentosVisivel("doc") && <th scope="col">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>}
-                    {colunaLancamentosVisivel("descricao") && <th scope="col">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>}
-                    {colunaLancamentosVisivel("favorecido") && <th scope="col">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>}
-                    {colunaLancamentosVisivel("categoria") && <th scope="col">
+                    {colunaLancamentosVisivel("doc") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>}
+                    {colunaLancamentosVisivel("descricao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>}
+                    {colunaLancamentosVisivel("favorecido") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>}
+                    {colunaLancamentosVisivel("categoria") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("categoria", "Categoria", undefined,
                         <FiltroColuna rotulo="Filtrar por categoria" ativo={Boolean(categoria)}>
                           <select value={categoria} aria-label="Filtrar por categoria" onChange={(event) => setCategoria(event.target.value)}>
@@ -1038,7 +1049,7 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
                     </th>}
-                    {colunaLancamentosVisivel("tipoRateio") && <th scope="col">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>}
+                    {colunaLancamentosVisivel("tipoRateio") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>}
                     {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="text-right">
                       {renderizarOrdenacao("valorTotal", "Valor total", undefined,
                         <FiltroColuna rotulo="Filtrar por valor total" ativo={Boolean(valorMinimo || valorMaximo)}>
@@ -1052,7 +1063,7 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("valorTotal", COLUNAS_LANCAMENTOS.valorTotal)}
                     </th>}
-                    {colunaLancamentosVisivel("pagoPor") && <th scope="col">
+                    {colunaLancamentosVisivel("pagoPor") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("pagoPor", "Pago por", undefined,
                         <FiltroColuna rotulo="Filtrar por pagador" ativo={Boolean(pagador)}>
                           <select value={pagador} aria-label="Filtrar por pagador" onChange={(event) => setPagador(event.target.value)}>
@@ -1064,12 +1075,12 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}
                     </th>}
-                    {colunaLancamentosVisivel("situacao") && <th scope="col">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>}
+                    {colunaLancamentosVisivel("situacao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>}
                     {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista, indice) => (
                       <th
                         key={cotista.id}
                         scope="col"
-                        className={`is-cotista-col ${indice === 0 ? "is-cotista-first" : ""}`}
+                        className="border-l border-border px-3 py-2 text-right align-middle"
                       >
                         {renderizarOrdenacao(`cotista:${cotista.id}`, cotista.nome, "Rateio · % / valor")}
                         {renderizarRedimensionador(`cotista:${cotista.id}`, COLUNA_COTISTA)}
@@ -1077,7 +1088,7 @@ export function FechamentoBalancoReferencia({
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border font-mono tabular-nums">
                   {lancamentosExibidos.map((origem) => {
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
@@ -1085,10 +1096,10 @@ export function FechamentoBalancoReferencia({
                     const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && pagamentoDiretoAberto(origem);
                     return (
                       <Fragment key={origem.id}>
-                        <tr className="cotista-row">
-                          {colunaLancamentosVisivel("acoes") && <td className="cotista-sticky-left">
-                            <div className="fb-lancamento-acoes">
-                              <button type="button" className="fb-acao-icone" aria-expanded={expandido}
+                        <tr className="transition-colors hover:bg-muted/30">
+                          {colunaLancamentosVisivel("acoes") && <td className="sticky left-0 z-10 bg-card px-2 py-2">
+                            <div className="flex items-center gap-1">
+                              <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" aria-expanded={expandido}
                                 aria-controls={expandido ? detalhesId : undefined}
                                 aria-label={`${expandido ? "Recolher" : "Expandir"} detalhes de ${origem.descricao}`}
                                 onClick={() => alternarDetalhes(origem.id)}>
@@ -1097,7 +1108,7 @@ export function FechamentoBalancoReferencia({
                               {(podeDarBaixa || podeEditar) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
-                                    <button type="button" className="fb-acao-icone" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
+                                    <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
                                     {podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
@@ -1108,75 +1119,75 @@ export function FechamentoBalancoReferencia({
                             </div>
                           </td>}
                           {colunaLancamentosVisivel("data") && <td className="whitespace-nowrap font-mono">{formatarData(dataDoLancamento(origem, tipoData))}</td>}
-                          {colunaLancamentosVisivel("doc") && <td>
+                          {colunaLancamentosVisivel("doc") && <td className="whitespace-nowrap px-4 py-2.5">
                             <span
-                              className="cotista-cell-ellipsis font-mono text-[11.5px]"
+                              className="block max-w-full truncate font-mono text-[11.5px]"
                               title={numeroDocLancamento(origem) || undefined}
                             >
                               {numeroDocLancamento(origem) || "—"}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("descricao") && <td>
+                          {colunaLancamentosVisivel("descricao") && <td className="whitespace-nowrap px-4 py-2.5">
                             <span
-                              className="cotista-cell-ellipsis font-medium"
+                              className="block max-w-full truncate font-medium"
                               title={origem.descricao || undefined}
                             >
                               {origem.descricao || "—"}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("favorecido") && <td>
+                          {colunaLancamentosVisivel("favorecido") && <td className="whitespace-nowrap px-4 py-2.5">
                             <span
-                              className="cotista-cell-ellipsis"
+                              className="block max-w-full truncate"
                               title={nomeFornecedorLancamento(origem, fornecedores) || undefined}
                             >
                               {nomeFornecedorLancamento(origem, fornecedores) || "Não informado"}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("categoria") && <td>
+                          {colunaLancamentosVisivel("categoria") && <td className="whitespace-nowrap px-4 py-2.5">
                             <span
-                              className="cotista-cell-ellipsis"
+                              className="block max-w-full truncate"
                               title={origem.categoria || undefined}
                             >
                               {origem.categoria || "Sem categoria"}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("tipoRateio") && <td>
-                            <span className="cotista-cell-ellipsis text-[11.5px]">
+                          {colunaLancamentosVisivel("tipoRateio") && <td className="whitespace-nowrap px-4 py-2.5">
+                            <span className="block max-w-full truncate text-[11.5px]">
                               {tipoRateioLancamento(origem)}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("valorTotal") && <td>
-                            <span className="cotista-cell-money">
+                          {colunaLancamentosVisivel("valorTotal") && <td className="whitespace-nowrap px-4 py-2.5">
+                            <span className="block whitespace-nowrap text-right font-mono font-semibold tabular-nums text-foreground">
                               {formatarCentavos(origem.valorTotalCentavos ?? origem.valorCentavos)}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("pagoPor") && <td>
+                          {colunaLancamentosVisivel("pagoPor") && <td className="whitespace-nowrap px-4 py-2.5">
                             <span
-                              className="cotista-cell-ellipsis"
+                              className="block max-w-full truncate"
                               title={nomePagadoresDoLancamento(origem, cotistas) || undefined}
                             >
                               {nomePagadoresDoLancamento(origem, cotistas)}
                             </span>
                           </td>}
-                          {colunaLancamentosVisivel("situacao") && <td><StatusPagamentoCotista lancamento={origem} /></td>}
+                          {colunaLancamentosVisivel("situacao") && <td className="whitespace-nowrap px-4 py-2.5"><StatusPagamentoCotista lancamento={origem} /></td>}
                           {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista, indice) => {
                             const rateio = rateioDoCotista(origem, cotista, cotistas);
                             return (
                               <td
                                 key={cotista.id}
-                                className={`is-cotista-col ${indice === 0 ? "is-cotista-first" : ""}`}
+                                className="border-l border-border px-3 py-2 text-right align-middle"
                               >
                                 {rateio ? (
-                                  <div className="cotista-rateio-box">
-                                    <span className="cotista-rateio-meta">
+                                  <div className="flex flex-col items-end gap-0.5 text-right">
+                                    <span className="text-[10px] text-muted-foreground">
                                       {rateio.percentual == null ? "—" : `${fmt(rateio.percentual)}%`}
                                     </span>
-                                    <span className="cotista-rateio-amount">
+                                    <span className="whitespace-nowrap font-mono text-xs font-semibold tabular-nums text-foreground">
                                       {money(rateio.valorCentavos)}
                                     </span>
                                   </div>
                                 ) : (
-                                  <span className="cotista-rateio-meta">—</span>
+                                  <span className="text-[10px] text-muted-foreground">—</span>
                                 )}
                               </td>
                             );
@@ -1184,7 +1195,7 @@ export function FechamentoBalancoReferencia({
                         </tr>
                         {expandido && (
                           <tr id={detalhesId}>
-                            <td colSpan={Object.keys(COLUNAS_LANCAMENTOS).filter(colunaLancamentosVisivel).length + cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).length} className="fb-lancamento-detalhes-celula">
+                            <td colSpan={Object.keys(COLUNAS_LANCAMENTOS).filter(colunaLancamentosVisivel).length + cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).length} className="border-t border-border bg-muted/20 p-4">
                               <DetalhesLancamentoFechamento lancamento={origem} cotistas={cotistas} />
                             </td>
                           </tr>
@@ -1202,8 +1213,8 @@ export function FechamentoBalancoReferencia({
             )}
 
             <LegendaPagamentosCotista />
-            <footer className="cotista-summary-footer">
-              <div className="cotista-summary-cotistas">
+            <footer className="border-t border-border p-3">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {cotistas.map((cotista) => {
                   const totalRateado = lancamentosFiltrados.reduce(
                     (soma, item) =>
@@ -1211,7 +1222,7 @@ export function FechamentoBalancoReferencia({
                     0,
                   );
                   return (
-                    <div key={cotista.id} className="cotista-summary-chip">
+                    <div key={cotista.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs">
                       <span className="font-medium">{cotista.nome}</span>
                       <strong>{formatarCentavos(totalRateado)}</strong>
                     </div>
@@ -1230,11 +1241,11 @@ export function FechamentoBalancoReferencia({
         value={subAbaPeriodoVoo}
         onValueChange={setSubAbaPeriodoVoo}
       >
-        <TabsList className="fb-period-tabs" aria-label="Seu período em voo">
+        <TabsList className="mb-4 flex w-fit max-w-full flex-wrap rounded-xl border border-border bg-muted/40 p-1" aria-label="Seu período em voo">
           <TabsTrigger value="resumo-voo">Resumo do período</TabsTrigger>
           <TabsTrigger value="custo-hora">Custo por hora</TabsTrigger>
         </TabsList>
-        <TabsContent value="custo-hora" className="fb-section-stack">
+        <TabsContent value="custo-hora" className="min-w-0 space-y-4">
           <KpisSeparados
             itens={[
               {
@@ -1252,19 +1263,19 @@ export function FechamentoBalancoReferencia({
             ]}
           />
 
-          <section className="fb-card">
-            <div className="fb-card-head">
+          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
               <h2>Simulador de custo por hora — {participante?.nome ?? "aeronave"}</h2>
             </div>
 
-            <div className="fb-sim-controls">
+            <div className="mb-4 grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
               <div>
-                <label className="fb-range-label" htmlFor="fb-horas">
+                <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="fb-horas">
                   <span>
                     Horas voadas no mês: <strong>{horasProjetadas} h</strong>
                   </span>
                   <input
-                    className="fb-range"
+                    className="w-full accent-primary"
                     id="fb-horas"
                     type="range"
                     min="1"
@@ -1278,7 +1289,7 @@ export function FechamentoBalancoReferencia({
 
               {projecao?.metodo === "natureza_custo" && (
                 <div>
-                  <label className="fb-range-label">
+                  <label className="grid gap-2 text-sm font-medium text-foreground">
                     <span>Multiplicador do custo fixo mensal</span>
                     <input
                       type="number"
@@ -1327,7 +1338,7 @@ export function FechamentoBalancoReferencia({
             />
 
             {projecao ? (
-              <div className="fb-chart fb-chart-tall">
+              <div className="h-72 min-w-0 w-full px-3 sm:h-80">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={dadosGraficoProjecao} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 5" vertical={false} stroke="var(--fb-border)" />
@@ -1343,7 +1354,7 @@ export function FechamentoBalancoReferencia({
             )}
 
             {projecao && (
-              <p className="fb-note" style={{ marginTop: 12 }}>
+              <p className="mt-4 rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground" style={{ marginTop: 12 }}>
                 {projecao.metodo === "natureza_custo"
                   ? "Use 1 para os custos registrados ou 2 para o cenário com base fixa em dobro; o ajuste altera somente a projeção. "
                   : "Estimativa pela média histórica: custo atribuído ÷ horas registradas; o custo mensal acompanha as horas simuladas. "}
@@ -1354,42 +1365,42 @@ export function FechamentoBalancoReferencia({
           </section>
 
           {projecao && (
-            <section className="fb-card">
+            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
               <h2>Tabela de sensibilidade por hora voada</h2>
-              <div className="fb-scroll fb-scroll-bounded">
+              <div className="max-h-[32rem] overflow-auto">
                 <table>
-                  <thead>
+                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
-                      <th>H. voadas</th>
+                      <th className="whitespace-nowrap px-4 py-2.5">H. voadas</th>
                       {projecao.metodo === "natureza_custo" && (
                         <>
-                          <th className="fb-num">Custo fixo/h</th>
-                          <th className="fb-num">Custo variável/h</th>
-                          <th className="fb-num">Custo extra/h</th>
+                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo fixo/h</th>
+                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo variável/h</th>
+                          <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo extra/h</th>
                         </>
                       )}
-                      <th className="fb-num">Custo por hora</th>
-                      <th className="fb-num">Custo mensal estimado</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo por hora</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo mensal estimado</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-border font-mono tabular-nums">
                     {MESES_PROJECAO.map((h) => {
                       const item = projetarCustos(total, totalHoras, b.meses.length, h, fatorFixo);
                       return (
                         item && (
-                          <tr key={h} className={h === horasProjetadas ? "fb-highlight" : undefined}>
+                          <tr key={h} className={h === horasProjetadas ? "bg-primary/10" : undefined}>
                             <td className="font-medium">{h} h</td>
                             {item.metodo === "natureza_custo" && (
                               <>
-                                <td className="fb-num">{money(item.fixoHora)}</td>
-                                <td className="fb-num">{money(item.variavelHora)}</td>
-                                <td className="fb-num">{money(item.extraHora)}</td>
+                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.fixoHora)}</td>
+                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.variavelHora)}</td>
+                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.extraHora)}</td>
                               </>
                             )}
-                            <td className="fb-num">
+                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                               <b>{money(item.custoHora)}</b>
                             </td>
-                            <td className="fb-num">{money(item.custoMensal)}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.custoMensal)}</td>
                           </tr>
                         )
                       );
@@ -1421,15 +1432,16 @@ export function FechamentoBalancoReferencia({
           id="fb-panel-diario"
           role="tabpanel"
           aria-labelledby="fb-tab-diario"
-          className="fb-section-stack"
+          className="min-w-0 space-y-4"
         >
           <div>
-            <div className="fb-subtabs" role="group" aria-label="Diário de bordo e voos empréstimo">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos empréstimo">
               <button
                 type="button"
                 id="fb-subtab-diario"
                 aria-pressed={subAbaDiario === "voos"}
                 onClick={() => setSubAbaDiario("voos")}
+                className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subAbaDiario === "voos" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               >
                 Diário de bordo
               </button>
@@ -1438,6 +1450,7 @@ export function FechamentoBalancoReferencia({
                 id="fb-subtab-emprestimos"
                 aria-pressed={subAbaDiario === "emprestimos"}
                 onClick={() => setSubAbaDiario("emprestimos")}
+                className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subAbaDiario === "emprestimos" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               >
                 Voos empréstimo
               </button>
@@ -1445,46 +1458,46 @@ export function FechamentoBalancoReferencia({
           </div>
 
           {subAbaDiario === "voos" ? (
-            <section className="fb-card">
-              <div className="fb-card-head">
+            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
                 <h2>Registros de voo</h2>
-                <span className="fb-tag">
+                <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}
                 </span>
               </div>
               {diarioDisponivel ? (
                 voos.length ? (
-                  <div className="fb-scroll">
-                    <table className="fb-flight-table">
-                      <thead>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[760px] text-xs">
+                      <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                         <tr>
                           <th aria-label="Referência">Ref.</th>
-                          <th>Data</th>
-                          <th>Trecho</th>
-                          <th>Dep</th>
-                          <th>Pou</th>
-                          <th className="fb-flight-accent">T. Voo</th>
-                          <th>T. Total</th>
-                          {participante && <th>Horas Atrib.</th>}
-                          <th>Voo para</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Data</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Trecho</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Dep</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">Pou</th>
+                          <th className="font-semibold text-primary">T. Voo</th>
+                          <th className="whitespace-nowrap px-4 py-2.5">T. Total</th>
+                          {participante && <th className="whitespace-nowrap px-4 py-2.5">Horas Atrib.</th>}
+                          <th className="whitespace-nowrap px-4 py-2.5">Voo para</th>
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody className="divide-y divide-border font-mono tabular-nums">
                         {voos.map((voo, index) => (
                           <tr key={voo.id}>
-                            <td className="fb-flight-ref">#{voo.numeroSequencial ?? index + 1}</td>
-                            <td>{formatarData(voo.data)}</td>
-                            <td className="fb-flight-route">
+                            <td className="whitespace-nowrap font-mono text-muted-foreground">#{voo.numeroSequencial ?? index + 1}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5">{formatarData(voo.data)}</td>
+                            <td className="min-w-[140px]">
                               {voo.trecho || `${voo.origem || "—"} X ${voo.destino || "—"}`}
                             </td>
-                            <td>{formatarHorarioDiario(voo.tempoDep)}</td>
-                            <td>{formatarHorarioDiario(voo.tempoPou)}</td>
-                            <td className="fb-flight-accent">
+                            <td className="whitespace-nowrap px-4 py-2.5">{formatarHorarioDiario(voo.tempoDep)}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5">{formatarHorarioDiario(voo.tempoPou)}</td>
+                            <td className="font-semibold text-primary">
                               {formatarDuracaoDiario(voo.horasVoo)}
                             </td>
-                            <td>{horas(voo.horas)}</td>
-                            {participante && <td>{horas(horasAtribuidas(voo))}</td>}
-                            <td>{destinoVoo(voo, cotistas)}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5">{horas(voo.horas)}</td>
+                            {participante && <td className="whitespace-nowrap px-4 py-2.5">{horas(horasAtribuidas(voo))}</td>}
+                            <td className="whitespace-nowrap px-4 py-2.5">{destinoVoo(voo, cotistas)}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1498,47 +1511,47 @@ export function FechamentoBalancoReferencia({
               )}
             </section>
           ) : (
-            <section className="fb-card">
-              <header className="fb-card-head">
+            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
                 <div>
-                  <span className="fb-kicker">Diário de bordo</span>
+                  <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">Diário de bordo</span>
                   <h2>Voos empréstimo</h2>
                 </div>
               </header>
 
-              {custosEmprestimo.length > 0 && <div className="fb-scroll"><table className="fb-flight-table"><thead><tr><th>Competência</th><th>Data do voo</th><th>Recibo / Despesa</th><th>Tomador</th><th className="fb-num">Custo</th><th>Status</th></tr></thead><tbody>{custosEmprestimo.map(c=><tr key={c.id}><td>{formatarData(c.competencia)}</td><td>{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td>{c.numero_recibo}<small className="block">{c.descricao}</small></td><td>{c.tomador_nome}</td><td className="fb-num">{money(c.valor_centavos)}</td><td>{c.status}</td></tr>)}</tbody></table></div>}
+              {custosEmprestimo.length > 0 && <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-xs"><thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="whitespace-nowrap px-4 py-2.5">Competência</th><th className="whitespace-nowrap px-4 py-2.5">Data do voo</th><th className="whitespace-nowrap px-4 py-2.5">Recibo / Despesa</th><th className="whitespace-nowrap px-4 py-2.5">Tomador</th><th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo</th><th className="whitespace-nowrap px-4 py-2.5">Status</th></tr></thead><tbody className="divide-y divide-border font-mono tabular-nums">{custosEmprestimo.map(c=><tr key={c.id}><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.competencia)}</td><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.numero_recibo}<small className="block">{c.descricao}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.tomador_nome}</td><td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(c.valor_centavos)}</td><td className="whitespace-nowrap px-4 py-2.5">{c.status}</td></tr>)}</tbody></table></div>}
               {emprestimosAeronave.length ? (
-                <div className="fb-scroll">
-                  <table className="fb-flight-table">
-                    <thead>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-xs">
+                    <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                       <tr>
-                        <th>Data</th>
-                        <th>Voo</th>
-                        <th>Trecho / Local</th>
-                        <th>Tomador</th>
-                        <th>Emprestador</th>
-                        <th className="fb-num">Litros</th>
-                        <th className="fb-num">Valor</th>
-                        <th>Status</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Data</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Voo</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Trecho / Local</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Tomador</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Emprestador</th>
+                        <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Litros</th>
+                        <th className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Valor</th>
+                        <th className="whitespace-nowrap px-4 py-2.5">Status</th>
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="divide-y divide-border font-mono tabular-nums">
                       {emprestimosAeronave.map((voo) => (
                         <tr key={voo.id}>
-                          <td>{formatarData(voo.data)}</td>
-                          <td>{voo.numero_voo || "—"}</td>
-                          <td className="fb-flight-route">
+                          <td className="whitespace-nowrap px-4 py-2.5">{formatarData(voo.data)}</td>
+                          <td className="whitespace-nowrap px-4 py-2.5">{voo.numero_voo || "—"}</td>
+                          <td className="min-w-[140px]">
                             {voo.trecho || voo.local_icao || voo.local || "—"}
                           </td>
-                          <td>{voo.tomador_nome || "Não identificado"}</td>
-                          <td>{voo.emprestador_nome || "Não identificado"}</td>
-                          <td className="fb-num">
+                          <td className="whitespace-nowrap px-4 py-2.5">{voo.tomador_nome || "Não identificado"}</td>
+                          <td className="whitespace-nowrap px-4 py-2.5">{voo.emprestador_nome || "Não identificado"}</td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                             {voo.litros == null ? "—" : fmt(voo.litros, 1)}
                           </td>
-                          <td className="fb-num">
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                             {voo.valor_total == null ? "—" : formatarMoeda(voo.valor_total)}
                           </td>
-                          <td>
+                          <td className="whitespace-nowrap px-4 py-2.5">
                             {voo.status_reembolso ||
                               voo.status_lancamento ||
                               voo.status_abastecimento ||
@@ -1555,7 +1568,7 @@ export function FechamentoBalancoReferencia({
             </section>
           )}
 
-          <p className="fb-note">
+          <p className="mt-4 rounded-lg bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
             O custo/hora usa o tempo total (acionamento até corte). Traslados e voos de teste são
             compartilhados igualmente entre cotistas ativos do cadastro atual; a duração da etapa é
             preservada e as horas atribuídas mostram a parcela de cada cotista. Voos emprestados
@@ -1622,7 +1635,7 @@ function KpisSeparados({ itens, className }: { itens: KpiItem[]; className?: str
 }
 
 function Vazio({ children }: { children: ReactNode }) {
-  return <div className="fb-empty">{children}</div>;
+  return <div className="rounded-xl border border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground">{children}</div>;
 }
 
 type LancamentoDoBalanco = DashboardBalanco["lancamentos"][number];
@@ -1639,11 +1652,11 @@ function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: bool
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="fb-acao-icone" data-filtro-ativo={ativo} aria-label={rotulo} title={rotulo}>
+        <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" data-filtro-ativo={ativo} aria-label={rotulo} title={rotulo}>
           <Filter size={13} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="fb-filtro-coluna" align="start" aria-label={rotulo}>
+      <PopoverContent className="grid w-[min(260px,calc(100vw-24px))] gap-2 text-xs" align="start" aria-label={rotulo}>
         {children}
       </PopoverContent>
     </Popover>
@@ -1738,7 +1751,7 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
   ];
 
   return (
-    <div className="fb-lancamento-detalhes">
+    <div className="space-y-4 text-xs">
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {rotulos.map(([rotulo, valor]) => (
           <div key={rotulo} className={rotulo === "Observações" ? "col-span-full" : undefined}>
@@ -1764,7 +1777,7 @@ function DetalhesLancamentoFechamento({ lancamento, cotistas }: {
               const nome = [documento.nome, documento.numero, documento.responsaveis.join(", ")].filter(Boolean).join(" · ");
               return (
                 <li key={documento.url}>
-                  <button type="button" className="fb-anexo" onClick={() => setAnexoAberto({ nome: nome || documento.nome, url: documento.url })}>
+                  <button type="button" className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs hover:bg-muted" onClick={() => setAnexoAberto({ nome: nome || documento.nome, url: documento.url })}>
                     <Paperclip size={13} />{nome}
                   </button>
                 </li>

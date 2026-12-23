@@ -1,7 +1,3 @@
-import "./financeiro-cotista.css";
-import "./financeiro-cotista-overrides.css";
-import "./fechamento-compacto.css";
-import "./financeiro-cotista-painel.css";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleAlert, Plane, Search, User } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
@@ -176,7 +172,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
 
 
   const controlesMesesCotista = (
-    <div className="cotista-meses flex flex-wrap items-center gap-2 px-0">
+    <div className="flex flex-wrap items-center gap-2">
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMes}
@@ -185,18 +181,18 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       />
       <button
         type="button"
-        className="fc-btn fc-btn-icone"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
         aria-label="Mês anterior"
         onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, -1))}
       >
         <ChevronLeft size={15} aria-hidden="true" />
       </button>
-      <span className="fc-mes-rotulo" aria-live="polite">
+      <span className="min-w-[110px] text-center text-xs font-medium text-foreground" aria-live="polite">
         {rotuloMesSelecionado}
       </span>
       <button
         type="button"
-        className="fc-btn fc-btn-icone"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
         aria-label="Próximo mês"
         onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, 1))}
       >
@@ -208,7 +204,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const botaoTodasAeronaves = modoFechamento && (
     <button
       type="button"
-      className="fc-btn cotista-todas-aeronaves"
+      className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
       onClick={() => {
         setAeronaveSelecionada("");
         setPaginaAberta(modoFechamento);
@@ -220,11 +216,11 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   );
 
   return (
-    <div className={`financeiro-shell financeiro-profissional -mt-2 min-w-0 max-w-full ${modoFechamento ? "financeiro-fechamento-compacto space-y-2" : "space-y-3"}`}>
+    <div className={`-mt-2 min-w-0 max-w-full ${modoFechamento ? "space-y-3" : "space-y-4"}`}>
       {aeronaveSelecionada && (
-        <header className="fc-topbar cotista-contexto" aria-label="Contexto do financeiro cotista">
+        <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" aria-label="Contexto do financeiro cotista">
           {modoFechamento && botaoTodasAeronaves}
-          <div className="fc-topbar-bloco fc-topbar-aeronave cotista-contexto-acoes">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             <SearchableCombobox
               id="cotista-aeronave-selecao"
               items={aeronaves.map((aeronave) => ({
@@ -239,26 +235,26 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               searchPlaceholder="Buscar matrícula..."
               emptyMessage="Nenhuma aeronave encontrada."
               icon={<Plane size={14} aria-hidden />}
-              className="fc-aeronave-combobox"
+              className="w-full sm:w-64"
             />
           </div>
 
           {!modoFechamento && (
-            <div className="fc-topbar-bloco fc-topbar-meses">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                className="fc-btn fc-btn-icone"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
                 aria-label="Mês anterior"
                 onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, -1))}
               >
                 <ChevronLeft size={16} aria-hidden="true" />
               </button>
-              <span className="fc-mes-rotulo" aria-live="polite">
+              <span className="min-w-[110px] text-center text-xs font-medium text-foreground" aria-live="polite">
                 {rotuloMesSelecionado}
               </span>
               <button
                 type="button"
-                className="fc-btn fc-btn-icone"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
                 aria-label="Próximo mês"
                 onClick={() => selecionarMesUnico(deslocarMes(mesReferencia, 1))}
               >
@@ -268,7 +264,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           )}
 
           {!modoFechamento && (
-            <div className="fc-topbar-bloco">
+            <div className="flex flex-wrap items-center gap-2">
               <SeletorMesesCotista
                 mesesSelecionados={mesesAplicados}
                 aoAlternar={alternarMes}
@@ -281,26 +277,26 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
         </header>
       )}
       {!aeronaveSelecionada ? (
-        <section className="fc-selecao" aria-label="Selecionar aeronave">
-          <header className="fc-selecao-cabecalho">
+        <section className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6" aria-label="Selecionar aeronave">
+          <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="fc-selecao-sobre">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">
                 {modoFechamento ? "Balanço cotista" : "Financeiro cotista"}
               </p>
-              <h2>Selecione uma aeronave</h2>
-              <p className="fc-selecao-descricao">
+              <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">Selecione uma aeronave</h2>
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
                 Escolha a aeronave para ver despesas, rateio e fechamento do período.
               </p>
             </div>
             {modoFechamento && aoVoltarDashboard && (
-              <button type="button" className="fc-btn" onClick={aoVoltarDashboard}>
+              <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-muted" onClick={aoVoltarDashboard}>
                 <ChevronLeft size={14} aria-hidden="true" />
                 Dashboard financeiro
               </button>
             )}
           </header>
 
-          <div className="fc-busca">
+          <div className="flex max-w-xl items-center gap-2 rounded-lg border border-border bg-background px-3">
             <Search size={15} aria-hidden="true" />
             <Input
               type="search"
@@ -312,33 +308,33 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           </div>
 
           {carregandoAeronaves ? (
-            <div className="fc-estado" aria-busy="true">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-12 text-center text-muted-foreground" aria-busy="true">
               <Plane size={22} aria-hidden="true" />
               <p role="status">Carregando aeronaves…</p>
             </div>
           ) : erroAeronaves ? (
-            <div role="alert" className="fc-estado fc-estado-erro">
+            <div role="alert" className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
               <CircleAlert size={22} aria-hidden="true" />
               <h3>Não foi possível carregar as aeronaves</h3>
               <p>{erroAeronaves}</p>
-              <button type="button" className="fc-btn" onClick={() => void carregarAeronaves()}>
+              <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-muted" onClick={() => void carregarAeronaves()}>
                 Tentar novamente
               </button>
             </div>
           ) : aeronaves.length === 0 ? (
-            <div className="fc-estado">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-12 text-center text-muted-foreground">
               <Plane size={22} aria-hidden="true" />
               <h3>Nenhuma aeronave cadastrada</h3>
               <p>Cadastre uma aeronave para começar o financeiro cotista.</p>
             </div>
           ) : aeronavesFiltradas.length === 0 ? (
-            <div className="fc-estado">
+            <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-12 text-center text-muted-foreground">
               <Search size={22} aria-hidden="true" />
               <h3>Nenhuma aeronave encontrada</h3>
               <p>Não encontramos aeronaves para &quot;{buscaMatricula}&quot;.</p>
             </div>
           ) : (
-            <div className="fc-aeronaves-grade">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {aeronavesFiltradas.map((a) => (
                 <button
                   key={a.id}
@@ -348,18 +344,18 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                     setAbaAtiva(modoFechamento ? "fechamento-balanco" : "lancamentos");
                     setPaginaAberta(true);
                   }}
-                  className="fc-aeronave-card"
+                  className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary/40 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {a.url_imagem ? (
-                    <img src={a.url_imagem} alt="" className="fc-aeronave-imagem" />
+                    <img src={a.url_imagem} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
                   ) : (
-                    <span className="fc-aeronave-imagem fc-aeronave-sem-imagem">
+                    <span className="grid h-12 w-16 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                       <Plane size={18} aria-hidden="true" />
                     </span>
                   )}
-                  <span className="fc-aeronave-texto">
-                    <strong>{a.matricula_registro}</strong>
-                    <span>{a.modelo}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <strong className="truncate text-sm font-semibold text-foreground">{a.matricula_registro}</strong>
+                    <span className="truncate text-xs text-muted-foreground">{a.modelo}</span>
                   </span>
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>
@@ -371,24 +367,24 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
         <Tabs
           value={abaAtiva}
           onValueChange={(valor) => setAbaAtiva(valor as AbaFinanceiroCotista)}
-          className="cotista-view-tabs"
+          className="w-full min-w-0"
         >
           {paginaAberta && !modoFechamento && (
-            <div className="cotista-navegacao">
-              <TabsList aria-label="Visões do financeiro cotista" className="cotista-view-tabs-list">
+            <div className="mb-3 overflow-x-auto rounded-xl border border-border bg-muted/40 p-1">
+              <TabsList aria-label="Visões do financeiro cotista" className="flex w-max min-w-full justify-start gap-1 bg-transparent">
                 {abasCotista.map(({ id, rotulo }) => (
-                  <TabsTrigger key={id} value={id} className="cotista-view-tabs-trigger">
+                  <TabsTrigger key={id} value={id} className="shrink-0 rounded-lg px-3 py-2 text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
                     {rotulo}
                   </TabsTrigger>
                 ))}
               </TabsList>
             </div>
           )}
-          <TabsContent value={abaAtiva} className="cotista-view-tabs-panel">
+          <TabsContent value={abaAtiva} className="min-w-0">
           {abaAtiva === "portal-cliente" ? (
             <PortalClienteTab aeronaveId={aeronaveSelecionada} />
           ) : abaAtiva === "fechamento-balanco" ? (
-            <div className={modoFechamento ? "space-y-2" : "space-y-4"}>
+            <div className={modoFechamento ? "min-w-0 space-y-3" : "min-w-0 space-y-4"}>
               <FechamentoBalancoReferencia
                 dashboard={dashboard}
                 baseAeronave={aeronaves.find((a) => a.id === aeronaveSelecionada)?.base}
@@ -432,11 +428,11 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <Loader2 size={20} className="animate-spin" />
             </div>
           ) : erroDashboard ? (
-            <div role="alert" className="fc-estado fc-estado-erro">
+            <div role="alert" className="flex flex-col items-center justify-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-10 text-center text-destructive">
               <CircleAlert size={22} aria-hidden="true" />
               <h3>Não foi possível carregar o financeiro desta aeronave</h3>
               <p>{erroDashboard}</p>
-              <button type="button" className="fc-btn" onClick={() => void carregar()}>
+              <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-muted" onClick={() => void carregar()}>
                 Tentar novamente
               </button>
             </div>

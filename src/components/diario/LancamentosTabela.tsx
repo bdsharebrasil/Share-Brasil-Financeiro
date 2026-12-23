@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, CircleAlert, Edit3, List, PictureInPicture2, PlaneTakeoff, Trash2 } from "lucide-react";
+import { ChevronDown, CircleAlert, Edit3, Expand, List, PlaneTakeoff, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { EstadoVazio, EtiquetaStatus } from "@/components/dashboard/ComponentesDashboard";
@@ -153,7 +153,7 @@ export function LancamentosTableConfigurada({ usuarioId, aba, setAba, modoCelula
   return <section className="app-card overflow-hidden">
     <div className="app-section-header [html:not(.dark)_&]:!bg-[#101c2d] [html:not(.dark)_&]:!bg-none [html:not(.dark)_&]:!border-[rgba(134,148,172,0.42)]">
       <h2 className="app-row text-[15px] font-bold"><PlaneTakeoff size={13} /> Registros de Voo<span className="app-mobile-only"><AjudaRegistros /></span></h2>
-      <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}{onDestacar && <button type="button" onClick={onDestacar} aria-label="Abrir lançamentos em janela flutuante" title="Abrir em janela flutuante" className="btn app-desktop-only h-8 w-8 p-0 [html:not(.dark)_&]:!bg-[rgba(120,194,240,0.46)] [html:not(.dark)_&]:!text-[rgba(232,236,246,1)]"><PictureInPicture2 size={14} /></button>}<span className="text-xs tabular-nums text-muted-foreground [html:not(.dark)_&]:!text-[rgba(232,236,246,1)]">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span>
+      <div className="app-row">{closed && <EtiquetaStatus tone="amber">Mês fechado</EtiquetaStatus>}{onDestacar && <button type="button" onClick={onDestacar} aria-label="Abrir lançamentos em janela flutuante" title="Abrir em janela flutuante" className="btn app-desktop-only h-8 w-8 p-0 [html:not(.dark)_&]:!bg-[rgba(120,194,240,0.46)] [html:not(.dark)_&]:!text-[rgba(232,236,246,1)]"><Expand size={14} /></button>}<span className="text-xs tabular-nums text-muted-foreground [html:not(.dark)_&]:!text-[rgba(232,236,246,1)]">{exibidos.length} {exibidos.length === 1 ? "voo" : "voos"}</span>
       </div>
     </div>
     <div className="app-row no-print flex-nowrap overflow-x-auto border-b border-border bg-secondary px-3 py-2" role="group" aria-label="Visualização dos registros">

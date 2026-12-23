@@ -338,7 +338,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
           ))}
         </select>
       </div>
-      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-sidebar-border bg-[#051833] px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start">
+      <div className="tophead-control hidden min-w-0 shrink-0 items-center justify-self-center gap-1 rounded-xl border border-[rgba(23,62,110,1)] bg-[#07162c] px-1.5 py-1 mt-[9px] mb-[9px] md:flex md:-translate-x-10 md:mx-[-20px] md:px-7 md:justify-start">
         {ambientesVisiveis.map((item) => (
           <button
             type="button"

@@ -9,12 +9,14 @@ import {
   type ResultadoAcertoCotistas,
 } from "@/lib/acerto-contas-cotistas";
 import { cn } from "@/lib/utils";
+import { ContasPagoPor } from "./ContasPagoPor";
 
 type Props = {
   fontes: FontesAcertoCotistas;
   erroFonte?: string | null;
   mesesSelecionados: string[];
   resultado?: ResultadoAcertoCotistas;
+  aeronaveId?: string;
 };
 
 type Simulacao = ReturnType<typeof simularProximaDespesa>;
@@ -47,14 +49,25 @@ const competenciaAviso = (valor: string) => {
 };
 
 export function AcertoContasCotistasResumo({
-  fontes,
+  aeronaveId,
+  fontes: fontesOriginais,
   erroFonte,
   mesesSelecionados,
   resultado,
 }: Props) {
+  // "Pago por" alterado nesta tela, aplicado sem esperar recarregar o painel.
+  const [marcados, setMarcados] = useState<Record<string, string | null>>({});
+  const alterado = Object.keys(marcados).length > 0;
+  const fontes = useMemo(
+    () => !alterado || !fontesOriginais ? fontesOriginais : {
+      ...fontesOriginais,
+      rateios: fontesOriginais.rateios.map((r) => r.id in marcados ? { ...r, responsavelId: marcados[r.id] } : r),
+    },
+    [fontesOriginais, marcados, alterado],
+  );
   const calculo = useMemo(
-    () => resultado ?? calcularAcertoContasCotistas(fontes, mesesSelecionados),
-    [fontes, mesesSelecionados, resultado],
+    () => (!alterado && resultado) || calcularAcertoContasCotistas(fontes, mesesSelecionados),
+    [fontes, mesesSelecionados, resultado, alterado],
   );
   const acumulado = useMemo(
     () => calcularAcertoAcumuladoCotistas(fontes, calculo.fim),
@@ -67,7 +80,7 @@ export function AcertoContasCotistasResumo({
   const [par, setPar] = useState<[string, string] | null>(null);
   const [pagador, setPagador] = useState("");
   const [cotistaIntegral, setCotistaIntegral] = useState("");
-  const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("periodo");
+  const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("acumulado");
 
   if (!calculo.balanco) {
     return (
@@ -296,6 +309,14 @@ export function AcertoContasCotistasResumo({
                     {money(p.pagoCentavos)}
                   </dd>
                 </div>
+                {p.emAbertoCentavos > 0 && (
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Em aberto na conta dele</dt>
+                    <dd className="font-mono font-medium tabular-nums text-foreground">
+                      {money(p.emAbertoCentavos)}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
                   <dt className="font-medium text-foreground">Total</dt>
                   <dd
@@ -316,6 +337,16 @@ export function AcertoContasCotistasResumo({
           );
         })}
       </div>
+
+      {aeronaveId && (
+        <ContasPagoPor
+          aeronaveId={aeronaveId}
+          balanco={balanco}
+          onSalvo={(ids, responsavel) =>
+            setMarcados((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, responsavel])) }))
+          }
+        />
+      )}
 
       {/* Grid principal: Matriz/Quitação + Simulador */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">

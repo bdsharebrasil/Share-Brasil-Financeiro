@@ -8,6 +8,8 @@ export type RateioBalanco = {
   competencia: string; categoria: string; descricao: string; tipo: string;
   devido: number; pagoReal: number; pagadorId: string | null;
   direto: boolean; dataPagamento: string | null; status: string;
+  /** "Pago por": cotista que está com a conta inteira, mesmo sem baixa. */
+  responsavelId?: string | null;
 }
 export type PagamentoBalanco = {
   id: string; rateioId: string; pagadorId: string | null;
@@ -58,7 +60,7 @@ export function calcularBalancoMensal(
 
   const semOrigem = linhas.filter(r => r.origemChave.startsWith('SEM_VINCULO:'))
   if (semOrigem.length) avisar('Rateio sem origem identificada ou com referência ambígua: conferir lançamento/envio/movimento; ajuste entre cotistas bloqueado.', semOrigem)
-  const saldos = new Map(participantes.map(p => [p.id, { ...p, devidoCentavos: 0, pagoCentavos: 0, saldoCentavos: 0 }]))
+  const saldos = new Map(participantes.map(p => [p.id, { ...p, devidoCentavos: 0, pagoCentavos: 0, emAbertoCentavos: 0, saldoCentavos: 0 }]))
   const matrizBruta: Record<string, Record<string, number>> = {}
   const grupos = new Map<string, typeof linhas>()
   const credito = (id: string | null, valor: number, dominio: string, rateio: RateioBalanco) => {
@@ -101,6 +103,13 @@ export function calcularBalancoMensal(
     const totalDevido = grupo.reduce((s, r) => s + r.devido, 0)
     const detalhe = { chave: `${grupo[0].dominio}|${grupo[0].origemChave}`, dominio: grupo[0].dominio, competencia: grupo[0].competencia, descricao: grupo[0].descricao, categoria: grupo[0].categoria, tipo: grupo[0].tipo, totalCentavos: totalDevido, pagoCentavos: totalPago, pendenteCentavos: Math.max(0, totalDevido-totalPago), excessoCentavos: Math.max(0, totalPago-totalDevido), rateios: grupo.map(r => ({ id: r.id, participanteId: r.participanteId, valorCentavos: r.devido, percentual: totalDevido ? r.devido/totalDevido*100 : 0 })), pagamentos: [...pagos].map(([pagadorId, valorCentavos]) => ({ pagadorId, valorCentavos })), cobertura: [] as Array<{ pagadorId: string; beneficiarioId: string; valorCentavos: number }> }
     despesas.push(detalhe)
+    // Sem baixa, a conta vale para quem está com ela. Não vira `pago`.
+    const responsaveis = [...new Set(grupo.map(r => r.responsavelId).filter(Boolean))] as string[]
+    const emAberto = totalDevido - totalPago
+    if (emAberto > 0 && responsaveis.length === 1 && cad.get(responsaveis[0])?.dominio === grupo[0].dominio) {
+      saldos.get(responsaveis[0])!.emAbertoCentavos += emAberto
+      aplicacoes.push({ pagadorId: responsaveis[0], rateio: grupo[0], valor: emAberto, legado: true })
+    }
     const disponivel = new Map(grupo.map(r => [r.id, r.devido]))
     const coberturas = new Map<string, Map<string, number>>()
     const cobrir = (pagadorId: string, rateio: typeof grupo[number], valor: number) => {
@@ -156,7 +165,7 @@ export function calcularBalancoMensal(
       avisar('Pagamento integral sem referência válida de origem: vincular todos os rateios à mesma origem antes de compensar.', grupo)
     }
   }
-  const resultado = [...saldos.values()].map(s => ({ ...s, saldoCentavos: s.pagoCentavos - s.devidoCentavos }))
+  const resultado = [...saldos.values()].map(s => ({ ...s, saldoCentavos: s.pagoCentavos + s.emAbertoCentavos - s.devidoCentavos }))
   const compensacoes: Array<{ deId: string; paraId: string; valorCentavos: number }> = []
   // Compensação bilateral conserva a relação por despesa, como ANÁL. BAL do Excel.
   const ids = [...cad.keys()].sort()

@@ -5,16 +5,13 @@ import type { usePlanoVoo } from "@/hooks/usarPlanoVoo";
 import { codigoAerodromoValido } from "@/lib/plano-voo";
 import { Secao, TituloPlano } from "./Secao";
 import { Aviso } from "./AvisoPlano";
-import MapaRota from "@/components/plano/MapaRota";
+import { PlanoVooMap } from "@/components/plano/PlanoVooMap";
 import { PainelAerodromos } from "@/components/plano/PainelAerodromos";
 import { TabelaSegmentos } from "@/components/plano/TabelaSegmentos";
 
 export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlanoVoo>; icaos: string[] }) {
   const origem = plano.formulario.adep;
   const destino = plano.formulario.ades;
-  const origemValida = codigoAerodromoValido(origem);
-  const destinoValido = codigoAerodromoValido(destino);
-  const rotaValida = origemValida && destinoValido && origem.trim().toUpperCase() !== destino.trim().toUpperCase();
   const [validacao, setValidacao] = useState("");
 
   const consultar = (event: React.FormEvent) => {
@@ -67,19 +64,15 @@ export function CriarRotas({ plano, icaos }: { plano: ReturnType<typeof usePlano
         </div>
       )}
       <Secao titulo="Mapa, régua e coordenadas" descricao="Visualize a rota, cartas, meteorologia e medições" icone={Map}>
-        {rotaValida ? (
-          <MapaRota
-            altura="h-[clamp(24rem,62dvh,40rem)]"
-            pontos={plano.pontos}
-            velocidadeKt={plano.velocidadeKt}
-            icaos={icaos}
-            carregandoCoordenadas={plano.carregandoCoordenadas || plano.consultandoRota}
-            erroCoordenadas={plano.erroCoordenadas}
-            aoRepetirConsultaCoordenadas={plano.tentarCoordenadas}
-          />
-        ) : (
-          <p className="rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">Informe códigos ICAO diferentes para ADEP e ADES para abrir o mapa da rota.</p>
-        )}
+        <PlanoVooMap
+          pontos={plano.pontos}
+          tasKt={plano.velocidadeKt || undefined}
+          consumoLh={plano.consumoHora || undefined}
+          carregandoCoordenadas={plano.carregandoCoordenadas || plano.consultandoRota}
+          erroCoordenadas={plano.erroCoordenadas}
+          aoRepetirConsultaCoordenadas={plano.tentarCoordenadas}
+          aoSelecionarAerodromo={(icao) => plano.setAerodromoAtivo(icao)}
+        />
       </Secao>
       {plano.segmentos.length > 0 && <Secao titulo="Cálculo do trecho" icone={Calculator} descricao="Distância, proa e tempo calculados a partir das coordenadas disponíveis"><TabelaSegmentos segmentos={plano.segmentos} /></Secao>}
       <Secao titulo="Informações AISWEB/DECEA da rota" descricao="Aeródromos, NOTAM, cartas e meteorologia" icone={Radio}>

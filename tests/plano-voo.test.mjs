@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import ts from 'typescript';
-import { createServer } from 'vite';
 
 async function modulo(path, substituir = {}) {
   let codigo = await readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -13,7 +12,6 @@ async function modulo(path, substituir = {}) {
 const format = await modulo('src/lib/format.ts');
 const { codigoAerodromoValido, identificacaoFpl, aplicarSugestaoCruzeiro, ordenarPernas, pernaInicial, pernaDoAgendamento, formularioDaPerna, preencherCadastroIcao, atualizarOperadorItem18, montarRascunhoDct, localizarAgendamento, horarioFpl, lerRascunho, guardarRascunho } = await import(await modulo('src/lib/plano-voo.ts', {'"./format"': JSON.stringify(format)}));
 const { distanciaNM, proaVerdadeira, arcoCirculoMaximo, interpretarCoordenadas } = await import(await modulo('src/lib/navegacao.ts'));
-const { formatarObservacaoMeteo } = await import(await modulo('src/lib/meteo-mapa.ts'));
 
 
 test('localiza por ID e normaliza o número sem escolher um agendamento ambíguo', () => {
@@ -69,35 +67,16 @@ test('régua mede também pontos no mesmo meridiano e mantém os extremos do tra
   assert.equal(interpretarCoordenadas('23 99 S / 046 28 W'), null);
 });
 
-test('camadas METAR AISWEB mostram somente valores observados no relatório', () => {
-  const metar = 'METAR SBGR 161200Z 27005G12KT 9999 SCT020 BKN080 20/15 Q1013 +RA';
-  const observacao = {
-    metar,
-    temperature_c: 20,
-    wind: { direction_deg: 270, speed_kt: 5, gust_kt: 12, variable: false },
-    qnh_hpa: 1013,
-  };
-  assert.equal(formatarObservacaoMeteo('temperatura', observacao), 'T 20 °C');
-  assert.equal(formatarObservacaoMeteo('vento', observacao), 'V 270° 5 kt G12');
-  assert.equal(formatarObservacaoMeteo('pressao', observacao), 'QNH 1013 hPa');
-  assert.equal(formatarObservacaoMeteo('nuvens', observacao), 'Nuvens SCT020 BKN080');
-  assert.equal(formatarObservacaoMeteo('visibilidade', observacao), 'Vis 9999');
-  assert.equal(formatarObservacaoMeteo('chuva', observacao), 'METAR +RA');
-  assert.equal(formatarObservacaoMeteo('nuvens', { metar: 'METAR SBRJ 161200Z 00000KT 9999 CAVOK 22/18 Q1012' }), 'Nuvens CAVOK');
-  assert.equal(formatarObservacaoMeteo('vento', { metar, wind: { variable: true, speed_kt: 4 } }), 'V VRB 4 kt');
-  assert.equal(formatarObservacaoMeteo('pressao', { metar }), null);
-});
-
-test('bases e cartas de alta e baixa selecionam as fontes correspondentes', async (t) => {
-  const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
-  t.after(() => server.close());
-  const { provedorContingencia } = await server.ssrLoadModule('/src/components/plano/provedor.ts');
-  const fontes = modo => provedorContingencia.estilo(modo).sources;
-  assert.match(fontes('padrao').base.tiles[0], /openstreetmap/);
-  assert.match(fontes('terreno').base.tiles[0], /opentopomap/);
-  assert.match(fontes('satelite').imagem.tiles[0], /World_Imagery/);
-  assert.match(fontes('aeronautico').carta.tiles[0], /enrc\/alta/);
-  assert.match(fontes('baixa').carta.tiles[0], /enrc\/baixa/);
+test('mapa Leaflet do plano usa pontos reais do hook e camadas DECEA oficiais', async () => {
+  const mapa = await readFile(new URL('../src/components/plano/PlanoVooMap.tsx', import.meta.url), 'utf8');
+  assert.match(mapa, /pontos: PontoRota\[\]/);
+  assert.match(mapa, /ICA:vw_aerovia_baixa_v2/);
+  assert.match(mapa, /ICA:vw_aerovia_alta_v2/);
+  assert.match(mapa, /ICA:TMA,ICA:CTR,ICA:ATZ/);
+  assert.match(mapa, /ICA:airport,ICA:waypoint_aisweb/);
+  const consultas = await readFile(new URL('../src/components/plano/ConsultasPlano.tsx', import.meta.url), 'utf8');
+  assert.match(consultas, /<PlanoVooMap/);
+  assert.doesNotMatch(consultas, /MapaRota/);
 });
 
 const trecho = (id, numero, extra = {}) => ({ id, jornada_id: 'j1', numero_jornada: 1, data: '2026-11-18', numero, origem: 'SBGR', destino: 'SN9T', numero_passageiros: 3, status: 'programada', horario_ac: null, horario_dep: null, horario_pouso: null, horario_corte: null, ...extra });

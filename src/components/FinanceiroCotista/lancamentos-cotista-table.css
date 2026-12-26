@@ -418,6 +418,21 @@ html.dark .cotista-ledger-shell .cotista-btn-primary:hover:not(:disabled) {
   border-right: 0;
 }
 
+.cotista-grid-table.fb-excel-table {
+  --grid-border: var(--app-line);
+  --grid-border-strong: var(--app-line);
+}
+
+.cotista-grid-table.fb-excel-table :is(th, td),
+.cotista-grid-table.fb-excel-table :is(th, td):last-child {
+  border-right: 1px solid var(--grid-border);
+  border-bottom: 1px solid var(--grid-border);
+}
+
+.cotista-grid-table.fb-excel-table :is(th, td):first-child {
+  border-left: 1px solid var(--grid-border);
+}
+
 /* Coluna sticky de seleção/ações à esquerda */
 .cotista-sticky-left {
   position: sticky;
@@ -973,4 +988,3 @@ html:not(.dark) .lancamentos-mensais-erp .cotista-grid-table tbody td :is(.text-
 .cotista-ledger-shell .cotista-toolbar { background: var(--grid-surface); }
 html:not(.dark) .cotista-ledger-shell .fc-table-search input,
 html:not(.dark) .cotista-ledger-shell .cotista-search-box input { background: #fff; }
-

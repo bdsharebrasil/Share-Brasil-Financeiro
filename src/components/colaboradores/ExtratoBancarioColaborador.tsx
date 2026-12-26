@@ -211,7 +211,7 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
 
   return (
     <section className="rh-panel rh-documentos-pastas" aria-label="Meses do extrato bancário">
-      <header className="rh-panel-head">
+      <header className="rh-panel-head my-1.5 mx-[23px] flex flex-col items-end justify-center">
         {anos.length > 0 && (
           <Select value={anoFiltro} onValueChange={setAnoEscolhido}>
             <SelectTrigger className="h-9 w-[120px]" aria-label="Filtrar por ano">

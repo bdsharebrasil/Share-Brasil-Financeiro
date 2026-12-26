@@ -206,20 +206,7 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
 
   return (
     <section className="rh-panel rh-documentos-pastas" aria-label="Meses do extrato bancário">
-      <header className="rh-panel-head">
-        <div>
-          <h3>Extrato bancário</h3>
-          <p>
-            {carregando
-              ? "Carregando meses..."
-              : erro
-                ? "Não foi possível carregar"
-                : pastas.length
-                  ? `${pastas.length} ${pastas.length === 1 ? "mês" : "meses"} · ${formatarCentavos(pagamentos.reduce((soma, item) => soma + item.valor_centavos, 0))}`
-                  : "Nenhuma movimentação encontrada"}
-          </p>
-        </div>
-      </header>
+      <header className="rh-panel-head" />
       {carregando ? (
         <div className="p-8 text-center text-xs text-muted-foreground">Carregando extrato bancário...</div>
       ) : erro ? (

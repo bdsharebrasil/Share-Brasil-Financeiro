@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Mail,
   MapPin,
-  Plane,
   Route,
   Save,
   Send,
@@ -578,14 +577,8 @@ export default function PlanoDeVoo({
     <div className="plano-pagina">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
-            <Plane size={22} aria-hidden="true" />
-          </span>
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-foreground">Plano de voo</h1>
-            <p className="text-xs text-muted-foreground">
-              Planejamento ICAO (itens 7 a 19), rotas, combustível e consultas aeronáuticas
-            </p>
           </div>
         </div>
 
@@ -604,7 +597,7 @@ export default function PlanoDeVoo({
             </div>
           )}
 
-          <button type="button" onClick={iniciarNovo} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-primary/30 bg-primary/15 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/25">
+          <button type="button" onClick={iniciarNovo} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-primary/30 bg-primary/15 px-4 text-xs font-bold text-[rgba(12,65,92,1)] transition-colors hover:bg-primary/25">
             <FilePlus2 size={16} aria-hidden="true" /> Novo plano
           </button>
         </div>

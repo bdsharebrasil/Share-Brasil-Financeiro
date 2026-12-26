@@ -1,6 +1,5 @@
-import { TituloPlano } from "./Secao";
 import { TransientNotice } from "@/components/ui/transient-notice";
-import { Plane, Search } from "lucide-react";
+import { Plane } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { chaveNumeroVoo, formatarData } from "@/lib/format";
 import type { SugestaoVoo } from "@/lib/tipos";
@@ -24,7 +23,6 @@ export function BuscaVoo({ carregando, erro, resumo, sugestoes, selecionado, aoB
     .slice(0, 5);
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <header className="plano-faixa-cabecalho mb-3"><TituloPlano titulo="Importar dados de um voo da Coordenação" icone={Search} /></header>
       {proximos.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-2">
           {proximos.map(voo => (

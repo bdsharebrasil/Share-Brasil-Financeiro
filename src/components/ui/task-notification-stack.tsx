@@ -564,22 +564,20 @@ export const TaskNotificationStack = React.forwardRef<
 
   const outerShellClass = cn(
     "rounded-[26px] p-2 transition-colors",
-    isLight &&
-      "border border-[rgba(119,134,165,0.89)] bg-[rgba(225,226,226,1)] ring-1 ring-black/[0.08]",
+    isLight && "bg-[#fefefe] ring-1 ring-black/[0.08]",
     isDark && "bg-[#27272b] ring-1 ring-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12]"
+      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(119,134,165,0.89)] [html:not(.dark)_&]:bg-[rgba(225,226,226,1)]"
   );
 
   const innerShellClass = cn(
     "rounded-[19px] transition-colors",
-    isLight &&
-      "border border-[rgba(134,166,223,1)] bg-[rgba(234,245,252,1)] [--task-icon-cutout:rgba(234,245,252,1)]",
+    isLight && "bg-[#f4f4f4] [--task-icon-cutout:#f4f4f4]",
     isDark && "bg-[#18181b] [--task-icon-cutout:#18181b]",
     !isLight &&
       !isDark &&
-      "bg-[#f4f4f4] dark:bg-[#18181b] [--task-icon-cutout:#f4f4f4] dark:[--task-icon-cutout:#18181b]"
+      "bg-[#f4f4f4] dark:bg-[#18181b] [--task-icon-cutout:#f4f4f4] dark:[--task-icon-cutout:#18181b] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(134,166,223,1)] [html:not(.dark)_&]:bg-[rgba(234,245,252,1)] [html:not(.dark)_&]:[--task-icon-cutout:rgba(234,245,252,1)]"
   );
 
   const titleClass = cn(
@@ -623,12 +621,12 @@ export const TaskNotificationStack = React.forwardRef<
   const secondaryBtnClass = cn(
     "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-2 py-2 text-[12px] font-medium leading-tight transition-[transform,color,background-color] duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16a34a] focus-visible:ring-offset-2",
     isLight &&
-      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] text-[#8a8a8e] border border-[rgba(0,0,0,0.28)] hover:from-[#ffffff] hover:to-[#e9e9eb] hover:text-[#636366] active:scale-[0.98]",
+      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] text-[#8a8a8e] border border-black/[0.08] hover:from-[#ffffff] hover:to-[#e9e9eb] hover:text-[#636366] active:scale-[0.98]",
     isDark &&
       "bg-gradient-to-b from-[#2e2e33] to-[#232327] text-[#d4d4d8] border border-white/[0.1] hover:from-[#36363c] hover:to-[#29292e] hover:text-white active:scale-[0.98]",
     !isLight &&
       !isDark &&
-      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] dark:from-[#2e2e33] dark:to-[#232327] text-[#8a8a8e] dark:text-[#d4d4d8] border border-black/[0.08] dark:border-white/[0.1] hover:to-[#e9e9eb] dark:hover:to-[#29292e] hover:text-[#636366] dark:hover:text-white active:scale-[0.98]"
+      "bg-gradient-to-b from-[#ffffff] to-[#f1f1f2] dark:from-[#2e2e33] dark:to-[#232327] text-[#8a8a8e] dark:text-[#d4d4d8] border border-black/[0.08] dark:border-white/[0.1] [html:not(.dark)_&]:border-[rgba(0,0,0,0.28)] hover:to-[#e9e9eb] dark:hover:to-[#29292e] hover:text-[#636366] dark:hover:text-white active:scale-[0.98]"
   );
 
   const menuSurfaceClass = cn(
@@ -721,13 +719,13 @@ export const TaskNotificationStack = React.forwardRef<
                         transition={{ type: "spring", stiffness: 520, damping: 28 }}
                         className={cn(
                           floatingRingClass,
-                          isLight && "border border-[rgba(113,154,224,1)]"
+                          "[html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(113,154,224,1)]"
                         )}
                       >
                         <span
                           className={cn(
                             floatingInnerClass,
-                            isLight && "border border-[rgba(73,87,110,1)]"
+                            "[html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(73,87,110,1)]"
                           )}
                         >
                           <MoreHorizontal className="h-[15px] w-[15px]" strokeWidth={2.6} />
@@ -747,13 +745,13 @@ export const TaskNotificationStack = React.forwardRef<
                         transition={{ type: "spring", stiffness: 520, damping: 28 }}
                         className={cn(
                           floatingRingClass,
-                          isLight && "border border-[rgba(100,134,190,1)]"
+                          "[html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(100,134,190,1)]"
                         )}
                       >
                         <span
                           className={cn(
                             floatingInnerClass,
-                            isLight && "border border-[rgba(80,95,121,1)]"
+                            "[html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(80,95,121,1)]"
                           )}
                         >
                           <X className="h-[14px] w-[14px]" strokeWidth={2.8} />

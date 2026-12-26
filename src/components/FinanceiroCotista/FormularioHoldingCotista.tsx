@@ -56,7 +56,7 @@ export function CamposHoldingCotista({
             placeholder="Selecione a categoria"
             searchPlaceholder="Buscar categoria..."
             className="h-12 rounded-xl"
-            popoverClassName="despesas-theme despesa-dialog"
+            popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
           />
         </div>
       )}
@@ -71,7 +71,7 @@ export function CamposHoldingCotista({
           searchPlaceholder="Buscar fornecedor..."
           clearable
           className="h-12 rounded-xl"
-          popoverClassName="despesas-theme despesa-dialog"
+          popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
         />
       </div>
       <div className="min-w-0 space-y-2">
@@ -80,7 +80,7 @@ export function CamposHoldingCotista({
           <SelectTrigger id="lancamento-fluxo" className="h-12 rounded-xl">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="despesas-theme despesa-dialog">
+          <SelectContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
             <SelectItem value="DESPESA">Saída · despesa da Holding</SelectItem>
             <SelectItem value="APORTE">Entrada · aporte dos sócios</SelectItem>
           </SelectContent>
@@ -194,7 +194,7 @@ export function ResponsavelHoldingCotista({
           placeholder="Selecione a Holding"
           searchPlaceholder="Buscar Holding..."
           className="h-12 rounded-xl"
-          popoverClassName="despesas-theme despesa-dialog"
+          popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
         />
       </div>
       {ehDespesa && (
@@ -227,7 +227,7 @@ export function ResponsavelHoldingCotista({
               placeholder="Selecione o sócio"
               searchPlaceholder="Buscar sócio..."
               className="h-12 rounded-xl"
-              popoverClassName="despesas-theme despesa-dialog"
+              popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
             />
           </div>
           <div className="space-y-2">
@@ -243,7 +243,7 @@ export function ResponsavelHoldingCotista({
               placeholder="Selecione a conta"
               searchPlaceholder="Buscar conta..."
               className="h-12 rounded-xl"
-              popoverClassName="despesas-theme despesa-dialog"
+              popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
             />
           </div>
           <div className="space-y-2 sm:col-span-2">
@@ -256,7 +256,7 @@ export function ResponsavelHoldingCotista({
               placeholder="Selecione a forma de pagamento"
               searchPlaceholder="Buscar forma..."
               className="h-12 rounded-xl"
-              popoverClassName="despesas-theme despesa-dialog"
+              popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
             />
           </div>
           <div className="rounded-xl border border-primary/20 bg-primary/[.04] p-3 text-sm sm:col-span-2">

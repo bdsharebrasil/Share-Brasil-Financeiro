@@ -748,10 +748,7 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between" data-secao={aba}>
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">Fechamento de balanço</h1>
-          <p className="text-xs text-muted-foreground">{periodo || "Período consolidado"} · {competencias.length} {competencias.length === 1 ? "competência" : "competências"}</p>
-        </div>
+        <div className="min-w-0" />
         {filtrosAbas && <div className="flex flex-wrap items-center gap-2 print:hidden">{filtrosAbas}</div>}
       </header>
       {b.voosSemVinculo.length > 0 && (
@@ -1786,7 +1783,7 @@ export function FechamentoBalancoReferencia({
       )}
 
       <Dialog open={Boolean(alvoEdicao)} onOpenChange={(aberto) => { if (!aberto && !salvandoEdicao) setAlvoEdicao(null); }}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
+        <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar lançamento em aberto</DialogTitle>
             <DialogDescription>Atualize os dados do lançamento. A edição de valores fica disponível somente para registros financeiros principais; os rateios são preservados.</DialogDescription>
@@ -1863,7 +1860,7 @@ function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: bool
           <Filter size={13} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="grid w-[min(260px,calc(100vw-24px))] gap-2 text-xs" align="start" aria-label={rotulo}>
+      <PopoverContent className="financeiro-cotista-tipografia grid w-[min(260px,calc(100vw-24px))] gap-2 text-xs" align="start" aria-label={rotulo}>
         {children}
       </PopoverContent>
     </Popover>
@@ -1905,7 +1902,7 @@ function VisualizadorAnexoFechamento({ anexo, aoFechar }: { anexo: AnexoAberto |
 
   return (
     <Dialog open={Boolean(anexo)} onOpenChange={(aberto) => !aberto && aoFechar()}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden border-border bg-background p-0 text-foreground">
+      <DialogContent className="financeiro-cotista-tipografia max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden border-border bg-background p-0 text-foreground">
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="text-sm">{anexo?.nome || "Anexo"}</DialogTitle>
           <DialogDescription className="text-xs">Visualização do anexo do lançamento.</DialogDescription>

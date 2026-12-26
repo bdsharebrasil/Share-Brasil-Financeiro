@@ -218,7 +218,6 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
               <IconePasta tom={3} />
               <span>
                 <strong>{item.nome}</strong>
-                <small>{`${item.pagamentos.length} ${item.pagamentos.length === 1 ? "pagamento" : "pagamentos"} · ${formatarCentavos(item.total)}`}</small>
               </span>
             </button>
           ))}

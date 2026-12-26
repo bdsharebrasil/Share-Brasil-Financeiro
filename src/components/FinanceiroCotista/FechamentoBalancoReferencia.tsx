@@ -104,7 +104,7 @@ const dataDoLancamento = (item: LancamentoDoBalanco, tipo: TipoData) => {
 
 const MESES_PROJECAO = Array.from({ length: 45 }, (_, index) => index + 1);
 const COLUNAS_LANCAMENTOS = {
-  acoes: { largura: 110, minimo: 110 },
+  acoes: { largura: 84, minimo: 84 },
   data: { largura: 132, minimo: 120 },
   doc: { largura: 110, minimo: 88 },
   descricao: { largura: 240, minimo: 150 },
@@ -1220,7 +1220,7 @@ export function FechamentoBalancoReferencia({
                 </colgroup>
                 <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative sticky left-0 z-10 bg-card px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
+                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
                     {colunaLancamentosVisivel("data") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
@@ -1293,7 +1293,7 @@ export function FechamentoBalancoReferencia({
                     return (
                       <Fragment key={origem.id}>
                         <tr className="transition-colors hover:bg-muted/30">
-                          {colunaLancamentosVisivel("acoes") && <td className="sticky left-0 z-10 bg-card px-2 py-2">
+                          {colunaLancamentosVisivel("acoes") && <td className="px-2 py-2">
                             <div className="flex items-center gap-1">
                               <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" aria-expanded={expandido}
                                 aria-controls={expandido ? detalhesId : undefined}

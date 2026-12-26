@@ -24,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
@@ -103,7 +104,7 @@ const dataDoLancamento = (item: LancamentoDoBalanco, tipo: TipoData) => {
 
 const MESES_PROJECAO = Array.from({ length: 45 }, (_, index) => index + 1);
 const COLUNAS_LANCAMENTOS = {
-  acoes: { largura: 110, minimo: 110 },
+  acoes: { largura: 84, minimo: 84 },
   data: { largura: 132, minimo: 120 },
   doc: { largura: 110, minimo: 88 },
   descricao: { largura: 240, minimo: 150 },
@@ -748,10 +749,7 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
       <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between" data-secao={aba}>
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">Fechamento de balanço</h1>
-          <p className="text-xs text-muted-foreground">{periodo || "Período consolidado"} · {competencias.length} {competencias.length === 1 ? "competência" : "competências"}</p>
-        </div>
+        <div className="min-w-0" />
         {filtrosAbas && <div className="flex flex-wrap items-center gap-2 print:hidden">{filtrosAbas}</div>}
       </header>
       {b.voosSemVinculo.length > 0 && (
@@ -1222,7 +1220,7 @@ export function FechamentoBalancoReferencia({
                 </colgroup>
                 <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr>
-                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative sticky left-0 z-10 bg-card px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
+                    {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
                     {colunaLancamentosVisivel("data") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
@@ -1295,7 +1293,7 @@ export function FechamentoBalancoReferencia({
                     return (
                       <Fragment key={origem.id}>
                         <tr className="transition-colors hover:bg-muted/30">
-                          {colunaLancamentosVisivel("acoes") && <td className="sticky left-0 z-10 bg-card px-2 py-2">
+                          {colunaLancamentosVisivel("acoes") && <td className="px-2 py-2">
                             <div className="flex items-center gap-1">
                               <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" aria-expanded={expandido}
                                 aria-controls={expandido ? detalhesId : undefined}
@@ -1786,7 +1784,7 @@ export function FechamentoBalancoReferencia({
       )}
 
       <Dialog open={Boolean(alvoEdicao)} onOpenChange={(aberto) => { if (!aberto && !salvandoEdicao) setAlvoEdicao(null); }}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
+        <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Editar lançamento em aberto</DialogTitle>
             <DialogDescription>Atualize os dados do lançamento. A edição de valores fica disponível somente para registros financeiros principais; os rateios são preservados.</DialogDescription>
@@ -1863,7 +1861,7 @@ function FiltroColuna({ rotulo, ativo, children }: { rotulo: string; ativo: bool
           <Filter size={13} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="grid w-[min(260px,calc(100vw-24px))] gap-2 text-xs" align="start" aria-label={rotulo}>
+      <PopoverContent className="financeiro-cotista-tipografia grid w-[min(260px,calc(100vw-24px))] gap-2 text-xs" align="start" aria-label={rotulo}>
         {children}
       </PopoverContent>
     </Popover>
@@ -1905,7 +1903,7 @@ function VisualizadorAnexoFechamento({ anexo, aoFechar }: { anexo: AnexoAberto |
 
   return (
     <Dialog open={Boolean(anexo)} onOpenChange={(aberto) => !aberto && aoFechar()}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden border-border bg-background p-0 text-foreground">
+      <DialogContent className="financeiro-cotista-tipografia max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-hidden border-border bg-background p-0 text-foreground">
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle className="text-sm">{anexo?.nome || "Anexo"}</DialogTitle>
           <DialogDescription className="text-xs">Visualização do anexo do lançamento.</DialogDescription>

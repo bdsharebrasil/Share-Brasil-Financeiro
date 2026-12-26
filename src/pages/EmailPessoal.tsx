@@ -122,9 +122,8 @@ export default function EmailPessoal({aoVoltar}:{aoVoltar:()=>void}) {
 
  return <section className="ep-shell" aria-label="Meu e-mail">
   <header className="ep-header">
-   <div className="ep-identidade"><button type="button" className="ep-icon" title="Voltar ao sistema" aria-label="Voltar ao sistema" onClick={aoVoltar}><ArrowLeft size={20}/></button><Mail size={23} className="ep-logo"/><div><h1>Meu e-mail</h1><p>{caixa?.endereco||"Caixa individual"}</p></div></div>
+   <div className="ep-identidade"><button type="button" className="ep-icon" title="Voltar ao sistema" aria-label="Voltar ao sistema" onClick={aoVoltar}><ArrowLeft size={20}/></button><Mail size={23} className="ep-logo"/><div><p className="font-semibold">{caixa?.endereco||"Caixa individual"}</p></div></div>
    <div className="ep-search"><Search size={19}/><input aria-label="Buscar nos meus e-mails" placeholder="Pesquisar e-mails" value={busca} onChange={e=>setBusca(e.target.value)}/>{busca&&iconeAcao("Limpar pesquisa",X,()=>setBusca(""))}</div>
-   <div className="ep-status" title={externoPronto?"Envio e recebimento externo habilitados":"Envio externo ainda não configurado"}><span className={externoPronto?"ep-online":"ep-offline"}/>{externoPronto?"Conta ativa":"Envio externo pendente"}</div>
   </header>
   {carregandoCaixa?<div className="ep-empty">Carregando sua caixa de e-mail…</div>:erroCaixa?<div className="ep-empty" role="alert">{erroCaixa}</div>:!caixa?<div className="ep-empty"><Mail size={36}/><strong>Sua caixa individual ainda não está disponível.</strong><span>Consulte o administrador para habilitar seu endereço corporativo.</span></div>:<>
    <div className="ep-body">

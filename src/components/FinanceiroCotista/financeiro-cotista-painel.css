@@ -1,4 +1,8 @@
 /* Tela Financeiro Cotista: superfícies planas, bordas finas e valores tabulares. */
+.financeiro-cotista-tipografia, .financeiro-cotista-tipografia * {
+  font-family: var(--app-font) !important;
+}
+
 .financeiro-profissional.financeiro-shell {
   color: var(--app-text);
 }
@@ -1322,4 +1326,3 @@ html .financeiro-profissional .fc-topbar.cotista-contexto {
   box-shadow: 0 10px 24px -14px hsl(222 70% 2% / .85), inset 0 1px 0 hsl(0 0% 100% / .06);
 }
 html:not(.dark) .fc-topbar { background-color: hsl(var(--card)); }
-

@@ -670,7 +670,7 @@ export function DarBaixaCotistaDialog({
       }}
     >
       <DialogContent
-        className="despesas-theme baixa-dialog"
+        className="despesas-theme baixa-dialog financeiro-cotista-tipografia"
         aria-busy={enviando || uploadAtivo}
         onEscapeKeyDown={(event) => {
           if (enviando || uploadAtivo) event.preventDefault();

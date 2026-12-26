@@ -14,14 +14,14 @@ export function IndicadorPagina({ children, className }: { children: ReactNode; 
   );
 }
 
-export function CabecalhoSecao({ icon, title, detail, action, tituloClassName, className }: { icon: ReactNode; title: string; detail?: string; action?: ReactNode; tituloClassName?: string; className?: string }) {
+export function CabecalhoSecao({ icon, title, detail, action, tituloClassName, detalheClassName, className }: { icon: ReactNode; title: string; detail?: string; action?: ReactNode; tituloClassName?: string; detalheClassName?: string; className?: string }) {
   return (
     <div className={cn("flex flex-col items-start justify-between gap-3 border-b border-border px-3 py-3 sm:flex-row sm:items-center sm:px-4 sm:py-3.5", className)}>
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="shrink-0 text-primary">{icon}</span>
         <div className="min-w-0">
           <h2 className={cn("truncate text-xs font-bold", tituloClassName)}>{title}</h2>
-          {detail && <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{detail}</p>}
+          {detail && <p className={cn("mt-0.5 truncate text-[10px] text-muted-foreground", detalheClassName)}>{detail}</p>}
         </div>
       </div>
       <div className="w-full min-w-0 sm:w-auto">{action}</div>

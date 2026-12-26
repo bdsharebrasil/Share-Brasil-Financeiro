@@ -231,7 +231,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       <Dialog open={Boolean(cotistaCriando)} onOpenChange={(aberto) => {
         if (!aberto && !processando) { setCotistaCriando(null); setSenhaCriacao(""); setEnviarAoCriar(false); setEmailAoCriar(""); }
       }}>
-        <DialogContent className="despesas-theme despesa-dialog">
+        <DialogContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
           <form onSubmit={(event) => void criarAcesso(event)} className="space-y-4">
             <DialogHeader>
               <DialogTitle>Criar acesso ao Portal Cliente</DialogTitle>
@@ -255,7 +255,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       <Dialog open={Boolean(cotistaEnviando)} onOpenChange={(aberto) => {
         if (!aberto && !processando) { setCotistaEnviando(null); setSenhaParaEnvio(""); setEmailDestinatario(""); }
       }}>
-        <DialogContent className="despesas-theme despesa-dialog">
+        <DialogContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
           <form onSubmit={(event) => void enviarAcesso(event)} className="space-y-4">
             <DialogHeader>
               <DialogTitle>Enviar nova senha por e-mail</DialogTitle>
@@ -272,7 +272,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       </Dialog>
 
       <Dialog open={Boolean(credenciaisCriadas)} onOpenChange={(aberto) => { if (!aberto) setCredenciaisCriadas(null); }}>
-        <DialogContent className="despesas-theme despesa-dialog">
+        <DialogContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
           <DialogHeader>
             <DialogTitle>Acesso criado</DialogTitle>
             <DialogDescription>Senha definida para {credenciaisCriadas?.nome}. Ela será exibida somente nesta janela; copie-a agora se precisar guardá-la.</DialogDescription>
@@ -288,7 +288,7 @@ export function PortalClienteTab({ aeronaveId }: Props) {
       <Dialog open={Boolean(cotistaEditando)} onOpenChange={(aberto) => {
         if (!aberto) { setCotistaEditando(null); setSenhaNova(""); }
       }}>
-        <DialogContent className="despesas-theme despesa-dialog">
+        <DialogContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
           <form onSubmit={(event) => void salvarCredenciais(event)} className="space-y-4">
             <DialogHeader>
               <DialogTitle>Editar credenciais do Portal Cliente</DialogTitle>

@@ -20,7 +20,7 @@ export function BaixaCustoEmprestimoDialog({item,onFechar,onConcluido}:{item:{id
   finally{setSalvando(false);}
  };
  return <Dialog open onOpenChange={open=>{if(!open&&!salvando)onFechar();}}>
-  <DialogContent><DialogHeader><DialogTitle>Dar baixa · Voo empréstimo</DialogTitle></DialogHeader>
+  <DialogContent className="financeiro-cotista-tipografia"><DialogHeader><DialogTitle>Dar baixa · Voo empréstimo</DialogTitle></DialogHeader>
   <p className="text-sm">{item.descricao}</p>
   <div className="rounded-lg border border-border p-3"><span className="text-xs text-muted-foreground">Pagamento direto pelo tomador</span><p className="font-semibold">{item.participanteNome||"Tomador vinculado"} · {formatarCentavos(item.valorCentavos)}</p></div>
   <label className="space-y-1 text-sm">Data efetiva do pagamento<Input type="date" value={data} onChange={e=>setData(e.target.value)} /></label>

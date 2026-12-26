@@ -142,7 +142,7 @@ export function SeletorMesesCotista({
           {rotulo} <ChevronDown size={13} aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="fc-meses-popover w-[280px] border-border bg-popover p-3 text-popover-foreground">
+      <PopoverContent align="start" className="financeiro-cotista-tipografia fc-meses-popover w-[280px] border-border bg-popover p-3 text-popover-foreground">
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button
@@ -1774,7 +1774,7 @@ export function LancamentosDespesaCotista({
 
       {/* Confirmação de exclusão em lote */}
       <Dialog open={confirmarExclusaoLote} onOpenChange={(open) => { if (!open && !excluindoLote) setConfirmarExclusaoLote(false); }}>
-        <DialogContent className="max-w-lg rounded-2xl border-border bg-background p-6 text-foreground">
+        <DialogContent className="financeiro-cotista-tipografia max-w-lg rounded-2xl border-border bg-background p-6 text-foreground">
           <DialogHeader>
             <DialogTitle>Excluir {selecionados.size === 1 ? "1 lançamento" : `${selecionados.size} lançamentos`}?</DialogTitle>
             <DialogDescription className="text-slate-400">
@@ -1810,7 +1810,7 @@ export function LancamentosDespesaCotista({
           }
         }}
       >
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border bg-background p-6 text-foreground">
+        <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-3xl overflow-y-auto rounded-2xl border-border bg-background p-6 text-foreground">
           <DialogHeader>
             <DialogTitle>
               {acao?.tipo === "editar" ? "Editar lançamento" : "Excluir despesa?"}
@@ -2195,7 +2195,7 @@ export function LancamentosDespesaCotista({
 
       {/* Modal de Visualização de Anexo: nunca navega diretamente para a URL do lançamento. */}
       <Dialog open={Boolean(documentoAberto)} onOpenChange={(o) => !o && setDocumentoAberto(null)}>
-        <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-hidden border-border bg-background p-0 text-foreground">
+        <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-hidden border-border bg-background p-0 text-foreground">
           <DialogHeader className="border-b border-border px-5 py-4">
             <DialogTitle className="text-sm">{documentoAberto?.nome || "Documento"}</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">

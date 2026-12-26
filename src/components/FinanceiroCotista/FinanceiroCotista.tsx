@@ -216,7 +216,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   );
 
   return (
-    <div className={`-mt-2 min-w-0 max-w-full ${modoFechamento ? "space-y-3" : "space-y-4"}`}>
+    <div className={`financeiro-cotista-tipografia -mt-2 min-w-0 max-w-full ${modoFechamento ? "space-y-3" : "space-y-4"}`}>
       {aeronaveSelecionada && (
         <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" aria-label="Contexto do financeiro cotista">
           {modoFechamento && botaoTodasAeronaves}
@@ -280,13 +280,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
         <section className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6" aria-label="Selecionar aeronave">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">
-                {modoFechamento ? "Balanço cotista" : "Financeiro cotista"}
-              </p>
               <h2 className="text-lg font-bold tracking-tight text-foreground sm:text-xl">Selecione uma aeronave</h2>
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Escolha a aeronave para ver despesas, rateio e fechamento do período.
-              </p>
             </div>
             {modoFechamento && aoVoltarDashboard && (
               <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium hover:bg-muted" onClick={aoVoltarDashboard}>
@@ -296,7 +290,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             )}
           </header>
 
-          <div className="flex max-w-xl items-center gap-2 rounded-lg border border-border bg-background px-3">
+          <div className="flex max-w-xl items-center gap-2 rounded-lg border border-[rgba(134,148,172,0)] bg-background px-3">
             <Search size={15} aria-hidden="true" />
             <Input
               type="search"
@@ -304,6 +298,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               onChange={(e) => setBuscaMatricula(e.target.value)}
               placeholder="Digite a matrícula"
               aria-label="Filtrar aeronaves pela matrícula"
+              className="border-[rgba(145,158,182,0.2)]"
             />
           </div>
 
@@ -416,7 +411,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                       icon={<User size={15} />}
                       disabled={!cotistasAeronave.length}
                       className="h-9 w-60 max-w-full rounded-lg border-border bg-card text-foreground hover:bg-muted"
-                      popoverClassName="border-border bg-popover text-popover-foreground"
+                      popoverClassName="financeiro-cotista-tipografia border-border bg-popover text-popover-foreground"
                     />
                     {controlesMesesCotista}
                   </>

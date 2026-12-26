@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { IconePasta } from "./DocumentosColaborador";
 import { VazioColaboradores } from "./ComponentesColaboradores";
 import "./documentos-colaborador.css";
@@ -75,6 +76,7 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
   const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
   const [holerites, setHolerites] = useState<{ chave: string; arquivos: ArquivoPerfil[] } | null>(null);
   const [erroHolerites, setErroHolerites] = useState<string | null>(null);
+  const [anoEscolhido, setAnoEscolhido] = useState("");
 
   useEffect(() => {
     let ativo = true;
@@ -117,6 +119,9 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
   }, [chaveAberta, colaboradorId]);
 
   const pastas = useMemo(() => agruparPorMes(pagamentos), [pagamentos]);
+  const anos = [...new Set(pastas.map((item) => item.chave.slice(0, 4)))];
+  const anoFiltro = anos.includes(anoEscolhido) ? anoEscolhido : (anos[0] ?? "");
+  const pastasDoAno = pastas.filter((item) => item.chave.startsWith(anoFiltro));
   const pasta = pastas.find((item) => item.chave === chaveAberta);
 
   if (pasta) {
@@ -206,19 +211,21 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
 
   return (
     <section className="rh-panel rh-documentos-pastas" aria-label="Meses do extrato bancário">
-      <header className="rh-panel-head">
-        <div>
-          <h3>Extrato bancário</h3>
-          <p>
-            {carregando
-              ? "Carregando meses..."
-              : erro
-                ? "Não foi possível carregar"
-                : pastas.length
-                  ? `${pastas.length} ${pastas.length === 1 ? "mês" : "meses"} · ${formatarCentavos(pagamentos.reduce((soma, item) => soma + item.valor_centavos, 0))}`
-                  : "Nenhuma movimentação encontrada"}
-          </p>
-        </div>
+      <header className="rh-panel-head my-1.5 mx-[23px] flex flex-col items-end justify-center">
+        {anos.length > 0 && (
+          <Select value={anoFiltro} onValueChange={setAnoEscolhido}>
+            <SelectTrigger className="h-9 w-[120px]" aria-label="Filtrar por ano">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {anos.map((ano) => (
+                <SelectItem key={ano} value={ano}>
+                  {ano}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </header>
       {carregando ? (
         <div className="p-8 text-center text-xs text-muted-foreground">Carregando extrato bancário...</div>
@@ -226,12 +233,11 @@ export function ExtratoBancarioColaborador({ colaboradorId }: { colaboradorId: s
         <div className="p-8 text-center text-xs text-destructive">{erro}</div>
       ) : pastas.length ? (
         <div className="rh-folder-list rh-enter">
-          {pastas.map((item) => (
+          {pastasDoAno.map((item) => (
             <button type="button" className="rh-folder-item" key={item.chave} onClick={() => setChaveAberta(item.chave)}>
               <IconePasta tom={3} />
               <span>
                 <strong>{item.nome}</strong>
-                <small>{`${item.pagamentos.length} ${item.pagamentos.length === 1 ? "pagamento" : "pagamentos"} · ${formatarCentavos(item.total)}`}</small>
               </span>
             </button>
           ))}

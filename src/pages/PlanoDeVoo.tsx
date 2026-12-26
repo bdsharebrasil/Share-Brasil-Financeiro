@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Mail,
   MapPin,
-  Plane,
   Route,
   Save,
   Send,
@@ -551,10 +550,10 @@ export default function PlanoDeVoo({
               role="tab"
               aria-selected={abaCompleto === id}
               onClick={() => setAbaCompleto(id)}
-              className={`-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-xs font-semibold transition-colors ${
+              className={`-mb-px inline-flex min-h-11 items-center gap-2 px-4 text-xs font-semibold transition-colors ${
                 abaCompleto === id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "overflow-hidden rounded-[11px] border border-[rgba(52,90,144,1)] text-[rgba(6,95,143,1)]"
+                  : "border-b-2 border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
               <Icon size={15} aria-hidden="true" /> {label}
@@ -578,14 +577,8 @@ export default function PlanoDeVoo({
     <div className="plano-pagina">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
-            <Plane size={22} aria-hidden="true" />
-          </span>
           <div className="min-w-0">
             <h1 className="text-xl font-bold tracking-tight text-foreground">Plano de voo</h1>
-            <p className="text-xs text-muted-foreground">
-              Planejamento ICAO (itens 7 a 19), rotas, combustível e consultas aeronáuticas
-            </p>
           </div>
         </div>
 
@@ -604,7 +597,7 @@ export default function PlanoDeVoo({
             </div>
           )}
 
-          <button type="button" onClick={iniciarNovo} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-primary/30 bg-primary/15 px-4 text-xs font-bold text-primary transition-colors hover:bg-primary/25">
+          <button type="button" onClick={iniciarNovo} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-primary/30 bg-primary/15 px-4 text-xs font-bold text-[rgba(12,65,92,1)] transition-colors hover:bg-primary/25">
             <FilePlus2 size={16} aria-hidden="true" /> Novo plano
           </button>
         </div>
@@ -620,7 +613,7 @@ export default function PlanoDeVoo({
             onClick={() => setAba(id)}
             className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-xs font-semibold transition-colors ${
               aba === id
-                ? "border-primary/35 bg-primary/15 text-primary"
+                ? "border-primary/35 bg-primary/15 text-[rgba(20,97,139,1)]"
                 : "border-transparent text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
           >

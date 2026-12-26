@@ -31,7 +31,7 @@ export function CamposClienteCotista({
           placeholder="Selecione a categoria"
           searchPlaceholder="Buscar categoria..."
           className="h-12 rounded-xl"
-          popoverClassName="despesas-theme despesa-dialog"
+          popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
         />
       </div>
       <div className="min-w-0 space-y-2">
@@ -40,7 +40,7 @@ export function CamposClienteCotista({
           <SelectTrigger id="lancamento-fluxo" className="h-12 rounded-xl">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent className="despesas-theme despesa-dialog">
+          <SelectContent className="despesas-theme despesa-dialog financeiro-cotista-tipografia">
             <SelectItem value="SAIDA">Saída · despesa</SelectItem>
             <SelectItem value="ENTRADA">Entrada · aporte / reembolso</SelectItem>
           </SelectContent>
@@ -76,7 +76,7 @@ export function ResponsavelClienteCotista({
           placeholder="Selecione o cotista"
           searchPlaceholder="Buscar cotista..."
           className="h-12 rounded-xl"
-          popoverClassName="despesas-theme despesa-dialog"
+          popoverClassName="despesas-theme despesa-dialog financeiro-cotista-tipografia"
         />
       </div>
       <div className="flex items-start justify-between gap-4 rounded-xl border border-border bg-muted/20 p-4">

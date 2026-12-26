@@ -1187,5 +1187,14 @@ html:not(.dark) .app-shell .app-topbar .menu-cabecalho[aria-pressed="true"] {
   html:not(.dark) .app-topbar .tophead-control:hover { border-color: hsl(var(--sidebar-ring) / .75); }
 }
 
+/* Seletor de ambientes no light: barra clara, itens não selecionados em #1C2B4A */
+html:not(.dark) .app-shell .app-topbar .topbar-ambientes { background-color: hsl(var(--sidebar-foreground)); }
+html:not(.dark) .app-shell .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]) { color: #1C2B4A; }
+@media (hover: hover) and (pointer: fine) {
+  html:not(.dark) .app-shell .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]):hover {
+    background-color: rgb(28 43 74 / .1); color: #1C2B4A;
+  }
+}
+
 /* Contraste light do Controle de Abastecimento (escopado à área do app) */
 html:not(.dark) .app-page :is(.text-slate-400, .text-slate-500, .text-muted-foreground) { color: hsl(var(--foreground) / .78); }

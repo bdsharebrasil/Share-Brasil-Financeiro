@@ -27,6 +27,7 @@
 .plano-pagina,
 .plano-pagina * {
   box-sizing: border-box;
+  font-family: var(--app-font) !important;
 }
 
 .plano-pagina :is(input, select, textarea) {

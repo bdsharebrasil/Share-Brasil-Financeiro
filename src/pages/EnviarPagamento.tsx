@@ -28,16 +28,18 @@ import { registrarEmailEnvioPagamento, converterEnvioPagamento, buscarCentralEma
 import { allocateCentavos, parseReaisToCentavos } from "@/lib/money";
 import { opcoesPeriodicidade, opcoesRateio } from "@/data/opcoes";
 import type { Periodicidade, TipoRateio } from "@/types/financeiro";
+import { sugerirPeriodicidadeCategoria } from "@/lib/categoria-periodicidade";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type TipoEnvio = EnvioPagamento["tipo"];
+const camposSubcategoria = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;
 type Categoria = "FOLHA DE PAGAMENTO" | "DESPESAS EMPRESA" | "DESPESAS EMPRESA-BANCO" | "DESPESAS PARTICULARES" | "IMPOSTOS" | "RECEITAS OPERACIONAIS" | "CAIXA CLIENTE" | "DESPESAS REEMBOLSÁVEIS" | "REEMBOLSOS ENTRADAS";
 type Formulario = {
   descricao: string;
   valor: string;
   data_despesa: string;
   vencimento: string;
-  periodicidade: Periodicidade;
+  periodicidade: Periodicidade | "";
   fornecedor: string;
   cliente_id: string;
   socio_id: string;
@@ -696,7 +698,13 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const cotistasSelecionados = cotistas.filter((c) => form.cotista_ids.includes(c.id));
   const categoriaSelecionada = dadosOpcoes.categorias_cliente.find((categoria) => categoria.id === form.categoria_id);
   const categoriaShareSelecionada = dadosOpcoes.categorias.find((categoria) => categoria.id === form.categoria_id);
-  const subcategorias = [categoriaSelecionada?.subcategoria_1, categoriaSelecionada?.subcategoria_2, categoriaSelecionada?.subcategoria_3, categoriaSelecionada?.subcategoria_4].filter((item): item is string => Boolean(item));
+  const subcategorias = camposSubcategoria.flatMap((campo) => {
+    const nome = categoriaSelecionada?.[campo]?.trim();
+    return nome ? [{ campo, nome }] : [];
+  });
+  const subcategoriaObrigatoria = tipo !== "share" && !vinculoRelatorio && subcategorias.length > 0;
+  const periodicidadeExigeEscolha = tipo !== "share" && !vinculoRelatorio && sugerirPeriodicidadeCategoria(categoriaSelecionada?.nome).exigeEscolha;
+  const temSubcategoriaSelecionada = camposSubcategoria.some((campo) => Boolean(form[campo]));
   const anexosEncontrados = useMemo(() => {
     const registros: FonteAnexo[] = origemAnexo === "recibos"
       ? fontesAnexos.recibos
@@ -712,6 +720,20 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
   const totalEtapas = 3;
   const tituloEtapa = etapa === 0 ? "Modo da solicitação" : etapa === 1 ? (tipo === "share" && !exigeDadosAeronave ? "Vinculação da aeronave" : tipo === "cliente" ? "Aeronave, cotistas e valor" : "Aeronave, voo e rateio") : etapa === 2 ? "Dados da despesa" : "Revisão e envio";
   const alterar = (campo: keyof Formulario, valor: string | boolean) => setForm((atual) => ({ ...atual, [campo]: valor }));
+  const selecionarCategoriaCliente = (id: string, label: string) => {
+    const sugestao = sugerirPeriodicidadeCategoria(label);
+    setForm((atual) => ({
+      ...atual,
+      categoria_id: id,
+      categoria_nome: label,
+      centro_custo: "",
+      subcategoria_1: "",
+      subcategoria_2: "",
+      subcategoria_3: "",
+      subcategoria_4: "",
+      periodicidade: sugestao.periodicidade ?? (sugestao.exigeEscolha ? "" : atual.periodicidade || "ÚNICO"),
+    }));
+  };
   const alterarPercentual = (cotistaId: string, bruto: string) => setForm((atual) => {
     const percentual = bruto.replace(",", ".");
     const linhas = atual.cotista_ids.map((id) => id === cotistaId
@@ -1182,15 +1204,15 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
       const modoVooValido = (tipo !== "cliente" && tipo !== "reembolso") || Boolean(modoNumeroVooCliente);
       return (tipo !== "share" || vincularAeronave !== null) && dadosDeRateioValidos && valorDiretoValido && modoVooValido;
     }
-    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id) && (tipo === "share" || vinculoRelatorio ? Boolean(form.vencimento) : true));
+    if (etapa === 2) return Boolean(form.descricao.trim() && valorInformado > 0 && Boolean(vinculoRelatorio ? categoriaViagemShare?.id : form.categoria_id) && (!subcategoriaObrigatoria || temSubcategoriaSelecionada) && (!periodicidadeExigeEscolha || form.periodicidade) && (tipo === "share" || vinculoRelatorio ? Boolean(form.vencimento) : true));
     // Etapa final: revalida valor, rateio e vínculo dos anexos com os cotistas
-    return valorInformado > 0 && validarRateio();
+    return valorInformado > 0 && validarRateio() && (!subcategoriaObrigatoria || temSubcategoriaSelecionada) && (!periodicidadeExigeEscolha || form.periodicidade);
   };
 
   const proxima = async () => {
     setErro("");
     if (!podeAvancar()) {
-      setErro(etapa === 0 ? "Marque um modo de solicitação para continuar." : etapa === 1 ? (tipo === "share" && vincularAeronave === null ? "Informe se deseja vincular uma aeronave à despesa." : (tipo === "cliente" || tipo === "reembolso") && !modoNumeroVooCliente ? "Selecione se a despesa terá número de voo." : tipo === "cliente" && form.aeronave_id && form.cotista_ids.length && valorInformado <= 0 ? "Informe o valor da despesa depois de selecionar a aeronave e os cotistas." : "Selecione a aeronave e pelo menos um cotista.") : etapa === 2 && form.descricao.trim() && valorInformado > 0 && !form.categoria_id ? "Selecione o grupo categoria da despesa." : "Informe descrição e valor da despesa.");
+      setErro(etapa === 0 ? "Marque um modo de solicitação para continuar." : etapa === 1 ? (tipo === "share" && vincularAeronave === null ? "Informe se deseja vincular uma aeronave à despesa." : (tipo === "cliente" || tipo === "reembolso") && !modoNumeroVooCliente ? "Selecione se a despesa terá número de voo." : tipo === "cliente" && form.aeronave_id && form.cotista_ids.length && valorInformado <= 0 ? "Informe o valor da despesa depois de selecionar a aeronave e os cotistas." : "Selecione a aeronave e pelo menos um cotista.") : etapa === 2 && subcategoriaObrigatoria && !temSubcategoriaSelecionada ? "Selecione a subcategoria da categoria do cliente." : etapa === 2 && periodicidadeExigeEscolha && !form.periodicidade ? "Selecione a periodicidade para esta categoria." : etapa === 2 && form.descricao.trim() && valorInformado > 0 && !form.categoria_id ? "Selecione o grupo categoria da despesa." : "Informe descrição e valor da despesa.");
       return;
     }
     const proximaEtapa = Math.min(totalEtapas, etapa + 1);
@@ -1673,12 +1695,12 @@ export default function EnviarPagamento({ apenasCaixaShare = false, aoAbrirHisto
                   <Campo label="Vencimento" obrigatorio={tipo === "share" || vinculoRelatorio}><InputCalendario type="date" value={form.vencimento} onChange={(e) => alterar("vencimento", e.target.value)} className="campo" /></Campo>
                   </div>
                   <Campo label="Fornecedor"><div className="flex items-center gap-2"><SearchableCombobox items={fornecedoresItems} value={fornecedorSelecionadoId} onChange={(id, label) => { const fornecedor = fornecedores.find((item) => item.id === id); setForm((atual) => ({ ...atual, fornecedor_id: fornecedor ? id.slice(fornecedor.origem.length + 1) : "", fornecedor: label })); }} placeholder="Selecione ou digite o fornecedor" searchPlaceholder="Buscar fornecedor" emptyMessage="Nenhum fornecedor correspondente encontrado." allowFreeText />{Boolean(form.fornecedor.trim()) && !form.fornecedor_id && <Button type="button" variant="outline" size="icon" className="h-9 w-9 shrink-0 rounded-sm" onClick={() => setDialogoFornecedor(true)} aria-label="Adicionar fornecedor ao cadastro" title="Adicionar fornecedor ao cadastro">{salvandoFornecedor ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}</Button>}</div></Campo>
-                  {tipo === "cliente" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, centro_custo: "", subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
+                  {tipo === "cliente" && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={selecionarCategoriaCliente} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
                    {vinculoRelatorio && <Campo label="Categoria da despesa Share"><div className="flex min-h-11 items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 text-sm font-semibold text-foreground">{categoriaViagemShare?.nome || "Categoria de viagem indisponível"}</div></Campo>}
-                  {tipo === "reembolso" && !vinculoRelatorio && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={(id, label) => setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: label, subcategoria_1: "", subcategoria_2: "", subcategoria_3: "", subcategoria_4: "" }))} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
+                  {tipo === "reembolso" && !vinculoRelatorio && <Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias_cliente.map((c) => ({ id: c.id, label: c.nome }))} value={form.categoria_id} onChange={selecionarCategoriaCliente} placeholder="Selecione o grupo categoria" searchPlaceholder="Buscar grupo categoria" emptyMessage="Nenhum grupo categoria encontrado." /></Campo>}
                   {tipo === "share" && <><Campo label="Grupo categoria" obrigatorio><SearchableCombobox items={dadosOpcoes.categorias.map((c) => ({ id: c.id, label: c.grupo_categoria ? `${c.grupo_categoria} · ${c.nome}` : c.nome }))} value={form.categoria_id} onChange={(id) => { const categoria = dadosOpcoes.categorias.find((item) => item.id === id); setForm((atual) => ({ ...atual, categoria_id: id, categoria_nome: categoria?.nome || "", grupo_categoria: (categoria?.grupo_categoria || "DESPESAS EMPRESA") as Categoria })); }} placeholder="Selecione a categoria" searchPlaceholder="Buscar categoria" emptyMessage="Nenhuma categoria Share encontrada." /></Campo><Campo label="Colaborador a reembolsar"><SearchableCombobox items={perfisColaboradores.map((perfil) => ({ id: perfil.id.replace(/^perfil:/, ""), label: `${perfil.nome}${perfil.email ? ` · ${perfil.email}` : ""}` }))} value={form.colaborador_id} onChange={(id) => alterar("colaborador_id", id)} placeholder="Opcional — selecione um colaborador" searchPlaceholder="Buscar colaborador" emptyMessage="Nenhum perfil encontrado." clearable /></Campo>{form.colaborador_id && <p className="text-xs text-muted-foreground sm:col-span-2">O colaborador ficará associado à despesa e ao respectivo pagamento.</p>}</>}
-                  {tipo !== "share" && subcategorias.length > 0 && <Campo label="Subcategoria"><SearchableCombobox items={subcategorias.map((subcategoria) => ({ id: subcategoria, label: subcategoria }))} value={[form.subcategoria_1, form.subcategoria_2, form.subcategoria_3, form.subcategoria_4].find(Boolean) || ""} onChange={(id) => { const nivel = (["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const).find((campo) => categoriaSelecionada?.[campo] === id); setForm((atual) => ({ ...atual, subcategoria_1: nivel === "subcategoria_1" ? id : "", subcategoria_2: nivel === "subcategoria_2" ? id : "", subcategoria_3: nivel === "subcategoria_3" ? id : "", subcategoria_4: nivel === "subcategoria_4" ? id : "" })); }} placeholder="Selecione a subcategoria" searchPlaceholder="Buscar subcategoria" /></Campo>}
-                  {tipo !== "share" && <Campo label="Periodicidade"><SearchableCombobox items={opcoesPeriodicidadeEnvio} value={form.periodicidade} onChange={(id) => alterar("periodicidade", id as Periodicidade)} placeholder="Selecione a periodicidade" searchPlaceholder="Buscar periodicidade" /></Campo>}
+                  {subcategoriaObrigatoria && <Campo label="Subcategoria" obrigatorio><SearchableCombobox items={subcategorias.map(({ campo, nome }) => ({ id: campo, label: nome }))} value={camposSubcategoria.find((campo) => Boolean(form[campo])) || ""} onChange={(id) => setForm((atual) => ({ ...atual, subcategoria_1: id === "subcategoria_1" ? categoriaSelecionada?.subcategoria_1 || "" : "", subcategoria_2: id === "subcategoria_2" ? categoriaSelecionada?.subcategoria_2 || "" : "", subcategoria_3: id === "subcategoria_3" ? categoriaSelecionada?.subcategoria_3 || "" : "", subcategoria_4: id === "subcategoria_4" ? categoriaSelecionada?.subcategoria_4 || "" : "" }))} placeholder="Selecione a subcategoria" searchPlaceholder="Buscar subcategoria" /></Campo>}
+                  {tipo !== "share" && <Campo label="Periodicidade" obrigatorio={periodicidadeExigeEscolha}><SearchableCombobox items={opcoesPeriodicidadeEnvio} value={form.periodicidade} onChange={(id) => alterar("periodicidade", id as Periodicidade)} placeholder="Selecione a periodicidade" searchPlaceholder="Buscar periodicidade" /></Campo>}
                   </div>
                 </div>
               )}

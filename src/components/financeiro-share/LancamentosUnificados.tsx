@@ -56,6 +56,7 @@ import {
 } from "motion/react";
 import { anexosFinanceiros, arquivoShareHospedadoPublicamente, rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DateInput } from "@/components/ui/date-input";
 import { API_BASE } from "@/lib/api";
 import { buscarAeronavesShare } from "@/lib/colaborador-api";
 import { IconeAnexo } from "./IconeAnexo";
@@ -1285,6 +1286,11 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const proximo = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
     setMes(proximo); setMesesSelecionados([proximo]); setTodosOsMeses(false); setPagina(1);
   }
+  function selecionarMesPeloCalendario(valor: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return;
+    const competencia = valor.slice(0, 7);
+    setMes(competencia); setMesesSelecionados([competencia]); setTodosOsMeses(false); setPagina(1);
+  }
   function alternarMes(valor: string) {
     setMes(valor);
     setTodosOsMeses(false);
@@ -1532,7 +1538,14 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               </button>}
               <div className="erp-navegacao-mes">
                 {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Mês anterior" onClick={() => mudarMes(-1)}><ChevronLeft size={15} /></button>}
-                <span className="erp-rotulo-periodo">{periodo}</span>
+                {!temPeriodoInicial ? (
+                  <DateInput
+                    aria-label="Competência do Financeiro Share"
+                    value={`${mes}-01`}
+                    onChange={(event) => selecionarMesPeloCalendario(event.currentTarget.value)}
+                    className="h-8 w-[170px] text-xs"
+                  />
+                ) : <span className="erp-rotulo-periodo">{periodo}</span>}
                 {!temPeriodoInicial && <button type="button" className="erp-btn erp-btn-icone" aria-label="Próximo mês" onClick={() => mudarMes(1)}><ChevronRight size={15} /></button>}
               </div>
               {seletorMesAberto && !temPeriodoInicial && (

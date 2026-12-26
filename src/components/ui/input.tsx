@@ -59,4 +59,4 @@ const DateInput = React.forwardRef<HTMLInputElement, React.ComponentProps<'input
   },
 );
 DateInput.displayName = 'DateInput';
-export { Input };
+export { DateInput, Input };

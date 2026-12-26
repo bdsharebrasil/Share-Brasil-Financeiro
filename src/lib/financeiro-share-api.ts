@@ -1515,6 +1515,10 @@ export type CriarMovimentoHoldingInput = {
   categoria_id?: string | null;
   categoria_nome?: string | null;
   grupo_categoria?: string;
+  subcategoria_1?: string | null;
+  subcategoria_2?: string | null;
+  subcategoria_3?: string | null;
+  subcategoria_4?: string | null;
   tipo_rateio?: string;
   periodicidade?: string;
   tipo_caixa?: string;

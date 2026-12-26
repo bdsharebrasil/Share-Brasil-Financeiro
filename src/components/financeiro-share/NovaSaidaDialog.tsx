@@ -24,6 +24,7 @@ import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/components/ui/AnexosDinamicosField";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { sugerirPeriodicidadeCategoria } from "@/lib/categoria-periodicidade";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
 import type { Lancamento } from "@/components/financeiro-share/tipos";
 import {
@@ -218,6 +219,7 @@ export function NovaSaidaDialog({
   const categoriaCliente = cliente
     ? categoriasCliente.find((item) => item.id === categoriaClienteSelecionadaId)
     : undefined;
+  const periodicidadeExigeEscolha = sugerirPeriodicidadeCategoria(categoriaCliente?.nome).exigeEscolha || sugerirPeriodicidadeCategoria(categoriaShare?.nome).exigeEscolha;
   const opcoesSubcategoria = CAMPOS_SUBCATEGORIA.flatMap((campo) => {
     const nome = categoriaCliente?.[campo]?.trim();
     return nome ? [{ campo, nome }] : [];
@@ -283,6 +285,7 @@ export function NovaSaidaDialog({
     if (!dataEmissao) return toast.error("Informe a data de emissão.");
     if (cliente && !categoriaShare) return toast.error("Selecione a categoria Share.");
     if (cliente && !categoriaCliente) return toast.error("Selecione a categoria do cliente.");
+    if (periodicidadeExigeEscolha && !periodicidade) return toast.error("Selecione a periodicidade para esta categoria.");
     if (!categoriaPayload) return toast.error("Selecione a categoria.");
     if (opcoesSubcategoria.length > 0 && !opcaoSubcategoria) return toast.error("Selecione a subcategoria.");
     if (cliente) {
@@ -525,7 +528,7 @@ export function NovaSaidaDialog({
                 <>
                   <div className="space-y-1.5">
                     <Label className={LABEL_CLASS}>Categoria Share *</Label>
-                    <Select value={categoriaShareClienteId} onValueChange={setCategoriaShareClienteId}>
+                    <Select value={categoriaShareClienteId} onValueChange={(id) => { setCategoriaShareClienteId(id); const sugestao = sugerirPeriodicidadeCategoria(categoriasReembolsaveis.find((item) => item.id === id)?.nome); if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade); else if (sugestao.exigeEscolha) setPeriodicidade("" as Periodicidade); else setPeriodicidade((atual) => atual || "ÚNICO"); }}>
                       <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                         <SelectValue placeholder="Selecione a categoria Share" />
                       </SelectTrigger>
@@ -550,6 +553,9 @@ export function NovaSaidaDialog({
                       onValueChange={(proximoValor) => {
                         setCategoriaClienteSelecionadaId(proximoValor);
                         setSubcategoriaCampo("");
+                        const sugestao = sugerirPeriodicidadeCategoria(categoriasCliente.find((item) => item.id === proximoValor)?.nome);
+                        if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade);
+                        else if (sugestao.exigeEscolha) setPeriodicidade("" as Periodicidade); else setPeriodicidade((atual) => atual || "ÚNICO");
                       }}
                     >
                       <SelectTrigger className={SELECT_TRIGGER_CLASS}>
@@ -607,7 +613,7 @@ export function NovaSaidaDialog({
               )}
 
               <div className="space-y-1.5">
-                <Label className={LABEL_CLASS}>Periodicidade</Label>
+                <Label className={LABEL_CLASS}>Periodicidade{periodicidadeExigeEscolha ? " *" : ""}</Label>
                 <Select value={periodicidade} onValueChange={(valorSelecionado) => setPeriodicidade(valorSelecionado as Periodicidade)}>
                   <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                     <SelectValue placeholder="Selecione a periodicidade" />

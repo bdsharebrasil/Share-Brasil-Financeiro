@@ -111,6 +111,7 @@ export function EspelhoLancamentosCotista() {
             <SeletorMesesCotista
               mesesSelecionados={meses}
               aoAlternar={(mes) => setMeses((atual) => alternarMesSelecionado(atual, mes))}
+              aoSelecionarMes={(mes) => setMeses([mes])}
               aoSelecionarMesAtual={() => setMeses([mesAtualLocal()])}
               aoSelecionarAno={(ano) => setMeses((atual) => alternarMesesAno(atual, ano))}
             />

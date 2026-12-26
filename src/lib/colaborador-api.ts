@@ -1380,7 +1380,7 @@ function emailRelacionaMovimentacao(
 }
 
 export function buscarOpcoesRateioMovimentacao(origemTipo: MovimentacaoFinanceira["origem_tipo"], origemId: string) { return colaboradorRequest<OpcoesRateioMovimentacao>(`/api/financeiro/dashboard/financeiro/movimentacoes/${encodeURIComponent(origemTipo)}/${encodeURIComponent(origemId)}/rateio-opcoes`); }
-export function criarRateioMovimentacao(origemTipo: MovimentacaoFinanceira["origem_tipo"], origemId: string, payload: { data_vencimento: string; periodicidade: Periodicidade; tipo_rateio: string; linhas: Array<{ cotista_id: string; percentual: number }> }) { return colaboradorRequest<{ ok: boolean; rateio_ids: string[] }>(`/api/financeiro/dashboard/financeiro/movimentacoes/${encodeURIComponent(origemTipo)}/${encodeURIComponent(origemId)}/rateio`, { method: "POST", body: JSON.stringify(payload) }); }
+export function criarRateioMovimentacao(origemTipo: MovimentacaoFinanceira["origem_tipo"], origemId: string, payload: { data_vencimento: string; periodicidade: Periodicidade; tipo_rateio: string; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null; linhas: Array<{ cotista_id: string; percentual: number }> }) { return colaboradorRequest<{ ok: boolean; rateio_ids: string[] }>(`/api/financeiro/dashboard/financeiro/movimentacoes/${encodeURIComponent(origemTipo)}/${encodeURIComponent(origemId)}/rateio`, { method: "POST", body: JSON.stringify(payload) }); }
 
 export async function buscarPainelFinanceiro(): Promise<PainelFinanceiroResponse> {
   const payload = await colaboradorRequest<PainelFinanceiroPayload>("/api/financeiro/dashboard/financeiro");

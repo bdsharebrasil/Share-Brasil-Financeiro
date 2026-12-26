@@ -60,6 +60,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -115,11 +116,13 @@ const MESES_CURTOS = [
 export function SeletorMesesCotista({
   mesesSelecionados,
   aoAlternar,
+  aoSelecionarMes,
   aoSelecionarMesAtual,
   aoSelecionarAno,
 }: {
   mesesSelecionados: string[];
   aoAlternar: (mes: string) => void;
+  aoSelecionarMes: (mes: string) => void;
   aoSelecionarMesAtual: () => void;
   aoSelecionarAno: (ano: number) => void;
 }) {
@@ -143,6 +146,18 @@ export function SeletorMesesCotista({
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="financeiro-cotista-tipografia fc-meses-popover w-[280px] border-border bg-popover p-3 text-popover-foreground">
+        <label className="mb-3 block space-y-1 text-xs font-medium text-muted-foreground">
+          Ir para uma competência
+          <DateInput
+            aria-label="Selecionar mês do Financeiro Cotista"
+            value={`${mesReferencia}-01`}
+            onChange={(event) => {
+              const valor = event.currentTarget.value;
+              if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) aoSelecionarMes(valor.slice(0, 7));
+            }}
+            className="h-9 text-xs"
+          />
+        </label>
         <div className="mb-2 flex items-center justify-between">
           <div className="flex items-center gap-1">
             <button

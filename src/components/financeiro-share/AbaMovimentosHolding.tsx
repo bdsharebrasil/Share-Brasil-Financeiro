@@ -30,6 +30,7 @@ import {
 import "@/components/financeiro-design/baixa-dialog.css";
 import { FlipCardFlow } from "@/components/financeiro-design/FlipCardFlow";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -500,17 +501,16 @@ export function AbaMovimentosHolding() {
             >
               <ChevronLeft size={15} />
             </button>
-            <input
-              type="month"
+            <DateInput
               aria-label="Filtrar por mês"
-              value={mes}
+              value={`${mes}-01`}
               onChange={(e) => {
-                if (e.target.value) {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) {
                   setFiltrarPorMes(true);
-                  setMes(e.target.value);
+                  setMes(e.target.value.slice(0, 7));
                 }
               }}
-              className="bg-transparent px-2 py-1 text-xs font-semibold text-foreground outline-none"
+              className="h-8 w-[175px] border-0 bg-transparent px-2 py-1 text-xs font-semibold text-foreground shadow-none focus-visible:ring-0"
             />
             <button
               type="button"

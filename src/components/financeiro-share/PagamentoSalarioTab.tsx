@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { DateInput } from '@/components/ui/date-input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { buscarGestaoColaboradores, type ColaboradorGestao } from '@/lib/colaborador-api'
@@ -149,10 +150,12 @@ export function PagamentoSalarioTab() {
   const [podeMarcarPago, setPodeMarcarPago] = useState(false)
   const [expandido, setExpandido] = useState<string | null>(null)
   const [preview, setPreview] = useState<{ url: string; pdf: boolean; tipo: 'holerite' | 'comprovante' } | null>(null)
-  const anos = [...new Set([...Array.from({ length: 7 }, (_, index) => String(dataAtual.getFullYear() - 3 + index)), ano])].sort()
-  const alterarCompetencia = (campo: 'ano' | 'mes', valor: string) => {
+  const alterarCompetenciaData = (valor: string) => {
     if (linhas.some(l=>l.loading || l.dirty)) return toast.info('Salve ou descarte as alterações antes de trocar a competência.')
-    if (campo === 'ano') setAno(valor); else setMes(valor)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return
+    const [novoAno, novoMes] = valor.slice(0, 7).split('-')
+    if (novoAno === ano && novoMes === mes) return
+    setAno(novoAno); setMes(novoMes)
     setLinhas([]); setExpandido(null)
   }
 
@@ -421,18 +424,20 @@ export function PagamentoSalarioTab() {
       {erroBase && <TransientNotice status="error"><p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">Falha ao carregar colaboradores ou contas: {erroBase}</p></TransientNotice>}
       <div className="flex flex-col items-end gap-3 rounded-xl border border-border bg-muted/20 p-4 sm:flex-row">
         <div className="w-full space-y-1.5 sm:flex-1">
-          <Label htmlFor="pagamentos-folha-mes">Mês de competência</Label>
-          <Select value={mes} onValueChange={valor=>alterarCompetencia('mes',valor)} disabled={carregando || linhas.some(l=>l.loading)}>
-            <SelectTrigger id="pagamentos-folha-mes"><SelectValue placeholder="Selecione" /></SelectTrigger>
-            <SelectContent>{MESES.map((nome, index) => <SelectItem key={nome} value={String(index + 1).padStart(2, '0')}>{nome}{competenciasSalvas.some(c => c.ano === Number(ano) && c.mes === index + 1 && Number(c.holerites) > 0) ? ' · Holerites salvos' : ''}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div className="w-full space-y-1.5 sm:flex-1">
-          <Label htmlFor="pagamentos-folha-ano">Ano</Label>
-          <Select value={ano} onValueChange={valor=>alterarCompetencia('ano',valor)} disabled={carregando || linhas.some(l=>l.loading)}>
-            <SelectTrigger id="pagamentos-folha-ano"><SelectValue placeholder="Selecione" /></SelectTrigger>
-            <SelectContent>{anos.map((valor) => <SelectItem key={valor} value={valor}>{valor}</SelectItem>)}</SelectContent>
-          </Select>
+          <Label htmlFor="pagamentos-folha-competencia">Mês de competência</Label>
+          <DateInput
+            id="pagamentos-folha-competencia"
+            aria-label="Mês de competência da folha"
+            value={`${ano}-${mes}-01`}
+            onChange={(event) => alterarCompetenciaData(event.currentTarget.value)}
+            disabled={carregando || linhas.some(l=>l.loading)}
+            className="w-full"
+          />
+          <p className="text-xs text-muted-foreground">
+            {competenciasSalvas.some(c => c.ano === Number(ano) && c.mes === Number(mes) && Number(c.holerites) > 0)
+              ? 'Há holerites salvos nesta competência.'
+              : 'Selecione mês e ano da competência.'}
+          </p>
         </div>
         <div className="w-full space-y-1.5 sm:flex-1">
           <Label>Tipo de pagamento / holerite</Label>

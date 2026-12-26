@@ -23,6 +23,7 @@ import { allocateCentavos } from "@/lib/money";
 import { useFornecedores } from "@/hooks/useFornecedores";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { sugerirPeriodicidadeCategoria } from "@/lib/categoria-periodicidade";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const tipos = ["FIXO", "VARIAVEL_POR_VOO", "VARIAVEL_POR_HORA", "VARIAVEL_POR_USO", "EXTRA"] as const;
@@ -144,7 +145,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
   const [categoriaId, setCategoriaId] = useState("");
   const [fornecedorId, setFornecedorId] = useState("");
   const [fornecedorNome, setFornecedorNome] = useState("");
-  const [subcategoria, setSubcategoria] = useState("");
+  const [subcategoriaCampo, setSubcategoriaCampo] = useState<CampoSubcategoria | "">("");
   const [tipoRateio, setTipoRateio] = useState<(typeof tipos)[number]>("FIXO");
   const [periodicidade, setPeriodicidade] = useState<Periodicidade>("ÚNICO");
   const [cotistas, setCotistas] = useState<CotistaAeronave[]>([]);
@@ -189,7 +190,10 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
   };
 
   const subcategorias = useMemo(
-    () => [categoriaSelecionada?.subcategoria_1, categoriaSelecionada?.subcategoria_2, categoriaSelecionada?.subcategoria_3, categoriaSelecionada?.subcategoria_4].filter((item): item is string => Boolean(item?.trim())),
+    () => camposSubcategoria.flatMap((campo) => {
+      const nome = categoriaSelecionada?.[campo]?.trim();
+      return nome ? [{ campo, nome }] : [];
+    }),
     [categoriaSelecionada],
   );
 
@@ -202,7 +206,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     setCategoriaId("");
     setFornecedorId("");
     setFornecedorNome("");
-    setSubcategoria("");
+    setSubcategoriaCampo("");
     setTipoRateio("FIXO");
     setPeriodicidade("ÚNICO");
     setObservacoes("");
@@ -367,15 +371,14 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
     }
   };
 
-  /* Monta os campos subcategoria_1..4; retorna null se a escolha for ambígua */
+  /* Grava no campo numerado de origem, mesmo que haja opções com o mesmo nome. */
   const montarSubcategorias = (): Record<CampoSubcategoria, string | null> | null => {
     const base: Record<CampoSubcategoria, string | null> = { subcategoria_1: null, subcategoria_2: null, subcategoria_3: null, subcategoria_4: null };
-    const alvo = subcategoria.trim();
-    if (!alvo || !recibo) return base;
-    const correspondencias = camposSubcategoria.filter((campo) => categoriaSelecionada?.[campo]?.trim() === alvo);
-    const campoOriginal = camposSubcategoria.find((campo) => recibo[campo]?.trim() === alvo);
-    if (correspondencias.length > 1 || (correspondencias.length === 0 && !campoOriginal)) return null;
-    base[correspondencias[0] || campoOriginal!] = alvo;
+    if (subcategorias.length > 0 && !subcategoriaCampo) return null;
+    if (!subcategoriaCampo) return base;
+    const alvo = categoriaSelecionada?.[subcategoriaCampo]?.trim();
+    if (!alvo) return null;
+    base[subcategoriaCampo] = alvo;
     return base;
   };
 
@@ -390,7 +393,11 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
       }
       const subcategoriasPayload = montarSubcategorias();
       if (!subcategoriasPayload) {
-        setErro("A subcategoria selecionada não corresponde a uma opção única da categoria.");
+        setErro(subcategorias.length > 0 && !subcategoriaCampo ? "Selecione a subcategoria da categoria do cliente." : "A subcategoria selecionada não corresponde a uma opção da categoria.");
+        return;
+      }
+      if (sugerirPeriodicidadeCategoria(categoriaSelecionada?.nome).exigeEscolha && !periodicidade) {
+        setErro("Selecione a periodicidade para esta categoria.");
         return;
       }
 
@@ -545,7 +552,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                     </div>
                   </Campo>
 
-                  <Campo rotulo="Periodicidade">
+                  <Campo rotulo={`Periodicidade${sugerirPeriodicidadeCategoria(categoriaSelecionada?.nome).exigeEscolha ? " *" : ""}`}>
                     <SearchableCombobox
                       items={opcoesPeriodicidade}
                       value={periodicidade}
@@ -599,7 +606,7 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                     <SearchableCombobox
                       items={categorias.map((categoria) => ({ id: categoria.id, label: categoria.nome }))}
                       value={categoriaId}
-                      onChange={(id) => { setCategoriaId(id); setSubcategoria(""); }}
+                      onChange={(id) => { setCategoriaId(id); setSubcategoriaCampo(""); const sugestao = sugerirPeriodicidadeCategoria(categorias.find((item) => item.id === id)?.nome); if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade); else if (sugestao.exigeEscolha) setPeriodicidade("" as Periodicidade); else setPeriodicidade((atual) => atual || "ÚNICO"); }}
                       placeholder="Selecione a categoria"
                       searchPlaceholder="Buscar categoria..."
                       emptyMessage="Nenhuma categoria encontrada."
@@ -607,11 +614,11 @@ export default function ProgramarContaAPagarDialog({ open, recibo, aeronaves, ca
                   </Campo>
 
                   {subcategorias.length > 0 && (
-                    <Campo rotulo="Subcategoria">
+                    <Campo rotulo="Subcategoria *">
                       <SearchableCombobox
-                        items={subcategorias.map((item) => ({ id: item, label: item }))}
-                        value={subcategoria}
-                        onChange={(id) => setSubcategoria(id)}
+                        items={subcategorias.map(({ campo, nome }) => ({ id: campo, label: nome }))}
+                        value={subcategoriaCampo}
+                        onChange={(id) => setSubcategoriaCampo(id as CampoSubcategoria)}
                         placeholder="Selecione a subcategoria"
                         searchPlaceholder="Buscar subcategoria..."
                         emptyMessage="Nenhuma subcategoria encontrada."

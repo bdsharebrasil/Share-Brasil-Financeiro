@@ -17,6 +17,8 @@ import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { userFacingMessage } from "@/lib/errors";
 import { parseReaisToCentavos } from "@/lib/money";
 import { opcoesFormaPagamento, opcoesPeriodicidade } from "@/data/opcoes";
+import { sugerirPeriodicidadeCategoria } from "@/lib/categoria-periodicidade";
+import type { Periodicidade } from "@/types/financeiro";
 
 type Props = { aberto: boolean; aoFechar: () => void; aoSalvar: () => Promise<void> };
 type Holding = { id: string; nome: string; conta_bancaria?: string | null };
@@ -110,7 +112,8 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   const [categoriaNome, setCategoriaNome] = useState("");
   const [fornecedorId, setFornecedorId] = useState("");
   const [fornecedorNome, setFornecedorNome] = useState("");
-  const [categoriasCliente, setCategoriasCliente] = useState<Array<{ id: string; nome: string }>>([]);
+  const [categoriasCliente, setCategoriasCliente] = useState<Array<{ id: string; nome: string; subcategoria_1?: string | null; subcategoria_2?: string | null; subcategoria_3?: string | null; subcategoria_4?: string | null }>>([]);
+  const [subcategoriaCampo, setSubcategoriaCampo] = useState<"subcategoria_1" | "subcategoria_2" | "subcategoria_3" | "subcategoria_4" | "">("");
   const [fornecedores, setFornecedores] = useState<Array<{ id: string; label: string }>>([]);
   const [anexos, setAnexos] = useState<AnexoLinha[]>([]);
   const [observacoes, setObservacoes] = useState("");
@@ -118,6 +121,13 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const entradaOuAporte = fluxo === "ENTRADA" || fluxo === "APORTE";
+  const categoriaSelecionada = categoriasCliente.find((categoria) => categoria.id === categoriaId);
+  const camposSubcategoria = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;
+  const subcategorias = camposSubcategoria.flatMap((campo) => {
+    const nome = categoriaSelecionada?.[campo]?.trim();
+    return nome ? [{ campo, nome }] : [];
+  });
+  const periodicidadeExigeEscolha = sugerirPeriodicidadeCategoria(categoriaSelecionada?.nome).exigeEscolha;
 
   useEffect(() => {
     if (!aberto) return;
@@ -154,6 +164,8 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
     if (!descricao.trim()) return setErro("Informe a descrição do movimento.");
     if (!Number.isSafeInteger(valorCentavos) || valorCentavos <= 0) return setErro("Informe um valor maior que zero.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return setErro("Informe uma data válida.");
+    if (subcategorias.length > 0 && !subcategoriaCampo) return setErro("Selecione a subcategoria da categoria do cliente.");
+    if (periodicidadeExigeEscolha && !periodicidade) return setErro("Selecione a periodicidade para esta categoria.");
     if (anexos.some(anexo => anexo.file && !anexo.url)) return setErro("Aguarde o envio dos anexos.");
     setSalvando(true);
     setErro(null);
@@ -177,6 +189,10 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
         forma_pagamento: formaPagamento || undefined,
         categoria_id: categoriaId || null,
         categoria_nome: categoriaNome.trim() || null,
+        subcategoria_1: subcategoriaCampo === "subcategoria_1" ? categoriaSelecionada?.subcategoria_1 || null : null,
+        subcategoria_2: subcategoriaCampo === "subcategoria_2" ? categoriaSelecionada?.subcategoria_2 || null : null,
+        subcategoria_3: subcategoriaCampo === "subcategoria_3" ? categoriaSelecionada?.subcategoria_3 || null : null,
+        subcategoria_4: subcategoriaCampo === "subcategoria_4" ? categoriaSelecionada?.subcategoria_4 || null : null,
         fornecedor_id: fornecedorId || undefined,
         fornecedor_nome: fornecedorNome.trim() || null,
         anexos_json: anexos
@@ -357,12 +373,12 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="novo-holding-periodicidade" className={LABEL_CLASS}>PERIODICIDADE</Label>
+                <Label htmlFor="novo-holding-periodicidade" className={LABEL_CLASS}>PERIODICIDADE{periodicidadeExigeEscolha ? " *" : ""}</Label>
                 <SearchableCombobox
                   id="novo-holding-periodicidade"
                   items={opcoesPeriodicidade}
                   value={periodicidade}
-                  onChange={setPeriodicidade}
+                  onChange={(value) => setPeriodicidade(value)}
                   placeholder="Selecione a periodicidade"
                   searchPlaceholder="Buscar periodicidade..."
                   emptyMessage="Nenhuma periodicidade encontrada."
@@ -411,6 +427,10 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                   onChange={(id, label) => {
                     setCategoriaId(id);
                     setCategoriaNome(label);
+                    setSubcategoriaCampo("");
+                    const sugestao = sugerirPeriodicidadeCategoria(categoriasCliente.find((item) => item.id === id)?.nome);
+                    if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade);
+                    else if (sugestao.exigeEscolha) setPeriodicidade(""); else setPeriodicidade((atual) => atual || "EVENTUAL");
                   }}
                   placeholder="Selecione a categoria"
                   searchPlaceholder="Buscar categoria..."
@@ -419,6 +439,20 @@ export function NovoMovimentoHoldingDialog({ aberto, aoFechar, aoSalvar }: Props
                   className={`${SELECT_CLASS} w-full`}
                 />
               </div>
+              {subcategorias.length > 0 && <div className="space-y-1.5">
+                <Label htmlFor="novo-holding-subcategoria" className={LABEL_CLASS}>SUBCATEGORIA DO CLIENTE *</Label>
+                <SearchableCombobox
+                  id="novo-holding-subcategoria"
+                  items={subcategorias.map(({ campo, nome }) => ({ id: campo, label: nome }))}
+                  value={subcategoriaCampo}
+                  onChange={(campo) => setSubcategoriaCampo(campo as typeof subcategoriaCampo)}
+                  placeholder="Selecione a subcategoria"
+                  searchPlaceholder="Buscar subcategoria..."
+                  emptyMessage="Nenhuma subcategoria encontrada."
+                  disabled={salvando || carregando}
+                  className={`${SELECT_CLASS} w-full`}
+                />
+              </div>}
               <div className="space-y-1.5">
                 <Label htmlFor="novo-holding-fornecedor" className={LABEL_CLASS}>FORNECEDOR</Label>
                 <SearchableCombobox

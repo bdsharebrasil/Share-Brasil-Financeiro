@@ -54,6 +54,7 @@ import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha, type AnexoTipoId
 import type { Lancamento } from "@/components/financeiro-share/tipos";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import type { Periodicidade } from "@/types/financeiro";
+import { sugerirPeriodicidadeCategoria } from "@/lib/categoria-periodicidade";
 import { DataLancamentoField } from "@/components/financeiro-share/DataLancamentoField";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
@@ -229,6 +230,7 @@ export function NovoLancamentoShareDialog({
   const [valorEfetivoBaixa, setValorEfetivoBaixa] = useState("");
   const [motivoDivergencia, setMotivoDivergencia] = useState("");
   const [categoriaClienteId, setCategoriaClienteId] = useState("");
+  const [categoriaClienteSubcategoriaCampo, setCategoriaClienteSubcategoriaCampo] = useState<"subcategoria_1" | "subcategoria_2" | "subcategoria_3" | "subcategoria_4" | "">("");
   const [dataPagamento, setDataPagamento] = useState("");
   const [registrarBaixaInicial, setRegistrarBaixaInicial] = useState(false);
   const [contaBancariaId, setContaBancariaId] = useState("nenhuma");
@@ -279,6 +281,7 @@ export function NovoLancamentoShareDialog({
     setValorEfetivoBaixa("");
     setMotivoDivergencia("");
     setCategoriaClienteId("");
+    setCategoriaClienteSubcategoriaCampo("");
     setDataPagamento("");
     setRegistrarBaixaInicial(false);
     setContaBancariaId("nenhuma");
@@ -374,6 +377,21 @@ export function NovoLancamentoShareDialog({
     return [...mapa.entries()];
   }, [categorias, editando, fluxo, lancamentoInicial?.categoriaId, novaEntrada, tipoEntrada]);
 
+  const categoriaClienteSelecionada = categoriasCliente.find((item) => item.id === categoriaClienteId);
+  const camposSubcategoriaCliente = ["subcategoria_1", "subcategoria_2", "subcategoria_3", "subcategoria_4"] as const;
+  const opcoesSubcategoriaCliente = camposSubcategoriaCliente.flatMap((campo) => {
+    const nome = categoriaClienteSelecionada?.[campo]?.trim();
+    return nome ? [{ campo, nome }] : [];
+  });
+  const periodicidadeExigeEscolha = sugerirPeriodicidadeCategoria(categorias.find((item) => item.id === categoriaId)?.nome).exigeEscolha || sugerirPeriodicidadeCategoria(categoriaClienteSelecionada?.nome).exigeEscolha;
+
+  const selecionarCategoriaLancamento = (id: string) => {
+    setCategoriaId(id);
+    const sugestao = sugerirPeriodicidadeCategoria(categorias.find((item) => item.id === id)?.nome);
+    if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade);
+    else if (sugestao.exigeEscolha) setPeriodicidade("" as Periodicidade); else setPeriodicidade((atual) => atual || "ÚNICO");
+  };
+
   const alterarCampoFornecedor = (campo: keyof typeof FORNECEDOR_VAZIO, valor: string) => {
     setDadosNovoFornecedor((atual) => ({ ...atual, [campo]: valor }));
   };
@@ -413,6 +431,8 @@ export function NovoLancamentoShareDialog({
 
     if (!descricao.trim()) return toast.error("INFORME A DESCRIÇÃO DO LANÇAMENTO.");
     if (!categoria) return toast.error("SELECIONE A CATEGORIA DO CAIXA SHARE.");
+    if (periodicidadeExigeEscolha && !periodicidade) return toast.error("SELECIONE A PERIODICIDADE PARA ESTA CATEGORIA.");
+    if (opcoesSubcategoriaCliente.length > 0 && !opcoesSubcategoriaCliente.some((opcao) => opcao.campo === categoriaClienteSubcategoriaCampo)) return toast.error("SELECIONE A SUBCATEGORIA DA CATEGORIA DO CLIENTE.");
     if (!dataEmissao) return toast.error("INFORME A DATA DE EMISSÃO.");
     const tiposDoFluxo = fluxo === "saida" ? ["DESPESA", "SAIDA"] : ["RECEITA", "ENTRADA", "ESTORNO", "ENTRADA REEMBOLSO"];
     const tipoCategoria = String(categoria.tipo ?? "").trim().toUpperCase().replace(/_/g, " ");
@@ -463,6 +483,10 @@ export function NovoLancamentoShareDialog({
         periodicidade,
         observacoes: formatarTextoUi(observacoes) || null,
         categoria_cliente_id: categoriaClienteId || null,
+        subcategoria_1: categoriaClienteSubcategoriaCampo === "subcategoria_1" ? categoriaClienteSelecionada?.subcategoria_1 || null : null,
+        subcategoria_2: categoriaClienteSubcategoriaCampo === "subcategoria_2" ? categoriaClienteSelecionada?.subcategoria_2 || null : null,
+        subcategoria_3: categoriaClienteSubcategoriaCampo === "subcategoria_3" ? categoriaClienteSelecionada?.subcategoria_3 || null : null,
+        subcategoria_4: categoriaClienteSubcategoriaCampo === "subcategoria_4" ? categoriaClienteSelecionada?.subcategoria_4 || null : null,
       };
 
       const errosUpload: string[] = [];
@@ -728,7 +752,7 @@ export function NovoLancamentoShareDialog({
 />
 <p className="text-xs normal-case text-muted-foreground">{erroPagadores?"Não foi possível carregar os cadastros. Você ainda pode digitar o nome.":"Identificação do pagador, sem vincular a despesa ou o rateio do cliente."}</p></div></section><section className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm"><div className="flex items-center gap-2 border-b border-border/70 pb-2.5"><span className="flex h-6 w-6 items-center justify-center rounded-lg bg-primary/10 text-primary"><Layers size={13} /></span><span className="text-[11px] font-bold uppercase tracking-[0.08em] text-foreground">Classificação</span></div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-1.5"><Label className={LABEL_CLASS}>Fluxo *</Label><Select value={tipoEntrada} onValueChange={(v) => { setTipoEntrada(v as ClassificacaoEntrada); setCategoriaId(""); }}><SelectTrigger className={SELECT_TRIGGER_CLASS}><SelectValue /></SelectTrigger><SelectContent>{CLASSIFICACOES_ENTRADA.map((tipo) => <SelectItem key={tipo} value={tipo} className={SELECT_ITEM_CLASS}>{tipo}</SelectItem>)}</SelectContent></Select></div>            <div className="space-y-1.5">
               <Label className={LABEL_CLASS}>Categoria do Caixa Share *</Label>
-              <Select value={categoriaId} onValueChange={setCategoriaId}>
+              <Select value={categoriaId} onValueChange={selecionarCategoriaLancamento}>
                 <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                   <SelectValue placeholder="SELECIONE A CATEGORIA" />
                 </SelectTrigger>
@@ -758,7 +782,7 @@ export function NovoLancamentoShareDialog({
               </Select>
             </div>
               <div className="space-y-1.5">
-                <Label className={LABEL_CLASS}>PERIODICIDADE</Label>
+                <Label className={LABEL_CLASS}>PERIODICIDADE{periodicidadeExigeEscolha ? " *" : ""}</Label>
                 <Select
                   value={periodicidade}
                   onValueChange={(valorSelecionado) =>
@@ -856,7 +880,7 @@ export function NovoLancamentoShareDialog({
 
             <div className="space-y-1.5">
               <Label className={LABEL_CLASS}>CATEGORIA DO CAIXA (POR GRUPO) *</Label>
-              <Select value={categoriaId} onValueChange={setCategoriaId}>
+              <Select value={categoriaId} onValueChange={selecionarCategoriaLancamento}>
                 <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                   <SelectValue placeholder="SELECIONE A CATEGORIA" />
                 </SelectTrigger>
@@ -916,7 +940,7 @@ export function NovoLancamentoShareDialog({
               />
 
               <div className="space-y-1.5">
-                <Label className={LABEL_CLASS}>PERIODICIDADE</Label>
+                <Label className={LABEL_CLASS}>PERIODICIDADE{periodicidadeExigeEscolha ? " *" : ""}</Label>
                 <Select
                   value={periodicidade}
                   onValueChange={(valorSelecionado) =>
@@ -1146,7 +1170,14 @@ export function NovoLancamentoShareDialog({
                 <Label className={LABEL_CLASS}>CATEGORIA DO CLIENTE (OPCIONAL)</Label>
                 <Select
                   value={categoriaClienteId || "nenhuma"}
-                  onValueChange={(value) => setCategoriaClienteId(value === "nenhuma" ? "" : value)}
+                  onValueChange={(value) => {
+                    const id = value === "nenhuma" ? "" : value;
+                    setCategoriaClienteId(id);
+                    setCategoriaClienteSubcategoriaCampo("");
+                    const sugestao = sugerirPeriodicidadeCategoria(categoriasCliente.find((item) => item.id === id)?.nome);
+                    if (sugestao.periodicidade) setPeriodicidade(sugestao.periodicidade);
+                    else if (sugestao.exigeEscolha) setPeriodicidade("" as Periodicidade); else setPeriodicidade((atual) => atual || "ÚNICO");
+                  }}
                 >
                   <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                     <SelectValue placeholder="SEM CATEGORIA DE CLIENTE" />
@@ -1163,6 +1194,13 @@ export function NovoLancamentoShareDialog({
                   </SelectContent>
                 </Select>
               </div>
+              {opcoesSubcategoriaCliente.length > 0 && <div className="space-y-1.5">
+                <Label className={LABEL_CLASS}>SUBCATEGORIA DO CLIENTE *</Label>
+                <Select value={categoriaClienteSubcategoriaCampo} onValueChange={(value) => setCategoriaClienteSubcategoriaCampo(value as typeof categoriaClienteSubcategoriaCampo)}>
+                  <SelectTrigger className={SELECT_TRIGGER_CLASS}><SelectValue placeholder="SELECIONE A SUBCATEGORIA" /></SelectTrigger>
+                  <SelectContent className="uppercase">{opcoesSubcategoriaCliente.map((opcao) => <SelectItem key={opcao.campo} value={opcao.campo} className={SELECT_ITEM_CLASS}>{formatarTextoUi(opcao.nome)}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>}
 
             </div>}
 

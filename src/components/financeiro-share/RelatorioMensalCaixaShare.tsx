@@ -14,6 +14,7 @@ import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import logoShare from "@/assets/share-signature-logo.png";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
 import { useContasAPagar } from "@/hooks/useContasAPagar";
 import { useContasAReceber } from "@/hooks/useContasAReceber";
 import {
@@ -632,12 +633,13 @@ export function RelatorioMensalCaixaShare({ mesInicial, segmentoFixo, aoVoltar }
             >
               <ChevronLeft size={14} />
             </button>
-            <input
-              type="month"
+            <DateInput
               aria-label="Competência do relatório"
-              value={mes}
-              onChange={(e) => e.target.value && setMes(e.target.value)}
-              className="bg-transparent px-1 text-[11px] font-semibold text-foreground outline-none"
+              value={`${mes}-01`}
+              onChange={(e) => {
+                if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) setMes(e.target.value.slice(0, 7));
+              }}
+              className="h-8 w-[170px] border-0 bg-transparent px-1 text-[11px] font-semibold text-foreground shadow-none focus-visible:ring-0"
             />
             <button
               type="button"

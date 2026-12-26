@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleAlert, Plane, Search, User } from "lucide-react";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { Input } from "@/components/ui/input";
+import { DateInput } from "@/components/ui/date-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFornecedores } from "@/hooks/useFornecedores";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { PortalClienteTab } from "./PortalClienteTab";
 import { FechamentoBalancoReferencia } from "./FechamentoBalancoReferencia";
 import CaixaHolding from "@/pages/CaixaHolding";
-import { alternarMesSelecionado, alternarMesesAno, mesAtualLocal, periodoDoMes, rotuloMesCotista, type PeriodoCotista } from "@/lib/financeiro-cotista-periodo";
+import { alternarMesSelecionado, alternarMesesAno, mesAtualLocal, periodoDoMes, type PeriodoCotista } from "@/lib/financeiro-cotista-periodo";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 import { useFinanceiroCotistaDados } from "./useFinanceiroCotistaDados";
 import { hoje } from "./lancamento-cotista-utils";
@@ -162,20 +163,12 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     atualizarMeses([mes]);
   };
   const mesReferencia = mesesAplicados[mesesAplicados.length - 1] || mesAtual;
-  const rotuloMesSelecionado = (() => {
-    if (!mesesAplicados.length) return "Nenhum mês selecionado";
-    if (mesesAplicados.length !== 1) return `${mesesAplicados.length} meses selecionados`;
-    const rotulo = rotuloMesCotista(mesReferencia);
-    return rotulo.charAt(0).toLocaleUpperCase("pt-BR") + rotulo.slice(1);
-  })();
-
-
-
   const controlesMesesCotista = (
     <div className="flex flex-wrap items-center gap-2">
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMes}
+        aoSelecionarMes={selecionarMesUnico}
         aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
         aoSelecionarAno={selecionarAno}
       />
@@ -187,9 +180,15 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
       >
         <ChevronLeft size={15} aria-hidden="true" />
       </button>
-      <span className="min-w-[110px] text-center text-xs font-medium text-foreground" aria-live="polite">
-        {rotuloMesSelecionado}
-      </span>
+      <DateInput
+        aria-label="Mês do Financeiro Cotista"
+        value={`${mesReferencia}-01`}
+        onChange={(event) => {
+          const valor = event.currentTarget.value;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) selecionarMesUnico(valor.slice(0, 7));
+        }}
+        className="h-9 w-[170px] text-xs"
+      />
       <button
         type="button"
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
@@ -249,9 +248,15 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               >
                 <ChevronLeft size={16} aria-hidden="true" />
               </button>
-              <span className="min-w-[110px] text-center text-xs font-medium text-foreground" aria-live="polite">
-                {rotuloMesSelecionado}
-              </span>
+              <DateInput
+                aria-label="Mês do Financeiro Cotista"
+                value={`${mesReferencia}-01`}
+                onChange={(event) => {
+                  const valor = event.currentTarget.value;
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) selecionarMesUnico(valor.slice(0, 7));
+                }}
+                className="h-9 w-[170px] text-xs"
+              />
               <button
                 type="button"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background hover:bg-muted"
@@ -268,6 +273,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               <SeletorMesesCotista
                 mesesSelecionados={mesesAplicados}
                 aoAlternar={alternarMes}
+                aoSelecionarMes={selecionarMesUnico}
                 aoSelecionarMesAtual={() => selecionarMesUnico(mesAtual)}
                 aoSelecionarAno={selecionarAno}
               />

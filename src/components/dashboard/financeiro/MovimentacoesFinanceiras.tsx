@@ -409,7 +409,6 @@ export default function MovimentacoesFinanceiras({
         {/* HEADER */}
         <header className="app-page-header">
           <div className="min-w-0">
-            <span className="ct-sobre">Financeiro / Movimentações</span>
             <h1 className="financeiro-movimentacoes__titulo mt-2 text-2xl font-extrabold tracking-[-0.03em] text-[hsl(var(--foreground))] md:text-3xl">
               Todas as movimentações financeiras
             </h1>
@@ -622,9 +621,6 @@ export default function MovimentacoesFinanceiras({
           /* LISTAGEM DE VOOS */
           <section className="space-y-5">
             <div className={`${painelGestor} flex items-start gap-3.5 px-5 py-4`}>
-              <span className="app-section-icon app-section-icon--info">
-                <Plane size={18} aria-hidden="true" />
-              </span>
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
                   {pastaSelecionada.nome}
@@ -687,9 +683,6 @@ export default function MovimentacoesFinanceiras({
           /* DESPESAS DO VOO */
           <section className="min-w-0 space-y-5">
             <div className={`${painelGestor} flex items-start gap-3.5 px-5 py-4`}>
-              <span className="app-section-icon app-section-icon--info">
-                <Plane size={18} aria-hidden="true" />
-              </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-extrabold uppercase tracking-wider text-[var(--app-muted)]">
                   {pastaSelecionada.nome} · {aeronaveSelecionada.aeronave}

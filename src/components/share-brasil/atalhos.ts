@@ -78,7 +78,7 @@ export const ATALHOS_POR_ABA: Record<
     },
     {
       menu: "aniversarios",
-      label: "ANIVERSÁRIOS",
+      label: "CADASTRO ANIVERSÁRIOS",
       icon: Cake,
       tone: "border-pink-700/70 bg-pink-100 text-pink-800 dark:border-pink-500/50 dark:bg-pink-500/20 dark:text-pink-300",
     },

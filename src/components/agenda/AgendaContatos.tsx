@@ -304,7 +304,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
       <Field className="gap-1.5">
         <FieldLabel htmlFor="contato-observacoes" className={rotuloClasse}>Observações</FieldLabel>
         <Textarea id="contato-observacoes" value={form.observacoes.toLocaleUpperCase("pt-BR")} disabled={salvando}
-          onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações complementares sobre o contato" className="min-h-24 rounded-lg border-border/70 bg-background/70 text-sm" />
+          onChange={(e) => alterar("observacoes", e.target.value)} placeholder="Informações complementares sobre o fornecedor" className="min-h-24 rounded-lg border-border/70 bg-background/70 text-sm" />
       </Field>
       <DialogFooter className="border-t border-border/60 pt-4">
         <Button type="button" variant="outline" disabled={salvando} onClick={aoCancelar} className="gap-2"><X size={16} aria-hidden="true" />Cancelar</Button>

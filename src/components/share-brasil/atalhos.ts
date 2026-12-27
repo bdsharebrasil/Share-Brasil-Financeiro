@@ -54,19 +54,19 @@ export const ATALHOS_POR_ABA: Record<
     },
     {
       menu: "gerenciar-cotistas",
-      label: "GERENCIAR COTISTAS",
+      label: "CADASTRO COTISTAS",
       icon: Users,
       tone: "border-teal-700/70 bg-teal-100 text-teal-800 dark:border-teal-500/50 dark:bg-teal-500/20 dark:text-teal-300",
     },
     {
       menu: "aeronaves",
-      label: "AERONAVES",
+      label: "CADASTRO DE AERONAVES",
       icon: Plane,
       tone: "border-sky-700/70 bg-sky-100 text-sky-800 dark:border-cyan-500/50 dark:bg-cyan-500/20 dark:text-cyan-300",
     },
     {
       menu: "documentos",
-      label: "DOCUMENTOS",
+      label: "DOCUMENTOS SHARE BRASIL",
       icon: Folder,
       tone: "border-sky-700/70 bg-sky-100 text-sky-800 dark:border-sky-500/50 dark:bg-sky-500/20 dark:text-sky-300",
     },

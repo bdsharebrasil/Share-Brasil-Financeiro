@@ -24,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { BackTop } from "@/components/ui/back-top";
 import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
@@ -1190,6 +1191,7 @@ export function FechamentoBalancoReferencia({
                 </label>
               </div>
             )}
+            <div className="relative">
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
@@ -1401,6 +1403,8 @@ export function FechamentoBalancoReferencia({
                   })}
                 </tbody>
               </table>
+            </div>
+            <BackTop size="sm" threshold={0} absolute offset={4} />
             </div>
             {!lancamentosFiltrados.length && (
               <div className="px-4 py-12 text-center text-muted-foreground">

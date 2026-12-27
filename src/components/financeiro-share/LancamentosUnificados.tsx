@@ -1,4 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
+import { BackTop } from "@/components/ui/back-top";
 import { situacaoVisivelNoCaixa } from "@/lib/visibilidade-caixa";
 import { ReembolsosVinculados } from "./ReembolsosVinculados";
 import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
@@ -1654,6 +1655,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         {erro && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div></TransientNotice>}
         {erroLancamentosShareDiretos && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{erroLancamentosShareDiretos}</span><button type="button" className="erp-btn" onClick={() => void carregarAuxiliaresShare()}>Tentar novamente</button></div></TransientNotice>}
 
+        <div className="relative">
         <div
           className={`erp-tabela-container ${arrastandoTabela ? "erp-arrastando" : ""}`}
           role="region"
@@ -1805,6 +1807,8 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
             <tfoot><tr><td colSpan={colunasExibidas.length}>TOTAL LISTADO ({filtrados.length} {filtrados.length === 1 ? "item" : "itens"})</td>
               <td className="erp-total-rodape">{carregando ? "—" : formatarMoeda(totalListado)}</td></tr></tfoot>
           </table>
+        </div>
+        <BackTop size="sm" threshold={0} absolute offset={4} />
         </div>
 
         {ehTodos && <div className="space-y-3 border-t border-border p-3">

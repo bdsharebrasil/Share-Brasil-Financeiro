@@ -568,7 +568,7 @@ export const TaskNotificationStack = React.forwardRef<
     isDark && "bg-[#27272b] ring-1 ring-white/[0.12]",
     !isLight &&
       !isDark &&
-      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(119,134,165,0.89)] [html:not(.dark)_&]:bg-[rgba(225,226,226,1)]"
+      "bg-[#fefefe] dark:bg-[#27272b] ring-1 ring-black/[0.08] dark:ring-white/[0.12] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(8,29,75,0.89)] [html:not(.dark)_&]:bg-[rgba(225,226,226,1)]"
   );
 
   const innerShellClass = cn(
@@ -577,7 +577,7 @@ export const TaskNotificationStack = React.forwardRef<
     isDark && "bg-[#18181b] [--task-icon-cutout:#18181b]",
     !isLight &&
       !isDark &&
-      "bg-[#f4f4f4] dark:bg-[#18181b] [--task-icon-cutout:#f4f4f4] dark:[--task-icon-cutout:#18181b] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[rgba(134,166,223,1)] [html:not(.dark)_&]:bg-[rgba(234,245,252,1)] [html:not(.dark)_&]:[--task-icon-cutout:rgba(234,245,252,1)]"
+      "bg-[#f4f4f4] dark:bg-[#18181b] [--task-icon-cutout:#f4f4f4] dark:[--task-icon-cutout:#18181b] [html:not(.dark)_&]:border [html:not(.dark)_&]:border-[#1cb953] [html:not(.dark)_&]:bg-[rgba(234,245,252,1)] [html:not(.dark)_&]:[--task-icon-cutout:rgba(234,245,252,1)]"
   );
 
   const titleClass = cn(
@@ -863,7 +863,7 @@ export const TaskNotificationStack = React.forwardRef<
                           }
                           transition={{ type: "spring", stiffness: 360, damping: 24 }}
                         >
-                          <TaskReceiptIcon className="h-[30px] w-[29px]" />
+                          <TaskReceiptIcon className="h-[30px] w-[29px] [html:not(.dark)_&]:text-[#1cba54]" />
                         </motion.div>
                         <div className="min-w-0 flex-1">
                           <p className={subtitleClass}>{card.subtitle}</p>

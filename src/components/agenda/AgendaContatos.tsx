@@ -211,14 +211,12 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
     <Campo key={key} id={`contato-${key}`} label={label} value={form[key].toLocaleUpperCase("pt-BR")} disabled={salvando}
       onChange={(e) => alterar(key, e.target.value)} {...props} />
   );
-  const mostrarHangar = categoriaInicial === "HANGAR" || form.categoria_tipo === "HANGAR";
-
   return (
     <form className="flex flex-col gap-6" onSubmit={(e) => void submit(e)} aria-busy={salvando}>
       <p className="text-xs text-muted-foreground">Os campos com * são obrigatórios.</p>
       {mensagem && <TransientNotice status="info"><div ref={resumoRef} tabIndex={-1} role="alert" className="rounded-lg border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-600 dark:text-red-400">{mensagem}</div></TransientNotice>}
       <section className="space-y-3" aria-labelledby="ac-identificacao">
-        <h3 id="ac-identificacao" className={tituloSecao}>Identificação do contato</h3>
+        <h3 id="ac-identificacao" className={tituloSecao}>Identificação do fornecedor</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           {campo("nome", "Nome do contato", { required: true, autoComplete: "name", autoFocus: true, placeholder: "Nome completo" })}
           <Campo id="contato-telefone" label="Telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000"
@@ -235,7 +233,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
               <option value="FORNECEDOR">FORNECEDOR</option>
               <option value="FORNECEDOR PEÇAS">FORNECEDOR PEÇAS</option>
               <option value="MANUTENÇÃO">MANUTENÇÃO</option>
-              {mostrarHangar && <option value="HANGAR">HANGAR</option>}
+              <option value="HANGAR">HANGAR</option>
               <option value="OUTRO">OUTRO</option>
             </select>
           </Field>}

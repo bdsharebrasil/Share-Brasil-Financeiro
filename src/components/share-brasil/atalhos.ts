@@ -86,7 +86,7 @@ export const ATALHOS_POR_ABA: Record<
   "minha-central": [
     {
       menu: "tarefas",
-      label: "TAREFAS",
+      label: "MINHAS TAREFAS",
       icon: ListTodo,
       tone: "border-amber-700/70 bg-amber-100 text-amber-800 dark:border-amber-500/50 dark:bg-amber-500/20 dark:text-amber-300",
     },

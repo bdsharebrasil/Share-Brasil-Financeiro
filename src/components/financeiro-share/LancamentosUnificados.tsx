@@ -1,5 +1,6 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { BackTop } from "@/components/ui/back-top";
+import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
 import { situacaoVisivelNoCaixa } from "@/lib/visibilidade-caixa";
 import { ReembolsosVinculados } from "./ReembolsosVinculados";
 import type { ReembolsoVinculado } from "@/lib/status-pagamento-cotista";
@@ -579,6 +580,7 @@ function BotaoNovoLancamento({ aoClicar, rotulo = "Novo" }: { aoClicar: () => vo
 }
 
 export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPersonalizado, segmentoFixo, ocultarSolicitacoesSaida, filtroInicial, contaPagarInicialId, abaInicial = "lancamentos", podeAgendarPagamento = false, obterDetalhes, espelhoCotista }: Props) {
+  const { anchor: anchorBackTop, viewport: viewportBackTop } = useScrollViewport();
   const [revisaoSaidasShare, setRevisaoSaidasShare] = useState(0);
   const [lancamentosSaidasShareMes, setLancamentosSaidasShareMes] = useState<Lancamento[]>([]);
   const [carregandoSaidasShareMes, setCarregandoSaidasShareMes] = useState(false);
@@ -1655,7 +1657,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         {erro && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div></TransientNotice>}
         {erroLancamentosShareDiretos && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{erroLancamentosShareDiretos}</span><button type="button" className="erp-btn" onClick={() => void carregarAuxiliaresShare()}>Tentar novamente</button></div></TransientNotice>}
 
-        <div className="relative">
+        <div ref={anchorBackTop} className="relative">
         <div
           className={`erp-tabela-container ${arrastandoTabela ? "erp-arrastando" : ""}`}
           role="region"
@@ -1808,7 +1810,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
               <td className="erp-total-rodape">{carregando ? "—" : formatarMoeda(totalListado)}</td></tr></tfoot>
           </table>
         </div>
-        <BackTop size="sm" threshold={0} absolute offset={4} />
+        <BackTop target={viewportBackTop} size="sm" threshold={0} absolute offset={4} />
         </div>
 
         {ehTodos && <div className="space-y-3 border-t border-border p-3">

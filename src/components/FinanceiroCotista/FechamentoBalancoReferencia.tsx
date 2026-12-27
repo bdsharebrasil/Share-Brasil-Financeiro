@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BackTop } from "@/components/ui/back-top";
+import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
 import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
@@ -226,6 +227,7 @@ export function FechamentoBalancoReferencia({
   permiteEditarLancamentos = false,
   aoAtualizar,
 }: Props) {
+  const { anchor: anchorBackTop, viewport: viewportBackTop } = useScrollViewport();
   const [aba, setAba] = useState<Aba>("balanco");
   const [horasProjetadas, setHorasProjetadas] = useState(10);
   const [fatorFixo, setFatorFixo] = useState(1);
@@ -1191,7 +1193,7 @@ export function FechamentoBalancoReferencia({
                 </label>
               </div>
             )}
-            <div className="relative">
+            <div ref={anchorBackTop} className="relative">
             <div
               ref={scrollLancamentosRef}
               data-dragging={arrastandoLancamentos}
@@ -1404,7 +1406,7 @@ export function FechamentoBalancoReferencia({
                 </tbody>
               </table>
             </div>
-            <BackTop size="sm" threshold={0} absolute offset={4} />
+            <BackTop target={viewportBackTop} size="sm" threshold={0} absolute offset={4} />
             </div>
             {!lancamentosFiltrados.length && (
               <div className="px-4 py-12 text-center text-muted-foreground">

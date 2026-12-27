@@ -98,6 +98,7 @@ import AnexosDinamicosField, { anexoTipoLabel, type AnexoLinha } from "@/compone
 import { consultarAnexosCotista, salvarAnexosCotista, type ContextoAnexosCotista, type AnexoCotistaEditavel } from "@/lib/financeiro-share-api";
 import { DeleteButton } from "@/components/motion/delete-button";
 import { BackTop } from "@/components/ui/back-top";
+import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 const LIMITE_DOCUMENTO_FINANCEIRO = 20 * 1024 * 1024;
@@ -491,6 +492,7 @@ export function LancamentosDespesaCotista({
   somenteLeitura?: boolean;
   permiteBaixaShare?: boolean;
 }) {
+  const { anchor: anchorBackTop, viewport: viewportBackTop } = useScrollViewport();
   const [baixaSelecionada, setBaixaSelecionada] = useState<LancamentoEconomico | null>(null);
   const [expandidos, setExpandidos] = useState<Set<string>>(() => new Set());
   const [documentoAberto, setDocumentoAberto] = useState<{ nome: string; url: string } | null>(
@@ -1585,7 +1587,7 @@ export function LancamentosDespesaCotista({
             )}
             {filtradas.length ? (
               <>
-                <div className="relative">
+                <div ref={anchorBackTop} className="relative">
                 <div
                   className="erp-tabela-container cotista-table-viewport"
                   role="region"
@@ -1706,7 +1708,7 @@ export function LancamentosDespesaCotista({
                     </tbody>
                   </table>
                 </div>
-                <BackTop size="sm" threshold={0} absolute offset={4} className="max-[820px]:hidden" />
+                <BackTop target={viewportBackTop} size="sm" threshold={0} absolute offset={4} className="max-[820px]:hidden" />
                 </div>
                 <ul className="fc-lista-mobile">
                   {filtradas.map((item) => {

@@ -98,7 +98,7 @@ export const ATALHOS_POR_ABA: Record<
     },
     {
       menu: "centro-treinamento",
-      label: "CENTRO DE TREINAMENTO",
+      label: "CENTRO DE TREINAMENTO SHARE BRASIL",
       icon: GraduationCap,
       tone: "border-sky-700/70 bg-sky-100 text-sky-800 dark:border-sky-500/50 dark:bg-sky-500/20 dark:text-sky-300",
     },

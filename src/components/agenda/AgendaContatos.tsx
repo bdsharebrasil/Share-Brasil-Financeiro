@@ -218,7 +218,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
       <section className="space-y-3" aria-labelledby="ac-identificacao">
         <h3 id="ac-identificacao" className={tituloSecao}>Identificação do fornecedor</h3>
         <div className="grid gap-3 sm:grid-cols-2">
-          {campo("nome", "Nome do contato", { required: true, autoComplete: "name", autoFocus: true, placeholder: "Nome completo" })}
+          {campo("nome", "Nome do fornecedor", { required: true, autoComplete: "name", autoFocus: true, placeholder: "Nome completo" })}
           <Campo id="contato-telefone" label="Telefone" type="tel" inputMode="tel" autoComplete="tel" placeholder="(00) 00000-0000"
             value={formatarTelefone(form.telefone)} disabled={salvando} onChange={(e) => alterar("telefone", formatarTelefone(e.target.value))} />
           {campo("codigo_icao", "Aeroporto (ICAO)", { maxLength: 4, placeholder: "Ex.: SBCY" })}

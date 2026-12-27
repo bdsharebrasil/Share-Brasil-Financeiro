@@ -54,7 +54,7 @@ export const ATALHOS_POR_ABA: Record<
     },
     {
       menu: "gerenciar-cotistas",
-      label: "CADASTRO COTISTAS",
+      label: "CADASTRO CLIENTES",
       icon: Users,
       tone: "border-teal-700/70 bg-teal-100 text-teal-800 dark:border-teal-500/50 dark:bg-teal-500/20 dark:text-teal-300",
     },

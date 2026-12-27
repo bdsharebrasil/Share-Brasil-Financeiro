@@ -92,7 +92,7 @@ export const ATALHOS_POR_ABA: Record<
     },
     {
       menu: "ponto",
-      label: "PONTO",
+      label: "MEU PONTO",
       icon: Clock3,
       tone: "border-emerald-700/70 bg-emerald-100 text-emerald-800 dark:border-emerald-500/50 dark:bg-emerald-500/20 dark:text-emerald-300",
     },

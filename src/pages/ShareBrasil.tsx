@@ -98,6 +98,7 @@ import {
   excluirFornecedorAbastecimento,
   type FornecedorCombustivel,
   criarContatoShare,
+  criarHotelShare,
   atualizarContatoShare,
   excluirContatoShare,
   buscarTarefas,
@@ -1186,16 +1187,43 @@ export function ContatosClientesShareBrasil() {
     setSavingContact(true);
     setContactError(null);
     try {
-      const dados = {
-        ...payload,
-        categoria_tipo:
-          payload.categoria_tipo as ContatoAgenda["categoria_tipo"],
-      };
-      if (editingContact) await atualizarContatoShare(editingContact.id, dados);
-      else await criarContatoShare(dados);
+      if (payload.categoria_tipo === "HOTEL") {
+        await criarHotelShare({
+          nome: payload.empresa || payload.nome,
+          contato_comercial: payload.nome,
+          telefone: payload.telefone || null,
+          email: payload.email || null,
+          endereco: payload.endereco || null,
+          cidade: payload.cidade || null,
+          uf: payload.uf || null,
+          observacoes: payload.observacoes || null,
+        });
+        if (editingContact) await excluirContatoShare(editingContact.id);
+        setOk("Contato salvo em Hotéis.");
+      } else if (payload.categoria_tipo === "ABASTECIMENTO") {
+        await criarFornecedorAbastecimento({
+          nome_fornecedor: payload.empresa || payload.nome,
+          nome_cidade: payload.cidade,
+          codigo_icao: payload.codigo_icao || null,
+          pessoa_contato: payload.nome,
+          telefone: payload.telefone || null,
+          preco_avgas: null,
+          preco_jet: null,
+        });
+        if (editingContact) await excluirContatoShare(editingContact.id);
+        setOk("Contato salvo em Abastecimento.");
+      } else {
+        const dados = {
+          ...payload,
+          categoria_tipo:
+            payload.categoria_tipo as ContatoAgenda["categoria_tipo"],
+        };
+        if (editingContact) await atualizarContatoShare(editingContact.id, dados);
+        else await criarContatoShare(dados);
+        setOk(editingContact ? "Contato atualizado." : "Contato salvo.");
+      }
       setShowNewContact(false);
       setEditingContact(undefined);
-      setOk(editingContact ? "Contato atualizado." : "Contato salvo.");
       refresh();
     } catch (e) {
       setContactError(

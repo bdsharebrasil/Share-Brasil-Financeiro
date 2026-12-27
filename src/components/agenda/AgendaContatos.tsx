@@ -26,6 +26,7 @@ const SEM_SERVICOS_HANGAR = { gpu: "", transfer: "", custo_gpu: "", custo_transf
 const CATEGORIAS = ["FORNECEDOR", "FORNECEDOR PEÇAS", "MANUTENÇÃO", "HANGAR", "OUTRO"] as const;
 type CategoriaContato = typeof CATEGORIAS[number];
 const ehCategoria = (valor: string) => (CATEGORIAS as readonly string[]).includes(valor);
+const ehCategoriaSelecionavel = (valor: string) => ehCategoria(valor) || valor === "HOTEL" || valor === "ABASTECIMENTO";
 
 export type FormularioContato = {
   codigo_icao: string; nome: string; telefone: string; email: string; empresa: string; razao_social: string;
@@ -91,19 +92,20 @@ export function prepararContato(form: FormularioContato): FormularioContato {
     payload[key] = payload[key].trim().toLocaleUpperCase("pt-BR");
   }
   if (!payload.nome) throw new Error("Informe o nome do contato.");
-  if (!ehCategoria(payload.categoria_tipo)) throw new Error("Selecione uma categoria válida.");
+  if (!ehCategoriaSelecionavel(payload.categoria_tipo)) throw new Error("Selecione uma categoria válida.");
   if (payload.categoria_tipo === "OUTRO" && !payload.categoria_personalizada) throw new Error("Informe a categoria para a opção Outro.");
   payload.categoria = payload.categoria_tipo === "OUTRO" ? payload.categoria_personalizada : payload.categoria_tipo;
-  if (["hotel", "hoteis"].includes(normalizar(payload.categoria))) throw new Error("Esse fornecedor deverá ser salvo em Share Brasil → Hotéis.");
-  if (["combustivel", "combustiveis", "abastecimento"].includes(normalizar(payload.categoria))) throw new Error("Esse fornecedor deve ser salvo em Operações → Abastecimento → Fornecedores.");
+  if (payload.categoria_tipo === "OUTRO" && ["hotel", "hoteis"].includes(normalizar(payload.categoria))) throw new Error("Esse fornecedor deverá ser salvo em Share Brasil → Hotéis.");
+  if (payload.categoria_tipo === "OUTRO" && ["combustivel", "combustiveis", "abastecimento"].includes(normalizar(payload.categoria))) throw new Error("Esse fornecedor deve ser salvo em Operações → Abastecimento → Fornecedores.");
+  if (payload.categoria_tipo === "ABASTECIMENTO" && !payload.cidade) throw new Error("Informe a cidade do fornecedor de combustível.");
   if (payload.categoria_tipo !== "OUTRO") payload.categoria_personalizada = "";
   payload.uf = payload.uf.toUpperCase();
   payload.codigo_icao = payload.codigo_icao.toUpperCase();
   if (payload.codigo_icao && !/^[A-Z0-9]{4}$/.test(payload.codigo_icao)) throw new Error("Informe quatro letras ou números para o código ICAO.");
   if (payload.categoria_tipo !== "HANGAR") payload.atendimento_pista = "";
-  else if (!["SIM", "NAO"].includes(payload.atendimento_pista)) throw new Error("Informe se o hangar possui atendimento de pista.");
   if (payload.categoria_tipo !== "HANGAR" || payload.atendimento_pista !== "SIM") {
     Object.assign(payload, SEM_SERVICOS_HANGAR);
+    if (payload.categoria_tipo === "HANGAR") Object.assign(payload, { gpu: "NAO", transfer: "NAO" });
     return payload;
   }
   for (const servico of SERVICOS) {
@@ -211,8 +213,6 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
     <Campo key={key} id={`contato-${key}`} label={label} value={form[key].toLocaleUpperCase("pt-BR")} disabled={salvando}
       onChange={(e) => alterar(key, e.target.value)} {...props} />
   );
-  const mostrarHangar = categoriaInicial === "HANGAR" || form.categoria_tipo === "HANGAR";
-
   return (
     <form className="flex flex-col gap-6" onSubmit={(e) => void submit(e)} aria-busy={salvando}>
       <p className="text-xs text-muted-foreground">Os campos com * são obrigatórios.</p>
@@ -235,7 +235,9 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
               <option value="FORNECEDOR">FORNECEDOR</option>
               <option value="FORNECEDOR PEÇAS">FORNECEDOR PEÇAS</option>
               <option value="MANUTENÇÃO">MANUTENÇÃO</option>
-              {mostrarHangar && <option value="HANGAR">HANGAR</option>}
+              <option value="HANGAR">HANGAR</option>
+              <option value="HOTEL">HOTEL</option>
+              <option value="ABASTECIMENTO">ABASTECIMENTO</option>
               <option value="OUTRO">OUTRO</option>
             </select>
           </Field>}
@@ -254,7 +256,7 @@ export function FormularioCadastroContato({ contato, categoriaInicial, salvando,
         <section className="space-y-3" aria-labelledby="ac-servicos">
           <h3 id="ac-servicos" className={tituloSecao}>Serviços do hangar</h3>
           <fieldset className="grid gap-3 rounded-xl border border-border/70 bg-muted/20 p-4" disabled={salvando}>
-            <legend id="ac-atendimento-pista" className={rotuloClasse}>Possui atendimento de pista? *</legend>
+            <legend id="ac-atendimento-pista" className={rotuloClasse}>Possui atendimento de pista?</legend>
             <RadioGroup aria-labelledby="ac-atendimento-pista" orientation="horizontal" value={form.atendimento_pista}
               onValueChange={(valor) => { setErroLocal(null); setForm((atual) => ({ ...atual, atendimento_pista: valor, ...(valor === "SIM" ? {} : SEM_SERVICOS_HANGAR) })); }}>
               <RadioGroupItem value="SIM" label="Sim" disabled={salvando} />

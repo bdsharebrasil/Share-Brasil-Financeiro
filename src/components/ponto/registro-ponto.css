@@ -42,10 +42,12 @@
 .ponto-acao-rodape { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 14px; font-size: 11px; font-weight: 600; color: var(--ponto-cor); }
 .ponto-acao[data-estado="aguardando"] .ponto-acao-rodape { color: hsl(var(--muted-foreground)); font-weight: 400; }
 .ponto-confirmacao .ponto-confirmacao-hora { border-color: color-mix(in srgb, var(--ponto-destaque) 30%, transparent); background: color-mix(in srgb, var(--ponto-destaque) 8%, transparent); color: var(--ponto-cor); }
+.dark .ponto-confirmacao .ponto-confirmacao-hora { border-color: #1e3144; }
 .ponto-confirmacao button.ponto-confirmar { background: var(--paleta-seagreen-24); border-color: var(--paleta-seagreen-24); color: var(--paleta-white-100); }
 .ponto-confirmacao button.ponto-confirmar:hover { background: var(--paleta-darkslategrey-20-4); }
-.dark .ponto-confirmacao button.ponto-confirmar { background: var(--paleta-lightseagreen-52); border-color: var(--paleta-lightseagreen-52); color: var(--paleta-darkslategrey-10); }
+.dark .ponto-confirmacao button.ponto-confirmar { background: var(--paleta-lightseagreen-52); border-color: #42720a; color: var(--paleta-darkslategrey-10); box-shadow: none; }
 .dark .ponto-confirmacao button.ponto-confirmar:hover { background: var(--paleta-mediumaquamarine-67); }
+.dark .ponto-confirmacao [data-erp-button][data-variant="outline"] { border-color: #6b0b16; }
 .ponto-girando { animation: ponto-girar 1s linear infinite; }
 @keyframes ponto-girar { to { transform: rotate(360deg); } }
 @media (max-width: 1100px) { .ponto-acoes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

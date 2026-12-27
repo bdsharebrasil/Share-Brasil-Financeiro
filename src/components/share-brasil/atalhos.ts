@@ -48,7 +48,7 @@ export const ATALHOS_POR_ABA: Record<
   "share-brasil": [
     {
       menu: "contatos-clientes",
-      label: "CONTATOS",
+      label: "CONTATOS FORNECEDORES",
       icon: IconeAgenda,
       tone: "border-cyan-700/70 bg-cyan-100 text-cyan-800 dark:border-cyan-500/50 dark:bg-cyan-500/20 dark:text-cyan-300",
     },

@@ -893,33 +893,13 @@ export function FechamentoBalancoReferencia({
                 conteudo: (
                   <CartaoWidget titulo="Combustível" meta={indicadoresDespesas.combustivel.quantidade}>
                     <strong className="font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
-                    <dl className="mt-auto">
+                    <dl className="mt-auto grid gap-1.5">
                       <LinhaWidget rotulo="Ticket médio" valor={money(indicadoresDespesas.combustivel.ticketMedioCentavos)} />
-                    </dl>
-                  </CartaoWidget>
-                ),
-              },
-              {
-                id: "consumo",
-                size: "sm",
-                label: "Consumo e preço do combustível",
-                conteudo: (
-                  <CartaoWidget titulo="Consumo e preço">
-                    <dl className="flex flex-1 flex-col justify-center gap-4">
-                      <div>
-                        <dt className="text-xs text-muted-foreground">Preço médio por litro</dt>
-                        <dd className="font-mono text-lg font-semibold tabular-nums text-foreground">
-                          {b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-muted-foreground">Consumo por hora de voo</dt>
-                        <dd className="font-mono text-lg font-semibold tabular-nums text-foreground">
-                          {(participante ? participante.consumoHora : b.consumoHora) == null
-                            ? "—"
-                            : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
-                        </dd>
-                      </div>
+                      <LinhaWidget rotulo="Preço médio por litro" valor={b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`} />
+                      <LinhaWidget
+                        rotulo="Consumo por hora de voo"
+                        valor={(participante ? participante.consumoHora : b.consumoHora) == null ? "—" : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
+                      />
                     </dl>
                   </CartaoWidget>
                 ),

@@ -549,6 +549,7 @@ export default function EnviarPagamento({
   const [dialogoFornecedor, setDialogoFornecedor] = useState(false);
   const [salvandoFornecedor, setSalvandoFornecedor] = useState(false);
   const [buscaAnexo, setBuscaAnexo] = useState("");
+  const prefillAbastecimentoRef = useRef(false);
 
   const [envioRecemCriado, setEnvioRecemCriado] = useState<EnvioPagamento | null>(null);
   const [envioConvertido, setEnvioConvertido] = useState(false);
@@ -899,6 +900,62 @@ export default function EnviarPagamento({
   useEffect(() => {
     void carregarCotistas(form.aeronave_id);
   }, [carregarCotistas, form.aeronave_id]);
+
+  // Hidratação única a partir da URL; a ref impede repetir a busca ao atualizar estados do formulário.
+  /* eslint-disable react-hooks/exhaustive-deps */
+  useEffect(() => {
+    if (typeof window === "undefined" || prefillAbastecimentoRef.current || !dadosOpcoes.aeronaves.length) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("origem_tipo") !== "ABASTECIMENTO") return;
+    const origemId = params.get("origem_id") || "";
+    const aeronaveId = params.get("aeronave_id") || "";
+    if (!origemId || !aeronaveId) return;
+    prefillAbastecimentoRef.current = true;
+
+    const numeroVoo = params.get("numero_voo") || "";
+    const cotistaRefs = [params.get("cotista_ref") || "", ...(params.get("cotista_ids") || "").split(",")].filter(Boolean);
+    setTipo("cliente");
+    setEtapa(1);
+    setModoNumeroVooCliente(numeroVoo ? "com_voo" : "sem_voo");
+    setVincularAeronave(true);
+    setVincularDespesaExistente(true);
+    setOrigemDespesa("ABASTECIMENTO");
+    setForm((atual) => ({ ...atual, aeronave_id: aeronaveId, numero_voo: numeroVoo, origem_tipo: "", origem_id: "" }));
+
+    void (async () => {
+      try {
+        const [cotistasResposta, despesasResposta] = await Promise.all([
+          buscarCotistasAeronave(aeronaveId),
+          buscarDespesasOrigemEnvio(aeronaveId, numeroVoo || undefined, "ABASTECIMENTO"),
+        ]);
+        let registros = despesasResposta.registros;
+        if (!registros.some((item) => item.id === origemId) && numeroVoo) {
+          registros = (await buscarDespesasOrigemEnvio(aeronaveId, undefined, "ABASTECIMENTO")).registros;
+        }
+        const selecionados = cotistasResposta.cotistas
+          .filter((cotista) => cotistaRefs.includes(cotista.id) || cotistaRefs.includes(cotista.cliente_id || "") || cotistaRefs.includes(cotista.socio_id || ""))
+          .map((cotista) => cotista.id);
+        setCotistas(cotistasResposta.cotistas);
+        setForm((atual) => ({
+          ...atual,
+          aeronave_id: aeronaveId,
+          numero_voo: numeroVoo,
+          cotista_ids: selecionados,
+          rateio_linhas: rateioProporcional(selecionados, cotistasResposta.cotistas),
+        }));
+        setOrigemDespesa("ABASTECIMENTO");
+        setDespesasOrigem(registros);
+        if (!registros.some((item) => item.id === origemId)) {
+          avisar("danger", "Não foi possível localizar este abastecimento para preencher o pagamento.");
+          return;
+        }
+        selecionarDespesaOrigem(origemId, registros, "ABASTECIMENTO", "cliente");
+      } catch (cause) {
+        avisar("danger", userFacingMessage(cause, "Não foi possível carregar os dados do abastecimento."));
+      }
+    })();
+  }, [dadosOpcoes.aeronaves.length]);
+  /* eslint-enable react-hooks/exhaustive-deps */
 
   const selecionada = opcoes.find((opcao) => opcao.tipo === tipo) ?? null;
   const valorInformado = converterValor(form.valor);
@@ -1679,10 +1736,15 @@ export default function EnviarPagamento({
     }
   };
 
-  const selecionarDespesaOrigem = (id: string) => {
-    const item = despesasOrigem.find((despesa) => despesa.id === id);
+  const selecionarDespesaOrigem = (
+    id: string,
+    registrosDisponiveis: DespesaOrigemEnvio[] = despesasOrigem,
+    origemSelecionada: OrigemDespesaEnvio | "" = origemDespesa,
+    tipoSelecionado: TipoEnvio | null = tipo,
+  ) => {
+    const item = registrosDisponiveis.find((despesa) => despesa.id === id);
     if (!item) return;
-    const abastecimentoSelecionado = origemDespesa === "ABASTECIMENTO";
+    const abastecimentoSelecionado = origemSelecionada === "ABASTECIMENTO";
     const fonteAbastecimento = abastecimentoSelecionado
       ? fontesAnexos.abastecimentos.find((fonte) => fonte.id === item.id)
       : undefined;
@@ -1715,13 +1777,23 @@ export default function EnviarPagamento({
       { key: "boleto_url", tipo: "boleto" },
       { key: "pdf_url", tipo: "demonstrativo", numero: item.numero_relatorio },
     ];
-    const documentos: AnexoLinha[] = urls.flatMap(({ key, tipo: anexoTipo, numero }) => {
+    const documentosPrincipais: AnexoLinha[] = urls.flatMap(({ key, tipo: anexoTipo, numero }) => {
       const url = item[key];
       return typeof url === "string" && url ? [{ id: crypto.randomUUID(), tipo: anexoTipo, numero: numero || "", url, file: null }] : [];
     });
+    const documentosRateio: AnexoLinha[] = (item.anexos_rateio || []).flatMap((anexo) => [
+      { url: anexo.comanda_url, tipo: "comanda" as const, numero: anexo.numero_comanda, cotista_id: anexo.cotista_id },
+      { url: anexo.nota_url, tipo: "nf" as const, numero: anexo.numero_nf, cotista_id: anexo.cotista_id },
+      { url: anexo.boleto_url, tipo: "boleto" as const, numero: "", cotista_id: anexo.cotista_id },
+    ].flatMap((documento) => typeof documento.url === "string" && documento.url
+      ? [{ id: crypto.randomUUID(), tipo: documento.tipo, numero: documento.numero || "", url: documento.url, file: null, cotista_id: documento.cotista_id }]
+      : []));
+    const documentos = [...documentosPrincipais, ...documentosRateio].filter((documento, index, todos) =>
+      todos.findIndex((itemAnexo) => itemAnexo.url === documento.url && itemAnexo.cotista_id === documento.cotista_id) === index,
+    );
     const categoriaCombustivel = abastecimentoSelecionado ? encontrarCategoriaCombustivel() : undefined;
     const categoriaExistente =
-      tipo === "share" && abastecimentoSelecionado
+      tipoSelecionado === "share" && abastecimentoSelecionado
         ? undefined
         : dadosOpcoes.categorias_cliente.find(
             (opcao) => normalizarNomeCategoria(opcao.nome) === normalizarNomeCategoria(item.grupo_categoria || item.categoria_nome),
@@ -1739,7 +1811,7 @@ export default function EnviarPagamento({
       "DESPESAS REEMBOLSÁVEIS",
       "REEMBOLSOS ENTRADAS",
     ];
-    const origemTipo = origemDespesa === "ABASTECIMENTO" ? "ABASTECIMENTO" : origemDespesa === "RECIBOS" ? "RECIBO" : "RELATORIO_VIAGEM";
+    const origemTipo = origemSelecionada === "ABASTECIMENTO" ? "ABASTECIMENTO" : origemSelecionada === "RECIBOS" ? "RECIBO" : "RELATORIO_VIAGEM";
     setForm((atual) => ({
       ...atual,
       origem_tipo: origemTipo,
@@ -1749,7 +1821,7 @@ export default function EnviarPagamento({
           item.descricao ||
           item.numero_recibo ||
           item.numero_relatorio ||
-          (origemDespesa === "ABASTECIMENTO" ? "Abastecimento" : origemDespesa === "RECIBOS" ? "Recibo" : "Despesa de viagem"),
+          (origemSelecionada === "ABASTECIMENTO" ? "Abastecimento" : origemSelecionada === "RECIBOS" ? "Recibo" : "Despesa de viagem"),
       ),
       valor: item.valor == null ? atual.valor : Number(item.valor).toFixed(2).replace(".", ","),
       data_despesa: dataAbastecimento || item.data_despesa?.slice(0, 10) || atual.data_despesa,
@@ -2947,7 +3019,7 @@ export default function EnviarPagamento({
                                             .join(" · "),
                                         }))}
                                         value={form.origem_id || ""}
-                                        onChange={selecionarDespesaOrigem}
+                                        onChange={(id) => selecionarDespesaOrigem(id)}
                                         placeholder={carregandoOrigem ? "Buscando despesas…" : "Selecione uma despesa para preencher o formulário"}
                                         searchPlaceholder="Buscar por descrição, data ou valor"
                                         emptyMessage="Nenhuma despesa encontrada para esta aeronave."

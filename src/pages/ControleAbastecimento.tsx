@@ -717,7 +717,29 @@ function AbastecimentoLinhaCotista({
         {money(record.valor_total)}
       </td>
       <td className="px-3 py-3">
-        <StatusAbastecimentoTag record={record} />
+        {record.pagamento_rateado ? (
+          <span className="whitespace-nowrap font-semibold text-[#15803D] dark:text-[#2EE076]">Lançado</span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              const params = new URLSearchParams({
+                origem_tipo: "ABASTECIMENTO",
+                origem_id: record.id,
+                aeronave_id: record.aeronave_id || "",
+                numero_voo: record.numero_voo || "",
+                cotista_ref: record.cliente_id || record.socio_id || "",
+                cotista_tipo: record.socio_id ? "socio" : "cliente",
+                cotista_ids: (record.cotista_ids || []).join(","),
+              });
+              window.location.assign(`/financeiro/enviar-pagamento?${params.toString()}`);
+            }}
+            disabled={!record.aeronave_id}
+            className="whitespace-nowrap font-semibold text-emerald-500 transition-colors hover:text-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Enviar →
+          </button>
+        )}
       </td>
 
       <td className="px-2 py-3">

@@ -1238,6 +1238,8 @@ export type LancamentoEconomico = {
 
   categoria: string;
 
+  categoriaExibicao?: string | null;
+
   grupoCategoria: string;
 
   tipo: string | null;
@@ -2076,6 +2078,8 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
       caixa: String(item.caixa ?? item.tipo_caixa ?? "SHARE").toUpperCase(),
 
       grupoCategoria: String(item.grupoCategoria ?? item.grupo_categoria ?? ""),
+
+      categoriaExibicao: item.categoriaExibicao ?? (item as LancamentoBalancoBruto & { categoriaExibicao?: string | null }).categoriaExibicao ?? null,
 
       tipo: item.tipo ?? item.origem_rateio ?? null,
 

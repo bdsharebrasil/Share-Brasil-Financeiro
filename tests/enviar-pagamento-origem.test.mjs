@@ -41,6 +41,14 @@ test("rateio de abastecimento preserva fornecedor e vínculo de origem em cada l
   assert.match(api, /fornecedor_id\?: string \| null; origem_tipo\?: "ABASTECIMENTO" \| "RECIBO" \| "RELATORIO_VIAGEM" \| null; origem_id\?: string \| null/);
 });
 
+test("despesa de cliente rateada cria um único envio com todas as linhas e converte uma vez", () => {
+  assert.match(pagina, /else if \(tipo === "cliente" && !vinculoRelatorio\)/);
+  assert.match(pagina, /const registroUnico: EnvioPagamento = jaCriado \?\? \{ \.\.\.\(await criarEnvioPagamento\(payload\)\), tipo \}/);
+  assert.match(pagina, /rateio_linhas: montarRateioLinhas\(\),/);
+  assert.match(pagina, /if \(tipo === "cliente" && !vinculoRelatorio\) \{\s*\/\/ Envio único: converte uma só vez/);
+  assert.match(pagina, /for \(const envio of registros\.filter\(Boolean\)\) \{\s*await converterEnvio\(envio\);/);
+});
+
 test("envio da despesa envia documentos vinculados como arquivos, sem IDs temporários", () => {
   assert.match(pagina, /const prepararArquivosAnexoEmail = async \(ids: string\[\]\)/);
   assert.match(pagina, /carregarDocumentoFinanceiro\(anexo\.url\)/);

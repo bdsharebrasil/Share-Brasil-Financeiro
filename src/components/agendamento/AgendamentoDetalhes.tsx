@@ -663,7 +663,7 @@ export function DetalhesSolicitacao({
             {/* Empréstimo da Aeronave */}
             {!podeConfirmar ? (
               <CampoLeitura
-                rotulo="Empréstimo da aeronave"
+                rotulo="Voo de empréstimo da aeronave"
                 valor={
                   edicao.emprestimo
                     ? `Sim · ${selecionada.socio_emprestimo_nome || selecionada.cliente_emprestimo_nome || "Cedente registrado"}`
@@ -672,7 +672,7 @@ export function DetalhesSolicitacao({
               />
             ) : (
               <div>
-                <Label className="text-[11px] font-semibold text-foreground">Empréstimo da aeronave</Label>
+                <Label className="text-[11px] font-semibold text-foreground">Voo de empréstimo da aeronave</Label>
                 <div className="mt-1 grid gap-2.5 sm:grid-cols-2">
                   <Select
                     value={edicao.emprestimo ? "sim" : "nao"}

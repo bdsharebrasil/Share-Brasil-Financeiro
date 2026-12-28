@@ -340,7 +340,7 @@ export default function Agendamentos({ aoAbrirPlano, aoFechar }: { aoAbrirPlano?
     );
     const temCedente = Boolean(novo.cliente_emprestimo_id || novo.socio_emprestimo_id);
     if (novo.aeronave_id && !aeronaveDoTitular && (!novo.voo_emprestimo_confirmado || !temCedente)) {
-      toast({ title: "Informe o empréstimo da aeronave", description: "Confirme que o voo é emprestado e selecione o cliente ou sócio cedente.", variant: "destructive" });
+      toast({ title: "Informe o voo de empréstimo da aeronave", description: "Confirme que o voo é emprestado e selecione o cliente ou sócio cedente.", variant: "destructive" });
       return;
     }
     if (!novo.aeronave_id) {

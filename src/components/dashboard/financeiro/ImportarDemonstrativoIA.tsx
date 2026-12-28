@@ -373,7 +373,7 @@ export default function ImportarDemonstrativoIA({ opcoes, dataVencimento, onCanc
           naturezaEspecial,
           percentuaisCotistas,
           confianca: (emprestimoSemTomador ? "baixa" : cotista ? "alta" : lancamento ? "media" : "baixa") as LinhaRateio["confianca"],
-          observacao: emprestimoSemTomador ? "Empréstimo sem tomador identificado — preencher manualmente." : null,
+          observacao: emprestimoSemTomador ? "Voo de empréstimo sem tomador identificado — preencher manualmente." : null,
         };
       });
       setDemonstrativo(resultado);

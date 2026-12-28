@@ -225,7 +225,7 @@ function GroupBars({ v }: { v: { fixos: number; variaveis: number; extras: numbe
 }
 
 type SerieMensal = { mes: string; nome: string; fixos: number; variaveis: number; extras: number; naoClassificados: number; emprestimos: number };
-const SERIES = [...GROUPS, { key: "naoClassificados", label: "Sem natureza", color: "#768397" }, { key: "emprestimos", label: "Empréstimos", color: C.navy2 }] as const;
+const SERIES = [...GROUPS, { key: "naoClassificados", label: "Sem natureza", color: "#768397" }, { key: "emprestimos", label: "Voos de empréstimo", color: C.navy2 }] as const;
 
 function seriesMensais(balanco: Balanco, participante?: ParticipanteBalanco): SerieMensal[] {
   return (participante?.mensal ?? balanco.mensais).map((m) => {
@@ -276,7 +276,7 @@ function GastosCategoria({ balanco, participante }: { balanco: Balanco; particip
   const total = participante?.custo.total ?? balanco.total.total;
   const emprestimos = participante ? 0 : balanco.totalEmprestimos;
   const percentual = (valor: number) => total ? valor / total * 100 : 0;
-  return <Table headers={participante ? ["Categoria","Valor atribuído","%","Participação"] : ["Categoria","Sem empréstimo","Empréstimos","Valor total","%","Participação"]}
+  return <Table headers={participante ? ["Categoria","Valor atribuído","%","Participação"] : ["Categoria","Sem voos de empréstimo","Voos de empréstimo","Valor total","%","Participação"]}
     widths={participante ? [3,1.4,.7,1.4] : [2.5,1.2,1.1,1.2,.6,1]}
     rows={categorias.map(c => [c.nome,...(participante ? [] : [money(c.valor-c.emprestimo),money(c.emprestimo)]),money(c.valor),fmt(percentual(c.valor),1)+"%",""])}
     participacoes={categorias.map(c => percentual(c.valor))}
@@ -542,7 +542,7 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       <Chrome aeronave={aeronave} />
       <SectionHeading section="02 · Lançamentos" period={periodo} />
       <Title sub={`${despesas.length} despesas · rateio percentual e valor por cotista`}>Lançamentos · todos os cotistas</Title>
-      <Table compact headers={["Emissão", "Doc.", "Descrição", "Fornecedor", "Categoria", "Rateio", "Valor total", "Pago por", ...cols.map((c) => c.p.nome), "Empréstimo"]}
+      <Table compact headers={["Emissão", "Doc.", "Descrição", "Fornecedor", "Categoria", "Rateio", "Valor total", "Pago por", ...cols.map((c) => c.p.nome), "Voo de empréstimo"]}
         widths={[.72, .6, 1.7, 1, 1.05, .72, .85, 1.05, ...cols.map(() => 1), .8]} textColumns={[0, 1, 2, 3, 4, 5, 7]} rows={rows}
         total={["Total", "", "", "", "", "", money(total.total), "", ...cols.map((c) => money(c.p.custo.total)), money(balanco.totalEmprestimos)]} />
     </Page>,
@@ -569,7 +569,7 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       <SectionHeading section="04 · Diário de bordo" period={periodo} />
       <Title sub={`${balanco.voos.length} etapa(s) no período`}>Histórico de voos · {aeronave}</Title>
       <Table headers={["Data", "Voo", "Trecho", "DEP", "POU", "Tempo voo", "Tempo total", "Tripulação", "Natureza"]} widths={[.8, .5, 1.6, .6, .6, .7, .7, 1.5, 1.1]} textColumns={[0, 2, 7, 8]}
-        rows={balanco.voos.map((v) => [dataBr(v.data), v.numero ?? "—", v.trecho || `${v.origem || "—"} × ${v.destino || "—"}`, v.tempoDep?.slice(0, 5) || "—", v.tempoPou?.slice(0, 5) || "—", horas(v.horasVoo), horas(v.horas), [v.comandante, v.copiloto].filter(Boolean).join(" / ") || "—", v.emprestado ? "Empréstimo" : v.natureza || "—"])} />
+        rows={balanco.voos.map((v) => [dataBr(v.data), v.numero ?? "—", v.trecho || `${v.origem || "—"} × ${v.destino || "—"}`, v.tempoDep?.slice(0, 5) || "—", v.tempoPou?.slice(0, 5) || "—", horas(v.horasVoo), horas(v.horas), [v.comandante, v.copiloto].filter(Boolean).join(" / ") || "—", v.emprestado ? "Voo de empréstimo" : v.natureza || "—"])} />
     </Page>,
   ];
 }

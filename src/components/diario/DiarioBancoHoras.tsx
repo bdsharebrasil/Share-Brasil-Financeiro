@@ -43,7 +43,7 @@ export default function DiarioBancoHoras({ lancamentos, horasCotistas = [], hora
             <span className="rounded-xl bg-amber-300/10 p-2 text-[var(--app-warning)]"><History size={16} /></span>
             <div>
               <h2 className="text-sm font-bold text-foreground">Banco de horas · voos emprestados</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{quantidadeEmprestimos} empréstimo(s) · {hm(totalHorasEmprestadas)} h no mês</p>
+              <p className="mt-0.5 text-xs text-muted-foreground dark:text-slate-400">{quantidadeEmprestimos} voo(s) de empréstimo · {hm(totalHorasEmprestadas)} h no mês</p>
             </div>
           </div>
         </div>

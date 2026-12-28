@@ -135,6 +135,17 @@ test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',as
  assert.match(receber,/aria-label="Progresso do recebimento"/);
  assert.match(receber,/aria-valuenow=\{Number\(percentualRecebido\.toFixed\(1\)\)\}/);
 });
+test('entrada Share com cotista obrigatório usa um pagador global e pré-preenche cotista D1 sem rateio',async()=>{
+ const [modal,card]=await Promise.all([
+  'src/components/financeiro-share/ModalContaAPagar.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
+ ].map(ler));
+ assert.match(modal,/exigirCotistaCadastrado=\{ehEntradaReembolso\}/);
+ assert.match(card,/const pagadorUnicoNaEntrada = entradaCaixaShare && exigirCotistaCadastrado && !pagamentoPorRateio/);
+ assert.match(card,/const cotistaInicialId = exigirCotistaCadastrado \? conta\.cotistaId \|\| null : null/);
+ assert.match(card,/pagadorUnicoNaEntrada && \(/);
+ assert.match(card,/mostrarLinhaPagamento && !pagadorUnicoNaEntrada/);
+});
 test('telas de baixa usam o classificador central e permitem reembolsos no financeiro cotista',async()=>{
  const [arquivo,gestor,unificado,regra]=await Promise.all([
   'src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx',

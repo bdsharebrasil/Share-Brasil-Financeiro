@@ -3,6 +3,7 @@ import type { DashboardCotista } from "@/lib/financeiro-share-api";
 import { formatCentavos as formatarCentavos } from "./money";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
+import { naturezaVooCompartilhada, naturezaVooProporcionalUso } from "./natureza-voo";
 
 /** Valores em centavos. Fonte única de cálculo da tela e do PDF do fechamento. */
 type Lancamento = NonNullable<DashboardCotista["lancamentos"]>[number];
@@ -81,7 +82,7 @@ export const horas = (v: number | null) => {
 };
 export const compacto = (v: number) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(v / 100);
 
-export const vooCompartilhado = (v: VooBalanco) => !v.emprestado && ["TR - TRASLADO", "VT - VOO TESTE"].includes(norm(v.natureza));
+export const vooCompartilhado = (v: VooBalanco) => !v.emprestado && naturezaVooCompartilhada(v.natureza);
 export const horasAtribuidas = (v: Voo) => v.horas === null ? null : v.horas * ((v.percentualAtribuido ?? 100) / 100);
 const medidaAtribuida = (v: Voo, valor: number | null | undefined) => valor == null ? null : valor * ((v.percentualAtribuido ?? 100) / 100);
 
@@ -227,15 +228,53 @@ export function montarBalanco(d: DashboardBalanco, cotistas: CotistaAeronave[], 
   const donoVoo = (v: Voo) => (v.emprestado ? cadastro.operacional(v.clienteTomadorId, v.socioTomadorId) : cadastro.operacional(v.clienteId, v.socioId, v.holdingId));
   const voosPorCotista = new Map<string, Voo[]>();
   const cotistasAtivos = [...cadastro.participantes.values()].filter((p) => p.confirmado && p.quota !== null && p.quota > 0);
+  const idsCotistasAtivos = new Set(cotistasAtivos.map((p) => p.id));
   const voosSemVinculo: Voo[] = [];
+
+  const usoBasePorMes = new Map<string, Map<string, number>>();
   for (const v of voos) {
-    // O diário limpa o titular de TR/VT por serem operações compartilhadas.
-    // Divide igualmente entre cotistas ativos, preservando a duração física da etapa.
-    const donos = vooCompartilhado(v) && cotistasAtivos.length ? cotistasAtivos.map((p) => p.id) : [donoVoo(v)];
-    if (donos.includes("operacao:sem-vinculo")) voosSemVinculo.push(v);
+    if (naturezaVooProporcionalUso(v.natureza) || v.horas === null) continue;
+    const donos = vooCompartilhado(v) && cotistasAtivos.length
+      ? cotistasAtivos.map((p) => p.id)
+      : [donoVoo(v)];
+    const horasPorDono = v.horas / donos.length;
     for (const id of donos) {
+      if (!idsCotistasAtivos.has(id)) continue;
+      const uso = usoBasePorMes.get(mes(v.data)) ?? new Map<string, number>();
+      uso.set(id, (uso.get(id) ?? 0) + horasPorDono);
+      usoBasePorMes.set(mes(v.data), uso);
+    }
+  }
+
+  const distribuicaoManutencao = (v: Voo) => {
+    const uso = usoBasePorMes.get(mes(v.data));
+    const totalUso = cotistasAtivos.reduce((soma, p) => soma + (uso?.get(p.id) ?? 0), 0);
+    if (totalUso > 0) return cotistasAtivos.map((p) => ({
+      id: p.id,
+      percentual: ((uso?.get(p.id) ?? 0) / totalUso) * 100,
+    }));
+
+    const totalQuota = cotistasAtivos.reduce((soma, p) => soma + (p.quota ?? 0), 0);
+    if (totalQuota > 0) return cotistasAtivos.map((p) => ({
+      id: p.id,
+      percentual: ((p.quota ?? 0) / totalQuota) * 100,
+    }));
+
+    return cotistasAtivos.map((p) => ({ id: p.id, percentual: 100 / cotistasAtivos.length }));
+  };
+
+  for (const v of voos) {
+    const proporcional = naturezaVooProporcionalUso(v.natureza) && cotistasAtivos.length > 0;
+    const distribuicao = proporcional
+      ? distribuicaoManutencao(v).filter((item) => item.percentual > 0)
+      : (vooCompartilhado(v) && cotistasAtivos.length
+        ? cotistasAtivos.map((p) => ({ id: p.id, percentual: 100 / cotistasAtivos.length }))
+        : [{ id: donoVoo(v), percentual: 100 }]);
+    const donos = distribuicao.map((item) => item.id);
+    if (donos.includes("operacao:sem-vinculo")) voosSemVinculo.push(v);
+    for (const { id, percentual } of distribuicao) {
       const list = voosPorCotista.get(id) ?? [];
-      list.push({ ...v, percentualAtribuido: 100 / donos.length, compartilhado: vooCompartilhado(v) });
+      list.push({ ...v, percentualAtribuido: percentual, compartilhado: vooCompartilhado(v) });
       voosPorCotista.set(id, list);
     }
   }

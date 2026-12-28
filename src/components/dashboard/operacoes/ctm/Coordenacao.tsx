@@ -88,6 +88,10 @@ const mesAtual = () => {
 };
 const rotuloMes = (chave: string) => chave.split("-").reverse().join("/");
 const num = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const duracaoMinutos = (v: number) => {
+  const minutos = Math.max(0, Math.round(Number(v) || 0));
+  return `${Math.floor(minutos / 60)}:${String(minutos % 60).padStart(2, "0")}`;
+};
 const aviso = (e: unknown) => (userFacingMessage(e, "Falha ao acessar o CTM."));
 const base = (id: string) => raiz + "/aeronaves/" + encodeURIComponent(id);
 const select = "rounded-xl border border-input bg-background p-2 text-sm";
@@ -927,21 +931,53 @@ export function Custos({ aeronave, ordens }: { aeronave: string; ordens: Linha[]
             Calculando rateio…
           </p>
         ) : divisao.data?.linhas ? (
-          <Grade
-            vazio="Nenhuma cota ativa para este rateio."
-            titulos={[
-              "Cotista",
-              divisao.data.uso ? "Horas no período" : "Cota fixa (%)",
-              "Participação (%)",
-              "Valor previsto",
-            ]}
-            linhas={divisao.data.linhas.map((r: Linha) => [
-              r.nome,
-              num(divisao.data!.uso ? r.base / 60 : r.base),
-              num(r.percentual),
-              formatarMoeda(r.centavos / 100),
-            ])}
-          />
+          <div className="space-y-4">
+            {divisao.data.uso && (
+              <div className="space-y-2 border-b border-border/60 pb-4">
+                <div>
+                  <h4 className="text-sm font-semibold">Horas voadas por mês</h4>
+                  <p className="text-xs text-muted-foreground">Base mensal usada para calcular a participação de cada cotista no rateio.</p>
+                </div>
+                {divisao.data.horas_mensais?.length ? (
+                  <Grade
+                    vazio="Nenhuma hora mensal no período da OAS."
+                    titulos={["Mês", ...divisao.data.linhas.map((r: Linha) => r.nome), "Total voado"]}
+                    linhas={[
+                      ...divisao.data.horas_mensais.map((mes: Linha) => [
+                        rotuloMes(mes.mes),
+                        ...divisao.data.linhas.map((cotista: Linha) =>
+                          duracaoMinutos(mes.linhas.find((linha: Linha) => linha.id === cotista.id)?.base ?? 0),
+                        ),
+                        duracaoMinutos(mes.total),
+                      ]),
+                      [
+                        "Total do período",
+                        ...divisao.data.linhas.map((cotista: Linha) => duracaoMinutos(cotista.base)),
+                        duracaoMinutos(divisao.data.linhas.reduce((soma: number, cotista: Linha) => soma + cotista.base, 0)),
+                      ],
+                    ]}
+                  />
+                ) : (
+                  <p className="rounded-lg bg-muted/40 p-3 text-sm text-muted-foreground">Não há horas de voo mensais disponíveis para esta OAS.</p>
+                )}
+              </div>
+            )}
+            <Grade
+              vazio="Nenhuma cota ativa para este rateio."
+              titulos={[
+                "Cotista",
+                divisao.data.uso ? "Horas no período" : "Cota fixa (%)",
+                "Participação (%)",
+                "Valor previsto",
+              ]}
+              linhas={divisao.data.linhas.map((r: Linha) => [
+                r.nome,
+                num(divisao.data!.uso ? r.base / 60 : r.base),
+                num(r.percentual),
+                formatarMoeda(r.centavos / 100),
+              ])}
+            />
+          </div>
         ) : (
           <p className="p-5 text-sm text-muted-foreground">{divisao.data?.aviso}</p>
         )}

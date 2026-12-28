@@ -39,6 +39,12 @@ import {
   interpretarCoordenadas,
   type Coordenada,
 } from "@/lib/navegacao";
+import {
+  NATUREZA_TESTE_MANUTENCAO,
+  NATUREZA_TRASLADO_MANUTENCAO,
+  naturezaVooCompartilhada,
+  naturezaVooProporcionalUso,
+} from "@/lib/natureza-voo";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
 
 type FormValues = Record<string, string | boolean>;
@@ -105,7 +111,9 @@ const naturezas = [
   "SA - Serviço aéreo",
   "TN - Táxi aéreo",
   "TR - Traslado",
+  NATUREZA_TRASLADO_MANUTENCAO,
   "VT - Voo Teste",
+  NATUREZA_TESTE_MANUTENCAO,
 ];
 
 const inputClass = "db-input";
@@ -257,8 +265,7 @@ function formFromEntry(
     | undefined;
 
   const natureza = entry?.natureza_voo || "PV - Privado";
-  const rateioIgual =
-    natureza === "TR - Traslado" || natureza === "VT - Voo Teste";
+  const rateioCompartilhado = naturezaVooCompartilhada(natureza);
 
   const dataRegistro = entry?.data_registro?.slice(0, 10) || date;
 
@@ -295,9 +302,9 @@ function formFromEntry(
     sic_canac: entry?.sic_canac || "",
     sic_nome: entry?.sic_nome || "",
 
-    cliente_id: rateioIgual ? "" : entry?.cliente_id || "",
-    holding_id: rateioIgual ? "" : entry?.holding_id || "",
-    socio_id: rateioIgual ? "" : entry?.socio_id || "",
+    cliente_id: rateioCompartilhado ? "" : entry?.cliente_id || "",
+    holding_id: rateioCompartilhado ? "" : entry?.holding_id || "",
+    socio_id: rateioCompartilhado ? "" : entry?.socio_id || "",
 
     voo_emprestado: Boolean(entry?.voo_emprestado),
     cliente_tomador_emprestimo_id:
@@ -594,9 +601,8 @@ export default function DiarioLancamentoForm({
       texto(item.canac).toUpperCase() === value("sic_canac").toUpperCase(),
   );
 
-  const rateioIgual =
-    value("natureza_voo") === "TR - Traslado" ||
-    value("natureza_voo") === "VT - Voo Teste";
+  const rateioCompartilhado = naturezaVooCompartilhada(value("natureza_voo"));
+  const rateioPorUso = naturezaVooProporcionalUso(value("natureza_voo"));
 
   const cotistaSelecionado = value("holding_id")
     ? `holding:${value("holding_id")}`
@@ -1110,13 +1116,13 @@ export default function DiarioLancamentoForm({
       sic_canac: value("sic_canac").toUpperCase() || null,
       sic_nome: value("sic_nome") || selectedSic?.nome_completo || null,
 
-      cliente_id: rateioIgual
+      cliente_id: rateioCompartilhado
         ? null
         : value("holding_id")
           ? null
           : value("cliente_id") || null,
-      holding_id: rateioIgual ? null : value("holding_id") || null,
-      socio_id: rateioIgual ? null : value("socio_id") || null,
+      holding_id: rateioCompartilhado ? null : value("holding_id") || null,
+      socio_id: rateioCompartilhado ? null : value("socio_id") || null,
 
       voo_emprestado: Boolean(form.voo_emprestado),
       cliente_tomador_emprestimo_id:
@@ -1523,7 +1529,7 @@ export default function DiarioLancamentoForm({
                   setForm((current) => ({
                     ...current,
                     natureza_voo: id,
-                    ...(id === "TR - Traslado" || id === "VT - Voo Teste"
+                    ...(naturezaVooCompartilhada(id)
                       ? {
                           cliente_id: "",
                           holding_id: "",
@@ -1654,8 +1660,8 @@ export default function DiarioLancamentoForm({
                       .join(" · "),
                   })),
                 ]}
-                value={rateioIgual ? "" : cotistaSelecionado}
-                disabled={rateioIgual}
+                value={rateioCompartilhado ? "" : cotistaSelecionado}
+                disabled={rateioCompartilhado}
                 onChange={(id) =>
                   setForm((current) => ({
                     ...current,
@@ -1667,7 +1673,9 @@ export default function DiarioLancamentoForm({
                   }))
                 }
                 placeholder={
-                  rateioIgual ? "Rateio igual entre cotistas" : "Selecionar cotista"
+                  rateioCompartilhado
+                    ? rateioPorUso ? "Rateio proporcional ao uso" : "Rateio igual entre cotistas"
+                    : "Selecionar cotista"
                 }
                 searchPlaceholder="Buscar cliente ou holding..."
                 emptyMessage="Nenhum cotista encontrado."
@@ -1676,7 +1684,7 @@ export default function DiarioLancamentoForm({
               />
             </Field>
 
-            {Boolean(form.holding_id) && !rateioIgual && (
+            {Boolean(form.holding_id) && !rateioCompartilhado && (
               <Field label="Sócio cotista">
                 <SearchableCombobox
                   items={clientesSocios.map((item) => ({
@@ -1696,10 +1704,12 @@ export default function DiarioLancamentoForm({
             )}
           </div>
 
-          {rateioIgual && (
+          {rateioCompartilhado && (
             <div className="db-inline-info">
               <Users size={16} />
-              <span>Rateio igual entre cotistas para esta natureza de voo.</span>
+              <span>{rateioPorUso
+                ? "Horas proporcionais ao uso dos demais voos do mês."
+                : "Rateio igual entre cotistas para esta natureza de voo."}</span>
             </div>
           )}
 

@@ -62,6 +62,29 @@ test("TR/VT são divididos igualmente sem duplicar horas da aeronave ou alterar 
   }
 });
 
+test("traslado de manutenção usa a proporção de horas dos demais voos no mês", () => {
+  const b = montar(dashboard([cotista("a", 60), cotista("b", 40)], [
+    voo({ id: "uso-a", natureza: "PV - Privado", clienteId: "cliente-a", horas: 3 }),
+    voo({ id: "uso-b", natureza: "PV - Privado", clienteId: "cliente-b", horas: 1 }),
+    voo({ id: "manutencao", natureza: "TR - Traslado (manutenção)", horas: 2 }),
+  ]));
+  const a = b.participantes.find((p) => p.id === "a");
+  const bCotista = b.participantes.find((p) => p.id === "b");
+  assert.equal(a.voos.find((v) => v.id === "manutencao").percentualAtribuido, 75);
+  assert.equal(bCotista.voos.find((v) => v.id === "manutencao").percentualAtribuido, 25);
+  assert.equal(a.horas, 4.5);
+  assert.equal(bCotista.horas, 1.5);
+  assert.equal(b.totalHoras, 6);
+});
+
+test("voo de manutenção sem horas-base usa as cotas societárias como fallback", () => {
+  const b = montar(dashboard([cotista("a", 60), cotista("b", 40)], [
+    voo({ id: "manutencao", natureza: "VT - Voo Teste (manutenção)", horas: 1 }),
+  ]));
+  assert.equal(b.participantes.find((p) => p.id === "a").voos[0].percentualAtribuido, 60);
+  assert.equal(b.participantes.find((p) => p.id === "b").voos[0].percentualAtribuido, 40);
+});
+
 test("cotas inativas (quota nula) e cotas zeradas não recebem horas compartilhadas", () => {
   const b = montar(dashboard([cotista("a"), cotista("inativo", null), cotista("zero", 0)], [voo()]));
   assert.equal(b.participantes.find((p) => p.id === "a").horas, 0.42);

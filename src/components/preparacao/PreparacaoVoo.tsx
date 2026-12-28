@@ -6,7 +6,8 @@ import { ComboboxInput as MotionComboboxInput, ComboboxTrigger as MotionCombobox
 import { ComboboxEmpty as MotionComboboxEmpty, ComboboxItem as MotionComboboxItem, ComboboxList as MotionComboboxList } from "@/components/ui/motion/combobox/list";
 import { DownloadStatus } from "@/components/ui/download-status";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/motion/tabs";
-import { MultiStepForm, type MultiStepStep } from "@/components/ui/multi-step-form";
+import { type MultiStepStep } from "@/components/ui/multi-step-form";
+import { OnboardingChecklist } from "@/components/ui/onboarding-checklist";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -1728,10 +1729,18 @@ export default function PreparacaoVoo({
             Faltam {faltantes.length} pergunta(s) para concluir: {faltantes.map((i) => i.label).join(', ')}.
           </p>
         )}
-        <MultiStepForm
+        <OnboardingChecklist
           key={chave}
           steps={steps}
           values={valores}
+          title={
+            chave === "coordenacao"
+              ? "Coordenação de voo"
+              : chave === "destino"
+                ? "Preparação do destino"
+                : "Checklist da aeronave"
+          }
+          description="Responda e revise cada item antes de concluir a etapa."
           onValuesChange={(next) => alterar((d) => {
             for (const i of itens) {
               if (i.id === 'abastecimento') continue;
@@ -1746,13 +1755,6 @@ export default function PreparacaoVoo({
           onComplete={() => concluirSecao(chave)}
           initialStep={Math.max(0, passosPersonalizados ? steps.findIndex((s) => !s.answered) : itens.findIndex((i) => !respondida(i)))}
           readOnly={readonly || concluida}
-          nextLabel="Próxima pergunta"
-          backLabel="Pergunta anterior"
-          submitLabel={`Concluir ${chave === 'coordenacao' ? 'coordenação' : chave === 'destino' ? 'destino' : 'aeronave'}`}
-          restartLabel="Revisar perguntas"
-          successTitle="Etapa revisada"
-          successDescription="As respostas desta etapa foram salvas."
-          className="max-w-none gap-4 border-0 bg-transparent p-0 shadow-none sm:p-0"
         />
       </ChecklistRecolhivel>
     );

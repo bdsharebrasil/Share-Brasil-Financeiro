@@ -51,6 +51,8 @@ function CalculadoraSimples() {
   const [pendente, setPendente] = useState<{ valor: number; operacao: Operacao } | null>(null);
   const [aguardandoValor, setAguardandoValor] = useState(false);
   const [erro, setErro] = useState("");
+  const [modo, setModo] = useState<"simples" | "cientifica">("simples");
+  const [angulo, setAngulo] = useState<"graus" | "radianos">("graus");
 
   const digitar = (digito: string) => {
     setErro("");
@@ -103,6 +105,42 @@ function CalculadoraSimples() {
     setErro("");
   };
 
+  const aplicarFuncao = (funcao: (valor: number) => number, mensagemErro: string) => {
+    const atual = Number(visor);
+    const resultado = funcao(atual);
+    if (!Number.isFinite(resultado)) {
+      setErro(mensagemErro);
+      setVisor("0");
+      setAguardandoValor(true);
+      return;
+    }
+    setErro("");
+    setVisor(formatarResultado(resultado));
+    setAguardandoValor(true);
+  };
+
+  const calcularPorcentagem = () => {
+    const atual = Number(visor);
+    let resultado = atual / 100;
+    if (pendente && !aguardandoValor) {
+      if (pendente.operacao === "+" || pendente.operacao === "−") {
+        resultado = pendente.valor * atual / 100;
+      }
+    }
+    setErro("");
+    setVisor(formatarResultado(resultado));
+    setAguardandoValor(true);
+  };
+
+  const aplicarTrigonometria = (tipo: "sin" | "cos" | "tan") => {
+    aplicarFuncao((valor) => {
+      const radianos = angulo === "graus" ? valor * Math.PI / 180 : valor;
+      if (tipo === "sin") return Math.sin(radianos);
+      if (tipo === "cos") return Math.cos(radianos);
+      return Math.tan(radianos);
+    }, "Não foi possível calcular esta função trigonométrica.");
+  };
+
   const botoes: Array<{ rotulo: string; acao: () => void; classe?: string; descricao?: string }> = [
     { rotulo: "AC", acao: limpar, classe: "text-amber-600 dark:text-amber-300" },
     ...(["÷", "×", "−"] as const).map((operacao) => ({
@@ -122,12 +160,49 @@ function CalculadoraSimples() {
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex w-fit rounded-lg border border-border bg-muted/40 p-1" role="tablist" aria-label="Modo da calculadora">
+          <button type="button" role="tab" aria-selected={modo === "simples"} onClick={() => setModo("simples")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${modo === "simples" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            Simples
+          </button>
+          <button type="button" role="tab" aria-selected={modo === "cientifica"} onClick={() => setModo("cientifica")} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${modo === "cientifica" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+            Científica
+          </button>
+        </div>
+        {modo === "cientifica" && (
+          <button type="button" onClick={() => setAngulo((atual) => atual === "graus" ? "radianos" : "graus")} className="rounded-md border border-border px-2 py-1.5 text-[10px] font-bold text-muted-foreground">
+            {angulo === "graus" ? "GRAUS" : "RAD"}
+          </button>
+        )}
+      </div>
       <div className="rounded-xl border border-border bg-muted/40 px-4 py-3 text-right">
         <output aria-live="polite" className="block min-h-8 break-all font-mono text-2xl font-semibold tabular-nums">
           {visor}
         </output>
         {erro && <p role="alert" className="mt-1 text-xs text-destructive">{erro}</p>}
       </div>
+      {modo === "cientifica" && (
+        <div className="grid grid-cols-4 gap-2">
+          {[
+            { rotulo: "sin", acao: () => aplicarTrigonometria("sin") },
+            { rotulo: "cos", acao: () => aplicarTrigonometria("cos") },
+            { rotulo: "tan", acao: () => aplicarTrigonometria("tan") },
+            { rotulo: "π", acao: () => { setVisor(formatarResultado(Math.PI)); setAguardandoValor(false); } },
+            { rotulo: "√", acao: () => aplicarFuncao((valor) => valor < 0 ? Number.NaN : Math.sqrt(valor), "Não existe raiz real negativa.") },
+            { rotulo: "x²", acao: () => aplicarFuncao((valor) => valor * valor, "Não foi possível calcular o quadrado.") },
+            { rotulo: "1/x", acao: () => aplicarFuncao((valor) => valor === 0 ? Number.NaN : 1 / valor, "Não é possível dividir por zero.") },
+            { rotulo: "%", acao: calcularPorcentagem, classe: "text-primary" },
+            { rotulo: "ln", acao: () => aplicarFuncao((valor) => valor <= 0 ? Number.NaN : Math.log(valor), "Informe um valor maior que zero.") },
+            { rotulo: "log", acao: () => aplicarFuncao((valor) => valor <= 0 ? Number.NaN : Math.log10(valor), "Informe um valor maior que zero.") },
+            { rotulo: "±", acao: () => setVisor((atual) => atual === "0" ? atual : formatarResultado(-Number(atual))) },
+            { rotulo: "e", acao: () => { setVisor(formatarResultado(Math.E)); setAguardandoValor(false); } },
+          ].map((botao) => (
+            <Button key={botao.rotulo} type="button" variant="outline" onClick={botao.acao} className={`h-10 text-xs font-semibold ${botao.classe || ""}`}>
+              {botao.rotulo}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-4 gap-2">
         {botoes.map((botao, indice) => (
           <Button
@@ -175,7 +250,7 @@ function JanelaCalculadora({ tipo, onFechar }: { tipo: CalculadoraAberta; onFech
 
   if (!tipo) return null;
 
-  const titulo = tipo === "conversor" ? "Conversor de unidades" : "Calculadora simples";
+  const titulo = tipo === "conversor" ? "Conversor de unidades" : "Calculadora";
 
   const iniciarArraste = (evento: PointerEvent<HTMLDivElement>) => {
     const janela = janelaRef.current;
@@ -210,7 +285,7 @@ function JanelaCalculadora({ tipo, onFechar }: { tipo: CalculadoraAberta; onFech
         if (evento.key === "Escape" && !evento.currentTarget.querySelector('[role="menu"]')) onFechar();
       }}
       style={posicao ?? { right: 16, bottom: 96 }}
-      className={`fixed z-40 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl outline-none ${tipo === "conversor" ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(20rem,calc(100vw-2rem))]"}`}
+      className={`fixed z-40 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl outline-none ${tipo === "conversor" ? "w-[min(24rem,calc(100vw-2rem))]" : "w-[min(22rem,calc(100vw-2rem))]"}`}
     >
       <div
         onPointerDown={iniciarArraste}

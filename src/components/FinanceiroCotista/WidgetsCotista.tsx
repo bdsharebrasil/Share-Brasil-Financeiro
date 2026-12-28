@@ -8,11 +8,35 @@ export function GradeWidgetsCotista({
   widgets,
   rowHeight,
   maxColumns = 4,
+  compact = false,
 }: {
   widgets: WidgetCotista[];
   rowHeight: number;
   maxColumns?: number;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "grid w-full max-w-4xl grid-cols-1 gap-2 sm:grid-cols-2",
+          maxColumns >= 3 && "lg:grid-cols-3",
+          maxColumns >= 4 && "xl:grid-cols-4",
+        )}
+      >
+        {widgets.map((widget) => (
+          <div
+            key={widget.id}
+            className="min-h-0 min-w-0 overflow-hidden rounded-xl border border-border bg-card"
+            style={{ minHeight: rowHeight - 28 }}
+          >
+            {widget.conteudo}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <DraggableWidgetGrid
       // A grade guarda a ordem na montagem; recria quando o conjunto de cartões muda.
@@ -40,7 +64,7 @@ export function CartaoWidget({
   className?: string;
 }) {
   return (
-    <section className={cn("flex h-full min-h-0 flex-col gap-3 p-4 sm:p-5", className)}>
+    <section className={cn("flex h-full min-h-0 flex-col gap-2.5 p-3.5 sm:p-4", className)}>
       <header className="flex items-center justify-between gap-2">
         <h3 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" title={titulo}>
           {titulo}

@@ -24,6 +24,24 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import {
   atualizarHabilitacaoTripulante,
@@ -40,6 +58,13 @@ import {
 } from "@/lib/colaborador-api";
 
 const DEFAULT_AVATAR = "/icon.pilot.png";
+const CORES_HORAS_AERONAVE = [
+  "hsl(var(--chart-1))",
+  "hsl(var(--chart-2))",
+  "hsl(var(--chart-3))",
+  "hsl(var(--chart-4))",
+  "hsl(var(--chart-5))",
+];
 
 const field = "h-10 rounded-lg border-border/70 bg-background/70 text-sm";
 const gruposSanguineos = ["A", "B", "AB", "O"].map((label) => ({ id: label, label }));
@@ -655,6 +680,13 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
       ? matchesCrew(flight.pic_canac, flight.pic_nome)
       : matchesCrew(flight.sic_canac, flight.sic_nome),
   );
+  const horasAcumuladas: Array<{ label: string; value: number }> = [
+    { label: "Horas totais", value: acumulado?.horasTotais ?? 0 },
+    { label: "Horas noturnas", value: acumulado?.horasNoturnas ?? 0 },
+    { label: "Horas IFR", value: acumulado?.horasIfr ?? 0 },
+    { label: "Horas PIC", value: acumulado?.horasPic ?? 0 },
+    { label: "Horas SIC", value: acumulado?.horasSic ?? 0 },
+  ];
 
   return (
     <section className="space-y-4">
@@ -751,13 +783,30 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border/70 bg-border/60 shadow-sm sm:grid-cols-5">
-        <AccumulatedMetric label="Horas totais" value={acumulado?.horasTotais ?? 0} loading={acumuladoLoading} />
-        <AccumulatedMetric label="Horas totais noturnas" value={acumulado?.horasNoturnas ?? 0} loading={acumuladoLoading} />
-        <AccumulatedMetric label="Horas totais IFR" value={acumulado?.horasIfr ?? 0} loading={acumuladoLoading} />
-        <AccumulatedMetric label="Horas totais PIC" value={acumulado?.horasPic ?? 0} loading={acumuladoLoading} />
-        <AccumulatedMetric label="Horas totais SIC" value={acumulado?.horasSic ?? 0} loading={acumuladoLoading} />
-      </div>
+      <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-sm" aria-label="Horas acumuladas do tripulante">
+        <div className="border-b border-border/60 px-4 py-3">
+          <h3 className="text-xs font-extrabold">Horas acumuladas</h3>
+          <p className="mt-1 text-[11px] text-muted-foreground">Totais gerais registrados para o tripulante.</p>
+        </div>
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Tipo de hora</TableHead>
+              <TableHead className="text-right">Total</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {horasAcumuladas.map(({ label, value }) => (
+              <TableRow key={label}>
+                <TableCell className="font-medium">{label}</TableCell>
+                <TableCell className="text-right font-mono font-semibold tabular-nums">
+                  {acumuladoLoading ? "..." : formatHours(value)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </section>
 
       {error && <TransientNotice status="error"><Notice error>{error}</Notice></TransientNotice>}
 
@@ -776,26 +825,45 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
             <ArrowLeft size={14} /> Voltar para aeronaves
           </Button>
 
-          <section className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Plane size={18} />
-                </span>
-                <div>
-                  <p className="font-mono text-base font-extrabold tracking-wide">
-                    {aeronave.matricula_registro}
-                  </p>
-                  <p className="text-[11px] font-bold uppercase tracking-[.14em] text-muted-foreground">
-                    {aeronave.voos} voo(s) no período
-                  </p>
-                </div>
+          <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-sm" aria-label={`Horas por função na aeronave ${aeronave.matricula_registro}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Plane size={16} className="text-primary" />
+                <h3 className="font-mono text-sm font-extrabold tracking-wide">{aeronave.matricula_registro}</h3>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Período completo:{" "}
-                <span className="font-bold text-foreground">{periodo}</span>
+              <p className="text-[11px] text-muted-foreground">
+                {aeronave.voos} voo(s) · {periodo}
               </p>
             </div>
+            <Table className="min-w-[680px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Função</TableHead>
+                  <TableHead className="text-right">Voos</TableHead>
+                  <TableHead className="text-right">Horas totais</TableHead>
+                  <TableHead className="text-right">Computáveis</TableHead>
+                  <TableHead className="text-right">Diurnas</TableHead>
+                  <TableHead className="text-right">Noturnas</TableHead>
+                  <TableHead className="text-right">IFR</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(["PIC", "SIC"] as const).map((role) => {
+                  const totals = role === "PIC" ? aeronave.pic : aeronave.sic;
+                  return (
+                    <TableRow key={role}>
+                      <TableCell className={`font-bold ${role === "PIC" ? "text-sky-300" : "text-violet-300"}`}>{role}</TableCell>
+                      <TableCell className="text-right tabular-nums">{totals.voos}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_totais)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_computaveis)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_diurnas)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_noturnas)}</TableCell>
+                      <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_ifr)}</TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </section>
 
           <div className="painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 shadow-sm">
@@ -814,36 +882,37 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
               ))}
             </div>
             <div className="p-4">
-              <HourRoleCard
-                role={funcaoSelecionada}
-                data={funcaoSelecionada === "PIC" ? aeronave.pic : aeronave.sic}
-              />
               {funcaoVoos.length ? (
-                <div className="mt-4 space-y-2">
-                  <p className="text-[11px] font-extrabold uppercase tracking-[.14em] text-primary">
+                <div className="mt-4">
+                  <p className="mb-2 text-[11px] font-extrabold uppercase tracking-[.14em] text-primary">
                     Voos como {funcaoSelecionada}
                   </p>
-                  {funcaoVoos.map((flight) => (
-                    <div
-                      key={flight.id}
-                      className="rounded-lg border border-border/60 bg-background/40 p-3 text-[11px]"
-                    >
-                      <div className="flex flex-wrap justify-between gap-2 font-bold">
-                        <span>
-                          {new Date(
-                            `${flight.data_registro}T12:00:00`,
-                          ).toLocaleDateString("pt-BR")}{" "}
-                          ·{" "}
-                          {flight.trecho ||
-                            `${flight.aerodromo_partida || "?"} x ${flight.aerodromo_chegada || "?"}`}
-                        </span>
-                        <span>{formatHours(flight.tempo_total)}</span>
-                      </div>
-                      <p className="mt-1 text-muted-foreground">
-                        {flight.numero_voo ? `Voo ${flight.numero_voo}` : ""}
-                      </p>
-                    </div>
-                  ))}
+                  <Table className="min-w-[580px]">
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>Data</TableHead>
+                        <TableHead>Voo</TableHead>
+                        <TableHead>Trecho</TableHead>
+                        <TableHead className="text-right">Tempo de voo</TableHead>
+                        <TableHead className="text-right">Tempo total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {funcaoVoos.map((flight) => (
+                        <TableRow key={flight.id}>
+                          <TableCell className="whitespace-nowrap">
+                            {new Date(`${flight.data_registro}T12:00:00`).toLocaleDateString("pt-BR")}
+                          </TableCell>
+                          <TableCell>{flight.numero_voo || "—"}</TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {flight.trecho || `${flight.aerodromo_partida || "?"} x ${flight.aerodromo_chegada || "?"}`}
+                          </TableCell>
+                          <TableCell className="text-right font-mono tabular-nums">{formatHours(flight.tempo_voo)}</TableCell>
+                          <TableCell className="text-right font-mono tabular-nums">{formatHours(flight.tempo_total)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 </div>
               ) : (
                 <div className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-xs text-muted-foreground">
@@ -855,37 +924,88 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
           </div>
         </div>
       ) : extrato.length ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {extrato.map((item) => {
-            const aircraftKey = item.aeronave_id || item.matricula_registro;
-            return (
-              <button
-                key={aircraftKey}
-                type="button"
-                onClick={() => setAeronaveSelecionada(aircraftKey)}
-                className="group flex items-center justify-between gap-3 painel-gestor-relevo rounded-2xl border border-border/70 bg-card/80 p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
+        <section className="overflow-hidden rounded-2xl border border-border/70 bg-card/80 shadow-sm" aria-label="Aeronaves voadas no período">
+          <div className="border-b border-border/60 px-4 py-3">
+            <h3 className="text-xs font-extrabold">Aeronaves voadas</h3>
+            <p className="mt-1 text-[11px] text-muted-foreground">Selecione uma aeronave para consultar os voos por função.</p>
+          </div>
+          <div className="h-[220px] w-full px-3 py-4" aria-label="Gráfico de horas por aeronave">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={extrato.map((item) => ({
+                  matricula: item.matricula_registro,
+                  horas: Number(item.pic.horas_totais || 0) + Number(item.sic.horas_totais || 0),
+                }))}
+                layout="vertical"
+                margin={{ top: 4, right: 18, left: 8, bottom: 0 }}
               >
-                <span className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Plane size={18} />
-                  </span>
-                  <span>
-                    <span className="block font-mono text-base font-extrabold tracking-wide">
-                      {item.matricula_registro}
-                    </span>
-                    <span className="mt-1 block text-[11px] font-bold uppercase tracking-[.14em] text-muted-foreground">
-                      Abrir extrato de voos
-                    </span>
-                  </span>
-                </span>
-                <ChevronRight
-                  size={18}
-                  className="text-muted-foreground transition-colors group-hover:text-primary"
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(value) => `${value}h`}
                 />
-              </button>
-            );
-          })}
-        </div>
+                <YAxis
+                  type="category"
+                  dataKey="matricula"
+                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  axisLine={false}
+                  tickLine={false}
+                  width={68}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 8,
+                    backgroundColor: "hsl(var(--popover))",
+                    border: "1px solid hsl(var(--border))",
+                    color: "hsl(var(--popover-foreground))",
+                    fontSize: 11,
+                  }}
+                  formatter={(value) => [formatHours(Number(value)), "Horas totais"]}
+                />
+                <Bar dataKey="horas" radius={[0, 4, 4, 0]} maxBarSize={24}>
+                  {extrato.map((item, index) => (
+                    <Cell
+                      key={item.aeronave_id || item.matricula_registro}
+                      fill={CORES_HORAS_AERONAVE[index % CORES_HORAS_AERONAVE.length]}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <Table className="min-w-[600px]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Aeronave</TableHead>
+                <TableHead className="text-right">Voos</TableHead>
+                <TableHead className="text-right">Horas PIC</TableHead>
+                <TableHead className="text-right">Horas SIC</TableHead>
+                <TableHead className="text-right">Extrato</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {extrato.map((item) => {
+                const aircraftKey = item.aeronave_id || item.matricula_registro;
+                return (
+                  <TableRow key={aircraftKey}>
+                    <TableCell className="font-mono font-bold">{item.matricula_registro}</TableCell>
+                    <TableCell className="text-right tabular-nums">{item.voos}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{formatHours(item.pic.horas_totais)}</TableCell>
+                    <TableCell className="text-right font-mono tabular-nums">{formatHours(item.sic.horas_totais)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button type="button" variant="outline" className="h-8 text-[11px]" onClick={() => setAeronaveSelecionada(aircraftKey)}>
+                        Ver voos
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </section>
       ) : (
         <div className="rounded-2xl border border-dashed border-border bg-card/70 p-10 text-center shadow-sm">
           <Plane size={22} className="mx-auto text-primary" />
@@ -898,55 +1018,6 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
         </div>
       )}
     </section>
-  );
-}
-function AccumulatedMetric({
-  label,
-  value,
-  loading,
-}: {
-  label: string;
-  value: number;
-  loading: boolean;
-}) {
-  return (
-    <div className="bg-card px-4 py-3">
-      <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted-foreground">
-        {label}
-      </p>
-      <p className="mt-1 text-base font-extrabold">
-        {loading ? "..." : formatHours(value)}
-      </p>
-    </div>
-  );
-}
-function HourRoleCard({
-  role,
-  data,
-}: {
-  role: "PIC" | "SIC";
-  data: {
-    voos: number;
-    horas_totais: number;
-    horas_computaveis: number;
-    horas_diurnas: number;
-    horas_noturnas: number;
-    horas_ifr: number;
-  };
-}) {
-  return (
-    <div
-      className={`rounded-xl border p-3 ${role === "PIC" ? "border-sky-400/25 bg-sky-400/[.06]" : "border-violet-400/25 bg-violet-400/[.06]"}`}
-    >
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-extrabold uppercase tracking-[.16em]">
-          {role}
-        </span>
-        <span className="text-base font-extrabold">
-          {formatHours(data.horas_totais)}
-        </span>
-      </div>
-    </div>
   );
 }
 function HabilitacoesTab({

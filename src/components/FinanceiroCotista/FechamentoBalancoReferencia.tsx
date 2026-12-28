@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -458,6 +459,24 @@ export function FechamentoBalancoReferencia({
     })
     .sort((a, z) => (a.data ?? "").localeCompare(z.data ?? "") || a.id.localeCompare(z.id));
 
+  const linhasSemNatureza = useMemo(() => {
+    const idsAtribuidos = participante ? new Set(participante.lancamentos.map((item) => item.id)) : null;
+    return (d?.lancamentos ?? [])
+      .filter((item) => {
+        const competencia = (item.dataEmissao || item.data || "").slice(0, 7);
+        return competencia === mesSemNaturezaAberto &&
+          norm(item.fluxo) === "SAIDA" &&
+          !["CANCELADO", "CANCELADA"].includes(norm(item.status)) &&
+          !item.vooEmprestimo &&
+          classificarNaturezaCusto(obj(item)) === "naoClassificados" &&
+          (!idsAtribuidos || idsAtribuidos.has(String(item.id)));
+      })
+      .map((item) => {
+        const linha = participante?.lancamentos.find((origem) => origem.id === String(item.id));
+        return { item, valor: linha?.suaParteCentavos ?? item.valorTotalCentavos ?? item.valorCentavos ?? 0 };
+      });
+  }, [d?.lancamentos, mesSemNaturezaAberto, participante]);
+
   if (carregando && !d)
     return (
       <div className="min-w-0 max-w-full space-y-4 print:space-y-2" role="status">
@@ -495,24 +514,6 @@ export function FechamentoBalancoReferencia({
     }))
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
-
-  const linhasSemNatureza = useMemo(() => {
-    const idsAtribuidos = participante ? new Set(participante.lancamentos.map((item) => item.id)) : null;
-    return (d.lancamentos ?? [])
-      .filter((item) => {
-        const competencia = (item.dataEmissao || item.data || "").slice(0, 7);
-        return competencia === mesSemNaturezaAberto &&
-          norm(item.fluxo) === "SAIDA" &&
-          !["CANCELADO", "CANCELADA"].includes(norm(item.status)) &&
-          !item.vooEmprestimo &&
-          classificarNaturezaCusto(obj(item)) === "naoClassificados" &&
-          (!idsAtribuidos || idsAtribuidos.has(String(item.id)));
-      })
-      .map((item) => {
-        const linha = participante?.lancamentos.find((origem) => origem.id === String(item.id));
-        return { item, valor: linha?.suaParteCentavos ?? item.valorTotalCentavos ?? item.valorCentavos ?? 0 };
-      });
-  }, [d.lancamentos, mesSemNaturezaAberto, participante]);
 
   const dadosGraficoProjecao = MESES_PROJECAO.map((horasNoMes) => ({
     horas: horasNoMes,
@@ -927,59 +928,6 @@ export function FechamentoBalancoReferencia({
               },
             ]}
           />
-          <section className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
-              <h2 className="text-sm font-bold text-foreground">Detalhamento por categoria</h2>
-            </div>
-            {custoPorCategoria.length ? (
-              <div className="overflow-x-auto">
-                <table
-                  className="fb-excel-table text-xs"
-                  style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
-                >
-                  {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
-                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
-                    <tr>
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Categoria{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[0])}</th>
-                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[1])}</th>}
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[2])}</th>
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[3])}</th>
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Participação">Participação{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[4])}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="font-mono tabular-nums">
-                    {custoPorCategoria.map((item) => {
-                      const pct = total.total ? (item.valor / total.total) * 100 : 0;
-                      return (
-                        <tr key={item.nome}>
-                          <td className="whitespace-nowrap px-4 py-2.5">{item.nome}</td>
-                          {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.emprestimo)}</td>}
-                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(item.valor)}</td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{fmt(pct, 1)}%</td>
-                          <td className="whitespace-nowrap px-4 py-2.5">
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                              <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pct)}%` }} />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                  <tfoot className="border-t border-border bg-muted/30 font-semibold">
-                    <tr>
-                      <td className="whitespace-nowrap px-4 py-2.5">Total geral</td>
-                      {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.totalEmprestimos)}</td>}
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.total)}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">100%</td>
-                      <td />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-            ) : (
-              <Vazio>Não há despesas classificadas no período.</Vazio>
-            )}
-          </section>
           {relatorioGeral && anoCompleto && (
             <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Estatística geral e médias operacionais">
               <div className="border-b border-border px-4 py-3.5 sm:px-5">
@@ -1045,7 +993,17 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           )}
-          <section className="-ml-[3px] overflow-hidden rounded-xl border border-border bg-card px-[3px]">
+          <Tabs defaultValue="mensal" className="w-full max-w-5xl space-y-3">
+            <TabsList className="grid h-auto w-full max-w-md grid-cols-2 rounded-xl border border-border bg-muted/40 p-1" aria-label="Detalhamento de custos">
+              <TabsTrigger value="mensal" className="rounded-lg px-4 py-2 text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                Detalhamento mensal
+              </TabsTrigger>
+              <TabsTrigger value="categoria" className="rounded-lg px-4 py-2 text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                Por categoria
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="mensal" className="mt-0">
+          <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
               <h2 className="text-sm font-bold text-foreground">
                 {subMes === "custos"
@@ -1057,7 +1015,7 @@ export function FechamentoBalancoReferencia({
                   type="button"
                   aria-pressed={subMes === "custos"}
                   onClick={() => setSubMes("custos")}
-                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "custos" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "custos" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                 >
                   Custos
                 </button>
@@ -1065,7 +1023,7 @@ export function FechamentoBalancoReferencia({
                   type="button"
                   aria-pressed={subMes === "uso"}
                   onClick={() => setSubMes("uso")}
-                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "uso" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
+                  className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subMes === "uso" ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                 >
                   Utilização
                 </button>
@@ -1073,7 +1031,8 @@ export function FechamentoBalancoReferencia({
             </div>
 
             {subMes === "custos" ? (
-              <div className="overflow-x-auto px-1">
+              <>
+              <div className="hidden overflow-x-auto px-1 xl:block">
                 <table
                   className="fb-excel-table text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
@@ -1119,8 +1078,51 @@ export function FechamentoBalancoReferencia({
                   </tfoot>
                 </table>
               </div>
+              <div className="divide-y divide-border/60 xl:hidden">
+                {meses.map((mes) => {
+                  const emprestimoMes = b.mensais.find((item) => item.mes === mes.mes)?.emprestimo;
+                  const fixos = mes.fixos - (participante ? 0 : (emprestimoMes?.fixos ?? 0));
+                  const variaveis = mes.variaveis - (participante ? 0 : (emprestimoMes?.variaveis ?? 0));
+                  const semNatureza = mes.naoClassificados - (participante ? 0 : (emprestimoMes?.naoClassificados ?? 0));
+                  return (
+                    <article key={mes.mes} className="p-3">
+                      <h3 className="text-xs font-bold capitalize">{mes.nome}</h3>
+                      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                        <div><dt className="text-muted-foreground">Fixos</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(fixos)}</dd></div>
+                        <div><dt className="text-muted-foreground">Variáveis</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(variaveis)}</dd></div>
+                        <div>
+                          <dt className="text-muted-foreground">Sem natureza</dt>
+                          <dd className="mt-0.5">
+                            <button type="button" className="rounded underline decoration-dotted underline-offset-4" onClick={() => setMesSemNaturezaAberto(mes.mes)} aria-label={`Ver despesas sem natureza de ${mes.nome}`}>
+                              {money(semNatureza)}
+                            </button>
+                          </dd>
+                        </div>
+                        {!participante && <div><dt className="text-muted-foreground">Voos de empréstimo</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(emprestimoMes?.total ?? 0)}</dd></div>}
+                        <div className="col-span-2 flex items-center justify-between border-t border-border/50 pt-2 font-semibold">
+                          <dt>Total</dt><dd className="font-mono tabular-nums">{money(mes.total)}</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  );
+                })}
+                <div className="bg-muted/20 p-3">
+                  <h3 className="text-xs font-bold">Total do período</h3>
+                  <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                    <div><dt className="text-muted-foreground">Fixos</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(total.fixos - (participante ? 0 : b.mensais.reduce((soma, item) => soma + item.emprestimo.fixos, 0)))}</dd></div>
+                    <div><dt className="text-muted-foreground">Variáveis</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(total.variaveis - (participante ? 0 : b.mensais.reduce((soma, item) => soma + item.emprestimo.variaveis, 0)))}</dd></div>
+                    <div><dt className="text-muted-foreground">Sem natureza</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(total.naoClassificados - (participante ? 0 : b.mensais.reduce((soma, item) => soma + item.emprestimo.naoClassificados, 0)))}</dd></div>
+                    {!participante && <div><dt className="text-muted-foreground">Voos de empréstimo</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(b.totalEmprestimos)}</dd></div>}
+                    <div className="col-span-2 flex items-center justify-between border-t border-border/50 pt-2 font-bold">
+                      <dt>Total</dt><dd className="font-mono tabular-nums">{money(total.total)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+              </>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+              <div className="hidden overflow-x-auto xl:block">
                 <table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("usoMensal") }}>
                   {renderizarColgroupExcel("usoMensal")}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -1149,8 +1151,112 @@ export function FechamentoBalancoReferencia({
                   </tbody>
                 </table>
               </div>
+              <div className="divide-y divide-border/60 xl:hidden">
+                {meses.map((mes) => (
+                  <article key={mes.mes} className="p-3">
+                    <h3 className="text-xs font-bold capitalize">{mes.nome}</h3>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                      <div><dt className="text-muted-foreground">Etapas</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{fmt(mes.voos, 0)}</dd></div>
+                      <div><dt className="text-muted-foreground">Horas de voo</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{horas(mes.horasVoo)}</dd></div>
+                      <div><dt className="text-muted-foreground">Horas atribuídas</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{horas(mes.horas)}</dd></div>
+                      <div><dt className="text-muted-foreground">Distância (NM)</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{fmt(mes.distanciaNm)}</dd></div>
+                      <div><dt className="text-muted-foreground">Dias com voo</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{fmt(mes.diasVoo, 0)}</dd></div>
+                      <div><dt className="text-muted-foreground">Custo/hora</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(mes.custoHora)}</dd></div>
+                    </dl>
+                  </article>
+                ))}
+              </div>
+              </>
             )}
           </section>
+            </TabsContent>
+            <TabsContent value="categoria" className="mt-0">
+              <Card>
+                <CardHeader className="border-b border-border px-4 py-3.5 sm:px-5">
+                  <CardTitle className="text-sm">Detalhamento por categoria</CardTitle>
+                  <CardDescription className="text-xs">
+                    Distribuição dos custos por categoria no período selecionado.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
+                  {custoPorCategoria.length ? (
+                    <>
+                    <div className="hidden overflow-x-auto xl:block">
+                      <table
+                        className="fb-excel-table text-xs"
+                        style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
+                      >
+                        {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
+                        <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                          <tr>
+                            <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Categoria{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[0])}</th>
+                            {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[1])}</th>}
+                            <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[2])}</th>
+                            <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[3])}</th>
+                            <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Participação">Participação{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[4])}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="font-mono tabular-nums">
+                          {custoPorCategoria.map((item) => {
+                            const pct = total.total ? (item.valor / total.total) * 100 : 0;
+                            return (
+                              <tr key={item.nome}>
+                                <td className="whitespace-nowrap px-4 py-2.5">{item.nome}</td>
+                                {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(item.emprestimo)}</td>}
+                                <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(item.valor)}</td>
+                                <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(pct, 1)}%</td>
+                                <td className="whitespace-nowrap px-4 py-2.5">
+                                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                                    <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pct)}%` }} />
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                        <tfoot className="border-t border-border bg-muted/30 font-semibold">
+                          <tr>
+                            <td className="whitespace-nowrap px-4 py-2.5">Total geral</td>
+                            {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(b.totalEmprestimos)}</td>}
+                            <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(total.total)}</td>
+                            <td className="whitespace-nowrap px-4 py-2.5 text-right">100%</td>
+                            <td />
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                    <div className="divide-y divide-border/60 xl:hidden">
+                      {custoPorCategoria.map((item) => {
+                        const pct = total.total ? (item.valor / total.total) * 100 : 0;
+                        return (
+                          <article key={item.nome} className="space-y-2 p-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <h3 className="text-xs font-semibold">{item.nome}</h3>
+                              <span className="shrink-0 font-mono text-xs font-bold tabular-nums">{fmt(pct, 1)}%</span>
+                            </div>
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]">
+                              {!participante && <div><dt className="text-muted-foreground">Voos de empréstimo</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(item.emprestimo)}</dd></div>}
+                              <div><dt className="text-muted-foreground">{participante ? "Valor atribuído" : "Valor total"}</dt><dd className="mt-0.5 font-mono font-semibold tabular-nums">{money(item.valor)}</dd></div>
+                            </dl>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-muted" aria-label={`${fmt(pct, 1)}% do total`}>
+                              <i className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, pct)}%` }} />
+                            </div>
+                          </article>
+                        );
+                      })}
+                      <div className="flex items-center justify-between bg-muted/20 p-3 text-xs font-bold">
+                        <span>Total geral</span>
+                        <span className="font-mono tabular-nums">{money(total.total)} · 100%</span>
+                      </div>
+                    </div>
+                    </>
+                  ) : (
+                    <Vazio>Não há despesas classificadas no período.</Vazio>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </section>
       )}
 

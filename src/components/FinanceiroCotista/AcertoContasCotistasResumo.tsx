@@ -82,6 +82,7 @@ export function AcertoContasCotistasResumo({
   const [pagador, setPagador] = useState("");
   const [cotistaIntegral, setCotistaIntegral] = useState("");
   const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("acumulado");
+  const [subAbaAcerto, setSubAbaAcerto] = useState<"acerto" | "simulador">("acerto");
 
   if (!calculo.balanco) {
     return (
@@ -106,13 +107,17 @@ export function AcertoContasCotistasResumo({
 
   const nomes = new Map(participantes.map((p) => [p.id, p.nome]));
 
-  const matrizAcerto = participantes.map((devedor) => ({
-    devedor,
+  const matrizAcerto = participantes.map((linha) => ({
+    linha,
     valores: participantes.map((credor) => {
-      if (devedor.id === credor.id) return 0;
-      return balanco.compensacoes
-        .filter((item) => item.deId === devedor.id && item.paraId === credor.id)
+      if (linha.id === credor.id) return 0;
+      const recebeDaColuna = balanco.compensacoes
+        .filter((item) => item.deId === credor.id && item.paraId === linha.id)
         .reduce((total, item) => total + item.valorCentavos, 0);
+      const deveAColuna = balanco.compensacoes
+        .filter((item) => item.deId === linha.id && item.paraId === credor.id)
+        .reduce((total, item) => total + item.valorCentavos, 0);
+      return recebeDaColuna - deveAColuna;
     }),
   }));
 
@@ -265,9 +270,38 @@ export function AcertoContasCotistasResumo({
         )}
       </div>
 
+      <div className="flex w-fit max-w-full flex-wrap rounded-xl border border-border bg-muted/40 p-1" role="tablist" aria-label="Abas do acerto entre cotistas">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subAbaAcerto === "acerto"}
+          onClick={() => setSubAbaAcerto("acerto")}
+          className={cn(
+            "rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+            subAbaAcerto === "acerto" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          Acerto entre cotistas
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subAbaAcerto === "simulador"}
+          onClick={() => setSubAbaAcerto("simulador")}
+          className={cn(
+            "rounded-lg px-3 py-2 text-xs font-medium transition-colors",
+            subAbaAcerto === "simulador" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          Simulador de próxima despesa
+        </button>
+      </div>
+
+      {subAbaAcerto === "acerto" && (
+        <>
       <GradeWidgetsCotista
-        // Mais altura quando algum card tem a linha "Em aberto".
-        rowHeight={participantes.some((p) => p.emAbertoCentavos > 0) ? 204 : 180}
+        compact
+        rowHeight={participantes.some((p) => p.emAbertoCentavos > 0) ? 176 : 156}
         maxColumns={Math.min(4, participantes.length || 1)}
         widgets={participantes.map((p) => {
           const isCredor = p.saldoCentavos > 0;
@@ -335,14 +369,17 @@ export function AcertoContasCotistasResumo({
           }
         />
       )}
+        </>
+      )}
 
-      {/* Grid principal: Matriz/Quitação + Simulador */}
+      {/* Conteúdo das abas do acerto */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <article className="flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-5 xl:col-span-6">
-          <div>
-            <h2 className="text-sm font-bold text-foreground">Quem deve a quem</h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              Matriz do acerto: linhas são quem paga e colunas são quem recebe.
+        {subAbaAcerto === "acerto" && (
+        <article className="flex h-full flex-col gap-4 overflow-hidden rounded-xl border border-border bg-card p-5 xl:col-span-12">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-foreground">Matriz de acerto entre cotistas</h2>
+            <p className="text-[11px] text-muted-foreground">
+              Valores positivos: a linha tem a receber da coluna. Negativos: a linha deve à coluna.
             </p>
           </div>
 
@@ -355,35 +392,37 @@ export function AcertoContasCotistasResumo({
               <div className="overflow-x-auto rounded-lg border border-border">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-border bg-muted/40 text-left text-[11px] text-muted-foreground">
-                      <th className="px-3 py-2 font-medium">Paga ↓ / Recebe →</th>
+                    <tr className="border-b border-border bg-muted/40 text-left text-[10px] uppercase tracking-wider text-muted-foreground">
+                      <th className="px-3 py-2 font-medium">Pago por ↓ / A receber de →</th>
                       {participantes.map((p) => (
-                        <th key={p.id} className="px-3 py-2 text-right font-medium">
+                        <th key={p.id} className="whitespace-nowrap px-3 py-2 text-right font-medium">
                           {p.nome}
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border font-mono tabular-nums">
-                    {matrizAcerto.map(({ devedor, valores }) => (
-                      <tr key={devedor.id}>
+                    {matrizAcerto.map(({ linha, valores }) => (
+                      <tr key={linha.id} className="hover:bg-muted/20">
                         <th
                           scope="row"
-                          className="px-3 py-2 text-left font-sans font-semibold text-foreground"
+                          className="whitespace-nowrap px-3 py-2 text-left font-sans text-[11px] font-semibold uppercase text-foreground"
                         >
-                          {devedor.nome}
+                          {linha.nome}
                         </th>
                         {valores.map((valor, index) => (
                           <td
                             key={participantes[index].id}
                             className={cn(
-                              "px-3 py-2 text-right",
+                              "whitespace-nowrap px-3 py-2 text-right text-[11px]",
                               valor > 0
                                 ? "font-semibold text-emerald-700 dark:text-emerald-400"
-                                : "text-muted-foreground",
+                                : valor < 0
+                                  ? "font-semibold text-red-600 dark:text-red-400"
+                                  : "text-muted-foreground",
                             )}
                           >
-                            {valor > 0 ? money(valor) : "—"}
+                            {valor > 0 ? money(valor) : valor < 0 ? `-${money(Math.abs(valor))}` : "—"}
                           </td>
                         ))}
                       </tr>
@@ -465,8 +504,10 @@ export function AcertoContasCotistasResumo({
             )}
           </div>
         </article>
+        )}
 
-        <article className="flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-5 xl:col-span-6">
+        {subAbaAcerto === "simulador" && (
+        <article className="flex h-full flex-col gap-4 rounded-xl border border-border bg-card p-5 xl:col-span-12">
           <div>
             <h2 className="text-sm font-bold text-foreground">
               Simular próxima despesa
@@ -721,9 +762,10 @@ export function AcertoContasCotistasResumo({
             </div>
           )}
         </article>
+        )}
       </div>
 
-      {avisos.size > 0 && (
+      {subAbaAcerto === "acerto" && avisos.size > 0 && (
         <section className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-500/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />

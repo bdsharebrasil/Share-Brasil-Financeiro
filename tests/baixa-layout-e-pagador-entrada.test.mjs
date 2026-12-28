@@ -180,6 +180,20 @@ test('pagamento único permite um cotista pagar 100% da despesa rateada em uma v
  assert.match(dialog,/atual\.valor_centavos \+= pagamento\.valor_centavos/);
  assert.match(dialog,/atual\.rateios = \[\.\.\.atual\.rateios, \.\.\.pagamento\.rateios\]/);
 });
+test('baixa reaproveita a programação do envio sem bloquear ajustes',async()=>{
+ const [dialog,api,envio]=await Promise.all([
+  'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',
+  'src/lib/baixa-conciliada-api.ts',
+  'src/pages/EnviarPagamento.tsx',
+ ].map(ler));
+ assert.match(api,/programacao_pagamento\?: ProgramacaoPagamentoBaixa \| null/);
+ assert.match(dialog,/contexto\.programacao_pagamento/);
+ assert.match(dialog,/pagadorProgramadoId/);
+ assert.match(dialog,/deveAplicarProgramacao/);
+ assert.match(dialog,/\(deveAplicarProgramacao \? pagadorProgramadoId : null\)/);
+ assert.match(envio,/cotistaPagadorProgramadoCliente/);
+ assert.match(envio,/cotista_pagador_id:/);
+});
 test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificador financeiro',async()=>{
  const [dialog,api]=await Promise.all(['src/components/financeiro-share/NovoLancamentoShareDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));
  assert.match(dialog,/SearchableCombobox id="nl-pagador"/);

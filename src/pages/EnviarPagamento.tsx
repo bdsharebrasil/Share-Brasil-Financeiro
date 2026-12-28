@@ -1876,6 +1876,13 @@ export default function EnviarPagamento({
             ? cotistasSelecionados[0].id
             : null
         : null;
+    // Pagamento único programado no envio de cliente: um único cotista com
+    // anexo exclusivo paga a despesa rateada. É apenas pré-preenchimento da
+    // baixa e pode ser ajustado no momento do pagamento.
+    const cotistaPagadorProgramadoCliente =
+      tipo === "cliente" && !vinculoRelatorio && cotistasComAnexoExclusivo.length === 1
+        ? cotistasComAnexoExclusivo[0]
+        : null;
     if (tipo === "reembolso" && !vinculoRelatorio && !cotistaPagadorReembolso) {
       setErro("Selecione os documentos exclusivos do cotista que fará o pagamento. O reembolso será enviado uma única vez pelo valor integral.");
       setSalvando(false);
@@ -1961,10 +1968,16 @@ export default function EnviarPagamento({
               tipo_despesa: form.tipo_despesa,
               pago_por:
                 tipo === "cliente"
-                  ? null
+                  ? cotistaPagadorProgramadoCliente
                   : tipo === "reembolso" && cotistaPagadorReembolso
                     ? cotistaPagadorReembolso
                     : form.pago_por || "share",
+              cotista_pagador_id:
+                tipo === "cliente"
+                  ? cotistaPagadorProgramadoCliente
+                  : tipo === "reembolso"
+                    ? cotistaPagadorReembolso
+                    : null,
               periodicidade: form.periodicidade,
               ...numerosDocumento(form.anexos),
               anexos: form.anexos.map(({ id, tipo: anexoTipo, numero, url, storage_key, cotista_id }) => ({

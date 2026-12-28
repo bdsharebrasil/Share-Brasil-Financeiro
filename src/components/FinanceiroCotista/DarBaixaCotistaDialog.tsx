@@ -250,13 +250,26 @@ export function DarBaixaCotistaDialog({
   const rateiosDoCard = useMemo<FlipCotista[]>(() => {
     const total = valorTotalInicial;
     if (contexto?.rateios.length) {
+      const programacao = contexto.programacao_pagamento;
+      const pagadorProgramadoId = programacao?.pagador_cotista_id || null;
+      const deveAplicarProgramacao =
+        Boolean(pagadorProgramadoId) &&
+        (programacao?.pagamento_unico === true ||
+          (programacao?.rateio_linhas?.length || 0) > 1 ||
+          contexto.rateios.length > 1);
       const existentes = contexto.rateios.map((rateio) => {
         const cotista = taxaDeParticipacao(participantes, contexto, rateio.cotista_id || rateio.socio_id || "");
         const extra = rateio as RateioBaixa & { pago_por?: string | null; pagador_cotista_id?: string | null };
         const valorCentavos = Number(rateio.valor_rateado_centavos || 0);
         const pagamento = contexto.pagamentos?.find((item) => item.rateio_id === rateio.id);
         const pendente = rateioPendente(rateio);
-        const pagoPorId = pagamento?.pagador_cotista_id || pagamento?.pagador_holding_id || extra.pagador_cotista_id || extra.pago_por || rateio.cotista_id || rateio.socio_id || "";
+        // Pagamento já confirmado tem prioridade. Na falta dele, a programação
+        // do envio apenas pré-preenche o pagador; o usuário pode ajustar.
+        const pagoPorId =
+          pagamento?.pagador_cotista_id || pagamento?.pagador_holding_id ||
+          extra.pagador_cotista_id || extra.pago_por ||
+          (deveAplicarProgramacao ? pagadorProgramadoId : null) ||
+          rateio.cotista_id || rateio.socio_id || "";
         const cotistaPagador = participantes.find((item) =>
           [item.id, item.cliente_id, item.socio_id, ...(item.cotista_ids || [])].includes(pagoPorId),
         );

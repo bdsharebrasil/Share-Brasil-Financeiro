@@ -45,6 +45,7 @@ import {
 } from "@/lib/financeiro-cotista-lancamentos";
 import {
   compacto,
+  obj,
   fmt,
   horas,
   horasAtribuidas,
@@ -56,6 +57,7 @@ import {
   voosDoCotistaComFallback,
   type DashboardBalanco,
 } from "@/lib/balanco-aeronave";
+import { classificarNaturezaCusto } from "../../../shared/natureza-custo";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
@@ -248,6 +250,8 @@ export function FechamentoBalancoReferencia({
   const [subMes, setSubMes] = useState<"custos" | "uso">("custos");
   const [subAbaPeriodoVoo, setSubAbaPeriodoVoo] = useState("resumo-voo");
   const [subAbaDiario, setSubAbaDiario] = useState<"voos" | "emprestimos">("voos");
+  const [mesSemNaturezaAberto, setMesSemNaturezaAberto] = useState<string | null>(null);
+  const [vooEmprestimoSelecionado, setVooEmprestimoSelecionado] = useState<Record<string, unknown> | null>(null);
   const [relatorioGeral, setRelatorioGeral] = useState<RelatorioGeralCotista | null>(null);
 
   const [larguras, setLarguras] = useState<Record<string, number>>({});
@@ -491,6 +495,24 @@ export function FechamentoBalancoReferencia({
     }))
     .filter((item) => item.valor > 0)
     .sort((a, z) => z.valor - a.valor);
+
+  const linhasSemNatureza = useMemo(() => {
+    const idsAtribuidos = participante ? new Set(participante.lancamentos.map((item) => item.id)) : null;
+    return (d.lancamentos ?? [])
+      .filter((item) => {
+        const competencia = (item.dataEmissao || item.data || "").slice(0, 7);
+        return competencia === mesSemNaturezaAberto &&
+          norm(item.fluxo) === "SAIDA" &&
+          !["CANCELADO", "CANCELADA"].includes(norm(item.status)) &&
+          !item.vooEmprestimo &&
+          classificarNaturezaCusto(obj(item)) === "naoClassificados" &&
+          (!idsAtribuidos || idsAtribuidos.has(String(item.id)));
+      })
+      .map((item) => {
+        const linha = participante?.lancamentos.find((origem) => origem.id === String(item.id));
+        return { item, valor: linha?.suaParteCentavos ?? item.valorTotalCentavos ?? item.valorCentavos ?? 0 };
+      });
+  }, [d.lancamentos, mesSemNaturezaAberto, participante]);
 
   const dadosGraficoProjecao = MESES_PROJECAO.map((horasNoMes) => ({
     horas: horasNoMes,
@@ -1073,7 +1095,11 @@ export function FechamentoBalancoReferencia({
                         <td className="font-medium capitalize">{mes.nome}</td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
-                                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
+                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
+                          <button type="button" className="rounded px-1.5 py-0.5 text-right underline decoration-dotted underline-offset-4 hover:bg-muted" onClick={() => setMesSemNaturezaAberto(mes.mes)} aria-label={`Ver despesas sem natureza de ${mes.nome}`}>
+                            {money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}
+                          </button>
+                        </td>
                         {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td>}
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                           <b>{money(mes.total)}</b>
@@ -1870,7 +1896,7 @@ export function FechamentoBalancoReferencia({
                     </thead>
                     <tbody className="font-mono tabular-nums">
                       {emprestimosAeronave.map((voo) => (
-                        <tr key={voo.id}>
+                        <tr key={voo.id} className="cursor-pointer hover:bg-muted/30" onClick={() => setVooEmprestimoSelecionado(voo)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setVooEmprestimoSelecionado(voo); } }}>
                           <td className="whitespace-nowrap px-4 py-2.5">{formatarData(voo.data)}</td>
                           <td className="whitespace-nowrap px-4 py-2.5">{voo.numero_voo || "—"}</td>
                           <td className="min-w-[140px]">
@@ -1910,6 +1936,40 @@ export function FechamentoBalancoReferencia({
           </p>
         </section>
       )}
+
+      <Dialog open={Boolean(mesSemNaturezaAberto)} onOpenChange={(aberto) => { if (!aberto) setMesSemNaturezaAberto(null); }}>
+        <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Despesas sem natureza</DialogTitle>
+            <DialogDescription>{mesSemNaturezaAberto ? `${rotuloMesCotista(mesSemNaturezaAberto)} · ${linhasSemNatureza.length} lançamento(s)` : ""}</DialogDescription>
+          </DialogHeader>
+          {linhasSemNatureza.length ? (
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <table className="fb-excel-table w-full text-xs">
+                <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-3 py-2.5">Data</th><th className="px-3 py-2.5">Descrição</th><th className="px-3 py-2.5">Fornecedor</th><th className="px-3 py-2.5 text-right">Valor</th></tr></thead>
+                <tbody className="font-mono tabular-nums">
+                  {linhasSemNatureza.map(({ item, valor }) => <tr key={String(item.id)}><td className="whitespace-nowrap px-3 py-2.5">{formatarData((item.dataEmissao || item.data || "").slice(0, 10))}</td><td className="px-3 py-2.5 font-sans">{item.descricao || "—"}</td><td className="px-3 py-2.5 font-sans">{item.fornecedor || "—"}</td><td className="whitespace-nowrap px-3 py-2.5 text-right">{money(valor)}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+          ) : <Vazio>Não há lançamentos sem natureza para esta competência e filtro.</Vazio>}
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setMesSemNaturezaAberto(null)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(vooEmprestimoSelecionado)} onOpenChange={(aberto) => { if (!aberto) setVooEmprestimoSelecionado(null); }}>
+        <DialogContent className="financeiro-cotista-tipografia max-w-lg">
+          <DialogHeader><DialogTitle>Detalhes do voo de empréstimo</DialogTitle><DialogDescription>Informações do voo selecionado no fechamento.</DialogDescription></DialogHeader>
+          {vooEmprestimoSelecionado && <dl className="grid gap-3 rounded-lg border border-border bg-muted/20 p-4 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-muted-foreground">Quem voou</dt><dd className="font-semibold">{String(vooEmprestimoSelecionado.tomador_nome || "Não identificado")}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Quem emprestou</dt><dd className="font-semibold">{String(vooEmprestimoSelecionado.emprestador_nome || "Não identificado")}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Quando</dt><dd className="font-semibold">{formatarData(String(vooEmprestimoSelecionado.data || ""))}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Voo</dt><dd className="font-semibold">{String(vooEmprestimoSelecionado.numero_voo || "—")}</dd></div>
+            <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Trecho / local</dt><dd className="font-semibold">{String(vooEmprestimoSelecionado.trecho || vooEmprestimoSelecionado.local_icao || vooEmprestimoSelecionado.local || "—")}</dd></div>
+          </dl>}
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setVooEmprestimoSelecionado(null)}>Fechar</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(alvoEdicao)} onOpenChange={(aberto) => { if (!aberto && !salvandoEdicao) setAlvoEdicao(null); }}>
         <DialogContent className="financeiro-cotista-tipografia max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">

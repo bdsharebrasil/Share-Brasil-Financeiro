@@ -26,6 +26,7 @@ import { parseReaisToCentavos } from "@/lib/money";
 import { enviarAnexoDocumentoSaida } from "@/lib/nfSaidaApi";
 import { movimentoEhEntradaHolding } from "./movimentos";
 import { rotaProxyDocumentoPublico } from "@/lib/documentos-financeiros";
+import { EnviarEmailClienteDialog, type AnexoEmail } from "@/components/dashboard/financeiro/EnviarEmailClienteDialog";
 
 type Props = {
   movimento: MovimentoHoldingPendente;
@@ -81,6 +82,9 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
   const [arquivoAberto, setArquivoAberto] = useState<ArquivoPerfil | null>(null);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [baixaConcluida, setBaixaConcluida] = useState(false);
+  const [emailAberto, setEmailAberto] = useState(false);
+  const [comprovanteUrlSalvo, setComprovanteUrlSalvo] = useState<string | null>(movimento.comprovante_url || null);
   const entrada = movimentoEhEntradaHolding(fluxo);
   const caixaConta = origemPagamento;
   const permiteDireto = !reembolsoTripulante && caixaConta === "HOLDING" && !entrada && !legado;
@@ -168,6 +172,16 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
     movimento.numero_boleto,
     movimento.numero_demonstrativo,
   ].map((numero) => numero?.trim()).filter((numero): numero is string => Boolean(numero)))];
+  const anexosEmail: AnexoEmail[] = [
+    ...anexosDocumento.map((anexo) => ({ id: anexo.url, url: anexo.url, label: anexo.rotulo, filename: anexo.rotulo })),
+    ...(comprovanteUrlSalvo ? [{ id: comprovanteUrlSalvo, url: comprovanteUrlSalvo, label: "Comprovante de pagamento", filename: "comprovante-pagamento" }] : []),
+  ].filter((anexo, indice, lista) => lista.findIndex((item) => item.id === anexo.id) === indice);
+  const socioEmail = (movimento as MovimentoHoldingPendente & { socio_email?: string | null }).socio_email || "";
+  const dataPagamentoEmail = data || movimento.data_pagamento?.slice(0, 10) || "";
+  const contaEmail = contas.find((conta) => conta.id === contaId)?.nome || movimento.conta_bancaria_nome || "Bradesco";
+  const valorEmail = (movimento.valor_centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const assuntoEmail = `Comunicado de Pagamento | ${movimento.holding_nome || "Holding"} | ${movimento.descricao || "Despesa"}`;
+  const mensagemEmail = `Prezados,\n\nInformamos que foi realizado o pagamento da despesa abaixo, por meio da conta bancária Bradesco.\n\nDEMONSTRATIVO DA DESPESA\n\n- Holding: ${movimento.holding_nome || "—"}\n- Descrição: ${movimento.descricao || "—"}\n- Fornecedor / Favorecido: ${movimento.fornecedor_nome || "—"}\n- Data do pagamento: ${dataPagamentoEmail ? new Date(`${dataPagamentoEmail}T12:00:00`).toLocaleDateString("pt-BR") : "—"}\n- Valor pago: R$ ${valorEmail}\n- Forma de pagamento: ${movimento.forma_pagamento || "—"}\n- Conta de origem: ${contaEmail}\n- Referência: ${movimento.data_emissao ? new Date(`${movimento.data_emissao.slice(0, 7)}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }) : "—"}\n\nSTATUS: PAGAMENTO EFETUADO\n\nO comprovante bancário da transação segue anexado a este e-mail, juntamente com o demonstrativo da despesa, para fins de registro, transparência e acompanhamento financeiro.\nEm caso de dúvidas ou necessidade de esclarecimentos, nossa equipe permanece à disposição.\nAtenciosamente,`;
 
   const secaoRateio = (
     <section aria-label="Rateio da movimentação por sócio" className="space-y-3 rounded-lg border border-border p-3">
@@ -254,6 +268,8 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
           caixaOrigem: caixaConta,
           pagoDiretamente: saidaDireta,
         });
+        setComprovanteUrlSalvo(comprovanteUrl || movimento.comprovante_url || null);
+        setBaixaConcluida(true);
       }
       await aoSalvar();
       toast.success(editando ? "Movimento da holding atualizado." : entrada ? "Recebimento da holding registrado." : "Pagamento da holding registrado.");
@@ -394,6 +410,7 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
         </form>
           <DialogFooter className={editando ? undefined : "baixa-footer"}>
             <Button type="button" variant="outline" disabled={salvando} onClick={aoFechar}>Cancelar</Button>
+            {!editando && baixaConcluida && anexosEmail.length > 0 && <Button type="button" variant="secondary" onClick={() => setEmailAberto(true)}><FileText size={15} aria-hidden="true" /> Enviar por e-mail</Button>}
             <Button type="submit" form={`${id}-form`} disabled={salvando || carregandoRateios || (!legado && !vinculado && rateios.length > 0 && !rateioBloqueado && !rateioValido)}>{salvando ? "Salvando…" : editando ? "Salvar" : "Confirmar baixa"}</Button>
           </DialogFooter>
       </DialogContent>
@@ -401,6 +418,17 @@ export function ModalMovimentoHolding({ movimento, modo, legado = false, caixaOr
     <VisualizadorArquivoPerfil
       arquivo={arquivoAberto}
       onClose={() => setArquivoAberto(null)}
+    />
+    <EnviarEmailClienteDialog
+      open={emailAberto}
+      onOpenChange={setEmailAberto}
+      destinatarioInicial={socioEmail}
+      assuntoSugerido={assuntoEmail}
+      mensagemSugerida={mensagemEmail}
+      anexos={anexosEmail}
+      referencias={[movimento.id]}
+      exigirAnexo
+      envioExtra={{ nome_destinatario: movimento.socio_nome || undefined, cotista_id: movimento.socio_id || undefined }}
     />
     </>
   );

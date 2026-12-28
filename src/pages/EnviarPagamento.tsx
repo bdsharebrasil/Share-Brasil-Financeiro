@@ -2023,6 +2023,26 @@ export default function EnviarPagamento({
         const registroShare = await criarEnvioPagamento(payload);
         setEnvios((atual) => [registroShare, ...atual]);
         registros = [registroShare];
+      } else if (tipo === "cliente" && !vinculoRelatorio) {
+        // Uma despesa de cliente rateada é UMA solicitação com o valor total e
+        // todas as linhas de rateio. Na conversão, os rateios compartilham o
+        // mesmo lançamento, então o Financeiro Cotista mostra uma linha só
+        // (com % e valor de cada cotista no detalhe) e a baixa é única.
+        // Os anexos por cotista são preservados no envio para o e-mail.
+        const chaveEnvioUnico = cotistaPagadorProgramadoCliente ?? cotistasParaCriar[0]?.id;
+        const jaCriado = chaveEnvioUnico ? criados[chaveEnvioUnico] : undefined;
+        const registroUnico: EnvioPagamento = jaCriado ?? { ...(await criarEnvioPagamento(payload)), tipo };
+        if (chaveEnvioUnico) {
+          criados[chaveEnvioUnico] = registroUnico;
+          cotistasParaCriar.forEach((cotista) => {
+            criados[cotista.id] = registroUnico;
+            progressoLote[cotista.id] = "CRIADO";
+          });
+          setEnviosPorCotista({ ...criados });
+        }
+        setEnvios((atual) => (jaCriado ? atual : [registroUnico, ...atual]));
+        await persistirProgressoLote();
+        registros = [registroUnico];
       } else {
         for (const cotista of cotistasParaCriar) {
           if (criados[cotista.id]) continue;
@@ -2036,12 +2056,23 @@ export default function EnviarPagamento({
         registros = cotistasParaCriar.map((cotista) => criados[cotista.id]);
       }
       if ((modoConclusao === "programar" && (tipo === "cliente" || tipo === "reembolso")) || vinculoRelatorio) {
-        for (const cotista of cotistasParaCriar) {
-          const envio = criados[cotista.id];
-          if (!envio) continue;
-          await converterEnvio(envio);
-          progressoLote[cotista.id] = "CONVERTIDO";
-          await persistirProgressoLote();
+        if (tipo === "cliente" && !vinculoRelatorio) {
+          // Envio único: converte uma só vez; todos os cotistas compartilham o registro.
+          for (const envio of registros.filter(Boolean)) {
+            await converterEnvio(envio);
+            cotistasParaCriar.forEach((cotista) => {
+              if (criados[cotista.id]?.id === envio.id) progressoLote[cotista.id] = "CONVERTIDO";
+            });
+            await persistirProgressoLote();
+          }
+        } else {
+          for (const cotista of cotistasParaCriar) {
+            const envio = criados[cotista.id];
+            if (!envio) continue;
+            await converterEnvio(envio);
+            progressoLote[cotista.id] = "CONVERTIDO";
+            await persistirProgressoLote();
+          }
         }
       }
       const registro = registros[0];
@@ -2136,7 +2167,9 @@ export default function EnviarPagamento({
       const mensagemErro = userFacingMessage(cause, "Não foi possível criar o lançamento.");
       const mensagemComProgresso =
         mensagemErro +
-        (criadosNaTentativa > 0
+        (tipo === "cliente" && !vinculoRelatorio
+          ? ""
+          : criadosNaTentativa > 0
           ? ` ${criadosNaTentativa} de ${cotistasParaCriar.length} lançamentos foram criados. Clique em Programar para criar os restantes.`
           : "");
       setErro(mensagemComProgresso);

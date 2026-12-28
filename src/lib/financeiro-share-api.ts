@@ -1168,6 +1168,9 @@ export type LancamentoEconomico = {
 
   lancamentoId?: string | null;
 
+  /** Despesa legada de envios separados agrupada em uma linha só (grupo_envio_legado). */
+  grupoEnvioLegado?: string | null;
+
   baixaDireta?: boolean;
   baixaShare?: boolean;
   pagamentos?: PagamentoLancamentoCotista[];

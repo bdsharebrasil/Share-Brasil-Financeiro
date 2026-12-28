@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Circle, Defs, Document, Image, Line, LinearGradient, Page, Path, Rect, Stop, Svg, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
 import type { LancamentoEconomico } from "@/lib/financeiro-share-api";
+import type { RelatorioGeralCotista } from "@/lib/financeiro-share-api";
 import { nomeFornecedorLancamento, nomePagadoresDoLancamento, numerosDocumentosDoLancamento, rateioDoCotista, tipoRateioLancamento, valorPagoLancamento, type OpcaoFornecedorLancamento } from "@/lib/financeiro-cotista-lancamentos";
 import { categoriasDoParticipante, fmt, horas, horasAtribuidas, voosDoCotistaComFallback, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
@@ -67,6 +68,7 @@ type Props = {
   lancamentos?: LinhaLancamento[];
   consolidado?: boolean;
   resultadoAcerto?: ResultadoAcertoCotistas;
+  relatorioGeral?: RelatorioGeralCotista | null;
 };
 
 /* ───────────────────────── Blocos visuais ───────────────────────── */
@@ -153,6 +155,24 @@ function Chrome({ aeronave, participante }: { aeronave: string; participante?: s
         <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
       </View>
     </>
+  );
+}
+
+function MediasPdf({ relatorio }: { relatorio: RelatorioGeralCotista }) {
+  const op = relatorio.total.operacional;
+  const m = relatorio.medias;
+  return (
+    <View wrap={false} style={{ marginTop: 12 }}>
+      <Text style={STYLE.sectionTitle}>Estatística geral / Médias</Text>
+      <Text style={STYLE.paragraph}>Fonte oficial do relatório geral · índice = custo/h ÷ (valor médio/L × litros/hora).</Text>
+      <Table
+        compact
+        headers={["Escopo", "Valor total", "Abast. L", "Dist. NM", "Horas", "Pousos", "Ciclos", "H/C", "Custo H", "Custo KM", "Valor médio/L", "L/h", "Índice"]}
+        widths={[1.7, 1, .8, .9, .8, .7, .7, .6, .9, .9, 1, .7, .6]}
+        rows={[["Aeronave", money(relatorio.total.total), fmt(op.abastecido_l), fmt(op.distancia_nm), horas(op.h_ttl), fmt(op.pousos, 0), fmt(op.pousos, 0), fmt(m.horas_por_ciclo), money(m.custo_hora_centavos), money(m.custo_km_centavos), money(m.valor_litro_centavos), fmt(m.litros_por_hora), fmt(m.indice)]]}
+        total={["TOTAIS & MÉDIAS", money(relatorio.total.total), fmt(op.abastecido_l), fmt(op.distancia_nm), horas(op.h_ttl), fmt(op.pousos, 0), fmt(op.pousos, 0), fmt(m.horas_por_ciclo), money(m.custo_hora_centavos), money(m.custo_km_centavos), money(m.valor_litro_centavos), fmt(m.litros_por_hora), fmt(m.indice)]}
+      />
+    </View>
   );
 }
 
@@ -452,9 +472,9 @@ export function ProjectionPage({ aeronave, periodo, nome, rows, custo, meses, ho
 
 /* ───────────────────────── Versão consolidada (aeronave) ───────────────────────── */
 
-function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cotistas, fornecedores, aeronave, periodo, acerto, fatorFixo, horasProjetadas }: {
+function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cotistas, fornecedores, aeronave, periodo, acerto, fatorFixo, horasProjetadas, relatorioGeral }: {
   balanco: Balanco; dashboardLancamentos: LancamentoEconomico[]; participantes: ParticipanteBalanco[]; cotistas: CotistaAeronave[]; fornecedores: OpcaoFornecedorLancamento[];
-  aeronave: string; periodo: string; acerto: ResultadoAcertoCotistas; fatorFixo: number; horasProjetadas: number;
+  aeronave: string; periodo: string; acerto: ResultadoAcertoCotistas; fatorFixo: number; horasProjetadas: number; relatorioGeral?: RelatorioGeralCotista | null;
 }) {
   const despesas = dashboardLancamentos.slice().sort((a, b) => (a.dataEmissao || a.data).localeCompare(b.dataEmissao || b.data) || String(a.id).localeCompare(String(b.id)));
   const cols = participantes.map((p) => ({ p, cotista: cotistas.find((c) => [c.id, c.cliente_id, c.socio_id, ...(c.cotista_ids ?? [])].includes(p.id)) }));
@@ -501,6 +521,7 @@ function paginasConsolidadas({ balanco, dashboardLancamentos, participantes, cot
       </View>
       <Text style={STYLE.sectionTitle}>Custo atribuído por cotista</Text>
       <Elevated pad={0}><Table headers={["Cotista", "Cota", "Custo atribuído", "Horas", "Custo/h"]} widths={[2.4, 1, 1.2, 1, 1]} rows={participantes.map((p) => [p.nome, p.quota == null ? "—" : `${fmt(p.quota)}%`, money(p.custo.total), horas(p.horas), money(p.custoHora)])} /></Elevated>
+      {relatorioGeral ? <MediasPdf relatorio={relatorioGeral} /> : null}
     </Page>,
 
     <Page key="consolidado-analise" size="A4" orientation="landscape" style={STYLE.page}>
@@ -559,7 +580,7 @@ function reportTitle(period: string) {
 
 /* ───────────────────────── Documento ───────────────────────── */
 
-export function BalancoClientePdf({ balanco, dashboard, participantes, p, aeronave, baseAeronave, cotistas = [], fornecedores = [], horasProjetadas = 10, fatorFixo = 1, lancamentos, consolidado = false, resultadoAcerto }: Props) {
+export function BalancoClientePdf({ balanco, dashboard, participantes, p, aeronave, baseAeronave, cotistas = [], fornecedores = [], horasProjetadas = 10, fatorFixo = 1, lancamentos, consolidado = false, resultadoAcerto, relatorioGeral }: Props) {
   const participantesDoPdf = participantes ?? (p ? [p] : []);
   const acerto = resultadoAcerto ?? calcularAcertoContasCotistas(dashboard?.balanco_fontes, balanco.meses);
   const periodo = balanco.meses.map(rotuloMesCotista).join(" · ");
@@ -582,7 +603,7 @@ export function BalancoClientePdf({ balanco, dashboard, participantes, p, aerona
       </View>
     </Page>
 
-    {consolidado && dashboardLancamentos.length > 0 ? paginasConsolidadas({ balanco, dashboardLancamentos: lancamentosDoPeriodo, participantes: participantesDoPdf, cotistas, fornecedores, aeronave, periodo: periodoCurto, acerto, fatorFixo, horasProjetadas }).concat(participantesDoPdf.flatMap(participante => [<AnaliseCotistaPage key={`${participante.id}-analise`} balanco={balanco} participante={participante} aeronave={aeronave} periodo={periodoCurto} />, <InformativosPage key={`${participante.id}-informativos`} balanco={balanco} participante={participante} aeronave={aeronave} periodo={periodoCurto} baseAeronave={baseAeronave} cotistas={cotistas} />])) : participantesDoPdf.map((participante) => {
+    {consolidado && dashboardLancamentos.length > 0 ? paginasConsolidadas({ balanco, dashboardLancamentos: lancamentosDoPeriodo, participantes: participantesDoPdf, cotistas, fornecedores, aeronave, periodo: periodoCurto, acerto, fatorFixo, horasProjetadas, relatorioGeral }).concat(participantesDoPdf.flatMap(participante => [<AnaliseCotistaPage key={`${participante.id}-analise`} balanco={balanco} participante={participante} aeronave={aeronave} periodo={periodoCurto} />, <InformativosPage key={`${participante.id}-informativos`} balanco={balanco} participante={participante} aeronave={aeronave} periodo={periodoCurto} baseAeronave={baseAeronave} cotistas={cotistas} />])) : participantesDoPdf.map((participante) => {
       const ind = calcularIndicadoresViagemCombustivel(participante.lancamentos);
       const launchReport = participantLaunchRows(participante, balanco, dashboard, cotistas, fornecedores, lancamentos);
       const launchRows = launchReport.rows;

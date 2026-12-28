@@ -29,8 +29,8 @@ import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
 import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { CotistaAeronave } from "@/lib/colaborador-api";
-import { carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
-import type { DashboardCotista } from "@/lib/financeiro-share-api";
+import { buscarRelatorioGeralCotista, carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
+import type { DashboardCotista, RelatorioGeralCotista } from "@/lib/financeiro-share-api";
 import {
   documentoDoLancamento,
   documentosDoLancamento,
@@ -243,6 +243,7 @@ export function FechamentoBalancoReferencia({
   const [subMes, setSubMes] = useState<"custos" | "uso">("custos");
   const [subAbaPeriodoVoo, setSubAbaPeriodoVoo] = useState("resumo-voo");
   const [subAbaDiario, setSubAbaDiario] = useState<"voos" | "emprestimos">("voos");
+  const [relatorioGeral, setRelatorioGeral] = useState<RelatorioGeralCotista | null>(null);
 
   const [larguras, setLarguras] = useState<Record<string, number>>({});
   const [buscaLancamentos, setBuscaLancamentos] = useState("");
@@ -260,6 +261,19 @@ export function FechamentoBalancoReferencia({
   } | null>(null);
 
   const d = dashboard as DashboardBalanco | null;
+  const anoRelatorio = Number(mesesSelecionados[0]?.slice(0, 4));
+  const aeronaveIdRelatorio = d?.balanco_operacional?.aeronaveId ?? "";
+  useEffect(() => {
+    let ativo = true;
+    if (!aeronaveIdRelatorio || !Number.isInteger(anoRelatorio) || anoRelatorio < 2000) {
+      setRelatorioGeral(null);
+      return () => { ativo = false; };
+    }
+    void buscarRelatorioGeralCotista(aeronaveIdRelatorio, anoRelatorio)
+      .then((resultado) => { if (ativo) setRelatorioGeral(resultado); })
+      .catch(() => { if (ativo) setRelatorioGeral(null); });
+    return () => { ativo = false; };
+  }, [aeronaveIdRelatorio, anoRelatorio]);
   const b = useMemo(
     () => (d ? montarBalanco(d, cotistas, mesesSelecionados) : null),
     [d, cotistas, mesesSelecionados],
@@ -942,6 +956,71 @@ export function FechamentoBalancoReferencia({
               <Vazio>Não há despesas classificadas no período.</Vazio>
             )}
           </section>
+          {relatorioGeral && anoCompleto && (
+            <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Estatística geral e médias operacionais">
+              <div className="border-b border-border px-4 py-3.5 sm:px-5">
+                <h2 className="text-sm font-bold text-foreground">Estatística geral / Médias</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Fonte oficial do relatório geral de {relatorioGeral.ano}; divisor da média: 12 meses do ano. O índice segue a fórmula custo/h ÷ (valor médio/L × litros/hora).
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="fb-excel-table min-w-[1180px] text-xs">
+                  <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                    <tr>
+                      <th className="whitespace-nowrap px-4 py-2.5">Cliente / escopo</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Valor total</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Abastecimento (L)</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Distância (NM)</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Horas</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Pousos</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Ciclos</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">H/C</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Custo H</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Custo KM</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Valor médio/L</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Litros/hora</th>
+                      <th className="whitespace-nowrap px-4 py-2.5 text-right">Índice</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono tabular-nums">
+                    <tr className="border-t border-border/70">
+                      <td className="whitespace-nowrap px-4 py-2.5 font-semibold">Aeronave · {b.aeronave}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.total.total)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.abastecido_l)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.distancia_nm)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{horas(relatorioGeral.total.operacional.h_ttl)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.pousos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.pousos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.horas_por_ciclo, 2)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.custo_hora_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.custo_km_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.valor_litro_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.litros_por_hora)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.indice, 2)}</td>
+                    </tr>
+                  </tbody>
+                  <tfoot className="border-t border-border bg-muted/30 font-semibold">
+                    <tr>
+                      <td className="whitespace-nowrap px-4 py-2.5">TOTAIS &amp; MÉDIAS</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.total.total)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.abastecido_l)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.distancia_nm)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{horas(relatorioGeral.total.operacional.h_ttl)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.pousos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.total.operacional.pousos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.horas_por_ciclo, 2)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.custo_hora_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.custo_km_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{money(relatorioGeral.medias.valor_litro_centavos)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.litros_por_hora)}</td>
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">{fmt(relatorioGeral.medias.indice, 2)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </section>
+          )}
           <section className="overflow-hidden rounded-xl border border-border bg-card">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
               <h2 className="text-sm font-bold text-foreground">

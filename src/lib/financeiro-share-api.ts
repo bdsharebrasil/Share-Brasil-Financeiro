@@ -1420,6 +1420,37 @@ export type MediasCotista = {
 
 export type MediasCotistaMensais = MediasCotista & { mes: string };
 
+export type RelatorioGeralMedias = {
+  custo_hora_centavos: number;
+  custo_km_centavos: number;
+  litros_por_hora: number;
+  litros_por_nm: number;
+  valor_litro_centavos: number;
+  velocidade_kt: number;
+  horas_por_ciclo: number;
+  diarias_por_hora: number;
+  custo_dia_centavos: number;
+  indice: number;
+};
+
+export type RelatorioGeralCotista = {
+  ano: number;
+  n_cotas: number;
+  meses_ativos: number;
+  total: {
+    total: number;
+    operacional: {
+      abastecido_l: number;
+      distancia_nm: number;
+      pousos: number;
+      h_voo: number;
+      h_ttl: number;
+      dias_voo: number;
+    };
+  };
+  medias: RelatorioGeralMedias;
+};
+
 type CotistaOperacionalBalanco = { id: string; nome: string; clienteId: string | null; socioId: string | null; holdingId: string | null; percentualSociedade: number | null };
 type VooOperacionalBalanco = { id: string; data: string; numero: string | null; numeroSequencial: number | null; trecho: string | null; tempoDep: string | null; tempoPou: string | null; clienteId: string | null; socioId: string | null; horas: number | null; horasVoo: number | null; pousos: number | null; origem: string | null; destino: string | null; consumoEstimadoLitros: number | null; emprestado: boolean; clienteTomadorId: string | null; socioTomadorId: string | null; natureza: string | null; minutosTotal?: number | null; minutosVoo?: number | null; distanciaNm?: number | null; comandante?: string | null; copiloto?: string | null };
 type ViagemOperacionalBalanco = { id: string; data: string; numero: string | null; rota: string | null; clienteId: string | null; socioId: string | null; valorCentavos: number | null };
@@ -2674,4 +2705,40 @@ export function definirResponsavelConta(aeronaveId: string, rateioIds: string[],
     method: "POST",
     body: JSON.stringify({ aeronave_id: aeronaveId, rateio_ids: rateioIds, responsavel_conta_id: responsavelId }),
   });
+}
+
+
+export async function buscarRelatorioGeralCotista(aeronaveId: string, ano: number): Promise<RelatorioGeralCotista> {
+  const query = paraQueryString({ aeronave_id: aeronaveId, ano: String(ano) });
+  const payload = await financeiroRequest<Partial<RelatorioGeralCotista>>(`/api/financeiro/cotista/relatorio-geral${query}`);
+  const operacional = payload.total?.operacional;
+  const medias = payload.medias;
+  return {
+    ano: Number(payload.ano ?? ano),
+    n_cotas: Number(payload.n_cotas ?? 0),
+    meses_ativos: Number(payload.meses_ativos ?? 0),
+    total: {
+      total: Number(payload.total?.total ?? 0),
+      operacional: {
+        abastecido_l: Number(operacional?.abastecido_l ?? 0),
+        distancia_nm: Number(operacional?.distancia_nm ?? 0),
+        pousos: Number(operacional?.pousos ?? 0),
+        h_voo: Number(operacional?.h_voo ?? 0),
+        h_ttl: Number(operacional?.h_ttl ?? 0),
+        dias_voo: Number(operacional?.dias_voo ?? 0),
+      },
+    },
+    medias: {
+      custo_hora_centavos: Number(medias?.custo_hora_centavos ?? 0),
+      custo_km_centavos: Number(medias?.custo_km_centavos ?? 0),
+      litros_por_hora: Number(medias?.litros_por_hora ?? 0),
+      litros_por_nm: Number(medias?.litros_por_nm ?? 0),
+      valor_litro_centavos: Number(medias?.valor_litro_centavos ?? 0),
+      velocidade_kt: Number(medias?.velocidade_kt ?? 0),
+      horas_por_ciclo: Number(medias?.horas_por_ciclo ?? 0),
+      diarias_por_hora: Number(medias?.diarias_por_hora ?? 0),
+      custo_dia_centavos: Number(medias?.custo_dia_centavos ?? 0),
+      indice: Number(medias?.indice ?? 0),
+    },
+  };
 }

@@ -719,16 +719,10 @@ export function BaixaStepperCard({
   const alterarPercentual = (id: string, texto: string) => {
     const pct = parseDecimalBR(texto);
     if (pct === null) return;
-    if (permitirRemoverCotistaRateio) {
-      setRateios((atuais) =>
-        recalcularValoresRateio(
-          atuais,
-          valorCentavos,
-          percentuaisAposEdicao(atuais, id, pct),
-        ),
-      );
-      return;
-    }
+    // Edição livre por linha: NÃO redistribui os demais cotistas. Antes,
+    // digitar 33,33 em um campo jogava 66,67 no segundo e zerava o terceiro.
+    // A soma só precisa fechar em 100% ao salvar (validado no diálogo);
+    // o botão "Dividir igualmente" abaixo facilita o rateio igualitário.
     const v = Math.round((valorCentavos * pct) / 100);
     setRateios((l) => l.map((i) => (i.id === id
       ? {
@@ -745,16 +739,7 @@ export function BaixaStepperCard({
     if (reais === null) return;
     const centavos = Math.round(reais * 100);
     const pct = valorCentavos > 0 ? Number(((centavos / valorCentavos) * 100).toFixed(2)) : 0;
-    if (permitirRemoverCotistaRateio) {
-      setRateios((atuais) =>
-        recalcularValoresRateio(
-          atuais,
-          valorCentavos,
-          percentuaisAposEdicao(atuais, id, pct),
-        ),
-      );
-      return;
-    }
+    // Mesma regra da edição de percentual: só a linha editada muda.
     setRateios((l) =>
       l.map((i) => (i.id === id
         ? {
@@ -765,6 +750,38 @@ export function BaixaStepperCard({
           }
         : i)),
     );
+  };
+
+  /** Divide o total igualmente entre as linhas pendentes do rateio
+   *  (ex.: 3 cotistas → 33,33 / 33,33 / 33,34), ajustando os centavos na
+   *  última linha pendente para a soma fechar exatamente no total. */
+  const dividirRateioIgualmente = () => {
+    setRateios((l) => {
+      const pendentes = l.filter((i) => i.saldoPendente !== false);
+      if (!pendentes.length) return l;
+      const fixos = l.filter((i) => i.saldoPendente === false);
+      const totalFixoCentavos = fixos.reduce((soma, i) => soma + Number(i.valorCentavos || 0), 0);
+      const restanteCentavos = Math.max(0, valorCentavos - totalFixoCentavos);
+      const base = Math.floor(restanteCentavos / pendentes.length);
+      const ultimoId = pendentes[pendentes.length - 1].id;
+      let distribuido = 0;
+      return l.map((i) => {
+        if (i.saldoPendente === false) return i;
+        const valorLinha = i.id === ultimoId
+          ? restanteCentavos - distribuido
+          : base;
+        distribuido += valorLinha;
+        const percentualLinha = valorCentavos > 0
+          ? Number(((valorLinha / valorCentavos) * 100).toFixed(2))
+          : 0;
+        return {
+          ...i,
+          valorCentavos: valorLinha,
+          percentual: percentualLinha,
+          valorPagoRealCentavos: i.valorPagoRealEditado ? i.valorPagoRealCentavos : valorLinha,
+        };
+      });
+    });
   };
 
   const alterarValorPagoReal = (id: string, texto: string) => {
@@ -822,6 +839,17 @@ export function BaixaStepperCard({
             },
       ),
     );
+  };
+
+  /** Ao ativar o pagamento único, reaplica o pagador já escolhido em todas
+   *  as linhas pendentes, sem precisar selecionar "Pago por" linha a linha. */
+  const ativarPagamentoUnico = (pagadorIdAtual: string | null, pagadorTipoAtual: FlipPagador["tipo"] | null) => {
+    setPagamentoUnicoAtivo(true);
+    if (!pagadorIdAtual) return;
+    const pagador = pagadoresDisponiveisFiltrados.find(
+      (p) => p.id === pagadorIdAtual && p.tipo === (pagadorTipoAtual || "COTISTA"),
+    );
+    if (pagador) alterarPagadorUnico(pagador);
   };
 
   const alterarValorTotal = (texto: string) => {
@@ -1659,16 +1687,29 @@ export function BaixaStepperCard({
                       {rateios.length}
                     </span>
                   </div>
-                  {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
-                    <button
-                      type="button"
-                      onClick={adicionarCotistaRateio}
-                      disabled={disabled}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
-                    >
-                      <Plus size={11} /> Adicionar
-                    </button>
-                  )}
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={dividirRateioIgualmente}
+                        disabled={disabled}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
+                        title="Divide o total igualmente entre os cotistas do rateio"
+                      >
+                        Dividir igualmente
+                      </button>
+                    )}
+                    {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
+                      <button
+                        type="button"
+                        onClick={adicionarCotistaRateio}
+                        disabled={disabled}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
+                      >
+                        <Plus size={11} /> Adicionar
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {semRateioOriginal && (
@@ -1833,12 +1874,11 @@ export function BaixaStepperCard({
                       checked={pagamentoUnicoAtivo}
                       onChange={(e) => {
                         const ativo = e.target.checked;
-                        setPagamentoUnicoAtivo(ativo);
-                        if (ativo && pagadorUnicoId) {
-                          const pagador = pagadoresDisponiveisFiltrados.find(
-                            (p) => p.id === pagadorUnicoId && p.tipo === (pagadorUnicoTipo || "COTISTA"),
-                          );
-                          if (pagador) alterarPagadorUnico(pagador);
+                        if (ativo) {
+                          // Reaplica o pagador em TODAS as linhas de uma vez.
+                          ativarPagamentoUnico(pagadorUnicoId, pagadorUnicoTipo);
+                        } else {
+                          setPagamentoUnicoAtivo(false);
                         }
                       }}
                       disabled={disabled}
@@ -1861,6 +1901,7 @@ export function BaixaStepperCard({
                               const p = pagadoresDisponiveisFiltrados.find(
                                 (i) => i.tipo === tipo && i.id === pid,
                               );
+                              // Selecionar aqui já atualiza o "Pago por" de todas as linhas.
                               alterarPagadorUnico(p || null);
                             }}
                             disabled={disabled}

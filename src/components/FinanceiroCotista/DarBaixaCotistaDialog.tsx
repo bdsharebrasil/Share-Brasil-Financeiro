@@ -400,18 +400,30 @@ export function DarBaixaCotistaDialog({
         throw new UserFacingError("Selecione o cotista de cada linha do rateio.");
       }
       const somaPercentuais = dados.rateios.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
-      if (Math.abs(somaPercentuais - 100) > 0.01) {
+      // Tolerância de arredondamento: 33,33 + 33,33 + 33,33 = 99,99 deve passar.
+      // A soma dos VALORES é a validação que fecha a conta (abaixo).
+      if (Math.abs(somaPercentuais - 100) > 0.5) {
         throw new UserFacingError("A soma dos percentuais dos cotistas deve ser 100%.");
       }
       const somaValores = dados.rateios.reduce((soma, rateio) => soma + Number(rateio.valorCentavos || 0), 0);
-      if (Math.abs(somaValores - total) > dados.rateios.length) {
+      if (Math.abs(somaValores - total) > 50) {
         throw new UserFacingError("Os valores individuais do rateio devem corresponder ao valor total da despesa.");
       }
+      // Ajusta a diferença de arredondamento (ex.: 15765+15765+15765=47295
+      // para um total de 47300) na última linha, para a soma fechar exata.
+      const diferencaArredondamento = total - somaValores;
+      const rateiosAjustados = diferencaArredondamento !== 0 && dados.rateios.length
+        ? dados.rateios.map((rateio, index) =>
+            index === dados.rateios.length - 1
+              ? { ...rateio, valorCentavos: Number(rateio.valorCentavos || 0) + diferencaArredondamento }
+              : rateio,
+          )
+        : dados.rateios;
       const identificadores = dados.rateios.map((rateio) => rateio.cotistaId);
       if (new Set(identificadores).size !== identificadores.length) {
         throw new UserFacingError("O mesmo cotista não pode aparecer mais de uma vez no rateio.");
       }
-      const linhasParaBaixa = dados.rateios.filter((rateio) => rateio.percentual > 0 && rateio.pagarAgora !== false);
+      const linhasParaBaixa = rateiosAjustados.filter((rateio) => rateio.percentual > 0 && rateio.pagarAgora !== false);
       if (!linhasParaBaixa.length) throw new UserFacingError("Selecione ao menos uma parte para dar baixa.");
       // Pagamento único: um só cotista paga 100% da despesa rateada. As cotas
       // continuam no rateio, mas o desembolso é enviado em um único pagamento.
@@ -489,7 +501,7 @@ export function DarBaixaCotistaDialog({
         periodicidade: dados.periodicidade || null,
         tipo_rateio: dados.tipoRateio || null,
         valor_centavos: total,
-        rateios: dados.rateios.map((rateio) => ({
+        rateios: rateiosAjustados.map((rateio) => ({
           ...(!rateio.id.startsWith("novo-") ? { id: rateio.id } : {}),
           cotista_id: rateio.cotistaId || undefined,
           socio_id: rateio.socioId || undefined,

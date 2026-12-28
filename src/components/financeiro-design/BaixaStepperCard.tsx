@@ -120,6 +120,10 @@ export type FlipBaixaForm = {
   observacoes?: string;
   rateios: FlipCotista[];
   pagoPor?: string;
+  /** true quando um único cotista paga 100% da despesa rateada em um só pagamento. */
+  pagamentoUnico?: boolean;
+  pagadorUnicoId?: string | null;
+  pagadorUnicoTipo?: "COTISTA" | "HOLDING" | "SHARE" | null;
   /** true quando a despesa não tinha rateio salvo e ele deve ser criado na baixa. */
   criarRateio?: boolean;
 };
@@ -475,6 +479,23 @@ export function BaixaStepperCard({
   const [quemPagouTipo, setQuemPagouTipo] = useState<FlipPagador["tipo"] | null>(
     () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.tipoPagador || null,
   );
+  // Pagamento único: um cotista paga 100% da despesa rateada em uma vez.
+  // Ativado quando todas as linhas pendentes já apontam para o mesmo pagador.
+  const [pagamentoUnicoAtivo, setPagamentoUnicoAtivo] = useState<boolean>(() => {
+    if (!pagamentoPorRateio || ehDespesaShare) return false;
+    const pendentes = (conta.rateios || []).filter(
+      (r) => Number(r.percentual || 0) > 0 && r.saldoPendente !== false && r.pagarAgora !== false,
+    );
+    if (pendentes.length < 2) return false;
+    const ids = new Set(pendentes.map((r) => r.pagoPorId || ""));
+    return ids.size === 1 && [...ids][0] !== "";
+  });
+  const [pagadorUnicoId, setPagadorUnicoId] = useState<string | null>(
+    () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.pagoPorId || null,
+  );
+  const [pagadorUnicoTipo, setPagadorUnicoTipo] = useState<FlipPagador["tipo"] | null>(
+    () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.tipoPagador || null,
+  );
   const [observacoes, setObservacoes] = useState(
     exigirCotistaCadastrado ? "" : conta.observacoes || "",
   );
@@ -781,6 +802,28 @@ export function BaixaStepperCard({
     }
   };
 
+  /** Pagamento único: o mesmo cotista passa a ser o pagador de todas as
+   *  linhas pendentes. O rateio econômico não muda; só o desembolso é
+   *  concentrado nele (o backend grava o total na linha dele e 0 nas demais). */
+  const alterarPagadorUnico = (pagador: FlipPagador | null) => {
+    setPagadorUnicoId(pagador?.id || null);
+    setPagadorUnicoTipo(pagador?.tipo || null);
+    if (!pagador) return;
+    setRateios((l) =>
+      l.map((i) =>
+        i.saldoPendente === false
+          ? i
+          : {
+              ...i,
+              tipoPagador: pagador.tipo,
+              pagoPorId: pagador.id,
+              pagoPor: pagador.nome,
+              pagarAgora: true,
+            },
+      ),
+    );
+  };
+
   const alterarValorTotal = (texto: string) => {
     setValor(texto);
     const novoTotal = paraCentavos(texto);
@@ -904,6 +947,12 @@ export function BaixaStepperCard({
     (exigirCotistaCadastrado && !rateioFechado) ||
     (exigirCotistaCadastrado && !valoresPagosRateioValidos) ||
     (exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos) ||
+    (pagamentoPorRateio &&
+      pagamentoUnicoAtivo &&
+      (!pagadorUnicoId ||
+        !pagadoresDisponiveisFiltrados.some(
+          (p) => p.id === pagadorUnicoId && p.tipo === (pagadorUnicoTipo || "COTISTA"),
+        ))) ||
     (!pagamentoPorRateio &&
       (!valorEfetivoValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim()))) ||
     (requerConta && contasBancarias.length > 0 && !contaBancariaId);
@@ -959,6 +1008,12 @@ export function BaixaStepperCard({
         observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
         rateios: ehDespesaShare ? [] : rateios,
         pagoPor: linhaPrincipal?.pagoPor || quemPagouNome.trim() || undefined,
+        pagamentoUnico: pagamentoPorRateio ? pagamentoUnicoAtivo : undefined,
+        pagadorUnicoId: pagamentoPorRateio && pagamentoUnicoAtivo ? pagadorUnicoId : undefined,
+        pagadorUnicoTipo:
+          pagamentoPorRateio && pagamentoUnicoAtivo
+            ? pagadorUnicoTipo || undefined
+            : undefined,
         criarRateio: !naoCriarRateio && semRateioOriginal && rateios.length > 0,
       });
       setRecibo({
@@ -1767,6 +1822,78 @@ export function BaixaStepperCard({
             <h3 className="text-base font-semibold text-foreground">
               {entradaCaixaShare ? "Pagamento e recebimento" : "Pagamento da baixa"}
             </h3>
+            {pagamentoPorRateio &&
+              !ehDespesaShare &&
+              rateios.filter((r) => Number(r.percentual || 0) > 0 && r.saldoPendente !== false).length >= 2 && (
+                <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      className="accent-emerald-400"
+                      checked={pagamentoUnicoAtivo}
+                      onChange={(e) => {
+                        const ativo = e.target.checked;
+                        setPagamentoUnicoAtivo(ativo);
+                        if (ativo && pagadorUnicoId) {
+                          const pagador = pagadoresDisponiveisFiltrados.find(
+                            (p) => p.id === pagadorUnicoId && p.tipo === (pagadorUnicoTipo || "COTISTA"),
+                          );
+                          if (pagador) alterarPagadorUnico(pagador);
+                        }
+                      }}
+                      disabled={disabled}
+                    />
+                    Um único cotista paga 100% desta despesa
+                  </label>
+                  {pagamentoUnicoAtivo && (
+                    <div className="space-y-2">
+                      <Campo label="Pagamento da baixa 100% para">
+                        {pagadoresDisponiveisFiltrados.length ? (
+                          <select
+                            className={selCompact}
+                            value={
+                              pagadorUnicoId
+                                ? `${pagadorUnicoTipo || "COTISTA"}:${pagadorUnicoId}`
+                                : ""
+                            }
+                            onChange={(e) => {
+                              const [tipo, pid] = e.target.value.split(":");
+                              const p = pagadoresDisponiveisFiltrados.find(
+                                (i) => i.tipo === tipo && i.id === pid,
+                              );
+                              alterarPagadorUnico(p || null);
+                            }}
+                            disabled={disabled}
+                          >
+                            <option value="" className="bg-background">Selecione quem paga 100%</option>
+                            {pagadoresDisponiveisFiltrados.map((p) => (
+                              <option
+                                key={`${p.tipo}:${p.id}`}
+                                value={`${p.tipo}:${p.id}`}
+                                className="bg-background"
+                              >
+                                {p.nome}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <Input
+                            className={inpCompact}
+                            placeholder="Quem paga 100%"
+                            value=""
+                            disabled
+                          />
+                        )}
+                      </Campo>
+                      <p className="text-[11px] text-muted-foreground">
+                        O rateio continua {moeda(valorCentavos)} entre os cotistas, mas o pagamento
+                        de uma vez fica concentrado no pagador selecionado. Nas demais cotas, o
+                        valor pago real fica R$ 0,00 e o “pago por” aponta para ele.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             {!ehDespesaShare && rateios.some((r) => Number(r.percentual || 0) > 0) && (
               <div className="space-y-2">
                 {rateios.filter((r) => Number(r.percentual || 0) > 0).map((r) => {
@@ -1825,7 +1952,13 @@ export function BaixaStepperCard({
                             {mostrarLinhaPagamento && (
                               <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-[minmax(0,1fr)_132px_108px]">
                                 <Campo label="Pago por">
-                                  {pagadoresDisponiveisFiltrados.length ? (
+                                  {pagamentoUnicoAtivo ? (
+                                    <p className="flex h-8 items-center rounded-lg border border-border bg-muted/50 px-2 text-[11px] text-muted-foreground">
+                                      {r.pagoPor || pagadoresDisponiveisFiltrados.find(
+                                        (p) => p.id === pagadorUnicoId,
+                                      )?.nome || "Selecione o pagador único acima"}
+                                    </p>
+                                  ) : pagadoresDisponiveisFiltrados.length ? (
                                     <select
                                       className={selCompact}
                                       value={

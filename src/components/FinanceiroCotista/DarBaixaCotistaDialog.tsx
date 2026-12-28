@@ -413,7 +413,33 @@ export function DarBaixaCotistaDialog({
       }
       const linhasParaBaixa = dados.rateios.filter((rateio) => rateio.percentual > 0 && rateio.pagarAgora !== false);
       if (!linhasParaBaixa.length) throw new UserFacingError("Selecione ao menos uma parte para dar baixa.");
-      for (const linha of linhasParaBaixa) {
+      // Pagamento único: um só cotista paga 100% da despesa rateada. As cotas
+      // continuam no rateio, mas o desembolso é enviado em um único pagamento.
+      const pagadorUnicoId = dados.pagamentoUnico ? dados.pagadorUnicoId || null : null;
+      const pagadorUnicoTipo = dados.pagamentoUnico
+        ? dados.pagadorUnicoTipo || "COTISTA"
+        : null;
+      const pagadorUnicoValido = Boolean(
+        pagadorUnicoId &&
+          pagadoresDisponiveis.some(
+            (pagador) => pagador.id === pagadorUnicoId && pagador.tipo === pagadorUnicoTipo,
+          ),
+      );
+      if (dados.pagamentoUnico && !pagadorUnicoValido) {
+        throw new UserFacingError("Selecione o cotista que paga 100% desta despesa.");
+      }
+      const linhasEfetivas = dados.pagamentoUnico && pagadorUnicoId
+        ? linhasParaBaixa.map((rateio) => ({
+            ...rateio,
+            tipoPagador: pagadorUnicoTipo || "COTISTA",
+            pagoPorId: pagadorUnicoId,
+            pagoPor:
+              pagadoresDisponiveis.find(
+                (pagador) => pagador.id === pagadorUnicoId && pagador.tipo === pagadorUnicoTipo,
+              )?.nome || rateio.pagoPor,
+          }))
+        : linhasParaBaixa;
+      for (const linha of linhasEfetivas) {
         if (!dataValida(linha.dataPagamento || "")) {
           throw new UserFacingError(`Informe uma data de pagamento válida para ${linha.nome}.`);
         }
@@ -469,7 +495,10 @@ export function DarBaixaCotistaDialog({
           socio_id: rateio.socioId || undefined,
           percentual: Number(rateio.percentual),
           valor_centavos: Number(rateio.valorCentavos),
-          pago_por: rateio.pagoPorId || null,
+          pago_por:
+            dados.pagamentoUnico && pagadorUnicoId && Number(rateio.percentual) > 0
+              ? pagadorUnicoId
+              : rateio.pagoPorId || null,
         })),
       });
       avisarAtualizacaoFinanceiro();
@@ -485,7 +514,7 @@ export function DarBaixaCotistaDialog({
       const pagamentosDiretos: PagamentoConciliado[] = [];
       const pagamentosShare: Array<{ rateio: RateioBaixa; linha: FlipCotista; valor: number; chave: string }> = [];
 
-      for (const linha of linhasParaBaixa) {
+      for (const linha of linhasEfetivas) {
         const rateioAtual = contextoAtual.rateios.find((rateio) =>
           rateio.id === linha.id ||
           rateio.cotista_id === linha.cotistaId ||
@@ -550,6 +579,24 @@ export function DarBaixaCotistaDialog({
         }
         tentativas.current[linha.id] = { chave, snapshot };
         pagamentosDiretos.push(pagamento);
+      }
+
+      // Pagamento único: consolida as cotas do mesmo pagador em um só
+      // pagamento (ex.: R$ 473,00), mantendo a distribuição por rateio.
+      if (dados.pagamentoUnico && pagadorUnicoId && pagamentosDiretos.length > 1) {
+        const agrupados = new Map<string, PagamentoConciliado>();
+        for (const pagamento of pagamentosDiretos) {
+          const chaveGrupo = `${pagamento.tipo_pagador}:${pagamento.pagador_cotista_id || pagamento.pagador_holding_id || ""}`;
+          const atual = agrupados.get(chaveGrupo);
+          if (!atual) {
+            agrupados.set(chaveGrupo, { ...pagamento, rateios: [...pagamento.rateios] });
+            continue;
+          }
+          atual.valor_centavos += pagamento.valor_centavos;
+          atual.rateios = [...atual.rateios, ...pagamento.rateios];
+          atual.comprovante_url = atual.comprovante_url || pagamento.comprovante_url;
+        }
+        pagamentosDiretos.splice(0, pagamentosDiretos.length, ...agrupados.values());
       }
 
       for (const item of pagamentosShare) {

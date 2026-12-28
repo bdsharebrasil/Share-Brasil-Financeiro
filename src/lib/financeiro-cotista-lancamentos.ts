@@ -145,7 +145,22 @@ export function pagadoresDoLancamento(
 }
 
 export function nomePagadoresDoLancamento(item: LancamentoEconomico, cotistas: CotistaAeronave[]) {
-  return pagadoresDoLancamento(item, cotistas).join(", ") || "—";
+  const pagadores = pagadoresDoLancamento(item, cotistas);
+  if (!pagadores.length) return "—";
+  // Despesa rateada em que cada cotista pagou a própria cota (ou todos os
+  // cotistas do rateio aparecem como pagadores): exibição coletiva correta,
+  // sem inventar um pagador único. Subconjunto continua nomeando quem pagou.
+  const cotistasDoRateio = [...new Set((item.rateios ?? []).map((rateio) => rateio.cotista?.trim()).filter((nome): nome is string => Boolean(nome)))];
+  const todosPagaramPropriaCota =
+    cotistasDoRateio.length > 1 &&
+    pagadores.length >= cotistasDoRateio.length &&
+    cotistasDoRateio.every((nome) => pagadores.includes(nome)) &&
+    (item.rateios ?? []).every((rateio) =>
+      Boolean(rateio.pagoDiretamente) || Boolean(rateio.pagoPor?.trim()) ||
+      (item.pagamentos ?? []).some((pagamento) => pagamento.pagador?.trim() === rateio.cotista?.trim()),
+    );
+  if (todosPagaramPropriaCota) return "Todos os cotistas";
+  return pagadores.join(", ");
 }
 
 export function documentoDoLancamento(lancamento: LancamentoEconomico) {

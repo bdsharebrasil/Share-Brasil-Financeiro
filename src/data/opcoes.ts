@@ -76,9 +76,9 @@ export const opcoesRateio: {id: TipoRateio;label: string;descricao: string;}[] =
   descricao: 'Rateado conforme o percentual de uso definido para cada cotista.'
 },
 {
-  id: 'EXTRA',
-  label: 'Extra — 100% do cotista empréstimo',
-  descricao: 'Cobrado integralmente do cotista responsável, sem divisão.'
+  id: 'VOO_EMPRESTIMO',
+  label: 'VOO EMPRÉSTIMO',
+  descricao: 'Cobrado integralmente do cotista responsável pelo voo emprestado.'
 }];
 
 

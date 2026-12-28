@@ -38,7 +38,22 @@ html .envio-pagamento .envio-modo {
   background: var(--fin-soft); box-shadow: 0 1px 3px color-mix(in srgb, var(--paleta-midnightblue-15) 3.1373%, transparent); color: var(--fin-text);
 }
 html .envio-pagamento .envio-modo:hover { background: var(--fin-hover); border-color: var(--fin-accent); }
-html .envio-pagamento .envio-modo[aria-pressed="true"] { background: var(--fin-accent-soft); border-color: var(--fin-accent); box-shadow: inset 3px 0 var(--fin-accent); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="share"] {
+  background: var(--app-warning-soft); border-color: var(--app-warning-line); box-shadow: inset 3px 0 var(--app-warning);
+}
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="reembolso"] {
+  background: var(--app-info-soft); border-color: var(--app-info-line); box-shadow: inset 3px 0 var(--app-info);
+}
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="cliente"] {
+  background: color-mix(in srgb, var(--app-action) 14%, var(--app-surface));
+  border-color: var(--app-action-line); box-shadow: inset 3px 0 var(--app-action);
+}
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="share"] .envio-modo-radio { border-color: var(--app-warning); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="reembolso"] .envio-modo-radio { border-color: var(--app-info); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="cliente"] .envio-modo-radio { border-color: var(--app-action); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="share"] .envio-modo-radio-dot { background: var(--app-warning); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="reembolso"] .envio-modo-radio-dot { background: var(--app-info); }
+html .envio-pagamento .envio-modo[aria-pressed="true"][data-tipo="cliente"] .envio-modo-radio-dot { background: var(--app-action); }
 html .envio-pagamento .envio-modo > svg { top: 20px; color: var(--fin-muted); }
 html .envio-pagamento .envio-fluxo-conteudo :is(.rounded-sm, .rounded-xl, .rounded-lg).border { border-color: var(--fin-border); }
 html .envio-pagamento .envio-fluxo-conteudo .bg-secondary\/\[\.14\] { background: var(--fin-soft); }

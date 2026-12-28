@@ -1,5 +1,5 @@
 import type { ReembolsoVinculado } from './status-pagamento-cotista';
-import { chaveAnexoLegadoEmRota, rotaAnexoLegadoAtual, rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
+import { chaveAnexoLegadoEmRota, rotaAnexoLegadoAtual, rotaArquivoAbastecimento, rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
 export { tipificarBlobDocumento } from "./documentos-financeiros";
 import type {
   ParticipanteBalanco,
@@ -210,6 +210,7 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
   if (!["https:", "http:"].includes(url.protocol)) throw new Error("url_documento_invalida");
 
   const privado = url.origin === base.origin && url.pathname.startsWith("/api/");
+  const anexoAbastecimento = rotaArquivoAbastecimento(valor);
   const chavePublica = chaveAnexoLegadoEmRota(resolvida) ?? rotaProxyDocumentoPublico(resolvida)?.key;
   const buscarComAutenticacao = async (destino: URL) => {
     const { data: { session }, error } = await supabase.auth.getSession();
@@ -228,7 +229,10 @@ export async function carregarDocumentoFinanceiro(valor: string, signal?: AbortS
   };
 
   let response: Response;
-  if (chavePublica) {
+  if (anexoAbastecimento) {
+    const caminho = `/api/interno/abastecimentos/${encodeURIComponent(anexoAbastecimento.id)}/arquivo/${anexoAbastecimento.tipo}`;
+    response = await buscarComAutenticacao(new URL(`${API_BASE}${caminho}`, window.location.origin));
+  } else if (chavePublica) {
     let caminho: string | null = null;
     const anexoLegado = rotaAnexoLegadoAtual(chavePublica);
     if (anexoLegado) caminho = `/api/financeiro/notas-saida/anexos/${encodeURIComponent(anexoLegado.id)}/arquivo`;

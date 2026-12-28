@@ -313,7 +313,8 @@ const pareceId = (valor?: string | null) => {
 };
 
 function normalizarTipoRateio(valor?: string | null) {
-  const normalizado = String(valor || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const informado = String(valor || "").trim().toUpperCase().replace(/[\s-]+/g, "_");
+  const normalizado = informado === "EXTRA" ? "VOO_EMPRESTIMO" : informado;
   return opcoesRateio.find((opcao) => opcao.id === normalizado)?.id || "";
 }
 
@@ -830,7 +831,7 @@ export function BaixaStepperCard({
         };
       }),
     );
-    setTipoRateio("EXTRA");
+    setTipoRateio("VOO_EMPRESTIMO");
   };
 
   const adicionarCotistaRateio = () => {

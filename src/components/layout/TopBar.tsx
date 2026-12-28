@@ -362,7 +362,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             "tophead-control hidden items-center gap-2 bg-sidebar-accent font-mono text-muted-foreground lg:flex lg:mx-px",
             TOPHEAD_CONTROL_SURFACE_CLASS,
             pontoAtivo && ambiente === "share-brasil"
-              ? "!border-emerald-400/40 !bg-emerald-400/10 text-emerald-200 dark:!border-emerald-400/40 [html:not(.dark)_&]:!border-emerald-400/40"
+              ? "text-emerald-200"
               : "",
           )}
           title="Horário local do dispositivo"

@@ -1,6 +1,6 @@
-import { FileUpload, rotulosUploadPtBr, type FileUploadItem } from "@/components/motion/file-upload";
-import { useCallback, useEffect, useRef } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { FileUpload, rotulosUploadPtBr } from "@/components/motion/file-upload";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { AlertCircle, Check, FileText, Image as ImageIcon, Loader2, Plus, Trash2, UploadCloud, X } from "lucide-react";
 import { DeleteButton } from "@/components/motion/delete-button";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ interface Props {
   uploadFile: (file: File, id: string) => Promise<string | { url: string; key: string }>;
   className?: string;
   onView?: (url: string, name?: string, type?: "pdf" | "image") => void;
+  loadPreview?: (url: string, signal?: AbortSignal) => Promise<Blob>;
   allowedTypes?: AnexoTipoId[];
   maxAttachments?: number;
   heading?: string;
@@ -65,6 +66,207 @@ interface Props {
   onBatchComplete?: (successCount: number, failureCount: number) => void;
 }
 
+function nomeArquivoAnexo(anexo: AnexoLinha, arquivoAtual: File | null) {
+  if (arquivoAtual?.name) return arquivoAtual.name;
+  const caminho = anexo.url?.split(/[?#]/, 1)[0];
+  const nome = caminho?.split("/").pop();
+  return nome || `${anexoTipoLabel(anexo.tipo)}${anexo.numero ? ` ${anexo.numero}` : ""}`;
+}
+
+function tipoArquivoAnexo(nome: string, arquivo: File | null): "pdf" | "image" | undefined {
+  if (arquivo?.type === "application/pdf" || /\.pdf$/i.test(nome)) return "pdf";
+  if (arquivo?.type.startsWith("image/") || /\.(avif|gif|jpe?g|png|webp)$/i.test(nome)) return "image";
+  return undefined;
+}
+
+function tamanhoArquivo(bytes: number) {
+  const kb = bytes / 1024;
+  return kb < 1024 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function AnexoMiniatura({
+  anexo,
+  onView,
+  loadPreview,
+}: {
+  anexo: AnexoLinha;
+  onView?: Props["onView"];
+  loadPreview?: Props["loadPreview"];
+}) {
+  const arquivoAtual = anexo.url && (anexo.uploading || anexo.uploadError) ? null : anexo.file;
+  const nome = nomeArquivoAnexo(anexo, arquivoAtual);
+  const tipo = tipoArquivoAnexo(nome, arquivoAtual);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewIndisponivel, setPreviewIndisponivel] = useState(false);
+
+  useEffect(() => {
+    setPreviewUrl(null);
+    setPreviewIndisponivel(false);
+    if (tipo !== "image") return;
+
+    const controller = new AbortController();
+    let objetoUrl: string | null = null;
+    const mostrarPreview = (blob: Blob) => {
+      if (controller.signal.aborted) return;
+      objetoUrl = URL.createObjectURL(blob);
+      setPreviewUrl(objetoUrl);
+    };
+
+    if (arquivoAtual) {
+      mostrarPreview(arquivoAtual);
+    } else if (anexo.url && loadPreview) {
+      void loadPreview(anexo.url, controller.signal)
+        .then(mostrarPreview)
+        .catch(() => {
+          if (!controller.signal.aborted) setPreviewIndisponivel(true);
+        });
+    }
+
+    return () => {
+      controller.abort();
+      if (objetoUrl) URL.revokeObjectURL(objetoUrl);
+    };
+  }, [anexo.url, arquivoAtual, loadPreview, tipo]);
+
+  const abrirAnexo = () => {
+    if (!anexo.url) return;
+    if (onView) onView(anexo.url, nome, tipo);
+    else window.open(anexo.url, "_blank", "noopener,noreferrer");
+  };
+
+  const metadados = arquivoAtual
+    ? `${nome.split(".").pop()?.toUpperCase() || "ARQUIVO"} · ${tamanhoArquivo(arquivoAtual.size)}`
+    : `${nome.split(".").pop()?.toUpperCase() || "DOCUMENTO"} · ANEXO VINCULADO`;
+
+  return (
+    <button
+      type="button"
+      disabled={!anexo.url || Boolean(anexo.uploading)}
+      onClick={abrirAnexo}
+      title={previewIndisponivel ? `${nome} · prévia indisponível; clique para abrir` : nome}
+      aria-label={`Abrir ${nome}`}
+      className="flex min-w-0 max-w-full flex-1 items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-2 py-1.5 text-left transition-colors hover:bg-muted/40 disabled:cursor-default disabled:opacity-80"
+    >
+      <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-md border border-border/60 bg-muted/40">
+        {previewUrl ? (
+          <img src={previewUrl} alt="" className="size-full object-cover" />
+        ) : tipo === "image" ? (
+          <ImageIcon className="size-4 text-muted-foreground" />
+        ) : (
+          <FileText className="size-4 text-muted-foreground" />
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-medium text-foreground">{nome}</span>
+        <span className="block truncate text-[10px] text-muted-foreground">
+          {previewIndisponivel ? "Prévia indisponível · clique para abrir" : metadados}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function BotaoUploadCompacto({
+  accept,
+  uploading,
+  uploadError,
+  hasExisting,
+  onUpload,
+  onRetry,
+  onDiscard,
+}: {
+  accept: string;
+  uploading: boolean;
+  uploadError?: string;
+  hasExisting: boolean;
+  onUpload: (file: File) => Promise<boolean>;
+  onRetry?: () => Promise<boolean>;
+  onDiscard?: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [resultado, setResultado] = useState<"done" | "error" | null>(null);
+  const falhou = Boolean(uploadError) || resultado === "error";
+  const concluido = resultado === "done" && !falhou;
+
+  useEffect(() => {
+    if (!concluido) return;
+    const timer = window.setTimeout(() => setResultado(null), 1800);
+    return () => window.clearTimeout(timer);
+  }, [concluido]);
+
+  const executarUpload = async (acao: () => Promise<boolean>) => {
+    setResultado(null);
+    setResultado((await acao()) ? "done" : "error");
+  };
+
+  const selecionarArquivo = (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const arquivo = input.files?.[0];
+    input.value = "";
+    if (arquivo) void executarUpload(() => onUpload(arquivo));
+  };
+
+  return (
+    <div className="flex shrink-0 flex-col items-start gap-1">
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        disabled={uploading}
+        onChange={selecionarArquivo}
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={hasExisting ? "Substituir anexo" : "Enviar anexo"}
+      />
+      <div className="flex items-center gap-1">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={uploading}
+          aria-busy={uploading || undefined}
+          onClick={() => {
+            if (falhou && onRetry) void executarUpload(onRetry);
+            else inputRef.current?.click();
+          }}
+          className="relative h-9 shrink-0 gap-2 overflow-hidden rounded-lg px-3 text-xs"
+        >
+          {uploading && <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-pulse bg-primary/10" />}
+          <span className="relative inline-flex items-center gap-2">
+            {uploading ? (
+              <Loader2 className="size-3.5 animate-spin" />
+            ) : falhou ? (
+              <AlertCircle className="size-3.5 text-destructive" />
+            ) : concluido ? (
+              <Check className="size-3.5 text-emerald-500" />
+            ) : (
+              <UploadCloud className="size-3.5" />
+            )}
+            {uploading ? "Enviando…" : falhou ? "Tentar novamente" : concluido ? "Enviado" : hasExisting ? "Substituir" : "Enviar arquivo"}
+          </span>
+        </Button>
+        {falhou && onDiscard && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              setResultado(null);
+              onDiscard();
+            }}
+            className="size-8 shrink-0 text-muted-foreground"
+            aria-label="Descartar arquivo selecionado"
+            title="Descartar arquivo selecionado"
+          >
+            <X className="size-3.5" />
+          </Button>
+        )}
+      </div>
+      {uploadError && <p role="alert" className="max-w-52 text-[10px] text-destructive">{uploadError}</p>}
+    </div>
+  );
+}
+
 export default function AnexosDinamicosField({
   anexos,
   onChange,
@@ -72,6 +274,7 @@ export default function AnexosDinamicosField({
   uploadFile,
   className,
   onView,
+  loadPreview,
   allowedTypes,
   maxAttachments = Number.POSITIVE_INFINITY,
   heading = "Documentos e anexos",
@@ -180,20 +383,6 @@ export default function AnexosDinamicosField({
     }
     onBatchComplete?.(sucessos, falhas);
   };
-
-  function itemUpload(anexo: AnexoLinha): FileUploadItem[] {
-    if (!anexo.file) return [];
-    return [
-      {
-        id: anexo.id,
-        name: anexo.file.name,
-        size: anexo.file.size,
-        type: anexo.file.type,
-        status: anexo.uploading ? "uploading" : anexo.uploadError ? "error" : "success",
-        error: anexo.uploadError,
-      },
-    ];
-  }
 
   return (
     <div className={cn("w-full min-w-0 space-y-2", className)}>
@@ -318,42 +507,18 @@ export default function AnexosDinamicosField({
               )}
               <div className={cn("w-full min-w-0", filaAnimada && "sm:col-span-full")}>
                 {filaAnimada ? (
-                  <>
-                    <FileUpload
-                      value={itemUpload(a)}
-                      multiple={false}
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <AnexoMiniatura anexo={a} onView={onView} loadPreview={loadPreview} />
+                    <BotaoUploadCompacto
                       accept={accept ?? ".pdf,.jpg,.jpeg,.png,.webp"}
-                      disabled={Boolean(a.uploading)}
-                      title={a.url ? "Substituir arquivo" : "Anexar arquivo"}
-                      description="PDF, JPG, PNG ou WEBP"
-                      browseLabel="Escolher"
-                      labels={rotulosUploadPtBr}
-                      className="space-y-2"
-                      classNames={{
-                        dropzone: cn("rounded-xl", compact && "min-h-0 px-3.5 py-2.5"),
-                        item: "rounded-xl",
-                      }}
-                      onFilesAdded={(_, [file]) => {
-                        if (file) void handleFile(a.id, file);
-                      }}
-                      onRetry={() => {
-                        if (a.file) void handleFile(a.id, a.file);
-                      }}
-                      onRemove={() => {
-                        if (a.uploadError) updateLinha(a.id, { file: null, uploadError: undefined });
-                        else removeLinha(a.id);
-                      }}
+                      uploading={Boolean(a.uploading)}
+                      uploadError={a.uploadError}
+                      hasExisting={Boolean(a.url)}
+                      onUpload={(arquivo) => handleFile(a.id, arquivo)}
+                      onRetry={() => (a.file ? handleFile(a.id, a.file) : Promise.resolve(false))}
+                      onDiscard={a.uploadError ? () => updateLinha(a.id, { file: null, uploadError: undefined }) : undefined}
                     />
-                    {a.url && !a.file && (onView ? (
-                      <Button type="button" variant="ghost" onClick={() => onView(a.url!, a.numero || undefined)} className="h-8 px-1 text-xs text-primary underline">
-                        Abrir documento vinculado
-                      </Button>
-                    ) : (
-                      <a href={a.url} target="_blank" rel="noopener noreferrer" className="block px-1 py-2 text-xs text-primary underline">
-                        Abrir documento vinculado
-                      </a>
-                    ))}
-                  </>
+                  </div>
                 ) : (
                   <AnexosDinamicos
                     file={a.file}

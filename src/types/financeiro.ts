@@ -12,7 +12,7 @@ export type StatusLancamento =
 
 export type Fluxo = 'DESPESA' | 'RECEITA' | 'REEMBOLSO' | 'ENTRADA' | 'SAIDA';
 
-export type TipoRateio = 'FIXO' | 'VARIAVEL_POR_HORA' | 'VARIAVEL_POR_VOO' | 'VARIAVEL_POR_USO' | 'EXTRA';
+export type TipoRateio = 'FIXO' | 'VARIAVEL_POR_HORA' | 'VARIAVEL_POR_VOO' | 'VARIAVEL_POR_USO' | 'VOO_EMPRESTIMO' | 'EXTRA';
 
 export type Periodicidade = typeof PERIODICIDADES_RATEIO[number];
 

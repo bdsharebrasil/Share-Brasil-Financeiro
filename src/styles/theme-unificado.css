@@ -1,5 +1,5 @@
 /* ==========================================================================
-   theme.css — MODO LIGHT UNIVERSAL (PADRÃO GESTOR) + MODO DARK PRESERVADO
+   theme.css — MODO LIGHT UNIVERSAL (PADRÃO GESTOR) + MODO DARK ALINHADO
    ========================================================================== */
 
 /* 01. TOKENS — MODO CLARO UNIVERSAL */
@@ -11,109 +11,109 @@
   --app-table-text: hsl(var(--table-head-fg));
 
   /* Superfícies e contornos nítidos */
-  --background: 216 24% 88%;
-  --foreground: 224 64% 4%;
-  --card: 0 0% 100%;
-  --card-foreground: 224 64% 4%;
-  --card-border: 218 20% 64%;
-  --border: 218 19% 60%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 224 64% 4%;
-  --popover-border: 218 20% 60%;
+  --background: 214 22% 86%;
+  --foreground: 210.0 33.3% 9.4%;
+  --card: 0.0 0.0% 100.0%;
+  --card-foreground: 210.0 33.3% 9.4%;
+  --card-border: 214 18% 62%;
+  --border: 214 16% 68%;
+  --popover: 0.0 0.0% 100.0%;
+  --popover-foreground: 210.0 33.3% 9.4%;
+  --popover-border: 210.0 9.0% 47.8%;
 
   /* Marca e ações */
-  --primary: 215 68% 28%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 216 22% 81%;
-  --secondary-foreground: 224 56% 7%;
-  --muted: 216 22% 84%;
-  --muted-foreground: 221 34% 14%;
-  --accent: 214 85% 91%;
-  --accent-foreground: 220 90% 20%;
+  --primary: 205.6 100.0% 21.6%;
+  --primary-foreground: 0.0 0.0% 100.0%;
+  --secondary: 215 24% 93%;
+  --secondary-foreground: 210.0 33.3% 9.4%;
+  --muted: 215 24% 93%;
+  --muted-foreground: 208.7 17.8% 25.3%;
+  --accent: 206 58% 92%;
+  --accent-foreground: 206 100% 18%;
   --destructive: 354 78% 52%;
   --destructive-foreground: 0 0% 100%;
-  --input: 218 20% 48%;
-  --ring: 215 68% 28%;
+  --input: 214 14% 52%;
+  --ring: 205 90% 34%;
 
   /* Sidebar e cabeçalho */
-  --sidebar: 216 48% 12%;
-  --sidebar-foreground: 215 51% 93%;
-  --sidebar-border: 220 35% 22%;
-  --sidebar-primary: 217 100% 68%;
-  --sidebar-primary-foreground: 222 50% 12%;
-  --sidebar-accent: 220 45% 20%;
-  --sidebar-accent-foreground: 215 51% 96%;
-  --sidebar-ring: 217 100% 68%;
+  --sidebar: 205.7 100.0% 15.1%;
+  --sidebar-foreground: 210.0 9.1% 95.7%;
+  --sidebar-border: 206.0 60.6% 26.9%;
+  --sidebar-primary: 204 88% 48%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 206.4 77.8% 22.9%;
+  --sidebar-accent-foreground: 210.0 9.1% 95.7%;
+  --sidebar-ring: 204 95% 58%;
 
   /* Tabelas e painéis */
-  --table-head: 216 32% 79%;
-  --table-head-fg: 224 64% 4%;
+  --table-head: 205.6 100.0% 21.6%;
+  --table-head-fg: 0.0 0.0% 100.0%;
   --erp-section-head: hsl(var(--sidebar));
   --erp-section-text: hsl(var(--sidebar-foreground));
-  --table-row-alt: 216 24% 94%;
-  --table-row-hover: 218 88% 44% / 0.12;
-  --table-line: 218 20% 72%;
+  --table-row-alt: 214 22% 96%;
+  --table-row-hover: 205 70% 42% / 0.14;
+  --table-line: 214 16% 74%;
 
   /* Gráficos */
-  --chart-1: 218 88% 48%;
-  --chart-2: 152 76% 40%;
+  --chart-1: 198.459 100% 41.274%;
+  --chart-2: 204 88% 46%;
   --chart-3: 42 100% 60%;
   --chart-4: 255 90% 66%;
   --chart-5: 354 78% 56%;
 
   /* Ações */
-  --app-action: #173f78;
-  --app-action-hover: #22539a;
+  --app-action: #003f6e;
+  --app-action-hover: #005899;
   --app-action-text: #ffffff;
   --app-action-line: var(--app-action);
   --app-action-line-hover: var(--app-action-hover);
   --app-cabecalho: hsl(var(--sidebar));
-  --botao-claro: #173f78;
-  --botao-claro-hover: #2a62b8;
-  --app-selected: hsl(var(--primary) / .10);
+  --botao-claro: #003f6e;
+  --botao-claro-hover: #005899;
+  --app-selected: hsl(var(--primary) / .12);
   --app-selected-line: hsl(var(--primary) / .75);
 
   /* Relevo universal estilo Gestor */
   --app-hl: hsl(0 0% 100% / .96);
-  --app-elevation: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 hsl(222 35% 18% / .07), 0 1px 3px hsl(222 40% 14% / .20), 0 8px 18px -4px hsl(222 40% 14% / .30), 0 18px 32px -14px rgba(15,23,42,.38);
-  --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 3px 8px hsl(222 40% 14% / .24), 0 14px 26px -5px hsl(222 40% 14% / .34);
+  --app-elevation: inset 0 1px 0 hsl(0 0% 100% / .95), 0 2px 6px hsl(212 48% 14% / .12), 0 10px 22px -8px hsl(212 48% 14% / .18);
+  --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 4px 10px hsl(214 48% 14% / .20), 0 16px 28px -6px hsl(214 48% 14% / .28);
   --app-elevation-card: var(--app-elevation);
   --app-elevation-popover:
-    inset 0 1px 0 hsl(0 0% 100% / .8),
-    0 5px 10px hsl(222 35% 15% / .16),
-    0 20px 44px -8px hsl(222 35% 15% / .34);
-  --app-inset: inset 0 2px 4px hsl(222 35% 18% / .14), inset 0 0 0 1px hsl(222 25% 40% / .24);
-  --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 3px hsl(222 35% 18% / .16), 0 4px 8px -2px hsl(222 35% 18% / .16);
-  --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .28), inset 0 -2px 0 hsl(0 0% 0% / .16), 0 1px 2px hsl(222 45% 12% / .35), 0 6px 12px -4px hsl(222 60% 25% / .38);
+    inset 0 1px 0 hsl(0 0% 100% / .85),
+    0 5px 12px hsl(214 42% 14% / .16),
+    0 20px 44px -8px hsl(214 42% 14% / .32);
+  --app-inset: inset 0 2px 4px hsl(214 38% 18% / .12), inset 0 0 0 1px hsl(214 25% 40% / .22);
+  --app-raise-soft: inset 0 1px 0 var(--app-hl), 0 1px 3px hsl(214 38% 18% / .14), 0 4px 8px -2px hsl(214 38% 18% / .14);
+  --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .28), inset 0 -2px 0 hsl(0 0% 0% / .16), 0 1px 2px hsl(214 48% 12% / .32), 0 6px 12px -4px hsl(214 60% 25% / .36);
   --app-sheen: linear-gradient(180deg, hsl(0 0% 100% / .22), hsl(0 0% 100% / 0) 60%);
   --app-sheen-soft: linear-gradient(180deg, hsl(0 0% 100% / .28), hsl(0 0% 100% / 0));
-  --app-card-sheen: linear-gradient(180deg, hsl(0 0% 100% / .34), hsl(0 0% 100% / 0) 42%, hsl(222 45% 45% / .07)), linear-gradient(180deg, hsl(var(--card)), hsl(var(--secondary) / .55));
-  --app-canvas-sheen: radial-gradient(72rem 34rem at 100% -10%, hsl(var(--primary) / .13), transparent 62%), radial-gradient(52rem 26rem at -8% 0%, hsl(var(--chart-4) / .10), transparent 66%), radial-gradient(46rem 24rem at 50% 112%, hsl(var(--chart-2) / .07), transparent 68%), linear-gradient(180deg, hsl(var(--background)), hsl(var(--muted) / .82));
+  --app-card-sheen: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+  --app-canvas-sheen: radial-gradient(64rem 28rem at 55% -10%, hsl(206 100% 22% / .10), transparent 62%), radial-gradient(48rem 24rem at -8% 0%, hsl(var(--chart-4) / .08), transparent 66%), linear-gradient(180deg, hsl(214 22% 87%), hsl(216 20% 82%));
 
   /* Semânticos */
-  --app-info: #1d4fc4;
+  --app-info: #0a45a8;
   --app-info-soft: #e3ecfb;
-  --app-info-line: #7295d8;
-  --app-success: hsl(201, 54%, 50%);
-  --app-success-soft: hsl(201 54% 50% / .14);
-  --app-success-line: hsl(201 54% 50% / .34);
-  --app-warning: #8a5300;
+  --app-info-line: #4f77c4;
+  --app-success: #0b5f86;
+  --app-success-soft: #d6ecf7;
+  --app-success-line: #4f9cc2;
+  --app-warning: #704200;
   --app-warning-soft: #fff2cc;
-  --app-warning-line: #f2cd63;
-  --app-danger: #c01b2e;
+  --app-warning-line: #c99a1e;
+  --app-danger: #a30f22;
   --app-danger-soft: #ffe3e6;
-  --app-danger-line: #f4a3ad;
+  --app-danger-line: #e06a78;
   --app-violet: #5b34d6;
   --app-violet-soft: #ece7ff;
-  --app-violet-line: #c4b5fb;
+  --app-violet-line: #9a85e8;
 
   /* Semânticos sólidos */
   --app-info-solid: #3260bb;
-  --app-success-solid: hsl(201, 54%, 50%);
+  --app-success-solid: #0e6e99;
   --app-warning-solid: #ffc233;
   --app-danger-solid: #c62842;
   --app-violet-solid: #6842d8;
-  --app-teal-solid: #08778a;
+  --app-teal-solid: #00786f;
   --app-solid-fg: #ffffff;
   --app-warning-solid-fg: #3b2a00;
 
@@ -140,9 +140,9 @@
   --safe-area-right: env(safe-area-right, 0px);
 
   /* Identidade Share Brasil */
-  --brand-blue: #136297;
-  --brand-green: #18724d;
-  --brand-gold: #efbd45;
+  --brand-blue: #003f6e;
+  --brand-green: #517647;
+  --brand-gold: #e9bc4b;
   --brand-navy: #10263a;
   --cerulean-50: 206.4 92.59% 94.71%;
   --cerulean-100: 206.13 93.94% 87.06%;
@@ -156,7 +156,7 @@
   --cerulean-900: 198.95 100% 7.45%;
   --cerulean-950: 202.86 100% 4.12%;
 
-  /* Tokens legados unificados (única declaração :root) */
+  /* Tokens legados unificados */
   --paleta-aliceblue-95: #ebf2fa;
   --paleta-black-0: #000000;
   --paleta-white-100: #ffffff;
@@ -164,7 +164,7 @@
   --app-option-selected: color-mix(in srgb, hsl(var(--primary)) 12%, hsl(var(--popover)));
 }
 
-/* 02. TOKENS — MODO ESCURO (PRESERVADO) */
+/* 02. TOKENS — MODO ESCURO (AZUL / NAVY, SEM VERDE) */
 .dark {
   color-scheme: dark;
   --app-color-scheme: dark;
@@ -181,79 +181,80 @@
   --app-table-text: var(--erp-section-text);
   --radius: .75rem;
 
-  --background: 213 50% 7%;
-  --foreground: 216 30% 94%;
-  --card: 212 38% 8%;
-  --card-foreground: 216 30% 94%;
-  --card-border: 210 18% 15%;
-  --border: 216 34% 20%;
-  --popover: 216 45% 13%;
-  --popover-foreground: 216 30% 94%;
-  --popover-border: 216 36% 24%;
+  --background: 215 36% 8%;
+  --foreground: 210 25% 96%;
+  --card: 215 32% 12%;
+  --card-foreground: 210 25% 96%;
+  --card-border: 212 30% 24%;
+  --border: 212 28% 21%;
+  --popover: 215 32% 15%;
+  --popover-foreground: 210 25% 96%;
+  --popover-border: 212 32% 28%;
 
-  --primary: 207 91% 48%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 216 38% 15%;
-  --secondary-foreground: 216 28% 92%;
-  --muted: 216 35% 14%;
-  --muted-foreground: 216 17% 66%;
-  --accent: 210 58% 20%;
-  --accent-foreground: 210 35% 96%;
+  --primary: 204 88% 54%;
+  --primary-foreground: 210 100% 98%;
+  --secondary: 214 30% 17%;
+  --secondary-foreground: 210 25% 96%;
+  --muted: 214 30% 17%;
+  --muted-foreground: 212 22% 74%;
+  --accent: 207 42% 18%;
+  --accent-foreground: 206 95% 86%;
   --destructive: 0 68% 52%;
   --destructive-foreground: 0 0% 100%;
-  --input: 216 29% 29%;
-  --ring: 207 91% 55%;
+  --input: 212 26% 32%;
+  --ring: 204 88% 54%;
 
-  --sidebar: 214 47% 3%;
+  --sidebar: 214 48% 6%;
   --sidebar-foreground: 216 28% 92%;
-  --sidebar-border: 216 38% 17%;
-  --sidebar-primary: 144 80% 43%;
-  --sidebar-primary-foreground: 214 47% 6%;
-  --sidebar-accent: 210 58% 17%;
+  --sidebar-border: 212 38% 18%;
+  --sidebar-primary: 204 88% 54%;
+  --sidebar-primary-foreground: 210 100% 98%;
+  --sidebar-accent: 210 42% 14%;
   --sidebar-accent-foreground: 216 30% 96%;
-  --sidebar-ring: 144 80% 43%;
+  --sidebar-ring: 175 92% 29%;
+  --sb-page: hsl(207 52% 20%);
 
-  --table-head: 216 42% 14%;
-  --table-head-fg: 216 30% 95%;
+  --table-head: 214 36% 16%;
+  --table-head-fg: 0.0 0.0% 100.0%;
   --erp-section-head: hsl(var(--table-head));
   --erp-section-text: hsl(var(--table-head-fg));
-  --table-row-alt: 216 42% 13% / .58;
-  --table-row-hover: 207 78% 35% / .20;
-  --table-line: 216 30% 19%;
+  --table-row-alt: 215 30% 15% / .65;
+  --table-row-hover: 204 88% 54% / .16;
+  --table-line: 212 26% 20%;
 
-  --chart-1: 207 91% 55%;
-  --chart-2: 151 58% 48%;
+  --chart-1: 198 92% 54%;
+  --chart-2: 204 88% 52%;
   --chart-3: 44 92% 60%;
   --chart-4: 260 78% 70%;
   --chart-5: 0 76% 63%;
 
-  --app-action: #168be0;
-  --app-action-hover: #3aa5ee;
+  --app-action: #038177;
+  --app-action-hover: #058a7f;
   --app-action-text: #ffffff;
-  --app-action-line: #168be0;
-  --app-action-line-hover: #3aa5ee;
+  --app-action-line: #068F83;
+  --app-action-line-hover: #0991bb;
   --app-cabecalho: hsl(var(--sidebar));
-  --botao-claro: #173f78;
-  --botao-claro-hover: #2a62b8;
-  --app-selected: hsl(207 91% 52% / .16);
-  --app-selected-line: hsl(207 91% 60% / .72);
+  --botao-claro: #049999;
+  --botao-claro-hover: #0eb1b1;
+  --app-selected: hsl(175 92% 29% / .18);
+  --app-selected-line: hsla(175, 88%, 37%, 0.808);
 
-  --app-hl: hsl(0 0% 100% / .035);
-  --app-elevation: 0 8px 22px -14px hsl(222 70% 2% / .78);
-  --app-elevation-lift: 0 12px 26px -16px hsl(222 70% 2% / .82);
+  --app-hl: hsl(0 0% 100% / .04);
+  --app-elevation: inset 0 1px 0 hsl(0 0% 100% / .08), 0 2px 4px hsl(0 0% 0% / .6), 0 10px 24px -8px hsl(0 0% 0% / .8);
+  --app-elevation-lift: inset 0 1px 0 hsl(0 0% 100% / .12), 0 16px 32px -10px hsl(0 0% 0% / .9);
   --app-elevation-card: var(--app-elevation);
   --app-elevation-popover: 0 18px 40px -14px hsl(222 70% 2% / .82);
   --app-inset: inset 0 1px 2px hsl(222 70% 2% / .38);
   --app-raise-soft: 0 1px 2px hsl(222 70% 2% / .32);
-  --app-raise-btn: 0 4px 10px -7px hsl(207 91% 52% / .48);
+  --app-raise-btn: inset 0 1px 0 hsl(0 0% 100% / .3), inset 0 -2px 0 hsl(0 0% 0% / .2), 0 6px 12px -5px hsl(220 90% 1% / .9);
   --app-sheen: none;
   --app-sheen-soft: none;
-  --app-card-sheen: none;
+  --app-card-sheen: linear-gradient(180deg, hsl(204 88% 54% / .04), transparent 50%);
 
   --app-info: #69B9F5;
   --app-info-soft: hsl(207 91% 52% / .13);
   --app-info-line: hsl(207 91% 62% / .34);
-  --app-success: hsl(201, 54%, 50%);
+  --app-success: #5cc8f0;
   --app-success-soft: hsl(201 54% 50% / .14);
   --app-success-line: hsl(201 54% 50% / .34);
   --app-warning: #F4C96B;
@@ -270,13 +271,13 @@
   --app-warning-solid: #EABF4E;
   --app-danger-solid: #C9364D;
   --app-violet-solid: #7658D8;
-  --app-teal-solid: #087F91;
+  --app-teal-solid: #00786f;
   --app-solid-fg: #FFFFFF;
   --app-warning-solid-fg: #17202B;
 
   --brand-blue: #168BE0;
-  --brand-green: #35B982;
-  --brand-gold: #C1EC42;
+  --brand-green: #168BE0;
+  --brand-gold: #e9bc4b;
   --brand-navy: #080F1C;
 
   --app-option-hover: color-mix(in srgb, hsl(var(--primary)) 29%, hsl(var(--popover)));
@@ -318,7 +319,7 @@
 
   --erp-workspace: var(--app-canvas);
   --erp-surface: var(--app-surface);
-  --erp-surface-soft: hsl(var(--table-head));
+  --erp-surface-soft: hsl(var(--secondary));
   --erp-table-head: var(--app-table-head);
   --erp-table-text: var(--app-table-text);
   --erp-toolbar: var(--app-soft);
@@ -447,7 +448,7 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
 }
 
-/* 06. SUPERFÍCIES UNIVERSAIS — mesmo contorno e relevo do Gestor em todo o app */
+/* 06. SUPERFÍCIES UNIVERSAIS */
 :where(
   .app-card, .app-panel, .app-section, .app-details,
   .dashboard-card, .atalho-card, .recados-card, .solicitacoes-voos-card,
@@ -467,7 +468,6 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-elevation);
 }
-/* Fontes locais do financeiro mapeiam para os tokens globais (fonte única) */
 :is(.financeiro-profissional, .despesas-theme, .nf-workspace, .nf-modal) {
   --fin-surface: var(--app-surface);
   --fin-soft: var(--app-soft);
@@ -476,14 +476,12 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   --fin-text: var(--app-text);
   --fin-muted: var(--app-muted);
 }
-/* Cards genéricos do Tailwind (bg-card) ganham o mesmo relevo no light */
 html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card\/65, .bg-card\/70, .bg-card\/75, .bg-card\/80, .bg-card\/85, .bg-card\/90, .bg-card\/95) {
   background-image: var(--app-card-sheen);
   border-color: var(--app-card-line);
   box-shadow: var(--app-elevation);
 }
 html:not(.dark) .aero-card { overflow: hidden; }
-/* Padrão da página de aeronaves restaurado: tom colorido, borda da cor e título forte */
 .aero-card, .aero-grupo {
   --tom-bg: var(--app-surface);
   --tom-line: var(--app-card-line);
@@ -506,7 +504,6 @@ html:not(.dark) :is(.aero-tom-info, .aero-tom-success, .aero-tom-warning, .aero-
   button.aero-card:hover:not(:disabled) { transform: translateY(-2px); border-color: hsl(var(--primary) / .55); box-shadow: var(--app-elevation-lift); }
 }
 @media (prefers-reduced-motion: reduce) { button.aero-card:hover:not(:disabled) { transform: none; } }
-/* Tons semânticos globais: qualquer card pode tingir fundo, borda e título */
 .tom-info    { --tom-bg: var(--app-info-soft);    --tom-line: var(--app-info-line);    --tom-fg: var(--app-info); }
 .tom-success { --tom-bg: var(--app-success-soft); --tom-line: var(--app-success-line); --tom-fg: var(--app-success); }
 .tom-warning { --tom-bg: var(--app-warning-soft); --tom-line: var(--app-warning-line); --tom-fg: var(--app-warning); }
@@ -564,8 +561,8 @@ html:not(.dark) [data-erp-card-header] [data-erp-card-description] { color: hsl(
     box-shadow: var(--app-elevation-lift);
   }
 }
-html:not(.dark) .financeiro-kpi { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--accent) / .55), transparent 58%); }
-html:not(.dark) .financeiro-kpi--primary { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--primary) / .16), transparent 62%); border-color: hsl(var(--primary) / .55); }
+html:not(.dark) .financeiro-kpi { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--accent) / .45), transparent 58%); }
+html:not(.dark) .financeiro-kpi--primary { background-image: var(--app-card-sheen), linear-gradient(180deg, hsl(var(--primary) / .14), transparent 62%); border-color: hsl(var(--primary) / .55); }
 
 /* 07. TABELAS UNIVERSAIS */
 :where(
@@ -877,7 +874,7 @@ html:not(.dark) :is(.agenda-primary, .agenda-control:is([aria-current="page"], [
   flex: 0 0 2.25rem;
   height: 2.25rem;
   border-radius: .75rem;
-  background-color: var(--app-violet-solid);
+  background-color: var(--app-info-solid);
   background-image: var(--app-sheen);
   color: var(--app-solid-fg);
   box-shadow: inset 0 1px 0 hsl(0 0% 100% / .35), inset 0 -2px 0 hsl(0 0% 0% / .12), 0 6px 12px -4px hsl(222 40% 15% / .40);
@@ -938,7 +935,7 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 @media (hover: hover) and (pointer: fine) { button.app-stat:hover { transform: translateY(-1px); box-shadow: var(--app-elevation); } }
 
 .app-event {
-  --ev-bg: var(--app-violet-solid);
+  --ev-bg: var(--app-info-solid);
   --ev-fg: var(--app-solid-fg);
   display: flex;
   align-items: center;
@@ -976,7 +973,7 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 .app-switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .app-switch-track { position: absolute; inset: 0; border-radius: 999px; background-color: hsl(var(--input)); box-shadow: var(--app-inset); transition: background-color var(--app-transition); }
 .app-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: calc(1.625rem - 6px); height: calc(1.625rem - 6px); border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .35), 0 3px 6px rgb(0 0 0 / .2), inset 0 1px 0 #fff; transition: transform var(--app-transition); }
-.app-switch input:checked+.app-switch-track { background-color: var(--app-success-solid); }
+.app-switch input:checked+.app-switch-track { background-color: var(--app-info-solid); }
 .app-switch input:checked+.app-switch-track::after { transform: translateX(1.125rem); }
 .app-switch input:focus-visible+.app-switch-track { outline: 2px solid var(--app-focus); outline-offset: 3px; }
 
@@ -998,7 +995,7 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 .app-mobile-only { display: none; }
 @container app-page (max-width: 44rem) { .app-desktop-only { display: none; } .app-mobile-only { display: block; } }
 
-/* 12. COMPONENTES COMPARTILHADOS (CONTRATOS / STATUS / SCROLL) */
+/* 12. COMPONENTES COMPARTILHADOS */
 .ct-central {
   --ct-fundo: var(--app-canvas); --ct-painel: var(--app-surface); --ct-texto: var(--app-text);
   --ct-suave: hsl(var(--muted)); --ct-secundario: var(--app-muted); --ct-borda: var(--app-card-line);
@@ -1068,35 +1065,46 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 .scroll-fino::-webkit-scrollbar { width: 6px; height: 6px; }
 .scroll-fino::-webkit-scrollbar-thumb { background: hsl(var(--input)); border-radius: 999px; }
 
-/* 13. ACABAMENTO DARK (PRESERVADO) */
-.dark :is(.app-card, .app-panel, .app-section, .dashboard-card, .atalho-card, .recados-card, .solicitacoes-voos-card, .cash-ledger-panel, .ac-card, .sb-panel, .financeiro-panel, .financeiro-kpi, .sb-kpi, .fb-card, .fb-kpi, .bcp-panel, .bcp-kpi, .ct-painel, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport, [data-erp-card]) {
-  border-color: hsl(216 34% 20%);
+/* 13. ACABAMENTO DARK (CONSISTENTE EM TODAS AS SUPERFÍCIES) */
+.dark :is(.app-shell, .app-main-scroll, .app-page, .sb) {
+  background-color: hsl(var(--background));
+  background-image: none;
+  color: hsl(var(--foreground));
+}
+.dark :is(.app-card, .app-panel, .app-section, .dashboard-card, .atalho-card, .recados-card, .solicitacoes-voos-card, .cash-ledger-panel, .ac-card, .sb-panel, .financeiro-panel, .financeiro-kpi, .sb-kpi, .fb-card, .fb-kpi, .bcp-panel, .bcp-kpi, .ct-painel, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport, [data-erp-card], .bg-card) {
+  background-color: hsl(var(--card));
+  background-image: var(--app-card-sheen);
+  color: hsl(var(--card-foreground));
+  border-color: hsl(var(--card-border));
   box-shadow: var(--app-elevation-card);
 }
 .dark :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) {
-  background: hsl(216 43% 13%);
-  color: hsl(var(--foreground));
-  border-bottom-color: hsl(216 32% 21%);
+  background: hsl(var(--table-head));
+  color: hsl(var(--table-head-fg));
+  border-bottom-color: hsl(var(--border));
 }
-.dark :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport) { background-color: hsl(216 48% 9%); border-color: hsl(216 34% 20%); }
-.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) thead th { background-color: hsl(216 42% 15%); color: #E8EEF7; border-bottom-color: hsl(216 30% 24%); }
-.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody td { border-bottom-color: hsl(216 30% 18%); }
-.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody tr:nth-child(even):not([data-state="selected"]):not([aria-selected="true"]) { background-color: hsl(216 42% 13% / .58); }
+.dark :is(.app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport) { background-color: hsl(var(--card)); border-color: hsl(var(--card-border)); }
+.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) thead th { background-color: hsl(var(--table-head)); color: hsl(var(--table-head-fg)); border-bottom-color: hsl(var(--border)); }
+.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody td { border-bottom-color: hsl(var(--table-line)); }
+.dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody tr:nth-child(even):not([data-state="selected"]):not([aria-selected="true"]) { background-color: hsl(var(--table-row-alt)); }
 @media (hover: hover) and (pointer: fine) {
-  .dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody tr:hover:not([data-state="selected"]):not([aria-selected="true"]) { background-color: hsl(207 78% 35% / .20); }
+  .dark :is(.app-table, .app-table-frame table, .erp-tabela-container table, .responsive-table table, .cash-table-scroll table, .rh-table-wrap table, .nf-table-wrap table, .st-scroll table, .fb-scroll table, .cotista-table-viewport table) tbody tr:hover:not([data-state="selected"]):not([aria-selected="true"]) { background-color: hsl(var(--table-row-hover)); }
 }
-.dark .app-topbar, .dark :is(.bg-sidebar, [data-sidebar="sidebar"], .sidebar, .app-sidebar) { background-color: hsl(var(--sidebar)); color: #E8EEF7; border-color: hsl(216 38% 17%); }
-.dark :is(nav a[aria-current="page"], nav button[aria-pressed="true"], .menu-cabecalho[aria-pressed="true"], [role="tab"][aria-selected="true"], [role="tab"][data-state="active"], .agenda-control[aria-current="page"], .agenda-control[aria-pressed="true"]) { background-color: var(--app-selected); color: #FFFFFF; box-shadow: inset 0 0 0 1px var(--app-selected-line); }
-.dark :is(.financeiro-primary-action, .cotista-btn-primary, .agenda-primary, .btn-primary, .btn-primary:not(:disabled), [data-erp-button][data-variant="default"]) { background-color: var(--app-action); border-color: var(--app-action); color: var(--app-action-text); box-shadow: 0 4px 10px -7px hsl(144 80% 43% / .48); }
-.dark :is(input, select, textarea, .campo, .app-control, .app-search) { color: hsl(var(--foreground)); }
+.dark .app-topbar, .dark :is(.bg-sidebar, [data-sidebar="sidebar"], .sidebar, .app-sidebar) { background-color: hsl(var(--sidebar)); color: hsl(var(--sidebar-foreground)); border-color: hsl(var(--sidebar-border)); }
+.dark :is(nav a[aria-current="page"], nav button[aria-pressed="true"], .menu-cabecalho[aria-pressed="true"], [role="tab"][aria-selected="true"], [role="tab"][data-state="active"], .agenda-control[aria-current="page"], .agenda-control[aria-pressed="true"]) { background-color: var(--app-selected); color: hsl(var(--foreground)); box-shadow: inset 0 0 0 1px var(--app-selected-line); }
+.dark .app-topbar .topbar-ambientes { background-color: hsl(var(--sidebar-accent)); border-color: hsl(var(--sidebar-border)); }
+.dark .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]) { color: hsl(var(--sidebar-foreground) / .82); }
+.dark .app-topbar .topbar-ambientes .menu-cabecalho[aria-pressed="true"] { background-color: var(--app-action); color: var(--app-action-text); box-shadow: none; }
+.dark :is(.financeiro-primary-action, .cotista-btn-primary, .agenda-primary, .btn-primary, .btn-primary:not(:disabled), [data-erp-button][data-variant="default"]) { background-color: var(--app-action); border-color: var(--app-action); color: var(--app-action-text); box-shadow: var(--app-raise-btn); }
+.dark :is(input, select, textarea, .campo, .app-control, .app-search) { color: hsl(var(--foreground)); background-color: hsl(var(--card)); }
 .dark :is(input, select, textarea, .campo, .app-control, .app-search):focus, .dark :is(input, select, textarea, .campo, .app-control, .app-search):focus-within { border-color: var(--app-action); }
-.dark select option { background: #101B2D; color: #E8EEF7; }
-.dark .app-stat { background-color: hsl(216 38% 14%); border-color: hsl(216 30% 22%); }
+.dark select option { background: hsl(var(--popover)); color: hsl(var(--popover-foreground)); }
+.dark .app-stat { background-color: hsl(var(--secondary)); border-color: hsl(var(--border)); }
 .dark .app-segmented > button:where(.is-active, [aria-pressed="true"], [aria-selected="true"]) { background-color: var(--app-action); color: var(--app-action-text); }
 .dark .hp-status-tab[aria-pressed="true"] { box-shadow: none; }
-.dark * { scrollbar-color: hsl(216 25% 34%) hsl(216 48% 8%); }
-.dark *::-webkit-scrollbar-track { background: hsl(216 48% 8%); }
-.dark *::-webkit-scrollbar-thumb { background: hsl(216 25% 34%); border: 2px solid hsl(216 48% 8%); border-radius: 999px; }
+.dark * { scrollbar-color: hsl(var(--input)) hsl(var(--background)); }
+.dark *::-webkit-scrollbar-track { background: hsl(var(--background)); }
+.dark *::-webkit-scrollbar-thumb { background: hsl(var(--input)); border: 2px solid hsl(var(--background)); border-radius: 999px; }
 
 /* 14. RESPONSIVO / ACESSIBILIDADE / IMPRESSÃO */
 @media (max-width: 800px) {
@@ -1126,24 +1134,24 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
   .app-stat, .btn, .app-event, .app-today, .app-alert, .app-hatch { box-shadow: none; background-image: none; }
 }
 
-html .text-primary { color: hsl(201, 54%, 50%); }
+html .text-primary { color: hsl(var(--primary)); }
+html:not(.dark) :is(.app-topbar, .app-sidebar) .text-primary { color: hsl(var(--sidebar-ring)); }
 
-/* Chrome do dark (sidebar/tophead): ícones e bordas de hover no verde
-   original (#16c55c). Os botões de ação seguem azuis via --app-action. */
+/* Chrome do dark (sidebar/tophead): ícones e bordas de hover em azul. */
 .dark {
-  --app-chrome-icon: hsl(144 80% 43%);
-  --app-chrome-icon-strong: hsl(144 80% 50%);
-  --app-chrome-hover-line: hsl(144 80% 43% / .75);
-  --app-chrome-hover-ring: hsl(144 80% 43%);
+  --app-chrome-icon: hsl(204 88% 58%);
+  --app-chrome-icon-strong: hsl(204 95% 66%);
+  --app-chrome-hover-line: hsl(204 88% 58% / .75);
+  --app-chrome-hover-ring: hsl(204 88% 58%);
 }
 .dark .app-sidebar .sb-tab[aria-current="page"] svg,
 .dark [data-mobile="true"].bg-sidebar [aria-current="page"] svg { color: var(--app-chrome-icon-strong); }
 .dark .app-topbar svg { color: var(--app-chrome-icon); }
-.dark .app-topbar .tophead-control svg,
+.dark .app-topbar .tophead-control svg { color: hsl(var(--sidebar-foreground)); }
 .dark .app-topbar .menu-cabecalho svg { color: var(--app-chrome-icon); }
 .dark [data-slot="sidebar"] svg { color: var(--app-chrome-icon); }
 .dark .app-topbar .tophead-control:hover { border-color: var(--app-chrome-hover-line); }
-.dark .app-topbar .tophead-control:hover svg { color: var(--app-chrome-icon-strong); }
+.dark .app-topbar .tophead-control:hover svg { color: hsl(var(--sidebar-foreground)); }
 .dark .app-topbar .menu-cabecalho:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .menu-cabecalho:hover, .dark .menu-dashboard:hover, .dark .aba-dashboard:hover { --menu-ring: var(--app-chrome-hover-ring); border-color: var(--app-chrome-hover-ring); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .app-sidebar .sb-tab:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
@@ -1151,15 +1159,20 @@ html .text-primary { color: hsl(201, 54%, 50%); }
 .dark .app-sidebar .sb-tab[aria-current="page"],
 .dark .app-sidebar .sb-tab[aria-current="page"]:hover {
   background-color: var(--sb-page);
-  border-color: transparent;
-  box-shadow: none;
-  color: hsl(var(--sidebar-foreground) / .7);
+  border-color: hsl(var(--sidebar-ring) / .55);
+  box-shadow:
+    inset 0 1px 0 hsl(var(--sidebar-ring) / .45),
+    inset 0 -1px 0 hsl(var(--sidebar-ring) / .45),
+    inset 1px 0 0 hsl(var(--sidebar-ring) / .45);
+  color: hsl(var(--sidebar-foreground));
 }
-html .bg-primary\/10 { background-color: hsl(201 54% 50% / .10); }
+.dark .app-topbar .tophead-control:not(.topbar-ambientes) {
+  background-color: hsl(var(--sidebar-accent)) !important;
+  border-color: hsl(var(--sidebar-border)) !important;
+}
+html .bg-primary\/10 { background-color: hsl(var(--primary) / .10); }
 
-/* Topbar igual ao sidebar nos dois modos: no light o fundo é o mesmo navy do
-   sidebar (--sidebar), nunca branco. Texto claro sobre o fundo escuro e
-   hover dos atalhos com borda azul (--sidebar-ring no light é azul). */
+/* Topbar igual ao sidebar nos dois modos */
 html:not(.dark) .app-shell .app-topbar {
   background-color: hsl(var(--sidebar));
   color: hsl(var(--sidebar-foreground));
@@ -1187,14 +1200,37 @@ html:not(.dark) .app-shell .app-topbar .menu-cabecalho[aria-pressed="true"] {
   html:not(.dark) .app-topbar .tophead-control:hover { border-color: hsl(var(--sidebar-ring) / .75); }
 }
 
-/* Seletor de ambientes no light: barra clara, itens não selecionados em #1C2B4A */
+/* Seletor de ambientes no light */
 html:not(.dark) .app-shell .app-topbar .topbar-ambientes { background-color: hsl(var(--sidebar-foreground)); }
-html:not(.dark) .app-shell .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]) { color: #1C2B4A; }
+html:not(.dark) .app-shell .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]) { color: #032b44; }
 @media (hover: hover) and (pointer: fine) {
   html:not(.dark) .app-shell .app-topbar .topbar-ambientes .menu-cabecalho:not([aria-pressed="true"]):hover {
-    background-color: rgb(28 43 74 / .1); color: #1C2B4A;
+    background-color: rgb(3 43 68 / .1); color: #032b44;
   }
 }
 
-/* Contraste light do Controle de Abastecimento (escopado à área do app) */
+/* Contraste light */
 html:not(.dark) .app-page :is(.text-slate-400, .text-slate-500, .text-muted-foreground) { color: hsl(var(--foreground) / .78); }
+html:not(.dark) .app-main-scroll :is([class*="text-muted-foreground/"], [class*="text-foreground/"]) { color: hsl(var(--muted-foreground)); }
+html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header, [data-erp-card-header], .app-section-header) :is(.text-primary, .text-muted-foreground, .text-foreground, .app-section-heading p, [class*="text-muted-foreground/"], [class*="text-foreground/"]) { color: hsl(var(--sidebar-foreground)); }
+
+/* Hover no modo claro em azul/navy */
+@media (hover: hover) and (pointer: fine) {
+  html:not(.dark) .app-sidebar .sb-tab:not([aria-current="page"]):hover {
+    background-color: hsl(var(--sidebar-accent));
+    border-color: hsl(var(--sidebar-ring));
+    box-shadow: inset 0 0 0 1px hsl(var(--sidebar-ring));
+  }
+  html:not(.dark) .app-sidebar .sb-tab:not([aria-current="page"]):hover svg { color: hsl(var(--sidebar-ring)); }
+  html:not(.dark) .app-main-scroll :is(.menu-cabecalho, .menu-dashboard, .aba-dashboard):not([aria-pressed="true"]):hover {
+    --menu-ring: var(--app-action-hover);
+    background-color: hsl(var(--accent));
+    border-color: var(--app-action-hover);
+    box-shadow: inset 0 0 0 1px var(--app-action-hover);
+  }
+  html:not(.dark) :is(.atalho-card, button.aero-card, button.app-stat, .app-card-interactive, .financeiro-kpi):hover:not(:disabled) {
+    background-color: hsl(var(--accent));
+    background-image: var(--app-card-sheen);
+    border-color: var(--app-action-hover);
+  }
+}

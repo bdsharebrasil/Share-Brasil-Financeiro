@@ -7,6 +7,19 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        teal: {
+          50: "#f0fdfa",
+          100: "#cbfbf1",
+          200: "#96f7e4",
+          300: "#46ecd5",
+          400: "#00d5be",
+          500: "#00bba7",
+          600: "#009689",
+          700: "#00786f",
+          800: "#005f5a",
+          900: "#0b4f4a",
+          950: "#022f2e",
+        },
         cerulean: {
           50: hsl("cerulean-50"),
           100: hsl("cerulean-100"),

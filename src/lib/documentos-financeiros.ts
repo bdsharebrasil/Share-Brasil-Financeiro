@@ -57,6 +57,43 @@ export function rotaAnexoLegadoAtual(key: string): { id: string; key: string } |
   return { id: idArquivo || match[1], key };
 }
 
+export function rotaArquivoAbastecimento(valor: string): { id: string; tipo: 'comanda' | 'nota' | 'boleto' } | null {
+  const origem = valor.trim();
+  let caminho = origem;
+  if (/^https?:\/\//i.test(origem)) {
+    try {
+      const url = new URL(origem);
+      if (url.protocol !== 'https:' || !(url.hostname === 'share-brasil.com' || url.hostname.endsWith('.share-brasil.com'))) return null;
+      caminho = url.pathname;
+    } catch {
+      return null;
+    }
+  }
+
+  const partes = caminho.split(/[?#]/, 1)[0].replace(/^\/+/, '').split('/');
+  if (partes.length !== 4 || partes[0] !== 'abastecimentos') return null;
+  let [id, pasta, nome] = partes.slice(1);
+  try {
+    id = decodeURIComponent(id);
+    pasta = decodeURIComponent(pasta);
+    nome = decodeURIComponent(nome);
+  } catch {
+    return null;
+  }
+  const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+  if (!uuid.test(id) || !uuid.test(pasta) || nome.includes('/')) return null;
+
+  const nomeNormalizado = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const tipo = /(^|[^a-z0-9])comanda([^a-z0-9]|$)/.test(nomeNormalizado)
+    ? 'comanda'
+    : /(^|[^a-z0-9])(?:nfse|nfe|nota|nf)([^a-z0-9]|$)/.test(nomeNormalizado)
+      ? 'nota'
+      : /(^|[^a-z0-9])boleto([^a-z0-9]|$)/.test(nomeNormalizado)
+        ? 'boleto'
+        : null;
+  return tipo ? { id, tipo } : null;
+}
+
 export function chaveAnexoLegadoEmRota(valor: string): string | null {
   const chaveValida = /^(?:share\/)?(?:lancamento|recibo_saida|nota_fiscal_saida)\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/i;
   try {

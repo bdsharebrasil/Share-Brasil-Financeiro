@@ -1,4 +1,4 @@
-/* Sidebar com aba integrada à página (item ativo "vaza" para o conteúdo, com cantos côncavos).
+/* Sidebar com aba integrada à página (item ativo "vaza" para o conteúdo).
    A cor da aba = cor de fundo da página (--background), então funciona nos temas claro e escuro.
    Para mudar o tamanho da curva, altere --sb-r. A largura vem de --sidebar-w (definida no LayoutInterno). */
 .app-sidebar{--sb-r:20px;--sb-page:hsl(var(--background));box-shadow:inset -1px 0 0 hsl(var(--sidebar-border));transition:width .2s ease}
@@ -16,14 +16,10 @@ html:not(.dark) .sb-tab:not([aria-current="page"]) svg{color:hsl(var(--sidebar-p
 html:not(.dark) .sb-tab[aria-current="page"] svg{stroke-width:2.4;filter:drop-shadow(0 1px 1px color-mix(in srgb, var(--paleta-black-11-2) 30%, transparent))}
 .sb-tab-label{min-width:0;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 
-/* Item ativo: mesma cor da página + dois cantos côncavos (acima e abaixo) */
+/* Item ativo compartilha o fundo da página e permanece aberto para o conteúdo. */
 .sb-tab[aria-current="page"]{background:var(--sb-page);color:hsl(var(--foreground));z-index:1}
 .sb-tab[aria-current="page"]:hover{background:var(--sb-page)}
 .sb-tab[aria-current="page"] svg{color:hsl(var(--primary))}
-.sb-tab[aria-current="page"]::before,
-.sb-tab[aria-current="page"]::after{content:"";position:absolute;right:0;width:var(--sb-r);height:var(--sb-r);pointer-events:none}
-.sb-tab[aria-current="page"]::before{top:calc(var(--sb-r) * -1);background:radial-gradient(circle at 0 0,transparent var(--sb-r),var(--sb-page) calc(var(--sb-r) + .5px))}
-.sb-tab[aria-current="page"]::after{bottom:calc(var(--sb-r) * -1);background:radial-gradient(circle at 0 100%,transparent var(--sb-r),var(--sb-page) calc(var(--sb-r) + .5px))}
 
 /* Modo recolhido (só ícones) */
 .sb-tab--rail{justify-content:center;gap:0;padding:0}

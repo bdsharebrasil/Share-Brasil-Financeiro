@@ -29,6 +29,7 @@ type Props = {
   onAnexosChange?: (ids: string[]) => void;
   exigirAnexo?: boolean;
   onDraftChange?: (rascunho: RascunhoEmailCliente) => void;
+  prepararArquivosAnexo?: (ids: string[]) => Promise<File[]>;
   envioExtra?: Partial<Pick<Parameters<typeof enviarEmailCliente>[0], "rascunho_id" | "cotista_id" | "idempotency_key" | "nome_destinatario" | "arquivos_persistidos">>;
   /** Usado apenas na prévia. A identidade do envio é definida pelo backend. */
   nomeEmpresa?: string;
@@ -344,7 +345,7 @@ textarea.ec-input{min-height:200px; padding:12px 14px; line-height:22px; resize:
 export function EnviarEmailClienteDialog({
   open, onOpenChange, onSent, destinatarioInicial = "", assuntoSugerido = "",
   mensagemSugerida = "", anexos = [], referencias = [], envioExtra = {}, nomeEmpresa = "Share Brasil",
-  anexosDisponiveis, onAnexosChange, exigirAnexo = false, onDraftChange,
+  anexosDisponiveis, onAnexosChange, exigirAnexo = false, onDraftChange, prepararArquivosAnexo,
 }: Props) {
   const id = useId();
   const tema = useTema();
@@ -353,9 +354,9 @@ export function EnviarEmailClienteDialog({
   const corpoRef = useRef<HTMLDivElement>(null);
   const envioEmCurso = useRef(false);
   const sessao = useRef(0);
-  const recentes = useRef({ onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange });
+  const recentes = useRef({ onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange, prepararArquivosAnexo });
   const rascunhoAtual = useRef<RascunhoEmailCliente>({ destinatario: "", assunto: "", mensagem: "" });
-  recentes.current = { onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange };
+  recentes.current = { onOpenChange, onSent, destinatarioInicial, assuntoSugerido, mensagemSugerida, onDraftChange, prepararArquivosAnexo };
 
   const [destinatario, setDestinatario] = useState("");
   const [remetentes, setRemetentes] = useState<RemetenteEmailDisponivel[]>([]);
@@ -550,9 +551,16 @@ export function EnviarEmailClienteDialog({
     const atual = sessao.current;
     let emailId: string;
     try {
+      const idsAnexos = Array.from(new Set(anexos.flatMap((anexo) => anexo.id ? [anexo.id] : [])));
+      const prepararArquivos = recentes.current.prepararArquivosAnexo;
+      const arquivos = prepararArquivos ? await prepararArquivos(idsAnexos) : undefined;
+      if (prepararArquivos && arquivos?.length !== idsAnexos.length) {
+        throw new Error("Não foi possível preparar todos os documentos selecionados.");
+      }
       const enviado = await enviarEmailCliente({
         destinatarios, cc: [], assunto: assunto.trim(), mensagem: mensagem.trim(),
-        anexos: Array.from(new Set(anexos.flatMap((anexo) => anexo.id ? [anexo.id] : []))),
+        anexos: prepararArquivos ? [] : idsAnexos,
+        arquivos,
         referencias,
         ...envioExtra,
         remetente_id: remetenteId,

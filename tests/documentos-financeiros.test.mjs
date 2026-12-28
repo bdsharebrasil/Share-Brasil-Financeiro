@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { anexosFinanceiros, arquivoShareHospedadoPublicamente, chaveAnexoLegadoEmRota, pdfLegadoSharePublico, rotaAnexoLegadoAtual, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
+import { anexosFinanceiros, arquivoShareHospedadoPublicamente, chaveAnexoLegadoEmRota, pdfLegadoSharePublico, rotaAnexoLegadoAtual, rotaArquivoAbastecimento, rotaProxyDocumentoPublico, tipificarBlobDocumento } from '../src/lib/documentos-financeiros.ts';
 
 test('reúne relatório, boleto, comprovante e anexos JSON, eliminando duplicatas', () => {
   const anexos = anexosFinanceiros({
@@ -59,6 +59,21 @@ test('exibe anexos públicos Share sem fetch cross-origin e encaminha chaves leg
   );
 });
 
+test('resolve chaves de comanda e nota de abastecimento para a rota autenticada de download', () => {
+  const abastecimentoId = '107f8b56-cbc9-4919-a0c6-de48a3a06e20';
+  const pastaId = 'f76f8c7d-56b1-45cd-9d84-3a133dfbd588';
+  assert.deepEqual(
+    rotaArquivoAbastecimento(`abastecimentos/${abastecimentoId}/${pastaId}/1798407956516-33d3bd13-1_-_COMANDA_30066_-_COMB_SIAQ_01.09_-_PT-OPC_-_EST_NCIA_BAHIA.jpeg`),
+    { id: abastecimentoId, tipo: 'comanda' },
+  );
+  assert.deepEqual(
+    rotaArquivoAbastecimento(`/abastecimentos/${abastecimentoId}/${pastaId}/1798407965396-af9ce9dc-1.1_-_NFSE_31012_-_COMB_SIAQ_01.09_-_PT-OPC_-_EST_NCIA_BAHIA.pdf`),
+    { id: abastecimentoId, tipo: 'nota' },
+  );
+  assert.equal(rotaArquivoAbastecimento(`abastecimentos/${abastecimentoId}/${pastaId}/arquivo.pdf`), null);
+  assert.equal(rotaArquivoAbastecimento(`abastecimentos/invalido/${pastaId}/COMANDA.pdf`), null);
+});
+
 test('recupera a chave R2 de URLs legadas aninhadas sem aceitar outros caminhos', () => {
   const chave = 'nota_fiscal_saida/e74f41a9-ea26-492f-9e21-c11f1e46425b/5d10ac1e-1c6c-44de-b7d1-6d699b6f34e1-anexo';
   const rota = '/api/financeiro/notas-saida/anexos/legacy/arquivo';
@@ -76,6 +91,8 @@ test('prévia do financeiro evita fetch para imagens públicas e não usa mais a
   assert.match(unificado, /const arquivoPublico = arquivoShareHospedadoPublicamente\(anexo\.href\);[\s\S]*?if \(arquivoPublico\) \{[\s\S]*?return \(\) => controller\.abort\(\);[\s\S]*?carregarDocumentoFinanceiro\(anexo\.href/);
   assert.match(api, /rotaAnexoLegadoAtual\(chavePublica\)/);
   assert.match(api, /envios-pagamento\/anexos\/arquivo/);
+  assert.match(api, /rotaArquivoAbastecimento\(valor\)/);
+  assert.match(api, /api\/interno\/abastecimentos\/\$\{encodeURIComponent\(anexoAbastecimento\.id\)\}\/arquivo\/\$\{anexoAbastecimento\.tipo\}/);
   assert.doesNotMatch(api, /notas-saida\/anexos\/legacy\/arquivo/);
 });
 

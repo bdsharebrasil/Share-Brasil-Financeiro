@@ -27,18 +27,21 @@ test('baixa do cotista renderiza somente o stepper e persiste os dados no própr
 	 assert.match(dialog,/confirmarBaixasCotistas\(lancamentoId,\s*pagamentosDiretos,\s*tabela\)/);
 	 assert.match(dialog,/id: `novo-\$\{cotista\.id\}`/);
 	 assert.match(dialog,/permitirRemoverCotistaRateio=\{contexto\.natureza === "PAGAMENTO_DIRETO"\}/);
-	 assert.match(dialog,/percentual: Number\(rateio\.percentual\)/);
-	 assert.match(card,/percentuaisAposEdicao/);
-	 assert.match(card,/percentuaisAposRemocao/);
-	 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
+		 assert.match(dialog,/percentual: Number\(rateio\.percentual\)/);
+		 assert.doesNotMatch(card,/percentuaisAposEdicao\(atuais, id, pct\)/);
+		 assert.match(card,/Dividir igualmente/);
+		 assert.match(card,/dividirRateioIgualmente/);
+		 assert.match(card,/ativarPagamentoUnico/);
+		 assert.match(card,/percentuaisAposRemocao/);
+		 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
 	 assert.match(card,/BaixaDocumentos[\s\S]*?documentos=\{anexos\.filter\(/);
 	 assert.match(card,/Pago por/);
 	 assert.match(card,/Campo label="Data"/);
  assert.match(card,/Comprovante deste pagamento/);
  assert.match(card,/Dar baixa nesta parte agora/);
-	 assert.match(card,/percentual: 0,\s*valorCentavos: 0/);
- assert.match(card,/setTipoRateio\("EXTRA"\)/);
-});
+		 assert.match(card,/percentual: 0,\s*valorCentavos: 0/);
+	 assert.match(card,/setTipoRateio\("VOO_EMPRESTIMO"\)/);
+	});
 test('stepper de baixa usa cadastro do rateio, destino, matrícula e seleção de pagador',async()=>{
  const [dialog,card]=await Promise.all([
   'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',

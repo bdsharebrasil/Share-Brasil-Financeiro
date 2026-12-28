@@ -47,17 +47,17 @@ test("BALANÇO COTISTA abre direto o fechamento, sem navegação de módulos ext
   assert.match(financeiro, /setPaginaAberta\(modoFechamento\)/);
   assert.match(financeiro, /aeronaveSelecionada && paginaAberta && !modoFechamento/);
   assert.match(financeiro, /modoFechamento \? \[\{[\s\S]*?id: "fechamento-balanco"/);
-  assert.doesNotMatch(financeiro, /rotulo: "Voos empréstimo"/);
+  assert.doesNotMatch(financeiro, /rotulo: "Voos de empréstimo"/);
 });
 
 test("voos empréstimo são uma subaba do Diário de bordo e respeitam cotista e meses selecionados", () => {
-  assert.match(referencia, /aria-label="Diário de bordo e voos empréstimo"/);
-  assert.match(referencia, /id="fb-subtab-emprestimos"[\s\S]*?>\s*Voos empréstimo/);
+  assert.match(referencia, /aria-label="Diário de bordo e voos de empréstimo"/);
+  assert.match(referencia, /id="fb-subtab-emprestimos"[\s\S]*?>\s*Voos de empréstimo/);
   assert.match(referencia, /dashboard\?\.emprestimos_aeronave/);
   assert.match(referencia, /b\?\.meses\.includes\(String\(voo\.data/);
   assert.match(referencia, /voo\.tomador_socio_id === cadastroCotista\.socio_id/);
   assert.match(referencia, /voo\.tomador_cliente_id === cadastroCotista\.cliente_id/);
-  assert.doesNotMatch(referencia, /Filtrar voos empréstimo por cotista/);
+  assert.doesNotMatch(referencia, /Filtrar voos de empréstimo por cotista/);
 });
 
 test("Gráficos e Fechamento usam o mesmo resumo de acerto baseado no ledger detalhado", () => {

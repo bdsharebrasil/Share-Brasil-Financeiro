@@ -77,7 +77,7 @@ export const opcoesRateio: {id: TipoRateio;label: string;descricao: string;}[] =
 },
 {
   id: 'VOO_EMPRESTIMO',
-  label: 'VOO EMPRÉSTIMO',
+  label: 'VOO DE EMPRÉSTIMO',
   descricao: 'Cobrado integralmente do cotista responsável pelo voo emprestado.'
 }];
 

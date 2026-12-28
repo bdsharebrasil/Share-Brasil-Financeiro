@@ -2757,7 +2757,7 @@ export default function EnviarPagamento({
                                   {modoNumeroVooCliente === "com_voo" && form.numero_voo && !vinculoRelatorio && (
                                     vooEmprestimo ? (
                                       <div role="status" className="rounded-xl border border-primary/25 bg-primary/[.05] p-3 sm:col-span-2">
-                                        <p className="text-xs font-bold">VOO EMPRÉSTIMO · cobrança integral do tomador</p>
+                                        <p className="text-xs font-bold">VOO DE EMPRÉSTIMO · cobrança integral do tomador</p>
                                         <p className="mt-1 text-[11px] text-muted-foreground">
                                           Tomador: {vooRelatorio?.tomador_nome || "não identificado"} · Cedente: {vooRelatorio?.cedente_nome || "não identificado"}
                                         </p>
@@ -2972,7 +2972,7 @@ export default function EnviarPagamento({
                               )}
                               {tipo !== "share" && !vinculoRelatorio && vooEmprestimo ? (
                                 <div role="status" className="rounded-xl border border-primary/25 bg-primary/[.05] p-3 sm:col-span-2">
-                                  <p className="text-xs font-bold">Tipo de rateio: VOO EMPRÉSTIMO</p>
+                                  <p className="text-xs font-bold">Tipo de rateio: VOO DE EMPRÉSTIMO</p>
                                   <p className="mt-1 text-[11px] text-muted-foreground">
                                     O valor será atribuído somente a {vooRelatorio?.tomador_nome || "quem solicitou o voo"}, sem divisão entre os cotistas da aeronave cedida.
                                   </p>

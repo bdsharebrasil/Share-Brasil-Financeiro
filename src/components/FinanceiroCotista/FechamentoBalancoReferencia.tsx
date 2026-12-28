@@ -1,6 +1,7 @@
 import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
+import { statusPagamentoCotista } from "@/lib/status-pagamento-cotista";
 import { userFacingMessage } from "@/lib/errors";
 import { tryParseReaisToCentavos } from "@/lib/money";
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
@@ -124,7 +125,7 @@ const LARGURA_MAXIMA_COLUNA_EXCEL = 720;
 const COLUNAS_EXCEL = {
   categoria: [
     { chave: "categoria", rotulo: "Categoria", largura: 260, minimo: 140 },
-    { chave: "emprestimos", rotulo: "Empréstimos", largura: 150, minimo: 110 },
+    { chave: "emprestimos", rotulo: "Voos de empréstimo", largura: 200, minimo: 110 },
     { chave: "valor", rotulo: "Valor", largura: 170, minimo: 120 },
     { chave: "percentual", rotulo: "%", largura: 90, minimo: 72 },
     { chave: "participacao", rotulo: "Participação", largura: 220, minimo: 140 },
@@ -135,7 +136,7 @@ const COLUNAS_EXCEL = {
     { chave: "variaveis", rotulo: "Variáveis", largura: 140, minimo: 100 },
     { chave: "extras", rotulo: "Extras", largura: 140, minimo: 100 },
     { chave: "semNatureza", rotulo: "Sem natureza", largura: 150, minimo: 110 },
-    { chave: "emprestimos", rotulo: "Empréstimos", largura: 150, minimo: 110 },
+    { chave: "emprestimos", rotulo: "Voos de empréstimo", largura: 200, minimo: 110 },
     { chave: "total", rotulo: "Total", largura: 160, minimo: 120 },
   ],
   usoMensal: [
@@ -236,6 +237,11 @@ export function FechamentoBalancoReferencia({
   const [pagador, setPagador] = useState("");
   const [valorMinimo, setValorMinimo] = useState("");
   const [valorMaximo, setValorMaximo] = useState("");
+  const [filtroDoc, setFiltroDoc] = useState("");
+  const [filtroDescricao, setFiltroDescricao] = useState("");
+  const [filtroFavorecido, setFiltroFavorecido] = useState("");
+  const [filtroTipoRateio, setFiltroTipoRateio] = useState("");
+  const [filtroSituacao, setFiltroSituacao] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
   const [alvoEdicao, setAlvoEdicao] = useState<EdicaoFechamento | null>(null);
@@ -318,6 +324,16 @@ export function FechamentoBalancoReferencia({
   const pagadores = [...new Set(lancamentos.flatMap((item) => pagadoresDoLancamento(item, cotistas)))].sort(
     (a, z) => a.localeCompare(z, "pt-BR"),
   );
+  const favorecidoDoLancamento = (item: LancamentoDoBalanco) => nomeFornecedorLancamento(item, fornecedores) || "Não informado";
+  const favorecidos = [...new Set(lancamentos.map((item) => favorecidoDoLancamento(item)))].sort(
+    (a, z) => a.localeCompare(z, "pt-BR"),
+  );
+  const tiposRateio = [...new Set(lancamentos.map((item) => tipoRateioLancamento(item)))].sort(
+    (a, z) => a.localeCompare(z, "pt-BR"),
+  );
+  const situacoes = [...new Set(lancamentos.map((item) => statusPagamentoCotista(item).rotulo))].sort(
+    (a, z) => a.localeCompare(z, "pt-BR"),
+  );
   const minimoCentavos = valorMinimo === "" ? -Infinity : Math.round(Number(valorMinimo) * 100);
   const maximoCentavos = valorMaximo === "" ? Infinity : Math.round(Number(valorMaximo) * 100);
 
@@ -337,6 +353,11 @@ export function FechamentoBalancoReferencia({
     return (!termo || textoBusca.includes(termo)) &&
       (!categoria || (origem.categoria || "Sem categoria") === categoria) &&
       (!pagador || (pagador === "__sem_pagador__" ? !pagoPor.length : pagoPor.includes(pagador))) &&
+      (!filtroDoc || norm(numeroDocLancamento(origem) || "").includes(norm(filtroDoc.trim()))) &&
+      (!filtroDescricao || norm(origem.descricao || "").includes(norm(filtroDescricao.trim()))) &&
+      (!filtroFavorecido || favorecidoDoLancamento(origem) === filtroFavorecido) &&
+      (!filtroTipoRateio || tipoRateioLancamento(origem) === filtroTipoRateio) &&
+      (!filtroSituacao || statusPagamentoCotista(origem).rotulo === filtroSituacao) &&
       valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
 
@@ -549,6 +570,8 @@ export function FechamentoBalancoReferencia({
         return origem.valorTotalCentavos ?? origem.valorCentavos;
       case "pagoPor":
         return nomePagadoresDoLancamento(origem, cotistas);
+      case "situacao":
+        return statusPagamentoCotista(origem).rotulo;
       default:
         return "";
     }
@@ -917,7 +940,7 @@ export function FechamentoBalancoReferencia({
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Categoria{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[0])}</th>
-                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[1])}</th>}
+                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[1])}</th>}
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{participante ? "Valor atribuído" : "Valor total"}{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[2])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">%{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[3])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Participação">Participação{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[4])}</th>
@@ -1021,7 +1044,7 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           )}
-          <section className="overflow-hidden rounded-xl border border-border bg-card">
+          <section className="-ml-[3px] overflow-hidden rounded-xl border border-border bg-card px-[3px]">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
               <h2 className="text-sm font-bold text-foreground">
                 {subMes === "custos"
@@ -1049,7 +1072,7 @@ export function FechamentoBalancoReferencia({
             </div>
 
             {subMes === "custos" ? (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto px-1">
                 <table
                   className="fb-excel-table text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "extras", "semNatureza", "total"] : undefined) }}
@@ -1062,7 +1085,7 @@ export function FechamentoBalancoReferencia({
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Variáveis{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[2])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Extras{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[3])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[4])}</th>
-                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Empréstimos{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[5])}</th>}
+                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[5])}</th>}
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[6])}</th>
                     </tr>
                   </thead>
@@ -1170,7 +1193,7 @@ export function FechamentoBalancoReferencia({
                 >
                   <Filter size={14} aria-hidden="true" />
                   Filtrar
-                  {(categoria || pagador || valorMinimo || valorMaximo || tipoData !== "emissao") && (
+                  {(categoria || pagador || valorMinimo || valorMaximo || filtroDoc || filtroDescricao || filtroFavorecido || filtroTipoRateio || filtroSituacao || tipoData !== "emissao") && (
                     <span className="inline-grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">!</span>
                   )}
                 </button>
@@ -1314,9 +1337,33 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("data", COLUNAS_LANCAMENTOS.data)}
                     </th>}
-                    {colunaLancamentosVisivel("doc") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("doc", "Doc")}{renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}</th>}
-                    {colunaLancamentosVisivel("descricao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("descricao", "Descrição")}{renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}</th>}
-                    {colunaLancamentosVisivel("favorecido") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("favorecido", "Favorecido")}{renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}</th>}
+                    {colunaLancamentosVisivel("doc") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                      {renderizarOrdenacao("doc", "Doc", undefined,
+                        <FiltroColuna rotulo="Filtrar por documento" ativo={Boolean(filtroDoc)}>
+                          <Input type="search" aria-label="Filtrar por documento" placeholder="Número do documento" className="h-8 text-xs" value={filtroDoc} onChange={(event) => setFiltroDoc(event.target.value)} />
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("doc", COLUNAS_LANCAMENTOS.doc)}
+                    </th>}
+                    {colunaLancamentosVisivel("descricao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                      {renderizarOrdenacao("descricao", "Descrição", undefined,
+                        <FiltroColuna rotulo="Filtrar por descrição" ativo={Boolean(filtroDescricao)}>
+                          <Input type="search" aria-label="Filtrar por descrição" placeholder="Texto da descrição" className="h-8 text-xs" value={filtroDescricao} onChange={(event) => setFiltroDescricao(event.target.value)} />
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("descricao", COLUNAS_LANCAMENTOS.descricao)}
+                    </th>}
+                    {colunaLancamentosVisivel("favorecido") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                      {renderizarOrdenacao("favorecido", "Favorecido", undefined,
+                        <FiltroColuna rotulo="Filtrar por favorecido" ativo={Boolean(filtroFavorecido)}>
+                          <select value={filtroFavorecido} aria-label="Filtrar por favorecido" onChange={(event) => setFiltroFavorecido(event.target.value)}>
+                            <option value="">Todos os favorecidos</option>
+                            {favorecidos.map((item) => <option key={item}>{item}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("favorecido", COLUNAS_LANCAMENTOS.favorecido)}
+                    </th>}
                     {colunaLancamentosVisivel("categoria") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("categoria", "Categoria", undefined,
                         <FiltroColuna rotulo="Filtrar por categoria" ativo={Boolean(categoria)}>
@@ -1328,7 +1375,17 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
                     </th>}
-                    {colunaLancamentosVisivel("tipoRateio") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">{renderizarOrdenacao("tipoRateio", "Tipo Rateio")}{renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}</th>}
+                    {colunaLancamentosVisivel("tipoRateio") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                      {renderizarOrdenacao("tipoRateio", "Tipo Rateio", undefined,
+                        <FiltroColuna rotulo="Filtrar por tipo de rateio" ativo={Boolean(filtroTipoRateio)}>
+                          <select value={filtroTipoRateio} aria-label="Filtrar por tipo de rateio" onChange={(event) => setFiltroTipoRateio(event.target.value)}>
+                            <option value="">Todos os tipos de rateio</option>
+                            {tiposRateio.map((item) => <option key={item}>{item}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}
+                    </th>}
                     {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="relative text-right">
                       {renderizarOrdenacao("valorTotal", "Valor total", undefined,
                         <FiltroColuna rotulo="Filtrar por valor total" ativo={Boolean(valorMinimo || valorMaximo)}>
@@ -1354,7 +1411,17 @@ export function FechamentoBalancoReferencia({
                       )}
                       {renderizarRedimensionador("pagoPor", COLUNAS_LANCAMENTOS.pagoPor)}
                     </th>}
-                    {colunaLancamentosVisivel("situacao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Situação{renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}</th>}
+                    {colunaLancamentosVisivel("situacao") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                      {renderizarOrdenacao("situacao", "Situação", undefined,
+                        <FiltroColuna rotulo="Filtrar por situação" ativo={Boolean(filtroSituacao)}>
+                          <select value={filtroSituacao} aria-label="Filtrar por situação" onChange={(event) => setFiltroSituacao(event.target.value)}>
+                            <option value="">Todas as situações</option>
+                            {situacoes.map((item) => <option key={item}>{item}</option>)}
+                          </select>
+                        </FiltroColuna>,
+                      )}
+                      {renderizarRedimensionador("situacao", COLUNAS_LANCAMENTOS.situacao)}
+                    </th>}
                     {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista, indice) => (
                       <th
                         key={cotista.id}
@@ -1720,7 +1787,7 @@ export function FechamentoBalancoReferencia({
           className="min-w-0 space-y-4"
         >
           <div>
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos empréstimo">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos de empréstimo">
               <button
                 type="button"
                 id="fb-subtab-diario"
@@ -1737,7 +1804,7 @@ export function FechamentoBalancoReferencia({
                 onClick={() => setSubAbaDiario("emprestimos")}
                 className={cn("rounded-md px-3 py-1 text-xs font-medium transition-colors", subAbaDiario === "emprestimos" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
               >
-                Voos empréstimo
+                Voos de empréstimo
               </button>
             </div>
           </div>
@@ -1804,7 +1871,7 @@ export function FechamentoBalancoReferencia({
               <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
                 <div>
                   <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">Diário de bordo</span>
-                  <h2>Voos empréstimo</h2>
+                  <h2>Voos de empréstimo</h2>
                 </div>
               </header>
 
@@ -1853,7 +1920,7 @@ export function FechamentoBalancoReferencia({
                   </table>
                 </div>
               ) : (
-                !custosEmprestimo.length && <Vazio>Nenhum voo empréstimo identificado para este cotista e período.</Vazio>
+                !custosEmprestimo.length && <Vazio>Nenhum voo de empréstimo identificado para este cotista e período.</Vazio>
               )}
             </section>
           )}

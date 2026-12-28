@@ -96,7 +96,7 @@ const filtrosStatusPasta = [
 const filtrosTipoVoo = [
   { value: "", label: "Todos" },
   { value: "vinculado", label: "Vinculados" },
-  { value: "emprestimo", label: "Empréstimos" },
+  { value: "emprestimo", label: "Voos de empréstimo" },
 ];
 
 type StatusVisual = "pago" | "aberto" | "rateio" | "cancelado";

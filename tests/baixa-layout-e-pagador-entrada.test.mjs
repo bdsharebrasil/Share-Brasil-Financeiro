@@ -161,6 +161,22 @@ test('telas de baixa usam o classificador central e permitem reembolsos no finan
  assert.doesNotMatch(dialog,/podeOferecerShare/);
  assert.match(api,/baixaShare: flagFinanceira\(item\.baixaShare \?\? item\.baixa_share\)/);
 });
+test('pagamento único permite um cotista pagar 100% da despesa rateada em uma vez',async()=>{
+ const [dialog,card]=await Promise.all([
+  'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',
+  'src/components/financeiro-design/BaixaStepperCard.tsx',
+ ].map(ler));
+ assert.match(card,/Pagamento da baixa 100% para/);
+ assert.match(card,/Um único cotista paga 100% desta despesa/);
+ assert.match(card,/pagamentoUnicoAtivo/);
+ assert.match(card,/alterarPagadorUnico/);
+ assert.match(card,/pagamentoUnico: pagamentoPorRateio \? pagamentoUnicoAtivo : undefined/);
+ assert.match(dialog,/dados\.pagamentoUnico/);
+ assert.match(dialog,/linhasEfetivas/);
+ assert.match(dialog,/pagamentoUnico && pagadorUnicoId && pagamentosDiretos\.length > 1/);
+ assert.match(dialog,/atual\.valor_centavos \+= pagamento\.valor_centavos/);
+ assert.match(dialog,/atual\.rateios = \[\.\.\.atual\.rateios, \.\.\.pagamento\.rateios\]/);
+});
 test('entrada avulsa escolhe cliente ou sócio pelo nome, sem salvar identificador financeiro',async()=>{
  const [dialog,api]=await Promise.all(['src/components/financeiro-share/NovoLancamentoShareDialog.tsx','src/lib/financeiro-share-api.ts'].map(ler));
  assert.match(dialog,/SearchableCombobox id="nl-pagador"/);

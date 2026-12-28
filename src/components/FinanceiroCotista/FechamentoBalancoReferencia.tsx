@@ -134,7 +134,6 @@ const COLUNAS_EXCEL = {
     { chave: "mes", rotulo: "Mês", largura: 150, minimo: 100 },
     { chave: "fixos", rotulo: "Fixos", largura: 140, minimo: 100 },
     { chave: "variaveis", rotulo: "Variáveis", largura: 140, minimo: 100 },
-    { chave: "extras", rotulo: "Extras", largura: 140, minimo: 100 },
     { chave: "semNatureza", rotulo: "Sem natureza", largura: 150, minimo: 110 },
     { chave: "emprestimos", rotulo: "Voos de empréstimo", largura: 200, minimo: 110 },
     { chave: "total", rotulo: "Total", largura: 160, minimo: 120 },
@@ -1055,18 +1054,17 @@ export function FechamentoBalancoReferencia({
               <div className="overflow-x-auto px-1">
                 <table
                   className="fb-excel-table text-xs"
-                  style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "extras", "semNatureza", "total"] : undefined) }}
+                  style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
                 >
-                  {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "extras", "semNatureza", "total"] : undefined)}
+                  {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined)}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Mês{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[0])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Fixos{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[1])}</th>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Variáveis{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[2])}</th>
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Extras{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[3])}</th>
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[4])}</th>
-                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[5])}</th>}
-                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[6])}</th>
+                                            <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Sem natureza{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[3])}</th>
+                      {!participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Voos de empréstimo{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[4])}</th>}
+                      <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Total{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[5])}</th>
                     </tr>
                   </thead>
                   <tbody className="font-mono tabular-nums">
@@ -1075,8 +1073,7 @@ export function FechamentoBalancoReferencia({
                         <td className="font-medium capitalize">{mes.nome}</td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.fixos-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.fixos??0)))}</td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.variaveis-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.variaveis??0)))}</td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.extras-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.extras??0)))}</td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
+                                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(mes.naoClassificados-(participante?0:(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.naoClassificados??0)))}</td>
                         {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.mensais.find(m=>m.mes===mes.mes)?.emprestimo.total??0)}</td>}
                         <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">
                           <b>{money(mes.total)}</b>
@@ -1089,8 +1086,7 @@ export function FechamentoBalancoReferencia({
                       <td className="whitespace-nowrap px-4 py-2.5">Total do período</td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.fixos-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.fixos,0)))}</td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.variaveis-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.variaveis,0)))}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.extras-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.extras,0)))}</td>
-                      <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
+                                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.naoClassificados-(participante?0:b.mensais.reduce((s,m)=>s+m.emprestimo.naoClassificados,0)))}</td>
                       {!participante && <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(b.totalEmprestimos)}</td>}
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(total.total)}</td>
                     </tr>

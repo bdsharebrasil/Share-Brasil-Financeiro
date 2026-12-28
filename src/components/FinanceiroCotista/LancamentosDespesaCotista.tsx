@@ -245,6 +245,18 @@ function normalizarBusca(valor: string) {
     .toLocaleLowerCase("pt-BR");
 }
 
+function rotuloCategoriaLancamento(item: LancamentoEconomico) {
+  const doBackend = String(item.categoriaExibicao ?? "").trim();
+  if (doBackend) return doBackend;
+  const categoria = String(item.categoria ?? "").trim() || "Sem categoria";
+  const comparacao = normalizarBusca(categoria).trim().toUpperCase().replace(/\s+/g, " ");
+  const subcategoria = (item.subcategorias ?? []).map((valor) => String(valor ?? "").trim()).find(Boolean);
+  if (!subcategoria) return categoria;
+  if (comparacao === "ASSINATURAS" || comparacao === "ASSINATURA") return `ASSINATURAS/${subcategoria}`;
+  if (comparacao.includes("HANGAR")) return subcategoria;
+  return categoria;
+}
+
 function hojeLocal() {
   const data = new Date();
   return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
@@ -379,7 +391,7 @@ function DetalhesLancamento({
       <div className="fc-detalhe-grade">
         <div className="fc-detalhe-campo">
           <span>Categoria</span>
-          <strong>{lancamento.categoria || "—"}</strong>
+          <strong>{rotuloCategoriaLancamento(lancamento)}</strong>
         </div>
         <div className="fc-detalhe-campo">
           <span>Fornecedor</span>
@@ -728,12 +740,13 @@ export function LancamentosDespesaCotista({
         const parte = partesPorLancamento.get(item.id)?.get(cotistaFiltro.id);
         if (!parte || (parte.valorCentavos <= 0 && parte.pagoCentavos <= 0)) return false;
       }
-      if (categoriaFiltro && (item.categoria || "Sem categoria") !== categoriaFiltro) return false;
+      if (categoriaFiltro && rotuloCategoriaLancamento(item) !== categoriaFiltro) return false;
       if (fornecedorFiltro && nomeFornecedorLancamento(item, fornecedoresEdicao) !== fornecedorFiltro) return false;
       if (statusFiltro && statusLancamento(item.status).value !== statusFiltro) return false;
       if (!termo) return true;
       const texto = normalizarBusca([
         item.descricao,
+        rotuloCategoriaLancamento(item),
         item.categoria,
         nomeFornecedorLancamento(item, fornecedoresEdicao),
         documentoDoLancamento(item),
@@ -1533,7 +1546,7 @@ export function LancamentosDespesaCotista({
                   <span>Categoria</span>
                   <select value={categoriaFiltro} onChange={(evento) => setCategoriaFiltro(evento.target.value)}>
                     <option value="">Todas as categorias</option>
-                    {[...new Set(despesas.map((item) => item.categoria || "Sem categoria"))]
+                    {[...new Set(despesas.map((item) => rotuloCategoriaLancamento(item)))]
                       .sort((a, b) => a.localeCompare(b, "pt-BR"))
                       .map((categoria) => <option key={categoria} value={categoria}>{categoria}</option>)}
                   </select>
@@ -1667,9 +1680,9 @@ export function LancamentosDespesaCotista({
                               {colunaVisivel("categoria") && <td>
                                 <span
                                   className="fc-celula-categoria"
-                                  title={item.categoria || "Sem categoria"}
+                                  title={[rotuloCategoriaLancamento(item), item.categoria || "Sem categoria", ...(item.subcategorias ?? [])].filter(Boolean).join(" · ")}
                                 >
-                                  {item.categoria || "Sem categoria"}
+                                  {rotuloCategoriaLancamento(item)}
                                 </span>
                               </td>}
                               {colunaVisivel("fornecedor") && <td>
@@ -1742,7 +1755,7 @@ export function LancamentosDespesaCotista({
                             <ChevronRight size={14} className="fc-item-seta" aria-hidden="true" />
                           </span>
                           <span className="fc-item-meta">
-                            {[item.categoria || "Sem categoria", fornecedor].join(" · ")}
+                            {[rotuloCategoriaLancamento(item), fornecedor].join(" · ")}
                           </span>
                         </button>
                         <div className="fc-item-acoes">{acoesDaLinha(item, aberto, true)}</div>

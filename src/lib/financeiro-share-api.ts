@@ -574,6 +574,7 @@ function normalizarLancamentoCaixa(row: RegistroApi): Lancamento {
     motivoDivergenciaBaixa: textoApi(row.motivo_divergencia_baixa),
     observacoesBaixa: textoApi(row.observacoes_baixa),
     criadoPor: textoDaLinha(row, "criadoPor", "criado_por"),
+    registradoPor: textoDaLinha(row, "registradoPor", "registrado_por"),
 
     criadoEm: String(row.criadoEm ?? row.criado_em ?? ""),
     atualizadoEm: String(row.atualizadoEm ?? row.atualizado_em ?? ""),
@@ -612,6 +613,12 @@ export async function buscarCaixaEmpresa(filtros: FiltrosCaixaEmpresa = {}): Pro
 
     (!filtros.fluxo || item.fluxo === filtros.fluxo) && (!filtros.status || item.status === filtros.status) && (!filtros.categoriaId || item.categoriaId === filtros.categoriaId));
 
+}
+
+/** Linha original da tabela `lancamentos`, sem os ajustes de exibição da lista. */
+export async function buscarRegistroLancamento(id: string): Promise<Record<string, unknown> | null> {
+  const resposta = await financeiroRequest<{ lancamentos?: unknown[] }>("/api/financeiro/lancamentos");
+  return (resposta.lancamentos ?? []).map(registroApi).find((row) => String(row.id) === id) ?? null;
 }
 
 export type ContaBancariaLancamento = { id: string; nome: string | null };

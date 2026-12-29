@@ -16,19 +16,18 @@ import { classePapelPerfil } from "@/lib/papel-perfil";
 const AVATAR_PADRAO = "/icon.pilot.png";
 
 const TOPHEAD_CONTROL_SURFACE_CLASS =
-  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71,140,172,0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(14,25,36)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
+  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71, 172, 150, 0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(3,11,17)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
 
 const CIDADES_METEOROLOGIA = [
   { id: "SBSP", label: "São Paulo · SBSP" },
-  { id: "SBGR", label: "São Paulo / Guarulhos · SBGR" },
+  { id: "SBCY", label: "Cuiabá · SBCY" },
+  { id: "SBGR", label: "Guarulhos · SBGR" },
   { id: "SBRJ", label: "Rio de Janeiro · SBRJ" },
-  { id: "SBGL", label: "Rio de Janeiro / Galeão · SBGL" },
+  { id: "SBGL", label: "Galeão · SBGL" },
   { id: "SBBR", label: "Brasília · SBBR" },
   { id: "SBCF", label: "Belo Horizonte · SBCF" },
-  { id: "SBCY", label: "Cuiabá · SBCY" },
   { id: "SBPA", label: "Porto Alegre · SBPA" },
-  { id: "RECIFE", label: "Recife · SBRF" },
-  { id: "SALVADOR", label: "Salvador · SBSV" },
+  { id: "SBSV", label: "Salvador · SBSV" },
 ];
 
 function valorTemperatura(value: number | null | undefined) {
@@ -87,13 +86,13 @@ function WeatherTophead({ tema }: { tema: Tema }) {
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
         <ChevronDown size={12} className={cn("text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
-      {open && <div className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] max-h-[calc(100dvh-var(--app-header-height)-var(--safe-area-bottom)-8px)] w-auto overflow-y-auto rounded-xl border border-border bg-popover p-3.5 text-popover-foreground [html:not(.dark)_&]:border-[rgba(110,154,206,1)] shadow-[0_18px_45px_rgba(0,0,0,.3)] sm:inset-x-auto sm:right-4 sm:w-[min(92vw,350px)] md:absolute md:right-0 md:top-[calc(100%+10px)] md:max-h-[calc(100dvh-84px)] md:w-[350px]">
+      {open && <div className="fixed inset-x-2 top-[var(--app-header-height)] z-[1000] max-h-[calc(100dvh-var(--app-header-height)-var(--safe-area-bottom)-8px)] w-auto overflow-y-auto rounded-xl border border-border bg-popover p-3.5 text-popover-foreground [html:not(.dark)_&]:border-[rgba(110, 206, 150, 1)] shadow-[0_18px_45px_rgba(0,0,0,.3)] sm:inset-x-auto sm:right-4 sm:w-[min(92vw,350px)] md:absolute md:right-0 md:top-[calc(100%+10px)] md:max-h-[calc(100dvh-84px)] md:w-[350px]">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[.12em] text-primary">Condições atuais</p><p className="mt-1 break-words text-sm font-bold text-foreground">{selectedCity.label}</p></div></div>
         <SearchableCombobox items={CIDADES_METEOROLOGIA} value={icao} onChange={chooseCity} placeholder="Selecionar cidade" searchPlaceholder="Buscar cidade ou ICAO" emptyMessage="Cidade não cadastrada." icon={<CloudSun size={14} />} className="h-10 bg-card text-sm" />
         {loading ? <div className="flex items-center gap-2 py-5 text-xs text-muted-foreground">Consultando METAR...</div> : error ? <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">Não foi possível obter o METAR de {icao}. Tente novamente em instantes.</div> : <>
           <div className="mt-3 grid grid-cols-2 gap-2"><WeatherTopMetric label="Temperatura" value={valorTemperatura(weather?.temperature_c)} /><WeatherTopMetric label="Vento" value={valorVento(weather)} /><WeatherTopMetric label="Ponto de orvalho" value={valorTemperatura(weather?.dew_point_c)} /><WeatherTopMetric label="QNH" value={weather?.qnh_hpa == null ? "—" : `${weather.qnh_hpa} hPa`} /></div>
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-2.5 text-[11px] text-muted-foreground"><Wind size={14} className="mt-0.5 shrink-0 text-primary" /><span className="min-w-0 break-words">METAR <strong className="font-mono text-foreground">{weather?.loc || icao}</strong>{weather?.observed_at ? ` · ${weather.observed_at}` : ""}</span></div>
-          {weather?.metar && <p className="mt-2 break-words rounded-lg border border-border bg-secondary/40 p-2.5 font-sans text-[11px] leading-relaxed text-[rgba(5,87,131,1)]">{weather.metar}</p>}
+          {weather?.metar && <p className="mt-2 break-words rounded-lg border border-border bg-secondary/40 p-2.5 font-sans text-[11px] leading-relaxed text-[rgba(48, 147, 201, 1)]">{weather.metar}</p>}
           <p className="mt-3 text-[11px] text-muted-foreground">Informações meteorológicas · AISWEB/DECEA</p>
         </>}
       </div>}

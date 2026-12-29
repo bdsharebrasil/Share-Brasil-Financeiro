@@ -67,6 +67,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import {
   buscarLancamentosComContasBancarias,
   buscarCaixaEmpresa,
+  buscarRegistroLancamento,
   buscarVinculosReembolso,
   buscarMovimentosHolding,
   buscarOpcoesFinanceiroShare,
@@ -106,6 +107,7 @@ import { AbaSolicitacoesPagamento } from "./AbaSolicitacoesPagamento";
 import { EspelhoLancamentosCotista } from "./EspelhoLancamentosCotista";
 import { RelatorioMensalCaixaShare } from "./RelatorioMensalCaixaShare";
 import { ControleZoomTabela, useZoomTabela } from "./ControleZoomTabela";
+import { CampoPagoPor } from "./CampoPagoPor";
 import { opcoesPeriodicidade } from "@/data/opcoes";
 import { TabsBtn, TabsProvider } from "@/components/ui/animated-tabs";
 import { DockFinanceiroMac, type ItemDockFinanceiro } from "@/components/ui/DockFinanceiroMac";
@@ -317,6 +319,36 @@ function lerTexto(raw: Record<string, unknown>, ...chaves: string[]) {
   const valor = chaves.map((chave) => raw[chave]).find((item) => item !== undefined && item !== null && item !== "");
   return typeof valor === "string" || typeof valor === "number" ? String(valor).trim() || null : null;
 }
+function edicaoDoRegistro(registro: Record<string, unknown>): LancamentoEdicao {
+  const texto = (...chaves: string[]) => lerTexto(registro, ...chaves);
+  const valorOriginal = (chave: string) => (typeof registro[chave] === "string" ? registro[chave] as string : null);
+  return {
+    id: String(registro.id),
+    descricao: valorOriginal("descricao"),
+    fluxo: texto("fluxo"),
+    categoriaId: texto("categoria_share_id", "categoria_id"),
+    categoria: texto("categoria_nome"),
+    grupoCategoria: texto("grupo_categoria"),
+    valorCentavos: Number(registro.valor_centavos ?? 0),
+    data: texto("data_emissao"),
+    prazo: texto("data_vencimento"),
+    periodicidade: texto("periodicidade")?.toUpperCase() as LancamentoEdicao["periodicidade"],
+    fornecedorId: texto("fornecedores_favoritos_id", "fornecedor_id"),
+    fornecedor: valorOriginal("fornecedor_nome"),
+    numeroDoc: texto("numero_doc"),
+    observacoes: valorOriginal("observacoes"),
+    categoriaClienteId: texto("categoria_cliente_id"),
+    dataPagamento: texto("data_pagamento"),
+    contaBancariaId: texto("conta_bancaria_id"),
+    contaBancariaRotulo: texto("banco_pagamento_nome"),
+    formaPagamento: texto("forma_pagamento"),
+    comprovanteUrl: texto("comprovante_url"),
+    pagoPor: valorOriginal("pago_por"),
+    status: texto("status"),
+    anexos: anexosFinanceiros(registro),
+  };
+}
+
 function dataBaixaLinha(linha: LinhaConta) {
   const raw = linha.raw as unknown as Record<string, unknown>;
   const pagamento = lerTexto(raw, "dataPagamento", "data_pagamento");
@@ -471,6 +503,13 @@ function Detalhes({ linha, dados }: { linha: LinhaConta; dados: DetalhesLancamen
         <div><dt>Vencimento</dt><dd>{dataOuTraco(linha.dataVencimento)}</dd></div>
         <div><dt>{fluxoRelatorio(linha) === "ENTRADA" ? "Data de recebimento" : "Data de pagamento"}</dt><dd>{dataOuTraco(dataBaixaLinha(linha))}</dd></div>
         <div><dt>Favorecido</dt><dd>{linha.favorecidoPessoa || linha.favorecido || "—"}</dd></div>
+        {fluxoRelatorio(linha) === "SAIDA" && <CampoPagoPor
+          despesaCliente={lerTexto(raw, "tipoCaixa", "tipo_caixa")?.toUpperCase() === "CLIENTE"}
+          pagoPor={lerTexto(raw, "pagoPor", "pago_por")}
+          registradoPor={lerTexto(raw, "registradoPor", "registrado_por")}
+          aeronaveId={linha.aeronaveId}
+        />}
+        <div><dt>Periodicidade</dt><dd>{opcoesPeriodicidade.find((opcao) => opcao.id === linha.periodicidade)?.label ?? linha.periodicidade ?? "—"}</dd></div>
         <div><dt>Nº do documento</dt><dd>{numeroDocumento || "—"}</dd></div>
         <div><dt>Nº do recibo</dt><dd>{numeroRecibo || "—"}</dd></div>
         <div><dt>Nº do demonstrativo</dt><dd>{numeroDemonstrativo || "—"}</dd></div>
@@ -1366,7 +1405,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     }
   }
 
-  function editarLinha(linha: LinhaConta) {
+  async function editarLinha(linha: LinhaConta) {
     if (ehEspelhoFolha(linha)) return;
     const movimento = movimentoDaLinha(linha);
     if (movimento) { setMenuLinhaId(null); setMovimentoEditando(movimento); return; }
@@ -1374,24 +1413,13 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
     const id = String(raw.lancamentoId ?? linha.id ?? "");
     if (!id) return;
     setMenuLinhaId(null);
-    setLancamentoEditando({
-      id, descricao: linha.descricao, fluxo: linha.fluxo,
-      categoriaId: String(raw.categoriaId ?? raw.categoria_share_id ?? raw.categoria_id ?? "") || null,
-      categoria: linha.categoria, grupoCategoria: String(raw.grupoCategoria ?? raw.grupo_categoria ?? "") || null,
-      valorCentavos: Math.round(Number(raw.valor ?? linha.valor) * 100), data: linha.dataLancamento, prazo: linha.dataVencimento, periodicidade: linha.periodicidade as LancamentoEdicao["periodicidade"],
-      fornecedorId: String(raw.fornecedorId ?? raw.fornecedor_id ?? raw.fornecedores_favoritos_id ?? "") || null,
-      fornecedor: linha.fornecedor ?? linha.favorecido, numeroDoc: String(raw.numeroDoc ?? raw.numero_doc ?? raw.numero_nf ?? linha.documento ?? "") || null,
-      observacoes: String(raw.observacoes ?? "") || null,
-      categoriaClienteId: String(raw.categoriaClienteId ?? raw.categoria_cliente_id ?? "") || null,
-      dataPagamento: String(raw.dataPagamento ?? raw.data_pagamento ?? raw.dataRecebimento ?? raw.data_recebimento ?? "") || null,
-      contaBancariaId: String(raw.contaBancariaId ?? raw.conta_bancaria_id ?? raw.bancoPagamento ?? raw.banco_pagamento ?? raw.bancoRecebimento ?? raw.banco_recebimento ?? "") || null,
-      contaBancariaRotulo: String(raw.bancoPagamento ?? raw.banco_pagamento ?? raw.bancoRecebimento ?? raw.banco_recebimento ?? "") || null,
-      formaPagamento: String(raw.formaPagamento ?? raw.forma_pagamento ?? "") || null,
-      comprovanteUrl: String(raw.comprovantePagamentoUrl ?? raw.comprovante_url ?? raw.comprovanteRecebimentoUrl ?? raw.comprovante_recebimento_url ?? "") || null,
-      pagoPor: String(raw.pagoPor ?? raw.pago_por ?? "") || null,
-      status: linha.statusOriginal,
-      anexos: (() => { const valor = raw.anexos ?? raw.anexos_json; try { const itens = Array.isArray(valor) ? valor : valor ? JSON.parse(String(valor)) : []; return Array.isArray(itens) ? itens.filter((item) => item && item.url).map((item) => ({ id: item.id, nome: String(item.nome ?? "Documento"), url: String(item.url), tipo: item.tipo ?? null })) : []; } catch { return []; } })(),
-    });
+    try {
+      const registro = await buscarRegistroLancamento(id);
+      if (!registro) { toast.error("Este lançamento não foi encontrado no banco de dados."); return; }
+      setLancamentoEditando(edicaoDoRegistro(registro));
+    } catch (error) {
+      toast.error(userFacingMessage(error, "Não foi possível carregar o lançamento para edição."));
+    }
   }
 
   function iniciarResize(evento: ReactPointerEvent<HTMLSpanElement>, chave: ChaveColuna) {

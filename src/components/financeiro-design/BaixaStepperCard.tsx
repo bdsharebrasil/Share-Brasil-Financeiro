@@ -4,6 +4,7 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  CircleFadingArrowUpIcon,
   CreditCard,
   FileText,
   Landmark,
@@ -619,6 +620,14 @@ export function BaixaStepperCard({
     .every((rateio) => Number.isSafeInteger(rateio.valorPagoRealCentavos) && Number(rateio.valorPagoRealCentavos) >= 0);
   const contasAtivas = contasBancarias.filter((i) => i.ativo !== false && i.ativo !== 0);
 
+  const [idUnicoInicial] = useState(() => {
+    const comCota = rateios.filter((r) => Number(r.percentual || 0) > 0);
+    return comCota.length === 1 && Number(comCota[0].percentual) >= 99.95 && comCota[0].saldoPendente !== false
+      ? comCota[0].id
+      : null;
+  });
+  const [comprovantesPorPagador, setComprovantesPorPagador] = useState<Record<string, string>>({});
+
   const somaPercentual = useMemo(
     () => rateios.reduce((s, r) => s + Number(r.percentual || 0), 0),
     [rateios],
@@ -631,10 +640,74 @@ export function BaixaStepperCard({
   const unicoResponsavel = participantes.length === 1 && Number(participantes[0].percentual) >= 99.95;
   const comprovantePorLinha = !pagadorUnicoNaEntrada && !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
-  const modoRateioOpcional = pagamentoPorRateio && permitirRemoverCotistaRateio && Boolean(conta.cotistaId) && unicoResponsavel;
-  const rateiosVisiveis = modoRateioOpcional && !ratearEntreCotistas
-    ? rateios.filter((r) => r.cotistaId === conta.cotistaId || r.id === participantes[0]?.id)
+  const modoRateioOpcional = pagamentoPorRateio && permitirRemoverCotistaRateio && idUnicoInicial !== null;
+  const somenteCotistaUnico = modoRateioOpcional && !ratearEntreCotistas;
+  const rateiosVisiveis = somenteCotistaUnico
+    ? rateios.filter((r) => r.id === idUnicoInicial)
     : rateios;
+
+  const chavePagador = (r: FlipCotista) => `${r.tipoPagador || "COTISTA"}:${r.pagoPorId || r.cotistaId || r.id}`;
+  const participaDaBaixa = (r: FlipCotista) =>
+    Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false;
+  // Um comprovante por pagador, exibido de preferência na linha do próprio cotista pagante.
+  const linhaDoComprovante = new Map<string, string>();
+  rateios.filter(participaDaBaixa).forEach((r) => {
+    const chave = chavePagador(r);
+    if (!linhaDoComprovante.has(chave) || r.cotistaId === (r.pagoPorId || r.cotistaId)) {
+      linhaDoComprovante.set(chave, r.id);
+    }
+  });
+
+  const alternarRateio = (ativo: boolean) => {
+    setRatearEntreCotistas(ativo);
+    if (ativo) return;
+    setRateios((l) =>
+      l.map((i) => {
+        const valorLinha = i.id === idUnicoInicial ? valorCentavos : 0;
+        return {
+          ...i,
+          percentual: valorLinha ? 100 : 0,
+          valorCentavos: valorLinha,
+          valorPagoRealCentavos: valorLinha,
+          valorPagoRealEditado: false,
+          pagarAgora: true,
+        };
+      }),
+    );
+  };
+
+  const selecionarCotistaRateio = (id: string, cotistaId: string) => {
+    const c = cotistasDisponiveis.find((i) => i.id === cotistaId);
+    setRateios((l) => {
+      const atual = l.find((it) => it.id === id);
+      return l.map((it) => {
+        if (it.id === id) {
+          return {
+            ...it,
+            cotistaId: c?.id || null,
+            socioId: c?.socioId || null,
+            nome: c?.nome || "",
+            pagoPorId: c?.id || null,
+            tipoPagador: "COTISTA" as const,
+            pagoPor: c?.nome || "",
+          };
+        }
+        // Troca com a linha sem cota do cotista escolhido, para ele não aparecer duas vezes.
+        if (c && atual && it.cotistaId === c.id && !Number(it.percentual || 0)) {
+          return {
+            ...it,
+            cotistaId: atual.cotistaId,
+            socioId: atual.socioId,
+            nome: atual.nome,
+            pagoPorId: atual.cotistaId,
+            tipoPagador: "COTISTA" as const,
+            pagoPor: atual.nome,
+          };
+        }
+        return it;
+      });
+    });
+  };
 
   const iniciarEdicaoCampo = (campo: CampoDadosDespesa, valorAtual: string) => {
     if (disabled) return;
@@ -930,10 +1003,11 @@ export function BaixaStepperCard({
       return recalcularValoresRateio(restantes, valorCentavos, percentuaisAposRemocao(restantes));
     });
 
-  const uploadComprovanteIndividual = (id: string, file: File | null) => {
+  const uploadComprovanteIndividual = (linha: FlipCotista, file: File | null) => {
     if (!file || !onComprovanteIndividual) return;
-    void onComprovanteIndividual(id, file).then((url) => {
-      if (url) atualizarCampoRateio(id, "comprovanteUrl", url);
+    const chave = chavePagador(linha);
+    void onComprovanteIndividual(linha.id, file).then((url) => {
+      if (url) setComprovantesPorPagador((atuais) => ({ ...atuais, [chave]: url }));
     });
   };
 
@@ -1028,7 +1102,13 @@ export function BaixaStepperCard({
         formaPagamento: formaFinal,
         comprovanteUrl: comprovanteUrl || undefined,
         observacoes: exigirCotistaCadastrado ? undefined : observacoes || undefined,
-        rateios: ehDespesaShare ? [] : rateios,
+        rateios: ehDespesaShare
+          ? []
+          : onComprovanteIndividual
+            ? rateios.map((r) =>
+                participaDaBaixa(r) ? { ...r, comprovanteUrl: comprovantesPorPagador[chavePagador(r)] ?? null } : r,
+              )
+            : rateios,
         pagoPor: linhaPrincipal?.pagoPor || quemPagouNome.trim() || undefined,
         pagamentoUnico: pagamentoPorRateio ? pagamentoUnicoAtivo : undefined,
         pagadorUnicoId: pagamentoPorRateio && pagamentoUnicoAtivo ? pagadorUnicoId : undefined,
@@ -1108,7 +1188,11 @@ export function BaixaStepperCard({
     <section
       className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
         cardDividido
-          ? `baixa-split-shell baixa-split-shell--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} mx-0 my-2 max-h-[92dvh] max-w-[1120px] pt-0 pr-0 pb-0 pl-[3px] sm:mx-2 sm:my-3`
+          ? `baixa-split-shell baixa-split-shell--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} ${
+              ehDespesaShare
+                ? "max-w-[840px] mx-0 my-1 sm:mx-1 sm:my-2"
+                : `${variante === "PAGAMENTO_DIRETO_COTISTA" ? "max-w-[800px]" : "max-w-[1000px]"} mx-0 my-2 sm:mx-2 sm:my-3`
+            } pt-0 pr-0 pb-0 pl-[3px]`
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
       }`}
       style={estiloBorda}
@@ -1147,7 +1231,7 @@ export function BaixaStepperCard({
           disabled={disabled}
           aria-label="Fechar baixa"
           title="Fechar"
-          className={`absolute right-3 top-3 z-30 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+          className={`absolute right-3 top-3 z-50 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
             cardDividido ? "border-[rgba(208,2,27,1)] bg-white/90 text-[rgba(208,2,27,1)]" : "border-white/15 text-white/85"
           }`}
         >
@@ -1205,8 +1289,15 @@ export function BaixaStepperCard({
         </div>
       )}
 
-      {/* Corpo rolável */}
-      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "ml-[2px] mr-[6px] -mt-6 -mb-[27px] pt-14 pr-[13px] grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
+      <div
+        className={
+          cardDividido
+            ? `min-h-0 grid grid-cols-1 content-start lg:grid-cols-2 ${
+                ehDespesaShare ? "gap-1 p-1 sm:gap-2 sm:p-2" : "gap-2 p-2 sm:gap-3 sm:p-3"
+              }`
+            : "min-h-0 flex-1 overflow-y-auto space-y-3 px-1 pb-2"
+        }
+      >
         {recibo && (
           <div
             className={`m-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm ${
@@ -1237,9 +1328,9 @@ export function BaixaStepperCard({
         {/* Coluna Esquerda (dados + anexos) */}
         {(etapa === 1 || cardDividido) && (
           <div
-            className={`space-y-3 ${
+            className={`min-w-0 ${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
-                ? `baixa-split-left baixa-split-left--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} -mt-[31px] mr-0 mb-[16px] ml-0 pt-[14px] pr-3 pb-[20px] pl-2 text-white lg:mr-[38px] lg:ml-[9px] lg:border-r lg:border-white/10`
+                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? "pt-12 sm:pt-12 lg:pt-2" : ""}`
                 : ""
             }`}
           >
@@ -1265,7 +1356,7 @@ export function BaixaStepperCard({
               }
             />
 
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+            <div className="grid grid-cols-1 gap-x-3 gap-y-2.5 min-[420px]:grid-cols-2">
               <CampoEditavel
                 label={rotuloDestino}
                 value={direcionadaPara || "Não informado"}
@@ -1557,89 +1648,15 @@ export function BaixaStepperCard({
         {/* Coluna Direita (clara no split, escura no stepper) */}
         {(etapa === 2 || cardDividido) && (
           <div
-            className={`space-y-3 ${
+            className={`${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
-                ? "baixa-split-right -mt-[36px] mr-0 mb-[32px] ml-0 flex flex-col overflow-hidden rounded-[24px] pt-[17px] pr-3 pb-0 pl-3 text-left text-slate-900 lg:mr-[40px] lg:ml-[-31px] lg:pr-[30px] lg:pl-[6px]"
+                ? `baixa-split-right flex min-w-0 flex-col rounded-[20px] ${
+                    ehDespesaShare ? "p-2 text-left text-slate-900 sm:p-3" : "p-3 text-left text-slate-900 sm:p-4"
+                  } ${onFechar ? (ehDespesaShare ? "lg:pt-10" : "lg:pt-14") : ""}`
                 : "text-foreground"
             }`}
           >
-            {!ehDespesaShare && (
-              <div
-                className={`space-y-2.5 rounded-2xl border ${
-                  cardDividido ? "-my-1 mx-[18px] px-[34px] py-[9px] border-slate-200 bg-white shadow-sm" : "p-4 border-border bg-background"
-                }`}
-              >
-                <div className={`grid gap-3 text-center ${cardDividido ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3"}`}>
-                  <div>
-                    <span
-                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
-                        cardDividido ? "text-slate-500" : "text-muted-foreground"
-                      }`}
-                    >
-                      Total
-                    </span>
-                    <strong className={`text-sm font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
-                      {moeda(valorCentavos)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span
-                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
-                        cardDividido ? "text-slate-500" : "text-muted-foreground"
-                      }`}
-                    >
-                      {exigirCotistaCadastrado ? "Recebido" : "Rateado"}
-                    </span>
-                    <strong className={`text-sm font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
-                      {moeda(exigirCotistaCadastrado ? valorPagoRateioCentavos : somaRateio)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span
-                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
-                        cardDividido ? "text-slate-500" : "text-muted-foreground"
-                      }`}
-                    >
-                      Percentual
-                    </span>
-                    <strong
-                      className={`text-sm font-bold tabular-nums ${
-                        rateioFechado
-                          ? cardDividido
-                            ? "text-emerald-700"
-                            : "text-emerald-600 dark:text-emerald-400"
-                          : cardDividido
-                            ? "text-amber-700"
-                            : "text-amber-700 dark:text-amber-300"
-                      }`}
-                    >
-                      {somaPercentual.toFixed(2)}%
-                    </strong>
-                  </div>
-                </div>
-
-                {exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos && (
-                  <p className={`text-center text-[11px] font-medium ${cardDividido ? "text-amber-700" : "text-amber-300"}`}>
-                    Faltam {moeda(Math.abs(valorCentavos - valorPagoRateioCentavos))} para fechar o recebimento.
-                  </p>
-                )}
-
-                <div
-                  className={`h-1.5 w-full overflow-hidden rounded-full ${
-                    cardDividido ? "bg-slate-200" : "bg-muted/50"
-                  }`}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      rateioFechado ? "bg-emerald-500" : "bg-amber-400"
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            {!entradaCaixaShare && (
+            {!entradaCaixaShare && !ehDespesaShare && (
               <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " my-[7px]" : ""}`}>
                 {!exigirCotistaCadastrado && (
                   <Campo label="Valor total (R$)" lightSurface={cardDividido}>
@@ -1652,23 +1669,21 @@ export function BaixaStepperCard({
                     />
                   </Campo>
                 )}
-                {!ehDespesaShare && (
-                  <Campo label="Tipo de rateio" lightSurface={cardDividido}>
-                    <select
-                      className={cardDividido ? selSplitLight : sel}
-                      value={tipoRateio}
-                      onChange={(e) => setTipoRateio(e.target.value)}
-                      disabled={disabled}
-                    >
-                      <option value="">Selecione</option>
-                      {opcoesRateio.map((opcao) => (
-                        <option key={opcao.id} value={opcao.id}>
-                          {opcao.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
-                )}
+                <Campo label="Tipo de rateio" lightSurface={cardDividido}>
+                  <select
+                    className={cardDividido ? selSplitLight : sel}
+                    value={tipoRateio}
+                    onChange={(e) => setTipoRateio(e.target.value)}
+                    disabled={disabled}
+                  >
+                    <option value="">Selecione</option>
+                    {opcoesRateio.map((opcao) => (
+                      <option key={opcao.id} value={opcao.id}>
+                        {opcao.label}
+                      </option>
+                    ))}
+                  </select>
+                </Campo>
               </div>
             )}
 
@@ -1678,7 +1693,7 @@ export function BaixaStepperCard({
                   cardDividido ? "border-slate-200 bg-slate-100/80" : "border-border bg-muted/50"
                 }`}
               >
-                <div className="mb-2 flex items-center justify-between gap-2">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span
                       className={`text-[10px] font-semibold uppercase tracking-[.12em] ${
@@ -1695,20 +1710,21 @@ export function BaixaStepperCard({
                       {rateiosVisiveis.length}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5">
-                    {modoRateioOpcional && !ratearEntreCotistas && (
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {modoRateioOpcional && (
                       <button
                         type="button"
-                        onClick={() => setRatearEntreCotistas(true)}
+                        onClick={() => alternarRateio(!ratearEntreCotistas)}
+                        aria-pressed={ratearEntreCotistas}
                         disabled={disabled}
                         className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
                           cardDividido ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50" : "border-border bg-muted/50 text-muted-foreground"
                         }`}
                       >
-                        Ratear entre cotistas
+                        {ratearEntreCotistas ? "Cancelar rateio" : "Ratear entre cotistas"}
                       </button>
                     )}
-                    {(!modoRateioOpcional || ratearEntreCotistas) && rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
+                    {!somenteCotistaUnico && rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
                       <button
                         type="button"
                         onClick={dividirRateioIgualmente}
@@ -1722,7 +1738,7 @@ export function BaixaStepperCard({
                         Dividir igualmente
                       </button>
                     )}
-                    {!naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
+                    {!somenteCotistaUnico && !naoCriarRateio && (!cotistasDisponiveis.length || rateios.length < cotistasDisponiveis.length) && (
                       <button
                         type="button"
                         onClick={adicionarCotistaRateio}
@@ -1764,24 +1780,7 @@ export function BaixaStepperCard({
                           <select
                             className={`${cardDividido ? selSplitLight : selCompact} flex-1 font-semibold`}
                             value={r.cotistaId || ""}
-                            onChange={(e) => {
-                              const c = cotistasDisponiveis.find((i) => i.id === e.target.value);
-                              setRateios((l) =>
-                                l.map((it) =>
-                                  it.id === r.id
-                                    ? {
-                                        ...it,
-                                        cotistaId: c?.id || null,
-                                        socioId: c?.socioId || null,
-                                        nome: c?.nome || "",
-                                        pagoPorId: c?.id || null,
-                                        tipoPagador: "COTISTA" as const,
-                                        pagoPor: c?.nome || "",
-                                      }
-                                    : it,
-                                ),
-                              );
-                            }}
+                            onChange={(e) => selecionarCotistaRateio(r.id, e.target.value)}
                             disabled={disabled || cotistasCarregando || cotistasDisponiveis.length === 0}
                           >
                             <option value="">
@@ -1806,6 +1805,9 @@ export function BaixaStepperCard({
                             disabled={disabled}
                           />
                         )}
+                        {somenteCotistaUnico ? (
+                          <span className="shrink-0 text-[11px] font-bold tabular-nums">100%</span>
+                        ) : (
                         <button
                           type="button"
                           onClick={() => definirCemPorCento(r.id)}
@@ -1818,7 +1820,8 @@ export function BaixaStepperCard({
                         >
                           {textoPercentualPill(r.percentual)}
                         </button>
-                        {(!pagamentoPorRateio || permitirRemoverCotistaRateio) && (
+                        )}
+                        {!somenteCotistaUnico && (!pagamentoPorRateio || permitirRemoverCotistaRateio) && (
                           <button
                             type="button"
                             onClick={(event) => {
@@ -1840,27 +1843,31 @@ export function BaixaStepperCard({
                       </div>
 
                       <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <Campo label="Percentual (%)" lightSurface={cardDividido}>
-                          <InputRateio
-                            valorNumerico={r.percentual}
-                            formatar={formatarPercentualTexto}
-                            className={cardDividido ? inpSplitLight : inpCompact}
-                            onValorChange={(texto) => alterarPercentual(r.id, texto)}
-                            disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
-                          />
-                        </Campo>
-                        <Campo
-                          label={exigirCotistaCadastrado ? "Valor rateado (R$)" : "Valor individual (R$)"}
-                          lightSurface={cardDividido}
-                        >
-                          <InputRateio
-                            valorNumerico={r.valorCentavos}
-                            formatar={paraTexto}
-                            className={cardDividido ? inpSplitLight : inpCompact}
-                            onValorChange={(texto) => alterarValorRateio(r.id, texto)}
-                            disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
-                          />
-                        </Campo>
+                        {!somenteCotistaUnico && (
+                          <>
+                          <Campo label="Percentual (%)" lightSurface={cardDividido}>
+                            <InputRateio
+                              valorNumerico={r.percentual}
+                              formatar={formatarPercentualTexto}
+                              className={cardDividido ? inpSplitLight : inpCompact}
+                              onValorChange={(texto) => alterarPercentual(r.id, texto)}
+                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
+                            />
+                          </Campo>
+                          <Campo
+                            label={exigirCotistaCadastrado ? "Valor rateado (R$)" : "Valor individual (R$)"}
+                            lightSurface={cardDividido}
+                          >
+                            <InputRateio
+                              valorNumerico={r.valorCentavos}
+                              formatar={paraTexto}
+                              className={cardDividido ? inpSplitLight : inpCompact}
+                              onValorChange={(texto) => alterarValorRateio(r.id, texto)}
+                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
+                            />
+                          </Campo>
+                          </>
+                        )}
                         {exigirCotistaCadastrado && (
                           <Campo label="Valor pago (R$)" lightSurface={cardDividido} className="sm:col-span-2">
                             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
@@ -1889,7 +1896,7 @@ export function BaixaStepperCard({
                             </div>
                           </Campo>
                         )}
-                        {pagamentoPorRateio && r.pagarAgora !== false && r.saldoPendente !== false && (
+                        {pagamentoPorRateio && participaDaBaixa(r) && (
                           <>
                             <Campo label="Pago por" lightSurface={cardDividido}>
                               <select
@@ -1934,15 +1941,16 @@ export function BaixaStepperCard({
                                 ))}
                               </select>
                             </Campo>
-                            {onComprovanteIndividual && r.pagoPorId && (
+                            {onComprovanteIndividual && linhaDoComprovante.get(chavePagador(r)) === r.id && (
                               <Campo label="Comprovante do cotista pagante" lightSurface={cardDividido}>
                                 <UploadIcone
                                   titulo="Comprovante do cotista pagante"
-                                  rotulo={r.comprovanteUrl ? "Comprovante anexado" : "Anexar comprovante"}
-                                  anexado={Boolean(r.comprovanteUrl)}
+                                  rotulo="Anexar comprovante"
+                                  anexado={Boolean(comprovantesPorPagador[chavePagador(r)])}
                                   maxMb={comprovanteMaxSizeMb}
                                   disabled={disabled}
-                                  onFile={(arquivo) => uploadComprovanteIndividual(r.id, arquivo)}
+                                  lightSurface={cardDividido}
+                                  onFile={(arquivo) => uploadComprovanteIndividual(r, arquivo)}
                                 />
                               </Campo>
                             )}
@@ -1957,12 +1965,20 @@ export function BaixaStepperCard({
 
             {/* Dados bancários e pagamento: no split ficam sempre visíveis, sem etapa */}
             {(etapa === 2 || cardDividido) && (
-              <div className={cardDividido ? "space-y-3 mt-1 pt-0" : "space-y-3 pt-1"}>
+              <div
+                className={
+                  ehDespesaShare
+                    ? "space-y-2 mt-0 pt-0"
+                    : cardDividido
+                      ? "space-y-3 mt-1 pt-0"
+                      : "space-y-3 pt-1"
+                }
+              >
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div
-                    className={`rounded-2xl border p-3 ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "p-2" : "p-3"} ${
                       cardDividido
-                        ? "-mt-[7px] -mb-[7px] border-[rgba(230,182,28,1)] bg-[rgba(236,216,136,0.7)]"
+                        ? "border-[rgba(230,182,28,1)] bg-[rgba(236,216,136,0.7)]"
                         : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
@@ -2029,6 +2045,7 @@ export function BaixaStepperCard({
                         anexado={Boolean(comprovanteUrl)}
                         maxMb={comprovanteMaxSizeMb}
                         disabled={disabled || !onComprovante}
+                        lightSurface={cardDividido}
                         onFile={(arquivo) => {
                           if (arquivo && onComprovante) void onComprovante(arquivo).then((url) => url && setComprovanteUrl(url));
                         }}
@@ -2039,7 +2056,7 @@ export function BaixaStepperCard({
 
                 {onAgendarPagamento && (
                   <div
-                    className={`rounded-2xl border p-3 ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "p-2" : "p-3"} ${
                       cardDividido ? "border-[rgba(152,184,238,1)] bg-[rgba(225,242,250,1)]" : "border-border bg-background"
                     }`}
                   >
@@ -2084,16 +2101,81 @@ export function BaixaStepperCard({
               </p>
             )}
 
-            {/* Total e CTA na base da coluna direita */}
-            <div className={`border-t ${cardDividido ? "mt-[5px] ml-[10px] mr-1 pt-0 pb-0.5 pl-12 pr-[22px] border-slate-200" : "mt-auto pt-3 border-border"}`}>
-              <div className="mb-3 flex items-baseline justify-between">
-                <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
-                  {entradaCaixaShare ? "Total do recebimento" : "Total da baixa"}
-                </span>
-                <strong className={`text-lg font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
-                  {moeda(pagamentoPorRateio ? valorCentavos : valorEfetivoBaixaCentavos)}
-                </strong>
-              </div>
+            {/* Resumo e CTA na base da coluna direita */}
+            <div className={`mt-auto border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+              {ehDespesaShare ? (
+                <div className={`${ehDespesaShare ? "mb-2" : "mb-3"} flex items-baseline justify-between gap-2`}>
+                  <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
+                    Total da baixa
+                  </span>
+                  <strong className={`text-lg font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
+                    {moeda(valorEfetivoBaixaCentavos)}
+                  </strong>
+                </div>
+              ) : (
+                <div
+                  role="group"
+                  aria-label="Resumo da baixa"
+                  className={`${ehDespesaShare ? "mb-2 space-y-2 p-2" : "mb-3 space-y-2.5 p-3"} rounded-2xl border ${
+                    cardDividido ? "border-slate-200 bg-white shadow-sm" : "border-border bg-background"
+                  }`}
+                >
+                  <p
+                    className={`text-[10px] font-semibold uppercase tracking-[.12em] ${
+                      cardDividido ? "text-slate-600" : "text-muted-foreground"
+                    }`}
+                  >
+                    Resumo
+                  </p>
+                  {participantes.length > 1 && (
+                    <ul className={`divide-y text-xs ${cardDividido ? "divide-slate-100" : "divide-border"}`}>
+                      {participantes.map((r) => (
+                        <li key={r.id} className="flex items-baseline gap-2 py-1.5">
+                          <span className="min-w-0 flex-1 break-words">{r.nome || "Cotista não selecionado"}</span>
+                          <span className={`shrink-0 tabular-nums ${cardDividido ? "text-slate-500" : "text-muted-foreground"}`}>
+                            {textoPercentualPill(r.percentual)}
+                          </span>
+                          <strong className="shrink-0 tabular-nums">{moeda(r.valorCentavos)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <dl className="grid grid-cols-3 gap-2 text-center">
+                    {[
+                      { rotulo: "Valor total", valor: moeda(valorCentavos) },
+                      {
+                        rotulo: exigirCotistaCadastrado ? "Recebido" : "Rateado",
+                        valor: moeda(exigirCotistaCadastrado ? valorPagoRateioCentavos : somaRateio),
+                      },
+                      { rotulo: "Percentual", valor: textoPercentualPill(somaPercentual) },
+                    ].map((item) => (
+                      <div key={item.rotulo} className="min-w-0">
+                        <dt
+                          className={`text-[10px] font-semibold uppercase tracking-[.06em] ${
+                            cardDividido ? "text-slate-500" : "text-muted-foreground"
+                          }`}
+                        >
+                          {item.rotulo}
+                        </dt>
+                        <dd className="break-words text-sm font-bold tabular-nums">{item.valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos && (
+                    <p className={`text-center text-[11px] font-medium ${cardDividido ? "text-amber-700" : "text-amber-300"}`}>
+                      Faltam {moeda(Math.abs(valorCentavos - valorPagoRateioCentavos))} para fechar o recebimento.
+                    </p>
+                  )}
+                  <div className={`h-1.5 w-full overflow-hidden rounded-full ${cardDividido ? "bg-slate-200" : "bg-muted/50"}`}>
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        rateioFechado ? "bg-emerald-500" : "bg-amber-400"
+                      }`}
+                      style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="flex items-center gap-2.5">
                 {etapa > 1 && (
@@ -2117,7 +2199,7 @@ export function BaixaStepperCard({
                     type="button"
                     disabled={disabled}
                     onClick={() => irParaEtapa(etapa + 1)}
-                    className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
                       cardDividido ? "baixa-split-cta" : "bg-primary text-primary-foreground hover:bg-primary/90"
                     }`}
                   >
@@ -2130,7 +2212,7 @@ export function BaixaStepperCard({
                     disabled={bloqueadoParaSalvar}
                     onClick={() => void salvar()}
                     aria-label={tituloBotao}
-                    className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50 ${
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${
                       cardDividido ? "baixa-split-cta" : "bg-primary text-primary-foreground hover:bg-primary/90"
                     }`}
                   >
@@ -2153,6 +2235,7 @@ function UploadIcone({
   anexado,
   maxMb,
   disabled,
+  lightSurface = false,
   onFile,
 }: {
   titulo: string;
@@ -2160,12 +2243,17 @@ function UploadIcone({
   anexado: boolean;
   maxMb: number;
   disabled?: boolean;
+  lightSurface?: boolean;
   onFile: (file: File | null) => void;
 }) {
   const ref = useRef<HTMLInputElement | null>(null);
   const classeEstado = anexado
-    ? "border-emerald-400/75 bg-emerald-500/25 text-emerald-200"
-    : "border-sky-400/75 bg-sky-500/15 text-sky-200";
+    ? lightSurface
+      ? "border-emerald-600 bg-emerald-50 text-emerald-800"
+      : "border-emerald-400/75 bg-emerald-500/25 text-emerald-200"
+    : lightSurface
+      ? "border-[var(--app-info)] bg-[var(--app-info-soft)] text-[var(--app-info)]"
+      : "border-sky-400/75 bg-sky-500/15 text-sky-200";
 
   return (
     <>
@@ -2191,7 +2279,7 @@ function UploadIcone({
           rotulo ? "h-9 rounded-xl px-3 text-[11px]" : "h-7 w-7 rounded-full"
         } ${classeEstado}`}
       >
-        {anexado ? <Check size={13} /> : <Upload size={13} />}
+        {anexado ? <Check size={13} /> : <CircleFadingArrowUpIcon size={20} aria-hidden="true" />}
         {rotulo && <span>{anexado ? "Anexado" : rotulo}</span>}
       </button>
     </>

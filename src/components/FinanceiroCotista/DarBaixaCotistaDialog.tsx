@@ -807,6 +807,9 @@ export function DarBaixaCotistaDialog({
                   disabled={enviando || uploadAtivo}
                   tituloBotao={enviando ? "Salvando e registrando baixa…" : "Salvar alterações e dar baixa"}
                   onSalvar={salvarBaixa}
+                  onFechar={() => {
+                    if (!enviando && !uploadAtivo) onFechar();
+                  }}
                 />
               )}
             </>

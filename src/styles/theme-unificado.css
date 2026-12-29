@@ -484,10 +484,15 @@ html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card
 
 /* Split Card da Baixa (referência dark esquerda + painel claro/destacado direita) */
 .baixa-split-shell {
-  background: #071015 !important;
-  background-image: radial-gradient(120% 90% at 15% 0%, rgba(16, 56, 66, 0.45), rgba(7, 16, 21, 0.98) 70%) !important;
+  --baixa-fundo: 7, 16, 21;
+  --baixa-brilho: 16, 56, 66;
+  background: rgb(var(--baixa-fundo)) !important;
+  background-image: radial-gradient(120% 90% at 15% 0%, rgba(var(--baixa-brilho), 0.45), rgba(var(--baixa-fundo), 0.98) 70%) !important;
   box-shadow: 0 24px 64px -18px rgba(0, 0, 0, 0.72) !important;
 }
+.baixa-split-shell--orange { --baixa-fundo: 23, 12, 6; --baixa-brilho: 154, 70, 18; }
+.baixa-split-shell--blue { --baixa-fundo: 7, 13, 25; --baixa-brilho: 28, 76, 156; }
+.baixa-split-shell--yellow { --baixa-fundo: 20, 16, 5; --baixa-brilho: 140, 108, 10; }
 .baixa-split-left {
   background: transparent;
 }

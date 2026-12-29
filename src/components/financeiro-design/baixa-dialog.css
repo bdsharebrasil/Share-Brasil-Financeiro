@@ -36,23 +36,31 @@ html .baixa-dialog {
 
 .baixa-dialog .baixa-body:has(> .baixa-split-shell) {
   margin: 0;
-  padding: 0 6px;
+  padding: 0;
 }
 
 .baixa-dialog > button:last-child {
   display: none !important;
 }
 
-.baixa-split-shell--green { background: #123d2b; }
-.baixa-split-shell--orange { background: #4a2415; }
-.baixa-split-shell--blue { background: #132f50; }
-.baixa-split-shell--yellow { background: #4a3b12; }
-.baixa-split-shell--neutral { background: #1b2938; }
-.baixa-split-left--green { background: #123d2b; }
-.baixa-split-left--orange { background: #4a2415; }
-.baixa-split-left--blue { background: #132f50; }
-.baixa-split-left--yellow { background: #4a3b12; }
-.baixa-split-left--neutral { background: #1b2938; }
+html .baixa-dialog:has(.baixa-split-shell) {
+  width: min(62rem, calc(100vw - 1.5rem)) !important;
+  max-width: 62rem !important;
+}
+
+html .baixa-dialog:has(.baixa-split-shell--blue) {
+  width: min(50rem, calc(100vw - 1.5rem)) !important;
+  max-width: 50rem !important;
+}
+
+html .baixa-dialog:has(.baixa-split-shell--orange) {
+  width: min(54rem, calc(100vw - 1.5rem)) !important;
+  max-width: 54rem !important;
+}
+
+.baixa-dialog .baixa-body:has(> .baixa-split-shell--orange) {
+  overflow-y: visible;
+}
 
 .baixa-dialog .baixa-campos {
   display: grid;
@@ -94,8 +102,6 @@ html dialog.baixa-dialog:not([open]) {
     width: calc(100vw - 1rem) !important;
     max-height: calc(100dvh - 1rem) !important;
   }
-
-  .baixa-dialog .baixa-body:has(> .baixa-split-shell) { padding: 0; }
 
   .baixa-dialog .baixa-campos {
     grid-template-columns: minmax(0, 1fr);

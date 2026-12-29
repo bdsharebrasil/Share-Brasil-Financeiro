@@ -1667,36 +1667,38 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
-              {!exigirCotistaCadastrado && (
-                <Campo label="Valor total (R$)">
-                  <Input
-                    inputMode="decimal"
-                    className={`${inp} tabular-nums`}
-                    value={valor}
-                    onChange={(e) => alterarValorTotal(e.target.value)}
-                    disabled={disabled}
-                  />
-                </Campo>
-              )}
-              {!ehDespesaShare && (
-                <Campo label="Tipo de rateio">
-                  <select
-                    className={`${sel} text-[11px]`}
-                    value={tipoRateio}
-                    onChange={(e) => setTipoRateio(e.target.value)}
-                    disabled={disabled}
-                  >
-                    <option value="" className="bg-background">Selecione</option>
-                    {opcoesRateio.map((opcao) => (
-                      <option key={opcao.id} value={opcao.id} className="bg-background">
-                        {opcao.label}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
-              )}
-            </div>
+            {!entradaCaixaShare && (
+              <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
+                {!exigirCotistaCadastrado && (
+                  <Campo label="Valor total (R$)">
+                    <Input
+                      inputMode="decimal"
+                      className={`${inp} tabular-nums`}
+                      value={valor}
+                      onChange={(e) => alterarValorTotal(e.target.value)}
+                      disabled={disabled}
+                    />
+                  </Campo>
+                )}
+                {!ehDespesaShare && (
+                  <Campo label="Tipo de rateio">
+                    <select
+                      className={`${sel} text-[11px]`}
+                      value={tipoRateio}
+                      onChange={(e) => setTipoRateio(e.target.value)}
+                      disabled={disabled}
+                    >
+                      <option value="" className="bg-background">Selecione</option>
+                      {opcoesRateio.map((opcao) => (
+                        <option key={opcao.id} value={opcao.id} className="bg-background">
+                          {opcao.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                )}
+              </div>
+            )}
 
             {!ehDespesaShare && (
               <div className="relative mt-3 overflow-visible rounded-2xl border border-border bg-muted/50 px-1.5 pb-2.5 pt-2.5">
@@ -1921,25 +1923,11 @@ export function BaixaStepperCard({
                     </select>
                   </Campo>
                 </div>
-                <div className="flex items-center gap-2">
-                  <UploadIcone
-                    titulo="Comprovante do recebimento"
-                    rotulo="Comprovante"
-                    anexado={Boolean(comprovanteUrl)}
-                    maxMb={comprovanteMaxSizeMb}
-                    disabled={disabled || !onComprovante}
-                    onFile={(arquivo) => {
-                      if (arquivo && onComprovante) void onComprovante(arquivo).then((url) => url && setComprovanteUrl(url));
-                    }}
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    {comprovanteUrl ? "Comprovante anexado." : "O pagador, a data e a forma se aplicam a todas as cotas pendentes."}
-                  </span>
-                </div>
               </div>
             )}
             {pagamentoPorRateio &&
               !ehDespesaShare &&
+              !entradaCaixaShare &&
               rateios.filter((r) => Number(r.percentual || 0) > 0 && r.saldoPendente !== false).length >= 2 && (
                 <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
                   <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
@@ -2016,23 +2004,31 @@ export function BaixaStepperCard({
                   const mostrarLinhaPagamento = r.pagarAgora !== false && r.saldoPendente !== false;
                   return (
                     <div key={r.id} className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">{r.nome || "Cotista"}</span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-muted-foreground">
-                          {moeda(r.valorCentavos)}
-                          {mostrarLinhaPagamento && comprovantePorLinha && (
-                            <UploadIcone
-                              titulo="Comprovante deste pagamento"
-                              anexado={Boolean(r.comprovanteUrl)}
-                              maxMb={comprovanteMaxSizeMb}
-                              disabled={disabled || !onComprovanteIndividual}
-                              onFile={(f) => uploadComprovanteIndividual(r.id, f)}
-                            />
-                          )}
-                        </span>
-                      </div>
+                      {entradaCaixaShare ? (
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums text-muted-foreground">
+                          <span>{r.percentual.toFixed(2)}%</span>
+                          <span>Rateio {moeda(r.valorCentavos)}</span>
+                          <span>Pagamento {moeda(r.valorPagoRealCentavos ?? 0)}</span>
+                        </p>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{r.nome || "Cotista"}</span>
+                          <span className="flex shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-muted-foreground">
+                            {moeda(r.valorCentavos)}
+                            {mostrarLinhaPagamento && comprovantePorLinha && (
+                              <UploadIcone
+                                titulo="Comprovante deste pagamento"
+                                anexado={Boolean(r.comprovanteUrl)}
+                                maxMb={comprovanteMaxSizeMb}
+                                disabled={disabled || !onComprovanteIndividual}
+                                onFile={(f) => uploadComprovanteIndividual(r.id, f)}
+                              />
+                            )}
+                          </span>
+                        </div>
+                      )}
                           <div className="mt-2 space-y-2 border-t border-border pt-2">
-                            {pagamentoPorRateio && (
+                            {pagamentoPorRateio && !entradaCaixaShare && (
                               <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
                                 <input
                                   type="checkbox"
@@ -2217,11 +2213,13 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            {exigirDadosBancarios && (
+            {(exigirDadosBancarios || entradaCaixaShare) && (
               <div className="rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
                 <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-700 dark:text-amber-200">
                   <Landmark size={12} />
-                  {ehDespesaShare
+                  {entradaCaixaShare
+                    ? "Banco de recebimento da Share Brasil"
+                    : ehDespesaShare
                     ? "Conta Share do pagamento"
                     : ehHolding || pagadorHolding
                       ? "Dados bancários da Holding"
@@ -2502,6 +2500,12 @@ export function BaixaStepperCard({
               </p>
             )}
 
+            {entradaCaixaShare && (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">Registro</span>
+                <span className="font-medium text-foreground">{aeronaveMatricula || "Não informado"}</span>
+              </div>
+            )}
             <div className="border-t border-border pt-3">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-medium text-muted-foreground">

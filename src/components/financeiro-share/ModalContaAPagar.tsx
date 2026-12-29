@@ -410,7 +410,7 @@ export function ModalContaAPagar({
       if (!open && !ocupada) onFechar();
     }}>
       <DialogContent
-        className="despesas-theme baixa-dialog"
+        className="despesas-theme baixa-dialog max-h-[calc(100dvh-1rem)] max-w-[1180px] overflow-y-auto p-0 lg:overflow-hidden [&>button:last-child]:hidden"
         aria-busy={ocupada}
         onEscapeKeyDown={(event) => {
           if (ocupada) event.preventDefault();
@@ -474,6 +474,7 @@ export function ModalContaAPagar({
                 ? "Confirmando..."
                 : `Confirmar ${ehEntrada ? "recebimento" : "pagamento"}`
             }
+            onFechar={onFechar}
             onComprovante={selecionarComprovante}
             onComprovanteIndividual={async (_rateioId, arquivo) => selecionarComprovante(arquivo)}
             onAnexo={conta.lancamentoId || ehLancamentoDireto ? selecionarAnexo : undefined}

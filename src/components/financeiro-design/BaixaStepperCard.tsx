@@ -153,6 +153,7 @@ interface BaixaStepperCardProps {
   };
   rotuloBaixa?: string;
   onSalvar: (dados: FlipBaixaForm) => Promise<void>;
+  onFechar?: () => void;
   onComprovante?: (arquivo: File) => Promise<string | undefined>;
   onComprovanteIndividual?: (rateioId: string, arquivo: File) => Promise<string | undefined>;
   onAnexo?: (arquivo: File) => Promise<string | undefined>;
@@ -392,6 +393,7 @@ export function BaixaStepperCard({
   catalogosEdicao,
   rotuloBaixa,
   onSalvar,
+  onFechar,
   onComprovante,
   onComprovanteIndividual,
   onAnexo,
@@ -1139,7 +1141,7 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className="mx-[1px] my-[1px] flex w-full max-w-[705px] flex-col gap-5 rounded-2xl border bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground shadow-sm"
+      className={`mx-[1px] my-[1px] flex w-full ${entradaCaixaShare ? "max-w-[1120px] p-0" : "max-w-[705px] px-[17px] py-[6px]"} flex-col gap-5 rounded-2xl border bg-[rgba(16,22,31,1)] text-card-foreground shadow-2xl`}
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1159,18 +1161,30 @@ export function BaixaStepperCard({
         />
       ) : null}
 
-      <div className="relative my-[1px]">
-        <div className="mb-1 flex items-start justify-between gap-3">
+      <div className={`relative my-[1px] ${entradaCaixaShare ? "grid grid-cols-1 gap-0 lg:grid-cols-2" : ""}`}>
+        <div className={`mb-1 flex items-start justify-between gap-3 ${entradaCaixaShare ? "col-span-full px-5 pt-5 lg:px-7" : ""}`}>
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{rotuloTipo}</p>
             <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-foreground">
-              {entradaCaixaShare ? "Dados do recebimento" : etapa === 1 ? "Dados da despesa" : "Pagamento da baixa"}
+              {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados da despesa" : "Pagamento da baixa"}
             </h2>
           </div>
           <strong className="mx-[65px] my-[22px] shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
+          {onFechar && (
+            <button
+              type="button"
+              onClick={onFechar}
+              disabled={disabled}
+              aria-label="Fechar baixa"
+              title="Fechar"
+              className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
+            >
+              <X size={17} />
+            </button>
+          )}
         </div>
 
-        <div className="my-[13px] flex flex-col gap-3 px-12">
+        <div className={`my-[13px] flex flex-col gap-3 px-12 ${entradaCaixaShare ? "col-span-full" : ""}`}>
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-muted-foreground">
               Etapa {etapa} de {wizardSteps.length}
@@ -1233,7 +1247,7 @@ export function BaixaStepperCard({
         </div>
 
         {recibo && (
-          <div className="mb-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed" role="status">
+          <div className={`mb-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed ${entradaCaixaShare ? "col-span-full mx-5 lg:mx-7" : ""}`} role="status">
             <p className="mb-2 font-semibold text-emerald-700 dark:text-emerald-200">
               {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
             </p>
@@ -1268,8 +1282,8 @@ export function BaixaStepperCard({
         )}
 
         {/* ============ ETAPA 1: DADOS DA DESPESA + ANEXOS ============ */}
-        {etapa === 1 && (
-          <div className="space-y-3">
+        {(etapa === 1 || entradaCaixaShare) && (
+          <div className={`space-y-3 ${entradaCaixaShare ? "col-start-1 bg-[#0b2927] px-5 py-5 text-white lg:px-7" : ""}`}>
             <CampoEditavel
               label="Descrição"
               value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
@@ -1590,10 +1604,10 @@ export function BaixaStepperCard({
         )}
 
         {/* ============ DESPESA: COTISTAS E RATEIO ============ */}
-        {etapa === 2 && (
-          <div>
-            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground" title={rotuloFinanceiro(descricao || "Despesa")}>
-              {rotuloFinanceiro(descricao || "Despesa")}
+        {(etapa === 2 || entradaCaixaShare) && (
+          <div className={`${entradaCaixaShare ? "col-start-1 bg-slate-50 px-5 py-5 text-slate-900 lg:col-start-2 lg:px-7" : ""}`}>
+            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground" title={entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}>
+              {entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}
             </h3>
 
             {!ehDespesaShare && !exigirCotistaCadastrado && (
@@ -2482,7 +2496,7 @@ export function BaixaStepperCard({
           </div>
         )}
 
-        <div className="mb-4 flex items-center justify-between gap-3 border-t pt-4">
+        <div className={`mb-4 flex items-center justify-between gap-3 border-t pt-4 ${entradaCaixaShare ? "col-span-full mx-5 lg:mx-7" : ""}`}>
           <button
             type="button"
             onClick={() => irParaEtapa(etapa - 1)}

@@ -438,6 +438,7 @@ export function ModalContaAPagar({
               : rotuloBaixa}
             cotistasDisponiveis={ehEntradaReembolso ? cotistasDisponiveis : []}
             pagadoresDisponiveis={ehEntradaReembolso ? pagadoresDisponiveis : []}
+            pagamentoPorRateio={ehEntradaReembolso}
             conta={{
               ...conta,
               aeronave: conta.aeronaveMatricula,

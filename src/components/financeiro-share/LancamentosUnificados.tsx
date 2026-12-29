@@ -1689,7 +1689,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
         {erro && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{String(erro)}</span><button type="button" className="erp-btn" onClick={() => void recarregar()}>Tentar novamente</button></div></TransientNotice>}
         {erroLancamentosShareDiretos && <TransientNotice status="error"><div className="erp-erro" role="alert"><span>{erroLancamentosShareDiretos}</span><button type="button" className="erp-btn" onClick={() => void carregarAuxiliaresShare()}>Tentar novamente</button></div></TransientNotice>}
 
-        <div ref={anchorBackTop} className="relative">
+        <div ref={anchorBackTop} className={`relative ${ehTodos ? "mt-[1px] mb-[1px] py-[13px]" : ""}`}>
         <div
           className={`erp-tabela-container ${arrastandoTabela ? "erp-arrastando" : ""}`}
           role="region"

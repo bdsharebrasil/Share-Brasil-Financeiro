@@ -189,7 +189,7 @@ export default function FinanceiroShare({
       )}
 
       {abaAtiva !== "inicio" && (
-        <nav>
+        <nav className="-ml-[17px] -mr-[23px]">
           <Tabs
             items={itensAbas}
             value={abaAtiva}

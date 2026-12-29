@@ -4,6 +4,8 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  CreditCard,
+  FileText,
   Landmark,
   Paperclip,
   Pencil,
@@ -369,7 +371,7 @@ function rotuloForma(valor?: string | null) {
 }
 
 const inp =
-  "h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
+  "h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
 const inpCompact =
   "h-8 rounded-lg border border-border bg-background px-1.5 text-[11px] tabular-nums text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
 const sel =
@@ -1122,15 +1124,14 @@ export function BaixaStepperCard({
             : "Pagamento Direto");
 
   const wizardSteps = [
-    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e anexos" },
-    { id: 2, title: "Pagamento", description: "Rateio, quem pagou e a data" },
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", icone: FileText },
+    { id: 2, title: "Pagamento", icone: CreditCard },
   ];
 
   const irParaEtapa = (novaEtapa: number) => {
     if (campoEditando) aplicarEdicaoCampo();
     setEtapa(Math.min(wizardSteps.length, Math.max(1, novaEtapa)));
   };
-  const etapaAtual = wizardSteps[etapa - 1];
   // Data já informada no lançamento do cotista: quando todas as parcelas a
   // baixar têm dataInformadaCotista, a etapa de pagamento não repete o campo.
   const linhasBaixaAgora = rateios.filter((r) => Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false);
@@ -1138,7 +1139,7 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className="mx-auto flex w-full max-w-xl flex-col gap-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8"
+      className="mx-[1px] my-[1px] flex w-full max-w-[705px] flex-col gap-5 rounded-2xl border bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground shadow-sm"
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1158,22 +1159,18 @@ export function BaixaStepperCard({
         />
       ) : null}
 
-      <div className="relative">
+      <div className="relative my-[1px]">
         <div className="mb-1 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{rotuloTipo}</p>
-            <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-foreground">
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-foreground">
               {entradaCaixaShare ? "Dados do recebimento" : etapa === 1 ? "Dados da despesa" : "Pagamento da baixa"}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {etapaAtual?.description}
-              {etapa === 1 && !entradaCaixaShare ? " · Use o lápis para editar os campos" : ""}
-            </p>
           </div>
-          <strong className="shrink-0 text-xl font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
+          <strong className="mx-[65px] my-[22px] shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
         </div>
 
-        <div className="my-5 flex flex-col gap-3">
+        <div className="my-[13px] flex flex-col gap-3 px-12">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-muted-foreground">
               Etapa {etapa} de {wizardSteps.length}
@@ -1195,36 +1192,37 @@ export function BaixaStepperCard({
               style={{ width: `${(etapa / wizardSteps.length) * 100}%` }}
             />
           </span>
-          <ol className="flex items-center gap-2">
+          <ol className="-my-[6px] flex items-start py-0">
             {wizardSteps.map((passo, indice) => {
               const ativo = passo.id === etapa;
               const concluido = passo.id < etapa;
+              const Icone = passo.icone;
               return (
-                <li key={passo.id} className="flex min-w-0 flex-1">
+                <li key={passo.id} className="flex min-w-0 flex-1 items-start py-0">
                   <button
                     type="button"
                     onClick={() => irParaEtapa(passo.id)}
                     disabled={disabled}
                     aria-current={ativo ? "step" : undefined}
                     aria-label={`Etapa ${passo.id}: ${passo.title}`}
-                    className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
-                      ativo ? "text-foreground" : "text-muted-foreground"
-                    }`}
+                    className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 rounded-xl px-1 py-1 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
                   >
                     <span
-                      className={`flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold tabular-nums ${
-                        concluido || ativo
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border text-muted-foreground"
+                      className={`flex size-10 items-center justify-center rounded-xl border transition-colors ${
+                        ativo
+                          ? "border-foreground/50 bg-muted text-foreground"
+                          : concluido
+                            ? "border-primary/60 bg-primary/15 text-primary"
+                            : "border-border bg-background text-muted-foreground"
                       }`}
                     >
-                      {concluido ? <Check className="size-3" aria-hidden="true" /> : passo.id}
+                      {concluido ? <Check className="size-4" aria-hidden="true" /> : <Icone className="size-4" aria-hidden="true" />}
                     </span>
-                    <span className="hidden truncate sm:block">{passo.title}</span>
+                    <span className={`truncate font-medium ${ativo ? "text-foreground" : "text-muted-foreground"}`}>{passo.title}</span>
                   </button>
                   {indice < wizardSteps.length - 1 ? (
                     <span
-                      className={`my-auto h-px w-3 shrink-0 sm:w-5 ${concluido ? "bg-primary/50" : "bg-border"}`}
+                      className={`mt-6 h-px w-4 shrink-0 ${concluido ? "bg-primary/50" : "bg-border"}`}
                       aria-hidden="true"
                     />
                   ) : null}
@@ -1496,11 +1494,8 @@ export function BaixaStepperCard({
               />
             </div>
 
-            <div className="mt-4 rounded-2xl border border-border bg-background p-3.5">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-                  <Paperclip size={11} /> Anexos da despesa
-                </p>
+            <div className="mt-[2px] rounded-2xl border border-border bg-background p-3.5">
+              <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
                 <div className="flex items-center gap-1.5">
                   {permitirMultiplosAnexos && onAnexo && (
                     <input
@@ -1567,7 +1562,7 @@ export function BaixaStepperCard({
                   <p className="text-xs text-muted-foreground">Nenhum anexo informado.</p>
                 )
               ) : anexos.length ? (
-                <div className="space-y-1">
+                <div className="-mt-5 -mb-1 space-y-1">
                   <BaixaDocumentos
                     documentos={anexos.filter((a): a is FlipAnexo & { url: string } => Boolean(a.url))}
                     disabled={disabled}
@@ -1672,36 +1667,38 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
-              {!exigirCotistaCadastrado && (
-                <Campo label="Valor total (R$)">
-                  <Input
-                    inputMode="decimal"
-                    className={`${inp} tabular-nums`}
-                    value={valor}
-                    onChange={(e) => alterarValorTotal(e.target.value)}
-                    disabled={disabled}
-                  />
-                </Campo>
-              )}
-              {!ehDespesaShare && (
-                <Campo label="Tipo de rateio">
-                  <select
-                    className={`${sel} text-[11px]`}
-                    value={tipoRateio}
-                    onChange={(e) => setTipoRateio(e.target.value)}
-                    disabled={disabled}
-                  >
-                    <option value="" className="bg-background">Selecione</option>
-                    {opcoesRateio.map((opcao) => (
-                      <option key={opcao.id} value={opcao.id} className="bg-background">
-                        {opcao.label}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
-              )}
-            </div>
+            {!entradaCaixaShare && (
+              <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
+                {!exigirCotistaCadastrado && (
+                  <Campo label="Valor total (R$)">
+                    <Input
+                      inputMode="decimal"
+                      className={`${inp} tabular-nums`}
+                      value={valor}
+                      onChange={(e) => alterarValorTotal(e.target.value)}
+                      disabled={disabled}
+                    />
+                  </Campo>
+                )}
+                {!ehDespesaShare && (
+                  <Campo label="Tipo de rateio">
+                    <select
+                      className={`${sel} text-[11px]`}
+                      value={tipoRateio}
+                      onChange={(e) => setTipoRateio(e.target.value)}
+                      disabled={disabled}
+                    >
+                      <option value="" className="bg-background">Selecione</option>
+                      {opcoesRateio.map((opcao) => (
+                        <option key={opcao.id} value={opcao.id} className="bg-background">
+                          {opcao.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Campo>
+                )}
+              </div>
+            )}
 
             {!ehDespesaShare && (
               <div className="relative mt-3 overflow-visible rounded-2xl border border-border bg-muted/50 px-1.5 pb-2.5 pt-2.5">
@@ -1926,25 +1923,11 @@ export function BaixaStepperCard({
                     </select>
                   </Campo>
                 </div>
-                <div className="flex items-center gap-2">
-                  <UploadIcone
-                    titulo="Comprovante do recebimento"
-                    rotulo="Comprovante"
-                    anexado={Boolean(comprovanteUrl)}
-                    maxMb={comprovanteMaxSizeMb}
-                    disabled={disabled || !onComprovante}
-                    onFile={(arquivo) => {
-                      if (arquivo && onComprovante) void onComprovante(arquivo).then((url) => url && setComprovanteUrl(url));
-                    }}
-                  />
-                  <span className="text-[11px] text-muted-foreground">
-                    {comprovanteUrl ? "Comprovante anexado." : "O pagador, a data e a forma se aplicam a todas as cotas pendentes."}
-                  </span>
-                </div>
               </div>
             )}
             {pagamentoPorRateio &&
               !ehDespesaShare &&
+              !entradaCaixaShare &&
               rateios.filter((r) => Number(r.percentual || 0) > 0 && r.saldoPendente !== false).length >= 2 && (
                 <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
                   <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
@@ -2021,23 +2004,31 @@ export function BaixaStepperCard({
                   const mostrarLinhaPagamento = r.pagarAgora !== false && r.saldoPendente !== false;
                   return (
                     <div key={r.id} className="rounded-xl border border-border bg-muted/30 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="min-w-0 truncate text-sm font-semibold text-foreground">{r.nome || "Cotista"}</span>
-                        <span className="flex shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-muted-foreground">
-                          {moeda(r.valorCentavos)}
-                          {mostrarLinhaPagamento && comprovantePorLinha && (
-                            <UploadIcone
-                              titulo="Comprovante deste pagamento"
-                              anexado={Boolean(r.comprovanteUrl)}
-                              maxMb={comprovanteMaxSizeMb}
-                              disabled={disabled || !onComprovanteIndividual}
-                              onFile={(f) => uploadComprovanteIndividual(r.id, f)}
-                            />
-                          )}
-                        </span>
-                      </div>
+                      {entradaCaixaShare ? (
+                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums text-muted-foreground">
+                          <span>{r.percentual.toFixed(2)}%</span>
+                          <span>Rateio {moeda(r.valorCentavos)}</span>
+                          <span>Pagamento {moeda(r.valorPagoRealCentavos ?? 0)}</span>
+                        </p>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{r.nome || "Cotista"}</span>
+                          <span className="flex shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-muted-foreground">
+                            {moeda(r.valorCentavos)}
+                            {mostrarLinhaPagamento && comprovantePorLinha && (
+                              <UploadIcone
+                                titulo="Comprovante deste pagamento"
+                                anexado={Boolean(r.comprovanteUrl)}
+                                maxMb={comprovanteMaxSizeMb}
+                                disabled={disabled || !onComprovanteIndividual}
+                                onFile={(f) => uploadComprovanteIndividual(r.id, f)}
+                              />
+                            )}
+                          </span>
+                        </div>
+                      )}
                           <div className="mt-2 space-y-2 border-t border-border pt-2">
-                            {pagamentoPorRateio && (
+                            {pagamentoPorRateio && !entradaCaixaShare && (
                               <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
                                 <input
                                   type="checkbox"
@@ -2222,11 +2213,13 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            {exigirDadosBancarios && (
+            {(exigirDadosBancarios || entradaCaixaShare) && (
               <div className="rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
                 <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-700 dark:text-amber-200">
                   <Landmark size={12} />
-                  {ehDespesaShare
+                  {entradaCaixaShare
+                    ? "Banco de recebimento da Share Brasil"
+                    : ehDespesaShare
                     ? "Conta Share do pagamento"
                     : ehHolding || pagadorHolding
                       ? "Dados bancários da Holding"
@@ -2507,6 +2500,12 @@ export function BaixaStepperCard({
               </p>
             )}
 
+            {entradaCaixaShare && (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground">Registro</span>
+                <span className="font-medium text-foreground">{aeronaveMatricula || "Não informado"}</span>
+              </div>
+            )}
             <div className="border-t border-border pt-3">
               <div className="flex items-baseline justify-between">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -2520,7 +2519,7 @@ export function BaixaStepperCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t pt-4">
+        <div className="mb-4 flex items-center justify-between gap-3 border-t pt-4">
           <button
             type="button"
             onClick={() => irParaEtapa(etapa - 1)}
@@ -2535,7 +2534,7 @@ export function BaixaStepperCard({
               type="button"
               disabled={disabled}
               onClick={() => irParaEtapa(etapa + 1)}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+              className="mx-[110px] inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(5,70,66,1)] bg-[rgba(5,92,85,1)] px-2 text-left text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
               Ir para o pagamento
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -2546,7 +2545,7 @@ export function BaixaStepperCard({
               disabled={bloqueadoParaSalvar}
               onClick={() => void salvar()}
               aria-label={tituloBotao}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
               {salvando ? "Processando…" : tituloBotao}
               <Check className="size-4" aria-hidden="true" />
@@ -2637,7 +2636,7 @@ function CampoEditavel({
     <div className="min-w-0">
       <span
         id={labelId}
-        className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground"
+        className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
       >
         {icon}
         {label}
@@ -2667,7 +2666,7 @@ function CampoEditavel({
           </button>
         </div>
       ) : (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5">
+        <div className="mt-1.5 flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 transition hover:border-foreground/30">
           <div
             role="textbox"
             aria-readonly="true"
@@ -2684,10 +2683,10 @@ function CampoEditavel({
                 aoEditar();
               }
             }}
-            className="min-w-0 flex-1 cursor-text rounded-lg border border-transparent px-2 py-1.5 transition hover:border-border hover:bg-muted/50"
+            className="min-w-0 flex-1 cursor-text"
           >
             <strong
-              className={`block text-sm font-semibold text-foreground ${
+              className={`block text-sm font-medium text-foreground ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
               }`}
             >
@@ -2696,7 +2695,7 @@ function CampoEditavel({
           </div>
           <button
             type="button"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground transition hover:border-border hover:bg-muted/50 hover:text-foreground disabled:opacity-40"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
             onClick={(e) => {
               e.stopPropagation();
               aoEditar();

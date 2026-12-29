@@ -47,7 +47,7 @@ export function BaixaDocumentos({ documentos, disabled = false }: { documentos: 
       <h3 className="baixa-rotulo text-[10px] font-semibold uppercase tracking-wide text-white/65">
         Anexos do lançamento ({documentos.length})
       </h3>
-      <ul className="grid min-w-0 gap-2 sm:grid-cols-2">
+      <ul className="grid min-w-0 gap-10 sm:grid-cols-2">
         {documentos.map((doc) => (
           <li key={doc.url} className="min-w-0">
             <button

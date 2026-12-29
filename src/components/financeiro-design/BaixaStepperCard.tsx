@@ -1980,7 +1980,7 @@ export function BaixaStepperCard({
                   <div
                     className={`rounded-2xl border ${ehDespesaShare ? "p-2 mt-[3px] mb-[-7px]" : "p-3"} ${
                       cardDividido
-                        ? "border-[rgba(214,170,72,0.55)] bg-[rgba(252,243,220,0.92)]"
+                        ? "border-[rgba(195,142,23,0.85)] bg-[rgba(245,221,201,0.92)]"
                         : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
@@ -2058,31 +2058,34 @@ export function BaixaStepperCard({
 
                 {onAgendarPagamento && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "px-2 pt-0 pb-0 mt-[40px] mb-[2px]" : "p-3"} ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "px-2 pt-[1px] pb-[1px] mt-[20px] mb-[11px]" : "p-3"} ${
                       cardDividido ? "border-[rgba(152,184,238,1)] bg-[rgba(225,242,250,1)]" : "border-border bg-background"
                     }`}
                   >
-                    <p className={`text-[11px] font-semibold ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
+                    <p className={`text-[11px] ${ehDespesaShare ? "font-medium my-[5px]" : "font-semibold"} ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
                       Não vai pagar hoje?
                     </p>
-                    <div className="mt-1.5 flex items-end gap-2">
-                      <div className="flex-1">
+                    <div className={`mt-1.5 flex items-end ${ehDespesaShare ? "gap-3" : "gap-2"}`}>
+                      <div className={ehDespesaShare ? "mb-2 flex-1" : "flex-1"}>
                         <Campo label="Nova data prevista" lightSurface={cardDividido}>
-                          <Input
-                            type="date"
-                            min={hoje()}
-                            className={cardDividido ? inpSplitLight : inp}
-                            value={dataNovoVencimento}
-                            onChange={(e) => setDataNovoVencimento(e.target.value)}
-                            disabled={disabled || agendando}
-                          />
+                          <div className={ehDespesaShare ? "ml-[-31px] mr-[-11px] pl-[55px] pr-[55px]" : undefined}>
+                            <Input
+                              type="date"
+                              min={hoje()}
+                              botaoClassName={ehDespesaShare ? "ml-[100px] mr-[69px] p-0" : undefined}
+                              className={`${cardDividido ? inpSplitLight : inp}${ehDespesaShare ? " ml-[-8px] mr-[-8px]" : ""}`}
+                              value={dataNovoVencimento}
+                              onChange={(e) => setDataNovoVencimento(e.target.value)}
+                              disabled={disabled || agendando}
+                            />
+                          </div>
                         </Campo>
                       </div>
                       <button
                         type="button"
                         onClick={() => void agendarPagamento()}
                         disabled={disabled || agendando || !dataNovoVencimento}
-                        className="h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
+                        className={`h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50 ${ehDespesaShare ? "ml-[18px] mr-[14px] mt-[-3px] mb-[7px] px-[6px]" : "px-3"}`}
                       >
                         {agendando ? "Salvando..." : "Agendar"}
                       </button>
@@ -2104,7 +2107,7 @@ export function BaixaStepperCard({
             )}
 
             {/* Resumo e CTA na base da coluna direita */}
-            <div className={`${ehDespesaShare ? "mt-[31px] mb-4" : "mt-auto"} border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+            <div className={`${ehDespesaShare ? "mt-[31px] mb-4 pl-6 pr-7" : "mt-auto"} border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
               {ehDespesaShare ? (
                 <div className={`${ehDespesaShare ? "mb-2" : "mb-3"} flex items-baseline justify-between gap-2`}>
                   <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
@@ -2254,7 +2257,7 @@ function UploadIcone({
       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
       : "border-emerald-400/75 bg-emerald-500/25 text-emerald-200"
     : lightSurface
-      ? "border-[var(--app-info)] bg-[var(--app-info-soft)] text-[rgba(13,43,65,1)]"
+      ? "border-[rgba(25,83,126,1)] bg-[var(--app-info-soft)] text-[rgba(13,43,65,1)]"
       : "border-sky-400/75 bg-sky-500/15 text-sky-200";
 
   return (

@@ -1177,7 +1177,7 @@ export function BaixaStepperCard({
               {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
             </h2>
           </div>
-          <strong className="mx-[65px] my-[22px] shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
+          <strong className={`${cardDividido ? "ml-auto mr-12 my-1" : "mx-[65px] my-[22px]"} shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground`}>{moeda(valorCentavos)}</strong>
           {onFechar && (
             <button
               type="button"
@@ -1192,7 +1192,7 @@ export function BaixaStepperCard({
           )}
         </div>
 
-        <div className={`my-[13px] flex flex-col gap-3 px-12 ${cardDividido ? "col-span-full" : ""}`}>
+        <div className={`my-[13px] flex flex-col gap-3 px-12 ${cardDividido ? "col-span-full hidden" : ""}`}>
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-muted-foreground">
               Etapa {etapa} de {wizardSteps.length}
@@ -1291,7 +1291,7 @@ export function BaixaStepperCard({
 
         {/* ============ ETAPA 1: DADOS DA DESPESA + ANEXOS ============ */}
         {(etapa === 1 || cardDividido) && (
-          <div className={`space-y-3 ${cardDividido ? `col-start-1 ${classePainelLancamento} px-5 py-5 lg:px-7` : ""}`}>
+          <div className={`space-y-3 ${cardDividido ? `col-start-1 ${classePainelLancamento} px-5 py-5 [&_.text-foreground]:text-white [&_.text-muted-foreground]:text-white/65 [&_input]:border-white/15 [&_input]:bg-white/10 [&_input]:text-white [&_button]:text-white lg:border-r lg:border-white/10 lg:px-7` : ""}`}>
             <CampoEditavel
               label="Descrição"
               value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
@@ -1613,7 +1613,7 @@ export function BaixaStepperCard({
 
         {/* ============ DESPESA: COTISTAS E RATEIO ============ */}
         {(etapa === 2 || cardDividido) && (
-          <div className={`${cardDividido ? "col-start-1 bg-slate-50 px-5 py-5 text-slate-900 lg:col-start-2 lg:px-7" : ""}`}>
+          <div className={`${cardDividido ? "col-start-1 bg-slate-50 px-5 py-5 text-slate-900 [&_.text-foreground]:text-slate-900 [&_.text-muted-foreground]:text-slate-500 lg:col-start-2 lg:px-7" : ""}`}>
             <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground" title={entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}>
               {entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}
             </h3>

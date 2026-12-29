@@ -660,14 +660,6 @@ export default function MovimentacoesFinanceiras({
                 </div>
               ) : (
                 <section className="space-y-4">
-                  <div className={`${painelGestor} px-5 py-4`}>
-                    <h2 className="text-lg font-extrabold tracking-tight text-[hsl(var(--foreground))]">
-                      Abastecimentos pendentes
-                    </h2>
-                    <p className="mt-1 text-xs font-semibold text-[var(--app-muted)]">
-                      Registros do checklist pré-voo que ainda precisam de dados ou documentos fiscais.
-                    </p>
-                  </div>
                   <div className={`${painelGestor} overflow-hidden p-3 sm:p-4`}>
                     <TabelaAbastecimentosPendentes
                       abastecimentos={abastecimentosPendentes}

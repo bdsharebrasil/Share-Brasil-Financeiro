@@ -408,10 +408,6 @@ export default function DashboardFinanceiro({
             <TransientNotice status="error"><div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-xs text-red-600">{erroAbastecimentos}</div></TransientNotice>
           ) : (
             <section className="space-y-4">
-              <div>
-                <h2 className="text-sm font-bold">ABASTECIMENTOS PENDENTES</h2>
-                <p className="mt-1 text-xs text-muted-foreground">Registros gerados no checklist pré-voo que ainda precisam do número da nota fiscal e/ou do arquivo fiscal.</p>
-              </div>
               <TabelaAbastecimentosPendentes abastecimentos={abastecimentosPendentes} onEditar={setAbastecimentoEmEdicao} formatarData={dataBruta} />
             </section>
           ),

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CheckCircle2,
@@ -16,7 +16,7 @@ import { AbaSalarios } from "@/components/financeiro-share/AbaSalarios";
 import NFSaidaTab from "@/components/financeiro-share/NFSaidaTab";
 import { AbaSolicitacoesBaixaPortal } from "@/components/financeiro-share/AbaSolicitacoesBaixaPortal";
 import ConfiguracoesGestor from "@/components/dashboard/gestor/ConfiguracoesGestor";
-import { TabsBtn, TabsProvider } from "@/components/ui/motion-tabs";
+import { Tabs } from "@/components/ui/tabs-animadas";
 import {
   buscarOpcoesFinanceiroShare,
   buscarSolicitacoesBaixaPortal,
@@ -147,6 +147,14 @@ export default function FinanceiroShare({
     setAbaAtiva(normalizarAbaInicial(abaInicial));
   }, [abaInicial]);
 
+  const itensAbas = useMemo(
+    () => ABAS_PRINCIPAIS.map(({ id, rotulo }) => ({
+      value: id,
+      label: id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 ? `${rotulo} (${solicitacoesBaixa.length})` : rotulo,
+    })),
+    [solicitacoesBaixa.length],
+  );
+
   return (
     <div className="route-enter mx-[4px] w-full min-w-0 max-w-[1520px] space-y-5 pb-8 pl-0 pr-[30px]">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4" />
@@ -181,35 +189,17 @@ export default function FinanceiroShare({
       )}
 
       {abaAtiva !== "inicio" && (
-        <nav aria-label="Módulos do Financeiro Share" className="rounded-xl border border-border bg-card p-1.5 shadow-sm">
-          <TabsProvider
-            className="w-full"
+        <nav>
+          <Tabs
+            items={itensAbas}
             value={abaAtiva}
             onValueChange={(valor) => {
               const proximaAba = valor as AbaFinanceiroShare;
               setAbaAtiva(proximaAba);
               aoSelecionarAba?.(proximaAba);
             }}
-            wobbly={false}
-          >
-            <div role="tablist" aria-label="Módulos do Financeiro Share" className="flex flex-wrap gap-1.5">
-              {ABAS_PRINCIPAIS.map(({ id, rotulo, Icon }) => (
-                <TabsBtn
-                  key={id}
-                  value={id}
-                  className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold aria-selected:text-primary aria-selected:[&>div]:border-primary/25 aria-selected:[&>div]:bg-primary/10 dark:aria-selected:[&>div]:bg-primary/15"
-                >
-                  <Icon size={14} aria-hidden="true" />
-                  <span>{rotulo}</span>
-                  {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
-                    <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
-                      {solicitacoesBaixa.length}
-                    </span>
-                  )}
-                </TabsBtn>
-              ))}
-            </div>
-          </TabsProvider>
+            label="Módulos do Financeiro Share"
+          />
         </nav>
       )}
 

@@ -226,40 +226,6 @@ const calcularCentavos = (conta: FlipConta) =>
     ? Number(conta.valorCentavos)
     : Math.round(Number(conta.valor || 0) * 100);
 
-function percentuaisAposEdicao(rateios: FlipCotista[], idAlvo: string, percentual: number) {
-  const pendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
-  const fixos = rateios.filter((rateio) => rateio.saldoPendente === false);
-  const percentualFixo = fixos.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
-  const limite = Math.max(0, Math.round((100 - percentualFixo) * 100));
-  const alvo = pendentes.find((rateio) => rateio.id === idAlvo);
-  const percentuais = new Map(rateios.map((rateio) => [rateio.id, Number(rateio.percentual || 0)]));
-  if (!alvo) return percentuais;
-
-  let percentualAlvo = Math.min(limite, Math.max(0, Math.round(percentual * 100)));
-  const outros = pendentes.filter((rateio) => rateio.id !== idAlvo);
-  let redistribuir = outros.filter((rateio) => Number(rateio.percentual || 0) > 0);
-  if (!redistribuir.length && percentualAlvo < limite) redistribuir = outros.slice(0, 1);
-  if (!redistribuir.length) percentualAlvo = limite;
-
-  percentuais.set(idAlvo, percentualAlvo / 100);
-  const restante = limite - percentualAlvo;
-  const pesoTotal = redistribuir.reduce((soma, rateio) => soma + Number(rateio.percentual || 0), 0);
-  let distribuido = 0;
-  redistribuir.forEach((rateio, index) => {
-    const pontos = index === redistribuir.length - 1
-      ? restante - distribuido
-      : pesoTotal > 0
-        ? Math.floor(restante * Number(rateio.percentual || 0) / pesoTotal)
-        : restante;
-    percentuais.set(rateio.id, pontos / 100);
-    distribuido += pontos;
-  });
-  outros
-    .filter((rateio) => !redistribuir.some((item) => item.id === rateio.id))
-    .forEach((rateio) => percentuais.set(rateio.id, 0));
-  return percentuais;
-}
-
 function percentuaisAposRemocao(rateios: FlipCotista[]) {
   const pendentes = rateios.filter((rateio) => rateio.saldoPendente !== false);
   const fixos = rateios.filter((rateio) => rateio.saldoPendente === false);
@@ -380,6 +346,11 @@ const sel =
 const selCompact =
   "h-8 w-full min-w-0 rounded-lg border border-border bg-background px-1.5 text-[11px] text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-ring/30 disabled:opacity-50";
 
+const inpSplitLight =
+  "h-8 rounded-lg border border-slate-300 bg-white px-2 text-[11px] tabular-nums text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600 focus-visible:ring-1 focus-visible:ring-slate-400/40";
+const selSplitLight =
+  "h-8 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-[11px] text-slate-900 outline-none transition focus:border-slate-600 focus:ring-1 focus:ring-slate-400/40 disabled:opacity-50";
+
 export function BaixaStepperCard({
   conta,
   variante,
@@ -408,21 +379,6 @@ export function BaixaStepperCard({
   disabled = false,
   tituloBotao = "Confirmar baixa",
 }: BaixaStepperCardProps) {
-  // Mesma regra de borda do flip: cor por tipo de baixa.
-  const corBorda = destaqueReembolso
-    ? "#4ade80"
-    : despesaSoShare
-      ? "#facc15"
-      : variante === "DESPESA_SHARE"
-        ? "#fb923c"
-        : variante === "REEMBOLSO_SHARE"
-          ? "#4ade80"
-          : variante === "PAGAMENTO_DIRETO_COTISTA"
-            ? "#60a5fa"
-            : undefined;
-  const estiloBorda = corBorda
-    ? { borderColor: corBorda, borderWidth: destaqueReembolso ? "2px" : "1px", borderStyle: "solid" as const }
-    : undefined;
   const naoCriarRateio = variante === "DESPESA_SHARE" || variante === "REEMBOLSO_SHARE";
   const ehDespesaShare = variante === "DESPESA_SHARE";
   const pagadorUnicoNaEntrada = entradaCaixaShare && exigirCotistaCadastrado && !pagamentoPorRateio;
@@ -485,8 +441,6 @@ export function BaixaStepperCard({
   const [quemPagouTipo, setQuemPagouTipo] = useState<FlipPagador["tipo"] | null>(
     () => conta.rateios?.find((r) => Number(r.percentual || 0) > 0)?.tipoPagador || (exigirCotistaCadastrado && conta.cotistaId ? "COTISTA" : null),
   );
-  // Pagamento único: um cotista paga 100% da despesa rateada em uma vez.
-  // Ativado quando todas as linhas pendentes já apontam para o mesmo pagador.
   const [pagamentoUnicoAtivo, setPagamentoUnicoAtivo] = useState<boolean>(() => {
     if (!pagamentoPorRateio || ehDespesaShare) return false;
     const pendentes = (conta.rateios || []).filter(
@@ -593,13 +547,39 @@ export function BaixaStepperCard({
     ? variante === "REEMBOLSO_SHARE"
     : tipoCaixaNorm.includes("reembolso") || tipoCaixaNorm.includes("share");
   const cardDividido = entradaCaixaShare || Boolean(variante) || despesaSoShare;
-  const classePainelLancamento = entradaCaixaShare
-    ? "bg-[#0b2927] text-white"
-    : ehReembolsoShare
-      ? "bg-[#0b2927] text-white"
-      : despesaSoShare || ehDespesaShare
-        ? "bg-[#33270a] text-white"
-        : "bg-[#0b2036] text-white";
+
+  const corBorda = cardDividido
+    ? destaqueReembolso
+      ? "rgba(74, 222, 128, 0.42)"
+      : despesaSoShare
+        ? "rgba(250, 204, 21, 0.42)"
+        : variante === "DESPESA_SHARE"
+          ? "rgba(251, 146, 60, 0.42)"
+          : variante === "REEMBOLSO_SHARE"
+            ? "rgba(74, 222, 128, 0.42)"
+            : variante === "PAGAMENTO_DIRETO_COTISTA"
+              ? "rgba(96, 165, 250, 0.42)"
+              : "rgba(255, 255, 255, 0.14)"
+    : destaqueReembolso
+      ? "#4ade80"
+      : despesaSoShare
+        ? "#facc15"
+        : variante === "DESPESA_SHARE"
+          ? "#fb923c"
+          : variante === "REEMBOLSO_SHARE"
+            ? "#4ade80"
+            : variante === "PAGAMENTO_DIRETO_COTISTA"
+              ? "#60a5fa"
+              : undefined;
+
+  const estiloBorda = corBorda
+    ? {
+        borderColor: corBorda,
+        borderWidth: !cardDividido && destaqueReembolso ? "2px" : "1px",
+        borderStyle: "solid" as const,
+      }
+    : undefined;
+
   const pagadorHolding = rateios.some(
     (r) => r.pagarAgora !== false && r.percentual > 0 && r.tipoPagador === "HOLDING",
   );
@@ -651,7 +631,6 @@ export function BaixaStepperCard({
   const comprovantePorLinha = !pagadorUnicoNaEntrada && !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
 
-  // ====== Edição inline (lápis) ======
   const iniciarEdicaoCampo = (campo: CampoDadosDespesa, valorAtual: string) => {
     if (disabled) return;
     setCampoEditando(campo);
@@ -745,10 +724,6 @@ export function BaixaStepperCard({
   const alterarPercentual = (id: string, texto: string) => {
     const pct = parseDecimalBR(texto);
     if (pct === null) return;
-    // Edição livre por linha: NÃO redistribui os demais cotistas. Antes,
-    // digitar 33,33 em um campo jogava 66,67 no segundo e zerava o terceiro.
-    // A soma só precisa fechar em 100% ao salvar (validado no diálogo);
-    // o botão "Dividir igualmente" abaixo facilita o rateio igualitário.
     const v = Math.round((valorCentavos * pct) / 100);
     setRateios((l) => l.map((i) => (i.id === id
       ? {
@@ -765,7 +740,6 @@ export function BaixaStepperCard({
     if (reais === null) return;
     const centavos = Math.round(reais * 100);
     const pct = valorCentavos > 0 ? Number(((centavos / valorCentavos) * 100).toFixed(2)) : 0;
-    // Mesma regra da edição de percentual: só a linha editada muda.
     setRateios((l) =>
       l.map((i) => (i.id === id
         ? {
@@ -778,9 +752,6 @@ export function BaixaStepperCard({
     );
   };
 
-  /** Divide o total igualmente entre as linhas pendentes do rateio
-   *  (ex.: 3 cotistas → 33,33 / 33,33 / 33,34), ajustando os centavos na
-   *  última linha pendente para a soma fechar exatamente no total. */
   const dividirRateioIgualmente = () => {
     setRateios((l) => {
       const pendentes = l.filter((i) => i.saldoPendente !== false);
@@ -793,9 +764,7 @@ export function BaixaStepperCard({
       let distribuido = 0;
       return l.map((i) => {
         if (i.saldoPendente === false) return i;
-        const valorLinha = i.id === ultimoId
-          ? restanteCentavos - distribuido
-          : base;
+        const valorLinha = i.id === ultimoId ? restanteCentavos - distribuido : base;
         distribuido += valorLinha;
         const percentualLinha = valorCentavos > 0
           ? Number(((valorLinha / valorCentavos) * 100).toFixed(2))
@@ -822,7 +791,6 @@ export function BaixaStepperCard({
     );
   };
 
-  /** "Quem pagou" da etapa de pagamento: grava na linha principal do rateio (quando há) e no campo geral. */
   const alterarQuemPagouGeral = (pagador?: FlipPagador | null, nomeLivre?: string) => {
     const nome = pagador?.nome || nomeLivre || "";
     setQuemPagouNome(nome);
@@ -845,9 +813,6 @@ export function BaixaStepperCard({
     }
   };
 
-  /** Pagamento único: o mesmo cotista passa a ser o pagador de todas as
-   *  linhas pendentes. O rateio econômico não muda; só o desembolso é
-   *  concentrado nele (o backend grava o total na linha dele e 0 nas demais). */
   const alterarPagadorUnico = (pagador: FlipPagador | null) => {
     setPagadorUnicoId(pagador?.id || null);
     setPagadorUnicoTipo(pagador?.tipo || null);
@@ -870,18 +835,6 @@ export function BaixaStepperCard({
     );
   };
 
-  const alterarDataEntradaUnica = (data: string) => {
-    setDataPagamento(data);
-    setRateios((l) => l.map((i) => i.saldoPendente === false ? i : { ...i, dataPagamento: data, dataInformadaCotista: false }));
-  };
-
-  const alterarFormaEntradaUnica = (forma: string) => {
-    setFormaPagamento(forma);
-    setRateios((l) => l.map((i) => i.saldoPendente === false ? i : { ...i, formaPagamento: forma }));
-  };
-
-  /** Ao ativar o pagamento único, reaplica o pagador já escolhido em todas
-   *  as linhas pendentes, sem precisar selecionar "Pago por" linha a linha. */
   const ativarPagamentoUnico = (pagadorIdAtual: string | null, pagadorTipoAtual: FlipPagador["tipo"] | null) => {
     setPagamentoUnicoAtivo(true);
     if (!pagadorIdAtual) return;
@@ -965,15 +918,12 @@ export function BaixaStepperCard({
     ]);
   };
 
-  const removerCotistaRateio = (id: string) => setRateios((atuais) => {
-    const restantes = atuais.filter((item) => item.id !== id);
-    if (!permitirRemoverCotistaRateio) return restantes;
-    return recalcularValoresRateio(
-      restantes,
-      valorCentavos,
-      percentuaisAposRemocao(restantes),
-    );
-  });
+  const removerCotistaRateio = (id: string) =>
+    setRateios((atuais) => {
+      const restantes = atuais.filter((item) => item.id !== id);
+      if (!permitirRemoverCotistaRateio) return restantes;
+      return recalcularValoresRateio(restantes, valorCentavos, percentuaisAposRemocao(restantes));
+    });
 
   const uploadComprovanteIndividual = (id: string, file: File | null) => {
     if (!file || !onComprovanteIndividual) return;
@@ -1142,19 +1092,24 @@ export function BaixaStepperCard({
     if (campoEditando) aplicarEdicaoCampo();
     setEtapa(Math.min(wizardSteps.length, Math.max(1, novaEtapa)));
   };
-  // Data já informada no lançamento do cotista: quando todas as parcelas a
-  // baixar têm dataInformadaCotista, a etapa de pagamento não repete o campo.
-  const linhasBaixaAgora = rateios.filter((r) => Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false);
-  const dataJaInformada = pagamentoPorRateio && linhasBaixaAgora.length > 0 && linhasBaixaAgora.every((r) => r.dataInformadaCotista);
+
+  const linhasBaixaAgora = rateios.filter(
+    (r) => Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false,
+  );
+  const dataJaInformada =
+    pagamentoPorRateio && linhasBaixaAgora.length > 0 && linhasBaixaAgora.every((r) => r.dataInformadaCotista);
 
   return (
     <section
-      className={`mx-[1px] my-[1px] flex w-full ${cardDividido ? "max-w-[1120px] p-0" : "max-w-[705px] px-[17px] py-[6px]"} flex-col gap-5 rounded-2xl border bg-[rgba(16,22,31,1)] text-card-foreground shadow-2xl`}
+      className={`flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+        cardDividido
+          ? "baixa-split-shell max-h-[92dvh] max-w-[1120px]"
+          : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
+      }`}
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
-      {/* Input compartilhado: montado fora das etapas para os botões de anexos das etapas 2/3 funcionarem. */}
-      {permitirMultiplosAnexos && onAnexo && etapa !== 1 ? (
+      {permitirMultiplosAnexos && onAnexo && (
         <input
           ref={anexosInputRef}
           type="file"
@@ -1167,32 +1122,42 @@ export function BaixaStepperCard({
             void anexarMultiplosArquivos(arquivos);
           }}
         />
-      ) : null}
+      )}
 
-      <div className={`relative my-[1px] ${cardDividido ? "grid grid-cols-1 gap-0 lg:grid-cols-2" : ""}`}>
-        <div className={`mb-1 flex items-start justify-between gap-3 ${cardDividido ? "col-span-full px-5 pt-5 lg:px-7" : ""}`}>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{rotuloTipo}</p>
-            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-foreground">
-              {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
-            </h2>
-          </div>
-          <strong className={`${cardDividido ? "ml-auto mr-12 my-1" : "mx-[65px] my-[22px]"} shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground`}>{moeda(valorCentavos)}</strong>
-          {onFechar && (
-            <button
-              type="button"
-              onClick={onFechar}
-              disabled={disabled}
-              aria-label="Fechar baixa"
-              title="Fechar"
-              className="absolute right-4 top-4 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
-            >
-              <X size={17} />
-            </button>
-          )}
+      {/* Cabeçalho */}
+      <div
+        className={`relative flex shrink-0 items-start justify-between gap-4 border-b border-white/10 ${
+          cardDividido ? "px-6 py-4 text-white lg:px-8" : "px-1 py-3 text-foreground"
+        }`}
+      >
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
+          <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
+            {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
+          </h2>
         </div>
 
-        <div className={`my-[13px] flex flex-col gap-3 px-12 ${cardDividido ? "col-span-full hidden" : ""}`}>
+        <div className="mr-10 flex shrink-0 items-baseline gap-3">
+          <strong className="text-[26px] font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
+        </div>
+
+        {onFechar && (
+          <button
+            type="button"
+            onClick={onFechar}
+            disabled={disabled}
+            aria-label="Fechar baixa"
+            title="Fechar"
+            className="absolute right-4 top-3.5 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
+          >
+            <X size={17} />
+          </button>
+        )}
+      </div>
+
+      {/* Stepper apenas no modo não-dividido */}
+      {!cardDividido && (
+        <div className="my-3 flex shrink-0 flex-col gap-3 px-4">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-muted-foreground">
               Etapa {etapa} de {wizardSteps.length}
@@ -1201,36 +1166,22 @@ export function BaixaStepperCard({
               {Math.round((etapa / wizardSteps.length) * 100)}%
             </span>
           </div>
-          <span
-            role="progressbar"
-            aria-label="Progresso da baixa"
-            aria-valuemin={1}
-            aria-valuemax={wizardSteps.length}
-            aria-valuenow={etapa}
-            className="block h-1.5 w-full overflow-hidden rounded-full bg-muted"
-          >
-            <span
-              className="block h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
-              style={{ width: `${(etapa / wizardSteps.length) * 100}%` }}
-            />
-          </span>
-          <ol className="-my-[6px] flex items-start py-0">
+          <ol className="flex items-start">
             {wizardSteps.map((passo, indice) => {
               const ativo = passo.id === etapa;
               const concluido = passo.id < etapa;
               const Icone = passo.icone;
               return (
-                <li key={passo.id} className="flex min-w-0 flex-1 items-start py-0">
+                <li key={passo.id} className="flex min-w-0 flex-1 items-start">
                   <button
                     type="button"
                     onClick={() => irParaEtapa(passo.id)}
                     disabled={disabled}
                     aria-current={ativo ? "step" : undefined}
-                    aria-label={`Etapa ${passo.id}: ${passo.title}`}
-                    className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 rounded-xl px-1 py-1 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
+                    className="flex min-w-0 flex-1 flex-col items-center gap-1.5 rounded-xl px-1 py-1 text-xs"
                   >
                     <span
-                      className={`flex size-10 items-center justify-center rounded-xl border transition-colors ${
+                      className={`flex size-9 items-center justify-center rounded-xl border ${
                         ativo
                           ? "border-foreground/50 bg-muted text-foreground"
                           : concluido
@@ -1238,64 +1189,65 @@ export function BaixaStepperCard({
                             : "border-border bg-background text-muted-foreground"
                       }`}
                     >
-                      {concluido ? <Check className="size-4" aria-hidden="true" /> : <Icone className="size-4" aria-hidden="true" />}
+                      {concluido ? <Check className="size-4" /> : <Icone className="size-4" />}
                     </span>
-                    <span className={`truncate font-medium ${ativo ? "text-foreground" : "text-muted-foreground"}`}>{passo.title}</span>
+                    <span className={`truncate font-medium ${ativo ? "text-foreground" : "text-muted-foreground"}`}>
+                      {passo.title}
+                    </span>
                   </button>
-                  {indice < wizardSteps.length - 1 ? (
-                    <span
-                      className={`mt-6 h-px w-4 shrink-0 ${concluido ? "bg-primary/50" : "bg-border"}`}
-                      aria-hidden="true"
-                    />
-                  ) : null}
+                  {indice < wizardSteps.length - 1 && (
+                    <span className="mt-5 h-px w-4 shrink-0 bg-border" aria-hidden="true" />
+                  )}
                 </li>
               );
             })}
           </ol>
         </div>
+      )}
 
+      {/* Corpo rolável */}
+      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
         {recibo && (
-          <div className={`mb-3 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm leading-relaxed ${cardDividido ? "col-span-full mx-5 lg:mx-7" : ""}`} role="status">
-            <p className="mb-2 font-semibold text-emerald-700 dark:text-emerald-200">
+          <div
+            className={`m-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm ${
+              cardDividido ? "col-span-full" : ""
+            }`}
+            role="status"
+          >
+            <p className="mb-2 font-semibold text-emerald-200">
               {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
             </p>
-            <dl className="grid gap-2 border-t border-border pt-2 text-xs">
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Valor</dt>
-                <dd className="font-semibold tabular-nums text-foreground">{recibo.valor}</dd>
+            <dl className="grid gap-1.5 border-t border-white/10 pt-2 text-xs text-white/85">
+              <div className="flex justify-between">
+                <dt className="text-white/60">Valor</dt>
+                <dd className="font-semibold tabular-nums">{recibo.valor}</dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Data</dt>
-                <dd className="font-medium text-foreground">{recibo.data}</dd>
+              <div className="flex justify-between">
+                <dt className="text-white/60">Data</dt>
+                <dd>{recibo.data}</dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Forma</dt>
-                <dd className="font-medium text-foreground">{recibo.forma}</dd>
+              <div className="flex justify-between">
+                <dt className="text-white/60">Forma</dt>
+                <dd>{recibo.forma}</dd>
               </div>
-              {aeronaveMatricula && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">Aeronave</dt>
-                  <dd className="font-medium text-foreground">{aeronaveMatricula}</dd>
-                </div>
-              )}
             </dl>
-            <button
-              type="button"
-              onClick={() => setRecibo(null)}
-              className="mt-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300/80 underline-offset-4 transition hover:text-emerald-700 dark:text-emerald-200 hover:underline"
-            >
-              Revisar baixa
-            </button>
           </div>
         )}
 
-        {/* ============ ETAPA 1: DADOS DA DESPESA + ANEXOS ============ */}
+        {/* Coluna Esquerda (dados + anexos) */}
         {(etapa === 1 || cardDividido) && (
-          <div className={`space-y-3 ${cardDividido ? `col-start-1 ${classePainelLancamento} px-5 py-5 [&_.text-foreground]:text-white [&_.text-muted-foreground]:text-white/65 [&_input]:border-white/15 [&_input]:bg-white/10 [&_input]:text-white [&_button]:text-white lg:border-r lg:border-white/10 lg:px-7` : ""}`}>
+          <div
+            className={`space-y-3 ${
+              cardDividido
+                ? "baixa-split-left px-6 py-5 text-white lg:border-r lg:border-white/10 lg:px-8"
+                : ""
+            }`}
+          >
             <CampoEditavel
               label="Descrição"
               value={rotuloFinanceiro(descricao || "Despesa sem descrição")}
               quebrarLinha
+              darkSurface={cardDividido}
               editando={campoEditando === "descricao"}
               aoEditar={() => iniciarEdicaoCampo("descricao", descricao)}
               aoCancelar={cancelarEdicaoCampo}
@@ -1317,6 +1269,7 @@ export function BaixaStepperCard({
               <CampoEditavel
                 label={rotuloDestino}
                 value={direcionadaPara || "Não informado"}
+                darkSurface={cardDividido}
                 editando={campoEditando === "direcionadaPara"}
                 aoEditar={() =>
                   iniciarEdicaoCampo(
@@ -1359,8 +1312,14 @@ export function BaixaStepperCard({
                 label="Aeronave"
                 value={aeronaveMatricula || "Não informada"}
                 icon={<Plane size={11} />}
+                darkSurface={cardDividido}
                 editando={campoEditando === "aeronaveMatricula"}
-                aoEditar={() => iniciarEdicaoCampo("aeronaveMatricula", valorOpcaoAtual(catalogosEdicao?.aeronaves, aeronaveId, aeronaveMatricula))}
+                aoEditar={() =>
+                  iniciarEdicaoCampo(
+                    "aeronaveMatricula",
+                    valorOpcaoAtual(catalogosEdicao?.aeronaves, aeronaveId, aeronaveMatricula),
+                  )
+                }
                 aoCancelar={cancelarEdicaoCampo}
                 aoSalvar={aplicarEdicaoCampo}
                 desabilitado={disabled}
@@ -1381,6 +1340,7 @@ export function BaixaStepperCard({
                 label="Emissão"
                 value={formatarDataBR(dataEmissao)}
                 icon={<CalendarDays size={11} />}
+                darkSurface={cardDividido}
                 editando={campoEditando === "dataEmissao"}
                 aoEditar={() => iniciarEdicaoCampo("dataEmissao", formatarDataInput(dataEmissao))}
                 aoCancelar={cancelarEdicaoCampo}
@@ -1403,6 +1363,7 @@ export function BaixaStepperCard({
                 label="Vencimento"
                 value={formatarDataBR(dataVencimento)}
                 icon={<CalendarDays size={11} />}
+                darkSurface={cardDividido}
                 editando={campoEditando === "dataVencimento"}
                 aoEditar={() => iniciarEdicaoCampo("dataVencimento", formatarDataInput(dataVencimento))}
                 aoCancelar={cancelarEdicaoCampo}
@@ -1424,8 +1385,11 @@ export function BaixaStepperCard({
               <CampoEditavel
                 label="Categoria"
                 value={categoriaNome || "Sem categoria"}
+                darkSurface={cardDividido}
                 editando={campoEditando === "categoriaNome"}
-                aoEditar={() => iniciarEdicaoCampo("categoriaNome", valorOpcaoAtual(catalogosEdicao?.categorias, categoriaId, categoriaNome))}
+                aoEditar={() =>
+                  iniciarEdicaoCampo("categoriaNome", valorOpcaoAtual(catalogosEdicao?.categorias, categoriaId, categoriaNome))
+                }
                 aoCancelar={cancelarEdicaoCampo}
                 aoSalvar={aplicarEdicaoCampo}
                 desabilitado={disabled}
@@ -1447,6 +1411,7 @@ export function BaixaStepperCard({
               <CampoEditavel
                 label="Subcategoria"
                 value={subcategoria || "Não informada"}
+                darkSurface={cardDividido}
                 editando={campoEditando === "subcategoria"}
                 aoEditar={() => iniciarEdicaoCampo("subcategoria", subcategoria)}
                 aoCancelar={cancelarEdicaoCampo}
@@ -1471,8 +1436,11 @@ export function BaixaStepperCard({
                 label="Fornecedor"
                 value={rotuloFinanceiro(fornecedor || "Não informado")}
                 icon={<Store size={11} />}
+                darkSurface={cardDividido}
                 editando={campoEditando === "fornecedor"}
-                aoEditar={() => iniciarEdicaoCampo("fornecedor", valorOpcaoAtual(catalogosEdicao?.fornecedores, fornecedorId, fornecedor))}
+                aoEditar={() =>
+                  iniciarEdicaoCampo("fornecedor", valorOpcaoAtual(catalogosEdicao?.fornecedores, fornecedorId, fornecedor))
+                }
                 aoCancelar={cancelarEdicaoCampo}
                 aoSalvar={aplicarEdicaoCampo}
                 desabilitado={disabled}
@@ -1494,6 +1462,7 @@ export function BaixaStepperCard({
               <CampoEditavel
                 label="Periodicidade"
                 value={periodicidade || "Não informada"}
+                darkSurface={cardDividido}
                 editando={campoEditando === "periodicidade"}
                 aoEditar={() => iniciarEdicaoCampo("periodicidade", periodicidade)}
                 aoCancelar={cancelarEdicaoCampo}
@@ -1516,37 +1485,26 @@ export function BaixaStepperCard({
               />
             </div>
 
-            <div className="mt-[2px] rounded-2xl border border-border bg-background p-3.5">
-              <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-                <div className="flex items-center gap-1.5">
-                  {permitirMultiplosAnexos && onAnexo && (
-                    <input
-                      ref={anexosInputRef}
-                      type="file"
-                      hidden
-                      multiple
-                      accept="application/pdf,image/jpeg,image/png,image/webp"
-                      onChange={(event) => {
-                        const arquivos = Array.from(event.currentTarget.files || []);
-                        event.currentTarget.value = "";
-                        void anexarMultiplosArquivos(arquivos);
-                      }}
-                    />
-                  )}
-                  {anexosEditaveis && (
-                    <button
-                      type="button"
-                      onClick={() => setEditandoAnexos((atual) => !atual)}
-                      disabled={disabled}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
-                      aria-label={editandoAnexos ? "Concluir edição dos anexos" : "Editar anexos"}
-                    >
-                      {editandoAnexos ? <Check size={11} /> : <Pencil size={11} />}
-                      {editandoAnexos ? "Concluir" : "Editar"}
-                    </button>
-                  )}
-                </div>
+            {/* Anexos */}
+            <div
+              className={`rounded-2xl border p-3.5 ${
+                cardDividido ? "border-white/10 bg-white/[0.04]" : "border-border bg-background"
+              }`}
+            >
+              <div className="mb-2 flex items-center justify-end gap-1.5">
+                {anexosEditaveis && (
+                  <button
+                    type="button"
+                    onClick={() => setEditandoAnexos((atual) => !atual)}
+                    disabled={disabled}
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-white/85 transition hover:bg-white/20 disabled:opacity-50"
+                  >
+                    {editandoAnexos ? <Check size={11} /> : <Pencil size={11} />}
+                    {editandoAnexos ? "Concluir" : "Editar"}
+                  </button>
+                )}
               </div>
+
               {editandoAnexos && anexosEditaveis ? (
                 anexos.length ? (
                   <div className="space-y-1.5">
@@ -1555,7 +1513,7 @@ export function BaixaStepperCard({
                         key={`${anexo.url || anexo.nome}-${index}`}
                         className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-1.5"
                       >
-                        <span className="truncate text-xs text-muted-foreground">{anexo.nome}</span>
+                        <span className="truncate text-xs text-white/75">{anexo.nome}</span>
                         <Input
                           aria-label={`Número do anexo ${index + 1}`}
                           placeholder="Número"
@@ -1573,7 +1531,7 @@ export function BaixaStepperCard({
                           aria-label={`Remover anexo ${anexo.nome}`}
                           onClick={() => setAnexos((l) => l.filter((_, i) => i !== index))}
                           disabled={disabled}
-                          className="rounded-lg border border-border p-1.5 text-muted-foreground transition hover:bg-red-500/20 hover:text-red-700 dark:text-red-200"
+                          className="rounded-lg border border-white/15 p-1.5 text-white/70 transition hover:bg-red-500/20 hover:text-red-200"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -1581,108 +1539,108 @@ export function BaixaStepperCard({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">Nenhum anexo informado.</p>
+                  <p className="text-xs text-white/60">Nenhum anexo informado.</p>
                 )
               ) : anexos.length ? (
-                <div className="-mt-5 -mb-1 space-y-1">
-                  <BaixaDocumentos
-                    documentos={anexos.filter((a): a is FlipAnexo & { url: string } => Boolean(a.url))}
-                    disabled={disabled}
-                  />
-                  {anexos.some((a) => a.numero) && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Nº: {anexos.filter((a) => a.numero).map((a) => `${a.nome} ${a.numero}`).join(" · ")}
-                    </p>
-                  )}
-                </div>
+                <BaixaDocumentos
+                  documentos={anexos.filter((a): a is FlipAnexo & { url: string } => Boolean(a.url))}
+                  disabled={disabled}
+                  compact={cardDividido}
+                />
               ) : (
-                <p className="text-xs text-muted-foreground">Nenhum anexo informado.</p>
+                <p className="text-xs text-white/60">Nenhum anexo informado.</p>
               )}
             </div>
-
-            {!exigirCotistaCadastrado && (
-              <div className="mt-3.5 flex items-baseline justify-between border-t border-border pt-3">
-                <span className="text-xs font-medium text-muted-foreground">{entradaCaixaShare ? "Total da entrada" : "Total"}</span>
-                <strong className="text-xl font-bold tracking-tight tabular-nums text-foreground">
-                  {moeda(valorCentavos)}
-                </strong>
-              </div>
-            )}
           </div>
         )}
 
-        {/* ============ DESPESA: COTISTAS E RATEIO ============ */}
+        {/* Coluna Direita (clara no split, escura no stepper) */}
         {(etapa === 2 || cardDividido) && (
-          <div className={`${cardDividido ? "col-start-1 bg-slate-50 px-5 py-5 text-slate-900 [&_.text-foreground]:text-slate-900 [&_.text-muted-foreground]:text-slate-500 lg:col-start-2 lg:px-7" : ""}`}>
-            <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground" title={entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}>
+          <div
+            className={`space-y-3 ${
+              cardDividido
+                ? "baixa-split-right flex flex-col px-6 py-5 text-slate-900 lg:px-8"
+                : "text-foreground"
+            }`}
+          >
+            <h3
+              className={`line-clamp-2 text-base font-semibold leading-snug ${
+                cardDividido ? "text-slate-900" : "text-foreground"
+              }`}
+            >
               {entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}
             </h3>
 
-            {!ehDespesaShare && !exigirCotistaCadastrado && (
-              <div className="mt-4 space-y-3 rounded-2xl border border-border bg-background p-4">
+            {!ehDespesaShare && (
+              <div
+                className={`space-y-2.5 rounded-2xl border p-4 ${
+                  cardDividido ? "border-slate-200 bg-white shadow-sm" : "border-border bg-background"
+                }`}
+              >
                 <div className="grid grid-cols-3 gap-3 text-center">
                   <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Total</span>
-                    <strong className="text-sm font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
+                    <span
+                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
+                        cardDividido ? "text-slate-500" : "text-muted-foreground"
+                      }`}
+                    >
+                      Total
+                    </span>
+                    <strong className={`text-sm font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
+                      {moeda(valorCentavos)}
+                    </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Rateado</span>
-                    <strong className="text-sm font-bold tabular-nums text-foreground">{moeda(somaRateio)}</strong>
+                    <span
+                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
+                        cardDividido ? "text-slate-500" : "text-muted-foreground"
+                      }`}
+                    >
+                      {exigirCotistaCadastrado ? "Recebido" : "Rateado"}
+                    </span>
+                    <strong className={`text-sm font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
+                      {moeda(exigirCotistaCadastrado ? valorPagoRateioCentavos : somaRateio)}
+                    </strong>
                   </div>
                   <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Percentual</span>
-                    <strong className={`text-sm font-bold tabular-nums ${rateioFechado ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-300"}`}>
+                    <span
+                      className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
+                        cardDividido ? "text-slate-500" : "text-muted-foreground"
+                      }`}
+                    >
+                      Percentual
+                    </span>
+                    <strong
+                      className={`text-sm font-bold tabular-nums ${
+                        rateioFechado
+                          ? cardDividido
+                            ? "text-emerald-700"
+                            : "text-emerald-600 dark:text-emerald-400"
+                          : cardDividido
+                            ? "text-amber-700"
+                            : "text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
                       {somaPercentual.toFixed(2)}%
                     </strong>
                   </div>
                 </div>
-                <div
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted/50"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(100, Math.max(0, somaPercentual)))}
-                >
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${rateioFechado ? "bg-emerald-400" : "bg-amber-300"}`}
-                    style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
-                  />
-                </div>
-              </div>
-            )}
 
-            {exigirCotistaCadastrado && (
-              <div className="mt-4 space-y-3 rounded-2xl border border-border bg-background p-4">
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Total</span>
-                    <strong className="text-sm font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Recebido</span>
-                    <strong className="text-sm font-bold tabular-nums text-foreground">{moeda(valorPagoRateioCentavos)}</strong>
-                  </div>
-                  <div>
-                    <span className="block text-[10px] font-medium uppercase tracking-[.08em] text-muted-foreground">Percentual</span>
-                    <strong className={`text-sm font-bold tabular-nums ${rateioFechado ? "text-emerald-600 dark:text-emerald-400" : "text-amber-700 dark:text-amber-300"}`}>
-                      {somaPercentual.toFixed(2)}%
-                    </strong>
-                  </div>
-                </div>
-                {valorPagoRateioCentavos !== valorCentavos && (
-                  <p className="text-center text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                {exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos && (
+                  <p className={`text-center text-[11px] font-medium ${cardDividido ? "text-amber-700" : "text-amber-300"}`}>
                     Faltam {moeda(Math.abs(valorCentavos - valorPagoRateioCentavos))} para fechar o recebimento.
                   </p>
                 )}
+
                 <div
-                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted/50"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(100, Math.max(0, somaPercentual)))}
+                  className={`h-1.5 w-full overflow-hidden rounded-full ${
+                    cardDividido ? "bg-slate-200" : "bg-muted/50"
+                  }`}
                 >
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${rateioFechado ? "bg-emerald-400" : "bg-amber-300"}`}
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      rateioFechado ? "bg-emerald-500" : "bg-amber-400"
+                    }`}
                     style={{ width: `${Math.min(100, Math.max(0, somaPercentual))}%` }}
                   />
                 </div>
@@ -1690,12 +1648,12 @@ export function BaixaStepperCard({
             )}
 
             {!entradaCaixaShare && (
-              <div className={`mt-2.5 grid grid-cols-1 gap-2 ${ehDespesaShare || exigirCotistaCadastrado ? "" : "min-[380px]:grid-cols-[minmax(112px,0.62fr)_minmax(0,1.5fr)]"}`}>
+              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
                 {!exigirCotistaCadastrado && (
-                  <Campo label="Valor total (R$)">
+                  <Campo label="Valor total (R$)" lightSurface={cardDividido}>
                     <Input
                       inputMode="decimal"
-                      className={`${inp} tabular-nums`}
+                      className={`${cardDividido ? inpSplitLight : inp} tabular-nums`}
                       value={valor}
                       onChange={(e) => alterarValorTotal(e.target.value)}
                       disabled={disabled}
@@ -1703,16 +1661,16 @@ export function BaixaStepperCard({
                   </Campo>
                 )}
                 {!ehDespesaShare && (
-                  <Campo label="Tipo de rateio">
+                  <Campo label="Tipo de rateio" lightSurface={cardDividido}>
                     <select
-                      className={`${sel} text-[11px]`}
+                      className={cardDividido ? selSplitLight : sel}
                       value={tipoRateio}
                       onChange={(e) => setTipoRateio(e.target.value)}
                       disabled={disabled}
                     >
-                      <option value="" className="bg-background">Selecione</option>
+                      <option value="">Selecione</option>
                       {opcoesRateio.map((opcao) => (
-                        <option key={opcao.id} value={opcao.id} className="bg-background">
+                        <option key={opcao.id} value={opcao.id}>
                           {opcao.label}
                         </option>
                       ))}
@@ -1723,24 +1681,39 @@ export function BaixaStepperCard({
             )}
 
             {!ehDespesaShare && (
-              <div className="relative mt-3 overflow-visible rounded-2xl border border-border bg-muted/50 px-1.5 pb-2.5 pt-2.5">
-                <div className="mb-2 flex items-center justify-between gap-2 px-1">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
+              <div
+                className={`rounded-2xl border p-3 ${
+                  cardDividido ? "border-slate-200 bg-slate-100/80" : "border-border bg-muted/50"
+                }`}
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-semibold uppercase tracking-[.12em] ${
+                        cardDividido ? "text-slate-600" : "text-muted-foreground"
+                      }`}
+                    >
                       Cotistas e rateio
                     </span>
-                    <span className="rounded-full bg-muted/50 px-1.5 py-0.5 text-[9px] font-semibold tabular-nums text-muted-foreground">
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[9px] font-semibold tabular-nums ${
+                        cardDividido ? "bg-slate-200 text-slate-800" : "bg-muted/50 text-muted-foreground"
+                      }`}
+                    >
                       {rateios.length}
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex items-center gap-1.5">
                     {rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
                       <button
                         type="button"
                         onClick={dividirRateioIgualmente}
                         disabled={disabled}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
-                        title="Divide o total igualmente entre os cotistas do rateio"
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                          cardDividido
+                            ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                            : "border-border bg-muted/50 text-muted-foreground"
+                        }`}
                       >
                         Dividir igualmente
                       </button>
@@ -1750,7 +1723,11 @@ export function BaixaStepperCard({
                         type="button"
                         onClick={adicionarCotistaRateio}
                         disabled={disabled}
-                        className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/50 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                          cardDividido
+                            ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                            : "border-border bg-muted/50 text-muted-foreground"
+                        }`}
                       >
                         <Plus size={11} /> Adicionar
                       </button>
@@ -1759,784 +1736,330 @@ export function BaixaStepperCard({
                 </div>
 
                 {semRateioOriginal && (
-                  <p className="mx-1 mb-2 rounded-xl border border-amber-300/25 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-100">
+                  <p
+                    className={`mb-2 rounded-xl border px-2.5 py-1.5 text-[11px] ${
+                      cardDividido
+                        ? "border-amber-300 bg-amber-50 text-amber-900"
+                        : "border-amber-300/25 bg-amber-500/10 text-amber-200"
+                    }`}
+                  >
                     Esta despesa não tem rateio salvo. Preencha abaixo: ele será criado ao confirmar a baixa.
                   </p>
                 )}
 
-                <div className="space-y-2 pb-1">
-                  {rateios.map((r) => {
-                    return (
-                      <div key={r.id} className="rounded-xl border border-border bg-background p-2">
-                        <div className="flex items-center gap-1.5">
-                          {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
-                            <select
-                              className={`${selCompact} flex-1 font-semibold`}
-                              value={r.cotistaId || ""}
-                              onChange={(e) => {
-                                const c = cotistasDisponiveis.find((i) => i.id === e.target.value);
-                                setRateios((l) =>
-                                  l.map((it) =>
-                                    it.id === r.id
-                                      ? {
-                                          ...it,
-                                          cotistaId: c?.id || null,
-                                          socioId: c?.socioId || null,
-                                          nome: c?.nome || "",
-                                          pagoPorId: c?.id || null,
-                                          tipoPagador: "COTISTA" as const,
-                                          pagoPor: c?.nome || "",
-                                        }
-                                      : it,
-                                  ),
-                                );
-                              }}
-                              disabled={disabled || cotistasCarregando || cotistasDisponiveis.length === 0}
-                            >
-                              <option value="" className="bg-background">
-                                {cotistasCarregando
-                                  ? "Carregando cotistas..."
-                                  : cotistasDisponiveis.length
-                                    ? "Selecione o cotista"
-                                    : "Nenhum cotista disponível"}
-                              </option>
-                              {cotistasDisponiveis.map((c) => (
-                                <option key={c.id} value={c.id} className="bg-background">
-                                  {c.nome}
-                                </option>
-                              ))}
-                            </select>
-                          ) : (
-                            <Input
-                              className={`${inpCompact} flex-1 font-semibold`}
-                              placeholder="Nome do cotista"
-                              value={r.nome}
-                              onChange={(e) => atualizarCampoRateio(r.id, "nome", e.target.value)}
-                              disabled={disabled}
-                            />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => definirCemPorCento(r.id)}
-                            disabled={disabled}
-                            className="shrink-0 rounded-full border border-border bg-muted/50 px-2 py-1 text-[10px] font-bold text-muted-foreground transition hover:border-amber-300/40 hover:bg-amber-400/15 hover:text-amber-700 dark:text-amber-200 disabled:opacity-40"
-                            title={`Percentual atual ${textoPercentualPill(r.percentual)}. Clique para dar 100% a este cotista (os demais ficam com 0).`}
-                            aria-label={`Percentual de ${r.nome || "cotista"}: ${textoPercentualPill(r.percentual)}. Definir 100%`}
-                          >
-                            {textoPercentualPill(r.percentual)}
-                          </button>
-                          {(!pagamentoPorRateio || permitirRemoverCotistaRateio) && (
-                            <button
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                removerCotistaRateio(r.id);
-                              }}
-                              disabled={disabled || (permitirRemoverCotistaRateio && (r.saldoPendente === false || rateios.filter((x) => x.saldoPendente !== false).length <= 1))}
-                              className="shrink-0 rounded-full p-1 text-muted-foreground transition hover:bg-red-500/20 hover:text-red-700 dark:text-red-300 disabled:cursor-not-allowed disabled:opacity-30"
-                              title={permitirRemoverCotistaRateio ? "Remover cotista do rateio" : "Remover cotista"}
-                              aria-label={`Remover ${r.nome || "cotista"} do rateio`}
-                            >
-                              {permitirRemoverCotistaRateio ? <X size={13} /> : <Trash2 size={13} />}
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="mt-2 grid grid-cols-2 gap-1.5">
-                          <Campo label="Percentual (%)">
-                            <InputRateio
-                              valorNumerico={r.percentual}
-                              formatar={formatarPercentualTexto}
-                              className={inpCompact}
-                              onValorChange={(texto) => alterarPercentual(r.id, texto)}
-                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
-                            />
-                          </Campo>
-                          <Campo label={exigirCotistaCadastrado ? "Valor rateado (R$)" : "Valor individual (R$)"}>
-                            <InputRateio
-                              valorNumerico={r.valorCentavos}
-                              formatar={paraTexto}
-                              className={inpCompact}
-                              onValorChange={(texto) => alterarValorRateio(r.id, texto)}
-                              disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
-                            />
-                          </Campo>
-                          {exigirCotistaCadastrado && (
-                            <Campo label="Valor pago (R$)">
-                              <div className="flex items-center gap-1">
-                                <InputRateio
-                                  valorNumerico={r.valorPagoRealCentavos ?? 0}
-                                  formatar={paraTexto}
-                                  className={`${inpCompact} flex-1`}
-                                  onValorChange={(texto) => alterarValorPagoReal(r.id, texto)}
-                                  disabled={disabled}
-                                />
-                                {r.id === rateios[0]?.id && permitirMultiplosAnexos && onAnexo && (
-                                  <button
-                                    type="button"
-                                    onClick={() => anexosInputRef.current?.click()}
-                                    disabled={disabled || anexandoArquivos}
-                                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-emerald-300/30 bg-emerald-500/10 px-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                                    aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
-                                  >
-                                    <Paperclip size={11} />
-                                    {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
-                                  </button>
-                                )}
-                              </div>
-                            </Campo>
-                          )}
-                        </div>
-
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {ehDespesaShare && (
-              <p className="mt-3 rounded-xl border border-border bg-muted/50 px-3 py-2.5 text-[11px] text-muted-foreground">
-                Despesa da Share: sem rateio por cotista. Informe data, forma e valor na etapa de pagamento.
-              </p>
-            )}
-          </div>
-        )}
-
-        {/* ============ ETAPA 2: PAGAMENTO ============ */}
-        {etapa === 2 && (
-          <div className="space-y-3">
-            <h3 className="text-base font-semibold text-foreground">
-              {entradaCaixaShare ? "Rateio e recebimento" : "Pagamento da baixa"}
-            </h3>
-            {pagamentoPorRateio &&
-              !ehDespesaShare &&
-              !entradaCaixaShare &&
-              rateios.filter((r) => Number(r.percentual || 0) > 0 && r.saldoPendente !== false).length >= 2 && (
-                <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-                  <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      className="accent-emerald-400"
-                      checked={pagamentoUnicoAtivo}
-                      onChange={(e) => {
-                        const ativo = e.target.checked;
-                        if (ativo) {
-                          // Reaplica o pagador em TODAS as linhas de uma vez.
-                          ativarPagamentoUnico(pagadorUnicoId, pagadorUnicoTipo);
-                        } else {
-                          setPagamentoUnicoAtivo(false);
-                        }
-                      }}
-                      disabled={disabled}
-                    />
-                    Um único cotista paga 100% desta despesa
-                  </label>
-                  {pagamentoUnicoAtivo && (
-                    <div className="space-y-2">
-                      <Campo label="Pagamento da baixa 100% para">
-                        {pagadoresDisponiveisFiltrados.length ? (
+                <div className="space-y-2">
+                  {rateios.map((r) => (
+                    <div
+                      key={r.id}
+                      className={`rounded-xl border p-2.5 ${
+                        cardDividido ? "border-slate-200 bg-white" : "border-border bg-background"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
                           <select
-                            className={selCompact}
-                            value={
-                              pagadorUnicoId
-                                ? `${pagadorUnicoTipo || "COTISTA"}:${pagadorUnicoId}`
-                                : ""
-                            }
+                            className={`${cardDividido ? selSplitLight : selCompact} flex-1 font-semibold`}
+                            value={r.cotistaId || ""}
                             onChange={(e) => {
-                              const [tipo, pid] = e.target.value.split(":");
-                              const p = pagadoresDisponiveisFiltrados.find(
-                                (i) => i.tipo === tipo && i.id === pid,
+                              const c = cotistasDisponiveis.find((i) => i.id === e.target.value);
+                              setRateios((l) =>
+                                l.map((it) =>
+                                  it.id === r.id
+                                    ? {
+                                        ...it,
+                                        cotistaId: c?.id || null,
+                                        socioId: c?.socioId || null,
+                                        nome: c?.nome || "",
+                                        pagoPorId: c?.id || null,
+                                        tipoPagador: "COTISTA" as const,
+                                        pagoPor: c?.nome || "",
+                                      }
+                                    : it,
+                                ),
                               );
-                              // Selecionar aqui já atualiza o "Pago por" de todas as linhas.
-                              alterarPagadorUnico(p || null);
                             }}
-                            disabled={disabled}
+                            disabled={disabled || cotistasCarregando || cotistasDisponiveis.length === 0}
                           >
-                            <option value="" className="bg-background">Selecione quem paga 100%</option>
-                            {pagadoresDisponiveisFiltrados.map((p) => (
-                              <option
-                                key={`${p.tipo}:${p.id}`}
-                                value={`${p.tipo}:${p.id}`}
-                                className="bg-background"
-                              >
-                                {p.nome}
+                            <option value="">
+                              {cotistasCarregando
+                                ? "Carregando cotistas..."
+                                : cotistasDisponiveis.length
+                                  ? "Selecione o cotista"
+                                  : "Nenhum cotista disponível"}
+                            </option>
+                            {cotistasDisponiveis.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.nome}
                               </option>
                             ))}
                           </select>
                         ) : (
                           <Input
-                            className={inpCompact}
-                            placeholder="Quem paga 100%"
-                            value=""
-                            disabled
+                            className={`${cardDividido ? inpSplitLight : inpCompact} flex-1 font-semibold`}
+                            placeholder="Nome do cotista"
+                            value={r.nome}
+                            onChange={(e) => atualizarCampoRateio(r.id, "nome", e.target.value)}
+                            disabled={disabled}
                           />
                         )}
-                      </Campo>
-                      <p className="text-[11px] text-muted-foreground">
-                        O rateio continua {moeda(valorCentavos)} entre os cotistas, mas o pagamento
-                        de uma vez fica concentrado no pagador selecionado. Nas demais cotas, o
-                        valor pago real fica R$ 0,00 e o “pago por” aponta para ele.
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            {!ehDespesaShare && rateios.some((r) => Number(r.percentual || 0) > 0) && (
-              <div className="space-y-2">
-                {rateios.filter((r) => Number(r.percentual || 0) > 0).map((r) => {
-                  const mostrarLinhaPagamento = r.pagarAgora !== false && r.saldoPendente !== false;
-                  return (
-                    <div key={r.id} className="rounded-xl border border-border bg-muted/30 p-3">
-                      {entradaCaixaShare ? (
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums text-muted-foreground">
-                          <span className="font-semibold text-foreground">{r.nome || "Cotista"}</span>
-                          <span>{r.percentual.toFixed(2)}%</span>
-                          <span>Rateio {moeda(r.valorCentavos)}</span>
-                          <span>Pagamento {moeda(r.valorPagoRealCentavos ?? 0)}</span>
-                        </p>
-                      ) : (
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{r.nome || "Cotista"}</span>
-                          <span className="flex shrink-0 items-center gap-2 text-xs font-medium tabular-nums text-muted-foreground">
-                            {moeda(r.valorCentavos)}
-                            {mostrarLinhaPagamento && comprovantePorLinha && (
-                              <UploadIcone
-                                titulo="Comprovante deste pagamento"
-                                anexado={Boolean(r.comprovanteUrl)}
-                                maxMb={comprovanteMaxSizeMb}
-                                disabled={disabled || !onComprovanteIndividual}
-                                onFile={(f) => uploadComprovanteIndividual(r.id, f)}
+                        <button
+                          type="button"
+                          onClick={() => definirCemPorCento(r.id)}
+                          disabled={disabled}
+                          className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-bold ${
+                            cardDividido
+                              ? "border-slate-300 bg-slate-100 text-slate-800 hover:bg-slate-200"
+                              : "border-border bg-muted/50 text-muted-foreground"
+                          }`}
+                        >
+                          {textoPercentualPill(r.percentual)}
+                        </button>
+                        {(!pagamentoPorRateio || permitirRemoverCotistaRateio) && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              removerCotistaRateio(r.id);
+                            }}
+                            disabled={
+                              disabled ||
+                              (permitirRemoverCotistaRateio &&
+                                (r.saldoPendente === false ||
+                                  rateios.filter((x) => x.saldoPendente !== false).length <= 1))
+                            }
+                            className="shrink-0 rounded-full p-1 text-slate-500 transition hover:bg-red-500/15 hover:text-red-600 disabled:opacity-30"
+                            aria-label={`Remover ${r.nome || "cotista"} do rateio`}
+                          >
+                            {permitirRemoverCotistaRateio ? <X size={13} /> : <Trash2 size={13} />}
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <Campo label="Percentual (%)" lightSurface={cardDividido}>
+                          <InputRateio
+                            valorNumerico={r.percentual}
+                            formatar={formatarPercentualTexto}
+                            className={cardDividido ? inpSplitLight : inpCompact}
+                            onValorChange={(texto) => alterarPercentual(r.id, texto)}
+                            disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
+                          />
+                        </Campo>
+                        <Campo
+                          label={exigirCotistaCadastrado ? "Valor rateado (R$)" : "Valor individual (R$)"}
+                          lightSurface={cardDividido}
+                        >
+                          <InputRateio
+                            valorNumerico={r.valorCentavos}
+                            formatar={paraTexto}
+                            className={cardDividido ? inpSplitLight : inpCompact}
+                            onValorChange={(texto) => alterarValorRateio(r.id, texto)}
+                            disabled={disabled || (permitirRemoverCotistaRateio && r.saldoPendente === false)}
+                          />
+                        </Campo>
+                        {exigirCotistaCadastrado && (
+                          <Campo label="Valor pago (R$)" lightSurface={cardDividido} className="sm:col-span-2">
+                            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                              <InputRateio
+                                valorNumerico={r.valorPagoRealCentavos ?? 0}
+                                formatar={paraTexto}
+                                className={`${cardDividido ? inpSplitLight : inpCompact} w-full min-w-0 flex-1`}
+                                onValorChange={(texto) => alterarValorPagoReal(r.id, texto)}
+                                disabled={disabled}
                               />
-                            )}
-                          </span>
-                        </div>
-                      )}
-                          <div className="mt-2 space-y-2 border-t border-border pt-2">
-                            {pagamentoPorRateio && !entradaCaixaShare && (
-                              <label className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
-                                <input
-                                  type="checkbox"
-                                  className="accent-emerald-400"
-                                  checked={r.pagarAgora !== false}
-                                  onChange={(e) =>
-                                    atualizarCampoRateio(r.id, "pagarAgora", e.target.checked)
-                                  }
-                                  disabled={disabled || r.saldoPendente === false}
-                                />
-                                Dar baixa nesta parte agora
-                              </label>
-                            )}
-
-                            {r.saldoPendente === false && (
-                              <div className="space-y-1 rounded-lg border border-border bg-background p-2 text-[11px] text-muted-foreground">
-                                <p>Pago por: {r.pagoPor || "Não informado"}</p>
-                                <p>
-                                  Data: {formatarDataBR(r.dataPagamento)} · Forma:{" "}
-                                  {rotuloForma(r.formaPagamento || formaPagamento)}
-                                </p>
-                                {!entradaCaixaShare && r.comprovanteUrl && (
-                                  <BaixaDocumentos
-                                    documentos={[
-                                      { nome: "Comprovante de pagamento", url: r.comprovanteUrl },
-                                    ]}
-                                    disabled={disabled}
-                                  />
-                                )}
-                              </div>
-                            )}
-
-                            {mostrarLinhaPagamento && !pagadorUnicoNaEntrada && (
-                              <div className="grid grid-cols-1 gap-1.5 min-[380px]:grid-cols-[minmax(0,1fr)_132px_108px]">
-                                <Campo label="Pago por">
-                                  {pagamentoUnicoAtivo ? (
-                                    <p className="flex h-8 items-center rounded-lg border border-border bg-muted/50 px-2 text-[11px] text-muted-foreground">
-                                      {r.pagoPor || pagadoresDisponiveisFiltrados.find(
-                                        (p) => p.id === pagadorUnicoId,
-                                      )?.nome || "Selecione o pagador único acima"}
-                                    </p>
-                                  ) : pagadoresDisponiveisFiltrados.length ? (
-                                    <select
-                                      className={selCompact}
-                                      value={
-                                        r.pagoPorId
-                                          ? `${r.tipoPagador || "COTISTA"}:${r.pagoPorId}`
-                                          : ""
-                                      }
-                                      onChange={(e) => {
-                                        const [tipo, pid] = e.target.value.split(":");
-                                        const p = pagadoresDisponiveisFiltrados.find(
-                                          (i) => i.tipo === tipo && i.id === pid,
-                                        );
-                                        if (r.id === participantes[0]?.id) {
-                                          setQuemPagouNome(p?.nome || "");
-                                          setQuemPagouId(p?.id || null);
-                                          setQuemPagouTipo(p?.tipo || null);
-                                        }
-                                        setRateios((l) =>
-                                          l.map((it) =>
-                                            it.id === r.id
-                                              ? {
-                                                  ...it,
-                                                  tipoPagador: (p?.tipo || "COTISTA") as FlipCotista["tipoPagador"],
-                                                  pagoPorId: p?.id || null,
-                                                  pagoPor: p?.nome || "",
-                                                }
-                                              : it,
-                                          ),
-                                        );
-                                      }}
-                                      disabled={disabled}
-                                    >
-                                      <option value="" className="bg-background">Quem pagou</option>
-                                      {pagadoresDisponiveisFiltrados.map((p) => (
-                                        <option
-                                          key={`${p.tipo}:${p.id}`}
-                                          value={`${p.tipo}:${p.id}`}
-                                          className="bg-background"
-                                        >
-                                          {p.nome}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  ) : (
-                                    <Input
-                                      className={inpCompact}
-                                      placeholder="Quem pagou"
-                                      value={r.pagoPor || ""}
-                                      onChange={(e) =>
-                                        atualizarCampoRateio(r.id, "pagoPor", e.target.value)
-                                      }
-                                      disabled={disabled}
-                                    />
-                                  )}
-                                </Campo>
-
-                                <Campo label="Data">
-                                  {r.dataInformadaCotista ? (
-                                    <p className="flex h-8 items-center rounded-lg border border-border bg-muted/50 px-2 text-[11px] text-muted-foreground" title="Data já informada no lançamento do cotista">
-                                      {formatarDataBR(r.dataPagamento)} <span className="ml-1 text-muted-foreground">(do cotista)</span>
-                                    </p>
-                                  ) : (
-                                    <Input
-                                      type="date"
-                                      className={inpCompact}
-                                      value={formatarDataInput(r.dataPagamento)}
-                                      onChange={(e) => alterarDataLinha(r.id, e.target.value)}
-                                      onClick={(e) => e.stopPropagation()}
-                                      disabled={disabled}
-                                    />
-                                  )}
-                                </Campo>
-
-                                <Campo label="Forma">
-                                  <select
-                                    className={selCompact}
-                                    value={r.formaPagamento || formaPagamento}
-                                    onChange={(e) => alterarFormaLinha(r.id, e.target.value)}
-                                    disabled={disabled}
-                                  >
-                                    {formasLista.map((opcao) => (
-                                      <option
-                                        key={opcao.value}
-                                        value={opcao.value}
-                                        className="bg-background"
-                                      >
-                                        {opcao.label}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </Campo>
-                              </div>
-                            )}
-                          </div>
+                              {r.id === rateios[0]?.id && permitirMultiplosAnexos && onAnexo && (
+                                <button
+                                  type="button"
+                                  onClick={() => anexosInputRef.current?.click()}
+                                  disabled={disabled || anexandoArquivos}
+                                  className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-[10px] font-semibold ${
+                                    cardDividido
+                                      ? "border-emerald-600/30 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                                      : "border-emerald-300/30 bg-emerald-500/10 text-emerald-200"
+                                  }`}
+                                >
+                                  <Paperclip size={11} />
+                                  {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
+                                </button>
+                              )}
+                            </div>
+                          </Campo>
+                        )}
+                      </div>
                     </div>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
             )}
 
-            {!pagamentoPorRateio && !exigirCotistaCadastrado && (
-              <div className="space-y-1.5">
-                <div className="flex items-end gap-2">
-                  <div className="flex-1">
-                    <Campo label="Valor efetivo (R$)">
-                      <Input
-                        inputMode="decimal"
-                        className={`${inp} tabular-nums`}
-                        value={valorEfetivo}
-                        onChange={(e) => {
-                          setValorEfetivo(e.target.value);
-                          setValorEfetivoEditado(true);
-                        }}
-                        disabled={disabled}
-                      />
-                    </Campo>
-                  </div>
-                  <span
-                    className={`mb-1 shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold tabular-nums ${
-                      diferencaCentavos === 0
-                        ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "border-amber-300/35 bg-amber-500/15 text-amber-700 dark:text-amber-200"
+            {/* Dados bancários e pagamento quando em etapa 2 */}
+            {etapa === 2 && (
+              <div className="space-y-3 pt-1">
+                {(exigirDadosBancarios || entradaCaixaShare) && (
+                  <div
+                    className={`rounded-2xl border p-3 ${
+                      cardDividido ? "border-amber-300 bg-amber-50/70" : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
-                    {diferencaCentavos === 0
-                      ? "Confere"
-                      : `${diferencaCentavos > 0 ? "+" : "−"} ${moeda(Math.abs(diferencaCentavos))}`}
-                  </span>
-                </div>
-                {diferencaCentavos !== 0 && (
-                  <Textarea
-                    className="border-border bg-background text-xs text-foreground placeholder:text-muted-foreground/70"
-                    value={motivoDivergencia}
-                    onChange={(e) => setMotivoDivergencia(e.target.value)}
-                    disabled={disabled}
-                    rows={2}
-                    placeholder="Motivo da divergência (obrigatório)"
-                  />
-                )}
-              </div>
-            )}
-
-            {(exigirDadosBancarios || entradaCaixaShare) && (
-              <div className="rounded-2xl border border-amber-300/25 bg-amber-500/[.08] p-2.5">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-amber-700 dark:text-amber-200">
-                  <Landmark size={12} />
-                  {entradaCaixaShare
-                    ? "Banco de recebimento da Share Brasil"
-                    : ehDespesaShare
-                    ? "Conta Share do pagamento"
-                    : ehHolding || pagadorHolding
-                      ? "Dados bancários da Holding"
-                      : ehReembolsoShare || pagadorShare
-                        ? "Conta para Reembolso Share"
-                        : "Dados bancários"}
-                </p>
-                <Campo label="Conta bancária">
-                  <select
-                    className={sel}
-                    value={contaBancariaId}
-                    onChange={(e) => setContaBancariaId(e.target.value)}
-                    disabled={disabled}
-                  >
-                    <option value="" className="bg-background">Selecione</option>
-                    {contasAtivas.map((cb) => (
-                      <option key={cb.id} value={cb.id} className="bg-background">
-                        {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
-                      </option>
-                    ))}
-                  </select>
-                </Campo>
-              </div>
-            )}
-
-            {ehDespesaShare ? (
-              <div className="rounded-2xl border border-border bg-muted/50 p-2.5">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-                  Pagamento da despesa Share
-                </p>
-                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                  <Campo label="Data do pagamento">
-                    <Input
-                      type="date"
-                      className={inp}
-                      value={dataPagamento}
-                      onChange={(e) => setDataPagamento(e.target.value)}
-                      disabled={disabled}
-                    />
-                  </Campo>
-                  <Campo label="Forma de pagamento">
+                    <p
+                      className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] ${
+                        cardDividido ? "text-amber-900" : "text-amber-200"
+                      }`}
+                    >
+                      <Landmark size={12} />
+                      {entradaCaixaShare ? "Banco de recebimento da Share Brasil" : "Conta bancária"}
+                    </p>
                     <select
-                      className={sel}
-                      value={formaPagamento}
-                      onChange={(e) => setFormaPagamento(e.target.value)}
+                      className={cardDividido ? selSplitLight : sel}
+                      value={contaBancariaId}
+                      onChange={(e) => setContaBancariaId(e.target.value)}
                       disabled={disabled}
                     >
-                      {formasLista.map((f) => (
-                        <option key={f.value} value={f.value} className="bg-background">
-                          {f.label}
+                      <option value="">Selecione</option>
+                      {contasAtivas.map((cb) => (
+                        <option key={cb.id} value={cb.id}>
+                          {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
                         </option>
                       ))}
                     </select>
-                  </Campo>
-                  <Campo label="Quem pagou">
-                    {pagadoresDisponiveisFiltrados.length ? (
-                      <select
-                        className={sel}
-                        value={quemPagouId ? `${quemPagouTipo || "COTISTA"}:${quemPagouId}` : ""}
-                        onChange={(e) => {
-                          const [tipo, pid] = e.target.value.split(":");
-                          const p = pagadoresDisponiveisFiltrados.find(
-                            (i) => i.tipo === tipo && i.id === pid,
-                          );
-                          alterarQuemPagouGeral(p || null);
-                        }}
-                        disabled={disabled}
-                      >
-                        <option value="" className="bg-background">Quem pagou</option>
-                        {pagadoresDisponiveisFiltrados.map((p) => (
-                          <option key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`} className="bg-background">
-                            {p.nome}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <Input
-                        className={inp}
-                        placeholder="Quem pagou"
-                        value={quemPagouNome}
-                        onChange={(e) => alterarQuemPagouGeral(null, e.target.value)}
-                        disabled={disabled}
-                      />
-                    )}
-                  </Campo>
-                </div>
-                <div className="mt-2 flex items-end gap-2">
-                  <UploadIcone
-                    titulo="Comprovante de pagamento"
-                    rotulo="Comprovante"
-                    anexado={Boolean(comprovanteUrl)}
-                    maxMb={comprovanteMaxSizeMb}
-                    disabled={disabled || !onComprovante}
-                    onFile={(f) => {
-                      if (f && onComprovante) {
-                        void onComprovante(f).then((url) => url && setComprovanteUrl(url));
-                      }
-                    }}
-                  />
-                  <span className="pb-1 text-[11px] text-muted-foreground">
-                    {comprovanteUrl ? "Comprovante anexado." : "Anexe o comprovante do pagamento."}
-                  </span>
-                </div>
-              </div>
-            ) : !pagamentoPorRateio && (
-              <div className="rounded-2xl border border-border bg-muted/50 p-2.5">
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-                  Dados do pagamento
-                </p>
-                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                  {!dataJaInformada && (
-                    <Campo label="Data do pagamento">
-                      <Input
-                        type="date"
-                        className={inp}
-                        value={dataPagamento}
-                        onChange={(e) => setDataPagamento(e.target.value)}
-                        disabled={disabled}
-                      />
-                    </Campo>
-                  )}
-                  <Campo label="Forma de pagamento">
-                    <select
-                      className={sel}
-                      value={formaPagamento}
-                      onChange={(e) => setFormaPagamento(e.target.value)}
-                      disabled={disabled}
-                    >
-                      {formasLista.map((f) => (
-                        <option key={f.value} value={f.value} className="bg-background">
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
-                  </Campo>
-                  <Campo label="Quem pagou">
-                    {pagadoresDisponiveisFiltrados.length ? (
-                      <select
-                        className={sel}
-                        value={
-                          quemPagouId
-                            ? `${quemPagouTipo || participantes[0]?.tipoPagador || "COTISTA"}:${quemPagouId}`
-                            : participantes[0]?.pagoPorId
-                              ? `${participantes[0].tipoPagador || "COTISTA"}:${participantes[0].pagoPorId}`
-                              : ""
-                        }
-                        onChange={(e) => {
-                          const [tipo, pid] = e.target.value.split(":");
-                          const p = pagadoresDisponiveisFiltrados.find(
-                            (i) => i.tipo === tipo && i.id === pid,
-                          );
-                          alterarQuemPagouGeral(p || null);
-                        }}
-                        disabled={disabled}
-                      >
-                        <option value="" className="bg-background">Quem pagou</option>
-                        {pagadoresDisponiveisFiltrados.map((p) => (
-                          <option key={`${p.tipo}:${p.id}`} value={`${p.tipo}:${p.id}`} className="bg-background">
-                            {p.nome}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <Input
-                        className={inp}
-                        placeholder="Quem pagou"
-                        value={participantes[0]?.pagoPor || quemPagouNome}
-                        onChange={(e) => alterarQuemPagouGeral(null, e.target.value)}
-                        disabled={disabled}
-                      />
-                    )}
-                  </Campo>
-                </div>
-                <div className="mt-2 flex items-end gap-2">
-                  <UploadIcone
-                    titulo="Comprovante de pagamento"
-                    rotulo="Comprovante"
-                    anexado={Boolean(comprovanteUrl)}
-                    maxMb={comprovanteMaxSizeMb}
-                    disabled={disabled || !onComprovante}
-                    onFile={(f) => {
-                      if (f && onComprovante) {
-                        void onComprovante(f).then((url) => url && setComprovanteUrl(url));
-                      }
-                    }}
-                  />
-                  <span className="pb-1 text-[11px] text-muted-foreground">
-                    {comprovanteUrl ? "Comprovante anexado." : "Anexe o comprovante do pagamento."}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {!exigirCotistaCadastrado && (
-              <div className="flex items-end gap-2">
-                <div className="flex-1">
-                  <Label className="text-[10px] font-medium text-muted-foreground">Observações</Label>
-                  <Textarea
-                    className="mt-0.5 min-h-[36px] rounded-xl border-border bg-background text-xs text-foreground placeholder:text-muted-foreground/70"
-                    value={observacoes}
-                    onChange={(e) => setObservacoes(e.target.value)}
-                    disabled={disabled}
-                    rows={1}
-                  />
-                </div>
-                {permitirMultiplosAnexos && onAnexo && (
-                  <button
-                    type="button"
-                    onClick={() => anexosInputRef.current?.click()}
-                    disabled={disabled || anexandoArquivos}
-                    className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-100 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                    aria-label={anexandoArquivos ? "Enviando anexos" : "Anexar documentos ao lançamento"}
-                  >
-                    <Paperclip size={11} />
-                    {anexandoArquivos ? "Enviando..." : "Adicionar arquivos"}
-                  </button>
+                  </div>
                 )}
-              </div>
-            )}
 
-            {onAgendarPagamento && (
-              <div className="rounded-2xl border border-border bg-background p-2.5">
-                <p className="text-[11px] font-semibold text-muted-foreground">Não vai pagar hoje?</p>
-                <div className="mt-1.5 flex items-end gap-2">
-                  <div className="flex-1">
-                    <Campo label="Nova data prevista">
-                      <Input
-                        type="date"
-                        min={hoje()}
-                        className={inp}
-                        value={dataNovoVencimento}
-                        onChange={(e) => setDataNovoVencimento(e.target.value)}
-                        onClick={(e) => e.stopPropagation()}
-                        disabled={disabled || agendando}
-                      />
+                {!pagamentoPorRateio && !exigirCotistaCadastrado && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {!dataJaInformada && (
+                      <Campo label="Data do pagamento" lightSurface={cardDividido}>
+                        <Input
+                          type="date"
+                          className={cardDividido ? inpSplitLight : inp}
+                          value={dataPagamento}
+                          onChange={(e) => setDataPagamento(e.target.value)}
+                          disabled={disabled}
+                        />
+                      </Campo>
+                    )}
+                    <Campo label="Forma de pagamento" lightSurface={cardDividido}>
+                      <select
+                        className={cardDividido ? selSplitLight : sel}
+                        value={formaPagamento}
+                        onChange={(e) => setFormaPagamento(e.target.value)}
+                        disabled={disabled}
+                      >
+                        {formasLista.map((f) => (
+                          <option key={f.value} value={f.value}>
+                            {f.label}
+                          </option>
+                        ))}
+                      </select>
                     </Campo>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void agendarPagamento()}
-                    disabled={disabled || agendando || !dataNovoVencimento}
-                    className="h-8 shrink-0 rounded-full border border-border bg-muted/50 px-3 text-[11px] font-semibold text-muted-foreground transition hover:bg-muted/50 disabled:opacity-50"
-                  >
-                    {agendando ? "Salvando..." : "Agendar"}
-                  </button>
-                </div>
-                {erroAgendamento && (
-                  <p role="alert" className="mt-1.5 text-[11px] text-red-700 dark:text-red-300">
-                    {erroAgendamento}
-                  </p>
                 )}
-              </div>
-            )}
 
-            {exigirCotistaCadastrado && diferencaCentavos !== 0 && (
-              <div className="rounded-xl border border-border bg-background p-2.5">
-                <p className="text-[11px] text-amber-700 dark:text-amber-200">
-                  A soma dos valores pagos difere do valor do lançamento.
-                </p>
-                <Textarea
-                  aria-label="Motivo da divergência"
-                  className="mt-2 border-border bg-background text-xs text-foreground placeholder:text-muted-foreground/70"
-                  value={motivoDivergencia}
-                  onChange={(event) => setMotivoDivergencia(event.target.value)}
-                  disabled={disabled}
-                  rows={2}
-                  placeholder="Motivo da divergência (obrigatório)"
-                />
+                {onAgendarPagamento && (
+                  <div
+                    className={`rounded-2xl border p-3 ${
+                      cardDividido ? "border-slate-200 bg-white" : "border-border bg-background"
+                    }`}
+                  >
+                    <p className={`text-[11px] font-semibold ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
+                      Não vai pagar hoje?
+                    </p>
+                    <div className="mt-1.5 flex items-end gap-2">
+                      <div className="flex-1">
+                        <Campo label="Nova data prevista" lightSurface={cardDividido}>
+                          <Input
+                            type="date"
+                            min={hoje()}
+                            className={cardDividido ? inpSplitLight : inp}
+                            value={dataNovoVencimento}
+                            onChange={(e) => setDataNovoVencimento(e.target.value)}
+                            disabled={disabled || agendando}
+                          />
+                        </Campo>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void agendarPagamento()}
+                        disabled={disabled || agendando || !dataNovoVencimento}
+                        className="h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
+                      >
+                        {agendando ? "Salvando..." : "Agendar"}
+                      </button>
+                    </div>
+                    {erroAgendamento && (
+                      <p role="alert" className="mt-1.5 text-[11px] text-red-600">
+                        {erroAgendamento}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             {erroSalvar && (
-              <p
-                role="alert"
-                className="rounded-xl border border-red-400/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-700 dark:text-red-200"
-              >
+              <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs text-red-700">
                 {erroSalvar}
               </p>
             )}
 
-            {entradaCaixaShare && (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-muted-foreground">Registro</span>
-                <span className="font-medium text-foreground">{aeronaveMatricula || "Não informado"}</span>
-              </div>
-            )}
-            <div className="border-t border-border pt-3">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
+            {/* Total e CTA na base da coluna direita */}
+            <div className={`mt-auto border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+              <div className="mb-3 flex items-baseline justify-between">
+                <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
                   {entradaCaixaShare ? "Total do recebimento" : "Total da baixa"}
                 </span>
-                <strong className="text-lg font-bold tabular-nums text-foreground">
+                <strong className={`text-lg font-bold tabular-nums ${cardDividido ? "text-slate-900" : "text-foreground"}`}>
                   {moeda(pagamentoPorRateio ? valorCentavos : valorEfetivoBaixaCentavos)}
                 </strong>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                {etapa > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => irParaEtapa(etapa - 1)}
+                    disabled={disabled}
+                    className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold ${
+                      cardDividido
+                        ? "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+                        : "border-border bg-muted text-foreground"
+                    }`}
+                  >
+                    <ArrowLeft className="size-4" />
+                    Voltar
+                  </button>
+                )}
+
+                {etapa < wizardSteps.length ? (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => irParaEtapa(etapa + 1)}
+                    className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition ${
+                      cardDividido ? "baixa-split-cta" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                    }`}
+                  >
+                    Ir para o pagamento
+                    <ArrowRight className="size-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={bloqueadoParaSalvar}
+                    onClick={() => void salvar()}
+                    aria-label={tituloBotao}
+                    className={`inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition disabled:opacity-50 ${
+                      cardDividido ? "baixa-split-cta" : "bg-primary text-primary-foreground hover:bg-primary/90"
+                    }`}
+                  >
+                    {salvando ? "Processando…" : tituloBotao}
+                    <Check className="size-4" />
+                  </button>
+                )}
               </div>
             </div>
           </div>
         )}
-
-        <div className={`mb-4 flex items-center justify-between gap-3 border-t pt-4 ${cardDividido ? "col-span-full mx-5 lg:mx-7" : ""}`}>
-          <button
-            type="button"
-            onClick={() => irParaEtapa(etapa - 1)}
-            disabled={etapa === 1 || disabled}
-            className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-40"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" />
-            Voltar
-          </button>
-          {etapa < wizardSteps.length ? (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => irParaEtapa(etapa + 1)}
-              className="mx-[110px] inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(5,70,66,1)] bg-[rgba(5,92,85,1)] px-2 text-left text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
-            >
-              Ir para o pagamento
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={bloqueadoParaSalvar}
-              onClick={() => void salvar()}
-              aria-label={tituloBotao}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
-            >
-              {salvando ? "Processando…" : tituloBotao}
-              <Check className="size-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
       </div>
     </section>
   );
@@ -2559,8 +2082,8 @@ function UploadIcone({
 }) {
   const ref = useRef<HTMLInputElement | null>(null);
   const classeEstado = anexado
-    ? "border-emerald-400/75 bg-emerald-500/25 text-emerald-700 dark:text-emerald-200 hover:border-emerald-300 hover:bg-emerald-500/35 hover:text-foreground focus-visible:ring-emerald-300/70"
-    : "border-sky-400/75 bg-sky-500/15 text-sky-700 dark:text-sky-200 hover:border-sky-300 hover:bg-sky-500/25 hover:text-foreground focus-visible:ring-sky-300/70";
+    ? "border-emerald-400/75 bg-emerald-500/25 text-emerald-200"
+    : "border-sky-400/75 bg-sky-500/15 text-sky-200";
 
   return (
     <>
@@ -2578,11 +2101,11 @@ function UploadIcone({
       />
       <button
         type="button"
-        title={anexado ? `${titulo} (anexado — clique para trocar)` : titulo}
+        title={titulo}
         aria-label={titulo}
         disabled={disabled}
         onClick={() => ref.current?.click()}
-        className={`flex shrink-0 items-center justify-center gap-1.5 border font-semibold transition focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-40 ${
+        className={`flex shrink-0 items-center justify-center gap-1.5 border font-semibold ${
           rotulo ? "h-9 rounded-xl px-3 text-[11px]" : "h-7 w-7 rounded-full"
         } ${classeEstado}`}
       >
@@ -2598,6 +2121,7 @@ function CampoEditavel({
   value,
   icon,
   quebrarLinha = false,
+  darkSurface = false,
   editando,
   editor,
   desabilitado,
@@ -2609,6 +2133,7 @@ function CampoEditavel({
   value: string;
   icon?: React.ReactNode;
   quebrarLinha?: boolean;
+  darkSurface?: boolean;
   editando: boolean;
   editor: React.ReactNode;
   desabilitado: boolean;
@@ -2621,7 +2146,9 @@ function CampoEditavel({
     <div className="min-w-0">
       <span
         id={labelId}
-        className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
+        className={`flex items-center gap-1.5 text-xs font-semibold ${
+          darkSurface ? "text-white/90" : "text-foreground"
+        }`}
       >
         {icon}
         {label}
@@ -2631,65 +2158,63 @@ function CampoEditavel({
           <div className="min-w-0 flex-1">{editor}</div>
           <button
             type="button"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground transition hover:bg-muted/50 hover:text-foreground disabled:opacity-40"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"
             onClick={aoCancelar}
             disabled={desabilitado}
             aria-label={`Cancelar edição de ${label}`}
-            title="Cancelar (Esc)"
           >
             <X size={13} />
           </button>
           <button
             type="button"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/25 disabled:opacity-40"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
             onClick={aoSalvar}
             disabled={desabilitado}
             aria-label={`Salvar edição de ${label}`}
-            title="Salvar (Enter)"
           >
             <Check size={13} />
           </button>
         </div>
       ) : (
-        <div className="mt-1.5 flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 transition hover:border-foreground/30">
+        <div
+          className={`mt-1.5 flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 transition ${
+            darkSurface
+              ? "border-white/12 bg-white/[0.04] hover:border-white/25"
+              : "border-border bg-background hover:border-foreground/30"
+          }`}
+        >
           <div
             role="textbox"
             aria-readonly="true"
             aria-labelledby={labelId}
             tabIndex={desabilitado ? -1 : 0}
-            title="Duplo clique para editar"
             onDoubleClick={(e) => {
               e.stopPropagation();
               if (!desabilitado) aoEditar();
             }}
-            onKeyDown={(e) => {
-              if (!desabilitado && (e.key === "Enter" || e.key === "F2")) {
-                e.preventDefault();
-                aoEditar();
-              }
-            }}
             className="min-w-0 flex-1 cursor-text"
           >
             <strong
-              className={`block text-sm font-medium text-foreground ${
+              className={`block text-sm font-medium ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
-              }`}
+              } ${darkSurface ? "text-white" : "text-foreground"}`}
             >
               {value}
             </strong>
           </div>
           <button
             type="button"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+              darkSurface ? "text-white/65 hover:bg-white/10 hover:text-white" : "text-muted-foreground hover:bg-muted"
+            }`}
             onClick={(e) => {
               e.stopPropagation();
               aoEditar();
             }}
             disabled={desabilitado}
             aria-label={`Editar ${label}`}
-            title={`Editar ${label}`}
           >
-            <Pencil size={11} aria-hidden="true" />
+            <Pencil size={11} />
           </button>
         </div>
       )}
@@ -2697,10 +2222,22 @@ function CampoEditavel({
   );
 }
 
-function Campo({ label, children }: { label: string; children: React.ReactNode }) {
+function Campo({
+  label,
+  children,
+  lightSurface = false,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  lightSurface?: boolean;
+  className?: string;
+}) {
   return (
-    <div className="min-w-0 space-y-1">
-      <Label className="text-[11px] font-medium text-muted-foreground">{label}</Label>
+    <div className={`min-w-0 space-y-1 ${className}`}>
+      <Label className={`text-[11px] font-medium ${lightSurface ? "text-slate-600" : "text-muted-foreground"}`}>
+        {label}
+      </Label>
       {children}
     </div>
   );

@@ -1885,46 +1885,8 @@ export function BaixaStepperCard({
         {etapa === 2 && (
           <div className="space-y-3">
             <h3 className="text-base font-semibold text-foreground">
-              {entradaCaixaShare ? "Pagamento e recebimento" : "Pagamento da baixa"}
+              {entradaCaixaShare ? "Rateio e recebimento" : "Pagamento da baixa"}
             </h3>
-            {pagadorUnicoNaEntrada && (
-              <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-                <h4 className="text-xs font-semibold text-foreground">Dados deste recebimento</h4>
-                <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">
-                  <Campo label="Quem pagou">
-                    {pagadoresDisponiveisFiltrados.length ? (
-                      <select
-                        className={selCompact}
-                        value={pagadorUnicoId ? `${pagadorUnicoTipo || "COTISTA"}:${pagadorUnicoId}` : ""}
-                        onChange={(e) => {
-                          const [tipo, pid] = e.target.value.split(":");
-                          const pagador = pagadoresDisponiveisFiltrados.find((item) => item.tipo === tipo && item.id === pid);
-                          alterarPagadorUnico(pagador || null);
-                        }}
-                        disabled={disabled || cotistasCarregando}
-                      >
-                        <option value="" className="bg-background">Selecione quem pagou</option>
-                        {pagadoresDisponiveisFiltrados.map((pagador) => (
-                          <option key={`${pagador.tipo}:${pagador.id}`} value={`${pagador.tipo}:${pagador.id}`} className="bg-background">
-                            {pagador.nome}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <Input className={inpCompact} value={quemPagouNome} placeholder="Quem pagou" disabled={disabled || cotistasCarregando} />
-                    )}
-                  </Campo>
-                  <Campo label="Data">
-                    <Input type="date" className={inpCompact} value={dataPagamento} onChange={(e) => alterarDataEntradaUnica(e.target.value)} disabled={disabled} />
-                  </Campo>
-                  <Campo label="Forma">
-                    <select className={selCompact} value={formaPagamento} onChange={(e) => alterarFormaEntradaUnica(e.target.value)} disabled={disabled}>
-                      {formasLista.map((opcao) => <option key={opcao.value} value={opcao.value} className="bg-background">{opcao.label}</option>)}
-                    </select>
-                  </Campo>
-                </div>
-              </div>
-            )}
             {pagamentoPorRateio &&
               !ehDespesaShare &&
               !entradaCaixaShare &&
@@ -2006,6 +1968,7 @@ export function BaixaStepperCard({
                     <div key={r.id} className="rounded-xl border border-border bg-muted/30 p-3">
                       {entradaCaixaShare ? (
                         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums text-muted-foreground">
+                          <span className="font-semibold text-foreground">{r.nome || "Cotista"}</span>
                           <span>{r.percentual.toFixed(2)}%</span>
                           <span>Rateio {moeda(r.valorCentavos)}</span>
                           <span>Pagamento {moeda(r.valorPagoRealCentavos ?? 0)}</span>
@@ -2050,7 +2013,7 @@ export function BaixaStepperCard({
                                   Data: {formatarDataBR(r.dataPagamento)} · Forma:{" "}
                                   {rotuloForma(r.formaPagamento || formaPagamento)}
                                 </p>
-                                {r.comprovanteUrl && (
+                                {!entradaCaixaShare && r.comprovanteUrl && (
                                   <BaixaDocumentos
                                     documentos={[
                                       { nome: "Comprovante de pagamento", url: r.comprovanteUrl },

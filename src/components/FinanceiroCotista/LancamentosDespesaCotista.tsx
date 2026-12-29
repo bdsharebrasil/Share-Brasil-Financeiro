@@ -405,6 +405,10 @@ function DetalhesLancamento({
           <span>Pago por</span>
           <strong>{nomePagadoresDoLancamento(lancamento, cotistasAeronave)}</strong>
         </div>
+        <div className="fc-detalhe-campo">
+          <span>Registrado por</span>
+          <strong>{lancamento.registradoPor || "—"}</strong>
+        </div>
         {lancamento.observacoes && (
           <div className="fc-detalhe-campo">
             <span>Observações</span>

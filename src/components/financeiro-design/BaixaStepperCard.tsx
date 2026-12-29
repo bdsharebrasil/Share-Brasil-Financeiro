@@ -392,6 +392,7 @@ export function BaixaStepperCard({
   const [salvando, setSalvando] = useState(false);
   const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const [recibo, setRecibo] = useState<{ data: string; forma: string; valor: string } | null>(null);
+  const [ratearEntreCotistas, setRatearEntreCotistas] = useState(false);
   const anexosInputRef = useRef<HTMLInputElement | null>(null);
 
   const [descricao, setDescricao] = useState(conta.descricao || "");
@@ -630,6 +631,10 @@ export function BaixaStepperCard({
   const unicoResponsavel = participantes.length === 1 && Number(participantes[0].percentual) >= 99.95;
   const comprovantePorLinha = !pagadorUnicoNaEntrada && !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
+  const modoRateioOpcional = pagamentoPorRateio && permitirRemoverCotistaRateio && Boolean(conta.cotistaId) && unicoResponsavel;
+  const rateiosVisiveis = modoRateioOpcional && !ratearEntreCotistas
+    ? rateios.filter((r) => r.cotistaId === conta.cotistaId || r.id === participantes[0]?.id)
+    : rateios;
 
   const iniciarEdicaoCampo = (campo: CampoDadosDespesa, valorAtual: string) => {
     if (disabled) return;
@@ -1103,7 +1108,7 @@ export function BaixaStepperCard({
     <section
       className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
         cardDividido
-          ? "baixa-split-shell mx-[61px] my-[13px] max-h-[92dvh] max-w-[1120px] pt-0 pr-0 pb-0 pl-[3px]"
+          ? `baixa-split-shell baixa-split-shell--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} mx-0 my-2 max-h-[92dvh] max-w-[1120px] pt-0 pr-0 pb-0 pl-[3px] sm:mx-2 sm:my-3`
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
       }`}
       style={estiloBorda}
@@ -1142,8 +1147,8 @@ export function BaixaStepperCard({
           disabled={disabled}
           aria-label="Fechar baixa"
           title="Fechar"
-          className={`absolute top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
-            cardDividido ? "left-[972px] mr-auto my-[-6px] border-[rgba(208,2,27,1)] text-[rgba(208,2,27,1)]" : "right-4 border-white/15 text-white/85"
+          className={`absolute right-3 top-3 z-30 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+            cardDividido ? "border-[rgba(208,2,27,1)] bg-white/90 text-[rgba(208,2,27,1)]" : "border-white/15 text-white/85"
           }`}
         >
           <X size={17} />
@@ -1234,7 +1239,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-left -mt-[31px] mr-[38px] mb-[16px] ml-[9px] pt-[14px] pr-[12px] pb-[20px] pl-[2px] text-white lg:border-r lg:border-white/10"
+                ? "baixa-split-left -mt-[31px] mr-0 mb-[16px] ml-0 pt-[14px] pr-3 pb-[20px] pl-2 text-white lg:mr-[38px] lg:ml-[9px] lg:border-r lg:border-white/10"
                 : ""
             }`}
           >
@@ -1554,7 +1559,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-right -ml-[31px] -mt-[36px] mr-[40px] mb-[32px] flex flex-col overflow-hidden rounded-[24px] pt-[17px] pr-[30px] pb-0 pl-[6px] text-left text-slate-900"
+                ? "baixa-split-right -mt-[36px] mr-0 mb-[32px] ml-0 flex flex-col overflow-hidden rounded-[24px] pt-[17px] pr-3 pb-0 pl-3 text-left text-slate-900 lg:mr-[40px] lg:ml-[-31px] lg:pr-[30px] lg:pl-[6px]"
                 : "text-foreground"
             }`}
           >
@@ -1687,11 +1692,23 @@ export function BaixaStepperCard({
                         cardDividido ? "bg-slate-200 text-slate-800" : "bg-muted/50 text-muted-foreground"
                       }`}
                     >
-                      {rateios.length}
+                      {rateiosVisiveis.length}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    {rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
+                    {modoRateioOpcional && !ratearEntreCotistas && (
+                      <button
+                        type="button"
+                        onClick={() => setRatearEntreCotistas(true)}
+                        disabled={disabled}
+                        className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                          cardDividido ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-50" : "border-border bg-muted/50 text-muted-foreground"
+                        }`}
+                      >
+                        Ratear entre cotistas
+                      </button>
+                    )}
+                    {(!modoRateioOpcional || ratearEntreCotistas) && rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
                       <button
                         type="button"
                         onClick={dividirRateioIgualmente}
@@ -1735,7 +1752,7 @@ export function BaixaStepperCard({
                 )}
 
                 <div className="space-y-2">
-                  {rateios.map((r) => (
+                  {rateiosVisiveis.map((r) => (
                     <div
                       key={r.id}
                       className={`rounded-xl border p-2.5 ${

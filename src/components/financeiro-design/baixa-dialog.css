@@ -35,27 +35,19 @@ html .baixa-dialog {
 }
 
 .baixa-dialog .baixa-body:has(> .baixa-split-shell) {
-  --baixa-split-sobra: clamp(0px, calc((100vw - 46rem) / 2 - 8px), 161px);
-  margin-left: calc(-1 * var(--baixa-split-sobra));
-  margin-right: calc(-1 * var(--baixa-split-sobra));
-  padding-left: 10px;
-  padding-right: 10px;
+  margin: 0;
+  padding: 0 6px;
 }
 
 .baixa-dialog > button:last-child {
-  left: 854px;
-  top: 28px;
-  margin: -6px 4px;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  padding: 3px 10px;
-  border: 1px solid rgba(208, 2, 27, 1);
-  color: rgba(228, 10, 36, 1);
-  font-size: 22px;
-  font-weight: 600;
-  opacity: 1;
+  display: none !important;
 }
+
+.baixa-split-shell--green { background: #123d2b; }
+.baixa-split-shell--orange { background: #4a2415; }
+.baixa-split-shell--blue { background: #132f50; }
+.baixa-split-shell--yellow { background: #4a3b12; }
+.baixa-split-shell--neutral { background: #1b2938; }
 
 .baixa-dialog .baixa-campos {
   display: grid;
@@ -97,6 +89,8 @@ html dialog.baixa-dialog:not([open]) {
     width: calc(100vw - 1rem) !important;
     max-height: calc(100dvh - 1rem) !important;
   }
+
+  .baixa-dialog .baixa-body:has(> .baixa-split-shell) { padding: 0; }
 
   .baixa-dialog .baixa-campos {
     grid-template-columns: minmax(0, 1fr);

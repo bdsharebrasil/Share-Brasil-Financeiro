@@ -476,7 +476,8 @@ export function ModalContaAPagar({
             }
             onFechar={onFechar}
             onComprovante={selecionarComprovante}
-            onComprovanteIndividual={async (_rateioId, arquivo) => selecionarComprovante(arquivo)}
+            // Comprovante individual pertence ao cotista pagante e não pode cair no arquivo geral da conta.
+            onComprovanteIndividual={undefined}
             onAnexo={conta.lancamentoId || ehLancamentoDireto ? selecionarAnexo : undefined}
             onAgendarPagamento={!ehEntrada ? agendarPagamento : undefined}
             onSalvar={confirmar}

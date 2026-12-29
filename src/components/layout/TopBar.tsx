@@ -16,7 +16,7 @@ import { classePapelPerfil } from "@/lib/papel-perfil";
 const AVATAR_PADRAO = "/icon.pilot.png";
 
 const TOPHEAD_CONTROL_SURFACE_CLASS =
-  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71, 172, 150, 0.45)] dark:hover:!border-[rgba(71,140,172,0.45)] hover:bg-[rgb(3,11,17)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
+  "rounded-[9px] border px-2.5 py-0.5 text-[11px] transition-colors dark:!border-[rgba(77,91,116,1)] hover:border-[rgba(71, 172, 150, 0.45)] dark:hover:!border-[rgba(32,110,78,1)] hover:bg-[rgb(3,11,17)] sm:px-3 md:mx-[-1px] md:my-[5px] md:py-[5px] md:px-3.5 [html:not(.dark)_&]:border-[rgba(64,75,87,1)] [html:not(.dark)_&]:bg-[#0a121d] [html:not(.dark)_&]:text-[rgb(251,254,255)] [html:not(.dark)_&]:hover:bg-[rgb(14,25,36)]";
 
 const CIDADES_METEOROLOGIA = [
   { id: "SBSP", label: "São Paulo · SBSP" },
@@ -80,7 +80,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
 
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
+      <button type="button" onClick={() => setOpen((current) => !current)} aria-expanded={open} aria-label="Abrir condições meteorológicas" className={cn("tophead-control topbar-clima flex items-center gap-2 overflow-hidden text-left", TOPHEAD_CONTROL_SURFACE_CLASS, open && "border-primary/55 bg-[rgb(14,32,49)] [html:not(.dark)_&]:bg-[rgb(14,32,49)]")}>
         <WeatherIcon size={14} className={weatherIconClass} />
         <span className="hidden text-muted-foreground sm:inline [html:not(.dark)_&]:text-[rgb(169,183,192)]">{selectedCity.label.split(" · ")[0]}</span>
         <strong className="font-mono text-foreground [html:not(.dark)_&]:text-[rgb(240,247,252)]">{error ? "—" : valorTemperatura(weather?.temperature_c)}</strong>
@@ -347,7 +347,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             className={cn(
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
               ambiente === item
-                ? "!border-[rgba(77,108,131,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]"
+                ? "!border-[rgba(77,108,131,1)] dark:!border-[rgba(32,110,78,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)] dark:!shadow-[inset_0_0_0_1px_rgba(32,110,78,1)]"
                 : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >

@@ -877,6 +877,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   const [novaSaidaTipo, setNovaSaidaTipo] = useState<TipoNovaSaida | null>(null);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [expandidos, setExpandidos] = useState<string[]>([]);
+  const [gruposRecolhidos, setGruposRecolhidos] = useState<string[]>([]);
   const [contaBaixa, setContaBaixa] = useState<LinhaConta | null>(null);
   const contaNotificadaProcessada = useRef<string | null>(null);
   const [loteBaixa, setLoteBaixa] = useState<{ total: number; fila: LinhaConta[] } | null>(null);
@@ -1318,6 +1319,9 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
   function alternarExpansao(idLinha: string) {
     setExpandidos((atuais) => atuais.includes(idLinha) ? atuais.filter((item) => item !== idLinha) : [...atuais, idLinha]);
   }
+  function alternarGrupo(grupo: string) {
+    setGruposRecolhidos((atuais) => atuais.includes(grupo) ? atuais.filter((item) => item !== grupo) : [...atuais, grupo]);
+  }
   function alternarTodas() {
     const ids = new Set(linhas.map((linha) => linha.id));
     setExpandidos((atuais) => todasExpandidas ? atuais.filter((item) => !ids.has(item)) : [...new Set([...atuais, ...ids])]);
@@ -1503,7 +1507,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo"} aoClicar={() => (ehEntrada ? setEscolhaEntradaAberta(true) : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
             {ehTodos && <button type="button" className="erp-btn" onClick={() => { setNovaEntradaAvulsa(true); setNovo(true); }}>Nova entrada avulsa</button>}
-            <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => setRelatorioMensalAberto(true)}>
+            <button type="button" className="erp-btn [--borda-relatorios:rgba(74,144,226,1)] dark:[--borda-relatorios:#038177]" style={{ borderColor: "var(--borda-relatorios)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
             </button>
@@ -1796,9 +1800,15 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                   }
                   return Array.from(grupos.entries()).flatMap(([grupo, itens]) => [
                     <tr key={`grupo-categoria-${grupo}`} className="border-y border-primary/20 bg-primary/[.07]">
-                      <th colSpan={colunasExibidas.length + 1} scope="rowgroup" className="px-3 py-2 text-left text-[10px] font-black uppercase tracking-wider text-primary">{grupo} <span className="ml-1 font-medium text-muted-foreground">({itens.length})</span></th>
+                      <th colSpan={colunasExibidas.length + 1} scope="rowgroup" className="p-0">
+                        <button type="button" onClick={() => alternarGrupo(grupo)} aria-expanded={!gruposRecolhidos.includes(grupo)}
+                          className="flex w-full items-center gap-2 px-3 py-2 text-left text-[10px] font-black uppercase tracking-wider text-primary">
+                          <ChevronDown size={12} aria-hidden="true" className={`transition-transform ${gruposRecolhidos.includes(grupo) ? "-rotate-90" : ""}`} />
+                          <span>{grupo} <span className="ml-1 font-medium text-muted-foreground">({itens.length})</span></span>
+                        </button>
+                      </th>
                     </tr>,
-                    ...itens.map((linha) => {
+                    ...(gruposRecolhidos.includes(grupo) ? [] : itens.map((linha) => {
                   const aberta = expansao.has(linha.id);
                   const indiceLinha = lancamentos.findIndex((item) => item.id === linha.id);
                   const detalheId = `${id}-detalhes-${indiceLinha}`;
@@ -1830,7 +1840,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
                       </div>
                     </td></tr>}
                   </Fragment>;
-                    }),
+                    })),
                   ]);
                 })() : <tr><td colSpan={colunasExibidas.length + 1} className="erp-estado">Nenhum lançamento encontrado para os filtros.</td></tr>}
             </tbody>

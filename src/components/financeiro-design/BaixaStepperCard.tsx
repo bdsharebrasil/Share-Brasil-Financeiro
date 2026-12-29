@@ -1101,7 +1101,7 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className={`flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+      className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
         cardDividido
           ? "baixa-split-shell max-h-[92dvh] max-w-[1120px]"
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
@@ -1124,36 +1124,31 @@ export function BaixaStepperCard({
         />
       )}
 
-      {/* Cabeçalho */}
-      <div
-        className={`relative flex shrink-0 items-start justify-between gap-4 border-b border-white/10 ${
-          cardDividido ? "px-6 py-4 text-white lg:px-8" : "px-1 py-3 text-foreground"
-        }`}
-      >
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
-          <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
-            {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
-          </h2>
+      {!cardDividido && (
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-1 py-3 text-foreground">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
+              {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
+            </h2>
+          </div>
         </div>
+      )}
 
-        <div className="mr-10 flex shrink-0 items-baseline gap-3">
-          <strong className="text-[26px] font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
-        </div>
-
-        {onFechar && (
-          <button
-            type="button"
-            onClick={onFechar}
-            disabled={disabled}
-            aria-label="Fechar baixa"
-            title="Fechar"
-            className="absolute right-4 top-3.5 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
-          >
-            <X size={17} />
-          </button>
-        )}
-      </div>
+      {onFechar && (
+        <button
+          type="button"
+          onClick={onFechar}
+          disabled={disabled}
+          aria-label="Fechar baixa"
+          title="Fechar"
+          className={`absolute top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+            cardDividido ? "left-[10px] mr-auto" : "right-4"
+          }`}
+        >
+          <X size={17} />
+        </button>
+      )}
 
       {/* Stepper apenas no modo não-dividido */}
       {!cardDividido && (
@@ -1239,7 +1234,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-left px-6 py-5 text-white lg:border-r lg:border-white/10 lg:px-8"
+                ? "baixa-split-left px-6 pb-5 pt-14 text-white lg:border-r lg:border-white/10 lg:px-8"
                 : ""
             }`}
           >
@@ -1559,7 +1554,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-right flex flex-col px-6 py-5 text-slate-900 lg:px-8"
+                ? "baixa-split-right mx-[15px] my-px flex flex-col overflow-hidden rounded-[24px] px-4 py-[33px] text-left text-slate-900"
                 : "text-foreground"
             }`}
           >
@@ -2030,7 +2025,7 @@ export function BaixaStepperCard({
                   </button>
                 )}
 
-                {etapa < wizardSteps.length ? (
+                {etapa < wizardSteps.length && !cardDividido ? (
                   <button
                     type="button"
                     disabled={disabled}

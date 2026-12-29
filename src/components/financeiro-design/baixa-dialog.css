@@ -34,6 +34,11 @@ html .baixa-dialog {
   overscroll-behavior: contain;
 }
 
+.baixa-dialog .baixa-body:has(> .baixa-split-shell) {
+  margin-left: -178px;
+  margin-right: -178px;
+}
+
 .baixa-dialog .baixa-campos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

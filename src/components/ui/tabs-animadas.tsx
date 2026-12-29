@@ -286,7 +286,7 @@ export function Tabs({
                 item.disabled
                   ? "cursor-default text-stone-400 dark:text-stone-500"
                   : selected
-                    ? "text-stone-800 dark:text-stone-100"
+                    ? "text-stone-800 dark:border dark:!border-transparent dark:!bg-[#0d131c] dark:!shadow-none dark:text-stone-100"
                     : "text-stone-500 hover:bg-stone-200/50 hover:text-stone-700 dark:text-stone-400 dark:hover:bg-white/[0.05] dark:hover:text-stone-200"
               }`}
             >

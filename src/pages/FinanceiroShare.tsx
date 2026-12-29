@@ -204,7 +204,7 @@ export default function FinanceiroShare({
       )}
 
       {abaAtiva === "caixa-share" && (
-        <section className="min-w-0 space-y-4 px-0 -mr-[33px] -ml-[11px]" aria-label="Caixa Share">
+        <section className="min-w-0 space-y-4 px-0 !-mt-0.5 -mr-[33px] -ml-[11px]" aria-label="Caixa Share">
           {subAbaCaixa === "unificado" && (
             <LancamentosUnificados
               key="caixa-share-unificado"

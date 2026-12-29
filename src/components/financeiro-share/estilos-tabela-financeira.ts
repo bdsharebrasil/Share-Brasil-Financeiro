@@ -49,7 +49,9 @@ export const ESTILOS_FINANCEIRO = `
 .erp-financeiro button:focus-visible, .erp-financeiro a:focus-visible, .erp-financeiro input:focus-visible,
 .erp-financeiro select:focus-visible, .erp-financeiro [tabindex]:focus-visible { outline: 2px solid var(--app-focus); outline-offset: 2px; }
 .erp-financeiro .erp-tela { margin: 0; padding: 0; }
-.erp-financeiro.erp-todos { margin: 0 -9px; padding-top: 8px; padding-right: 32px; }
+.erp-financeiro.erp-todos { margin: -12px -9px; padding-top: 25px; padding-right: 32px; border-color: rgba(39, 53, 69, 0); }
+.erp-financeiro.erp-todos .erp-cabecalho { padding-top: 11px; }
+.erp-financeiro.erp-todos .erp-toolbar-esquerda { padding-top: 4px; padding-bottom: 4px; }
 
 /* Abas */
 .erp-financeiro .erp-abas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 12px; padding: 4px; border: 1px solid var(--erp-border); border-radius: 7px; background: var(--erp-head); }

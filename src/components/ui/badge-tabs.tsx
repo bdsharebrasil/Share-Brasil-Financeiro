@@ -43,7 +43,7 @@ export default function BadgeTabs({
     <div className={cn("flex flex-col items-center justify-center w-full", className)}>
       <Tabs value={active} onValueChange={handleChange} className="w-full">
         {/* Tabs */}
-        <TabsList className="relative flex gap-2 bg-background/30 p-2 rounded-xl border">
+        <TabsList className="relative flex items-center justify-start gap-px px-0 py-2 mx-[-1px] my-[2px] bg-background/30 rounded-[5px] overflow-hidden border">
           {items.map((item) => {
             const isActive = item.value === active;
             return (
@@ -54,8 +54,10 @@ export default function BadgeTabs({
               >
                 <motion.button
                   className={cn(
-                    "relative flex-1 flex justify-between items-center px-4 py-2 rounded-lg text-sm font-medium transition-colors",
-                    isActive ? "text-white" : "text-foreground/80"
+                    "relative flex-1 flex items-center justify-center px-0 py-2 rounded-lg text-sm font-medium transition-colors",
+                    isActive
+                      ? "ml-[10px] mr-[99px] leading-[18px] tracking-[0.5px] font-normal text-left rounded-[7px] overflow-hidden shadow-[inset_0_0_0_1px_rgba(22,131,123,0.808)] bg-[rgba(7,48,44,0.18)] text-white"
+                      : "ml-[-11px] mr-[53px] text-foreground/80"
                   )}
                   whileHover={{ scale: 1.05 }}
                 >
@@ -63,7 +65,7 @@ export default function BadgeTabs({
                   {isActive && (
                     <motion.div
                       layoutId="active-pill"
-                      className="absolute inset-0 bg-primary/10 rounded-lg z-0"
+                      className="absolute inset-0 mx-[-1px] px-[7px] bg-primary/10 rounded-lg z-0"
                       initial={false}
                       transition={{ type: "spring", stiffness: 300, damping: 25 }}
                     />
@@ -79,7 +81,7 @@ export default function BadgeTabs({
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0 }}
-                        className="ml-2 relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-2 rounded-full bg-blue-500 text-white text-xs font-bold"
+                        className="ml-2 mb-[-4px] py-[11px] relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-2 rounded-[20px] overflow-hidden bg-[rgba(214,139,31,0.9)] text-white text-xs font-bold"
                       >
                         {item.badge}
                       </motion.span>
@@ -92,10 +94,10 @@ export default function BadgeTabs({
         </TabsList>
 
         {/* Tab Content */}
-        <div className="mt-4 w-full">
+        <div className="mt-px w-full">
           {items.map((item) => (
-            <TabsContent key={item.value} value={item.value}>
-              <div className="p-4 bg-card rounded-lg">{item.content}</div>
+            <TabsContent key={item.value} value={item.value} className="px-1">
+              <div className="py-4 px-[9px] bg-card rounded-lg">{item.content}</div>
             </TabsContent>
           ))}
         </div>

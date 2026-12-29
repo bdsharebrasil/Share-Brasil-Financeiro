@@ -337,7 +337,7 @@ export default function DashboardFinanceiro({
           detail={abaMovimentacoes === "abastecimentos_pendentes" ? "Registros do checklist pré-voo que aguardam dados fiscais." : mostrarPendencias ? "Despesas sem e-mail enviado." : "Últimos registros lançados."}
           action={
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
-              <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <div className="flex w-full flex-wrap items-center mx-[6px] gap-4 sm:w-auto">
               <Button
                 type="button"
                 variant="outline"
@@ -384,7 +384,7 @@ export default function DashboardFinanceiro({
           </div>
         ) : operacoesVisiveis.length ? (
           <>
-          <Accordion type="multiple" className="space-y-3 p-4">
+          <Accordion type="multiple" className="space-y-3 py-4 px-0 text-left">
             {operacoesDoDashboard.map((operacao) => (
               <CartaoOperacao key={operacao.chave} op={operacao} onEmailPendente={setDespesaDestino} />
             ))}

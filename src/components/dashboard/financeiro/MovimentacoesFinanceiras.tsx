@@ -1,4 +1,5 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
+import BadgeTabs from "@/components/ui/badge-tabs";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -433,33 +434,6 @@ export default function MovimentacoesFinanceiras({
           </div>
         </header>
 
-        {/* ABAS SEGMENTADAS */}
-        <div className="app-segmented financeiro-movimentacoes__tabs" role="tablist" aria-label="Abas de movimentações financeiras">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={abaSelecionada === "movimentacoes"}
-            onClick={() => setAbaSelecionada("movimentacoes")}
-            className={`financeiro-movimentacoes__tab ${abaSelecionada === "movimentacoes" ? "is-active" : ""}`}
-          >
-            Movimentações
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={abaSelecionada === "abastecimentos_pendentes"}
-            onClick={() => setAbaSelecionada("abastecimentos_pendentes")}
-            className={`financeiro-movimentacoes__tab inline-flex items-center gap-2 ${
-              abaSelecionada === "abastecimentos_pendentes" ? "is-active" : ""
-            }`}
-          >
-            Abastecimentos pendentes
-            <span className="badge-warning badge-solid !shadow-none px-2 py-0.5 text-[11px] font-extrabold">
-              {abastecimentosPendentes.length}
-            </span>
-          </button>
-        </div>
-
         {/* ERRO */}
         {erro && (
           <TransientNotice status="error">
@@ -469,33 +443,14 @@ export default function MovimentacoesFinanceiras({
           </TransientNotice>
         )}
 
-        {/* CONTEÚDO */}
-        {abaSelecionada === "abastecimentos_pendentes" ? (
-          carregando ? (
-            <div className="space-y-3" aria-label="Carregando abastecimentos">
-              <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
-              <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
-            </div>
-          ) : (
-            <section className="space-y-4">
-              <div className={`${painelGestor} px-5 py-4`}>
-                <h2 className="text-lg font-extrabold tracking-tight text-[hsl(var(--foreground))]">
-                  Abastecimentos pendentes
-                </h2>
-                <p className="mt-1 text-xs font-semibold text-[var(--app-muted)]">
-                  Registros do checklist pré-voo que ainda precisam de dados ou documentos fiscais.
-                </p>
-              </div>
-              <div className={`${painelGestor} overflow-hidden p-3 sm:p-4`}>
-                <TabelaAbastecimentosPendentes
-                  abastecimentos={abastecimentosPendentes}
-                  onEditar={setAbastecimentoEmEdicao}
-                  formatarData={dataBruta}
-                />
-              </div>
-            </section>
-          )
-        ) : carregando ? (
+        <BadgeTabs
+          value={abaSelecionada}
+          onValueChange={(valor) => setAbaSelecionada(valor as typeof abaSelecionada)}
+          items={[
+            {
+              value: "movimentacoes",
+              label: "Movimentações",
+              content: carregando ? (
           <div className="space-y-3" aria-label="Carregando movimentações">
             <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
             <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
@@ -692,7 +647,39 @@ export default function MovimentacoesFinanceiras({
 
             <DespesasTabela despesas={vooSelecionado.despesas} onAbrirDocumento={setDocumentoAberto} />
           </section>
-        )}
+        ),
+            },
+            {
+              value: "abastecimentos_pendentes",
+              label: "Abastecimentos pendentes",
+              badge: abastecimentosPendentes.length,
+              content: carregando ? (
+                <div className="space-y-3" aria-label="Carregando abastecimentos">
+                  <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
+                  <div className="h-16 animate-pulse rounded-2xl bg-[hsl(var(--muted))]" />
+                </div>
+              ) : (
+                <section className="space-y-4">
+                  <div className={`${painelGestor} px-5 py-4`}>
+                    <h2 className="text-lg font-extrabold tracking-tight text-[hsl(var(--foreground))]">
+                      Abastecimentos pendentes
+                    </h2>
+                    <p className="mt-1 text-xs font-semibold text-[var(--app-muted)]">
+                      Registros do checklist pré-voo que ainda precisam de dados ou documentos fiscais.
+                    </p>
+                  </div>
+                  <div className={`${painelGestor} overflow-hidden p-3 sm:p-4`}>
+                    <TabelaAbastecimentosPendentes
+                      abastecimentos={abastecimentosPendentes}
+                      onEditar={setAbastecimentoEmEdicao}
+                      formatarData={dataBruta}
+                    />
+                  </div>
+                </section>
+              ),
+            },
+          ]}
+        />
       </div>
       {documentoAberto && (
         <VisualizadorDocumento anexo={documentoAberto} onFechar={() => setDocumentoAberto(null)} />

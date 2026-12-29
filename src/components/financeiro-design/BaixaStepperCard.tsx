@@ -1927,6 +1927,11 @@ export function BaixaStepperCard({
                         />
                       </Campo>
                     )}
+                    <Campo label="Valor" lightSurface={cardDividido}>
+                      <div className={`flex items-center px-2 tabular-nums ${cardDividido ? inpSplitLight : inp}`}>
+                        {moeda(valorEfetivoBaixaCentavos)}
+                      </div>
+                    </Campo>
                     <Campo label="Forma de pagamento" lightSurface={cardDividido}>
                       <select
                         className={cardDividido ? selSplitLight : sel}
@@ -1940,6 +1945,18 @@ export function BaixaStepperCard({
                           </option>
                         ))}
                       </select>
+                    </Campo>
+                    <Campo label="Upload do comprovante" lightSurface={cardDividido}>
+                      <UploadIcone
+                        titulo="Upload do comprovante"
+                        rotulo="Comprovante"
+                        anexado={Boolean(comprovanteUrl)}
+                        maxMb={comprovanteMaxSizeMb}
+                        disabled={disabled || !onComprovante}
+                        onFile={(arquivo) => {
+                          if (arquivo && onComprovante) void onComprovante(arquivo).then((url) => url && setComprovanteUrl(url));
+                        }}
+                      />
                     </Campo>
                   </div>
                 )}

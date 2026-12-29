@@ -1124,15 +1124,14 @@ export function BaixaStepperCard({
             : "Pagamento Direto");
 
   const wizardSteps = [
-    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e anexos", icone: FileText },
-    { id: 2, title: "Pagamento", description: "Rateio, quem pagou e a data", icone: CreditCard },
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", icone: FileText },
+    { id: 2, title: "Pagamento", icone: CreditCard },
   ];
 
   const irParaEtapa = (novaEtapa: number) => {
     if (campoEditando) aplicarEdicaoCampo();
     setEtapa(Math.min(wizardSteps.length, Math.max(1, novaEtapa)));
   };
-  const etapaAtual = wizardSteps[etapa - 1];
   // Data já informada no lançamento do cotista: quando todas as parcelas a
   // baixar têm dataInformadaCotista, a etapa de pagamento não repete o campo.
   const linhasBaixaAgora = rateios.filter((r) => Number(r.percentual || 0) > 0 && r.pagarAgora !== false && r.saldoPendente !== false);
@@ -1140,7 +1139,7 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className="mx-auto flex w-full max-w-[464px] flex-col gap-6 rounded-2xl border bg-card px-[7px] py-6 text-card-foreground shadow-sm"
+      className="mx-[1px] my-[1px] flex w-full max-w-[705px] flex-col gap-5 rounded-2xl border bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground shadow-sm"
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1160,22 +1159,18 @@ export function BaixaStepperCard({
         />
       ) : null}
 
-      <div className="relative">
+      <div className="relative my-[1px]">
         <div className="mb-1 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{rotuloTipo}</p>
-            <h2 className="mt-1 text-2xl font-bold leading-tight tracking-tight text-foreground">
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-foreground">
               {entradaCaixaShare ? "Dados do recebimento" : etapa === 1 ? "Dados da despesa" : "Pagamento da baixa"}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {etapaAtual?.description}
-              {etapa === 1 && !entradaCaixaShare ? " · Use o lápis para editar os campos" : ""}
-            </p>
           </div>
-          <strong className="shrink-0 text-xl font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
+          <strong className="mx-[65px] my-[22px] shrink-0 px-0 text-left text-[26px] font-bold tabular-nums text-foreground">{moeda(valorCentavos)}</strong>
         </div>
 
-        <div className="my-5 flex flex-col gap-3">
+        <div className="my-[13px] flex flex-col gap-3 px-12">
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-medium text-muted-foreground">
               Etapa {etapa} de {wizardSteps.length}
@@ -1197,13 +1192,13 @@ export function BaixaStepperCard({
               style={{ width: `${(etapa / wizardSteps.length) * 100}%` }}
             />
           </span>
-          <ol className="flex items-start">
+          <ol className="-my-[6px] flex items-start py-0">
             {wizardSteps.map((passo, indice) => {
               const ativo = passo.id === etapa;
               const concluido = passo.id < etapa;
               const Icone = passo.icone;
               return (
-                <li key={passo.id} className="flex min-w-0 flex-1 items-start">
+                <li key={passo.id} className="flex min-w-0 flex-1 items-start py-0">
                   <button
                     type="button"
                     onClick={() => irParaEtapa(passo.id)}
@@ -1499,11 +1494,8 @@ export function BaixaStepperCard({
               />
             </div>
 
-            <div className="mt-4 rounded-2xl border border-border bg-background p-3.5">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">
-                  <Paperclip size={11} /> Anexos da despesa
-                </p>
+            <div className="mt-[2px] rounded-2xl border border-border bg-background p-3.5">
+              <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
                 <div className="flex items-center gap-1.5">
                   {permitirMultiplosAnexos && onAnexo && (
                     <input
@@ -1570,7 +1562,7 @@ export function BaixaStepperCard({
                   <p className="text-xs text-muted-foreground">Nenhum anexo informado.</p>
                 )
               ) : anexos.length ? (
-                <div className="space-y-1">
+                <div className="-mt-5 -mb-1 space-y-1">
                   <BaixaDocumentos
                     documentos={anexos.filter((a): a is FlipAnexo & { url: string } => Boolean(a.url))}
                     disabled={disabled}
@@ -2523,7 +2515,7 @@ export function BaixaStepperCard({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-3 border-t pt-4">
+        <div className="mb-4 flex items-center justify-between gap-3 border-t pt-4">
           <button
             type="button"
             onClick={() => irParaEtapa(etapa - 1)}
@@ -2538,7 +2530,7 @@ export function BaixaStepperCard({
               type="button"
               disabled={disabled}
               onClick={() => irParaEtapa(etapa + 1)}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+              className="mx-[110px] inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-[rgba(5,70,66,1)] bg-[rgba(5,92,85,1)] px-2 text-left text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
               Ir para o pagamento
               <ArrowRight className="size-4" aria-hidden="true" />

@@ -93,7 +93,7 @@ function WeatherTophead({ tema }: { tema: Tema }) {
         {loading ? <div className="flex items-center gap-2 py-5 text-xs text-muted-foreground">Consultando METAR...</div> : error ? <div className="mt-3 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">Não foi possível obter o METAR de {icao}. Tente novamente em instantes.</div> : <>
           <div className="mt-3 grid grid-cols-2 gap-2"><WeatherTopMetric label="Temperatura" value={valorTemperatura(weather?.temperature_c)} /><WeatherTopMetric label="Vento" value={valorVento(weather)} /><WeatherTopMetric label="Ponto de orvalho" value={valorTemperatura(weather?.dew_point_c)} /><WeatherTopMetric label="QNH" value={weather?.qnh_hpa == null ? "—" : `${weather.qnh_hpa} hPa`} /></div>
           <div className="mt-3 flex items-start gap-2 rounded-lg border border-border bg-secondary/60 p-2.5 text-[11px] text-muted-foreground"><Wind size={14} className="mt-0.5 shrink-0 text-primary" /><span className="min-w-0 break-words">METAR <strong className="font-mono text-foreground">{weather?.loc || icao}</strong>{weather?.observed_at ? ` · ${weather.observed_at}` : ""}</span></div>
-          {weather?.metar && <p className="mt-2 break-words rounded-lg border border-border bg-secondary/40 p-2.5 font-sans text-[11px] leading-relaxed text-[rgba(5,87,131,1)]">{weather.metar}</p>}
+          {weather?.metar && <p className="mt-2 break-words rounded-lg border border-border bg-secondary/40 p-2.5 font-sans text-[11px] leading-relaxed text-[rgba(48, 147, 201, 1)]">{weather.metar}</p>}
           <p className="mt-3 text-[11px] text-muted-foreground">Informações meteorológicas · AISWEB/DECEA</p>
         </>}
       </div>}

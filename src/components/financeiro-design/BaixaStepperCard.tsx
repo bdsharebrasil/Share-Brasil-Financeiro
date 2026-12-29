@@ -1103,7 +1103,7 @@ export function BaixaStepperCard({
     <section
       className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
         cardDividido
-          ? "baixa-split-shell max-h-[92dvh] max-w-[1120px]"
+          ? "baixa-split-shell mx-[69px] my-[13px] max-h-[92dvh] max-w-[1120px] pt-0 pr-0 pb-0 pl-[3px]"
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
       }`}
       style={estiloBorda}
@@ -1142,8 +1142,8 @@ export function BaixaStepperCard({
           disabled={disabled}
           aria-label="Fechar baixa"
           title="Fechar"
-          className={`absolute top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
-            cardDividido ? "left-[10px] mr-auto" : "right-4"
+          className={`absolute top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+            cardDividido ? "left-[972px] mr-auto border-[rgba(208,2,27,1)] text-[rgba(208,2,27,1)]" : "right-4 border-white/15 text-white/85"
           }`}
         >
           <X size={17} />
@@ -1201,7 +1201,7 @@ export function BaixaStepperCard({
       )}
 
       {/* Corpo rolável */}
-      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
+      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "m-[2px] pr-[9px] grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
         {recibo && (
           <div
             className={`m-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm ${
@@ -1234,7 +1234,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-left px-6 pb-5 pt-14 text-white lg:border-r lg:border-white/10 lg:px-8"
+                ? "baixa-split-left -mt-[31px] mr-[38px] mb-[16px] ml-[9px] pt-[14px] pr-[12px] pb-[20px] pl-[2px] text-white lg:border-r lg:border-white/10"
                 : ""
             }`}
           >
@@ -1554,7 +1554,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-right mx-[15px] my-px flex flex-col overflow-hidden rounded-[24px] px-4 py-[33px] text-left text-slate-900"
+                ? "baixa-split-right -ml-[17px] mt-[7px] mr-[61px] mb-[18px] flex flex-col overflow-hidden rounded-[24px] pt-[36px] pr-[11px] pb-[27px] pl-[6px] text-left text-slate-900"
                 : "text-foreground"
             }`}
           >
@@ -1893,7 +1893,9 @@ export function BaixaStepperCard({
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div
                     className={`rounded-2xl border p-3 ${
-                      cardDividido ? "border-amber-300 bg-amber-50/70" : "border-amber-300/25 bg-amber-500/[.08]"
+                      cardDividido
+                        ? "-mt-[7px] -mb-[7px] border-[rgba(230,182,28,1)] bg-[rgba(236,216,136,0.7)]"
+                        : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
                     <p

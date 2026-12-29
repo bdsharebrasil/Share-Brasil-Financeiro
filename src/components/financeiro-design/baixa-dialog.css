@@ -35,9 +35,10 @@ html .baixa-dialog {
 }
 
 .baixa-dialog .baixa-body:has(> .baixa-split-shell) {
-  --baixa-split-sobra: clamp(0px, calc((100vw - 46rem) / 2 - 8px), 178px);
+  --baixa-split-sobra: clamp(0px, calc((100vw - 46rem) / 2 - 8px), 179px);
   margin-left: calc(-1 * var(--baixa-split-sobra));
   margin-right: calc(-1 * var(--baixa-split-sobra));
+  padding-right: 0;
 }
 
 .baixa-dialog .baixa-campos {

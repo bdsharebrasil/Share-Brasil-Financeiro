@@ -1659,7 +1659,7 @@ export function BaixaStepperCard({
             }`}
           >
             {!entradaCaixaShare && !ehDespesaShare && (
-              <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " my-[7px]" : ""}`}>
+              <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " mt-[-13px] mb-[3px]" : ""}`}>
                 {!exigirCotistaCadastrado && (
                   <Campo label="Valor total (R$)" lightSurface={cardDividido}>
                     <Input
@@ -1773,11 +1773,11 @@ export function BaixaStepperCard({
                   {rateiosVisiveis.map((r) => (
                     <div
                       key={r.id}
-                      className={`rounded-xl border p-2.5 ${
-                        cardDividido ? "border-slate-200 bg-white" : "border-border bg-background"
+                      className={`border p-2.5 ${
+                        cardDividido ? "rounded-[7px] overflow-hidden border-slate-200 bg-white" : "rounded-xl border-border bg-background"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className={cardDividido ? "flex items-center gap-[55px] ml-[-16px] mr-[-5px] pl-[13px] pr-[13px]" : "flex items-center gap-1.5"}>
                         {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
                           <select
                             className={`${cardDividido ? selSplitLight : selCompact} flex-1 font-semibold`}
@@ -1900,7 +1900,7 @@ export function BaixaStepperCard({
                         )}
                         {pagamentoPorRateio && participaDaBaixa(r) && (
                           <>
-                            <Campo label="Pago por" lightSurface={cardDividido}>
+                            <Campo label="Pago por" lightSurface={cardDividido} className={cardDividido ? "ml-[-8px]" : undefined}>
                               <select
                                 className={cardDividido ? selSplitLight : selCompact}
                                 value={r.pagoPorId || r.cotistaId || ""}
@@ -1933,7 +1933,7 @@ export function BaixaStepperCard({
                             )}
                             <Campo label="Forma de pagamento" lightSurface={cardDividido}>
                               <select
-                                className={cardDividido ? selSplitLight : selCompact}
+                                className={cardDividido ? `${selSplitLight} ml-[-8px]` : selCompact}
                                 value={r.formaPagamento || formaPadrao}
                                 onChange={(event) => alterarFormaLinha(r.id, event.target.value)}
                                 disabled={disabled}
@@ -2054,6 +2054,22 @@ export function BaixaStepperCard({
                       />
                     </Campo>
                   </div>
+                )}
+
+                {!exigirCotistaCadastrado && (
+                  <Campo label="Observações" lightSurface={cardDividido}>
+                    <Textarea
+                      value={observacoes}
+                      onChange={(e) => setObservacoes(e.target.value)}
+                      disabled={disabled}
+                      placeholder="Observações da baixa"
+                      className={`min-h-16 text-[11px] ${
+                        cardDividido
+                          ? "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600"
+                          : "border-border bg-background text-foreground"
+                      }`}
+                    />
+                  </Campo>
                 )}
 
                 {onAgendarPagamento && (

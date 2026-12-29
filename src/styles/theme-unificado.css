@@ -497,7 +497,7 @@ html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card
   background: transparent;
 }
 .baixa-split-right {
-  background: rgba(241, 241, 243, 1);
+  background: rgba(234, 234, 245, 0.92);
   color: #0f172a;
 }
 .baixa-split-cta {

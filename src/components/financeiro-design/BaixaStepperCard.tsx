@@ -4,6 +4,8 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  CreditCard,
+  FileText,
   Landmark,
   Paperclip,
   Pencil,
@@ -369,7 +371,7 @@ function rotuloForma(valor?: string | null) {
 }
 
 const inp =
-  "h-8 rounded-lg border border-border bg-background px-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
+  "h-10 rounded-xl border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
 const inpCompact =
   "h-8 rounded-lg border border-border bg-background px-1.5 text-[11px] tabular-nums text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-ring/30";
 const sel =
@@ -1122,8 +1124,8 @@ export function BaixaStepperCard({
             : "Pagamento Direto");
 
   const wizardSteps = [
-    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e anexos" },
-    { id: 2, title: "Pagamento", description: "Rateio, quem pagou e a data" },
+    { id: 1, title: entradaCaixaShare ? "Recebimento" : "Despesa", description: entradaCaixaShare ? "Confira os dados da entrada" : "Dados da despesa e anexos", icone: FileText },
+    { id: 2, title: "Pagamento", description: "Rateio, quem pagou e a data", icone: CreditCard },
   ];
 
   const irParaEtapa = (novaEtapa: number) => {
@@ -1138,7 +1140,7 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className="mx-auto flex w-full max-w-xl flex-col gap-6 rounded-2xl border bg-card p-6 text-card-foreground shadow-sm sm:p-8"
+      className="mx-auto flex w-full max-w-[464px] flex-col gap-6 rounded-2xl border bg-card px-[7px] py-6 text-card-foreground shadow-sm"
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1195,36 +1197,37 @@ export function BaixaStepperCard({
               style={{ width: `${(etapa / wizardSteps.length) * 100}%` }}
             />
           </span>
-          <ol className="flex items-center gap-2">
+          <ol className="flex items-start">
             {wizardSteps.map((passo, indice) => {
               const ativo = passo.id === etapa;
               const concluido = passo.id < etapa;
+              const Icone = passo.icone;
               return (
-                <li key={passo.id} className="flex min-w-0 flex-1">
+                <li key={passo.id} className="flex min-w-0 flex-1 items-start">
                   <button
                     type="button"
                     onClick={() => irParaEtapa(passo.id)}
                     disabled={disabled}
                     aria-current={ativo ? "step" : undefined}
                     aria-label={`Etapa ${passo.id}: ${passo.title}`}
-                    className={`group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1.5 py-1 text-left text-xs transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
-                      ativo ? "text-foreground" : "text-muted-foreground"
-                    }`}
+                    className="group flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-2 rounded-xl px-1 py-1 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
                   >
                     <span
-                      className={`flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-semibold tabular-nums ${
-                        concluido || ativo
-                          ? "border-primary bg-primary text-primary-foreground"
-                          : "border-border text-muted-foreground"
+                      className={`flex size-10 items-center justify-center rounded-xl border transition-colors ${
+                        ativo
+                          ? "border-foreground/50 bg-muted text-foreground"
+                          : concluido
+                            ? "border-primary/60 bg-primary/15 text-primary"
+                            : "border-border bg-background text-muted-foreground"
                       }`}
                     >
-                      {concluido ? <Check className="size-3" aria-hidden="true" /> : passo.id}
+                      {concluido ? <Check className="size-4" aria-hidden="true" /> : <Icone className="size-4" aria-hidden="true" />}
                     </span>
-                    <span className="hidden truncate sm:block">{passo.title}</span>
+                    <span className={`truncate font-medium ${ativo ? "text-foreground" : "text-muted-foreground"}`}>{passo.title}</span>
                   </button>
                   {indice < wizardSteps.length - 1 ? (
                     <span
-                      className={`my-auto h-px w-3 shrink-0 sm:w-5 ${concluido ? "bg-primary/50" : "bg-border"}`}
+                      className={`mt-6 h-px w-4 shrink-0 ${concluido ? "bg-primary/50" : "bg-border"}`}
                       aria-hidden="true"
                     />
                   ) : null}
@@ -2535,7 +2538,7 @@ export function BaixaStepperCard({
               type="button"
               disabled={disabled}
               onClick={() => irParaEtapa(etapa + 1)}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
               Ir para o pagamento
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -2546,7 +2549,7 @@ export function BaixaStepperCard({
               disabled={bloqueadoParaSalvar}
               onClick={() => void salvar()}
               aria-label={tituloBotao}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
+              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card disabled:pointer-events-none disabled:opacity-50"
             >
               {salvando ? "Processando…" : tituloBotao}
               <Check className="size-4" aria-hidden="true" />
@@ -2637,7 +2640,7 @@ function CampoEditavel({
     <div className="min-w-0">
       <span
         id={labelId}
-        className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[.1em] text-muted-foreground"
+        className="flex items-center gap-1.5 text-xs font-semibold text-foreground"
       >
         {icon}
         {label}
@@ -2667,7 +2670,7 @@ function CampoEditavel({
           </button>
         </div>
       ) : (
-        <div className="mt-1 flex min-w-0 items-center gap-1.5">
+        <div className="mt-1.5 flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-3 py-2 transition hover:border-foreground/30">
           <div
             role="textbox"
             aria-readonly="true"
@@ -2684,10 +2687,10 @@ function CampoEditavel({
                 aoEditar();
               }
             }}
-            className="min-w-0 flex-1 cursor-text rounded-lg border border-transparent px-2 py-1.5 transition hover:border-border hover:bg-muted/50"
+            className="min-w-0 flex-1 cursor-text"
           >
             <strong
-              className={`block text-sm font-semibold text-foreground ${
+              className={`block text-sm font-medium text-foreground ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
               }`}
             >
@@ -2696,7 +2699,7 @@ function CampoEditavel({
           </div>
           <button
             type="button"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-muted-foreground transition hover:border-border hover:bg-muted/50 hover:text-foreground disabled:opacity-40"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
             onClick={(e) => {
               e.stopPropagation();
               aoEditar();

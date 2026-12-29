@@ -54,6 +54,7 @@ export interface Lancamento {
   motivoDivergenciaBaixa?: string | null;
   observacoesBaixa?: string | null;
   pagoPor: string;
+  registradoPor?: string | null;
   caixa: CaixaLancamento;
   contaBancariaId?: string | null;
   contaBancaria?: string | null;
@@ -96,6 +97,7 @@ export interface ContaAPagar {
   descricao: string | null;
   criadoPor: string | null;
   registradoPor?: string | null;
+  pagoPor?: string | null;
   aeronaveId: string | null;
   aeronaveMatricula?: string | null;
   fornecedor: string | null;

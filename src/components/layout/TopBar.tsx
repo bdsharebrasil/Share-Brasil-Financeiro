@@ -20,15 +20,14 @@ const TOPHEAD_CONTROL_SURFACE_CLASS =
 
 const CIDADES_METEOROLOGIA = [
   { id: "SBSP", label: "São Paulo · SBSP" },
-  { id: "SBGR", label: "São Paulo / Guarulhos · SBGR" },
+  { id: "SBCY", label: "Cuiabá · SBCY" },
+  { id: "SBGR", label: "Guarulhos · SBGR" },
   { id: "SBRJ", label: "Rio de Janeiro · SBRJ" },
-  { id: "SBGL", label: "Rio de Janeiro / Galeão · SBGL" },
+  { id: "SBGL", label: "Galeão · SBGL" },
   { id: "SBBR", label: "Brasília · SBBR" },
   { id: "SBCF", label: "Belo Horizonte · SBCF" },
-  { id: "SBCY", label: "Cuiabá · SBCY" },
   { id: "SBPA", label: "Porto Alegre · SBPA" },
-  { id: "RECIFE", label: "Recife · SBRF" },
-  { id: "SALVADOR", label: "Salvador · SBSV" },
+  { id: "SBSV", label: "Salvador · SBSV" },
 ];
 
 function valorTemperatura(value: number | null | undefined) {

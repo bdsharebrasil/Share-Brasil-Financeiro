@@ -323,7 +323,7 @@ export function NovoLancamentoShareDialog({
             : "saida";
 
     setFluxo(fluxoResolvido);
-    setDescricao(formatarTextoUi(lancamentoInicial.descricao));
+    setDescricao(lancamentoInicial.descricao ?? "");
     setCategoriaId(lancamentoInicial.categoriaId ?? "");
     setValor(
       lancamentoInicial.valorCentavos != null
@@ -344,17 +344,17 @@ export function NovoLancamentoShareDialog({
           lancamentoInicial.prazo,
       ),
     );
-    setPeriodicidade(lancamentoInicial.periodicidade ?? "ÚNICO");
+    setPeriodicidade(lancamentoInicial.periodicidade ?? ("" as Periodicidade));
     setFornecedorId(lancamentoInicial.fornecedorId ?? "");
-    setFornecedor(formatarTextoUi(lancamentoInicial.fornecedor));
-    setObservacoes(formatarTextoUi(lancamentoInicial.observacoes));
+    setFornecedor(lancamentoInicial.fornecedor ?? "");
+    setObservacoes(lancamentoInicial.observacoes ?? "");
     setCategoriaClienteId(lancamentoInicial.categoriaClienteId ?? "");
     setDataPagamento(
       normalizarDataInput(lancamentoInicial.dataPagamento ?? lancamentoInicial.data_pagamento),
     );
     setContaBancariaId(lancamentoInicial.contaBancariaId || "nenhuma");
     setFormaPagamento(lancamentoInicial.formaPagamento || "nenhuma");
-    setPagoPor(formatarTextoUi(lancamentoInicial.pagoPor));
+    setPagoPor(lancamentoInicial.pagoPor ?? "");
     setAnexosDocumentos([]);
     setArquivoComprovante(null);
   }, [aberto, lancamentoInicial, limpar, fluxoInicial, somenteDespesa, somenteEntrada]);
@@ -458,11 +458,15 @@ export function NovoLancamentoShareDialog({
     try {
       const emissaoFinal = dataEmissao || null;
       const vencimentoFinal = dataVencimento || null;
-      const fornecedorFinal =
-        formatarTextoUi(fornecedorSelecionado?.nome ?? fornecedor) || null;
+      // Na edição, o que não foi alterado volta exatamente como está no banco (inclui IDs em pago_por).
+      const preservar = (atual: string, original?: string | null) =>
+        editando && atual === (original ?? "") ? original ?? null : formatarTextoUi(atual) || null;
+      const fornecedorFinal = editando && fornecedorId === (lancamentoInicial?.fornecedorId ?? "")
+        ? preservar(fornecedor, lancamentoInicial?.fornecedor)
+        : formatarTextoUi(fornecedorSelecionado?.nome ?? fornecedor) || null;
 
       const payload = {
-        descricao: formatarTextoUi(descricao),
+        descricao: preservar(descricao, lancamentoInicial?.descricao) ?? "",
         fluxo: fluxo === "entrada" ? "ENTRADA" : "SAIDA",
         tipo_caixa: "SHARE",
         categoria_id: categoria.id,
@@ -480,8 +484,8 @@ export function NovoLancamentoShareDialog({
         ...(anexosDocumentos.find((anexo) => anexo.file && anexo.url && ["outro", "comanda"].includes(anexo.tipo))?.numero.trim()
           ? { numero_doc: anexosDocumentos.find((anexo) => anexo.file && anexo.url && ["outro", "comanda"].includes(anexo.tipo))?.numero.trim() }
           : {}),
-        periodicidade,
-        observacoes: formatarTextoUi(observacoes) || null,
+        periodicidade: periodicidade || null,
+        observacoes: preservar(observacoes, lancamentoInicial?.observacoes),
         categoria_cliente_id: categoriaClienteId || null,
         subcategoria_1: categoriaClienteSubcategoriaCampo === "subcategoria_1" ? categoriaClienteSelecionada?.subcategoria_1 || null : null,
         subcategoria_2: categoriaClienteSubcategoriaCampo === "subcategoria_2" ? categoriaClienteSelecionada?.subcategoria_2 || null : null,
@@ -508,7 +512,7 @@ export function NovoLancamentoShareDialog({
                   data_pagamento: dataPagamento || null,
                   conta_bancaria_id: contaBancariaId === "nenhuma" ? null : contaBancariaId,
                   forma_pagamento: formaPagamento === "nenhuma" ? null : formaPagamento,
-                  pago_por: formatarTextoUi(pagoPor) || null,
+                  pago_por: preservar(pagoPor, lancamentoInicial?.pagoPor),
                 }
               : {}),
             ...(urlComprovante ? { comprovante_url: urlComprovante } : {}),
@@ -1142,7 +1146,8 @@ export function NovoLancamentoShareDialog({
                           item.cidade ? ` · ${formatarTextoUi(item.cidade)}` : ""
                         }`,
                       }))}
-                      value={fornecedorId}
+                      value={fornecedorId || fornecedor}
+                      selectedLabel={fornecedor || undefined}
                       onChange={(id, label) => {
                         setFornecedorId(id);
                         setFornecedor(formatarTextoUi(label.split(" · ")[0]));
@@ -1203,6 +1208,20 @@ export function NovoLancamentoShareDialog({
               </div>}
 
             </div>}
+
+            {Boolean(lancamentoInicial?.anexos?.length) && (
+              <div className="space-y-2">
+                <p className={LABEL_CLASS}>Documentos já anexados</p>
+                <div className="flex flex-wrap gap-2">
+                  {lancamentoInicial!.anexos!.map((anexo) => (
+                    <Button key={anexo.url} type="button" variant="outline" size="sm" onClick={() => { void abrirDocumentoFinanceiro(anexo.url).catch(() => toast.error("Não foi possível abrir o anexo.")); }}>
+                      <Receipt size={14} />
+                      {anexo.nome}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2 rounded-xl border border-border bg-muted/35 p-3">
               <AnexosDinamicosField

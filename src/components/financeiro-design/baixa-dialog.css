@@ -34,6 +34,29 @@ html .baixa-dialog {
   overscroll-behavior: contain;
 }
 
+.baixa-dialog .baixa-body:has(> .baixa-split-shell) {
+  --baixa-split-sobra: clamp(0px, calc((100vw - 46rem) / 2 - 8px), 161px);
+  margin-left: calc(-1 * var(--baixa-split-sobra));
+  margin-right: calc(-1 * var(--baixa-split-sobra));
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.baixa-dialog > button:last-child {
+  left: 854px;
+  top: 28px;
+  margin: -6px 4px;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 3px 10px;
+  border: 1px solid rgba(208, 2, 27, 1);
+  color: rgba(228, 10, 36, 1);
+  font-size: 22px;
+  font-weight: 600;
+  opacity: 1;
+}
+
 .baixa-dialog .baixa-campos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

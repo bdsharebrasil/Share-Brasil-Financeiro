@@ -1101,9 +1101,9 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className={`flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+      className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
         cardDividido
-          ? "baixa-split-shell max-h-[92dvh] max-w-[1120px]"
+          ? "baixa-split-shell mx-[61px] my-[13px] max-h-[92dvh] max-w-[1120px] pt-0 pr-0 pb-0 pl-[3px]"
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
       }`}
       style={estiloBorda}
@@ -1124,36 +1124,31 @@ export function BaixaStepperCard({
         />
       )}
 
-      {/* Cabeçalho */}
-      <div
-        className={`relative flex shrink-0 items-start justify-between gap-4 border-b border-white/10 ${
-          cardDividido ? "px-6 py-4 text-white lg:px-8" : "px-1 py-3 text-foreground"
-        }`}
-      >
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
-          <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
-            {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
-          </h2>
+      {!cardDividido && (
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-1 py-3 text-foreground">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
+              {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
+            </h2>
+          </div>
         </div>
+      )}
 
-        <div className="mr-10 flex shrink-0 items-baseline gap-3">
-          <strong className="text-[26px] font-bold tabular-nums text-white">{moeda(valorCentavos)}</strong>
-        </div>
-
-        {onFechar && (
-          <button
-            type="button"
-            onClick={onFechar}
-            disabled={disabled}
-            aria-label="Fechar baixa"
-            title="Fechar"
-            className="absolute right-4 top-3.5 inline-flex size-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/85 transition hover:bg-white/20 hover:text-white disabled:opacity-40"
-          >
-            <X size={17} />
-          </button>
-        )}
-      </div>
+      {onFechar && (
+        <button
+          type="button"
+          onClick={onFechar}
+          disabled={disabled}
+          aria-label="Fechar baixa"
+          title="Fechar"
+          className={`absolute top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+            cardDividido ? "left-[972px] mr-auto my-[-6px] border-[rgba(208,2,27,1)] text-[rgba(208,2,27,1)]" : "right-4 border-white/15 text-white/85"
+          }`}
+        >
+          <X size={17} />
+        </button>
+      )}
 
       {/* Stepper apenas no modo não-dividido */}
       {!cardDividido && (
@@ -1206,7 +1201,7 @@ export function BaixaStepperCard({
       )}
 
       {/* Corpo rolável */}
-      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
+      <div className={`min-h-0 flex-1 overflow-y-auto ${cardDividido ? "ml-[2px] mr-[6px] -mt-6 -mb-[27px] pt-14 pr-[13px] grid grid-cols-1 lg:grid-cols-2" : "space-y-3 px-1 pb-2"}`}>
         {recibo && (
           <div
             className={`m-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-sm ${
@@ -1239,7 +1234,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-left px-6 py-5 text-white lg:border-r lg:border-white/10 lg:px-8"
+                ? "baixa-split-left -mt-[31px] mr-[38px] mb-[16px] ml-[9px] pt-[14px] pr-[12px] pb-[20px] pl-[2px] text-white lg:border-r lg:border-white/10"
                 : ""
             }`}
           >
@@ -1559,25 +1554,17 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-right flex flex-col px-6 py-5 text-slate-900 lg:px-8"
+                ? "baixa-split-right -ml-[31px] -mt-[36px] mr-[40px] mb-[32px] flex flex-col overflow-hidden rounded-[24px] pt-[17px] pr-[30px] pb-0 pl-[6px] text-left text-slate-900"
                 : "text-foreground"
             }`}
           >
-            <h3
-              className={`line-clamp-2 text-base font-semibold leading-snug ${
-                cardDividido ? "text-slate-900" : "text-foreground"
-              }`}
-            >
-              {entradaCaixaShare ? "Dados do recebimento e rateio" : rotuloFinanceiro(descricao || "Despesa")}
-            </h3>
-
             {!ehDespesaShare && (
               <div
-                className={`space-y-2.5 rounded-2xl border p-4 ${
-                  cardDividido ? "border-slate-200 bg-white shadow-sm" : "border-border bg-background"
+                className={`space-y-2.5 rounded-2xl border ${
+                  cardDividido ? "-my-1 mx-[18px] px-[34px] py-[9px] border-slate-200 bg-white shadow-sm" : "p-4 border-border bg-background"
                 }`}
               >
-                <div className="grid grid-cols-3 gap-3 text-center">
+                <div className={`grid gap-3 text-center ${cardDividido ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3"}`}>
                   <div>
                     <span
                       className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${
@@ -1648,7 +1635,7 @@ export function BaixaStepperCard({
             )}
 
             {!entradaCaixaShare && (
-              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+              <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " my-[7px]" : ""}`}>
                 {!exigirCotistaCadastrado && (
                   <Campo label="Valor total (R$)" lightSurface={cardDividido}>
                     <Input
@@ -1892,13 +1879,15 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            {/* Dados bancários e pagamento quando em etapa 2 */}
-            {etapa === 2 && (
-              <div className="space-y-3 pt-1">
+            {/* Dados bancários e pagamento: no split ficam sempre visíveis, sem etapa */}
+            {(etapa === 2 || cardDividido) && (
+              <div className={cardDividido ? "space-y-3 mt-1 pt-0" : "space-y-3 pt-1"}>
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div
                     className={`rounded-2xl border p-3 ${
-                      cardDividido ? "border-amber-300 bg-amber-50/70" : "border-amber-300/25 bg-amber-500/[.08]"
+                      cardDividido
+                        ? "-mt-[7px] -mb-[7px] border-[rgba(230,182,28,1)] bg-[rgba(236,216,136,0.7)]"
+                        : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
                     <p
@@ -1938,6 +1927,11 @@ export function BaixaStepperCard({
                         />
                       </Campo>
                     )}
+                    <Campo label="Valor" lightSurface={cardDividido}>
+                      <div className={`flex items-center px-2 tabular-nums ${cardDividido ? inpSplitLight : inp}`}>
+                        {moeda(valorEfetivoBaixaCentavos)}
+                      </div>
+                    </Campo>
                     <Campo label="Forma de pagamento" lightSurface={cardDividido}>
                       <select
                         className={cardDividido ? selSplitLight : sel}
@@ -1952,13 +1946,25 @@ export function BaixaStepperCard({
                         ))}
                       </select>
                     </Campo>
+                    <Campo label="Upload do comprovante" lightSurface={cardDividido}>
+                      <UploadIcone
+                        titulo="Upload do comprovante"
+                        rotulo="Comprovante"
+                        anexado={Boolean(comprovanteUrl)}
+                        maxMb={comprovanteMaxSizeMb}
+                        disabled={disabled || !onComprovante}
+                        onFile={(arquivo) => {
+                          if (arquivo && onComprovante) void onComprovante(arquivo).then((url) => url && setComprovanteUrl(url));
+                        }}
+                      />
+                    </Campo>
                   </div>
                 )}
 
                 {onAgendarPagamento && (
                   <div
                     className={`rounded-2xl border p-3 ${
-                      cardDividido ? "border-slate-200 bg-white" : "border-border bg-background"
+                      cardDividido ? "border-[rgba(152,184,238,1)] bg-[rgba(225,242,250,1)]" : "border-border bg-background"
                     }`}
                   >
                     <p className={`text-[11px] font-semibold ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
@@ -2003,7 +2009,7 @@ export function BaixaStepperCard({
             )}
 
             {/* Total e CTA na base da coluna direita */}
-            <div className={`mt-auto border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+            <div className={`border-t ${cardDividido ? "mt-[5px] ml-[10px] mr-1 pt-0 pb-0.5 pl-12 pr-[22px] border-slate-200" : "mt-auto pt-3 border-border"}`}>
               <div className="mb-3 flex items-baseline justify-between">
                 <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
                   {entradaCaixaShare ? "Total do recebimento" : "Total da baixa"}
@@ -2030,7 +2036,7 @@ export function BaixaStepperCard({
                   </button>
                 )}
 
-                {etapa < wizardSteps.length ? (
+                {etapa < wizardSteps.length && !cardDividido ? (
                   <button
                     type="button"
                     disabled={disabled}

@@ -490,14 +490,14 @@ html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card
   background-image: radial-gradient(120% 90% at 15% 0%, rgba(var(--baixa-brilho), 0.45), rgba(var(--baixa-fundo), 0.98) 70%) !important;
   box-shadow: 0 24px 64px -18px rgba(0, 0, 0, 0.72) !important;
 }
-.baixa-split-shell--orange { --baixa-fundo: 23, 12, 6; --baixa-brilho: 154, 70, 18; }
+.baixa-split-shell--orange { --baixa-fundo: 28, 14, 9; --baixa-brilho: 178, 84, 52; }
 .baixa-split-shell--blue { --baixa-fundo: 7, 13, 25; --baixa-brilho: 28, 76, 156; }
-.baixa-split-shell--yellow { --baixa-fundo: 20, 16, 5; --baixa-brilho: 140, 108, 10; }
+.baixa-split-shell--yellow { --baixa-fundo: 233, 214, 64; --baixa-brilho: 233, 214, 64; }
 .baixa-split-left {
   background: transparent;
 }
 .baixa-split-right {
-  background: rgba(241, 241, 243, 1);
+  background: rgba(234, 234, 245, 0.92);
   color: #0f172a;
 }
 .baixa-split-cta {

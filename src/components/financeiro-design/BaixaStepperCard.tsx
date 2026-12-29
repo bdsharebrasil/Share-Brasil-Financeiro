@@ -554,9 +554,9 @@ export function BaixaStepperCard({
     ? destaqueReembolso
       ? "rgba(74, 222, 128, 0.42)"
       : despesaSoShare
-        ? "rgba(250, 204, 21, 0.42)"
+        ? "rgba(214, 170, 72, 0.45)"
         : variante === "DESPESA_SHARE"
-          ? "rgba(251, 146, 60, 0.42)"
+          ? "rgba(234, 128, 80, 0.42)"
           : variante === "REEMBOLSO_SHARE"
             ? "rgba(74, 222, 128, 0.42)"
             : variante === "PAGAMENTO_DIRETO_COTISTA"
@@ -1190,9 +1190,9 @@ export function BaixaStepperCard({
         cardDividido
           ? `baixa-split-shell baixa-split-shell--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} ${
               ehDespesaShare
-                ? "max-w-[840px] mx-0 my-1 sm:mx-1 sm:my-2"
-                : `${variante === "PAGAMENTO_DIRETO_COTISTA" ? "max-w-[800px]" : "max-w-[1000px]"} mx-0 my-2 sm:mx-2 sm:my-3`
-            } pt-0 pr-0 pb-0 pl-[3px]`
+                ? "max-w-[840px] mx-[1px] my-[6px] sm:mx-[1px] sm:my-[6px] pl-0"
+                : `max-w-[1000px] mx-0 my-2 sm:mx-2 sm:my-3 pl-[3px]`
+            } pt-0 pr-0 pb-0`
           : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
       }`}
       style={estiloBorda}
@@ -1231,8 +1231,10 @@ export function BaixaStepperCard({
           disabled={disabled}
           aria-label="Fechar baixa"
           title="Fechar"
-          className={`absolute right-3 top-3 z-50 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
-            cardDividido ? "border-[rgba(208,2,27,1)] bg-white/90 text-[rgba(208,2,27,1)]" : "border-white/15 text-white/85"
+          className={`absolute right-3 z-50 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+            cardDividido
+              ? "top-[11px] mx-3 my-[-7px] p-0 text-[11px] leading-[13.5px] border-[rgba(208,2,27,1)] bg-white/90 text-[rgba(208,2,27,1)]"
+              : "top-3 border-white/15 text-white/85"
           }`}
         >
           <X size={17} />
@@ -1293,7 +1295,7 @@ export function BaixaStepperCard({
         className={
           cardDividido
             ? `min-h-0 grid grid-cols-1 content-start lg:grid-cols-2 ${
-                ehDespesaShare ? "gap-1 p-1 sm:gap-2 sm:p-2" : "gap-2 p-2 sm:gap-3 sm:p-3"
+                ehDespesaShare ? "gap-1 px-0 py-[3px] mx-[10px] my-[-2px] sm:gap-2 sm:px-0 sm:py-[3px]" : "gap-2 p-2 sm:gap-3 sm:p-3"
               }`
             : "min-h-0 flex-1 overflow-y-auto space-y-3 px-1 pb-2"
         }
@@ -1330,7 +1332,7 @@ export function BaixaStepperCard({
           <div
             className={`min-w-0 ${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
-                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? "pt-12 sm:pt-12 lg:pt-2" : ""}`
+                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1 pl-[1px] pb-2 sm:pl-[1px] sm:pb-2 my-[-3px]" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? `pt-12 sm:pt-12 ${ehDespesaShare ? "lg:pt-[5px]" : "lg:pt-2"}` : ""}`
                 : ""
             }`}
           >
@@ -1579,7 +1581,7 @@ export function BaixaStepperCard({
             {/* Anexos */}
             <div
               className={`rounded-2xl border p-3.5 ${
-                cardDividido ? "border-white/10 bg-white/[0.04]" : "border-border bg-background"
+                cardDividido ? "border-white/10 bg-white/[0.04] pt-[7px] mb-[-1px]" : "border-border bg-background"
               }`}
             >
               <div className="mb-2 flex items-center justify-end gap-1.5">
@@ -1651,13 +1653,13 @@ export function BaixaStepperCard({
             className={`${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
                 ? `baixa-split-right flex min-w-0 flex-col rounded-[20px] ${
-                    ehDespesaShare ? "p-2 text-left text-slate-900 sm:p-3" : "p-3 text-left text-slate-900 sm:p-4"
-                  } ${onFechar ? (ehDespesaShare ? "lg:pt-10" : "lg:pt-14") : ""}`
+                    ehDespesaShare ? "p-2 pb-0 mt-[3px] mb-[7px] text-left text-slate-900 sm:p-3 sm:pb-0" : "p-3 text-left text-slate-900 sm:p-4"
+                  } ${onFechar ? (ehDespesaShare ? "lg:pt-[38px]" : "lg:pt-14") : ""}`
                 : "text-foreground"
             }`}
           >
             {!entradaCaixaShare && !ehDespesaShare && (
-              <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " my-[7px]" : ""}`}>
+              <div className={`grid grid-cols-1 gap-2 min-[380px]:grid-cols-2${cardDividido ? " mt-[-13px] mb-[3px]" : ""}`}>
                 {!exigirCotistaCadastrado && (
                   <Campo label="Valor total (R$)" lightSurface={cardDividido}>
                     <Input
@@ -1771,11 +1773,11 @@ export function BaixaStepperCard({
                   {rateiosVisiveis.map((r) => (
                     <div
                       key={r.id}
-                      className={`rounded-xl border p-2.5 ${
-                        cardDividido ? "border-slate-200 bg-white" : "border-border bg-background"
+                      className={`border p-2.5 ${
+                        cardDividido ? "rounded-[7px] overflow-hidden border-slate-200 bg-white" : "rounded-xl border-border bg-background"
                       }`}
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className={cardDividido ? "flex items-center gap-[55px] ml-[-16px] mr-[-5px] pl-[13px] pr-[13px]" : "flex items-center gap-1.5"}>
                         {cotistasDisponiveis.length > 0 || exigirCotistaCadastrado ? (
                           <select
                             className={`${cardDividido ? selSplitLight : selCompact} flex-1 font-semibold`}
@@ -1898,7 +1900,7 @@ export function BaixaStepperCard({
                         )}
                         {pagamentoPorRateio && participaDaBaixa(r) && (
                           <>
-                            <Campo label="Pago por" lightSurface={cardDividido}>
+                            <Campo label="Pago por" lightSurface={cardDividido} className={cardDividido ? "ml-[-8px]" : undefined}>
                               <select
                                 className={cardDividido ? selSplitLight : selCompact}
                                 value={r.pagoPorId || r.cotistaId || ""}
@@ -1931,7 +1933,7 @@ export function BaixaStepperCard({
                             )}
                             <Campo label="Forma de pagamento" lightSurface={cardDividido}>
                               <select
-                                className={cardDividido ? selSplitLight : selCompact}
+                                className={cardDividido ? `${selSplitLight} ml-[-8px]` : selCompact}
                                 value={r.formaPagamento || formaPadrao}
                                 onChange={(event) => alterarFormaLinha(r.id, event.target.value)}
                                 disabled={disabled}
@@ -1976,9 +1978,9 @@ export function BaixaStepperCard({
               >
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "p-2" : "p-3"} ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "p-2 mt-[3px] mb-[-7px]" : "p-3"} ${
                       cardDividido
-                        ? "border-[rgba(230,182,28,1)] bg-[rgba(236,216,136,0.7)]"
+                        ? "border-[rgba(195,142,23,0.85)] bg-[rgba(245,221,201,0.92)]"
                         : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
@@ -2007,7 +2009,7 @@ export function BaixaStepperCard({
                 )}
 
                 {!pagamentoPorRateio && !exigirCotistaCadastrado && (
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2${ehDespesaShare ? " mt-[23px] mb-[-13px]" : ""}`}>
                     {!dataJaInformada && (
                       <Campo label="Data do pagamento" lightSurface={cardDividido}>
                         <Input
@@ -2054,33 +2056,52 @@ export function BaixaStepperCard({
                   </div>
                 )}
 
+                {!exigirCotistaCadastrado && (
+                  <Campo label="Observações" lightSurface={cardDividido}>
+                    <Textarea
+                      value={observacoes}
+                      onChange={(e) => setObservacoes(e.target.value)}
+                      disabled={disabled}
+                      placeholder="Observações da baixa"
+                      className={`min-h-16 text-[11px] ${
+                        cardDividido
+                          ? "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600"
+                          : "border-border bg-background text-foreground"
+                      }`}
+                    />
+                  </Campo>
+                )}
+
                 {onAgendarPagamento && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "p-2" : "p-3"} ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "px-2 pt-[1px] pb-[1px] mt-[20px] mb-[11px]" : "p-3"} ${
                       cardDividido ? "border-[rgba(152,184,238,1)] bg-[rgba(225,242,250,1)]" : "border-border bg-background"
                     }`}
                   >
-                    <p className={`text-[11px] font-semibold ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
+                    <p className={`text-[11px] ${ehDespesaShare ? "font-medium my-[5px]" : "font-semibold"} ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
                       Não vai pagar hoje?
                     </p>
-                    <div className="mt-1.5 flex items-end gap-2">
-                      <div className="flex-1">
+                    <div className={`mt-1.5 flex items-end ${ehDespesaShare ? "gap-3" : "gap-2"}`}>
+                      <div className={ehDespesaShare ? "mb-2 flex-1" : "flex-1"}>
                         <Campo label="Nova data prevista" lightSurface={cardDividido}>
-                          <Input
-                            type="date"
-                            min={hoje()}
-                            className={cardDividido ? inpSplitLight : inp}
-                            value={dataNovoVencimento}
-                            onChange={(e) => setDataNovoVencimento(e.target.value)}
-                            disabled={disabled || agendando}
-                          />
+                          <div className={ehDespesaShare ? "ml-[-31px] mr-[-11px] pl-[55px] pr-[55px]" : undefined}>
+                            <Input
+                              type="date"
+                              min={hoje()}
+                              botaoClassName={ehDespesaShare ? "ml-[100px] mr-[69px] p-0" : undefined}
+                              className={`${cardDividido ? inpSplitLight : inp}${ehDespesaShare ? " ml-[-8px] mr-[-8px]" : ""}`}
+                              value={dataNovoVencimento}
+                              onChange={(e) => setDataNovoVencimento(e.target.value)}
+                              disabled={disabled || agendando}
+                            />
+                          </div>
                         </Campo>
                       </div>
                       <button
                         type="button"
                         onClick={() => void agendarPagamento()}
                         disabled={disabled || agendando || !dataNovoVencimento}
-                        className="h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
+                        className={`h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50 ${ehDespesaShare ? "ml-[18px] mr-[14px] mt-[-3px] mb-[7px] px-[6px]" : "px-3"}`}
                       >
                         {agendando ? "Salvando..." : "Agendar"}
                       </button>
@@ -2102,7 +2123,7 @@ export function BaixaStepperCard({
             )}
 
             {/* Resumo e CTA na base da coluna direita */}
-            <div className={`mt-auto border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+            <div className={`${ehDespesaShare ? "mt-[31px] mb-4 pl-6 pr-7" : "mt-auto"} border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
               {ehDespesaShare ? (
                 <div className={`${ehDespesaShare ? "mb-2" : "mb-3"} flex items-baseline justify-between gap-2`}>
                   <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>
@@ -2252,7 +2273,7 @@ function UploadIcone({
       ? "border-emerald-600 bg-emerald-50 text-emerald-800"
       : "border-emerald-400/75 bg-emerald-500/25 text-emerald-200"
     : lightSurface
-      ? "border-[var(--app-info)] bg-[var(--app-info-soft)] text-[var(--app-info)]"
+      ? "border-[rgba(25,83,126,1)] bg-[var(--app-info-soft)] text-[rgba(13,43,65,1)]"
       : "border-sky-400/75 bg-sky-500/15 text-sky-200";
 
   return (
@@ -2317,7 +2338,7 @@ function CampoEditavel({
       <span
         id={labelId}
         className={`flex items-center gap-1.5 text-xs font-semibold ${
-          darkSurface ? "text-white/90" : "text-foreground"
+          darkSurface ? "mx-[11px] text-white/90" : "text-foreground"
         }`}
       >
         {icon}

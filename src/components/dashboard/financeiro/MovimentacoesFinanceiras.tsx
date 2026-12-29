@@ -504,14 +504,7 @@ export default function MovimentacoesFinanceiras({
         ) : !pastaSelecionada ? (
           /* LISTAGEM DE PASTAS */
           <section className={`${painelGestor} space-y-5 p-5`}>
-            <div className="border-b border-[hsl(var(--border))] pb-4">
-              <h2 className="text-lg font-extrabold tracking-tight text-[hsl(var(--foreground))]">
-                Pastas de cotistas
-              </h2>
-              <p className="mt-1 max-w-2xl text-xs font-semibold text-[var(--app-muted)]">
-                Abra a pasta de um cotista e selecione a aeronave para consultar as movimentações por voo e competência.
-              </p>
-            </div>
+            <div className="border-b border-[hsl(var(--border))] pb-4"></div>
 
             {!pastas.length ? (
               <EstadoVazio label="Nenhuma movimentação financeira encontrada" />

@@ -1503,7 +1503,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
           <div className="erp-cabecalho-esquerda">
             <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo"} aoClicar={() => (ehEntrada ? setEscolhaEntradaAberta(true) : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
             {ehTodos && <button type="button" className="erp-btn" onClick={() => { setNovaEntradaAvulsa(true); setNovo(true); }}>Nova entrada avulsa</button>}
-            <button type="button" className="erp-btn" style={{ borderColor: "rgba(74, 144, 226, 1)" }} onClick={() => setRelatorioMensalAberto(true)}>
+            <button type="button" className="erp-btn [--borda-relatorios:rgba(74,144,226,1)] dark:[--borda-relatorios:#038177]" style={{ borderColor: "var(--borda-relatorios)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
             </button>

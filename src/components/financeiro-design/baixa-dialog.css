@@ -48,6 +48,11 @@ html .baixa-dialog {
 .baixa-split-shell--blue { background: #132f50; }
 .baixa-split-shell--yellow { background: #4a3b12; }
 .baixa-split-shell--neutral { background: #1b2938; }
+.baixa-split-left--green { background: #123d2b; }
+.baixa-split-left--orange { background: #4a2415; }
+.baixa-split-left--blue { background: #132f50; }
+.baixa-split-left--yellow { background: #4a3b12; }
+.baixa-split-left--neutral { background: #1b2938; }
 
 .baixa-dialog .baixa-campos {
   display: grid;

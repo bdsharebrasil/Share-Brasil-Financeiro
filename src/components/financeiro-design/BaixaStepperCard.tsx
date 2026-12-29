@@ -1239,7 +1239,7 @@ export function BaixaStepperCard({
           <div
             className={`space-y-3 ${
               cardDividido
-                ? "baixa-split-left -mt-[31px] mr-0 mb-[16px] ml-0 pt-[14px] pr-3 pb-[20px] pl-2 text-white lg:mr-[38px] lg:ml-[9px] lg:border-r lg:border-white/10"
+                ? `baixa-split-left baixa-split-left--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} -mt-[31px] mr-0 mb-[16px] ml-0 pt-[14px] pr-3 pb-[20px] pl-2 text-white lg:mr-[38px] lg:ml-[9px] lg:border-r lg:border-white/10`
                 : ""
             }`}
           >
@@ -1888,6 +1888,65 @@ export function BaixaStepperCard({
                               )}
                             </div>
                           </Campo>
+                        )}
+                        {pagamentoPorRateio && r.pagarAgora !== false && r.saldoPendente !== false && (
+                          <>
+                            <Campo label="Pago por" lightSurface={cardDividido}>
+                              <select
+                                className={cardDividido ? selSplitLight : selCompact}
+                                value={r.pagoPorId || r.cotistaId || ""}
+                                onChange={(event) => {
+                                  const pagador = pagadoresDisponiveisFiltrados.find((item) => item.id === event.target.value);
+                                  atualizarCampoRateio(r.id, "pagoPorId", pagador?.id || null);
+                                  atualizarCampoRateio(r.id, "pagoPor", pagador?.nome || "");
+                                  atualizarCampoRateio(r.id, "tipoPagador", pagador?.tipo || "COTISTA");
+                                }}
+                                disabled={disabled || pagadoresDisponiveisFiltrados.length === 0}
+                              >
+                                <option value="">Selecione quem pagou</option>
+                                {pagadoresDisponiveisFiltrados.map((pagador) => (
+                                  <option key={`${r.id}-${pagador.tipo}-${pagador.id}`} value={pagador.id}>
+                                    {pagador.nome}
+                                  </option>
+                                ))}
+                              </select>
+                            </Campo>
+                            {!r.dataInformadaCotista && (
+                              <Campo label="Data do pagamento" lightSurface={cardDividido}>
+                                <Input
+                                  type="date"
+                                  className={cardDividido ? inpSplitLight : inp}
+                                  value={r.dataPagamento || hoje()}
+                                  onChange={(event) => alterarDataLinha(r.id, event.target.value)}
+                                  disabled={disabled}
+                                />
+                              </Campo>
+                            )}
+                            <Campo label="Forma de pagamento" lightSurface={cardDividido}>
+                              <select
+                                className={cardDividido ? selSplitLight : selCompact}
+                                value={r.formaPagamento || formaPadrao}
+                                onChange={(event) => alterarFormaLinha(r.id, event.target.value)}
+                                disabled={disabled}
+                              >
+                                {formasLista.map((forma) => (
+                                  <option key={`${r.id}-${forma.value}`} value={forma.value}>{forma.label}</option>
+                                ))}
+                              </select>
+                            </Campo>
+                            {onComprovanteIndividual && r.pagoPorId && (
+                              <Campo label="Comprovante do cotista pagante" lightSurface={cardDividido}>
+                                <UploadIcone
+                                  titulo="Comprovante do cotista pagante"
+                                  rotulo={r.comprovanteUrl ? "Comprovante anexado" : "Anexar comprovante"}
+                                  anexado={Boolean(r.comprovanteUrl)}
+                                  maxMb={comprovanteMaxSizeMb}
+                                  disabled={disabled}
+                                  onFile={(arquivo) => uploadComprovanteIndividual(r.id, arquivo)}
+                                />
+                              </Campo>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>

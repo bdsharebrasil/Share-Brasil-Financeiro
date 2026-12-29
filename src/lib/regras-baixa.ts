@@ -124,6 +124,11 @@ export function varianteDaBaixa(item: ItemBaixa): VarianteBaixa {
       ? "HOLDING"
       : "PAGAMENTO_DIRETO_COTISTA";
   }
+  // Despesas CLIENTE criadas diretamente em lançamentos (por exemplo, hangar)
+  // também pertencem ao Financeiro Cotista, mesmo sem origem RATEIO_DESPESAS.
+  if (caixa === "CLIENTE" && ehSaida(item) && flag(item.baixaDireta) && !ehReembolso(item)) {
+    return "PAGAMENTO_DIRETO_COTISTA";
+  }
   if (
     caixa === "SHARE"
     && (flag(item.reembolsavel) || GRUPOS_REEMBOLSO.has(grupo(item)) || grupo(item).includes("REEMBOLS"))

@@ -1505,8 +1505,7 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       ) : (ehEntrada || ehTodos || ocultarSolicitacoesSaida || abaSaida === "lancamentos") && !relatorioMensalAberto && <div className="erp-tela">
         <header className="erp-cabecalho">
           <div className="erp-cabecalho-esquerda">
-            <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo"} aoClicar={() => (ehEntrada ? setEscolhaEntradaAberta(true) : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
-            {ehTodos && <button type="button" className="erp-btn" onClick={() => { setNovaEntradaAvulsa(true); setNovo(true); }}>Nova entrada avulsa</button>}
+            <BotaoNovoLancamento rotulo={ehEntrada ? "Registrar entrada" : "Novo registro"} aoClicar={() => ((ehEntrada || ehTodos) ? setEscolhaEntradaAberta(true) : fluxo === "SAIDA" ? setEscolhaNovaSaidaAberta(true) : setNovo(true))} />
             <button type="button" className="erp-btn [--borda-relatorios:rgba(74,144,226,1)] dark:[--borda-relatorios:#038177]" style={{ borderColor: "var(--borda-relatorios)" }} onClick={() => setRelatorioMensalAberto(true)}>
               <FileBarChart2 size={15} aria-hidden="true" />
               Relatórios Mensais
@@ -2022,8 +2021,13 @@ export function LancamentosUnificados({ fluxo, mostrarDock = false, tituloPerson
       )}
       <Dialog open={escolhaEntradaAberta} onOpenChange={setEscolhaEntradaAberta}>
         <DialogContent className="max-w-md rounded-2xl border-border bg-card">
-          <DialogHeader><DialogTitle>Registrar entrada</DialogTitle><DialogDescription>Escolha como registrar o recebimento.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{ehTodos ? "Novo registro" : "Registrar entrada"}</DialogTitle><DialogDescription>{ehTodos ? "Escolha o tipo de registro que deseja criar ou baixar." : "Escolha como registrar o recebimento."}</DialogDescription></DialogHeader>
           <div className="grid gap-3">
+            {ehTodos && (
+              <button type="button" className="rounded-xl border border-border bg-background p-4 text-left hover:bg-muted focus-visible:outline-primary" onClick={() => { setEscolhaEntradaAberta(false); setNovaEntradaAvulsa(false); setNovo(true); }}>
+                <strong className="block text-sm">Nova saída</strong><span className="mt-1 block text-xs text-muted-foreground">Registre uma despesa ou outro pagamento do Caixa Share.</span>
+              </button>
+            )}
             <button type="button" className="rounded-xl border border-border bg-background p-4 text-left hover:bg-muted focus-visible:outline-primary" onClick={()=>{setEscolhaEntradaAberta(false); abrirBuscaEntrada();}}>
               <strong className="block text-sm">Baixar entrada existente</strong><span className="mt-1 block text-xs text-muted-foreground">Receitas, reembolsos e outras entradas já programadas.</span>
             </button>

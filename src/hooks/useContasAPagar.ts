@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@/lib/errors";
 import { useCallback, useEffect, useState } from 'react';
-import { buscarContasAPagar, buscarContasBancariasPorLancamento, buscarLancamentosComContasBancarias, darBaixaContaAPagar } from '../lib/financeiro-share-api';
+import { buscarContasAPagar, buscarContasBancariasPorLancamento, buscarLancamentosComContasBancarias, darBaixaContaAPagar, darBaixaFinanceiroShare } from '../lib/financeiro-share-api';
 import type { ContaAPagar, FiltrosContasAPagar, Lancamento, StatusContaFinanceira } from '../components/financeiro-share/tipos';
 
 export interface DadosBaixaAPagar {
@@ -139,10 +139,15 @@ export function useContasAPagar(filtros: FiltrosContasAPagar = {}): RetornoUseCo
 
   const darBaixa = useCallback(
     async (id: string, dados: DadosBaixaAPagar) => {
-      await darBaixaContaAPagar(id, dados);
+      const conta = contas.find((item) => item.id === id);
+      if (conta?.fonteLancamento) {
+        await darBaixaFinanceiroShare({ id: conta.lancamentoId || id, fluxo: 'pagamento', dados });
+      } else {
+        await darBaixaContaAPagar(id, dados);
+      }
       await carregar();
     },
-    [carregar]
+    [carregar, contas]
   );
 
   return { contas, carregando, erro, darBaixa, recarregar: carregar };

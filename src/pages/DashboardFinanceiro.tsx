@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { RecadosPanel } from "@/components/dashboard/Recados";
 import { DespesaDestinoDialog } from "@/components/dashboard/DespesaDestinoDialog";
+import BadgeTabs from "@/components/ui/badge-tabs";
 import { TabelaAbastecimentosPendentes } from "@/components/dashboard/financeiro/TabelaAbastecimentosPendentes";
 import {
   AcaoRapida,
@@ -359,15 +360,15 @@ export default function DashboardFinanceiro({
           }
         />
         
-        <div className="mt-2 mb-2 flex flex-wrap gap-1 px-4" role="tablist" aria-label="Abas de movimentações financeiras">
-          <button id="tab-movimentacoes" type="button" role="tab" aria-selected={abaMovimentacoes === "movimentacoes"} aria-controls="painel-movimentacoes" onClick={() => setAbaMovimentacoes("movimentacoes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "movimentacoes" ? "border-b-2 border-primary !rounded-[8px] overflow-hidden !shadow-none text-primary dark:!bg-[rgba(10,80,136,0.72)]" : "text-muted-foreground hover:text-foreground hover:!shadow-none"}`}>
-            Movimentações
-          </button>
-          <button id="tab-abastecimentos-pendentes" type="button" role="tab" aria-selected={abaMovimentacoes === "abastecimentos_pendentes"} aria-controls="painel-abastecimentos-pendentes" onClick={() => setAbaMovimentacoes("abastecimentos_pendentes")} className={`px-4 py-2.5 text-xs font-bold transition-colors ${abaMovimentacoes === "abastecimentos_pendentes" ? "border-b-2 border-primary !rounded-[8px] !shadow-[inset_0_0_0_-2px_rgba(60,140,221,0.75)] text-primary dark:!bg-[rgba(10,80,136,0.72)]" : "text-muted-foreground hover:text-foreground"}`}>
-            Abastecimentos pendentes <span className="ml-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-700">{abastecimentosPendentes.length}</span>
-          </button>
-        </div>
-        <div id="painel-movimentacoes" role="tabpanel" aria-labelledby="tab-movimentacoes" hidden={abaMovimentacoes !== "movimentacoes"}>
+        <BadgeTabs
+          value={abaMovimentacoes}
+          onValueChange={(valor) => setAbaMovimentacoes(valor as typeof abaMovimentacoes)}
+          items={[
+            {
+              value: "movimentacoes",
+              label: "Movimentações",
+              content: (
+                <>
         {mostrarPendencias && (
           <div className="flex items-center justify-between gap-3 border-b border-amber-500/20 bg-amber-500/[.06] px-4 py-3 text-xs">
             <span className="font-semibold text-amber-700 dark:text-amber-300">Exibindo despesas sem e-mail enviado.</span>
@@ -394,9 +395,14 @@ export default function DashboardFinanceiro({
             <EstadoVazio label="Nenhuma movimentação financeira encontrada" />
           </div>
         )}
-        </div>
-        <div id="painel-abastecimentos-pendentes" role="tabpanel" aria-labelledby="tab-abastecimentos-pendentes" hidden={abaMovimentacoes !== "abastecimentos_pendentes"} className="p-4">
-          {carregandoAbastecimentos ? (
+                </>
+              ),
+            },
+            {
+              value: "abastecimentos_pendentes",
+              label: "Abastecimentos pendentes",
+              badge: abastecimentosPendentes.length,
+              content: carregandoAbastecimentos ? (
             <div className="space-y-3"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-16 rounded-xl" /></div>
           ) : erroAbastecimentos ? (
             <TransientNotice status="error"><div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-xs text-red-600">{erroAbastecimentos}</div></TransientNotice>
@@ -408,8 +414,10 @@ export default function DashboardFinanceiro({
               </div>
               <TabelaAbastecimentosPendentes abastecimentos={abastecimentosPendentes} onEditar={setAbastecimentoEmEdicao} formatarData={dataBruta} />
             </section>
-          )}
-        </div>
+          ),
+            },
+          ]}
+        />
       </section>
 
       <DespesaDestinoDialog item={despesaDestino} open={Boolean(despesaDestino)} onOpenChange={(open) => { if (!open) setDespesaDestino(null); }} onCompleted={() => void carregar(true)} />

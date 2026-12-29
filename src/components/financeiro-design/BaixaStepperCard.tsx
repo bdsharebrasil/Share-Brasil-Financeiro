@@ -1572,7 +1572,7 @@ export function BaixaStepperCard({
                   cardDividido ? "border-slate-200 bg-white shadow-sm" : "border-border bg-background"
                 }`}
               >
-                <div className="grid grid-cols-3 gap-3 text-center">
+                <div className={`grid gap-3 text-center ${cardDividido ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-3"}`}>
                   <div>
                     <span
                       className={`block text-[10px] font-semibold uppercase tracking-[.08em] ${

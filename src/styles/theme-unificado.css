@@ -476,11 +476,39 @@ html:not(.dark) .app-main-scroll { background-color: transparent; background-ima
   --fin-text: var(--app-text);
   --fin-muted: var(--app-muted);
 }
-html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card\/65, .bg-card\/70, .bg-card\/75, .bg-card\/80, .bg-card\/85, .bg-card\/90, .bg-card\/95) {
+html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card\/65, .bg-card\/70, .bg-card\/75, .bg-card\/80, .bg-card\/85, .bg-card\/90, .bg-card\/95):not(.baixa-split-shell) {
   background-image: var(--app-card-sheen);
   border-color: var(--app-card-line);
   box-shadow: var(--app-elevation);
 }
+
+/* Split Card da Baixa (referência dark esquerda + painel claro/destacado direita) */
+.baixa-split-shell {
+  background: #071015 !important;
+  background-image: radial-gradient(120% 90% at 15% 0%, rgba(16, 56, 66, 0.45), rgba(7, 16, 21, 0.98) 70%) !important;
+  box-shadow: 0 24px 64px -18px rgba(0, 0, 0, 0.72) !important;
+}
+.baixa-split-left {
+  background: transparent;
+}
+.baixa-split-right {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.dark .baixa-split-right {
+  background: #f3f5f8;
+  color: #0f172a;
+}
+.baixa-split-cta {
+  background: #0b0f14;
+  color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+.baixa-split-cta:hover:not(:disabled) {
+  background: #17202b;
+  border-color: rgba(15, 23, 42, 0.25);
+}
+
 html:not(.dark) .aero-card { overflow: hidden; }
 .aero-card, .aero-grupo {
   --tom-bg: var(--app-surface);
@@ -972,7 +1000,7 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
 .app-switch { position: relative; display: inline-block; flex: 0 0 2.75rem; width: 2.75rem; height: 1.625rem; }
 .app-switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .app-switch-track { position: absolute; inset: 0; border-radius: 999px; background-color: hsl(var(--input)); box-shadow: var(--app-inset); transition: background-color var(--app-transition); }
-.app-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: calc(1.625rem - 6px); height: calc(1.625rem - 6px); border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .35), 0 3px 6px rgb(0 0 0 / .2), inset 0 1px 0 #fff; transition: transform var(--app-transition); }
+.app-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: calc(1.625rem - 6px); height: calc(1.625rem - 6px); border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0% 0% / .35), 0 3px 6px rgb(0 0% 0% / .2), inset 0 1px 0 #fff; transition: transform var(--app-transition); }
 .app-switch input:checked+.app-switch-track { background-color: var(--app-info-solid); }
 .app-switch input:checked+.app-switch-track::after { transform: translateX(1.125rem); }
 .app-switch input:focus-visible+.app-switch-track { outline: 2px solid var(--app-focus); outline-offset: 3px; }
@@ -1071,7 +1099,7 @@ button.app-stat { background-image: var(--app-sheen-soft); border-color: hsl(215
   background-image: none;
   color: hsl(var(--foreground));
 }
-.dark :is(.app-card, .app-panel, .app-section, .dashboard-card, .atalho-card, .recados-card, .solicitacoes-voos-card, .cash-ledger-panel, .ac-card, .sb-panel, .financeiro-panel, .financeiro-kpi, .sb-kpi, .fb-card, .fb-kpi, .bcp-panel, .bcp-kpi, .ct-painel, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport, [data-erp-card], .bg-card) {
+.dark :is(.app-card, .app-panel, .app-section, .dashboard-card, .atalho-card, .recados-card, .solicitacoes-voos-card, .cash-ledger-panel, .ac-card, .sb-panel, .financeiro-panel, .financeiro-kpi, .sb-kpi, .fb-card, .fb-kpi, .bcp-panel, .bcp-kpi, .ct-painel, .app-table-frame, .erp-tabela-container, .responsive-table, .cash-table-scroll, .rh-table-wrap, .nf-table-wrap, .st-scroll, .fb-scroll, .cotista-table-viewport, [data-erp-card], .bg-card):not(.baixa-split-shell) {
   background-color: hsl(var(--card));
   background-image: var(--app-card-sheen);
   color: hsl(var(--card-foreground));
@@ -1171,7 +1199,7 @@ html:not(.dark) :is(.app-topbar, .app-sidebar) .text-primary { color: hsl(var(--
 }
 .dark .app-topbar .tophead-control.topbar-clima { border-color: rgb(32 110 78) !important; }
 .dark .app-topbar .tophead-control:not(.topbar-ambientes):hover { background-color: rgb(32 110 78) !important; }
-.dark :is(button, [role="button"]):not(:disabled):hover { border-color: rgb(32 110 78); }
+.dark :is(button, [role="button"]):not(:disabled):not(.baixa-split-cta):hover { border-color: rgb(32 110 78); }
 html .bg-primary\/10 { background-color: hsl(var(--primary) / .10); }
 
 /* Topbar igual ao sidebar nos dois modos */

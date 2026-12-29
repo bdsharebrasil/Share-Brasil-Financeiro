@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SearchableCombobox, type ComboboxItem } from "@/components/ui/searchableCombobox";
 import { rotuloFinanceiro } from "@/lib/rotulos-financeiros";
 import { userFacingMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
 
 export type FlipCotista = {
   id: string;
@@ -1332,7 +1333,7 @@ export function BaixaStepperCard({
           <div
             className={`min-w-0 ${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
-                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1 pl-[1px] pb-2 sm:pl-[1px] sm:pb-2 my-[-3px]" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? `pt-12 sm:pt-12 ${ehDespesaShare ? "lg:pt-[5px]" : "lg:pt-2"}` : ""}`
+                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1 pl-0 pb-2 sm:pl-0 sm:pb-2 my-[-3px] ml-[-6px] mr-[-14px]" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? `pt-12 sm:pt-12 ${ehDespesaShare ? "lg:pt-[5px]" : "lg:pt-2"}` : ""}`
                 : ""
             }`}
           >
@@ -1970,7 +1971,7 @@ export function BaixaStepperCard({
               <div
                 className={
                   ehDespesaShare
-                    ? "space-y-2 mt-0 pt-0"
+                    ? "space-y-2 mt-0 pt-0 mx-[2px]"
                     : cardDividido
                       ? "space-y-3 mt-1 pt-0"
                       : "space-y-3 pt-1"
@@ -1978,7 +1979,7 @@ export function BaixaStepperCard({
               >
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "p-2 mt-[3px] mb-[-7px]" : "p-3"} ${
+                    className={`rounded-2xl border ${ehDespesaShare ? "py-2 px-[19px] mt-[3px] mb-[-7px] flex flex-col justify-center items-start" : "p-3"} ${
                       cardDividido
                         ? "border-[rgba(195,142,23,0.85)] bg-[rgba(245,221,201,0.92)]"
                         : "border-amber-300/25 bg-amber-500/[.08]"
@@ -1993,12 +1994,12 @@ export function BaixaStepperCard({
                       {entradaCaixaShare ? "Banco de recebimento da Share Brasil" : "Conta bancária"}
                     </p>
                     <select
-                      className={cardDividido ? selSplitLight : sel}
+                      className={cardDividido ? cn(selSplitLight, "flex flex-col justify-center items-start px-[34px] mx-[-9px]") : sel}
                       value={contaBancariaId}
                       onChange={(e) => setContaBancariaId(e.target.value)}
                       disabled={disabled}
                     >
-                      <option value="">Selecione</option>
+                      <option value="" className="pr-[1px] mx-[1px]">Selecione</option>
                       {contasAtivas.map((cb) => (
                         <option key={cb.id} value={cb.id}>
                           {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
@@ -2009,7 +2010,7 @@ export function BaixaStepperCard({
                 )}
 
                 {!pagamentoPorRateio && !exigirCotistaCadastrado && (
-                  <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2${ehDespesaShare ? " mt-[23px] mb-[-13px]" : ""}`}>
+                  <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2${ehDespesaShare ? " mt-[23px] mb-[-13px] justify-start items-center" : ""}`}>
                     {!dataJaInformada && (
                       <Campo label="Data do pagamento" lightSurface={cardDividido}>
                         <Input
@@ -2021,7 +2022,7 @@ export function BaixaStepperCard({
                         />
                       </Campo>
                     )}
-                    <Campo label="Valor" lightSurface={cardDividido}>
+                    <Campo label="Valor" lightSurface={cardDividido} className={cardDividido ? "mx-[9px]" : undefined}>
                       <div className={`flex items-center px-2 tabular-nums ${cardDividido ? inpSplitLight : inp}`}>
                         {moeda(valorEfetivoBaixaCentavos)}
                       </div>
@@ -2040,7 +2041,7 @@ export function BaixaStepperCard({
                         ))}
                       </select>
                     </Campo>
-                    <Campo label="Upload do comprovante" lightSurface={cardDividido}>
+                    <Campo label="Upload do comprovante" lightSurface={cardDividido} className={cardDividido ? "mx-[27px]" : undefined}>
                       <UploadIcone
                         titulo="Upload do comprovante"
                         rotulo="Comprovante"
@@ -2057,7 +2058,7 @@ export function BaixaStepperCard({
                 )}
 
                 {!exigirCotistaCadastrado && (
-                  <Campo label="Observações" lightSurface={cardDividido}>
+                  <Campo label="Observações" lightSurface={cardDividido} className={cardDividido ? "!mt-[-2px]" : undefined}>
                     <Textarea
                       value={observacoes}
                       onChange={(e) => setObservacoes(e.target.value)}
@@ -2065,7 +2066,7 @@ export function BaixaStepperCard({
                       placeholder="Observações da baixa"
                       className={`min-h-16 text-[11px] ${
                         cardDividido
-                          ? "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600"
+                          ? "border-slate-300 bg-[rgba(21,29,40,1)] text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600"
                           : "border-border bg-background text-foreground"
                       }`}
                     />
@@ -2123,7 +2124,7 @@ export function BaixaStepperCard({
             )}
 
             {/* Resumo e CTA na base da coluna direita */}
-            <div className={`${ehDespesaShare ? "mt-[31px] mb-4 pl-6 pr-7" : "mt-auto"} border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
+            <div className={`${ehDespesaShare ? "!mt-[-6px] mb-4 pl-[27px] pr-[27px]" : "mt-auto"} border-t pt-3 ${cardDividido ? "border-slate-200" : "border-border"}`}>
               {ehDespesaShare ? (
                 <div className={`${ehDespesaShare ? "mb-2" : "mb-3"} flex items-baseline justify-between gap-2`}>
                   <span className={`text-xs font-medium ${cardDividido ? "text-slate-600" : "text-muted-foreground"}`}>

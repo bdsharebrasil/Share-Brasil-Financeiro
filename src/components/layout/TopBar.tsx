@@ -347,7 +347,7 @@ export function BarraSuperior({ usuarioSessaoId, ambiente, podeAcessarGestor, po
             className={cn(
               "menu-cabecalho rounded-lg border border-transparent px-3 py-2 text-[11px] font-bold",
               ambiente === item
-                ? "!border-[rgba(77,108,131,1)] dark:!border-[rgba(32,110,78,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)]"
+                ? "!border-[rgba(77,108,131,1)] dark:!border-[rgba(32,110,78,1)] bg-accent !text-[rgba(195,211,228,1)] !shadow-[inset_0_0_0_1px_rgba(51,69,87,1)] dark:!shadow-[inset_0_0_0_1px_rgba(32,110,78,1)]"
                 : "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
             )}
           >

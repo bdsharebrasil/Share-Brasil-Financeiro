@@ -1152,7 +1152,7 @@ html:not(.dark) :is(.app-topbar, .app-sidebar) .text-primary { color: hsl(var(--
 .dark [data-slot="sidebar"] svg { color: var(--app-chrome-icon); }
 .dark .app-topbar .tophead-control:hover { border-color: rgb(32 110 78); }
 .dark .app-topbar .tophead-control:hover svg { color: hsl(var(--sidebar-foreground)); }
-.dark .app-topbar .menu-cabecalho:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
+.dark .app-topbar .menu-cabecalho:hover { border-color: rgb(32 110 78); box-shadow: inset 0 0 0 1px rgb(32 110 78); }
 .dark .menu-cabecalho:hover, .dark .menu-dashboard:hover, .dark .aba-dashboard:hover { --menu-ring: var(--app-chrome-hover-ring); border-color: var(--app-chrome-hover-ring); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .app-sidebar .sb-tab:hover { border-color: var(--app-chrome-hover-line); box-shadow: inset 0 0 0 1px var(--app-chrome-hover-ring); }
 .dark .app-sidebar .sb-tab:focus-visible { outline-color: var(--app-chrome-hover-ring); }

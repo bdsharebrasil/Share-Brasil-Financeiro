@@ -1887,8 +1887,8 @@ export function BaixaStepperCard({
               </div>
             )}
 
-            {/* Dados bancários e pagamento quando em etapa 2 */}
-            {etapa === 2 && (
+            {/* Dados bancários e pagamento: no split ficam sempre visíveis, sem etapa */}
+            {(etapa === 2 || cardDividido) && (
               <div className="space-y-3 pt-1">
                 {(exigirDadosBancarios || entradaCaixaShare) && (
                   <div

@@ -104,3 +104,14 @@ test("baixa de responsabilidade da Share fica identificada sem habilitar a açã
   assert.match(fechamento, /const baixaResponsabilidadeShare = origem\.reembolsavel && !podeDarBaixa/);
   assert.match(fechamento, /baixaResponsabilidadeShare && <DropdownMenuItem disabled>Baixa Share<\/DropdownMenuItem>/);
 });
+
+test("tabelas do detalhamento ocupam o cartão inteiro e seguem redimensionáveis", () => {
+  const detalhamento = fechamento.split('<SlidingTabs defaultValue="mensal"')[1].split("</SlidingTabs>")[0];
+  for (const tabela of ["custosMensais", "usoMensal", "categoria"]) {
+    assert.match(detalhamento, new RegExp(`style=\\{estiloTabelaFluida\\("${tabela}"`));
+  }
+  const paineis = detalhamento.split("<SlidingTabsPanels")[1];
+  assert.doesNotMatch(paineis, /\b[mp][lrx]-\[-?\d+px\]/);
+  assert.match(fechamento, /return \{ width: "100%", minWidth \}/);
+  assert.match(fechamento, /medirColunasExcel\(evento\.currentTarget\)/);
+});

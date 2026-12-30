@@ -139,7 +139,7 @@ const COLUNAS_EXCEL = {
     { chave: "total", rotulo: "Total", largura: 160, minimo: 120 },
   ],
   usoMensal: [
-    { chave: "mes", rotulo: "Mês", largura: 150, minimo: 100 },
+    { chave: "mes", rotulo: "Mês", largura: 180, minimo: 100 },
     { chave: "etapas", rotulo: "Etapas", largura: 110, minimo: 84 },
     { chave: "horasVoo", rotulo: "H. voo", largura: 120, minimo: 90 },
     { chave: "horasAtribuidas", rotulo: "H. totais atribuídas", largura: 180, minimo: 130 },
@@ -645,6 +645,24 @@ export function FechamentoBalancoReferencia({
     COLUNAS_EXCEL[tabela]
       .filter((coluna) => !chavesVisiveis || chavesVisiveis.includes(coluna.chave))
       .reduce((soma, coluna) => soma + larguraColunaExcel(tabela, coluna), 0);
+  // Sem ajuste manual, a tabela ocupa o cartão inteiro e só rola abaixo da soma dos mínimos.
+  const tabelaExcelAjustada = (tabela: TabelaExcelId) =>
+    COLUNAS_EXCEL[tabela].some((coluna) => larguras[`excel:${tabela}:${coluna.chave}`] !== undefined);
+  const estiloTabelaFluida = (tabela: TabelaExcelId, chavesVisiveis?: readonly string[]) => {
+    if (tabelaExcelAjustada(tabela)) return { width: larguraTabelaExcel(tabela, chavesVisiveis) };
+    const minWidth = COLUNAS_EXCEL[tabela]
+      .filter((coluna) => !chavesVisiveis || chavesVisiveis.includes(coluna.chave))
+      .reduce((soma, coluna) => soma + coluna.minimo, 0);
+    return { width: "100%", minWidth };
+  };
+  // Ao ajustar uma coluna, as vizinhas ficam na largura que já tinham na tela.
+  const medirColunasExcel = (separador: HTMLElement) =>
+    Object.fromEntries(
+      Array.from(separador.closest("tr")?.querySelectorAll<HTMLElement>("[data-coluna-excel]") ?? []).map((item) => [
+        item.dataset.colunaExcel ?? "",
+        Math.round(item.parentElement?.getBoundingClientRect().width ?? 0),
+      ]),
+    ) as Record<string, number>;
   const limitarLarguraExcel = (valor: number, minimo: number) =>
     Math.min(LARGURA_MAXIMA_COLUNA_EXCEL, Math.max(Math.max(LARGURA_MINIMA_COLUNA_EXCEL, minimo), Math.round(valor)));
   const colunaLancamentosVisivel = (chave: string) => !colunasLancamentosOcultas.includes(chave);
@@ -741,6 +759,7 @@ export function FechamentoBalancoReferencia({
     chave: string,
     minimo: number,
     evento: ReactPointerEvent<HTMLSpanElement>,
+    vizinhas: Record<string, number> = {},
   ) => {
     if (!evento.isPrimary || evento.button !== 0) return;
     evento.preventDefault();
@@ -755,6 +774,7 @@ export function FechamentoBalancoReferencia({
       if (e.pointerId !== evento.pointerId) return;
       setLarguras((atual) => ({
         ...atual,
+        ...vizinhas,
         [chave]: limitarLarguraExcel(larguraInicial + e.clientX - inicioX, minimo),
       }));
     };
@@ -875,8 +895,9 @@ export function FechamentoBalancoReferencia({
     chaveCompleta: string,
     coluna: { largura: number; minimo: number },
     evento: ReactKeyboardEvent<HTMLSpanElement>,
+    vizinhas: Record<string, number> = {},
   ) => {
-    const atual = larguraDaColuna(chaveCompleta, coluna.largura);
+    const atual = vizinhas[chaveCompleta] ?? larguraDaColuna(chaveCompleta, coluna.largura);
     let proxima: number | null = null;
     if (evento.key === "ArrowLeft") proxima = atual - (evento.shiftKey ? 24 : 8);
     else if (evento.key === "ArrowRight") proxima = atual + (evento.shiftKey ? 24 : 8);
@@ -886,7 +907,7 @@ export function FechamentoBalancoReferencia({
     if (proxima === null) return;
     evento.preventDefault();
     evento.stopPropagation();
-    setLarguras((anterior) => ({ ...anterior, [chaveCompleta]: limitarLarguraExcel(proxima, coluna.minimo) }));
+    setLarguras((anterior) => ({ ...anterior, ...vizinhas, [chaveCompleta]: limitarLarguraExcel(proxima, coluna.minimo) }));
   };
 
   const renderizarRedimensionadorExcel = (
@@ -897,6 +918,7 @@ export function FechamentoBalancoReferencia({
     return (
       <span
         role="separator"
+        data-coluna-excel={chaveCompleta}
         tabIndex={0}
         aria-orientation="vertical"
         aria-label={`Redimensionar coluna ${coluna.rotulo}`}
@@ -906,19 +928,23 @@ export function FechamentoBalancoReferencia({
         aria-valuetext={`${Math.round(larguraColunaExcel(tabela, coluna))} pixels. Use as setas para ajustar, Home para o mínimo e duplo clique para restaurar.`}
         title="Arraste para redimensionar · duplo clique restaura"
         className="fb-column-resizer absolute right-0 top-0 z-20 h-full w-2.5 cursor-col-resize touch-none select-none outline-none"
-        onPointerDown={(evento) => iniciarRedimensionamentoLancamento(chaveCompleta, coluna.minimo, evento)}
-        onKeyDown={(evento) => ajustarLarguraPorTeclado(chaveCompleta, coluna, evento)}
+        onPointerDown={(evento) => iniciarRedimensionamentoLancamento(chaveCompleta, coluna.minimo, evento, medirColunasExcel(evento.currentTarget))}
+        onKeyDown={(evento) => ajustarLarguraPorTeclado(chaveCompleta, coluna, evento, medirColunasExcel(evento.currentTarget))}
         onDoubleClick={() => setLarguras((atual) => ({ ...atual, [chaveCompleta]: coluna.largura }))}
       />
     );
   };
 
-  const renderizarColgroupExcel = (tabela: TabelaExcelId, chavesVisiveis?: readonly string[]) => (
+  const renderizarColgroupExcel = (tabela: TabelaExcelId, chavesVisiveis?: readonly string[], fluida = false) => (
     <colgroup>
       {COLUNAS_EXCEL[tabela]
         .filter((coluna) => !chavesVisiveis || chavesVisiveis.includes(coluna.chave))
         .map((coluna) => (
-          <col key={coluna.chave} style={{ width: larguraColunaExcel(tabela, coluna) }} />
+          <col key={coluna.chave} style={{
+            width: fluida && !tabelaExcelAjustada(tabela)
+              ? `${(coluna.largura / larguraTabelaExcel(tabela, chavesVisiveis)) * 100}%`
+              : larguraColunaExcel(tabela, coluna),
+          }} />
         ))}
     </colgroup>
   );
@@ -979,9 +1005,9 @@ export function FechamentoBalancoReferencia({
             </SlidingTabsList>
             <SlidingTabsPanels className="mt-4">
             <SlidingTabsPanel value="mensal">
-          <section className={cn(painelModerno.cartao, "ml-[36px] mr-[342px] pr-[67px]")}>
-            <div className={cn(painelModerno.cabecalho, "ml-[118px] mr-[-28px] items-center justify-center pl-[259px] pr-0")}>
-              <h2 className={cn(painelModerno.titulo, "ml-[-456px] mr-[456px]")}>
+          <section className={painelModerno.cartao}>
+            <div className={cn(painelModerno.cabecalho, "items-center")}>
+              <h2 className={painelModerno.titulo}>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
@@ -1008,12 +1034,12 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <>
-              <div className="mx-[3px] mb-[7px] mt-[7px] hidden overflow-x-auto border-t border-border pb-[29px] pl-[18px] pr-[18px] pt-[10px] xl:block">
+              <div className="hidden overflow-x-auto border-t border-border xl:block">
                 <table
                   className="erp-tabela text-xs"
-                  style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
+                  style={estiloTabelaFluida("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined)}
                 >
-                  {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined)}
+                  {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined, true)}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Mês{renderizarRedimensionadorExcel("custosMensais", COLUNAS_EXCEL.custosMensais[0])}</th>
@@ -1054,7 +1080,7 @@ export function FechamentoBalancoReferencia({
                   </tfoot>
                 </table>
               </div>
-              <div className="divide-y divide-border/60 xl:hidden">
+              <div className="divide-y divide-border/60 border-t border-border xl:hidden">
                 {meses.map((mes) => {
                   const emprestimoMes = b.mensais.find((item) => item.mes === mes.mes)?.emprestimo;
                   const fixos = mes.fixos - (participante ? 0 : (emprestimoMes?.fixos ?? 0));
@@ -1098,9 +1124,9 @@ export function FechamentoBalancoReferencia({
               </>
             ) : (
               <>
-              <div className="hidden overflow-x-auto xl:block">
-                <table className="erp-tabela text-xs" style={{ width: larguraTabelaExcel("usoMensal") }}>
-                  {renderizarColgroupExcel("usoMensal")}
+              <div className="hidden overflow-x-auto border-t border-border xl:block">
+                <table className="erp-tabela text-xs" style={estiloTabelaFluida("usoMensal")}>
+                  {renderizarColgroupExcel("usoMensal", undefined, true)}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Mês{renderizarRedimensionadorExcel("usoMensal", COLUNAS_EXCEL.usoMensal[0])}</th>
@@ -1127,7 +1153,7 @@ export function FechamentoBalancoReferencia({
                   </tbody>
                 </table>
               </div>
-              <div className="divide-y divide-border/60 xl:hidden">
+              <div className="divide-y divide-border/60 border-t border-border xl:hidden">
                 {meses.map((mes) => (
                   <article key={mes.mes} className="p-3">
                     <h3 className="text-xs font-bold capitalize">{mes.nome}</h3>
@@ -1157,9 +1183,9 @@ export function FechamentoBalancoReferencia({
                     <div className="hidden overflow-x-auto border-t border-border xl:block">
                       <table
                         className="erp-tabela text-xs"
-                        style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
+                        style={estiloTabelaFluida("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
                       >
-                        {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
+                        {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined, true)}
                         <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                           <tr>
                             <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Categoria{renderizarRedimensionadorExcel("categoria", COLUNAS_EXCEL.categoria[0])}</th>
@@ -1198,7 +1224,7 @@ export function FechamentoBalancoReferencia({
                         </tfoot>
                       </table>
                     </div>
-                    <div className="divide-y divide-border/60 xl:hidden">
+                    <div className="divide-y divide-border/60 border-t border-border xl:hidden">
                       {custoPorCategoria.map((item) => {
                         const pct = total.total ? (item.valor / total.total) * 100 : 0;
                         return (

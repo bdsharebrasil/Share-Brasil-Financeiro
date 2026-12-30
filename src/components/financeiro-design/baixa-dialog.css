@@ -58,6 +58,15 @@ html .baixa-dialog:has(.baixa-split-shell--orange) {
   max-width: 54rem !important;
 }
 
+html .baixa-dialog:has(.baixa-split-shell--yellow) {
+  width: min(54rem, calc(100vw - 1.5rem)) !important;
+  max-width: 54rem !important;
+}
+
+.baixa-dialog .baixa-body:has(> .baixa-split-shell--yellow) {
+  overflow-y: visible;
+}
+
 .baixa-dialog .baixa-body:has(> .baixa-split-shell--orange) {
   overflow-y: visible;
 }

@@ -333,14 +333,9 @@ export function ModalContaAPagar({
     const diferencaCentavos = dados.valorEfetivoBaixaCentavos - originalCentavos;
     if (
       !Number.isSafeInteger(dados.valorEfetivoBaixaCentavos) ||
-      dados.valorEfetivoBaixaCentavos <= 0 ||
-      (diferencaCentavos !== 0 && !dados.motivoDivergenciaBaixa?.trim())
+      dados.valorEfetivoBaixaCentavos <= 0
     ) {
-      setErro(
-        dados.valorEfetivoBaixaCentavos <= 0
-          ? "Informe um valor efetivo válido e maior que zero."
-          : "Explique o motivo da divergência do valor.",
-      );
+      setErro("Informe um valor efetivo válido e maior que zero.");
       return;
     }
 

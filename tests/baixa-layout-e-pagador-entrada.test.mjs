@@ -6,13 +6,14 @@ test('cartão de baixa usa duas etapas no padrão do multi-step-form e mantém o
 	 const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
 	 assert.match(css,/overflow-y: auto/);
 	 assert.match(css,/max-height: min\(94dvh, 62rem\)/);
+	 assert.match(cartao,/aria-label="Progresso da baixa"/);
 	 assert.match(cartao,/aria-current=\{ativo \? "step" : undefined\}/);
 	 assert.doesNotMatch(cartao,/<Stepper/);
 	 assert.match(cartao,/title: entradaCaixaShare \? "Recebimento" : "Despesa"/);
 	 assert.match(cartao,/\{ id: 2, title: "Pagamento"/);
 	 assert.doesNotMatch(cartao,/title: "Rateio"/);
-	 assert.match(cartao,/\(etapa === 1 \|\| cardDividido\) &&/);
-	 assert.match(cartao,/\(etapa === 2 \|\| cardDividido\) &&/);
+	 assert.match(cartao,/\(etapa === 1 && !cardDividido \|\| cardDividido\) &&/);
+	 assert.match(cartao,/\(etapa === 2 && !cardDividido \|\| cardDividido\) &&/);
 	 assert.doesNotMatch(cartao,/etapa === 3/);
 	 assert.doesNotMatch(cartao,/rotateY|versoRef|frenteRef/);
 });
@@ -66,9 +67,7 @@ test('baixa de conta usa somente o stepper e mantém conciliação, conta e agen
 	 assert.match(dialog,/exigirContaBancaria/);
 	 assert.match(dialog,/onSalvar=\{confirmar\}/);
 	 assert.match(card,/Campo label="Valor"[\s\S]*?moeda\(valorEfetivoBaixaCentavos\)/);
-	 assert.match(card,/diferencaCentavos !== 0 && !motivoDivergencia\.trim\(\)/);
-	 assert.match(card,/motivoDivergenciaBaixa:/);
-	 assert.match(card,/(exigirDadosBancarios \|\| entradaCaixaShare)[\s\S]*?entradaCaixaShare \? "Banco de recebimento da Share Brasil" : "Conta bancária"/);
+	 assert.match(card,/exigirDadosBancarios &&[\s\S]*?Campo label="Conta bancária"/);
  assert.match(card,/onAgendarPagamento &&/);
 });
 test('agendamento de pagamento só aparece quando o fluxo fornece um callback',async()=>{
@@ -153,7 +152,7 @@ test('entrada Share com cotista obrigatório integra as props do modal ao pagado
  assert.match(card,/const pagadorConta = pagadorUnicoNaEntrada && r\.saldoPendente !== false && conta\.cotistaId/);
  assert.match(card,/pagoPorId: cotistaInicialId/);
  assert.match(card,/const comprovantePorLinha = !pagadorUnicoNaEntrada/);
- assert.match(card,/pagamentoPorRateio && participaDaBaixa\(r\)/);
+ assert.match(card,/mostrarLinhaPagamento && !pagadorUnicoNaEntrada && participaDaBaixa\(r\)/);
 });
 test('telas de baixa usam o classificador central e permitem reembolsos no financeiro cotista',async()=>{
  const [arquivo,gestor,unificado,regra]=await Promise.all([

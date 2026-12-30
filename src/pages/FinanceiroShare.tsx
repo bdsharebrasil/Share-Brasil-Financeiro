@@ -42,56 +42,48 @@ type SubAbaCaixaShare =
 const ABAS_PRINCIPAIS: Array<{
   id: AbaFinanceiroShare;
   rotulo: string;
-  descricao: string;
   Icon: typeof Landmark;
   corIcone: string;
 }> = [
   {
     id: "inicio",
-    rotulo: "Início",
-    descricao: "Escolha um módulo para começar.",
+    rotulo: "INÍCIO",
     Icon: LayoutGrid,
     corIcone: "bg-primary/10 text-primary",
   },
   {
     id: "caixa-share",
-    rotulo: "Caixa Share",
-    descricao: "Entradas e saídas unificadas, despesas particulares e relatório mensal.",
+    rotulo: "CAIXA SHARE",
     Icon: Landmark,
     corIcone: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
   },
   {
     id: "folha-pagamento",
-    rotulo: "Folha de Pagamento",
-    descricao: "Salários calculados, encargos, benefícios e pagamentos mensais da equipe.",
+    rotulo: "FOLHA DE PAGAMENTO",
     Icon: Users,
     corIcone: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
   },
   {
     id: "recibos-nf-saida",
-    rotulo: "Recibos e NFs Saída",
-    descricao: "Emissão, controle de recebimentos e envio de recibos e notas fiscais de saída.",
+    rotulo: "RECIPOS E NFS",
     Icon: FileText,
     corIcone: "bg-violet-500/15 text-violet-600 dark:text-violet-400",
   },
   {
     id: "baixa-cotista-portal",
-    rotulo: "Baixa Cotista Portal",
-    descricao: "Conferência e aprovação dos comprovantes de pagamento enviados pelos cotistas no portal.",
+    rotulo: "BAIXA COTISTA PORTAL",
     Icon: CheckCircle2,
     corIcone: "bg-rose-500/15 text-rose-600 dark:text-rose-400",
   },
   {
     id: "caixa-holding",
-    rotulo: "Caixa Holding",
-    descricao: "Movimentações financeiras consolidadas das contas de holding.",
+    rotulo: "CAIXA HOLDING",
     Icon: Building2,
     corIcone: "bg-teal-500/15 text-teal-600 dark:text-teal-400",
   },
   {
     id: "configuracoes",
-    rotulo: "Configurações",
-    descricao: "Fornecedores favoritos, contas bancárias e categorias financeiras.",
+    rotulo: "CONFIGURAÇÕES",
     Icon: Settings,
     corIcone: "bg-orange-500/15 text-orange-600 dark:text-orange-400",
   },
@@ -162,11 +154,10 @@ export default function FinanceiroShare({
       {abaAtiva === "inicio" && (
         <section className="min-w-0" aria-label="Menus do Financeiro Share">
           <div className="mx-auto grid w-full max-w-[560px] grid-cols-3 justify-items-center gap-3.5 rounded-2xl border border-border bg-muted/40 p-3.5">
-            {ABAS_PRINCIPAIS.filter((item) => item.id !== "inicio").map(({ id, rotulo, descricao, Icon, corIcone }) => (
+            {ABAS_PRINCIPAIS.filter((item) => item.id !== "inicio").map(({ id, rotulo, Icon, corIcone }) => (
               <button
                 key={id}
                 type="button"
-                title={descricao}
                 onClick={() => {
                   setAbaAtiva(id);
                   aoSelecionarAba?.(id);

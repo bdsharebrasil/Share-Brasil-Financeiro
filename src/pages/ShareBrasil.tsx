@@ -2213,7 +2213,7 @@ export function TarefasShareBrasil({ usuarioId, podeAtribuir }: { usuarioId: str
   const refreshTasks = async () => {
     const requestId = ++refreshId.current;
     try {
-      const data = await buscarTarefas("todos");
+      const data = await buscarTarefas("todos", podeAtribuir);
       if (requestId !== refreshId.current) return;
       setTasks(data.tarefas);
       setNotifications(data.notificacoes);

@@ -26,7 +26,7 @@ test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
   assert.ok(blocoAbas, "lista principal de abas não encontrada");
   assert.deepEqual(
     [...blocoAbas.matchAll(/nome: "([^"]+)"/g)].map(([, nome]) => nome),
-    ["Balanço", "Acerto entre cotistas", "Lançamentos", "Diário de bordo", "Seu período em voo"],
+    ["Resumo Geral", "Acerto entre cotistas", "Centro de Custo", "Diário de bordo", "Seu período em voo"],
   );
   assert.match(referencia, /<TabsTrigger value="resumo-voo">Resumo do período/);
   assert.match(referencia, /<TabsTrigger value="custo-hora">Custo por hora/);
@@ -45,7 +45,7 @@ test("BALANÇO COTISTA abre direto o fechamento, sem navegação de módulos ext
   assert.match(dashboardFinanceiro, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
   assert.match(financeiro, /export default function FinanceiroCotista\(\{ modoFechamento = false,[^}]*aoVoltarDashboard \}/);
   assert.match(financeiro, /setPaginaAberta\(modoFechamento\)/);
-  assert.match(financeiro, /aeronaveSelecionada && paginaAberta && !modoFechamento/);
+  assert.match(financeiro, /paginaAberta && !modoFechamento/);
   assert.match(financeiro, /modoFechamento \? \[\{[\s\S]*?id: "fechamento-balanco"/);
   assert.doesNotMatch(financeiro, /rotulo: "Voos de empréstimo"/);
 });
@@ -89,7 +89,7 @@ test("diário lista voos operacionais com dados detalhados e linhas expansíveis
   assert.match(referencia, /detalheDiarioDoVoo\(voo\)/);
   assert.match(referencia, /voos\.map\(\(voo, index\) => \{/);
   assert.match(referencia, /aria-expanded=\{expandido\}/);
-  for (const coluna of ["Etapa / rota", "Part/corte Z", "Bloco", "TT célula", "Comb. (L)", "PIC / CANAC"]) {
+  for (const coluna of ["Rota", "Part/corte Z", "Tempo Voo"]) {
     assert.ok(referencia.includes(coluna), `coluna ausente do Diário de bordo: ${coluna}`);
   }
 });
@@ -98,9 +98,8 @@ test("lançamentos incluem despesas da aeronave e exibem uma coluna rateio por c
   assert.match(referencia, /d\?\.lancamentos \?\?/);
   assert.match(referencia, /numerosDocumentosDoLancamento\(lancamento\)/);
   assert.match(referencia, /\{numeroDocLancamento\(origem\) \|\| "—"\}/);
-  assert.match(referencia, /renderizarOrdenacao\(`cotista:\$\{cotista\.id\}`, cotista\.nome/);
+  assert.match(referencia, /renderizarOrdenacao\(`cotista:\$\{cotista\.id\}`, cotista\.nome, "Rateio · % \/ valor"\)/);
   assert.match(referencia, /rateioDoCotista\(origem, cotista, cotistas\)/);
-  assert.match(referencia, /Rateio por Cotista/);
 });
 
 test("tabela de lançamentos resolve fornecedor, pagador e valor e permite abrir os detalhes", () => {

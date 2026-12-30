@@ -329,7 +329,11 @@ export type CategoriaCalendario = { id: string; usuario_id: string; nome: string
 export type LembreteCalendario = { id: string; usuario_id: string; titulo: string; descricao: string | null; data: string; hora: string | null; visibilidade: "PRIVADO" | "TODOS"; cor_categoria_id: string | null; categoria_nome?: string | null; categoria_cor?: string | null; origem?: "CALENDARIO" | "ANIVERSARIO"; recorrente_anual?: boolean };
 export type TarefasResponse = { tarefas: TarefaShare[]; notificacoes: NotificacaoTarefa[] };
 export type UsuariosTarefas = Array<{ id: string; nome_completo: string; nome_exibicao: string | null; email: string; tipo_user: string | null; departamento: string | null }>;
-export function buscarTarefas(tipo: TipoTarefa | "todos" = "kanban") { return colaboradorRequest<TarefasResponse>(`/api/sharebrasil/tarefas?tipo=${tipo}`); }
+export function buscarTarefas(tipo: TipoTarefa | "todos" = "kanban", incluirPrivadas = false) {
+  const params = new URLSearchParams({ tipo });
+  if (incluirPrivadas) params.set("incluir_privadas", "true");
+  return colaboradorRequest<TarefasResponse>(`/api/sharebrasil/tarefas?${params}`);
+}
 export function buscarUsuariosTarefas() { return colaboradorRequest<UsuariosTarefas>("/api/sharebrasil/tarefas/usuarios"); }
 export function criarTarefaShare(payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>("/api/sharebrasil/tarefas", { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarTarefaShare(id: string, payload: Record<string, any>) { return colaboradorRequest<Record<string, any>>(`/api/sharebrasil/tarefas/${id}`, { method: "PATCH", body: JSON.stringify(payload) }); }
@@ -1747,6 +1751,7 @@ export type RelatorioDespesaViagem = {
 export type RelatorioDespesaViagemAnexo = { id: string; relatorio_despesa_viagem_id: string; indice_despesa: number; nome_arquivo: string; caminho_arquivo: string; url_arquivo: string; tipo_arquivo: string | null; tamanho_arquivo: number | null };
 export type OpcoesRelatorioViagem = {
   clientes: Array<{ id: string; razao_social: string | null; codigo_cliente: string | null; holding: number | boolean | null }>;
+  cotistas?: CotistaAeronave[];
   aeronaves: Array<{ id: string; matricula_registro: string; fabricante: string; modelo: string; status: string | null }>;
   tripulantes: Array<{ id: string; nome_completo: string; canac: string; status: string | null; origem: string }>;
   voos: Array<{ numero_voo: string; cliente_id: string | null; socio_id: string | null; aeronave_id: string | null; origem: string | null; destino: string | null; rota_nome?: string | null; rota_icao?: string | null; data_agendada: string | null; dias_duracao: number | null; matricula_registro: string | null; piloto_id: string | null; copiloto_id: string | null; cotista_nome: string | null; socio_nome: string | null; tripulante_nome: string | null; tripulante_nome_2: string | null }>;

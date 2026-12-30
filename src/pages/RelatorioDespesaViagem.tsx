@@ -50,6 +50,7 @@ import {
   baixarAnexoRejeicaoRelatorio,
   baixarPdfRelatorio,
   buscarOpcoesRelatorioViagem,
+  buscarCotistasAeronave,
   buscarDespesasShareVoo,
   buscarRelatorioDespesaViagem,
   buscarRelatoriosDespesaViagem,
@@ -64,6 +65,7 @@ import {
   finalizarRelatorioDespesaViagem,
   voltarRelatorioDespesaViagemParaRascunho,
   type OpcoesRelatorioViagem,
+  type CotistaAeronave,
   type RelatorioDespesaViagemAnexo,
   type RelatorioDespesaViagem as Relatorio,
 } from "@/lib/colaborador-api";
@@ -301,12 +303,14 @@ export default function RelatorioDespesaViagem({
 }) {
   const [opcoes, setOpcoes] = useState<OpcoesRelatorioViagem>({
     clientes: [],
+    cotistas: [],
     aeronaves: [],
     tripulantes: [],
     voos: [],
     socios: [],
   });
   const [relatorios, setRelatorios] = useState<Relatorio[]>([]);
+  const [cotistasAeronave, setCotistasAeronave] = useState<CotistaAeronave[]>([]);
   const [relatorio, setRelatorio] = useState<Relatorio | null>(null);
   const [form, setForm] = useState<Formulario>(vazioFormulario);
   const [despesas, setDespesas] = useState<Despesa[]>([novaDespesa()]);
@@ -363,6 +367,7 @@ export default function RelatorioDespesaViagem({
       ]);
       setOpcoes({
         clientes: Array.isArray(options?.clientes) ? options.clientes : [],
+        cotistas: Array.isArray(options?.cotistas) ? options.cotistas : [],
         aeronaves: Array.isArray(options?.aeronaves) ? options.aeronaves : [],
         tripulantes: Array.isArray(options?.tripulantes)
           ? options.tripulantes
@@ -372,6 +377,9 @@ export default function RelatorioDespesaViagem({
       });
       const lista = Array.isArray(reports?.relatorios) ? reports.relatorios : [];
       setRelatorios(lista);
+      const aeronaveIds = [...new Set([...lista.map((item) => item.aeronave_id), ...(options?.aeronaves || []).map((item) => item.id)].filter(Boolean) as string[])];
+      const vinculos = await Promise.all(aeronaveIds.map((id) => buscarCotistasAeronave(id).catch(() => ({ cotistas: [] }))));
+      setCotistasAeronave(vinculos.flatMap((item) => item.cotistas || []));
     } catch (error) {
       setMensagem({
         tipo: "erro",
@@ -1127,6 +1135,7 @@ export default function RelatorioDespesaViagem({
         <RelatorioFolder
           carregando={carregando}
           clientes={opcoes.clientes}
+          cotistas={cotistasAeronave.length ? cotistasAeronave : opcoes.cotistas || []}
           relatorios={relatorios}
           visao={visaoLista}
           onMudarVisao={setVisaoLista}

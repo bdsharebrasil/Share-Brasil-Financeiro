@@ -429,7 +429,6 @@ export function BaixaStepperCard({
   const [valorEfetivoEditado, setValorEfetivoEditado] = useState(
     conta.valorEfetivoBaixaCentavos != null && conta.valorEfetivoBaixaCentavos !== totalInicial,
   );
-  const [motivoDivergencia, setMotivoDivergencia] = useState(conta.motivoDivergenciaBaixa || "");
   const [bancoPagamento] = useState(conta.bancoPagamento || "");
   const [contaBancariaId, setContaBancariaId] = useState(conta.contaBancariaId || "");
   const [formaPagamento, setFormaPagamento] = useState(formaPadrao);
@@ -551,28 +550,28 @@ export function BaixaStepperCard({
   const cardDividido = entradaCaixaShare || Boolean(variante) || despesaSoShare;
 
   const corBorda = cardDividido
-    ? destaqueReembolso
-      ? "rgba(74, 222, 128, 0.42)"
-      : despesaSoShare
-        ? "rgba(214, 170, 72, 0.45)"
-        : variante === "DESPESA_SHARE"
-          ? "rgba(234, 128, 80, 0.42)"
-          : variante === "REEMBOLSO_SHARE"
-            ? "rgba(74, 222, 128, 0.42)"
-            : variante === "PAGAMENTO_DIRETO_COTISTA"
-              ? "rgba(96, 165, 250, 0.42)"
-              : "rgba(255, 255, 255, 0.14)"
-    : destaqueReembolso
-      ? "#4ade80"
-      : despesaSoShare
-        ? "#facc15"
-        : variante === "DESPESA_SHARE"
-          ? "#fb923c"
-          : variante === "REEMBOLSO_SHARE"
-            ? "#4ade80"
-            : variante === "PAGAMENTO_DIRETO_COTISTA"
-              ? "#60a5fa"
-              : undefined;
+  ? destaqueReembolso
+    ? "rgba(74, 222, 128, 0.42)"
+    : despesaSoShare
+      ? "rgba(245, 228, 79, 0.42)"
+    : variante === "PAGAMENTO_DIRETO_COTISTA"
+      ? "rgba(96, 165, 250, 0.42)"
+      : variante === "DESPESA_SHARE"
+        ? "rgba(234, 128, 80, 0.42)"
+        : variante === "REEMBOLSO_SHARE"
+          ? "rgba(74, 222, 128, 0.42)"
+          : "rgba(255, 255, 255, 0.14)"
+  : destaqueReembolso
+    ? "#4ade80"
+    : despesaSoShare
+      ? "#f5e44f"
+      : variante === "PAGAMENTO_DIRETO_COTISTA"
+      ? "#60a5fa"
+      : variante === "DESPESA_SHARE"
+        ? "#fb923c"
+        : variante === "REEMBOLSO_SHARE"
+          ? "#4ade80"
+          : undefined;
 
   const estiloBorda = corBorda
     ? {
@@ -641,6 +640,7 @@ export function BaixaStepperCard({
   const comprovantePorLinha = !pagadorUnicoNaEntrada && !ehDespesaShare && (pagamentoPorRateio || !unicoResponsavel);
   const rateioFechado = Math.abs(somaPercentual - 100) < 0.05;
   const modoRateioOpcional = pagamentoPorRateio && permitirRemoverCotistaRateio && idUnicoInicial !== null;
+  const mostrarLinhaPagamento = pagamentoPorRateio || !pagadorUnicoNaEntrada;
   const somenteCotistaUnico = modoRateioOpcional && !ratearEntreCotistas;
   const rateiosVisiveis = somenteCotistaUnico
     ? rateios.filter((r) => r.id === idUnicoInicial)
@@ -1049,8 +1049,7 @@ export function BaixaStepperCard({
         !pagadoresDisponiveisFiltrados.some(
           (p) => p.id === pagadorUnicoId && p.tipo === (pagadorUnicoTipo || "COTISTA"),
         ))) ||
-    (!pagamentoPorRateio &&
-      (!valorEfetivoValido || (diferencaCentavos !== 0 && !motivoDivergencia.trim()))) ||
+    (!pagamentoPorRateio && !valorEfetivoValido) ||
     (requerConta && contasBancarias.length > 0 && !contaBancariaId);
 
   const salvar = async () => {
@@ -1069,7 +1068,6 @@ export function BaixaStepperCard({
       ? linhaPagadora?.formaPagamento || formaPagamento
       : linhaPrincipal?.formaPagamento || formaPagamento;
     const valorFinal = pagamentoPorRateio ? valorCentavos : valorEfetivoBaixaCentavos;
-    const divergencia = valorEfetivoBaixaCentavos !== valorCentavos;
 
     try {
       await onSalvar({
@@ -1094,8 +1092,6 @@ export function BaixaStepperCard({
         tipoRateio: ehDespesaShare ? "" : tipoRateio,
         dataPagamento: dataFinal,
         valorEfetivoBaixaCentavos: valorFinal,
-        motivoDivergenciaBaixa:
-          !pagamentoPorRateio && divergencia ? motivoDivergencia.trim() : undefined,
         anexos,
         bancoPagamento,
         contaBancariaId,
@@ -1186,15 +1182,25 @@ export function BaixaStepperCard({
 
   return (
     <section
-      className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
-        cardDividido
-          ? `baixa-split-shell baixa-split-shell--${destaqueReembolso || variante === "REEMBOLSO_SHARE" ? "green" : despesaSoShare ? "yellow" : variante === "DESPESA_SHARE" ? "orange" : variante === "PAGAMENTO_DIRETO_COTISTA" ? "blue" : "neutral"} ${
-              ehDespesaShare
-                ? "max-w-[840px] mx-[1px] my-[6px] sm:mx-[1px] sm:my-[6px] pl-0"
-                : `max-w-[1000px] mx-0 my-2 sm:mx-2 sm:my-3 pl-[3px]`
-            } pt-0 pr-0 pb-0`
-          : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
-      }`}
+     className={`relative flex w-full flex-col overflow-hidden rounded-2xl border shadow-2xl ${
+  cardDividido
+    ? `baixa-split-shell baixa-split-shell--${
+        destaqueReembolso || variante === "REEMBOLSO_SHARE"
+          ? "green"
+          : despesaSoShare
+            ? "yellow"
+            : variante === "PAGAMENTO_DIRETO_COTISTA"
+            ? "blue"
+            : variante === "DESPESA_SHARE"
+              ? "orange"
+              : "neutral"
+      } ${
+        ehDespesaShare
+          ? "max-w-[840px] mx-[1px] my-[6px] sm:mx-[1px] sm:my-[6px] pl-0"
+          : "max-w-[1000px] mx-0 my-2 sm:mx-2 sm:my-3 pl-[3px]"
+      } pt-0 pr-0 pb-0`
+    : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
+}`}
       style={estiloBorda}
       aria-label={entradaCaixaShare ? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"}
     >
@@ -1216,9 +1222,9 @@ export function BaixaStepperCard({
       {!cardDividido && (
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-white/10 px-1 py-3 text-foreground">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-white/65">{rotuloTipo}</p>
-            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-white">
-              {entradaCaixaShare ? "Baixa de entrada" : etapa === 1 ? "Dados do lançamento" : "Baixa de pagamento"}
+            <p className="text-[11px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{rotuloTipo}</p>
+            <h2 className="mt-1 text-base font-bold leading-tight tracking-tight text-slate-100">
+              {entradaCaixaShare ? "Dados do recebimento" : "Dados da despesa"}
             </h2>
           </div>
         </div>
@@ -1231,10 +1237,10 @@ export function BaixaStepperCard({
           disabled={disabled}
           aria-label="Fechar baixa"
           title="Fechar"
-          className={`absolute right-3 z-50 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-white disabled:opacity-40 ${
+          className={`absolute right-3 z-50 inline-flex size-9 items-center justify-center rounded-xl border bg-white/10 shadow-lg transition hover:bg-white/20 hover:text-slate-100 disabled:opacity-40 ${
             cardDividido
               ? "top-[11px] mx-3 my-[-7px] p-0 text-[11px] leading-[13.5px] border-[rgba(208,2,27,1)] bg-white/90 text-[rgba(208,2,27,1)]"
-              : "top-3 border-white/15 text-white/85"
+              : "top-3 border-white/15 text-slate-100/85"
           }`}
         >
           <X size={17} />
@@ -1252,7 +1258,7 @@ export function BaixaStepperCard({
               {Math.round((etapa / wizardSteps.length) * 100)}%
             </span>
           </div>
-          <ol className="flex items-start">
+          <ol className="flex items-start" aria-label="Progresso da baixa">
             {wizardSteps.map((passo, indice) => {
               const ativo = passo.id === etapa;
               const concluido = passo.id < etapa;
@@ -1310,17 +1316,17 @@ export function BaixaStepperCard({
             <p className="mb-2 font-semibold text-emerald-200">
               {entradaCaixaShare ? "Recebimento registrado com sucesso." : "Baixa registrada com sucesso."}
             </p>
-            <dl className="grid gap-1.5 border-t border-white/10 pt-2 text-xs text-white/85">
+            <dl className="grid gap-1.5 border-t border-white/10 pt-2 text-xs text-slate-100/85">
               <div className="flex justify-between">
-                <dt className="text-white/60">Valor</dt>
+                <dt className="text-slate-100/60">Valor</dt>
                 <dd className="font-semibold tabular-nums">{recibo.valor}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-white/60">Data</dt>
+                <dt className="text-slate-100/60">Data</dt>
                 <dd>{recibo.data}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-white/60">Forma</dt>
+                <dt className="text-slate-100/60">Forma</dt>
                 <dd>{recibo.forma}</dd>
               </div>
             </dl>
@@ -1328,11 +1334,11 @@ export function BaixaStepperCard({
         )}
 
         {/* Coluna Esquerda (dados + anexos) */}
-        {(etapa === 1 || cardDividido) && (
+        {(etapa === 1 && !cardDividido || cardDividido) && (
           <div
             className={`min-w-0 ${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
-                ? `baixa-split-left p-1 text-white ${ehDespesaShare ? "sm:p-1 pl-[1px] pb-2 sm:pl-[1px] sm:pb-2 my-[-3px]" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? `pt-12 sm:pt-12 ${ehDespesaShare ? "lg:pt-[5px]" : "lg:pt-2"}` : ""}`
+                ? `baixa-split-left p-1 text-slate-100 ${ehDespesaShare ? "sm:p-1 pl-[1px] pb-2 sm:pl-[1px] sm:pb-2 my-[-3px]" : "sm:p-2"} lg:border-r lg:border-white/10 lg:pr-4 ${onFechar ? `pt-12 sm:pt-12 ${ehDespesaShare ? "lg:pt-[5px]" : "lg:pt-2"}` : ""}`
                 : ""
             }`}
           >
@@ -1446,7 +1452,7 @@ export function BaixaStepperCard({
                     className={inp}
                     value={valorCampoEditado}
                     onChange={(event) => setValorCampoEditado(event.target.value)}
-                    onClick={(event) => event.stopPropagation()}
+                    onClick={(e) => e.stopPropagation()}
                     onKeyDown={aoTeclarCampo}
                     disabled={disabled}
                   />
@@ -1590,7 +1596,7 @@ export function BaixaStepperCard({
                     type="button"
                     onClick={() => setEditandoAnexos((atual) => !atual)}
                     disabled={disabled}
-                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-white/85 transition hover:bg-white/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[10px] font-medium text-slate-100/85 transition hover:bg-white/20 disabled:opacity-50"
                   >
                     {editandoAnexos ? <Check size={11} /> : <Pencil size={11} />}
                     {editandoAnexos ? "Concluir" : "Editar"}
@@ -1606,7 +1612,7 @@ export function BaixaStepperCard({
                         key={`${anexo.url || anexo.nome}-${index}`}
                         className="grid grid-cols-[1fr_5.5rem_auto] items-center gap-1.5"
                       >
-                        <span className="truncate text-xs text-white/75">{anexo.nome}</span>
+                        <span className="truncate text-xs text-slate-100/75">{anexo.nome}</span>
                         <Input
                           aria-label={`Número do anexo ${index + 1}`}
                           placeholder="Número"
@@ -1624,7 +1630,7 @@ export function BaixaStepperCard({
                           aria-label={`Remover anexo ${anexo.nome}`}
                           onClick={() => setAnexos((l) => l.filter((_, i) => i !== index))}
                           disabled={disabled}
-                          className="rounded-lg border border-white/15 p-1.5 text-white/70 transition hover:bg-red-500/20 hover:text-red-200"
+                          className="rounded-lg border border-white/15 p-1.5 text-slate-100/70 transition hover:bg-red-500/20 hover:text-red-200"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -1632,7 +1638,7 @@ export function BaixaStepperCard({
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-white/60">Nenhum anexo informado.</p>
+                  <p className="text-xs text-slate-100/60">Nenhum anexo informado.</p>
                 )
               ) : anexos.length ? (
                 <BaixaDocumentos
@@ -1641,14 +1647,14 @@ export function BaixaStepperCard({
                   compact={cardDividido}
                 />
               ) : (
-                <p className="text-xs text-white/60">Nenhum anexo informado.</p>
+                <p className="text-xs text-slate-100/60">Nenhum anexo informado.</p>
               )}
             </div>
           </div>
         )}
 
         {/* Coluna Direita (clara no split, escura no stepper) */}
-        {(etapa === 2 || cardDividido) && (
+        {(etapa === 2 && !cardDividido || cardDividido) && (
           <div
             className={`${ehDespesaShare ? "space-y-2" : "space-y-3"} ${
               cardDividido
@@ -1689,6 +1695,23 @@ export function BaixaStepperCard({
               </div>
             )}
 
+            {!pagamentoPorRateio && (
+              <div className="grid grid-cols-1 gap-2">
+                <Campo label="Valor efetivo (R$)" lightSurface={cardDividido}>
+                  <Input
+                    inputMode="decimal"
+                    className={`${cardDividido ? inpSplitLight : inp} tabular-nums`}
+                    value={valorEfetivo}
+                    onChange={(event) => {
+                      setValorEfetivo(event.target.value);
+                      setValorEfetivoEditado(true);
+                    }}
+                    disabled={disabled}
+                  />
+                </Campo>
+              </div>
+            )}
+
             {!ehDespesaShare && (
               <div
                 className={`rounded-2xl border p-3 ${
@@ -1713,6 +1736,60 @@ export function BaixaStepperCard({
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {pagamentoPorRateio && rateios.filter((r) => r.saldoPendente !== false).length >= 2 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-pressed={pagamentoUnicoAtivo}
+                          onClick={() => setPagamentoUnicoAtivo((ativo) => !ativo)}
+                          disabled={disabled}
+                          className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
+                            pagamentoUnicoAtivo
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : cardDividido
+                                ? "border-slate-300 bg-white text-slate-700"
+                                : "border-border bg-muted/50 text-muted-foreground"
+                          }`}
+                        >
+                          Pagamento da baixa 100% para
+                        </button>
+                        {pagamentoUnicoAtivo && (
+                          <select
+                            aria-label="Um único cotista paga 100% desta despesa"
+                            className={cardDividido ? selSplitLight : selCompact}
+                            value={
+                              pagadorUnicoId
+                                ? `${pagadorUnicoTipo || "COTISTA"}:${pagadorUnicoId}`
+                                : ""
+                            }
+                            onChange={(event) => {
+                              const [tipo, id] = event.target.value.split(":");
+                              alterarPagadorUnico(
+                                pagadoresDisponiveisFiltrados.find(
+                                  (pagador) => pagador.id === id && pagador.tipo === tipo,
+                                ) || null,
+                              );
+                            }}
+                            disabled={disabled}
+                          >
+                            <option value="">Selecione o pagador</option>
+                            {pagadoresDisponiveisFiltrados.map((pagador) => (
+                              <option
+                                key={`${pagador.tipo}-${pagador.id}`}
+                                value={`${pagador.tipo}:${pagador.id}`}
+                              >
+                                {pagador.nome}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
+                    {pagamentoPorRateio && (
+                      <span className="rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">
+                        Dar baixa nesta parte agora
+                      </span>
+                    )}
                     {modoRateioOpcional && (
                       <button
                         type="button"
@@ -1898,7 +1975,35 @@ export function BaixaStepperCard({
                             </div>
                           </Campo>
                         )}
-                        {pagamentoPorRateio && participaDaBaixa(r) && (
+                        {pagadorUnicoNaEntrada && (
+                          <Campo label="Pago por" lightSurface={cardDividido} className="sm:col-span-2">
+                            <select
+                              className={cardDividido ? selSplitLight : selCompact}
+                              value={
+                                pagadorUnicoId
+                                  ? `${pagadorUnicoTipo || "COTISTA"}:${pagadorUnicoId}`
+                                  : ""
+                              }
+                              onChange={(event) => {
+                                const [tipo, id] = event.target.value.split(":");
+                                alterarPagadorUnico(
+                                  pagadoresDisponiveisFiltrados.find(
+                                    (pagador) => pagador.id === id && pagador.tipo === tipo,
+                                  ) || null,
+                                );
+                              }}
+                              disabled={disabled}
+                            >
+                              <option value="">Selecione quem pagou</option>
+                              {pagadoresDisponiveisFiltrados.map((p) => (
+                                <option key={`${p.tipo}-${p.id}`} value={`${p.tipo}:${p.id}`}>
+                                  {p.nome}
+                                </option>
+                              ))}
+                            </select>
+                          </Campo>
+                        )}
+                        {mostrarLinhaPagamento && !pagadorUnicoNaEntrada && participaDaBaixa(r) && (
                           <>
                             <Campo label="Pago por" lightSurface={cardDividido} className={cardDividido ? "ml-[-8px]" : undefined}>
                               <select
@@ -1921,7 +2026,7 @@ export function BaixaStepperCard({
                               </select>
                             </Campo>
                             {!r.dataInformadaCotista && (
-                              <Campo label="Data do pagamento" lightSurface={cardDividido}>
+                              <Campo label="Data" lightSurface={cardDividido}>
                                 <Input
                                   type="date"
                                   className={cardDividido ? inpSplitLight : inp}
@@ -1976,7 +2081,7 @@ export function BaixaStepperCard({
                       : "space-y-3 pt-1"
                 }
               >
-                {(exigirDadosBancarios || entradaCaixaShare) && (
+                {exigirDadosBancarios && (
                   <div
                     className={`rounded-2xl border ${ehDespesaShare ? "p-2 mt-[3px] mb-[-7px]" : "p-3"} ${
                       cardDividido
@@ -1984,27 +2089,24 @@ export function BaixaStepperCard({
                         : "border-amber-300/25 bg-amber-500/[.08]"
                     }`}
                   >
-                    <p
-                      className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[.12em] ${
-                        cardDividido ? "text-amber-900" : "text-amber-200"
-                      }`}
-                    >
-                      <Landmark size={12} />
-                      {entradaCaixaShare ? "Banco de recebimento da Share Brasil" : "Conta bancária"}
-                    </p>
-                    <select
-                      className={cardDividido ? selSplitLight : sel}
-                      value={contaBancariaId}
-                      onChange={(e) => setContaBancariaId(e.target.value)}
-                      disabled={disabled}
-                    >
-                      <option value="">Selecione</option>
-                      {contasAtivas.map((cb) => (
-                        <option key={cb.id} value={cb.id}>
-                          {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
-                        </option>
-                      ))}
-                    </select>
+                    <Campo label="Conta bancária" lightSurface={cardDividido}>
+                      <div className="flex items-center gap-1.5">
+                        <Landmark size={12} />
+                        <select
+                          className={cardDividido ? selSplitLight : sel}
+                          value={contaBancariaId}
+                          onChange={(e) => setContaBancariaId(e.target.value)}
+                          disabled={disabled}
+                        >
+                          <option value="">Selecione</option>
+                          {contasAtivas.map((cb) => (
+                            <option key={cb.id} value={cb.id}>
+                              {[cb.nome || cb.banco, cb.numero_conta].filter(Boolean).join(" · ")}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </Campo>
                   </div>
                 )}
 
@@ -2040,9 +2142,9 @@ export function BaixaStepperCard({
                         ))}
                       </select>
                     </Campo>
-                    <Campo label="Upload do comprovante" lightSurface={cardDividido}>
+                    <Campo label="Comprovante deste pagamento" lightSurface={cardDividido}>
                       <UploadIcone
-                        titulo="Upload do comprovante"
+                        titulo="Comprovante deste pagamento"
                         rotulo="Comprovante"
                         anexado={Boolean(comprovanteUrl)}
                         maxMb={comprovanteMaxSizeMb}
@@ -2338,7 +2440,7 @@ function CampoEditavel({
       <span
         id={labelId}
         className={`flex items-center gap-1.5 text-xs font-semibold ${
-          darkSurface ? "mx-[11px] text-white/90" : "text-foreground"
+          darkSurface ? "mx-[11px] text-slate-100/90" : "text-foreground"
         }`}
       >
         {icon}
@@ -2349,7 +2451,7 @@ function CampoEditavel({
           <div className="min-w-0 flex-1">{editor}</div>
           <button
             type="button"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-slate-100"
             onClick={aoCancelar}
             disabled={desabilitado}
             aria-label={`Cancelar edição de ${label}`}
@@ -2388,7 +2490,7 @@ function CampoEditavel({
             <strong
               className={`block text-sm font-medium ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
-              } ${darkSurface ? "text-white" : "text-foreground"}`}
+              } ${darkSurface ? "text-slate-100" : "text-foreground"}`}
             >
               {value}
             </strong>
@@ -2396,7 +2498,7 @@ function CampoEditavel({
           <button
             type="button"
             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-              darkSurface ? "text-white/65 hover:bg-white/10 hover:text-white" : "text-muted-foreground hover:bg-muted"
+              darkSurface ? "text-slate-100/65 hover:bg-white/10 hover:text-slate-100" : "text-muted-foreground hover:bg-muted"
             }`}
             onClick={(e) => {
               e.stopPropagation();

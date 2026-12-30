@@ -62,13 +62,13 @@ type Tom = "receber" | "pagar" | "alerta" | "info";
 
 type FiltrosModulo = { situacao?: string; inicio?: string; fim?: string };
 
-const modulos: Array<{ id: Modulo; rotulo: string; detalhe: string; Icon: LucideIcon }> = [
-  { id: "entrada", rotulo: "Registrar entrada", detalhe: "Recebimentos, aportes e receitas", Icon: TrendingUp },
-  { id: "saida", rotulo: "Registrar saída", detalhe: "Pagamentos, despesas e fornecedores", Icon: TrendingDown },
-  { id: "baixas", rotulo: "Baixa cotista portal", detalhe: "Conferir recibos enviados pelos cotistas", Icon: CheckCircle2 },
-  { id: "holding", rotulo: "Holding", detalhe: "Movimentos financeiros das holdings", Icon: Building2 },
-  { id: "folha", rotulo: "Folha de pagamento", detalhe: "Salários, benefícios e férias", Icon: Users },
-  { id: "nf-saida", rotulo: "NF de saída", detalhe: "Notas e recibos de saída", Icon: FileText },
+const modulos: Array<{ id: Modulo; rotulo: string; Icon: LucideIcon }> = [
+  { id: "entrada", rotulo: "Registrar entrada", Icon: TrendingUp },
+  { id: "saida", rotulo: "Registrar saída",  Icon: TrendingDown },
+  { id: "baixas", rotulo: "Baixa cotista portal", Icon: CheckCircle2 },
+  { id: "holding", rotulo: "Holding", Icon: Building2 },
+  { id: "folha", rotulo: "Folha de pagamento", Icon: Users },
+  { id: "nf-saida", rotulo: "NF de saída", Icon: FileText },
 ];
 
 const SITUACOES: SituacaoFiltro[] = ["PENDENTE", "ATRASADO", "PAGO", "CANCELADO"];
@@ -188,12 +188,11 @@ function LinhaPendencia({ rotulo, nota, contagem, tom, Icon, carregando, onClick
   );
 }
 
-function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPendentes }: { rotulo: string; detalhe: string; Icon: LucideIcon; onClick: () => void; pendentes?: number; textoPendentes?: (quantidade: number) => string }) {
+function AtalhoModulo({ rotulo, Icon, onClick, pendentes = 0, textoPendentes }: { rotulo: string; Icon: LucideIcon; onClick: () => void; pendentes?: number; textoPendentes?: (quantidade: number) => string }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      title={detalhe}
       className={`menu-hover-escuro group flex min-w-0 items-center gap-3 rounded-lg border border-border/80 bg-gradient-to-b from-card to-muted/60 px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.8),0_10px_20px_-10px_rgba(15,23,42,.4),0_2px_4px_rgba(15,23,42,.08)] transition-all dark:to-card dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06),0_10px_20px_-10px_rgba(0,0,0,.75)] duration-300 hover:-translate-y-1 hover:border-[hsl(201_54%_50%)] hover:shadow-lg motion-reduce:transition-none ${FOCO}`}
     >
       <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary transition-colors group-hover:bg-[hsl(201_54%_50%)] group-hover:text-white motion-reduce:transition-none">
@@ -205,7 +204,6 @@ function AtalhoModulo({ rotulo, detalhe, Icon, onClick, pendentes = 0, textoPend
       </span>
       <span className="min-w-0 flex-1">
         <strong className="block truncate text-[13px] font-semibold leading-tight text-foreground">{rotulo}</strong>
-        <span className="block truncate text-[11px] leading-tight text-muted-foreground">{detalhe}</span>
       </span>
       <ArrowRight size={14} className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-[hsl(201_54%_50%)] motion-reduce:transition-none" />
     </button>
@@ -500,11 +498,6 @@ export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFin
                 <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
                   {moduloAtual?.rotulo}
                 </h1>
-                {moduloAtual?.detalhe && (
-                  <p className="text-xs text-muted-foreground sm:text-[13px]">
-                    {moduloAtual.detalhe}
-                  </p>
-                )}
               </div>
               <div className="flex items-center gap-2">
                 {modulo === "baixas" && (
@@ -601,11 +594,10 @@ export default function DashboardGestorResumo({ aoNavegar, podeVerNotificacaoFin
               </div>
               {pagamentosHolding.isError && <TransientNotice status="error"><p role="alert" className="px-4 pt-3 text-xs text-destructive">Não foi possível atualizar os pagamentos pendentes da holding. Clique em Atualizar para tentar novamente.</p></TransientNotice>}
               <div className="grid gap-2 p-3 sm:p-4">
-                {modulos.map(({ id, rotulo, detalhe, Icon }) => (
+                {modulos.map(({ id, rotulo, Icon }) => (
                   <AtalhoModulo
                     key={id}
                     rotulo={rotulo}
-                    detalhe={detalhe}
                     Icon={Icon}
                     pendentes={id === "holding" ? pagamentosHolding.data?.quantidade : id === "saida" ? solicitacoesSaida.data : 0}
                     textoPendentes={TEXTO_PENDENTES[id]}

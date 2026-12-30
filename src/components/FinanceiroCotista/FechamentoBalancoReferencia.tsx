@@ -4,7 +4,7 @@ import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagame
 import { statusPagamentoCotista } from "@/lib/status-pagamento-cotista";
 import { userFacingMessage } from "@/lib/errors";
 import { tryParseReaisToCentavos } from "@/lib/money";
-import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Columns2, Eye, EyeOff, FileDown, Filter, Fuel, List, MoreHorizontal, Paperclip, Printer, ReceiptText, Search, Utensils, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { BackTop } from "@/components/ui/back-top";
 import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
-import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { buscarDetalhesDiario, type CotistaAeronave, type DiarioLancamento } from "@/lib/colaborador-api";
 import { buscarRelatorioGeralCotista, carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
@@ -743,6 +742,10 @@ export function FechamentoBalancoReferencia({
         return ordenacaoLancamentos.direcao === "asc" ? comparacao : -comparacao;
       })
     : lancamentosFiltrados;
+  const totalListadoLancamentos = lancamentosExibidos.reduce(
+    (total, lancamento) => total + Number(lancamento.valorTotalCentavos ?? lancamento.valorCentavos ?? 0),
+    0,
+  );
 
   const iniciarRedimensionamentoLancamento = (
     chave: string,
@@ -939,9 +942,21 @@ export function FechamentoBalancoReferencia({
 
   return (
     <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
-      <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between" data-secao={aba}>
-        <div className="min-w-0" />
-        {filtrosAbas && <div className="flex flex-wrap items-center gap-2 print:hidden">{filtrosAbas}</div>}
+      <header className="fb-page-header" data-secao={aba}>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 print:hidden">
+          {filtrosAbas}
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="fb-commandbar shrink-0 gap-2"
+          onClick={abrirConfiguracaoPdf}
+          disabled={!b}
+        >
+          <FileDown size={14} />
+          Gerar PDF
+        </Button>
+        <span className="fb-commandbar" aria-hidden="true" />
       </header>
       {b.voosSemVinculo.length > 0 && (
         <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200" role="status">
@@ -1033,6 +1048,9 @@ export function FechamentoBalancoReferencia({
                     <dl className="mt-auto grid gap-1.5">
                       <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary" />Custos fixos</>} valor={money(total.fixos)} />
                       <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary/45" />Custos variáveis</>} valor={money(total.variaveis)} />
+                      <LinhaWidget rotulo="Gastos sem empréstimo" valor={money(total.fixos + total.variaveis)} />
+                      <LinhaWidget rotulo="Adicional de empréstimos" valor={money(total.extras)} />
+                      <LinhaWidget rotulo="Total da aeronave" valor={money(b.total.total)} />
                     </dl>
                   </CartaoWidget>
                 ),
@@ -1057,6 +1075,8 @@ export function FechamentoBalancoReferencia({
               },
             ]}
           />
+          <div className="fb-grid fb-g2 fb-analysis" aria-hidden="true" />
+          <div className="fb-legend" aria-hidden="true" />
           {relatorioGeral && anoCompleto && (
             <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Estatística geral e médias operacionais">
               <div className="border-b border-border px-4 py-3.5 sm:px-5">
@@ -1404,6 +1424,11 @@ export function FechamentoBalancoReferencia({
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
           <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-label="Lançamentos do fechamento">
+            <div className="fb-controles">
+              <span>Lançamentos</span>
+              <span>Total listado</span>
+              <strong>{money(totalListadoLancamentos)}</strong>
+            </div>
             <div className="flex flex-col gap-3 border-b border-border p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between print:hidden" role="group" aria-label="Ações da tabela de centro de custo">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <label className="flex h-9 min-w-[180px] flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 text-muted-foreground sm:max-w-xs">
@@ -1549,22 +1574,24 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="fb-excel-table cotista-grid-table text-xs" style={{ width: larguraTabelaLancamentos, zoom: zoomLancamentos / 100 }}>
+              <table className="fb-excel-table cotista-grid-table text-xs" style={{ width: larguraTabelaLancamentos }}>
                 <colgroup>
-                  {Object.entries(COLUNAS_LANCAMENTOS).filter(([id]) => colunaLancamentosVisivel(id)).map(([id, coluna]) => (
-                    <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
-                  ))}
-                  {cotistas.filter((cotista) => colunaLancamentosVisivel(`cotista:${cotista.id}`)).map((cotista) => (
+                  {Object.entries(COLUNAS_LANCAMENTOS).map(([id, coluna]) =>
+                    colunaLancamentosVisivel(id) ? (
+                      <col key={id} style={{ width: larguraDaColuna(id, coluna.largura) }} />
+                    ) : null,
+                  )}
+                  {cotistas.map((cotista) => (
                     <col
                       key={cotista.id}
-                      style={{ width: larguraDaColuna(`cotista:${cotista.id}`, COLUNA_COTISTA.largura) }}
+                      style={{ width: colunaLancamentosVisivel(`cotista:${cotista.id}`) ? larguraDaColuna(`cotista:${cotista.id}`, COLUNA_COTISTA.largura) : 0 }}
                     />
                   ))}
                 </colgroup>
                 <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                   <tr>
                     {colunaLancamentosVisivel("acoes") && <th scope="col" className="relative px-2 py-2" aria-label="Detalhes e ações">{renderizarRedimensionador("acoes", COLUNAS_LANCAMENTOS.acoes)}</th>}
-                    {colunaLancamentosVisivel("data") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
+                    {colunaLancamentosVisivel("data") && <th scope="col" className="sticky left-0 z-10 bg-card relative whitespace-nowrap px-3 py-2.5">
                       {renderizarOrdenacao("data", "Data", TIPOS_DATA.find((tipo) => tipo.id === tipoData)?.nome,
                         <FiltroColuna rotulo="Tipo de data" ativo={tipoData !== "emissao"}>
                           <select value={tipoData} aria-label="Tipo de data" onChange={(event) => setTipoData(event.target.value as TipoData)}>
@@ -1613,14 +1640,13 @@ export function FechamentoBalancoReferencia({
                       {renderizarRedimensionador("categoria", COLUNAS_LANCAMENTOS.categoria)}
                     </th>}
                     {colunaLancamentosVisivel("tipoRateio") && <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">
-                      {renderizarOrdenacao("tipoRateio", "Tipo Rateio", undefined,
-                        <FiltroColuna rotulo="Filtrar por tipo de rateio" ativo={Boolean(filtroTipoRateio)}>
-                          <select value={filtroTipoRateio} aria-label="Filtrar por tipo de rateio" onChange={(event) => setFiltroTipoRateio(event.target.value)}>
-                            <option value="">Todos os tipos de rateio</option>
-                            {tiposRateio.map((item) => <option key={item}>{item}</option>)}
-                          </select>
-                        </FiltroColuna>,
-                      )}
+                      {renderizarOrdenacao("tipoRateio", "Tipo Rateio")}
+                      <FiltroColuna rotulo="Filtrar por tipo de rateio" ativo={Boolean(filtroTipoRateio)}>
+                        <select value={filtroTipoRateio} aria-label="Filtrar por tipo de rateio" onChange={(event) => setFiltroTipoRateio(event.target.value)}>
+                          <option value="">Todos os tipos de rateio</option>
+                          {tiposRateio.map((item) => <option key={item}>{item}</option>)}
+                        </select>
+                      </FiltroColuna>
                       {renderizarRedimensionador("tipoRateio", COLUNAS_LANCAMENTOS.tipoRateio)}
                     </th>}
                     {colunaLancamentosVisivel("valorTotal") && <th scope="col" className="relative text-right">
@@ -1676,6 +1702,7 @@ export function FechamentoBalancoReferencia({
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
                     const podeDarBaixa = pagamentoDiretoAberto(origem);
+                    const baixaResponsabilidadeShare = origem.reembolsavel && !podeDarBaixa;
                     const podeEditar = podeEditarLancamento(origem);
                     return (
                       <Fragment key={origem.id}>
@@ -1688,13 +1715,14 @@ export function FechamentoBalancoReferencia({
                                 onClick={() => alternarDetalhes(origem.id)}>
                                 {expandido ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                               </button>
-                              {(podeDarBaixa || podeEditar) && (
+                              {(podeDarBaixa || baixaResponsabilidadeShare || podeEditar) && (
                                 <DropdownMenu>
                                   <DropdownMenuTrigger asChild>
                                     <button type="button" className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-md border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-primary" aria-label={`Ações de ${origem.descricao}`}><MoreHorizontal size={17} /></button>
                                   </DropdownMenuTrigger>
                                   <DropdownMenuContent align="start">
-                                    {podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
+                                    {origem.baixaDireta && podeDarBaixa && <DropdownMenuItem onSelect={() => setAlvoBaixa(origem)}>Dar baixa</DropdownMenuItem>}
+                                    {baixaResponsabilidadeShare && <DropdownMenuItem disabled>Baixa Share</DropdownMenuItem>}
                                     {podeEditar && <DropdownMenuItem onSelect={() => abrirEdicaoLancamento(origem)}>Editar</DropdownMenuItem>}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
@@ -2062,17 +2090,22 @@ export function FechamentoBalancoReferencia({
               {diarioDisponivel ? (
                 voos.length ? (
                   <div className="overflow-x-auto">
-                    <table className="fb-excel-table min-w-[1050px] text-xs">
+                    <table
+                      className="fb-excel-table text-xs"
+                      style={{ width: larguraTabelaExcel("diario") }}
+                    >
+                      {renderizarColgroupExcel("diario")}
                       <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                         <tr>
-                          <th scope="col" className="w-10 px-2 py-2.5" aria-label="Expandir detalhes" />
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Data</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Aeronave</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Rota</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Part/corte Z</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Tempo Voo</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Comb. (L)</th>
-                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">PIC</th>
+                          <th scope="col" className="relative px-2 py-2.5" aria-label="Expandir detalhes">{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[0])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Data{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[1])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Aeronave{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[2])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Rota{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[3])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Part/corte Z{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[4])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Tempo Voo{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[5])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">TT célula{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[6])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">Comb. (L){renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[7])}</th>
+                          <th scope="col" className="relative whitespace-nowrap px-3 py-2.5">PIC / CANAC{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[8])}</th>
                         </tr>
                       </thead>
                       <tbody className="font-mono tabular-nums">
@@ -2119,7 +2152,9 @@ export function FechamentoBalancoReferencia({
                                 <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-primary">
                                   {formatarDuracaoDiario(detalhe?.tempo_voo ?? voo.horasVoo)}
                                 </td>
-
+                                <td className="whitespace-nowrap px-3 py-2.5">
+                                  {detalhe?.celula == null ? "—" : fmt(detalhe.celula, 2)}
+                                </td>
                                 <td className="whitespace-nowrap px-3 py-2.5">
                                   {litrosCombustivel == null ? "—" : fmt(litrosCombustivel, 1)}
                                 </td>
@@ -2573,4 +2608,3 @@ function destinoVoo(voo: VooBalanco, cotistas: CotistaAeronave[]) {
   if (voo.natureza === "TR - Traslado" || voo.natureza === "VT - Voo Teste") return voo.natureza;
   return cotistaDoVoo(voo, cotistas);
 }
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";

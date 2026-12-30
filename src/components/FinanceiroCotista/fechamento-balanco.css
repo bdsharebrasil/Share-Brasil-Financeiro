@@ -17,20 +17,13 @@
   min-width: 0;
   max-width: none;
   margin: 0 auto;
-  padding: 12px 0 36px;
+  padding: 8px 0 36px;
   color: var(--fb-text);
-  font: inherit; font-size: var(--app-font-size); line-height: 1.5;
+  background: var(--app-canvas);
+  font: inherit;
+  font-size: var(--app-font-size);
+  line-height: 1.5;
   color-scheme: var(--app-color-scheme);
-}
-
-.fb .bcp {
-  --bcp-card: var(--fb-card);
-  --bcp-border: var(--fb-border);
-  --bcp-fg: var(--fb-text);
-  --bcp-muted: var(--fb-muted);
-  --bcp-soft: var(--fb-soft);
-  --bcp-accent: var(--fb-blue);
-  --bcp-heading: var(--fb-blue);
 }
 
 .fb * {
@@ -53,1217 +46,89 @@
   outline-offset: 2px;
 }
 
-/* Barra de navegação e ação principal */
-.fb-commandbar {
+/* Cabeçalho principal com filtros + botão Gerar PDF alinhados */
+.fb-page-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--fb-border);
-}
-
-.fb-tabs-raiz {
-  flex: 1 1 0;
-  align-items: center;
-}
-
-.fb-tabs {
-  --mk-dur-enter: 220ms;
-  --mk-dur-exit: 160ms;
-  max-width: 100%;
-  margin-inline: auto;
-  justify-content: center;
-  align-items: center;
-  padding: 4px;
+  gap: 12px 16px;
+  padding: 12px 14px;
+  background: var(--fb-card);
   border: 1px solid var(--fb-border);
-  border-radius: 10px;
-  background: var(--app-soft);
-  scrollbar-width: thin;
+  border-radius: var(--app-card-radius);
 }
 
-.fb-tabs [role="tab"] {
-  padding-inline: 14px;
-  border-radius: 7px;
-  color: var(--fb-muted);
-  font-size: var(--app-font-small);
+.fb-page-header > :first-child {
+  flex: 1 1 480px;
+  min-width: 0;
+}
+
+.fb-page-header > button {
+  flex: 0 0 auto;
+}
+
+.fb .fb-tab-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.fb .fb-tab-filtros [role="combobox"],
+.fb .fb-tab-filtros .cotista-meses > button {
+  box-sizing: border-box;
+  height: var(--app-control-height, 36px);
+  min-height: var(--app-control-height, 36px);
+  border: 1px solid hsl(var(--input));
+  border-radius: var(--app-control-radius, 8px);
+  background: var(--app-surface, hsl(var(--card)));
+  color: hsl(var(--foreground));
+  font-size: var(--app-font-small, 13px);
   font-weight: 500;
+  line-height: 1.25;
+  box-shadow: none;
 }
 
-.fb-tabs [role="tab"]:hover {
-  color: var(--fb-text);
-}
-
-.fb-tabs [role="tab"][aria-selected="true"] {
-  color: var(--app-action-text);
-}
-
-.fb-tabs [data-tabs-indicator] {
-  background: var(--app-action);
-}
-
-.fb-controles,
-.fb-tab-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.fb-controles {
-  justify-content: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.fb-tab-filtros {
-  gap: 17px;
-  margin-inline: 24px;
-  padding-inline: 5px;
-}
-
-.fb-tab-filtros [role="combobox"] {
-  min-height: 44px;
-  margin-inline: 6px;
-  padding-block: 12px;
-  padding-inline: 2px;
-  justify-content: flex-start;
-  gap: 0;
-  line-height: 25.25px;
-}
-
-.fb-tab-filtros [role="combobox"] > div {
-  margin-inline: 4px;
-  padding-inline: 0;
-}
-
-html .financeiro-profissional .fb-tab-filtros .cotista-meses > .cotista-btn {
-  margin-inline: 1px;
-  border-color: var(--app-action-line);
-}
-
-.fb .fb-controles .fb-export {
-  margin: 0;
-}
-
-.fb .cotista-sort-btn {
-  justify-content: flex-start;
-}
-
-.fb .cotista-sort-btn > svg {
-  order: -1;
-}
-
-.fb .fb-lancamentos-kpis {
-  gap: 8px 14px;
-  margin-inline: 24px;
-  padding-inline: 14px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.fb .fb-lancamentos-kpis .cotista-kpi-item {
-  padding-inline: 22px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  overflow: hidden;
-  text-align: center;
-  justify-content: center;
-  align-items: center;
-}
-
-.fb .fb-lancamentos-kpis .cotista-kpi-item:last-child {
-  border-color: var(--fb-border);
-}
-
-.fb .fb-lancamento-acoes {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 8px;
-  line-height: 14.2px;
-}
-
-.fb .fb-acao-icone {
-  display: inline-grid;
-  flex: 0 0 auto;
-  width: 27px;
-  height: 30px;
-  place-items: center;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: var(--fb-muted);
-}
-
-.fb .fb-acao-icone:hover,
-.fb .fb-acao-icone[data-state="open"],
-.fb .fb-acao-icone[data-filtro-ativo="true"] {
-  border-color: var(--fb-border);
-  background: var(--fb-soft);
-  color: var(--fb-blue);
-}
-
-
-
-.fb-filtro-coluna {
-  display: grid;
-  gap: 8px;
-  width: min(260px, calc(100vw - 24px));
-  padding: 10px;
-  font-size: var(--app-font-small);
-}
-
-.fb-filtro-coluna select:focus-visible {
-  outline: 1px solid var(--fb-border);
-  outline-offset: 0;
-}
-
-.fb-filtro-coluna :is(select, input) {
-  width: 100%;
-  min-height: 32px;
-  margin-top: 2px;
-  padding: 4px 6px;
-  border: 1px solid var(--app-line);
-  border-radius: 5px;
-  background: var(--app-surface);
-  color: var(--app-text);
-}
-
-.fb .cotista-grid-table .fb-lancamento-detalhes-celula {
-  padding: 0;
-  background: var(--fb-soft);
-}
-
-.fb-lancamento-detalhes {
-  position: sticky;
-  left: 0;
-  width: 100cqi;
-  max-width: 100%;
-  padding: 12px 16px;
-  border-left: 2px solid var(--fb-blue);
-}
-
-.fb .fb-anexo {
+.fb .fb-tab-filtros .cotista-meses {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 8px;
-  border: 1px solid var(--fb-border);
-  border-radius: 5px;
-  background: var(--fb-card);
-  color: var(--fb-text);
-  text-align: left;
-  overflow-wrap: anywhere;
 }
 
-.fb .fb-anexo:hover {
-  border-color: var(--fb-blue);
-}
-
-.fb-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  margin-bottom: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  background: var(--fb-card);
-  font-size: var(--app-font-small);
-  font-weight: 600;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-}
-
-.fb-button:hover:not(:disabled) {
-  background: var(--fb-soft);
-  border-color: var(--fb-muted);
-}
-
-.fb-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Hero executivo */
-.fb-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 32px;
-  background: var(--fb-navy);
-  color: var(--paleta-white-100);
-  border: 1px solid color-mix(in srgb, var(--fb-navy) 82%, white);
-  border-radius: 12px;
-  padding: 5px 24px;
-  box-shadow: 0 6px 20px color-mix(in srgb, var(--paleta-midnightblue-25) 10%, transparent);
-}
-
-.fb-hero small {
-  display: block;
-  font-size: var(--app-font-small);
-  color: var(--paleta-white-100);
-  opacity: 0.82;
-}
-
-.fb-big {
-  margin-top: 2px;
-  font-size: clamp(26px, 4vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.fb-hero-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 28px;
-}
-
-.fb-hero-stat {
-  padding-left: 18px;
-  border-left: 1px solid color-mix(in srgb, var(--paleta-white-100) 18%, transparent);
-  font-size: var(--app-font-caption);
-}
-
-.fb-hero-stat:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.fb-hero-stat span {
-  display: block;
-  opacity: 0.8;
-}
-
-.fb-hero-stat strong {
-  display: block;
-  margin-top: 2px;
-  font-size: 16px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.fb-hero-stat-saldo strong {
-  font-size: 11px;
-}
-
-.fb .fb-hero-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 3px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--paleta-lightskyblue-78);
-  font-size: 11px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.fb .fb-hero-link:hover {
-  color: var(--paleta-white-100);
-}
-
-/* Grids e Cards */
-.fb-section-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.fb-grid {
-  display: grid;
-  gap: 14px;
-}
-
-.fb-g4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: 5px 0;
-  margin: -11px 0;
-}
-
-.fb-g3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.fb-g2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.fb-kpi,
-.fb-card {
-  min-width: 0;
-  background: var(--fb-card);
-  border: 1px solid var(--fb-border);
-  border-radius: var(--app-card-radius);
-}
-
-.fb-kpi {
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.fb-g4 > .fb-kpi {
-  padding: 8px 16px;
-}
-
-.fb-kpi > span {
-  display: block;
-  color: var(--fb-muted);
-  font-size: var(--app-font-caption);
-  font-weight: 600;
-}
-
-.fb-kpi > strong {
-  display: block;
-  margin: 6px 0 4px;
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.fb-kpi > small {
-  display: block;
-  color: var(--fb-muted);
-  font-size: 11px;
-}
-
-.fb-card {
-  padding: 18px 20px;
-}
-
-.fb-card h2 {
-  margin: 0 0 12px;
-  font-size: var(--app-font-title);
-  font-weight: 650;
-}
-
-.fb-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.fb-card-head h2 {
-  margin: 0;
-}
-
-/* Tabelas gerais */
-html:not(.dark) .fb .fb-scroll {
-  border-radius: var(--app-card-radius);
-}
-
-.fb-scroll {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
-
-.fb-scroll-bounded {
-  max-height: 310px;
-  overflow-y: auto;
-}
-
-.fb table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--app-font-small);
-  font-variant-numeric: tabular-nums;
-}
-
-.fb th,
-.fb td {
-  padding: 8px 10px;
-  text-align: left;
-  border-bottom: 1px solid var(--fb-border);
-  vertical-align: middle;
-}
-
-.fb th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--erp-table-head);
-  color: var(--erp-table-text);
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.fb .fb-num {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.fb tfoot td {
-  position: sticky;
-  bottom: 0;
-  font-weight: 700;
-  border-bottom: 0;
-  border-top: 1px solid var(--fb-border);
-  background: var(--fb-soft);
-}
-
-.fb .fb-bar {
-  height: 7px;
-  min-width: 48px;
-  border-radius: 99px;
-  background: var(--fb-soft);
-  overflow: hidden;
-}
-
-.fb .fb-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-  background: var(--fb-blue);
-}
-
-/* Gráficos */
-.fb-chart {
-  height: 280px;
-  width: 100%;
-  min-width: 0;
-}
-
-.fb-chart-tall {
-  height: 280px;
-}
-
-.fb-legend {
-  display: flex;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--fb-border);
-  color: var(--fb-muted);
-  font-size: var(--app-font-caption);
-}
-
-.fb-legend span {
-  white-space: nowrap;
-}
-
-.fb-legend i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  margin-right: 6px;
-}
-
-/* Subtabs */
-.fb-subtabs {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  background: var(--fb-soft);
-}
-
-.fb-subtabs button {
-  border: 0;
-  background: transparent;
-  padding: 5px 12px;
-  border-radius: 6px;
-  font-size: var(--app-font-small);
-  font-weight: 600;
-  color: var(--fb-muted);
-  transition: background-color 0.15s, color 0.15s;
-}
-
-.fb-subtabs button[aria-pressed="true"] {
-  background: var(--fb-card);
-  color: var(--fb-blue);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--paleta-black-0) 8%, transparent);
-}
-
-/* Notas e rodapé metodológico */
-.fb-note {
-  margin: 0;
-  color: var(--fb-muted);
-  font-size: var(--app-font-caption);
-  line-height: 1.6;
-}
-
-.fb-warning-banner {
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--fb-warn) 40%, transparent);
-  background: color-mix(in srgb, var(--fb-warn) 10%, transparent);
-  color: var(--fb-text);
-  font-size: var(--app-font-small);
-}
-
-.fb-kicker {
-  display: block;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--fb-blue);
-  text-transform: uppercase;
-}
-
-.fb-tag {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--fb-blue) 12%, transparent);
-  color: var(--fb-blue);
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
-/* Simulador Custo/Hora */
-.fb-sim-controls {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  padding: 14px;
-  margin-bottom: 14px;
-  border-radius: 8px;
-  background: var(--fb-soft);
-  border: 1px solid var(--fb-border);
-}
-
-.fb-range-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--fb-muted);
-  font-size: var(--app-font-small);
-  font-weight: 600;
-}
-
-.fb-range-label input[type="number"] {
-  width: 110px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--fb-border);
-  border-radius: 6px;
-  background: var(--fb-card);
-  color: var(--fb-text);
-}
-
-.fb-range {
-  width: 100%;
-  accent-color: var(--fb-blue);
-}
-
-.fb-highlight {
-  background: color-mix(in srgb, var(--fb-blue) 12%, transparent);
-}
-
-/* Diário de bordo */
-.fb-flight-table {
-  min-width: 720px;
-}
-
-.fb-flight-ref {
-  color: var(--fb-blue);
-  font-family: ui-monospace, monospace;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.fb-flight-route {
-  font-family: ui-monospace, monospace;
-  font-weight: 700;
-}
-
-.fb-flight-accent {
-  color: var(--fb-blue);
-  font-weight: 700;
-}
-
-.fb-empty {
-  padding: 28px 16px;
-  text-align: center;
-  color: var(--fb-muted);
-  font-size: var(--app-font-small);
-}
-
-/* Layout e controles exclusivos do demonstrativo. */
-.fb .fb-export {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  border-color: var(--app-action-line);
-}
-
-.fb .fb-hero-context {
-  min-width: 0;
-  font-size: var(--app-font-small);
-}
-
-.fb .fb-hero-context small + small {
-  margin-top: 4px;
-}
-
-.fb .fb-hero-cost-label {
-  display: block;
-  margin-top: 8px;
-  font-size: var(--app-font-small);
-  font-weight: 600;
-}
-
-.fb .fb-hero-aircraft {
-  margin-top: 6px;
-  font-size: var(--app-font-small);
-}
-
-.fb .fb-analysis > .fb-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.fb .fb-analysis .fb-scroll-bounded {
-  flex: 1;
-  max-height: 340px;
-}
-
-.fb .fb-analysis .fb-legend {
-  margin-top: 41.6px;
-}
-
-.fb .acc-credit { color: var(--fb-ok) !important; }
-.fb .acc-debt { color: var(--fb-bad) !important; }
-
-/* Camada visual compartilhada: contraste explícito e hierarquia de data tables. */
-.fb-page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-  padding: 4px 2px 12px;
-  border-bottom: 1px solid var(--fb-border);
-}
-.fb-page-header h1 {
-  margin: 3px 0 2px;
-  color: var(--fb-text);
-  font-size: clamp(20px, 2.5vw, 28px);
-  font-weight: 700;
-  letter-spacing: -.03em;
-}
-.fb-page-header p {
-  margin: 0;
-  color: var(--fb-muted);
-  font-size: var(--app-font-small);
-}
-.fb-page-context {
-  display: inline-flex;
-  align-items: center;
-  min-height: 28px;
-  padding: 5px 10px;
-  border: 1px solid var(--fb-border);
-  border-radius: 999px;
-  background: var(--fb-soft);
-  color: var(--fb-muted);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.fb-tabs { background: var(--fb-soft); }
-.fb table tbody tr:hover { background: color-mix(in srgb, var(--fb-blue) 6%, var(--fb-card)); }
-.fb table tbody td { color: var(--fb-text); }
-.fb table tbody td .cotista-cell-ellipsis,
-.fb table tbody td .cotista-cell-money,
-.fb table tbody td .cotista-rateio-meta,
-.fb table tbody td .cotista-rateio-amount { color: inherit; }
-.fb .cotista-summary-footer { color: var(--fb-muted); background: var(--fb-soft); border-color: var(--fb-border); }
-.fb .cotista-summary-footer strong,
-.fb .cotista-summary-chip strong { color: var(--fb-text); }
-.fb .cotista-summary-chip { border-color: var(--fb-border); background: var(--fb-card); color: var(--fb-text); }
-.fb .cotista-table-viewport { border-color: var(--fb-border); background: var(--fb-card); }
-.fb .cotista-grid-table thead th { background: var(--fb-soft); color: var(--fb-muted); border-color: var(--fb-border); }
-.fb .cotista-grid-table .cotista-row td { background: var(--fb-card); color: var(--fb-text); border-color: var(--fb-border); }
-.fb .cotista-grid-table .cotista-row:hover td { background: color-mix(in srgb, var(--fb-blue) 6%, var(--fb-card)); }
-.fb .fb-lancamento-detalhes-celula { color: var(--fb-text); }
-
-@media (max-width: 620px) {
-  .fb-page-header { align-items: flex-start; flex-direction: column; }
-  .fb-page-context { align-self: flex-start; }
-}
-
-@media (max-width: 1024px) {
-  .fb-g4 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 780px) {
-  .fb-tabs-raiz { flex-basis: 100%; }
-  .fb-card { padding: 14px; }
-
-  .fb-g3,
-  .fb-g2 {
-    grid-template-columns: 1fr;
-  }
-  .fb-hero {
-    padding: 18px;
-  }
-  .fb-hero-stat {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-
-@media (max-width: 520px) {
-  .fb-g4 {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media print {
-  .fb {
-    --fb-bg: var(--paleta-white-100);
-    --fb-card: var(--paleta-white-100);
-    --fb-text: var(--paleta-black-13);
-    --fb-muted: var(--paleta-dimgrey-42);
-    --fb-border: var(--paleta-gainsboro-87);
-    --fb-navy: var(--paleta-midnightblue-25);
-    background: var(--paleta-white-100);
-    max-width: none;
-    padding: 0;
-  }
-  .fb-commandbar,
-  .fb-sim-controls {
-    display: none;
-  }
-  .fb-card,
-  .fb-kpi {
-    break-inside: avoid;
-  }
-  .fb-scroll,
-  .fb-scroll-bounded {
-    overflow: visible;
-    max-height: none;
-  }
-}
-
-/* Fechamento: uma superfície de trabalho, com os mesmos tokens das tabelas ERP. */
-.fb { padding: 8px 0 28px; }
-.fb-page-header { align-items: center; margin: 0 0 10px; padding: 14px 16px; background: var(--fb-card); border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); }
-.fb-page-header h1 { font-size: clamp(20px, 2vw, 26px); line-height: 1.2; }
-.fb-page-context { max-width: 100%; white-space: normal; overflow-wrap: anywhere; color: var(--fb-text); }
-.fb-controles { justify-content: flex-start; gap: 8px 12px; padding: 10px 12px; margin: 0 0 10px; background: var(--fb-card); border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); }
-.fb .fb-tab-filtros { flex: 1 1 auto; margin: 0; padding: 0; gap: 8px; }
-.fb .fb-tab-filtros [role="combobox"] { min-height: 36px; height: 36px; margin: 0; padding: 0 10px; gap: 6px; line-height: 1.25; }
-.fb .fb-tab-filtros [role="combobox"] > div { margin: 0; }
-.fb .fb-tab-filtros { align-items: center; gap: 30px; }
-.fb .fb-tab-filtros [role="combobox"],
-.fb .fb-tab-filtros .cotista-meses > button { box-sizing: border-box; height: var(--app-control-height); min-height: var(--app-control-height); padding-block: 0; border: 1px solid hsl(var(--input)); border-radius: var(--app-control-radius); background: var(--app-surface, hsl(var(--card))); color: hsl(var(--foreground)); font-size: var(--app-font-small, 13px); font-weight: 500; line-height: 1.25; box-shadow: none; transition: background-color .15s, border-color .15s; }
-.fb .fb-tab-filtros [role="combobox"] { padding-inline: 3px; gap: 8px; justify-content: space-between; }
-.fb .fb-tab-filtros .cotista-meses > button { padding-inline: 12px; margin: 0; gap: 8px; }
-.fb .fb-tab-filtros .cotista-meses > button[aria-label] { width: var(--app-control-height); padding-inline: 0; }
-.fb .fb-tab-filtros .cotista-meses > button[aria-label="Mês anterior"] { margin-inline: 2px; min-height: 12px; padding-inline: 2px; }
-.fb .fb-tab-filtros .cotista-meses > button[aria-label="Próximo mês"] { margin-inline: 5px; min-height: 16px; padding-inline: 2px; }
-.fb .fb-tab-filtros [role="combobox"]:hover:not(:disabled),
-.fb .fb-tab-filtros .cotista-meses > button:hover:not(:disabled),
-.fb .fb-tab-filtros .cotista-meses > button[aria-expanded="true"] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); border-color: hsl(var(--input)); }
-.fb .fb-tab-filtros [role="combobox"]:focus-visible,
-.fb .fb-tab-filtros .cotista-meses > button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
-.fb .fb-tab-filtros .cotista-meses { margin-inline: 1px; padding-inline: 6px; gap: 19px; }
-.fb .fb-tab-filtros .cotista-meses > .cotista-btn { padding-inline: 11px; gap: 23px; justify-content: flex-start; }
-.fb .fb-tab-filtros .cotista-meses > span { min-width: 99px; margin-inline: -16px; font-size: var(--app-font-small, 13px); font-weight: 500; color: hsl(var(--foreground)); }
-.fb .fb-tab-filtros > .searchable-combobox-trigger { margin-inline: 1px; padding-inline: 6px; }
-.fb .fb-controles .fb-export { min-height: var(--app-control-height); border-radius: var(--app-control-radius); background: var(--app-action); color: var(--app-action-text); border-color: var(--app-action-line); }
-.fb .fb-controles .fb-export:hover:not(:disabled) { background: var(--app-action-hover); }
-.fb-commandbar { margin-bottom: 14px; border: 0; }
-.fb-tabs-raiz { min-width: 0; }
-.fb-tabs { justify-content: flex-start; margin: 0; overflow-x: auto; width: fit-content; max-width: 100%; background: var(--fb-card); }
-.fb-tabs [role="tab"] { flex: 0 0 auto; white-space: nowrap; color: var(--fb-text); min-height: 36px; }
-.fb-tabs [role="tab"][aria-selected="true"] { color: var(--app-action-text); }
-.fb .fb-card, .fb .fb-kpi { border-radius: var(--app-card-radius); }
-.fb .fb-g4 { margin: 0; padding: 0; }
-.fb .fb-g4 > .fb-kpi { padding: 14px 16px; }
-.fb .fb-scroll, .fb .cotista-table-viewport { border: 1px solid var(--fb-border); border-radius: var(--app-card-radius); background: var(--fb-card); }
-.fb .fb-scroll table, .fb .cotista-grid-table { color: var(--fb-text); }
-.fb .fb-scroll th, .fb .cotista-grid-table thead th { background: var(--erp-table-head); color: var(--erp-table-text); font-size: var(--app-font-small); font-weight: 650; letter-spacing: 0; text-transform: none; border-color: var(--fb-border); }
-.fb .fb-scroll td { padding: 10px 12px; }
-.fb .fb-scroll th { padding: 10px 12px; }
-.fb .fb-scroll tbody tr:nth-child(even) { background: var(--erp-row-even); }
-.fb .fb-scroll tbody tr:hover { background: var(--erp-row-hover); }
-.fb .cotista-grid-table thead th.is-cotista-col { background: var(--app-info-soft); }
-html:not(.dark) .fb .cotista-grid-table thead th.is-cotista-col { color: var(--app-info); }
-.fb .fb-ledger .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); }
-.fb .fb-ledger .cotista-grid-table thead th.is-cotista-col { background: var(--erp-section-head); }
-html:not(.dark) .app-main-scroll .fb .fb-ledger .cotista-grid-table thead th { background: var(--erp-section-head); color: var(--erp-section-text); }
-.fb .cotista-grid-table .cotista-row { background: var(--fb-card); }
-.fb .cotista-grid-table .cotista-row:nth-of-type(even) { background: var(--erp-row-even); }
-.fb .cotista-grid-table .cotista-row:hover { background: var(--erp-row-hover); }
-.fb .cotista-grid-table .cotista-row[data-expanded="true"], .fb .cotista-grid-table .cotista-row[data-selected="true"] { background: var(--app-selected); }
-.fb .cotista-grid-table .cotista-row td, .fb .cotista-grid-table .cotista-row:hover td { background-color: inherit; }
-.fb .cotista-sort-btn .cotista-th-title > span { color: var(--erp-section-text); }
-html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > span { color: #000; }
-.fb .cotista-sort-btn .cotista-th-title > small, .fb .cotista-th-inner .fb-acao-icone { color: var(--app-info); }
-.fb .cotista-sort-btn[data-active="true"] > svg { color: var(--app-info); }
-.fb .fb-lancamento-detalhes-celula { background: var(--fb-soft); }
-.fb .fb-ledger .cotista-table-viewport:has(+ .cotista-summary-footer) { border-radius: 9px; }
-.fb .fb-ledger .cotista-summary-footer { border-radius: 0 0 var(--app-card-radius) var(--app-card-radius); }
-.fb .fb-subtabs { max-width: 100%; overflow-x: auto; background: var(--fb-card); }
-.fb .fb-subtabs button { min-height: 34px; white-space: nowrap; color: var(--fb-text); }
-.fb .fb-subtabs button[aria-pressed="true"] { background: var(--app-action); color: var(--app-action-text); }
-.fb .acc-metrics, .fb .acc-people { margin: 0; gap: 12px; }
-.fb .acc-metrics article, .fb .acc-person, .fb .acc-transfer, .fb .bcp-cur-card { border: 1px solid var(--fb-border); border-radius: 12px; background: var(--fb-card); padding: 14px; }
-.fb .acc-metrics article { background: var(--fb-soft); }
-.fb .acc-transfer-section { padding-top: 14px; border-top: 1px solid var(--fb-border); }
-.fb .acc-header { align-items: center; }
-.fb .acc-person-header { flex-wrap: wrap; }
-.fb .acc-credit { color: var(--app-success) !important; }
-.fb .acc-debt { color: var(--app-danger) !important; }
-.fb .bcp .bcp-cur { border-radius: var(--app-card-radius); }
-.fb .bcp .bcp-cur-grade { gap: 12px; }
-@media (max-width: 780px) {
-  .fb .fb-tab-filtros { flex-basis: 100%; }
-  .fb .fb-controles { align-items: stretch; }
-  .fb .fb-tabs { width: 100%; }
-  .fb .bcp .bcp-cur-grade { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .fb .bcp .bcp-cur-grade > :last-child { grid-column: 1 / -1; }
-}
-@media (max-width: 520px) {
-  .fb-page-header { align-items: flex-start; padding: 12px; }
-  .fb .fb-tab-filtros > * { max-width: 100%; }
-  .fb .fb-tab-filtros [role="combobox"] { width: 100%; }
-  .fb .fb-tab-filtros .cotista-meses { width: 100%; }
-  .fb .fb-controles .fb-export { min-height: 42px; }
-  .fb .fb-card { padding: 12px; }
-  .fb .bcp .bcp-cur-grade { grid-template-columns: minmax(0,1fr); }
-  .fb .acc-person-values { grid-template-columns: repeat(2,minmax(0,1fr)); }
-}
-@media print { .fb-controles { display: none; } }
-
-/* Fechamento executivo — hierarquia de decisão e leitura em camadas. */
-.fb {
-  padding: 10px 0 40px;
-  background: var(--app-canvas);
-}
-
-.fb-page-header {
-  align-items: center;
-  gap: 20px;
-  margin: -20px 0 7px;
-  padding: 18px 20px;
-  background: var(--app-surface);
-  border: 1px solid var(--app-card-line);
-  border-radius: var(--app-card-radius);
-  box-shadow: var(--app-elevation);
-  background-image: var(--app-card-sheen);
-}
-
-.fb-page-heading { min-width: 0; margin-inline: 11px; }
-.fb-page-header h1 { margin: 8px 0 3px; font-size: 24px; letter-spacing: -.04em; }
-.fb-page-header p { margin: 0; color: var(--app-muted); font-size: var(--app-font-small); }
-.fb-page-header p strong { color: var(--app-text); font-weight: 650; }
-.fb-page-actions { display: flex; align-items: flex-end; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.fb-page-context { gap: 6px; color: var(--app-text); background: var(--app-soft); border-color: var(--app-card-line); }
-.fb .fb-page-actions .fb-export { margin: -17px 49px; padding: 9px 17px; justify-content: center; min-height: var(--app-control-height); border-color: var(--app-action-line); background: var(--app-action); color: var(--app-action-text); box-shadow: var(--app-raise-btn); }
-.fb .fb-page-actions .fb-export:hover:not(:disabled) { background: var(--app-action-hover); }
-
-.fb-controles {
-  min-height: 54px;
-  margin-bottom: 12px;
-  padding: 8px 10px;
-  align-items: center;
-  border-color: var(--app-card-line);
-  border-radius: var(--app-card-radius);
-  background: var(--app-surface);
-  box-shadow: var(--app-elevation);
-}
-.fb .fb-tab-filtros [role="combobox"],
-.fb .fb-tab-filtros .cotista-meses > button { border-color: var(--app-card-line); background: var(--app-soft); }
-.fb-commandbar { margin-bottom: 16px; }
-.fb-tabs { border-color: var(--app-card-line); background: var(--app-surface); box-shadow: var(--app-elevation); }
-.fb-tabs [role="tab"] { min-height: 38px; font-size: var(--app-font-small); }
-
-.fb-hero {
-  position: relative;
-  overflow: hidden;
-  min-height: 136px;
-  padding: 20px 22px;
-  border: 1px solid var(--app-info-line);
-  border-radius: var(--app-card-radius);
-  background: linear-gradient(135deg, var(--app-info-soft), var(--app-surface) 72%);
-  color: var(--app-text);
-  box-shadow: var(--app-elevation);
-}
-.fb-hero::after {
-  position: absolute;
-  right: -44px;
-  bottom: -64px;
-  width: 190px;
-  height: 190px;
-  border: 28px solid var(--app-info-line);
-  border-radius: 50%;
-  content: "";
-  opacity: .55;
-}
-.fb-hero small, .fb-hero-stat span { color: var(--app-muted); opacity: 1; }
-.fb-hero-context, .fb-hero-stats { position: relative; z-index: 1; }
-.fb-hero-context { font-size: var(--app-font-small); }
-.fb-hero-aircraft { margin-top: 12px; color: var(--app-muted); }
-.fb-hero-aircraft strong { color: var(--app-text); font-size: 19px; }
-.fb-hero-stats { gap: 18px; }
-.fb-hero-stat { border-color: var(--app-card-line); }
-.fb-hero-stat strong { color: var(--app-text); font-size: 18px; }
-.fb .fb-hero-link { color: var(--app-info); }
-
-.fb-g4 { gap: 10px; }
-.fb-g4 > .fb-kpi, .fb-kpi { min-height: 108px; padding: 15px 16px; border-color: var(--app-card-line); background: var(--app-surface); box-shadow: var(--app-elevation); }
-.fb-kpi > span { color: var(--app-muted); font-size: var(--app-font-caption); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.fb-kpi > strong { margin: 10px 0 5px; color: var(--app-text); font-size: 22px; letter-spacing: -.035em; }
-.fb-kpi > small { color: var(--app-muted); }
-
-.fb-insight-rail { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 10px; }
-.fb-insight-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 11px; min-width: 0; padding: 14px; border: 1px solid var(--app-card-line); border-radius: var(--app-card-radius); background: var(--app-surface); box-shadow: var(--app-elevation); }
-.fb-insight-card-primary { grid-template-columns: auto minmax(0, 1fr) auto; border-color: var(--app-info-line); background: var(--app-info-soft); }
-.fb-insight-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: var(--app-chip-radius); background: var(--app-info-solid); color: var(--app-solid-fg); box-shadow: var(--app-raise-soft); }
-.fb-insight-icon-muted { background: var(--app-soft); color: var(--app-info); box-shadow: var(--app-inset); }
-.fb-insight-kicker { display: block; color: var(--app-muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-.fb-insight-card strong { display: block; margin-top: 3px; color: var(--app-text); font-size: var(--app-font-small); line-height: 1.25; }
-.fb-insight-card p { margin: 4px 0 0; color: var(--app-muted); font-size: 11px; line-height: 1.4; }
-.fb-insight-link { display: inline-flex; align-items: center; gap: 4px; align-self: center; border: 0; background: transparent; color: var(--app-info); font-size: 11px; font-weight: 700; white-space: nowrap; }
-.fb-insight-link:hover { color: var(--app-action); text-decoration: underline; text-underline-offset: 3px; }
-
-.fb-analysis { gap: 10px; }
-.fb-card { border-color: var(--app-card-line); background: var(--app-surface); box-shadow: var(--app-elevation); }
-.fb-card-head { margin-bottom: 12px; }
-.fb-card h2 { color: var(--app-text); font-size: var(--app-font-title); letter-spacing: -.01em; }
-.fb-tag { background: var(--app-info-soft); color: var(--app-info); }
-
-@media (max-width: 900px) {
-  .fb-insight-rail { grid-template-columns: 1fr 1fr; }
-  .fb-insight-card-primary { grid-column: 1 / -1; }
-}
-@media (max-width: 620px) {
-  .fb-page-header { align-items: flex-start; padding: 15px; }
-  .fb-page-actions { width: 100%; justify-content: flex-start; }
-  .fb-page-actions .fb-export { flex: 1 1 auto; justify-content: center; }
-  .fb-insight-rail { grid-template-columns: 1fr; }
-  .fb-insight-card-primary { grid-column: auto; }
-  .fb-insight-card { grid-template-columns: auto minmax(0, 1fr); }
-  .fb-insight-link { grid-column: 2; justify-self: start; }
-  .fb-hero { padding: 17px; }
-}
-
-/* Visão executiva compacta: superfícies neutras, apenas tokens do tema.
-   Escopo de Balanço/Acerto/Período; não altera a tabela de Lançamentos. */
-.fb .fb-page-header {
-  background: var(--app-surface); background-image: none; box-shadow: none;
-  border-color: var(--app-line); padding: 10px 14px; margin-top: -5px; margin-bottom: 27px;
-}
-.fb .fb-page-header h1 { margin: 0 0 3px -9px; font-size: 19px; font-weight: 650; letter-spacing: -.02em; color: var(--app-text); }
-.fb .fb-controles { min-height: 0; padding: 6px 10px; margin-bottom: 8px; box-shadow: none; border-color: var(--app-line); }
-.fb .fb-commandbar { justify-content: center; margin-inline: auto; margin-bottom: 10px; gap: 19px; padding-inline: 5px; }
-.fb .fb-commandbar .fb-tabs { box-shadow: none; border-color: var(--app-line); }
-.fb .fb-commandbar .fb-tabs-raiz { justify-content: center; margin-block: -10px; padding-block: 1px; padding-inline: 0; }
-.fb .fb-commandbar .fb-tabs { justify-content: center; margin-inline: auto; padding-inline: 12px; }
-.fb .fb-page-header .fb-page-filtros { flex: 1 1 auto; justify-content: flex-start; flex-wrap: wrap; min-width: 0; margin-inline: -15px; padding: 0; gap: 9px; }
-.fb #fb-panel-balanco { gap: 10px; }
-.fb #fb-panel-lancamentos { display: flex; flex-direction: column; gap: 4px; }
-.fb .fb-ledger { display: flex; flex-direction: column; gap: 9px; padding-block: 5px; margin-block: 2px; }
-.fb .fb-ledger .cotista-table-viewport { display: flex; flex-direction: column; gap: 5px; border-radius: 8px; padding-block: 0; margin-block: 0; }
-.fb .fb-ledger .cotista-grid-table { padding-block: 1px; margin-block: 0; }
-.fb .fb-ledger .cotista-grid-table tbody { padding-block: 1px; margin-block: 5px; }
-.fb .cotista-legenda-pagamentos { padding-block: 25px; margin-block: 7px; }
-.fb .fb-exec-indicadores { display: grid; gap: 10px; }
-.fb .fb-exec-indicador { display: grid; align-content: start; gap: 6px; padding: 14px; min-width: 0; border: 1px solid var(--app-line); border-radius: var(--app-card-radius); background: var(--app-soft); box-shadow: var(--app-inset); }
-.fb .fb-exec-indicador span { color: var(--app-muted); font-size: var(--app-font-small); line-height: 1.3; }
-.fb .fb-exec-indicador strong { color: var(--app-text); font-size: clamp(17px, 1.5vw, 22px); line-height: 1.3; letter-spacing: -.025em; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.fb .fb-exec-indicador small { color: var(--app-muted); font-size: 11px; line-height: 1.4; }
-.fb-lancamentos-toolbar {
-  display: grid;
-  grid-template-columns: max-content max-content;
-  align-items: center;
-  justify-content: start;
-  gap: 8px 16px;
-  padding: 9px 12px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px 8px 0 0;
-  background: var(--fb-card);
-}
-.fb-lancamentos-toolbar-grupo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.fb-lancamentos-toolbar-direita { margin-left: 0; padding-left: 16px; border-left: 1px solid var(--fb-border); }
-.fb-lancamentos-busca {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 210px;
-  max-width: 100%;
-}
-.fb-lancamentos-busca > svg {
-  position: absolute;
-  left: 9px;
-  color: var(--fb-muted);
-  pointer-events: none;
-}
-.fb-lancamentos-busca input {
-  width: 100%;
-  height: 32px;
-  padding: 0 28px 0 29px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  background: var(--fb-card);
-  color: var(--fb-text);
-  font-size: 12px;
-}
-.fb-lancamentos-busca > button {
-  position: absolute;
-  right: 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fb-muted);
-}
-.fb-lancamentos-colunas { position: relative; }
-.fb-lancamentos-colunas-menu {
-  position: absolute;
-  top: calc(100% + 5px);
-  right: 0;
-  z-index: 40;
-  width: 230px;
-  max-height: 360px;
-  overflow: auto;
-  padding: 4px;
-  border: 1px solid var(--fb-border);
-  border-radius: 8px;
-  background: var(--fb-card);
-  box-shadow: 0 12px 28px rgb(0 0 0 / 20%);
-}
-.fb-lancamentos-colunas-menu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 7px 8px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: var(--fb-text);
-  font-size: 12px;
-  text-align: left;
-}
-.fb-lancamentos-colunas-menu button:hover { background: var(--fb-soft); }
-.fb-lancamentos-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--fb-border);
-  border-top: 0;
-  background: var(--fb-card);
-}
-.fb-lancamentos-filtros label { display: grid; gap: 4px; min-width: 150px; }
-.fb-lancamentos-filtros label > span { color: var(--fb-muted); font-size: 10px; font-weight: 600; }
-.fb-lancamentos-filtros select,
-.fb-lancamentos-filtros input {
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--fb-border);
-  border-radius: 7px;
-  background: var(--fb-card);
-  color: var(--fb-text);
-  font-size: 12px;
-}
-@media (max-width: 960px) {
-  .fb-lancamentos-toolbar { grid-template-columns: minmax(0, 1fr); }
-  .fb-lancamentos-toolbar-grupo { max-width: 100%; }
-  .fb-lancamentos-toolbar-direita { padding-left: 0; border-left: 0; }
-}
-@media print {
-  .fb .fb-lancamentos-toolbar,
-  .fb .fb-lancamentos-filtros,
-  .fb .fb-commandbar,
-  .fb .cotista-legenda-pagamentos { display: none !important; }
-  .fb .fb-ledger .cotista-table-viewport { max-height: none; overflow: visible; border: 0; }
-  .fb .fb-ledger .cotista-grid-table thead th { position: static; }
-  .fb .fb-ledger .cotista-sticky-left { display: none; }
-}
-.fb #fb-panel-balanco .fb-card { background: var(--app-surface); box-shadow: var(--app-elevation); border: 1px solid var(--app-card-line); padding: 14px; min-width: 0; }
-.fb #fb-panel-balanco .fb-card-head { margin-bottom: 10px; }
-.fb #fb-panel-balanco .fb-card-head h2 { color: var(--app-text); font-size: var(--app-font-title); font-weight: 650; }
-.fb #fb-panel-balanco .fb-tag { background: var(--app-soft); color: var(--app-text); }
-.fb #fb-panel-balanco .fb-card.fb-card-sem-recuo { padding-inline: 0; }
-.fb #fb-panel-balanco .fb-card.fb-card-recuo-minimo { padding-inline: 18px; }
-.fb #fb-panel-balanco .fb-card.fb-card-categorias { padding-inline: 22px; }
-.fb #fb-panel-balanco .fb-scroll { border: 1px solid var(--app-card-line); border-radius: var(--app-control-radius); box-shadow: var(--app-raise-soft); }
-.fb #fb-panel-balanco .fb-scroll :is(th,td) { padding: 8px 9px; border-color: var(--app-line); }
-.fb #fb-panel-balanco .fb-scroll thead th { background: var(--erp-table-head); color: var(--erp-table-text); }
-.fb #fb-panel-balanco .fb-chart { height: 205px; }
-.fb #fb-panel-balanco .fb-chart-categorias { height: 300px; }
-.fb #fb-panel-balanco .fb-legend { gap: 8px 12px; font-size: 11px; }
-.fb #fb-panel-periodo-voo .fb-period-tabs { background: var(--app-surface); border: 1px solid var(--app-line); padding: 3px; gap: 3px; height: auto; box-shadow: none; }
-.fb #fb-panel-periodo-voo .fb-period-tabs [role="tab"] { background: transparent; color: var(--app-text); min-height: 30px; border: 0; box-shadow: none; }
-.fb #fb-panel-periodo-voo .fb-period-tabs [role="tab"][data-state="active"] { background: var(--app-action); color: var(--app-action-text); }
-@media(max-width: 540px) {
-  .fb #fb-panel-balanco .fb-card { padding: 10px; }
-}
-
-/* Tabelas estilo Excel: grade visível e colunas redimensionáveis */
+/* Tabelas estilo Excel */
 .fb .fb-excel-table {
   table-layout: fixed;
   border-collapse: collapse;
   border-spacing: 0;
   max-width: none;
 }
+
 .fb .fb-excel-table :is(th, td) {
   border: 1px solid var(--app-line, var(--fb-border));
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .fb .fb-excel-table thead th {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--erp-table-head);
-  color: var(--erp-table-text);
+  background: var(--erp-table-head, var(--fb-soft));
+  color: var(--erp-table-text, var(--fb-muted));
 }
+
 .fb .fb-excel-table tbody tr:hover td {
   background: var(--erp-row-hover);
 }
+
 .fb .fb-excel-table tfoot td {
   border-top: 1px solid var(--app-line, var(--fb-border));
   background: var(--fb-soft);
   font-weight: 700;
 }
-.fb .fb-excel-table .cotista-row[data-expanded="true"] td,
-.fb .fb-excel-table .cotista-row[data-selected="true"] td {
-  background: var(--app-selected);
-}
+
 .fb .fb-column-resizer {
   position: absolute;
   right: -5px;
@@ -1276,6 +141,7 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
   user-select: none;
   -webkit-user-select: none;
 }
+
 .fb .fb-column-resizer::after {
   content: "";
   position: absolute;
@@ -1284,16 +150,27 @@ html:not(.dark) .fb .fb-ledger .cotista-grid-table thead th .cotista-th-title > 
   background: transparent;
   transition: background-color 120ms ease;
 }
+
 .fb .fb-column-resizer:hover::after,
 .fb .fb-column-resizer:focus-visible::after,
 .fb .fb-excel-table thead th:hover .fb-column-resizer::after {
   background: var(--app-info, var(--fb-blue));
 }
-.fb .fb-column-resizer:focus-visible {
-  outline: 2px solid var(--app-info, var(--fb-blue));
-  outline-offset: -2px;
+
+@media (max-width: 620px) {
+  .fb-page-header {
+    align-items: stretch;
+  }
+  .fb-page-header > button {
+    width: 100%;
+    justify-content: center;
+  }
 }
+
 @media print {
+  .fb-page-header > button {
+    display: none !important;
+  }
   .fb .fb-excel-table {
     table-layout: auto;
   }

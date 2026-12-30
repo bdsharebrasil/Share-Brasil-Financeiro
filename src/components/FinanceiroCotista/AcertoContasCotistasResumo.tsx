@@ -107,18 +107,13 @@ export function AcertoContasCotistasResumo({
 
   const nomes = new Map(participantes.map((p) => [p.id, p.nome]));
 
-  const matrizAcerto = participantes.map((linha) => ({
-    linha,
-    valores: participantes.map((credor) => {
-      if (linha.id === credor.id) return 0;
-      const recebeDaColuna = balanco.compensacoes
-        .filter((item) => item.deId === credor.id && item.paraId === linha.id)
-        .reduce((total, item) => total + item.valorCentavos, 0);
-      const deveAColuna = balanco.compensacoes
-        .filter((item) => item.deId === linha.id && item.paraId === credor.id)
-        .reduce((total, item) => total + item.valorCentavos, 0);
-      return recebeDaColuna - deveAColuna;
-    }),
+  const matrizAcerto = participantes.map((devedor) => ({
+    devedor,
+    valores: participantes.map((credor) =>
+      balanco.compensacoes
+        .filter((item) => item.deId === devedor.id && item.paraId === credor.id)
+        .reduce((total, item) => total + item.valorCentavos, 0),
+    ),
   }));
 
   const meses = [...new Set(mesesSelecionados)].sort();
@@ -226,6 +221,7 @@ export function AcertoContasCotistasResumo({
 
   return (
     <section className="space-y-4" aria-label="Acerto entre cotistas">
+      <h2 className="sr-only">Balanço Final</h2>
       {/* Barra de base do acerto */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3">
         <div
@@ -377,9 +373,9 @@ export function AcertoContasCotistasResumo({
         {subAbaAcerto === "acerto" && (
         <article className="flex h-full flex-col gap-4 overflow-hidden rounded-xl border border-border bg-card p-5 xl:col-span-12">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-foreground">Matriz de acerto entre cotistas</h2>
+            <h2 className="text-sm font-bold text-foreground">Quem deve a quem</h2>
             <p className="text-[11px] text-muted-foreground">
-              Valores positivos: a linha tem a receber da coluna. Negativos: a linha deve à coluna.
+              Matriz do acerto: linhas são quem paga e colunas são quem recebe.
             </p>
           </div>
 
@@ -390,10 +386,10 @@ export function AcertoContasCotistasResumo({
           ) : (
             <>
               <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-xs">
+                <table className="w-full text-xs" aria-label="Matriz de acerto entre cotistas">
                   <thead>
                     <tr className="border-b border-border bg-muted/40 text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                      <th className="px-3 py-2 font-medium">Pago por ↓ / A receber de →</th>
+                      <th className="px-3 py-2 font-medium">Quem paga ↓ / Quem recebe →</th>
                       {participantes.map((p) => (
                         <th key={p.id} className="whitespace-nowrap px-3 py-2 text-right font-medium">
                           {p.nome}
@@ -402,13 +398,13 @@ export function AcertoContasCotistasResumo({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border font-mono tabular-nums">
-                    {matrizAcerto.map(({ linha, valores }) => (
-                      <tr key={linha.id} className="hover:bg-muted/20">
+                    {matrizAcerto.map(({ devedor, valores }) => (
+                      <tr key={devedor.id} className="hover:bg-muted/20">
                         <th
                           scope="row"
                           className="whitespace-nowrap px-3 py-2 text-left font-sans text-[11px] font-semibold uppercase text-foreground"
                         >
-                          {linha.nome}
+                          {devedor.nome}
                         </th>
                         {valores.map((valor, index) => (
                           <td
@@ -422,7 +418,7 @@ export function AcertoContasCotistasResumo({
                                   : "text-muted-foreground",
                             )}
                           >
-                            {valor > 0 ? money(valor) : valor < 0 ? `-${money(Math.abs(valor))}` : "—"}
+                            {valor > 0 ? money(valor) : "—"}
                           </td>
                         ))}
                       </tr>
@@ -521,7 +517,7 @@ export function AcertoContasCotistasResumo({
           {melhor && (
             <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5">
               <strong className="block text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                Direcionamento recomendado
+                DIRECIONAMENTO RECOMENDADO
               </strong>
               <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
                 <b className="text-base font-bold text-foreground">
@@ -776,12 +772,21 @@ export function AcertoContasCotistasResumo({
               <h4 className="font-semibold text-foreground">{aviso.mensagem}</h4>
               <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
                 {aviso.despesas.map((despesa) => (
-                  <li key={despesa.chave}>
+                  <li key={despesa.chave} className="space-y-1">
                     <b className="text-foreground">
                       {despesa.descricao || "Despesa sem descrição"}
                     </b>{" "}
                     ({despesa.categoria || "Sem categoria"},{" "}
                     {competenciaAviso(despesa.competencia)})
+                    {despesa.rateios.length > 0 && (
+                      <ul className="ml-4 list-disc space-y-0.5">
+                        {despesa.rateios.map((rateio, index) => (
+                          <li key={`${despesa.chave}-${rateio.id}-${index}`}>
+                            {rateio.participante} — parte de {money(rateio.valorCentavos)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 ))}
               </ul>

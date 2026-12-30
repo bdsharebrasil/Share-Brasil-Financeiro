@@ -108,6 +108,7 @@ export const menusPorAmbiente: Record<Ambiente, ItemMenu[]> = {
   ],
   "share-brasil": [
     { id: "overview", label: "Visão geral", icon: LayoutDashboard },
+    { id: "balanco-cotista", label: "Fechamento Balanço", icon: CircleDollarSign },
     { id: "aniversarios", label: "Aniversários", icon: Cake },
     { id: "aeronaves", label: "Aeronaves", icon: Plane },
     { id: "centro-treinamento", label: "CENTRO TREINAMENTO", icon: GraduationCap },

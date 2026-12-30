@@ -296,15 +296,15 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
             )}
           </header>
 
-          <div className="flex max-w-xl items-center gap-2 rounded-lg border border-[rgba(134,148,172,0)] bg-background px-3">
-            <Search size={15} aria-hidden="true" />
+          <div className="relative flex max-w-xl items-center">
+            <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 z-10 text-muted-foreground" />
             <Input
               type="search"
               value={buscaMatricula}
               onChange={(e) => setBuscaMatricula(e.target.value)}
               placeholder="Digite a matrícula"
               aria-label="Filtrar aeronaves pela matrícula"
-              className="border-[rgba(145,158,182,0.2)]"
+              className="h-10 pl-9 border-border bg-background"
             />
           </div>
 
@@ -370,7 +370,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
           onValueChange={(valor) => setAbaAtiva(valor as AbaFinanceiroCotista)}
           className="w-full min-w-0"
         >
-          {paginaAberta && !modoFechamento && (
+          {aeronaveSelecionada && paginaAberta && !modoFechamento && (
             <div className="mb-3 overflow-x-auto rounded-xl border border-border bg-muted/40 p-1">
               <TabsList aria-label="Visões do financeiro cotista" className="flex w-max min-w-full justify-start gap-1 bg-transparent">
                 {abasCotista.map(({ id, rotulo }) => (

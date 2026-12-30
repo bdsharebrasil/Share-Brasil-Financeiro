@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, FileText, Folder, FolderOpen, Plane, Plus, RotateCcw } from "lucide-react";
-import type { OpcoesRelatorioViagem, RelatorioDespesaViagem } from "@/lib/colaborador-api";
+import type { CotistaAeronave, OpcoesRelatorioViagem, RelatorioDespesaViagem } from "@/lib/colaborador-api";
 import { AnimatedBadge, type AnimatedBadgeStatus } from "@/components/motion/animated-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AeronavePasta } from "@/components/ui/aeronavepasta";
 
 type Relatorio = RelatorioDespesaViagem;
-type RelatorioFolderProps = { carregando: boolean; clientes: OpcoesRelatorioViagem["clientes"]; relatorios: Relatorio[]; visao: "finalizados" | "rascunhos" | "revisao"; onMudarVisao: (visao: "finalizados" | "rascunhos" | "revisao") => void; onAbrirRelatorio: (relatorio: Relatorio) => void; onNovoRelatorio: () => void };
+type RelatorioFolderProps = { carregando: boolean; clientes: OpcoesRelatorioViagem["clientes"]; cotistas?: CotistaAeronave[]; relatorios: Relatorio[]; visao: "finalizados" | "rascunhos" | "revisao"; onMudarVisao: (visao: "finalizados" | "rascunhos" | "revisao") => void; onAbrirRelatorio: (relatorio: Relatorio) => void; onNovoRelatorio: () => void };
 type CotistaFolder = { id: string; nome: string; relatorios: Relatorio[] };
 
 function statusLabel(status?: string) {
@@ -48,7 +48,7 @@ function ListaRelatorios({ relatorios, onAbrir }: { relatorios: Relatorio[]; onA
   </button>)}</div>;
 }
 
-export default function RelatorioFolder({ carregando, clientes, relatorios, visao, onMudarVisao, onAbrirRelatorio, onNovoRelatorio }: RelatorioFolderProps) {
+export default function RelatorioFolder({ carregando, clientes, cotistas: vinculosCotistas = [], relatorios, visao, onMudarVisao, onAbrirRelatorio, onNovoRelatorio }: RelatorioFolderProps) {
   const [cotistaAberto, setCotistaAberto] = useState<string | null>(null);
   const [aeronaveAberta, setAeronaveAberta] = useState<string | null>(null);
   const relatoriosFinalizados = relatorios.filter((item) => item.status === "enviado_cliente");
@@ -58,6 +58,18 @@ export default function RelatorioFolder({ carregando, clientes, relatorios, visa
     const nomesClientes = new Map(clientes.map((cliente) => [cliente.id, cliente.razao_social || "Cliente sem razão social"]));
     const grupos = new Map<string, CotistaFolder>();
     relatoriosFinalizados.forEach((relatorio) => {
+      const vinculo = vinculosCotistas.find((item) =>
+        item.aeronave_id === relatorio.aeronave_id &&
+        ((relatorio.cliente_id && item.cliente_id === relatorio.cliente_id) ||
+          (relatorio.socio_id && item.socio_id === relatorio.socio_id)),
+      );
+      if (vinculo) {
+        const id = `cotista:${vinculo.id}`;
+        const atual = grupos.get(id) || { id, nome: vinculo.nome || "Cotista não identificado", relatorios: [] };
+        atual.relatorios.push(relatorio);
+        grupos.set(id, atual);
+        return;
+      }
       const id = relatorio.socio_id ? `socio:${relatorio.socio_id}` : relatorio.holding_nome ? `holding:${relatorio.cliente_id || relatorio.holding_nome}` : `cliente:${relatorio.cliente_id || "sem-cliente"}`;
       const nome = relatorio.socio_id ? relatorio.socio_nome || "Sócio não identificado" : relatorio.holding_nome || relatorio.cliente_nome || nomesClientes.get(relatorio.cliente_id || "") || "Cliente não identificado";
       const atual: CotistaFolder = grupos.get(id) || {
@@ -69,7 +81,7 @@ export default function RelatorioFolder({ carregando, clientes, relatorios, visa
       grupos.set(id, atual);
     });
     return [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [clientes, relatoriosFinalizados]);
+  }, [clientes, relatoriosFinalizados, vinculosCotistas]);
   const cotista = cotistas.find((item) => item.id === cotistaAberto);
   const aeronaves = useMemo(() => {
     if (!cotista) return [];

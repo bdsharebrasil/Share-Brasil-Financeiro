@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component";
-import { atualizarAeronaveShare, buscarAeronavesShare, buscarCategoriasPerformanceAeronave, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
+import { atualizarAeronaveShare, buscarAerodromosCadastro, buscarAeronavesShare, buscarCategoriasPerformanceAeronave, buscarAeronaveShare, criarAeronaveShare, enviarImagemAeronave, type AeronavePayload, type AeronaveShare, type VencimentoAeronave } from "@/lib/colaborador-api";
 import { userFacingMessage } from "@/lib/errors";
 import { EstadoVazio } from "@/components/dashboard/ComponentesDashboard";
 import { VencimentosAeronave } from "@/components/aeronaves/VencimentosAeronave";
@@ -86,6 +86,8 @@ export default function AeronavesShareBrasil() {
   const [inativas, setInativas] = useState<AeronaveShare[]>([]);
   const [categoriasPerformance, setCategoriasPerformance] = useState<string[]>([]);
   const [erroCategorias, setErroCategorias] = useState(false);
+  const [aerodromos, setAerodromos] = useState<Array<{ id: string; nome: string; designativo_icao: string }>>([]);
+  const [carregandoAerodromos, setCarregandoAerodromos] = useState(false);
   const carregarCategorias = useCallback(async () => {
     setErroCategorias(false);
     try {
@@ -124,7 +126,15 @@ export default function AeronavesShareBrasil() {
     }
   }, []);
 
-  useEffect(() => { void carregar(); void carregarCategorias(); }, [carregar, carregarCategorias]);
+  useEffect(() => {
+    void carregar();
+    void carregarCategorias();
+    setCarregandoAerodromos(true);
+    buscarAerodromosCadastro()
+      .then(({ aerodromos: itens }) => setAerodromos(itens))
+      .catch(() => setAerodromos([]))
+      .finally(() => setCarregandoAerodromos(false));
+  }, [carregar, carregarCategorias]);
   useEffect(() => {
     if (!imagem) { setPreviewImagem(""); return; }
     const url = URL.createObjectURL(imagem);
@@ -323,7 +333,30 @@ export default function AeronavesShareBrasil() {
                     <SlidingTabsPanel value="cadastro">
                       <div className="space-y-3">
                         <Grupo titulo="Identificação e operação" tom="info">
-                          {identificacao.map(campo)}
+                          {identificacao.map(item =>
+                            item.chave === "base" ? (
+                              <div key={item.chave} className="space-y-1">
+                                <Label htmlFor="base" className="text-xs">Base</Label>
+                                <SearchableCombobox
+                                  id="base"
+                                  items={aerodromos.map((aerodromo) => ({
+                                    id: aerodromo.designativo_icao,
+                                    label: `${aerodromo.designativo_icao} · ${aerodromo.nome}`,
+                                  }))}
+                                  value={dados.base || ""}
+                                  onChange={(valor) => atualizar("base", valor)}
+                                  placeholder={carregandoAerodromos ? "Carregando aeródromos..." : "Selecione a base"}
+                                  searchPlaceholder="Buscar aeródromo por ICAO ou nome"
+                                  emptyMessage="Nenhum aeródromo encontrado."
+                                  clearable
+                                  allowFreeText
+                                  disabled={carregandoAerodromos}
+                                />
+                              </div>
+                            ) : (
+                              campo(item)
+                            ),
+                          )}
                           <div className="space-y-1">
                             <Label htmlFor="tipo_aeronave" className="text-xs">Tipo de aeronave</Label>
                             <select id="tipo_aeronave" value={dados.tipo_aeronave ?? ""} onChange={event => atualizar("tipo_aeronave", event.target.value)} className={selectClass}>

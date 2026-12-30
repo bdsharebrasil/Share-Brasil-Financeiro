@@ -460,7 +460,7 @@ export function PainelBalancoCotista({
       {!ocultarPainel && abaPainel === "resumo" && (
         <>
       {/* KPIs Executivos Compactos */}
-      <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 px-[32px] md:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-xl border border-border bg-card p-3">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>Total do período</span>
@@ -532,7 +532,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Balanço da Aeronave vs Balanço Individual */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label="Separação entre balanço da aeronave e participação individual">
+      <section className="grid grid-cols-1 gap-3 px-[6px] lg:grid-cols-2" aria-label="Separação entre balanço da aeronave e participação individual">
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -618,7 +618,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Gráficos Principais — Linha 1 */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Gráficos financeiros">
+      <section className="grid grid-cols-1 gap-3 px-[11px] lg:grid-cols-12" aria-label="Gráficos financeiros">
         {/* Stacked bar chart: Evolução mensal */}
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

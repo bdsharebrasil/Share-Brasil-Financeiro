@@ -90,14 +90,6 @@ type Props = {
 
 type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 
-const ABAS: { id: Aba; nome: string }[] = [
-  { id: "balanco", nome: "Resumo Geral" },
-  { id: "acerto", nome: "Acerto entre cotistas" },
-  { id: "lancamentos", nome: "Centro de Custo" },
-  { id: "diario", nome: "Diário de bordo" },
-  { id: "periodo-voo", nome: "Seu período em voo" },
-];
-
 const TIPOS_DATA = [
   { id: "vencimento", nome: "Vencimento" },
   { id: "pagamento", nome: "Pagamento" },
@@ -959,30 +951,6 @@ export function FechamentoBalancoReferencia({
           no total da aeronave, mas precisam de vínculo no diário para compor as horas individuais.
         </p>
       )}
-
-      <div className="overflow-x-auto pb-1 print:hidden" data-secao={aba}>
-        <SlidingTabs
-          className="w-max min-w-full"
-          value={aba}
-          onValueChange={(valor) => {
-            const item = ABAS.find(({ id }) => id === valor);
-            if (item) setAba(item.id);
-          }}
-        >
-          <SlidingTabsList aria-label="Seções do fechamento" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
-            {ABAS.map((item) => (
-              <SlidingTabsTab
-                key={item.id}
-                value={item.id}
-                id={`fb-tab-${item.id}`}
-                aria-controls={`fb-panel-${item.id}`}
-              >
-                {item.nome}
-              </SlidingTabsTab>
-            ))}
-          </SlidingTabsList>
-        </SlidingTabs>
-      </div>
 
       {aba === "balanco" && (
         <section

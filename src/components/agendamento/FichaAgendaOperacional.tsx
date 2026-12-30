@@ -564,7 +564,7 @@ function CabecalhoFichaVoo({
           <div className="agenda-ficha-mobile-rota"><strong>{item.origem || "—"}</strong><Plane size={14} aria-hidden /><strong>{item.destino || "—"}</strong><span>{item.matricula_registro || aeronave?.matricula_registro || "—"}</span></div>
         </div>
 
-        <div className="my-[1px] flex items-center gap-[3px] py-0 text-[10px] leading-[16.5px]">
+        <div className="my-[1px] flex items-center gap-7 py-0 text-[10px] leading-[16.5px]">
           <StatusAgenda item={item} ocultarJornadaEncerrada />
           <button
             type="button"
@@ -1139,15 +1139,15 @@ function ConteudoAbaPerna({
   return (
     <div className="space-y-3">
       {/* Barra de ações secundárias da perna */}
-      <div className="agenda-preparacao-acoes min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:mx-[8px] lg:my-[3px] lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-6 lg:px-4 lg:py-3">
+      <div className="agenda-preparacao-acoes min-w-0 w-full rounded-2xl bg-card p-3 shadow-sm lg:mx-[8px] lg:my-[3px] lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-0 lg:px-4 lg:py-3">
         {acoes.mostrarChecklist && (
-          <div className="agenda-preparacao-checklist min-w-0 w-full lg:w-[420px] lg:shrink-0 lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-[6px] lg:px-0 lg:py-0 lg:text-left lg:text-[13px] lg:leading-[17.5px] lg:font-light">
+          <div className="agenda-preparacao-checklist min-w-0 w-full lg:mx-[57px] lg:w-[420px] lg:shrink-0 lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-0 lg:px-0 lg:py-0 lg:text-left lg:text-[13px] lg:leading-[17.5px] lg:font-light">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-[5px] px-[13px]"><span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><ClipboardList size={18} className="shrink-0 text-primary" /> Checklist pré-voo</span>{pendenciasChecklist > 0 && <AnimatedBadge size="sm" status="warning" showIcon={false}>{pendenciasChecklist} pendências</AnimatedBadge>}</div>
             <div className="agenda-preparacao-etapas grid w-full min-w-0 grid-cols-2 gap-2 px-[9px] mx-[-1px] my-[-2px]">
             {etapasChecklist.map((etapa) => {
               const Icon = etapa.icon;
-              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto w-full min-w-0 justify-start gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
-                <Icon size={14} className="shrink-0" aria-hidden /><span className="min-w-0 flex-1 break-words">{etapa.label.replace(/^\d+\. /, "")}</span>
+              return <MotionButton key={etapa.id} type="button" variant={acao === "checklist" && etapaChecklist === etapa.id ? "primary" : "secondary"} aria-pressed={acao === "checklist" && etapaChecklist === etapa.id} className={`min-h-12 h-auto w-full min-w-0 justify-start ${etapa.id === "aeronave" ? "gap-[42px]" : "gap-2"} rounded-xl border px-3 py-2 text-left text-sm font-semibold whitespace-normal ${BORDA_ETAPA_CHECKLIST[etapa.cor]}`} onClick={() => { setEtapaChecklist(etapa.id); aoMudarAcao("checklist"); if (mobile) setChecklistDialogOpen(true); }}>
+                <Icon size={14} className={etapa.id === "aeronave" ? "ml-[10px] -mr-[15px] flex flex-col gap-1 shrink-0" : "shrink-0"} aria-hidden /><span className="min-w-0 flex-1 break-words">{etapa.label.replace(/^\d+\. /, "")}</span>
               </MotionButton>;
             })}
             </div>
@@ -1163,7 +1163,7 @@ function ConteudoAbaPerna({
               ...(acoes.mostrarChecklist ? [{id:"briefing",label:briefing.gerando?"Gerando…":"Briefing",icon:<Download size={18} aria-hidden />,disabled:briefing.gerando,onClick:()=>void briefing.gerarBriefing()}] : []),
             ]} />
           {briefing.erro && <p role="alert" className="text-xs text-destructive">{briefing.erro}</p>}
-        </div> : <div className="agenda-preparacao-acoes-card min-w-0 w-full lg:w-[460px] lg:shrink-0 lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-[6px] lg:px-0 lg:py-0 lg:text-left lg:text-[13px] lg:leading-[17.5px] lg:font-light">
+        </div> : <div className="agenda-preparacao-acoes-card min-w-0 w-full lg:ml-[-44px] lg:mr-[119px] lg:w-[460px] lg:shrink-0 lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-2.5 lg:px-0 lg:py-0 lg:text-left lg:text-[13px] lg:leading-[17.5px] lg:font-light">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-[5px] px-[13px]">
             <span className="flex min-w-0 items-center gap-2 text-sm font-bold text-foreground"><Plane size={18} className="shrink-0 text-primary" /> Ações do voo</span>
           </div>

@@ -52,10 +52,13 @@ function dataDoUltimoLancamento(perna: Jornada["pernas"][number] | undefined, fa
   const ultimoHorario = perna?.horario_corte || perna?.horario_pouso || perna?.horario_dep || perna?.horario_ac;
   return ultimoHorario?.slice(0, 10) || fallback;
 }
+function dataDaPerna(perna: Jornada["pernas"][number], fallback?: string | null) {
+  return (perna.horario_ac || perna.horario_dep || perna.horario_pouso || perna.horario_corte)?.slice(0, 10) || fallback?.slice(0, 10) || "";
+}
 function Campo({ label, children }: { label: string; children: ReactNode }) { return <label className="space-y-1"><span className="text-[11px] font-bold text-muted-foreground">{label}</span>{children}</label>; }
 type JornadaEditForm = { data: string; apresentacao: string; acionamento: string; pouso: string; corte: string };
-type PernaForm = { origem: string; destino: string; numero_passageiros: string; horario_ac: string; horario_dep: string; horario_pouso: string; horario_corte: string };
-const pernaVazia = (): PernaForm => ({ origem: "", destino: "", numero_passageiros: "0", horario_ac: "", horario_dep: "", horario_pouso: "", horario_corte: "" });
+type PernaForm = { data: string; origem: string; destino: string; numero_passageiros: string; horario_ac: string; horario_dep: string; horario_pouso: string; horario_corte: string };
+const pernaVazia = (): PernaForm => ({ data: "", origem: "", destino: "", numero_passageiros: "0", horario_ac: "", horario_dep: "", horario_pouso: "", horario_corte: "" });
 
 function AeroportoCampo({ label, value, aerodromos, carregando, onChange }: { label: string; value: string; aerodromos: AerodromoOption[]; carregando: boolean; onChange: (value: string) => void }) {
   return <Campo label={label}><SearchableCombobox items={aerodromos.map((aero) => ({ id: aero.id, label: aero.label || `${aero.id} · ${aero.name}` }))} value={value} onChange={onChange} placeholder={carregando ? "Carregando aeródromos..." : "Selecione o aeródromo"} searchPlaceholder="Buscar por nome ou ICAO" emptyMessage="Nenhum aeródromo encontrado." disabled={carregando} /></Campo>;
@@ -116,7 +119,7 @@ function JornadaInlineForm({ form, onChange, onSave, onCancel, salvando }: { for
   return <div className="grid gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:grid-cols-5"><Campo label="Data"><InputCalendario type="date" value={form.data} onChange={(e) => onChange("data", e.target.value)} className={input} /></Campo><Campo label="Check-in UTC"><input type="time" value={form.apresentacao} onChange={(e) => onChange("apresentacao", e.target.value)} className={input} /></Campo><Campo label="Acionamento AC UTC"><input type="time" value={form.acionamento} onChange={(e) => onChange("acionamento", e.target.value)} className={input} /></Campo><Campo label="Pouso POU UTC"><input type="time" value={form.pouso} onChange={(e) => onChange("pouso", e.target.value)} className={input} /></Campo><Campo label="Corte COR UTC"><input type="time" value={form.corte} onChange={(e) => onChange("corte", e.target.value)} className={input} /></Campo><div className="flex gap-2 sm:col-span-5"><Button type="button" size="sm" disabled={salvando} onClick={onSave} className="gap-1.5 text-[11px]"><Save size={13} /> Salvar jornada</Button><Button type="button" size="sm" variant="outline" disabled={salvando} onClick={onCancel} className="text-[11px]">Cancelar</Button></div></div>;
 }
 function PernaInlineForm({ form, onChange, onSave, onCancel, salvando }: { form: PernaForm; onChange: (campo: keyof PernaForm, valor: string) => void; onSave: () => void; onCancel: () => void; salvando: boolean }) {
-  return <div className="grid w-full gap-2 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:grid-cols-2 lg:grid-cols-7"><Campo label="Origem"><input value={form.origem} onChange={(e) => onChange("origem", e.target.value.toUpperCase())} className={input} /></Campo><Campo label="Destino"><input value={form.destino} onChange={(e) => onChange("destino", e.target.value.toUpperCase())} className={input} /></Campo><Campo label="Passageiros"><input type="number" min="0" step="1" value={form.numero_passageiros} onChange={(e) => onChange("numero_passageiros", e.target.value)} className={input} /></Campo><Campo label="AC UTC"><input type="time" value={form.horario_ac} onChange={(e) => onChange("horario_ac", e.target.value)} className={input} /></Campo><Campo label="DEP UTC"><input type="time" value={form.horario_dep} onChange={(e) => onChange("horario_dep", e.target.value)} className={input} /></Campo><Campo label="POU UTC"><input type="time" value={form.horario_pouso} onChange={(e) => onChange("horario_pouso", e.target.value)} className={input} /></Campo><Campo label="COR UTC"><input type="time" value={form.horario_corte} onChange={(e) => onChange("horario_corte", e.target.value)} className={input} /></Campo><div className="flex gap-2 sm:col-span-2 lg:col-span-7"><Button type="button" size="sm" disabled={salvando} onClick={onSave} className="gap-1.5 text-[11px]"><Save size={13} /> Salvar perna</Button><Button type="button" size="sm" variant="outline" disabled={salvando} onClick={onCancel} className="text-[11px]">Cancelar</Button></div></div>;
+  return <div className="grid w-full gap-2 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:grid-cols-2 lg:grid-cols-8"><Campo label="Data"><input type="date" value={form.data} onChange={(e) => onChange("data", e.target.value)} className={input} /></Campo><Campo label="Origem"><input value={form.origem} onChange={(e) => onChange("origem", e.target.value.toUpperCase())} className={input} /></Campo><Campo label="Destino"><input value={form.destino} onChange={(e) => onChange("destino", e.target.value.toUpperCase())} className={input} /></Campo><Campo label="Passageiros"><input type="number" min="0" step="1" value={form.numero_passageiros} onChange={(e) => onChange("numero_passageiros", e.target.value)} className={input} /></Campo><Campo label="AC UTC"><input type="time" value={form.horario_ac} onChange={(e) => onChange("horario_ac", e.target.value)} className={input} /></Campo><Campo label="DEP UTC"><input type="time" value={form.horario_dep} onChange={(e) => onChange("horario_dep", e.target.value)} className={input} /></Campo><Campo label="POU UTC"><input type="time" value={form.horario_pouso} onChange={(e) => onChange("horario_pouso", e.target.value)} className={input} /></Campo><Campo label="COR UTC"><input type="time" value={form.horario_corte} onChange={(e) => onChange("horario_corte", e.target.value)} className={input} /></Campo><div className="flex gap-2 sm:col-span-2 lg:col-span-8"><Button type="button" size="sm" disabled={salvando} onClick={onSave} className="gap-1.5 text-[11px]"><Save size={13} /> Salvar perna</Button><Button type="button" size="sm" variant="outline" disabled={salvando} onClick={onCancel} className="text-[11px]">Cancelar</Button></div></div>;
 }
 function HistoricoJornadaItem({ registro, aberto = false, aoSalvarJornada, aoSalvarPerna, aoExcluirJornada, aoExcluirPerna, salvando, somenteLeitura = false }: { registro: Jornada; aberto?: boolean; aoSalvarJornada: (registro: Jornada, form: JornadaEditForm) => void; aoSalvarPerna: (jornada: Jornada, perna: Jornada["pernas"][number], form: PernaForm) => void; aoExcluirJornada: (registro: Jornada) => void; aoExcluirPerna: (jornada: Jornada, perna: Jornada["pernas"][number]) => void; salvando: boolean; somenteLeitura?: boolean }) {
   const [expandido, setExpandido] = useState(aberto);
@@ -126,7 +129,7 @@ function HistoricoJornadaItem({ registro, aberto = false, aoSalvarJornada, aoSal
   const [formPerna, setFormPerna] = useState<PernaForm>(pernaVazia());
   const encerrada = registro.status === "encerrada";
   const iniciarEdicaoJornada = () => { setExpandido(true); setFormJornada({ data: registro.data?.slice(0, 10) || "", apresentacao: hora(registro.horario_apresentacao), acionamento: hora(registro.horario_acionamento), pouso: hora(registro.horario_pouso), corte: hora(registro.horario_corte) }); setEditandoJornada(true); };
-  const iniciarEdicaoPerna = (perna: Jornada["pernas"][number]) => { setExpandido(true); setPernaEditandoId(perna.id); setFormPerna({ origem: perna.origem || "", destino: perna.destino || "", numero_passageiros: String(perna.numero_passageiros ?? 0), horario_ac: hora(perna.horario_ac), horario_dep: hora(perna.horario_dep), horario_pouso: hora(perna.horario_pouso), horario_corte: hora(perna.horario_corte) }); };
+  const iniciarEdicaoPerna = (perna: Jornada["pernas"][number]) => { setExpandido(true); setPernaEditandoId(perna.id); setFormPerna({ data: dataDaPerna(perna, registro.data), origem: perna.origem || "", destino: perna.destino || "", numero_passageiros: String(perna.numero_passageiros ?? 0), horario_ac: hora(perna.horario_ac), horario_dep: hora(perna.horario_dep), horario_pouso: hora(perna.horario_pouso), horario_corte: hora(perna.horario_corte) }); };
   if (somenteLeitura) return (
     <article className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -371,7 +374,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       setApresentacao(hora(jornadaNormalizada.horario_apresentacao));
       setPosCorte(jornadaNormalizada.minutos_pos_corte === 45 ? 45 : 30);
       const ultima = jornadaNormalizada.pernas[jornadaNormalizada.pernas.length - 1];
-      if (ultima) setPerna({ origem: ultima.origem || "", destino: ultima.destino || "", numero_passageiros: String(ultima.numero_passageiros ?? item.numero_passageiros ?? 0), horario_ac: hora(ultima.horario_ac), horario_dep: hora(ultima.horario_dep), horario_pouso: hora(ultima.horario_pouso), horario_corte: hora(ultima.horario_corte) });
+      if (ultima) setPerna({ data: "", origem: ultima.origem || "", destino: ultima.destino || "", numero_passageiros: String(ultima.numero_passageiros ?? item.numero_passageiros ?? 0), horario_ac: hora(ultima.horario_ac), horario_dep: hora(ultima.horario_dep), horario_pouso: hora(ultima.horario_pouso), horario_corte: hora(ultima.horario_corte) });
     }
   }, [item.data_agendada, item.id, item.numero_passageiros]);
   useEffect(() => { void carregar().catch(() => undefined).finally(() => setCarregando(false)); }, [carregar]);
@@ -448,7 +451,7 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
     finally { setSalvando(false); }
   };
   const iniciarEdicaoPernaAtual = (alvo: Jornada["pernas"][number]) => {
-    setFormPernaAtual({ origem: alvo.origem || "", destino: alvo.destino || "", numero_passageiros: String(alvo.numero_passageiros ?? 0), horario_ac: hora(alvo.horario_ac), horario_dep: hora(alvo.horario_dep), horario_pouso: hora(alvo.horario_pouso), horario_corte: hora(alvo.horario_corte) });
+    setFormPernaAtual({ data: dataDaPerna(alvo, jornada?.data), origem: alvo.origem || "", destino: alvo.destino || "", numero_passageiros: String(alvo.numero_passageiros ?? 0), horario_ac: hora(alvo.horario_ac), horario_dep: hora(alvo.horario_dep), horario_pouso: hora(alvo.horario_pouso), horario_corte: hora(alvo.horario_corte) });
     setPernaEditando(alvo.id);
   };
   const informarSituacaoDiario = (diario?: ResultadoDiarioJornada) => {
@@ -578,12 +581,12 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       if (form.origem !== alvo.origem) campos.origem = form.origem;
       if (form.destino !== alvo.destino) campos.destino = form.destino;
       if (Number(form.numero_passageiros) !== alvo.numero_passageiros) campos.numero_passageiros = Number(form.numero_passageiros);
+      const mudouData = Boolean(form.data) && form.data !== dataDaPerna(alvo, registro.data);
       for (const campo of ["horario_ac", "horario_dep", "horario_pouso", "horario_corte"] as const) {
         const anterior = alvo[campo];
-        if (form[campo] !== hora(anterior)) {
-          const diaAnterior = anterior?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
-          campos[campo] = form[campo] ? (diaAnterior ? utc(diaAnterior, form[campo]) : form[campo]) : null;
-        }
+        if (form[campo] === hora(anterior) && !(mudouData && anterior)) continue;
+        const dia = mudouData ? form.data : anterior?.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+        campos[campo] = form[campo] ? (dia ? utc(dia, form[campo]) : form[campo]) : null;
       }
       if (Object.keys(campos).length) {
         const atualizada = await atualizarPernaJornada(alvo.jornada_id || registro.id, alvo.id, campos);

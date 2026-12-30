@@ -67,6 +67,7 @@ export function httpError(
     abastecimento_em_outro_recibo: "O abastecimento deste recibo já está vinculado a outro recibo ativo. Cancele o outro recibo antes de reativar este.",
     abastecimento_ja_vinculado: "Este abastecimento já está vinculado a um recibo ou lançamento ativo.",
     cotista_aeronave_incompativel: "O cotista selecionado não pertence à aeronave da despesa.",
+    cobranca_rateio_invalido: "Os percentuais do rateio entre cotistas precisam somar 100%, sem repetir cotista.",
     cobranca_holding_indisponivel: "A cobrança de sócio de holding ainda não está disponível no recibo de colaborador.",
     schema_cobranca_colaborador_ausente: "O banco de dados ainda não foi atualizado para cobrar o cotista por este recibo.",
     despesa_origem_ja_enviada: "Esta despesa já foi enviada para este cotista. O envio foi bloqueado para evitar duplicidade; selecione outra despesa ou confira o envio existente.",

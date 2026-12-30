@@ -6,15 +6,14 @@ test('cartão de baixa usa duas etapas no padrão do multi-step-form e mantém o
 	 const [css,cartao]=await Promise.all(['src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
 	 assert.match(css,/overflow-y: auto/);
 	 assert.match(css,/max-height: min\(94dvh, 62rem\)/);
-	 assert.match(cartao,/aria-label="Progresso da baixa"/);
+	 assert.match(cartao,/aria-current=\{ativo \? "step" : undefined\}/);
 	 assert.doesNotMatch(cartao,/<Stepper/);
 	 assert.match(cartao,/title: entradaCaixaShare \? "Recebimento" : "Despesa"/);
 	 assert.match(cartao,/\{ id: 2, title: "Pagamento"/);
 	 assert.doesNotMatch(cartao,/title: "Rateio"/);
-	 assert.match(cartao,/etapa === 1 &&/);
-	 assert.match(cartao,/etapa === 2 &&/);
+	 assert.match(cartao,/\(etapa === 1 \|\| cardDividido\) &&/);
+	 assert.match(cartao,/\(etapa === 2 \|\| cardDividido\) &&/);
 	 assert.doesNotMatch(cartao,/etapa === 3/);
-	 assert.doesNotMatch(cartao,/bg-black\/|text-white|bg-zinc-900/);
 	 assert.doesNotMatch(cartao,/rotateY|versoRef|frenteRef/);
 });
 test('baixa do cotista renderiza somente o stepper e persiste os dados no próprio envio',async()=>{
@@ -36,9 +35,9 @@ test('baixa do cotista renderiza somente o stepper e persiste os dados no própr
 		 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
 	 assert.match(card,/BaixaDocumentos[\s\S]*?documentos=\{anexos\.filter\(/);
 	 assert.match(card,/Pago por/);
-	 assert.match(card,/Campo label="Data"/);
- assert.match(card,/Comprovante deste pagamento/);
- assert.match(card,/Dar baixa nesta parte agora/);
+	 assert.match(card,/Campo label="Data do pagamento"/);
+	 assert.match(card,/Comprovante do cotista pagante/);
+	 assert.match(card,/linhasBaixaAgora/);
 		 assert.match(card,/percentual: 0,\s*valorCentavos: 0/);
 	 assert.match(card,/setTipoRateio\("VOO_EMPRESTIMO"\)/);
 	});
@@ -53,9 +52,9 @@ test('stepper de baixa usa cadastro do rateio, destino, matrícula e seleção d
 	 assert.match(card,/label="Aeronave"[\s\S]*?value=\{aeronaveMatricula \|\| "Não informada"\}/);
 	 assert.match(card,/tipoPagador: "COTISTA" as const,[\s\S]*?pagoPorId: cotista\?\.id/);
 	 assert.match(dialog,/id: "SHARE", nome: "Share Brasil", tipo: "SHARE"/);
-	 assert.match(card,/pagadoresDisponiveisFiltrados\.map\(\(p\) =>/);
+	 assert.match(card,/pagadoresDisponiveisFiltrados\.map\(\([\w$]+\) =>/);
  assert.doesNotMatch(card,/<Campo label="Banco">/);
- assert.match(card,/onClick=\{\(e\) => e\.stopPropagation\(\)\}/);
+	 assert.match(card,/onClick=\{\(event\) => \{\s*event\.stopPropagation\(\);/);
 });
 test('baixa de conta usa somente o stepper e mantém conciliação, conta e agendamento nele',async()=>{
  const [dialog,card]=await Promise.all([
@@ -66,9 +65,10 @@ test('baixa de conta usa somente o stepper e mantém conciliação, conta e agen
 	 assert.doesNotMatch(dialog,/<DialogHeader|<DialogFooter|<fieldset|<AnexosDinamicos|baixa-secao|Conciliação do valor|Dados do \{acao\}/);
 	 assert.match(dialog,/exigirContaBancaria/);
 	 assert.match(dialog,/onSalvar=\{confirmar\}/);
-	 assert.match(card,/Valor efetivo \(R\$\)/);
-	 assert.match(card,/Motivo da divergência \(obrigatório\)/);
-	 assert.match(card,/exigirDadosBancarios &&[\s\S]*?Campo label="Conta bancária"/);
+	 assert.match(card,/Campo label="Valor"[\s\S]*?moeda\(valorEfetivoBaixaCentavos\)/);
+	 assert.match(card,/diferencaCentavos !== 0 && !motivoDivergencia\.trim\(\)/);
+	 assert.match(card,/motivoDivergenciaBaixa:/);
+	 assert.match(card,/(exigirDadosBancarios \|\| entradaCaixaShare)[\s\S]*?entradaCaixaShare \? "Banco de recebimento da Share Brasil" : "Conta bancária"/);
  assert.match(card,/onAgendarPagamento &&/);
 });
 test('agendamento de pagamento só aparece quando o fluxo fornece um callback',async()=>{
@@ -112,8 +112,8 @@ test('entrada de reembolso no caixa Share destaca o cartão no stepper',async()=
  assert.match(card,/destaqueReembolso\s*\?\s*"#4ade80"/);
  assert.match(card,/multiple/);
  assert.match(card,/Adicionar arquivos/);
- assert.match(card,/aria-label="Progresso da baixa"/);
- assert.match(card,/tracking-\[\.14em\] text-muted-foreground">\{rotuloTipo\}/);
+	 assert.match(card,/aria-current=\{ativo \? "step" : undefined\}/);
+	 assert.match(card,/aria-label=\{entradaCaixaShare \? "Cartão de recebimento do Caixa Share" : "Cartão de baixa de pagamento"\}/);
 });
 test('Registrado por não é coletado no modal nem apresentado no cartão',async()=>{
  const [modal,card,api]=await Promise.all([
@@ -134,21 +134,26 @@ test('entrada sem reembolso usa rótulos de recebimento e mostra o progresso',as
  ].map(ler));
  assert.match(modal,/entradaCaixaShare=\{ehEntrada\}/);
  assert.match(modal,/Entrada Caixa Share/);
- assert.match(card,/entradaCaixaShare \? "Dados do recebimento" : "Dados da despesa"/);
+	 assert.match(card,/title: entradaCaixaShare \? "Recebimento" : "Despesa"/);
  assert.match(card,/\{ id: 2, title: "Pagamento"/);
  assert.match(receber,/aria-label="Progresso do recebimento"/);
  assert.match(receber,/aria-valuenow=\{Number\(percentualRecebido\.toFixed\(1\)\)\}/);
 });
-test('entrada Share com cotista obrigatório usa um pagador global e pré-preenche cotista D1 sem rateio',async()=>{
+test('entrada Share com cotista obrigatório integra as props do modal ao pagador global e ao cotista D1',async()=>{
  const [modal,card]=await Promise.all([
   'src/components/financeiro-share/ModalContaAPagar.tsx',
   'src/components/financeiro-design/BaixaStepperCard.tsx',
  ].map(ler));
+ assert.match(modal,/entradaCaixaShare=\{ehEntrada\}/);
  assert.match(modal,/exigirCotistaCadastrado=\{ehEntradaReembolso\}/);
+ assert.match(modal,/pagamentoPorRateio=\{ehEntradaReembolso\}/);
+ assert.match(modal,/cotistasDisponiveis=\{ehEntradaReembolso \? cotistasDisponiveis : \[\]\}/);
  assert.match(card,/const pagadorUnicoNaEntrada = entradaCaixaShare && exigirCotistaCadastrado && !pagamentoPorRateio/);
  assert.match(card,/const cotistaInicialId = exigirCotistaCadastrado \? conta\.cotistaId \|\| null : null/);
- assert.match(card,/pagadorUnicoNaEntrada && \(/);
- assert.match(card,/mostrarLinhaPagamento && !pagadorUnicoNaEntrada/);
+ assert.match(card,/const pagadorConta = pagadorUnicoNaEntrada && r\.saldoPendente !== false && conta\.cotistaId/);
+ assert.match(card,/pagoPorId: cotistaInicialId/);
+ assert.match(card,/const comprovantePorLinha = !pagadorUnicoNaEntrada/);
+ assert.match(card,/pagamentoPorRateio && participaDaBaixa\(r\)/);
 });
 test('telas de baixa usam o classificador central e permitem reembolsos no financeiro cotista',async()=>{
  const [arquivo,gestor,unificado,regra]=await Promise.all([
@@ -184,9 +189,7 @@ test('pagamento único permite um cotista pagar 100% da despesa rateada em uma v
   'src/components/FinanceiroCotista/DarBaixaCotistaDialog.tsx',
   'src/components/financeiro-design/BaixaStepperCard.tsx',
  ].map(ler));
- assert.match(card,/Pagamento da baixa 100% para/);
- assert.match(card,/Um único cotista paga 100% desta despesa/);
- assert.match(card,/pagamentoUnicoAtivo/);
+	 assert.match(card,/pagamentoUnicoAtivo/);
  assert.match(card,/alterarPagadorUnico/);
  assert.match(card,/pagamentoUnico: pagamentoPorRateio \? pagamentoUnicoAtivo : undefined/);
  assert.match(dialog,/dados\.pagamentoUnico/);

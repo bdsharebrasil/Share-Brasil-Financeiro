@@ -9,14 +9,22 @@ test('pílula ao lado do cotista mostra o percentual do rateio e mantém o atalh
   assert.match(cartao, /const textoPercentualPill = \(valor: unknown\)/);
   assert.match(cartao, /onClick=\{\(\) => definirCemPorCento\(r\.id\)\}/);
   assert.match(cartao, /\{textoPercentualPill\(r\.percentual\)\}/);
-  assert.match(cartao, /setTipoRateio\("EXTRA"\)/);
+});
+
+test('normaliza o tipo legado EXTRA para VOO_EMPRESTIMO ao inicializar a baixa', async () => {
+  const cartao = await ler('src/components/financeiro-design/BaixaStepperCard.tsx');
+  assert.match(cartao, /function normalizarTipoRateio\(valor\?: string \| null\)/);
+  assert.match(cartao, /informado === "EXTRA" \? "VOO_EMPRESTIMO" : informado/);
+  assert.match(cartao, /useState\(\(\) => normalizarTipoRateio\(conta\.tipoRateio\)\)/);
 });
 
 test('cartão de recebimento de reembolso mostra total e recebido e exige fechar o valor', async () => {
   const cartao = await ler('src/components/financeiro-design/BaixaStepperCard.tsx');
-  assert.match(cartao, /\{exigirCotistaCadastrado && \(\s*<div className="mt-4 space-y-3 rounded-2xl border border-border bg-background p-4">/);
-  assert.match(cartao, />Recebido</);
+  assert.match(cartao, /role="group"\s+aria-label="Resumo da baixa"/);
+  assert.match(cartao, /\{\s*rotulo: "Valor total", valor: moeda\(valorCentavos\) \}/);
+  assert.match(cartao, /rotulo: exigirCotistaCadastrado \? "Recebido" : "Rateado"/);
   assert.match(cartao, /\(exigirCotistaCadastrado && valorPagoRateioCentavos !== valorCentavos\)/);
+  assert.match(cartao, /Faltam \{moeda\(Math\.abs\(valorCentavos - valorPagoRateioCentavos\)\)\} para fechar o recebimento/);
 });
 
 test('modal do reembolso usa percentual_uso e repassa tipo de rateio, descrição e datas', async () => {

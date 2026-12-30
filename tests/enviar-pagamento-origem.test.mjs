@@ -17,7 +17,7 @@ test("envio direto oferece origens de despesa após a seleção do cotista", () 
 });
 
 test("seleção de despesa preenche valor, descrição, categoria e anexos", () => {
-  assert.match(pagina, /descricao: String\(item\.descricao \|\| item\.numero_recibo \|\| item\.numero_relatorio/);
+  assert.match(pagina, /descricao: String\(\s*descricaoDaOrigem\s*\|\|\s*item\.descricao\s*\|\|\s*item\.numero_recibo\s*\|\|\s*item\.numero_relatorio/);
   assert.match(historico, /texto\(dados\.descricao, dados\.numero_recibo, dados\.numero_relatorio, form\.descricao\)/);
   assert.match(pagina, /value=\{form\.origem_id \|\| ""\}/);
   assert.match(pagina, /onView=\{visualizarAnexoVinculado\}/);
@@ -28,7 +28,7 @@ test("seleção de despesa preenche valor, descrição, categoria e anexos", () 
 });
 
 test("seleção e envio preservam o tipo e o ID estável da despesa de origem", () => {
-  assert.match(pagina, /origem_tipo: origemTipo, origem_id: item\.id/);
+	 assert.match(pagina, /origem_tipo:\s*origemTipo,\s*origem_id:\s*item\.id/);
   assert.match(pagina, /origem_tipo: form\.origem_tipo, origem_id: form\.origem_id/);
   assert.match(pagina, /RELATORIO_VIAGEM/);
 });

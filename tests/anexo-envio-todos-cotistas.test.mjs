@@ -31,8 +31,11 @@ test("modo somente programar não inicia o fluxo de e-mail", () => {
 });
 
 test("programação direta sem e-mail converte cotistas Holding em despesas abertas", () => {
-  assert.match(pagina, /if \(\(modoConclusao === "programar" && \(tipo === "cliente" \|\| tipo === "reembolso"\)\) \|\| vinculoRelatorio\) \{\s*for \(const cotista of cotistasParaCriar\)[\s\S]*?await converterEnvio\(envio\)/);
-  assert.match(pagina, /\['cliente', 'reembolso'\]\.includes\(envioRecemCriado\.tipo\)/);
+  assert.match(pagina, /const registroUnico: EnvioPagamento = jaCriado \?\? \{ \...\(await criarEnvioPagamento\(payload\)\), tipo \}/);
+  assert.match(pagina, /if \(chaveEnvioUnico\) \{[\s\S]*?cotistasParaCriar\.forEach\(\(cotista\) => \{[\s\S]*?criados\[cotista\.id\] = registroUnico;[\s\S]*?registros = \[registroUnico\];/);
+  assert.match(pagina, /if \(tipo === "cliente" && !vinculoRelatorio\) \{\s*\/\/ Envio único: converte uma só vez; todos os cotistas compartilham o registro\.[\s\S]*?for \(const envio of registros\.filter\(Boolean\)\) \{\s*await converterEnvio\(envio\)/);
+  assert.match(pagina, /else \{\s*for \(const cotista of cotistasParaCriar\) \{\s*const envio = criados\[cotista\.id\]/);
+  assert.match(pagina, /if \(\(modoConclusao === "programar" && \(tipo === "cliente" \|\| tipo === "reembolso"\)\) \|\| vinculoRelatorio\)/);
 });
 
 test("reabre e reenvia anexos mantendo a titularidade individual", () => {

@@ -553,7 +553,7 @@ export function BaixaStepperCard({
   ? destaqueReembolso
     ? "rgba(74, 222, 128, 0.42)"
     : despesaSoShare
-      ? "rgba(245, 228, 79, 0.42)"
+      ? "rgba(214, 176, 68, 0.52)"
     : variante === "PAGAMENTO_DIRETO_COTISTA"
       ? "rgba(96, 165, 250, 0.42)"
       : variante === "DESPESA_SHARE"
@@ -564,7 +564,7 @@ export function BaixaStepperCard({
   : destaqueReembolso
     ? "#4ade80"
     : despesaSoShare
-      ? "#f5e44f"
+    ? "#d6b044"
       : variante === "PAGAMENTO_DIRETO_COTISTA"
       ? "#60a5fa"
       : variante === "DESPESA_SHARE"

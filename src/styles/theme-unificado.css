@@ -495,7 +495,7 @@ html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card
 }
 .baixa-split-shell--orange { --baixa-fundo: 28, 14, 9; --baixa-brilho: 178, 84, 52; }
 .baixa-split-shell--blue { --baixa-fundo: 7, 13, 25; --baixa-brilho: 28, 76, 156; }
-.baixa-split-shell--yellow { --baixa-fundo: 233, 214, 64; --baixa-brilho: 233, 214, 64; }
+.baixa-split-shell--yellow { --baixa-fundo: 115, 95, 28; --baixa-brilho: 171, 145, 47; }
 .baixa-split-left {
   background: transparent;
 }

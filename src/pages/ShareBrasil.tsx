@@ -716,13 +716,12 @@ export function DocumentosShareBrasil() {
       {isOverview ? (
         <div className="space-y-5">
           <section
-            className="rounded-2xl border border-border dark:border-white/[.08] p-4 shadow-[0_18px_55px_rgba(0,0,0,.14)] md:p-5"
-            style={{ backgroundColor: "var(--light-surface, rgba(16, 26, 40, 0.54))" }}
+            className="rounded-2xl border border-border p-4 shadow-[0_18px_55px_rgba(0,0,0,.14)] md:p-5 bg-card"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm font-bold text-foreground dark:text-white">Todas as pastas</p>
-                <p className="mt-1 text-[11px] text-slate-500">
+                <p className="text-sm font-bold text-foreground">Todas as pastas</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   Visualização lado a lado · clique em um card para abrir
                 </p>
               </div>
@@ -734,7 +733,7 @@ export function DocumentosShareBrasil() {
                     if (e.key === "Enter") void addFolder();
                   }}
                   placeholder="Nome da nova pasta"
-                  className="h-9 w-full min-w-0 max-w-full flex-[1_1_12rem] bg-white/[.04] text-xs"
+                  className="h-9 w-full min-w-0 max-w-full flex-[1_1_12rem] bg-muted/50 text-xs"
                 />
                 <Button
                   type="button"
@@ -760,7 +759,7 @@ export function DocumentosShareBrasil() {
                 ))}
               </div>
             ) : (
-              <div className="mt-5 rounded-2xl border border-dashed border-border dark:border-white/10 p-10">
+              <div className="mt-5 rounded-2xl border border-dashed border-border p-10">
                 <EstadoVazio label="Nenhuma pasta criada" />
               </div>
             )}
@@ -773,7 +772,7 @@ export function DocumentosShareBrasil() {
               type="button"
               variant="ghost"
               onClick={closeFolder}
-              className="h-9 gap-2 px-1 text-xs text-muted-foreground dark:text-slate-400 hover:text-foreground dark:hover:text-white"
+              className="h-9 gap-2 px-1 text-xs text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft size={16} /> Voltar para todas as pastas
             </Button>
@@ -782,19 +781,17 @@ export function DocumentosShareBrasil() {
             </span>
           </div>
           <section
-            className="overflow-hidden rounded-2xl border border-border dark:border-white/[.08] shadow-[0_20px_60px_rgba(0,0,0,.18)]"
-            style={{ backgroundColor: "var(--light-surface, rgba(16, 26, 40, 0.76))" }}
+            className="overflow-hidden rounded-2xl border border-border shadow-[0_20px_60px_rgba(0,0,0,.18)] bg-card"
           >
             <div
-              className="relative overflow-hidden border-b border-border dark:border-white/[.08] p-5 md:p-7"
-              style={{ backgroundColor: "var(--light-surface, rgba(3, 3, 17, 0.87))" }}
+              className="relative overflow-hidden border-b border-border p-5 md:p-7 bg-card"
             >
               <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-end gap-4">
                 <div className="min-w-0 [overflow-wrap:anywhere]">
-                  <h2 className="break-words text-xl font-semibold text-foreground dark:text-slate-100">
+                  <h2 className="break-words text-xl font-semibold text-foreground">
                     {selectedFolder?.nome || "Pasta"}
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground dark:text-slate-400">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {docs.length} arquivo(s)
                   </p>
                 </div>
@@ -812,10 +809,10 @@ export function DocumentosShareBrasil() {
               </div>
             </div>
             {subfolders.length > 0 && (
-              <div className="border-b border-border dark:border-white/[.08] p-5 md:p-7">
+              <div className="border-b border-border p-5 md:p-7">
                 <div className="mb-4">
-                  <p className="text-sm font-bold text-foreground dark:text-white">Pastas nesta pasta</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground dark:text-slate-400">
+                  <p className="text-sm font-bold text-foreground">Pastas nesta pasta</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
                     Abra uma subpasta para continuar navegando pelos documentos.
                   </p>
                 </div>
@@ -833,7 +830,7 @@ export function DocumentosShareBrasil() {
               </div>
             )}
             {docs.length ? (
-              <div className="divide-y divide-white/[.06]">
+              <div className="divide-y divide-border">
                 {docs.map((item) => (
                   <button
                     type="button"
@@ -846,10 +843,10 @@ export function DocumentosShareBrasil() {
                         <FilePlus2 size={17} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-bold text-foreground dark:text-white [overflow-wrap:anywhere]">
+                        <span className="block text-sm font-bold text-foreground [overflow-wrap:anywhere]">
                           {item.nome}
                         </span>
-                        <span className="mt-1 block text-[11px] text-slate-500 [overflow-wrap:anywhere]">
+                        <span className="mt-1 block text-[11px] text-muted-foreground [overflow-wrap:anywhere]">
                           {item.tipo_arquivo || "Arquivo"} ·{" "}
                           {Math.max(1, Math.round(item.tamanho_arquivo / 1024))}{" "}
                           KB
@@ -858,7 +855,7 @@ export function DocumentosShareBrasil() {
                     </span>
                     <ChevronRight
                       size={16}
-                      className="shrink-0 text-slate-500"
+                      className="shrink-0 text-muted-foreground"
                     />
                   </button>
                 ))}
@@ -869,7 +866,7 @@ export function DocumentosShareBrasil() {
               </div>
             )}
           </section>
-          <section className="rounded-2xl border border-border dark:border-white/[.08] bg-card dark:bg-card p-4 md:p-5">
+          <section className="rounded-2xl border border-border bg-card p-4 md:p-5">
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 value={folder}
@@ -878,7 +875,7 @@ export function DocumentosShareBrasil() {
                   if (e.key === "Enter") void addFolder();
                 }}
                 placeholder="Nome da subpasta"
-                className="h-9 max-w-[220px] bg-white/[.04] text-xs"
+                className="h-9 max-w-[220px] bg-muted/50 text-xs"
               />
               <Button
                 type="button"
@@ -888,7 +885,7 @@ export function DocumentosShareBrasil() {
               >
                 <FolderPlus size={14} /> Nova subpasta
               </Button>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-muted-foreground">
                 A subpasta será criada dentro de{" "}
                 {selectedFolder?.nome || "esta pasta"}.
               </span>
@@ -1331,7 +1328,7 @@ export function ContatosClientesShareBrasil() {
     label: string,
   ) => (
     <div
-      className="flex items-center gap-1 rounded-lg border border-border dark:border-white/10 bg-card dark:bg-white/[.04] p-1"
+      className="flex items-center gap-1 rounded-lg border border-border bg-card p-1"
       role="group"
       aria-label={`Visualização ${label}`}
     >
@@ -1339,7 +1336,7 @@ export function ContatosClientesShareBrasil() {
         type="button"
         onClick={() => setView("lista")}
         aria-pressed={view === "lista"}
-        className={`flex h-8 w-8 items-center justify-center rounded-md ${view === "lista" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-white/[.06]"}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-md ${view === "lista" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
       >
         <List size={14} />
       </button>
@@ -1347,7 +1344,7 @@ export function ContatosClientesShareBrasil() {
         type="button"
         onClick={() => setView("grade")}
         aria-pressed={view === "grade"}
-        className={`flex h-8 w-8 items-center justify-center rounded-md ${view === "grade" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-white/[.06]"}`}
+        className={`flex h-8 w-8 items-center justify-center rounded-md ${view === "grade" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
       >
         <Grid2X2 size={14} />
       </button>
@@ -1384,7 +1381,7 @@ export function ContatosClientesShareBrasil() {
           }
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border dark:border-white/10 bg-card dark:bg-background text-foreground dark:text-slate-100 sm:max-w-2xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-card text-foreground sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>
               {editingContact ? "Editar contato" : "Novo contato"}
@@ -1410,7 +1407,7 @@ export function ContatosClientesShareBrasil() {
             <div
               role="group"
               aria-label="Filtrar contatos por categoria"
-              className="flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-border dark:border-white/10 bg-card dark:bg-white/[.04] p-1 sm:w-auto"
+              className="flex w-full items-center gap-1 overflow-x-auto rounded-lg border border-border bg-card p-1 sm:w-auto"
             >
               {[
                 { label: "TODOS", value: "" },
@@ -1423,7 +1420,7 @@ export function ContatosClientesShareBrasil() {
                   type="button"
                   onClick={() => setContactCategory(option.value)}
                   aria-pressed={contactCategory === option.value}
-                  className={`h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-[11px] font-bold ${contactCategory === option.value ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-secondary dark:text-slate-300 dark:hover:bg-white/[.06]"}`}
+                  className={`h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-[11px] font-bold ${contactCategory === option.value ? "bg-primary text-primary-foreground shadow-sm" : "text-foreground hover:bg-secondary "}`}
                 >
                   {option.label}
                 </button>
@@ -1433,7 +1430,7 @@ export function ContatosClientesShareBrasil() {
               <Search
                 size={16}
                 aria-hidden="true"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
               />
               <Input
                 type="search"
@@ -1441,7 +1438,7 @@ export function ContatosClientesShareBrasil() {
                 onChange={(event) => setContactSearch(event.target.value)}
                 placeholder="Nome, setor, ramal..."
                 aria-label="Buscar contatos por nome, setor, telefone ou e-mail"
-                className="h-10 rounded-lg border-border dark:border-white/10 bg-card dark:bg-secondary pl-9 text-sm text-foreground dark:text-slate-100 placeholder:text-slate-500 focus-visible:ring-sky-500/50"
+                className="h-10 rounded-lg border-border bg-card pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
               />
             </div>
             {sortSelect(contactSort, setContactSort)}
@@ -1466,7 +1463,7 @@ export function ContatosClientesShareBrasil() {
             <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {visibleContacts.map((item) => (
                 <li key={item.id}>
-                  <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border dark:border-white/10 bg-card p-4 text-foreground dark:text-slate-100 transition-colors hover:border-sky-400/30">
+                  <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 text-foreground transition-colors hover:border-primary/40">
                     <div className="absolute right-3 top-3 z-10 flex items-center gap-1">
                       <Button
                         type="button"
@@ -1474,7 +1471,7 @@ export function ContatosClientesShareBrasil() {
                         size="icon"
                         onClick={() => editContact(item)}
                         aria-label={`Editar contato ${item.nome}`}
-                        className="h-8 w-8 shrink-0 text-muted-foreground dark:text-slate-400 hover:text-sky-200"
+                        className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                       >
                         <Pencil size={14} />
                       </Button>
@@ -1485,29 +1482,29 @@ export function ContatosClientesShareBrasil() {
                     </div>
                     <div className="flex min-w-0 items-start gap-3 pr-20">
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-semibold text-foreground dark:text-white">
+                        <h3 className="truncate text-sm font-semibold text-foreground">
                           {item.nome}
                         </h3>
-                        <p className="truncate text-xs text-muted-foreground dark:text-slate-400">
+                        <p className="truncate text-xs text-muted-foreground">
                           {item.empresa ||
                             item.razao_social ||
                             "Contato profissional"}
                         </p>
                         {(item.categoria || item.empresa) && (
-                          <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100">
+                          <span className="mt-2 inline-flex max-w-full truncate rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                             {(item.categoria || item.empresa)?.toLocaleUpperCase("pt-BR")}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <dl className="mt-4 flex-1 space-y-2 border-t border-border dark:border-white/5 pt-3 text-xs text-muted-foreground dark:text-slate-300">
+                    <dl className="mt-4 flex-1 space-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
                       {item.telefone && (
                         <div className="flex min-w-0 items-center gap-2">
                           <Phone
                             size={14}
                             aria-hidden="true"
-                            className="shrink-0 text-slate-500"
+                            className="shrink-0 text-muted-foreground"
                           />
                           <dt className="sr-only">Telefone</dt>
                           <dd className="truncate">{item.telefone}</dd>
@@ -1518,7 +1515,7 @@ export function ContatosClientesShareBrasil() {
                           <Mail
                             size={14}
                             aria-hidden="true"
-                            className="shrink-0 text-slate-500"
+                            className="shrink-0 text-muted-foreground"
                           />
                           <dt className="sr-only">E-mail</dt>
                           <dd className="truncate">{item.email}</dd>
@@ -1529,7 +1526,7 @@ export function ContatosClientesShareBrasil() {
                           <MapPin
                             size={14}
                             aria-hidden="true"
-                            className="shrink-0 text-slate-500"
+                            className="shrink-0 text-muted-foreground"
                           />
                           <dt className="sr-only">Localização</dt>
                           <dd className="truncate">
@@ -1543,7 +1540,7 @@ export function ContatosClientesShareBrasil() {
                         !item.cidade &&
                         !item.uf &&
                         !item.endereco && (
-                          <div className="text-slate-500">
+                          <div className="text-muted-foreground">
                             Sem dados adicionais de contato
                           </div>
                         )}
@@ -1571,25 +1568,25 @@ export function ContatosClientesShareBrasil() {
                       className="border-b border-border/50 last:border-0 hover:bg-secondary/20"
                     >
                       <td className="px-4 py-3">
-                        <p className="font-semibold text-foreground dark:text-white">
+                        <p className="font-semibold text-foreground">
                           {item.nome}
                         </p>
-                        <p className="text-[11px] text-muted-foreground dark:text-slate-400">
+                        <p className="text-[11px] text-muted-foreground">
                           {item.empresa || item.razao_social || "Contato profissional"}
                         </p>
                         {(item.categoria || item.empresa) && (
-                          <span className="mt-2 inline-flex rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100">
+                          <span className="mt-2 inline-flex rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                             {(item.categoria || item.empresa)?.toLocaleUpperCase("pt-BR")}
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground dark:text-slate-300">
+                      <td className="px-4 py-3 text-muted-foreground">
                         {item.email || "—"}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground dark:text-slate-300">
+                      <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                         {item.telefone || "—"}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground dark:text-slate-300">
+                      <td className="px-4 py-3 text-muted-foreground">
                         <p>{[item.cidade, item.uf].filter(Boolean).join(" / ") || "—"}</p>
                         {item.endereco && (
                           <p className="mt-1 max-w-[260px] truncate text-[11px]">
@@ -1605,7 +1602,7 @@ export function ContatosClientesShareBrasil() {
                             size="icon"
                             onClick={() => editContact(item)}
                             aria-label={`Editar contato ${item.nome}`}
-                            className="h-8 w-8 shrink-0 text-muted-foreground dark:text-slate-400 hover:text-sky-200"
+                            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"
                           >
                             <Pencil size={14} />
                           </Button>
@@ -1642,7 +1639,7 @@ export function ContatosClientesShareBrasil() {
       detail="Contatos, fornecedores de combustível, hangares e hotéis."
     >
       <Feedback error={error} ok={ok} />
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border dark:border-white/[.08] bg-card dark:bg-gradient-to-r dark:from-secondary dark:to-card p-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-2">
         <div className="flex flex-wrap gap-1">
           <Button type="button" variant={tab === "contatos" ? "default" : "ghost"} onClick={() => setTab("contatos")} className="gap-2 text-xs">
             <UserRound size={14} /> CONTATOS
@@ -1669,7 +1666,7 @@ export function ContatosClientesShareBrasil() {
             </div>
             <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-center lg:w-auto">
               <div className="relative w-full sm:w-60">
-                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="search"
                   value={fuelSearch}
@@ -1690,7 +1687,7 @@ export function ContatosClientesShareBrasil() {
             <DialogContent className="ac-dialog">
               <DialogHeader className="ac-dialog-header"><DialogTitle>{supplierEditor ? "Editar fornecedor" : "Novo fornecedor"}</DialogTitle><DialogDescription>Preencha os dados do fornecedor de combustível.</DialogDescription></DialogHeader>
               <form className="ac-dialog-form" onSubmit={(e) => { e.preventDefault(); void saveSupplier(); }} aria-busy={supplierSaving}>
-                <div className="ac-form-body bg-card dark:bg-background">
+                <div className="ac-form-body bg-card">
                   <p className="ac-muted">Os campos com * são obrigatórios.</p>
                   {supplierError && <div role="alert" className="ac-notice ac-notice--error">{supplierError}</div>}
                   <div className="ac-form-grid ac-form-grid--2">
@@ -1743,25 +1740,25 @@ export function ContatosClientesShareBrasil() {
               <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {visibleFuelSuppliers.map((supplier) => (
                   <li key={supplier.id}>
-                    <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border dark:border-white/10 bg-card p-4 text-foreground dark:text-slate-100 transition-colors hover:border-sky-400/30">
+                    <article className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 text-foreground transition-colors hover:border-primary/40">
                       <div className="absolute right-3 top-3 z-10 flex items-center gap-1">
-                        <Button type="button" variant="ghost" size="icon" onClick={() => openSupplierEditor(supplier)} aria-label={`Editar fornecedor ${supplier.nome_fornecedor}`} className="h-8 w-8 shrink-0 text-muted-foreground dark:text-slate-400 hover:text-sky-200"><Pencil size={14} /></Button>
+                        <Button type="button" variant="ghost" size="icon" onClick={() => openSupplierEditor(supplier)} aria-label={`Editar fornecedor ${supplier.nome_fornecedor}`} className="h-8 w-8 shrink-0 text-muted-foreground hover:text-primary"><Pencil size={14} /></Button>
                         <DeleteButton labels={{ ...deleteContactLabels, delete: `Excluir fornecedor ${supplier.nome_fornecedor}` }} onDelete={() => removeSupplier(supplier.id)} />
                       </div>
                       <div className="flex min-w-0 items-start gap-3 pr-20">
                         <div className="min-w-0 flex-1">
-                          <h3 className="truncate text-sm font-semibold text-foreground dark:text-white">{supplier.nome_fornecedor}</h3>
-                          <p className="truncate text-xs text-muted-foreground dark:text-slate-400">{[supplier.nome_cidade, supplier.codigo_icao].filter(Boolean).join(" · ") || "Local não informado"}</p>
-                          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/30 dark:bg-sky-500/15 dark:text-sky-100"><Fuel size={11} aria-hidden="true" />COMBUSTÍVEL</span>
+                          <h3 className="truncate text-sm font-semibold text-foreground">{supplier.nome_fornecedor}</h3>
+                          <p className="truncate text-xs text-muted-foreground">{[supplier.nome_cidade, supplier.codigo_icao].filter(Boolean).join(" · ") || "Local não informado"}</p>
+                          <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary"><Fuel size={11} aria-hidden="true" />COMBUSTÍVEL</span>
                         </div>
                       </div>
-                      <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-border dark:border-white/5 pt-3 text-xs">
-                        <div className="rounded-lg border border-border dark:border-white/5 p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Avgas</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_avgas == null ? "—" : supplier.preco_avgas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
-                        <div className="rounded-lg border border-border dark:border-white/5 p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Jet</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_jet == null ? "—" : supplier.preco_jet.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
+                      <dl className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3 text-xs">
+                        <div className="rounded-lg border border-border p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Avgas</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_avgas == null ? "—" : supplier.preco_avgas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
+                        <div className="rounded-lg border border-border p-2.5"><dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Jet</dt><dd className="mt-1 text-sm font-bold tabular-nums">{supplier.preco_jet == null ? "—" : supplier.preco_jet.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</dd></div>
                       </dl>
-                      <div className="mt-3 space-y-2 text-xs text-muted-foreground dark:text-slate-300">
-                        <div className="flex min-w-0 items-center gap-2"><UserRound size={14} aria-hidden="true" className="shrink-0 text-slate-500" /><span className="sr-only">Contato</span><span className="truncate">{supplier.pessoa_contato || "Contato não informado"}</span></div>
-                        <div className="flex min-w-0 items-center gap-2"><Phone size={14} aria-hidden="true" className="shrink-0 text-slate-500" /><span className="sr-only">Telefone</span><span className="truncate">{supplier.telefone || "Telefone não informado"}</span></div>
+                      <div className="mt-3 space-y-2 text-xs text-muted-foreground">
+                        <div className="flex min-w-0 items-center gap-2"><UserRound size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" /><span className="sr-only">Contato</span><span className="truncate">{supplier.pessoa_contato || "Contato não informado"}</span></div>
+                        <div className="flex min-w-0 items-center gap-2"><Phone size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" /><span className="sr-only">Telefone</span><span className="truncate">{supplier.telefone || "Telefone não informado"}</span></div>
                       </div>
                     </article>
                   </li>
@@ -1814,7 +1811,7 @@ export function ContatosClientesShareBrasil() {
       {tab === "hangar" && (
         <section className="space-y-4">
           <Dialog open={hangarEditor !== false} onOpenChange={(open) => { if (!open && !hangarSaving) setHangarEditor(false); }}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border dark:border-white/10 bg-card dark:bg-background text-foreground dark:text-slate-100 sm:max-w-2xl">
+            <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-card text-foreground sm:max-w-2xl">
               <DialogHeader><DialogTitle>{hangarEditor ? "Editar hangar" : "Novo hangar"}</DialogTitle><DialogDescription>O cadastro será salvo automaticamente na categoria Hangar.</DialogDescription></DialogHeader>
               <FormularioCadastroContato key={hangarEditor ? hangarEditor.id : "novo-hangar"} contato={hangarEditor || undefined} categoriaInicial="HANGAR" salvando={hangarSaving} erro={hangarError} aoSalvar={salvarHangar} aoCancelar={() => setHangarEditor(false)} />
             </DialogContent>
@@ -1827,7 +1824,7 @@ export function ContatosClientesShareBrasil() {
             </div>
             <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-center lg:w-auto">
               <div className="relative w-full sm:w-60">
-                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="search"
                   value={hangarSearch}
@@ -1905,20 +1902,20 @@ export function ContatosClientesShareBrasil() {
           if (!open) setSelectedContact(null);
         }}
       >
-        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border dark:border-white/10 bg-card dark:bg-background text-foreground dark:text-slate-100 sm:max-w-lg">
+        <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border-border bg-card text-foreground sm:max-w-lg">
           <DialogHeader>
             <div className="flex items-center gap-4 pr-6">
               <div className="min-w-0 text-left">
-                <DialogTitle className="truncate text-lg text-foreground dark:text-white">
+                <DialogTitle className="truncate text-lg text-foreground">
                   {selectedContact?.nome}
                 </DialogTitle>
-                <DialogDescription className="truncate text-muted-foreground dark:text-slate-400">
+                <DialogDescription className="truncate text-muted-foreground">
                   {selectedContact?.empresa ||
                     selectedContact?.razao_social ||
                     "Contato profissional"}
                 </DialogDescription>
                 {(selectedContact?.categoria || selectedContact?.empresa) && (
-                  <span className="mt-2 inline-flex rounded-full border border-sky-600/40 bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-900 dark:border-sky-400/20 dark:bg-sky-500/10 dark:text-sky-300">
+                  <span className="mt-2 inline-flex rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                     {(selectedContact.categoria || selectedContact.empresa)?.toLocaleUpperCase("pt-BR")}
                   </span>
                 )}
@@ -1927,67 +1924,67 @@ export function ContatosClientesShareBrasil() {
           </DialogHeader>
           <dl className="grid gap-2 sm:grid-cols-2">
             {selectedContact?.telefone && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-3">
+                <dt className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Phone size={14} />
                   Telefone
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-foreground dark:text-slate-100">
+                <dd className="mt-1.5 text-sm font-medium text-foreground">
                   {selectedContact.telefone}
                 </dd>
               </div>
             )}
             {selectedContact?.email && (
-              <div className="min-w-0 rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="min-w-0 rounded-lg border border-border p-3">
+                <dt className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Mail size={14} />
                   E-mail
                 </dt>
-                <dd className="mt-1.5 break-words text-sm font-medium text-foreground dark:text-slate-100">
+                <dd className="mt-1.5 break-words text-sm font-medium text-foreground">
                   {selectedContact.email}
                 </dd>
               </div>
             )}
             {selectedContact?.empresa && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-3">
+                <dt className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Briefcase size={14} />
                   Empresa
                 </dt>
-                <dd className="mt-1.5 text-sm font-medium text-foreground dark:text-slate-100">
+                <dd className="mt-1.5 text-sm font-medium text-foreground">
                   {selectedContact.empresa}
                 </dd>
               </div>
             )}
             {selectedContact?.razao_social && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="text-xs text-slate-500">Razão social</dt>
-                <dd className="mt-1.5 break-words text-sm font-medium text-foreground dark:text-slate-100">
+              <div className="rounded-lg border border-border p-3">
+                <dt className="text-xs text-muted-foreground">Razão social</dt>
+                <dd className="mt-1.5 break-words text-sm font-medium text-foreground">
                   {selectedContact.razao_social}
                 </dd>
               </div>
             )}
             {selectedContact?.cnpj && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="text-xs text-slate-500">CNPJ</dt>
-                <dd className="mt-1.5 text-sm font-medium text-foreground dark:text-slate-100">
+              <div className="rounded-lg border border-border p-3">
+                <dt className="text-xs text-muted-foreground">CNPJ</dt>
+                <dd className="mt-1.5 text-sm font-medium text-foreground">
                   {selectedContact.cnpj}
                 </dd>
               </div>
             )}
-            {selectedContact?.nome_contato_responsavel && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-slate-500">Responsável</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.nome_contato_responsavel}</dd></div>}
-            {selectedContact?.cargo && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-slate-500">Cargo</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.cargo}</dd></div>}
+            {selectedContact?.nome_contato_responsavel && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-muted-foreground">Responsável</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.nome_contato_responsavel}</dd></div>}
+            {selectedContact?.cargo && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-muted-foreground">Cargo</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.cargo}</dd></div>}
             {(selectedContact?.categoria_tipo === "HANGAR" || selectedContact?.categoria?.toUpperCase() === "HANGAR") && (
               <>
-                {selectedContact.codigo_icao && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-slate-500">Aeroporto (ICAO)</dt><dd className="mt-1.5 text-sm font-medium">{selectedContact.codigo_icao}</dd></div>}
+                {selectedContact.codigo_icao && <div className="rounded-lg border border-border p-3"><dt className="text-xs text-muted-foreground">Aeroporto (ICAO)</dt><dd className="mt-1.5 text-sm font-medium">{selectedContact.codigo_icao}</dd></div>}
                 <div className="rounded-lg border border-border p-3 sm:col-span-2">
-                  <dt className="text-xs text-slate-500">Serviços do hangar</dt>
+                  <dt className="text-xs text-muted-foreground">Serviços do hangar</dt>
                   <dd className="mt-2 grid gap-2 sm:grid-cols-2">
-                    <span className="rounded-md bg-white/[.04] p-2 text-sm">Atendimento de pista: {selectedContact.atendimento_pista === "SIM" ? "Sim" : selectedContact.atendimento_pista === "NAO" ? "Não" : "Não informado"}</span>
-                    <span className="rounded-md bg-white/[.04] p-2 text-sm">GPU: {selectedContact.gpu === "SIM" ? selectedContact.valor_gpu === "GRATUITO" ? "Disponível · gratuito" : selectedContact.valor_gpu ? `Disponível · R$ ${selectedContact.valor_gpu}` : "Disponível · valor não informado" : selectedContact.gpu === "NAO" ? "Não disponível" : "Não informado"}</span>
-                    <span className="rounded-md bg-white/[.04] p-2 text-sm">Transfer: {selectedContact.transfer === "SIM" ? selectedContact.valor_transfer === "GRATUITO" ? "Disponível · gratuito" : selectedContact.valor_transfer ? `Disponível · R$ ${selectedContact.valor_transfer}` : "Disponível · valor não informado" : selectedContact.transfer === "NAO" ? "Não disponível" : "Não informado"}</span>
-                    <span className="rounded-md bg-white/[.04] p-2 text-sm">Ar condicionado: {selectedContact.ar_condicionado ? selectedContact.ar_condicionado === "SIM" ? "Disponível · valor não informado" : `Disponível · R$ ${selectedContact.ar_condicionado}` : "Não informado"}</span>
-                    <span className="rounded-md bg-white/[.04] p-2 text-sm">Pernoite: {selectedContact.pernoite ? selectedContact.pernoite === "SIM" ? "Disponível · valor não informado" : `Disponível · R$ ${selectedContact.pernoite}` : "Não informado"}</span>
+                    <span className="rounded-md bg-muted/50 p-2 text-sm">Atendimento de pista: {selectedContact.atendimento_pista === "SIM" ? "Sim" : selectedContact.atendimento_pista === "NAO" ? "Não" : "Não informado"}</span>
+                    <span className="rounded-md bg-muted/50 p-2 text-sm">GPU: {selectedContact.gpu === "SIM" ? selectedContact.valor_gpu === "GRATUITO" ? "Disponível · gratuito" : selectedContact.valor_gpu ? `Disponível · R$ ${selectedContact.valor_gpu}` : "Disponível · valor não informado" : selectedContact.gpu === "NAO" ? "Não disponível" : "Não informado"}</span>
+                    <span className="rounded-md bg-muted/50 p-2 text-sm">Transfer: {selectedContact.transfer === "SIM" ? selectedContact.valor_transfer === "GRATUITO" ? "Disponível · gratuito" : selectedContact.valor_transfer ? `Disponível · R$ ${selectedContact.valor_transfer}` : "Disponível · valor não informado" : selectedContact.transfer === "NAO" ? "Não disponível" : "Não informado"}</span>
+                    <span className="rounded-md bg-muted/50 p-2 text-sm">Ar condicionado: {selectedContact.ar_condicionado ? selectedContact.ar_condicionado === "SIM" ? "Disponível · valor não informado" : `Disponível · R$ ${selectedContact.ar_condicionado}` : "Não informado"}</span>
+                    <span className="rounded-md bg-muted/50 p-2 text-sm">Pernoite: {selectedContact.pernoite ? selectedContact.pernoite === "SIM" ? "Disponível · valor não informado" : `Disponível · R$ ${selectedContact.pernoite}` : "Não informado"}</span>
                   </dd>
                 </div>
               </>
@@ -1995,23 +1992,23 @@ export function ContatosClientesShareBrasil() {
             {(selectedContact?.cidade ||
               selectedContact?.uf ||
               selectedContact?.endereco) && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3">
-                <dt className="flex items-center gap-2 text-xs text-slate-500">
+              <div className="rounded-lg border border-border p-3">
+                <dt className="flex items-center gap-2 text-xs text-muted-foreground">
                   <MapPin size={14} />
                   Localização
                 </dt>
-                <dd className="mt-1.5 break-words text-sm font-medium text-foreground dark:text-slate-100">
+                <dd className="mt-1.5 break-words text-sm font-medium text-foreground">
                   {[selectedContact.cidade, selectedContact.uf]
                     .filter(Boolean)
                     .join(" / ") || selectedContact.endereco}
                 </dd>
               </div>
             )}
-            {selectedContact?.endereco && <div className="rounded-lg border border-border p-3 sm:col-span-2"><dt className="text-xs text-slate-500">Endereço</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.endereco}</dd></div>}
+            {selectedContact?.endereco && <div className="rounded-lg border border-border p-3 sm:col-span-2"><dt className="text-xs text-muted-foreground">Endereço</dt><dd className="mt-1.5 break-words text-sm font-medium">{selectedContact.endereco}</dd></div>}
             {selectedContact?.observacoes && (
-              <div className="rounded-lg border border-border dark:border-white/5 p-3 sm:col-span-2">
-                <dt className="text-xs text-slate-500">Observações</dt>
-                <dd className="mt-1.5 whitespace-pre-wrap break-words text-sm text-foreground dark:text-slate-100">
+              <div className="rounded-lg border border-border p-3 sm:col-span-2">
+                <dt className="text-xs text-muted-foreground">Observações</dt>
+                <dd className="mt-1.5 whitespace-pre-wrap break-words text-sm text-foreground">
                   {selectedContact.observacoes}
                 </dd>
               </div>
@@ -2988,7 +2985,7 @@ function CalendarPanel({
           </Button>
         </div>
       </div>
-      <div className="mt-4 grid min-w-0 gap-4 ">
+      <div className="mt-4 grid min-w-0 gap-4">
         <div>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-muted-foreground">
             {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((day) => (

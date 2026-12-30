@@ -1702,6 +1702,7 @@ export function encerrarJornadaVoo(id: string, payload: { horario_pouso?: string
 export type NovaPernaJornadaPayload = Record<string, unknown> & { confirmar_excedente?: boolean };
 export function adicionarPernaJornada(id: string, payload: NovaPernaJornadaPayload) { return colaboradorRequest<{ id: string; status: string; status_agendamento?: string; diario_bordo?: ResultadoDiarioJornada }>(`/api/interno/jornadas/${id}/pernas`, { method: "POST", body: JSON.stringify(payload) }); }
 export function atualizarPernaJornada(jornadaId: string, pernaId: string, payload: Record<string, unknown>) { return colaboradorRequest<{ id: string; status: string; status_agendamento?: string; diario_bordo?: ResultadoDiarioJornada }>(`/api/interno/jornadas/${jornadaId}/pernas/${pernaId}`, { method: "PATCH", body: JSON.stringify(payload) }); }
+export function abrirNovaJornadaNoTrecho(jornadaId: string, pernaId: string, payload: { data: string; confirmar_excedente?: boolean }) { return colaboradorRequest<{ jornada_id: string; numero_jornada: number; status_agendamento?: string; diario_bordo?: ResultadoDiarioJornada }>(`/api/interno/jornadas/${encodeURIComponent(jornadaId)}/pernas/${encodeURIComponent(pernaId)}/nova-jornada`, { method: "POST", body: JSON.stringify(payload) }); }
 export function excluirPernaJornada(jornadaId: string, pernaId: string) { return colaboradorRequest<{ success: boolean; id: string }>(`/api/interno/jornadas/${encodeURIComponent(jornadaId)}/pernas/${encodeURIComponent(pernaId)}`, { method: "DELETE" }); }
 
 export type RelatorioDespesaViagem = {

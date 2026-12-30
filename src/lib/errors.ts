@@ -60,7 +60,11 @@ export function httpError(
   };
   const mensagensOperacionais: Record<string, string> = {
     banco_em_importacao: "O banco de dados está ocupado processando uma importação. Aguarde alguns segundos e tente criar o lançamento novamente.",
-    jornada_impossivel: "A jornada excede 24 horas entre apresentação e corte. Corrija os horários do voo antes de encerrá-la.",
+    jornada_impossivel: "A jornada excede 24 horas entre apresentação e corte. Se um trecho é de outro dia, use \"Abrir nova jornada neste trecho\"; senão, corrija os horários.",
+    nova_jornada_antes_do_corte: "Nesta data, o trecho começa antes do fim do trecho anterior. Escolha outra data.",
+    diario_ja_assinado: "Este trecho já foi assinado no Diário de Bordo e não pode ser alterado por aqui.",
+    diario_mes_fechado: "O mês deste trecho está fechado no Diário de Bordo.",
+    diario_outra_competencia: "A nova data cai em outro mês do Diário de Bordo. Revise o lançamento no Diário antes de mudar a data.",
   };
   const mensagensFinanceiras: Record<string, string> = {
     recibo_nao_pode_cancelar_baixa_realizada: "Este recibo não pode ser cancelado porque já existe pagamento ou recebimento baixado para ele.",

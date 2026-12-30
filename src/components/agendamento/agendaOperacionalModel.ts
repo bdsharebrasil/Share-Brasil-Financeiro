@@ -69,6 +69,20 @@ export function tripulacaoDaJornada(jornada: JornadaVoo | undefined, agendado?: 
   return { registrada: false, pessoas: previstos.filter(p => Boolean(p.nome)).map(p => ({ ...p, nome: p.nome! })) };
 }
 
+/** Dia em que o trecho voou. Só usa a data da jornada quando ainda não há horário real. */
+export function dataDoTrecho(perna: Pick<JornadaVoo["pernas"][number], "horario_ac" | "horario_dep" | "horario_pouso" | "horario_corte">, dataJornada?: string | null) {
+  const real = [perna.horario_ac, perna.horario_dep, perna.horario_pouso, perna.horario_corte].find(h => /^\d{4}-\d{2}-\d{2}/.test(h || ""));
+  return (real || dataJornada || "").slice(0, 10);
+}
+
+/** Um trecho pode iniciar nova jornada quando a atual está aberta e tudo antes dele já foi cortado. */
+export function podeAbrirJornadaNoTrecho(jornada: Pick<JornadaVoo, "status" | "pernas"> | null | undefined, pernaId: string) {
+  if (!jornada || statusNormalizado(jornada.status) === "encerrada") return false;
+  const posicao = jornada.pernas.findIndex(p => p.id === pernaId);
+  return posicao > 0 && Boolean(jornada.pernas[posicao].horario_ac) &&
+    jornada.pernas.slice(0, posicao).every(p => p.horario_pouso && p.horario_corte);
+}
+
 /** Pernas reais de todas as jornadas da mesma operação, sem duplicar PIC/SIC ou histórico. */
 export function listarPernasOperacao(jornadas: JornadaVoo[]) {
   return jornadas

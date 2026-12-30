@@ -7,7 +7,7 @@ import { nomeFornecedorLancamento, nomePagadoresDoLancamento, numerosDocumentosD
 import { categoriasDoParticipante, fmt, horas, horasAtribuidas, voosDoCotistaComFallback, money, norm, projetarCustos, type Balanco, type DashboardBalanco, type LinhaLancamento, type ParticipanteBalanco } from "@/lib/balanco-aeronave";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
-import { calcularAcertoContasCotistas, type ResultadoAcertoCotistas } from "@/lib/acerto-contas-cotistas";
+import { lerAcertoCotistas, type ResultadoAcertoCotistas } from "@/lib/acerto-contas-cotistas";
 
 import { calcularInformativosVoo, formatarHoras, NM_EM_KM, CIRCUNFERENCIA_TERRA_KM } from "@/lib/informativos-voo-cotista";
 
@@ -418,7 +418,7 @@ function AcertoPage({ resultado, ids, aeronave, periodo, participante }: { resul
     <Page size="A4" orientation="landscape" style={STYLE.page}>
       <Chrome aeronave={aeronave} participante={participante} />
       <SectionHeading section="01 · Balanço" period={periodo} />
-      <Title sub="Custo atribuído × pagamentos pessoais confirmados no período">Acerto entre cotistas</Title>
+      <Title sub={`Somente ${periodo}, sem saldo de meses anteriores. Pagamentos até ${resultado.fim ? dataBr(resultado.fim) : "o fim do período"}`}>Acerto entre cotistas</Title>
       {!b ? <Elevated accent={C.loan}><Text style={STYLE.paragraph}>{resultado.erro || "Fonte detalhada indisponível para o acerto entre cotistas."}</Text></Elevated> : <>
         <Elevated accent={C.blue} pad={0}>
           <Table headers={["Cotista", "Custo atribuído", "Pagamento pessoal", "Em aberto na conta", "Diferença"]} widths={[2.4, 1, 1, 1, 1]}
@@ -582,7 +582,7 @@ function reportTitle(period: string) {
 
 export function BalancoClientePdf({ balanco, dashboard, participantes, p, aeronave, baseAeronave, cotistas = [], fornecedores = [], horasProjetadas = 10, fatorFixo = 1, lancamentos, consolidado = false, resultadoAcerto, relatorioGeral }: Props) {
   const participantesDoPdf = participantes ?? (p ? [p] : []);
-  const acerto = resultadoAcerto ?? calcularAcertoContasCotistas(dashboard?.balanco_fontes, balanco.meses);
+  const acerto = resultadoAcerto ?? lerAcertoCotistas(dashboard?.acerto_cotistas, balanco.meses, dashboard?.balanco_detalhado_erro);
   const periodo = balanco.meses.map(rotuloMesCotista).join(" · ");
   const periodoCurto = reportTitle(periodo);
   const mesesCapa = [...new Set(balanco.meses)].sort();

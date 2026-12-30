@@ -6,7 +6,8 @@ import { definirResponsavelConta } from "@/lib/financeiro-share-api";
 type Props = {
   aeronaveId: string;
   balanco: BalancoAcertoCotistas;
-  onSalvo: (rateioIds: string[], responsavelId: string | null) => void;
+  /** Recarrega o painel: o saldo com o novo responsável vem do backend. */
+  onSalvo?: () => Promise<void>;
 };
 
 export function ContasPagoPor({ aeronaveId, balanco, onSalvo }: Props) {
@@ -22,7 +23,7 @@ export function ContasPagoPor({ aeronaveId, balanco, onSalvo }: Props) {
     setErro("");
     try {
       await definirResponsavelConta(aeronaveId, ids, responsavel);
-      onSalvo(ids, responsavel);
+      await onSalvo?.();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {

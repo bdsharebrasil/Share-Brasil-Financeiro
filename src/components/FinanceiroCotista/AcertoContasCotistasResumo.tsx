@@ -1,23 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, ArrowLeftRight, ArrowUpDown } from "lucide-react";
 import { money } from "@/lib/balanco-aeronave";
 import { simularProximaDespesa } from "@/lib/balanco-cotistas";
-import {
-  calcularAcertoAcumuladoCotistas,
-  calcularAcertoContasCotistas,
-  type FontesAcertoCotistas,
-  type ResultadoAcertoCotistas,
-} from "@/lib/acerto-contas-cotistas";
+import type { ResultadoAcertoCotistas } from "@/lib/acerto-contas-cotistas";
 import { cn } from "@/lib/utils";
 import { CartaoWidget, GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
 import { ContasPagoPor } from "./ContasPagoPor";
 
 type Props = {
-  fontes: FontesAcertoCotistas;
-  erroFonte?: string | null;
   mesesSelecionados: string[];
-  resultado?: ResultadoAcertoCotistas;
+  resultado: ResultadoAcertoCotistas;
   aeronaveId?: string;
+  aoAtualizar?: () => Promise<void>;
 };
 
 type Simulacao = ReturnType<typeof simularProximaDespesa>;
@@ -51,30 +45,10 @@ const competenciaAviso = (valor: string) => {
 
 export function AcertoContasCotistasResumo({
   aeronaveId,
-  fontes: fontesOriginais,
-  erroFonte,
   mesesSelecionados,
-  resultado,
+  resultado: calculo,
+  aoAtualizar,
 }: Props) {
-  // "Pago por" alterado nesta tela, aplicado sem esperar recarregar o painel.
-  const [marcados, setMarcados] = useState<Record<string, string | null>>({});
-  const alterado = Object.keys(marcados).length > 0;
-  const fontes = useMemo(
-    () => !alterado || !fontesOriginais ? fontesOriginais : {
-      ...fontesOriginais,
-      rateios: fontesOriginais.rateios.map((r) => r.id in marcados ? { ...r, responsavelId: marcados[r.id] } : r),
-    },
-    [fontesOriginais, marcados, alterado],
-  );
-  const calculo = useMemo(
-    () => (!alterado && resultado) || calcularAcertoContasCotistas(fontes, mesesSelecionados),
-    [fontes, mesesSelecionados, resultado, alterado],
-  );
-  const acumulado = useMemo(
-    () => calcularAcertoAcumuladoCotistas(fontes, calculo.fim),
-    [fontes, calculo.fim],
-  );
-
   const [valorSimulado, setValorSimulado] = useState("12000");
   const [categoriaSimulada, setCategoriaSimulada] = useState("Combustível");
   const [pesosSimulados, setPesosSimulados] = useState<Record<string, string>>({});
@@ -90,15 +64,15 @@ export function AcertoContasCotistasResumo({
         className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground"
         role="status"
       >
-        {erroFonte || calculo.erro || "Não foi possível calcular o acerto de contas."}
+        {calculo.erro || "Não foi possível calcular o acerto de contas."}
       </div>
     );
   }
 
-  const balancoPeriodo = calculo.balanco;
+  const { balanco: balancoPeriodo, acumulado } = calculo;
   const balanco =
-    baseSimulacao === "acumulado" && acumulado.balanco
-      ? acumulado.balanco
+    baseSimulacao === "acumulado" && acumulado
+      ? acumulado
       : balancoPeriodo;
 
   const participantes = balanco.saldos
@@ -119,7 +93,7 @@ export function AcertoContasCotistasResumo({
   const meses = [...new Set(mesesSelecionados)].sort();
   const rotuloPeriodo = meses.map(competenciaAviso).join(", ");
   const dataFim = calculo.fim ? dataBr(calculo.fim) : "";
-  const usaAcumulado = baseSimulacao === "acumulado" && Boolean(acumulado.balanco);
+  const usaAcumulado = baseSimulacao === "acumulado" && Boolean(acumulado);
 
   const pesosIguais = participantes.map((item, index) => ({
     id: item.id,
@@ -168,7 +142,7 @@ export function AcertoContasCotistasResumo({
 
   const melhor = simulacao.dados?.cenarios[0];
   const avisos = new Map(
-    (acumulado.balanco?.avisosDetalhados ?? []).map((aviso) => [
+    (acumulado?.avisosDetalhados ?? []).map((aviso) => [
       aviso.mensagem,
       aviso,
     ]),
@@ -246,7 +220,7 @@ export function AcertoContasCotistasResumo({
           <button
             type="button"
             aria-pressed={usaAcumulado}
-            disabled={!acumulado.balanco}
+            disabled={!acumulado}
             onClick={() => setBaseSimulacao("acumulado")}
             className={cn(
               "rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50",
@@ -258,6 +232,12 @@ export function AcertoContasCotistasResumo({
             Acerto acumulado até {dataFim}
           </button>
         </div>
+
+        <p className="text-[11px] text-muted-foreground">
+          {usaAcumulado
+            ? `Soma os meses anteriores. O PDF mostra só ${rotuloPeriodo}.`
+            : "Mesmo período do PDF, sem saldo de meses anteriores."}
+        </p>
 
         {balanco.avisos.length > 0 && (
           <span className="inline-flex items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
@@ -360,9 +340,7 @@ export function AcertoContasCotistasResumo({
         <ContasPagoPor
           aeronaveId={aeronaveId}
           balanco={balanco}
-          onSalvo={(ids, responsavel) =>
-            setMarcados((atual) => ({ ...atual, ...Object.fromEntries(ids.map((id) => [id, responsavel])) }))
-          }
+          onSalvo={aoAtualizar}
         />
       )}
         </>

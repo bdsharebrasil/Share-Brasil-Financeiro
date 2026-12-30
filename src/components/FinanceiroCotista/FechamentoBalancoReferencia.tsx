@@ -997,11 +997,11 @@ export function FechamentoBalancoReferencia({
           className="min-w-0 space-y-4"
         >
           <Tabs defaultValue="mensal" className="w-full max-w-5xl space-y-3">
-            <TabsList className="grid h-auto w-full max-w-md grid-cols-2 rounded-xl border border-border bg-muted/40 p-1" aria-label="Detalhamento de custos">
-              <TabsTrigger value="mensal" className="rounded-lg px-4 py-2 text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+            <TabsList className="w-full sm:w-auto" aria-label="Detalhamento de custos">
+              <TabsTrigger value="mensal" className="flex-1">
                 Detalhamento mensal
               </TabsTrigger>
-              <TabsTrigger value="categoria" className="rounded-lg px-4 py-2 text-xs data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+              <TabsTrigger value="categoria" className="flex-1">
                 Por categoria
               </TabsTrigger>
             </TabsList>

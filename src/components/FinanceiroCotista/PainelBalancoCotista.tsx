@@ -398,22 +398,6 @@ export function PainelBalancoCotista({
             Valores preservados sem arredondamentos que alterem rateios nem redistribuição automática de diferenças.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={aoIrParaLancamentos}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
-          >
-            <Receipt size={13} /> Centro de custo
-          </button>
-          <button
-            type="button"
-            onClick={aoIrParaDiario}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
-          >
-            <Plane size={13} /> Diário de bordo
-          </button>
-        </div>
       </div>
 
       {/* Navegação por assunto para manter o painel limpo e organizado */}
@@ -447,6 +431,22 @@ export function PainelBalancoCotista({
               {rotulo}
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap items-end justify-start gap-2 pt-[10px] pb-3 min-h-8 max-w-[500px] grow-0 h-auto">
+          <button
+            type="button"
+            onClick={aoIrParaLancamentos}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+          >
+            <Receipt size={13} /> Centro de custo
+          </button>
+          <button
+            type="button"
+            onClick={aoIrParaDiario}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+          >
+            <Plane size={13} /> Diário de bordo
+          </button>
         </div>
       </div>
 

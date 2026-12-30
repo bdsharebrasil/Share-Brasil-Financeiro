@@ -295,7 +295,7 @@ export function PainelBalancoCotista({
   const dadosGauge = useMemo(
     () => [
       { name: "Quitado", value: resumoFinanceiro.percentualPago, fill: "#1e8e6e" },
-      { name: "Pendente", value: Math.max(0, 100 - resumoFinanceiro.percentualPago), fill: "var(--muted)" },
+      { name: "Pendente", value: Math.max(0, 100 - resumoFinanceiro.percentualPago), fill: "#cbd5e1" },
     ],
     [resumoFinanceiro.percentualPago],
   );

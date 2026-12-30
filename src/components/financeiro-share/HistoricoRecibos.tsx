@@ -250,7 +250,7 @@ export default function HistoricoRecibos({
   return (
     <section className="documentos-despesas-painel overflow-hidden">
       <div className="documentos-despesas-secao">
-        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-background/35 p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
+        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-[rgba(11,22,40,0.24)] p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
           <label className="block md:col-span-1">
             <span className="mb-1.5 block px-1 text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">
               Buscar

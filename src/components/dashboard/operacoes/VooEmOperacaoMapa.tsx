@@ -4,6 +4,7 @@ import type { LineLayerSpecification, MapRef } from "react-map-gl/maplibre";
 import type { FeatureCollection, LineString } from "geojson";
 import { Plane } from "lucide-react";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/lib/maplibre-worker";
 
 import { segmentosTrilha, horarioRastreio, vooComSinalNoAr } from "@/lib/rastreio";
 import { coordenadaRastreioValida, pontosParaEnquadrar, trechosPlanejados } from "@/lib/rastreio-mapa";
@@ -274,7 +275,7 @@ export default function VooEmOperacaoMapa({
         </div>
       )}
 
-      <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-2">
+      <div className="pointer-events-none absolute bottom-7 left-3 right-3 flex flex-wrap items-center gap-2">
         <span className="rounded-md border border-white/20 bg-slate-950/85 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow">
           {posicaoAoVivo ? "● Posição ADS-B ao vivo" : ultimaPosicaoSemAgendamento && voo.rastreio ? `Última posição ADS-B · ${Math.max(0, Math.round(voo.rastreio.visto_ha_s ?? 0))}s atrás` : temTrilha ? "Histórico ADS-B"
             : temRota ? "Rota prevista" : "Aguardando coordenadas dos aeródromos"}

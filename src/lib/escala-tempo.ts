@@ -56,12 +56,10 @@ export function montarBlocos(
     const decolagem = instanteUtc(dataIni, voo.horario_previsto_agendamento);
     const inicio = decolagem != null ? decolagem - MIN_APRESENTACAO * MIN : diaUtc(dataIni);
 
-    const corte = instanteUtc(dataFim, voo.horario_corte);
     const pouso = instanteUtc(dataFim, voo.horario_pouso_previsto);
     let fim: number;
     let estimado = false;
-    if (corte != null) fim = corte;
-    else if (pouso != null) fim = pouso + MIN_CORTE * MIN;
+    if (pouso != null) fim = pouso + MIN_CORTE * MIN;
     else if (!multiDia && decolagem != null) { fim = decolagem + (DURACAO_PADRAO_MIN + MIN_CORTE) * MIN; estimado = true; }
     else { fim = diaUtc(dataFim) + DIA; estimado = true; } // viagem de vários dias: até o fim do último dia
     if (fim <= inicio) fim += DIA;
@@ -69,11 +67,12 @@ export function montarBlocos(
     const rota = `${voo.origem} → ${voo.destino}`;
     ([[voo.piloto_id, "PIC"], [voo.copiloto_id, "SIC"]] as const).forEach(([id, papel]) => {
       if (!id) return;
+      const liberadoEm = instanteUtc(dataFim, papel === "PIC" ? voo.piloto_liberado_em : voo.copiloto_liberado_em);
       blocos.push({
         id: `voo:${voo.id}:${papel}`, vooId: voo.id, tripulanteId: id,
         tripulanteNome: nomes.get(id) || (papel === "PIC" ? voo.piloto_nome : voo.copiloto_nome) || "Tripulante",
         variante: papel.toLowerCase(), titulo: voo.numero_voo || "Voo sem nº", detalhe: `${rota} · ${papel}`,
-        inicio, fim, diaInteiro: false, estimado,
+        inicio, fim: liberadoEm ?? fim, diaInteiro: false, estimado: liberadoEm == null && estimado,
       });
     });
   }

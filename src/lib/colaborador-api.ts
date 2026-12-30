@@ -672,6 +672,8 @@ export type EscalaAgendamento = {
   horario_previsto_agendamento?: string | null;
   horario_pouso_previsto?: string | null;
   horario_corte?: string | null;
+  piloto_liberado_em?: string | null;
+  copiloto_liberado_em?: string | null;
 };
 
 export type DisponibilidadeTripulacao = {

@@ -26,7 +26,9 @@ function contraste(a, b) {
 test("modo claro não reintroduz tokens escuros em cartões e tabelas", () => {
   assert.doesNotMatch(infraestrutura, /Modo light: cards e tabelas usam #0D1317/);
   assert.doesNotMatch(infraestrutura, /background-color:\s*#DADDDD/);
-  assert.match(temaBase.split("\n.dark {", 1)[0], /--card:\s*0 0% 100%/);
+  const card = temaBase.split("\n.dark {", 1)[0].match(/--card:\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/);
+  assert.ok(card, "Token --card deve usar o formato HSL");
+  assert.deepEqual(card.slice(1).map(Number), [0, 0, 100]);
 });
 
 test("ações e estados da agenda mantêm contraste de texto no tema claro", () => {

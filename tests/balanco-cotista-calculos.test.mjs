@@ -157,7 +157,7 @@ test("seleção de meses descontínuos não inclui voos intermediários", () => 
 });
 
 test("combustível calcula preço médio por litro e consumo por hora de voo", () => {
-  const d = dashboard([cotista("a")], [voo({ horas: 2, consumoEstimadoLitros: 30 })], [
+  const d = dashboard([cotista("a")], [voo({ horas: 2, horasVoo: 2, consumoEstimadoLitros: 30 })], [
     despesa(50000, "FIXO", { categoria: "Combustível" }),
   ]);
   d.balanco_operacional.abastecimentos = [
@@ -171,7 +171,7 @@ test("combustível calcula preço médio por litro e consumo por hora de voo", (
 });
 
 test("três cotistas conservam horas e consumo compartilhado sem arredondar cada parcela", () => {
-  const b = montar(dashboard([cotista("a", 33.33), cotista("b", 33.33), cotista("c", 33.34)], [voo({ horas: 1, consumoEstimadoLitros: 60 })]));
+  const b = montar(dashboard([cotista("a", 33.33), cotista("b", 33.33), cotista("c", 33.34)], [voo({ horas: 1, horasVoo: 1, consumoEstimadoLitros: 60 })]));
   near(b.participantes.reduce((s, p) => s + p.horas, 0), 1);
   for (const p of b.participantes) near(p.consumoHora, 60);
 });

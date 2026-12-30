@@ -52,6 +52,8 @@ test("mapa sem coordenadas oficiais não inventa linha da rota", () => {
 });
 test("tema claro não força cor de todos os títulos nem sombra branca sobre texto", () => {
   const css = ler("../src/styles/theme-unificado.css");
+  const titulosDashboard = ler("../src/components/dashboard/ComponentesDashboard.tsx");
   assert.doesNotMatch(css, /html:not\(\.dark\) :is\(h1, h2, h3, h4, h5, h6\) \{\s*color:/);
-  assert.match(css, /\.hero-panel h1 \{ color: white; text-shadow: none;/);
+  assert.match(titulosDashboard, /<h1[^>]*className="[^"]*text-white/);
+  assert.match(css, /html:not\(\.dark\) :where\(h1, h2, h3, h4, h5, h6\) \{[^}]*text-shadow: none;/);
 });

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 const page = await readFile(new URL('../src/pages/GerenciarCotistas.tsx', import.meta.url), 'utf8');
-const dialogoLancamento = await readFile(new URL('../src/components/FinanceiroCotista/NovoLancamentoCotistaDialog.tsx', import.meta.url), 'utf8');
+const dialogoCaixaHolding = await readFile(new URL('../src/components/caixa-holding/NovoMovimentoHoldingDialog.tsx', import.meta.url), 'utf8');
 
 test('cadastro de holding oferece Share e fluxo próprio', () => {
   assert.match(page, /fluxo_financeiro: "share"/);
@@ -29,12 +29,13 @@ test('holding exige aeronave no primeiro vínculo e oferece edição/exclusão d
   assert.match(page, /100% da holding/);
 });
 
-test('aporte de holding grava aeronave, conta e forma com rateio fixo de 100% ao depositante', () => {
-  assert.match(dialogoLancamento, /aeronave_id: aeronaveId \|\| undefined/);
-  assert.match(dialogoLancamento, /categoria_nome: aporteHolding[\s\S]*?"ENTRADA BANCARIA"/);
-  assert.match(dialogoLancamento, /grupo_categoria: aporteHolding \? "APORTE CLIENTE"/);
-  assert.match(dialogoLancamento, /tipo_rateio: aporteHolding \? "FIXO"/);
-  assert.match(dialogoLancamento, /conta_bancaria_id: aporteHolding[\s\S]*?contaBancariaAporteId/);
-  assert.match(dialogoLancamento, /forma_pagamento: aporteHolding[\s\S]*?formaPagamentoAporte/);
-  assert.match(dialogoLancamento, /percentual: 100,\s*valor_centavos: valorCentavos/);
+test('caixa da holding permite registrar aporte com sócio, conta e forma de pagamento', () => {
+  assert.match(dialogoCaixaHolding, /const FLUXOS = \["SAIDA", "ENTRADA", "APORTE", "ESTORNO"\]/);
+  assert.match(dialogoCaixaHolding, /setFluxo\(fluxoValido\)/);
+  assert.match(dialogoCaixaHolding, /socio_id: socioId \|\| undefined/);
+  assert.match(dialogoCaixaHolding, /conta_bancaria_id: contaId \|\| undefined/);
+  assert.match(dialogoCaixaHolding, /tipo_caixa: entradaOuAporte \? "HOLDING" : tipoCaixa/);
+  assert.match(dialogoCaixaHolding, /fluxo,\s*valor_centavos: valorCentavos/);
+  assert.match(dialogoCaixaHolding, /forma_pagamento: formaPagamento \|\| undefined/);
+  assert.match(dialogoCaixaHolding, /fluxo === "ENTRADA" \|\| fluxo === "APORTE"\s*\? undefined/);
 });

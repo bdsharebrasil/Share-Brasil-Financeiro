@@ -21,6 +21,7 @@ import MapLibre, {
 } from "react-map-gl/maplibre";
 import type { FeatureCollection, LineString } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
+import "@/lib/maplibre-worker";
 import {
   Plane,
   Clock3,

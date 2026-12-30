@@ -330,9 +330,15 @@ function useDadosFichaOperacional({
     coordDestinoSalva || extrairCoord(consultaDestino.data?.airport?.coordinates);
 
   const sinalAoVivo = Boolean(vivo && !erroAoVivo && vooComSinalNoAr(vivo));
+  const posicaoRecente = Boolean(
+    rastreio?.rastreio &&
+      rastreio.rastreio.visto_ha_s != null &&
+      rastreio.rastreio.visto_ha_s >= 0 &&
+      rastreio.rastreio.visto_ha_s <= 120
+  );
   const mapaReal = Boolean(
     rastreio &&
-      (sinalAoVivo || rastreio.trilha?.length)
+      (sinalAoVivo || posicaoRecente || rastreio.trilha?.length)
   );
 
   // --- Estimativas de voo ---

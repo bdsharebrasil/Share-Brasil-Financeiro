@@ -64,8 +64,8 @@ export default function VooEmOperacaoMapa({
   const posicaoAoVivo: Coord | null = useMemo(() => pernaAtualVisivel && !historico && vooComSinalNoAr(voo) && voo.rastreio
     && coordenadaRastreioValida(voo.rastreio)
     ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [historico, pernaAtualVisivel, voo]);
-  // Sem agendamento, o marcador ao vivo aparece também com sinal atrasado (até 120 s) ou em solo: a aeronave da frota não some do mapa.
-  const ultimaPosicaoSemAgendamento: Coord | null = useMemo(() => pernaAtualVisivel && voo.sem_agendamento && !posicaoAoVivo && voo.rastreio
+  // Exibe o marcador da última posição recebida (até 120 s) também em sinal atrasado ou em solo para não esconder a aeronave do mapa.
+  const ultimaPosicaoSemAgendamento: Coord | null = useMemo(() => pernaAtualVisivel && !posicaoAoVivo && voo.rastreio
     && voo.rastreio.visto_ha_s !== null && voo.rastreio.visto_ha_s >= 0 && voo.rastreio.visto_ha_s <= 120
     && coordenadaRastreioValida(voo.rastreio)
     ? { lat: voo.rastreio.lat, lon: voo.rastreio.lon } : null, [pernaAtualVisivel, voo, posicaoAoVivo]);

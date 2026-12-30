@@ -6,6 +6,7 @@ import {
   linhasDeContasAReceber,
   linhasDeLancamentosEntradaShare,
 } from "../src/components/financeiro-share/linhas-contas.ts";
+import { podeDarBaixa } from "../src/lib/regras-baixa.ts";
 import { statusPagamentoCotista } from "../src/lib/status-pagamento-cotista.ts";
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
@@ -32,11 +33,15 @@ test("dashboard preserva a classificação financeira individual enviada em snak
       {
         id: "cliente-em-aberto",
         status: "EM_ABERTO",
+        fluxo: "SAIDA",
+        data_emissao: "2026-12-01",
+        aeronave_id: "aeronave-1",
         tipo_caixa: "CLIENTE",
         pago_diretamente: 0,
         reembolsavel: 0,
         baixa_direta: 1,
         baixa_share: 0,
+        registrado_por: "Financeiro",
       },
       {
         id: "reembolso-share",
@@ -71,6 +76,10 @@ test("dashboard preserva a classificação financeira individual enviada em snak
   assert.equal(cliente.reembolsavel, false);
   assert.equal(cliente.baixaDireta, true);
   assert.equal(cliente.baixaShare, false);
+  assert.equal(cliente.dataEmissao, "2026-12-01");
+  assert.equal(cliente.aeronaveId, "aeronave-1");
+  assert.equal(cliente.registradoPor, "Financeiro");
+  assert.equal(podeDarBaixa(cliente, "FINANCEIRO_COTISTA"), true);
   assert.equal(statusPagamentoCotista(cliente).tom, "neutro");
 
   assert.equal(reembolso.reembolsavel, true);

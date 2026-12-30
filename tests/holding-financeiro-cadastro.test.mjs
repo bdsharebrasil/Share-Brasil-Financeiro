@@ -24,7 +24,8 @@ test('holding exige aeronave no primeiro vínculo e oferece edição/exclusão d
   assert.match(page, /codigo_cliente:[\s\S]*?modelo_aeronave:/);
   assert.match(page, /vincularAeronaveSocioShare/);
   assert.match(page, /atualizarVinculoAeronaveShare/);
-  assert.match(page, /excluirParticipacaoCotista/);
+  assert.match(page, /excluirVinculoAeronaveShare/);
+  assert.match(page, /await excluirVinculoAeronaveShare\(vinculoId\)/);
   assert.match(page, /100% da holding/);
 });
 

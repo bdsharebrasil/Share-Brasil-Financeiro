@@ -105,6 +105,13 @@ function ehSaida(item: ItemBaixa): boolean {
   return sem(item.fluxo).startsWith("SAIDA");
 }
 
+function ehPagamentoDiretoDoCotista(item: ItemBaixa): boolean {
+  return sem(item.caixa) === "CLIENTE"
+    && ehSaida(item)
+    && Boolean(item.cotistaId)
+    && !ehReembolso(item);
+}
+
 export function ehDespesaSoShare(item: ItemBaixa): boolean {
   return GRUPOS_SO_SHARE.has(grupo(item));
 }
@@ -126,7 +133,12 @@ export function varianteDaBaixa(item: ItemBaixa): VarianteBaixa {
   }
   // Despesas CLIENTE criadas diretamente em lançamentos (por exemplo, hangar)
   // também pertencem ao Financeiro Cotista, mesmo sem origem RATEIO_DESPESAS.
-  if (caixa === "CLIENTE" && ehSaida(item) && flag(item.baixaDireta) && !ehReembolso(item)) {
+  if (
+    caixa === "CLIENTE"
+    && ehSaida(item)
+    && (flag(item.baixaDireta) || Boolean(item.cotistaId))
+    && !ehReembolso(item)
+  ) {
     return "PAGAMENTO_DIRETO_COTISTA";
   }
   if (
@@ -169,7 +181,9 @@ export function podeDarBaixa(item: ItemBaixa, contexto: ContextoBaixa): boolean 
   ) {
     return true;
   }
-  if (!flag(item.baixaDireta)) return false;
+  if (!flag(item.baixaDireta) && !(contexto === "FINANCEIRO_COTISTA" && ehPagamentoDiretoDoCotista(item))) {
+    return false;
+  }
   if (contexto === "FINANCEIRO_COTISTA") return variante === "PAGAMENTO_DIRETO_COTISTA";
   return variante === "PAGAMENTO_DIRETO_COTISTA" || variante === "HOLDING";
 }

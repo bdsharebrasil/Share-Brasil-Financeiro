@@ -14,6 +14,38 @@ test("histórico de jornadas usa pastas visuais e lista as pernas como itens int
   assert.match(jornada, /\{perna\.origem\} → \{perna\.destino\}/);
 });
 
+test("histórico somente leitura mostra trechos e total sem o resumo de operação concluída", async () => {
+  const jornada = await readFile(new URL("JornadaVoo.tsx", base), "utf8");
+
+  assert.match(jornada, /somenteLeitura\s*\?\s*<TabelaHistoricoJornadas jornadas=\{jornadas\} item=\{item\} \/>/);
+  assert.match(jornada, /aria-expanded=\{expandida\}/);
+  assert.match(jornada, /Trecho \{perna\.numero\} · \{perna\.origem\} → \{perna\.destino\}/);
+  assert.match(jornada, /Total de horas da jornada/);
+  assert.doesNotMatch(jornada, /ResumoJornadaOperacaoCard|Operação concluída · histórico|Jornada realizada/);
+});
+
+test("tabela do histórico replica as colunas do painel e mantém os dados sem apuração explícita", async () => {
+  const jornada = await readFile(new URL("JornadaVoo.tsx", base), "utf8");
+
+  for (const coluna of [
+    "Data",
+    "Tripulante / base",
+    "Aeronave / etapa",
+    "Apres. → encerr. (local)",
+    "Voo / noturno",
+    "Jornada / limite",
+    "Repouso (Art. 48)",
+    "Fora / pernoite",
+    "Origem",
+    "Status",
+  ]) {
+    assert.ok(jornada.includes(coluna), `coluna ausente: ${coluna}`);
+  }
+  assert.match(jornada, /Noturno não aferido/);
+  assert.match(jornada, /Pernoite não aferido/);
+  assert.match(jornada, /horaLocalHistorico\(apresentacao\)/);
+});
+
 test("acompanhamento informa rota e horários da última perna registrada", async () => {
   const acompanhamento = await readFile(new URL("AcompanhamentoVooAgendado.tsx", base), "utf8");
   assert.match(acompanhamento, /const ultimaPerna = voo\?\.pernas\?\.length \? voo\.pernas\[voo\.pernas\.length - 1\] : voo\?\.perna_atual/);

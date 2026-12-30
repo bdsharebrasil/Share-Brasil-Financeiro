@@ -19,6 +19,7 @@ test("histórico preserva o retorno às pastas", async () => {
 test("ficha de voo apresenta a navegação como etapas circulares", async () => {
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
   const estilos = await readFile(new URL("../src/pages/agendamentos-screen.css",import.meta.url),"utf8");
+  const tema = await readFile(new URL("../src/styles/theme-unificado.css",import.meta.url),"utf8");
   assert.match(ficha,/role="tablist"/);
   assert.match(ficha,/data-erp-step=""/);
   assert.doesNotMatch(estilos,/\.agenda-shell button:is\(\[aria-pressed="true"\]/);
@@ -26,7 +27,18 @@ test("ficha de voo apresenta a navegação como etapas circulares", async () => 
   assert.match(ficha,/rounded-full border-2/);
   assert.match(ficha,/indice \+ 1/);
   assert.match(ficha,/group-focus-visible:ring-2/);
+  assert.doesNotMatch(estilos,/\.agenda-shell button\.agenda-step-button:focus-visible/);
   assert.match(estilos,/\.agenda-shell button\.agenda-step-button\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;[^}]*background-color:\s*transparent;/);
+  assert.match(tema,/\[role="tab"\]\[aria-selected="true"\]:not\(\[data-erp-step\]\)/);
+});
+test("ações do voo usam painel e botões com o mesmo layout do checklist", async () => {
+  const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");
+  const estilos = await readFile(new URL("../src/pages/agendamentos-screen.css",import.meta.url),"utf8");
+  assert.match(ficha,/agenda-preparacao-acoes-card[\s\S]*?Ações do voo[\s\S]*?agenda-preparacao-botoes/);
+  assert.match(ficha,/agenda-preparacao-acoes min-w-0 w-full rounded-2xl bg-card[\s\S]*?agenda-preparacao-checklist[\s\S]*?agenda-preparacao-acoes-card/);
+  assert.match(ficha,/const CLASSE_BOTAO_PREPARACAO = .*rounded-xl border/);
+  assert.equal((ficha.match(/className=\{CLASSE_BOTAO_PREPARACAO\}/g) || []).length, 3);
+  assert.match(estilos,/agenda-preparacao-botoes/);
 });
 test("ficha omite o resumo redundante de horários e aeronave", async () => {
   const ficha = await readFile(new URL("../src/components/agendamento/FichaAgendaOperacional.tsx",import.meta.url),"utf8");

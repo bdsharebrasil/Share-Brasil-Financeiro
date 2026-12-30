@@ -82,11 +82,16 @@ test("Custo por hora mostra valores efetivos da aeronave e do cotista além da p
   assert.match(referencia, /Projeção por hora/);
 });
 
-test("diário lista voos operacionais da aeronave e identifica para quem foram", () => {
+test("diário lista voos operacionais com dados detalhados e linhas expansíveis", () => {
   assert.match(referencia, /const voos = voosOperacionais\s*\.slice\(\)/);
   assert.match(referencia, /b\?\.fonteVoos \|\| voosOperacionais\.length/);
-  assert.match(referencia, /voos\.map\(\(voo, index\) =>\s*\(?\s*<tr/);
-  assert.match(referencia, /destinoVoo\(voo, cotistas\)/);
+  assert.match(referencia, /buscarDetalhesDiario\(aeronaveIdRelatorio, ano, mes\)/);
+  assert.match(referencia, /detalheDiarioDoVoo\(voo\)/);
+  assert.match(referencia, /voos\.map\(\(voo, index\) => \{/);
+  assert.match(referencia, /aria-expanded=\{expandido\}/);
+  for (const coluna of ["Etapa / rota", "Part/corte Z", "Bloco", "TT célula", "Comb. (L)", "PIC / CANAC"]) {
+    assert.ok(referencia.includes(coluna), `coluna ausente do Diário de bordo: ${coluna}`);
+  }
 });
 
 test("lançamentos incluem despesas da aeronave e exibem uma coluna rateio por cotista", () => {
@@ -209,4 +214,13 @@ test("todos os usuários encontram o fechamento em Share Brasil e abrem a visão
   assert.match(layout, /menuAtivo === "balanco-cotista" && \["financeiro", "share-brasil"\]\.includes\(ambiente\)[\s\S]*?balancoCotistaAberto/);
   assert.match(dashboardFinanceiro, /<FinanceiroCotista modoFechamento permiteEditarLancamentos=\{podeEditarLancamentos\}/);
   assert.match(dashboardFinanceiro, /setPodeEditarLancamentos\(papeis\.some/);
+});
+
+test("edição no Centro de Custo é habilitada no menu do gestor inclusive para lançamentos pagos", async () => {
+  const layout = await readFile(new URL("../src/components/layout/LayoutInterno.tsx", import.meta.url), "utf8");
+  assert.match(layout, /menuAtivo === "financeiro-cotista"\) return <FinanceiroCotista permiteBaixaShare permiteEditarLancamentos \/>/);
+  assert.match(financeiro, /permiteEditarLancamentos=\{permiteEditarLancamentos\}/);
+  assert.match(referencia, /const podeEditarLancamento = \(item: LancamentoDoBalanco\) =>[\s\S]*?permiteEditarLancamentos &&[\s\S]*?!item\.id\.startsWith\("emprestimo:"\)[\s\S]*?\["lancamentos", "rateio_despesas", "rateio_hold"\]\.includes\(norm\(item\.tipo\)\.toLowerCase\(\)\)/);
+  assert.match(referencia, /const podeEditar = podeEditarLancamento\(origem\)/);
+  assert.match(referencia, /if \(!podeEditarLancamento\(alvoEdicao\.item\)\)/);
 });

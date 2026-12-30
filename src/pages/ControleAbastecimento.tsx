@@ -330,7 +330,6 @@ function FuelFolderGlassCard({
   clientName,
   aircraftList = [],
   liters = 0,
-  year,
   totalValue = 0,
   count = 0,
   openCount = 0,
@@ -341,7 +340,6 @@ function FuelFolderGlassCard({
   clientName: string;
   aircraftList?: string[];
   liters?: number;
-  year: number;
   totalValue?: number;
   count?: number;
   openCount?: number;
@@ -350,94 +348,71 @@ function FuelFolderGlassCard({
   onClick: () => void;
 }) {
   const safeLiters = Number.isFinite(Number(liters)) ? Number(liters) : 0;
+  const safeTotalValue = Number.isFinite(Number(totalValue)) ? Number(totalValue) : 0;
   const safeCount = Number.isFinite(Number(count)) ? Number(count) : 0;
   const safeOpenCount = Number.isFinite(Number(openCount)) ? Number(openCount) : 0;
   const clampedFill = Math.max(8, Math.min(100, Number(fillPct) || 0));
-const accentColor = openCount > 0 ? '#E6B84C' : '#2EE076';
+  const accentColor = safeOpenCount > 0 ? "#E6B84C" : "#2EE076";
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={isOpen}
       aria-label={`Abrir pasta ${clientName}`}
-      className="group relative w-full cursor-pointer rounded-2xl pt-5 text-left transition-transform duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#003D6B] dark:focus-visible:ring-[#2EE076]"
+      className="group relative w-full cursor-pointer rounded-2xl pt-5 text-left transition-transform duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2EE076]"
     >
-      {/* Corpo traseiro da pasta + aba superior com borda definitiva */}
       <div className="pointer-events-none absolute inset-x-0 top-0 bottom-2">
-        <div className="flex h-6 w-[48%] items-center rounded-t-xl border border-b-0 border-[#003D6B]/45 bg-slate-100 px-3 dark:border-[#2EE076]/45 dark:bg-[#132234]/95">
-          <span className="truncate font-mono text-[10px] font-semibold text-slate-700 dark:text-slate-200">
+        <div className="flex h-6 w-[48%] items-center rounded-t-xl border border-b-0 border-[#183b61] bg-[#183b61] px-3 dark:border-[#3b4a58] dark:bg-[#263646]">
+          <span className="truncate font-mono text-[10px] font-semibold text-white/85">
             {aircraftList.join(" · ") || "FROTA"}
           </span>
         </div>
-        <div className="h-[calc(100%-1.5rem)] w-full rounded-tr-2xl rounded-b-2xl border border-[#003D6B]/35 bg-[rgba(248,248,71,0.9)] dark:border-[#2EE076]/35 dark:bg-transparent" />
+        <div className="h-[calc(100%-1.5rem)] w-full rounded-tr-2xl rounded-b-2xl border border-[#183b61] bg-[#183b61] dark:border-[#3b4a58] dark:bg-[#263646]" />
       </div>
 
-      {/* Folha interna de NF (só move no hover) */}
-      <div className="pointer-events-none absolute inset-x-3.5 top-3.5 flex h-8 items-center justify-between rounded-t-lg border border-[#003D6B]/25 bg-white px-3 transition-transform duration-200 ease-out group-hover:-translate-y-2 dark:border-white/20 dark:bg-white/[0.14]">
-        <div className="flex items-center gap-1.5">
-          <span className="h-1 w-7 rounded-full bg-slate-400 dark:bg-white/35" />
-          <span className="h-1 w-4 rounded-full bg-slate-300 dark:bg-white/20" />
-        </div>
-        <span className="font-mono text-[9px] font-semibold text-slate-600 dark:text-slate-200">
-          {safeCount} {safeCount === 1 ? "NF" : "NFs"}
-        </span>
-      </div>
-
-      {/* Frente da pasta com borda definitiva */}
       <div
         className={`relative flex min-h-[146px] flex-col justify-between overflow-hidden rounded-2xl border bg-[rgba(213,231,238,1)] p-5 dark:bg-[#0F1B2B]/95 ${
           isOpen
-            ? "border-[#1f98a1] ring-1 ring-[#1f98a1]/40 dark:border-[#2EE076] dark:ring-[#2EE076]/40"
-            : "border-[rgba(19,112,119,0.69)] dark:border-[#2EE076]/45"
-        } shadow-[0_8px_20px_-10px_rgba(0,61,107,0.22)] dark:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.65)]`}
+            ? "border-[#2EE076] ring-1 ring-[#2EE076]/40"
+            : "border-white/25"
+        } bg-gradient-to-br from-[#28588e] via-[#245184] to-[#173e6b] shadow-[0_12px_24px_-12px_rgba(0,32,70,0.55)] dark:border-white/10 dark:from-[#2c3b4b] dark:via-[#1b2938] dark:to-[#111c28] dark:shadow-[0_14px_30px_-12px_rgba(0,0,0,0.65)]`}
       >
-        <FuelPumpGlyph className="pointer-events-none absolute -right-2 -bottom-2 h-24 w-24 text-[#003D6B]/[0.08] dark:text-white/[0.06]" />
+        <FuelPumpGlyph className="pointer-events-none absolute -right-2 -bottom-2 h-24 w-24 text-white/[0.06]" />
 
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              {clientName}
-            </h3>
-            <p className="mt-0.5 text-[11px] font-medium">
+            <h3 className="truncate text-base font-bold tracking-tight text-white">{clientName}</h3>
+            <p className="mt-0.5 text-[11px] font-medium text-[#2EE076]">
               {safeOpenCount > 0 ? (
-                <span className="text-amber-700 dark:text-[#E6B84C]">
+                <span className="text-[#E6B84C]">
                   {safeOpenCount} em aberto
                 </span>
-
               ) : (
-                <span className="text-slate-500 dark:text-slate-400">
-                  {safeCount > 0 ? "Sem pendências" : "Pasta vazia"}
-                </span>
+                safeCount > 0 ? "Todas liquidadas" : "Pasta vazia"
               )}
             </p>
           </div>
 
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#003D6B]/25 bg-slate-50 text-[#003D6B] dark:border-white/[0.14] dark:bg-white/[0.06] dark:text-[#2EE076]">
-            <FuelPumpGlyph
-              className={`h-5 w-5 ${
-                safeOpenCount > 0
-                  ? "text-amber-600 dark:text-[#E6B84C]"
-                  : "text-[#003D6B] dark:text-[#2EE076]"
-              }`}
-            />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/[0.08] text-[#2EE076]">
+            <FuelPumpGlyph className={`h-5 w-5 ${safeOpenCount > 0 ? "text-[#E6B84C]" : "text-[#2EE076]"}`} />
           </span>
         </div>
 
         <div className="relative z-10 mt-5 space-y-2.5">
           <div className="flex items-end justify-between gap-2 font-mono tabular-nums">
             <div>
-              <div className="font-sans text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Volume / {String(year).slice(-2)}
-              </div>
-              <div className="mt-0.5 text-base leading-tight font-semibold text-slate-900 dark:text-white">
+              <div className="font-sans text-[10px] uppercase tracking-wider text-white/55">Volume</div>
+              <div className="mt-0.5 text-base leading-tight font-semibold text-white">
                 {safeLiters.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} L
               </div>
             </div>
-            <div>
+            <div className="text-right">
+              <div className="font-sans text-[10px] uppercase tracking-wider text-white/55">Total</div>
+              <div className="mt-0.5 text-sm font-bold text-[#2EE076]">{money(safeTotalValue)}</div>
             </div>
           </div>
 
-          <div className="h-1 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-white/[0.1]">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.12]">
             <div
               className="h-full rounded-full transition-all duration-300"
               style={{
@@ -963,12 +938,15 @@ export default function ControleAbastecimento({
     return Array.from(nomes.entries())
       .map(([id, nome]) => {
         const registros = records.filter((r) => cotistasDoRegistro(r).includes(id));
+        const registrosDoAno = registros.filter((r) => String(r.data || "").startsWith(String(anoAtual)));
+        const totaisDoAno = somar(registrosDoAno);
         return {
           id,
           nome: nome || "Cotista sem nome",
-          quantidade: registros.length,
-          litros: somar(registros.filter((r) => String(r.data || "").startsWith(String(anoAtual)))).litros,
-          abertos: registros.filter((r) => ["aberto", "rateio"].includes(statusVisual(r))).length,
+          quantidade: registrosDoAno.length,
+          litros: totaisDoAno.litros,
+          valor: totaisDoAno.valor,
+          abertos: registrosDoAno.filter((r) => ["aberto", "rateio"].includes(statusVisual(r))).length,
           aeronaves: Array.from(
             new Set(registros.map((r) => r.matricula_registro).filter((m): m is string => Boolean(m)))
           ),
@@ -1430,7 +1408,7 @@ export default function ControleAbastecimento({
                       clientName={c.nome}
                       aircraftList={c.aeronaves}
                       liters={c.litros}
-                      year={anoAtual}
+                      totalValue={c.valor}
                       count={c.quantidade}
                       openCount={c.abertos}
                       fillPct={(c.litros / maxLitros) * 100}

@@ -479,7 +479,7 @@ export function ModalContaAPagar({
             // Comprovante individual pertence ao cotista pagante e não pode cair no arquivo geral da conta.
             onComprovanteIndividual={undefined}
             onAnexo={conta.lancamentoId || ehLancamentoDireto ? selecionarAnexo : undefined}
-            onAgendarPagamento={!ehEntrada ? agendarPagamento : undefined}
+            onAgendarPagamento={!ehEntrada && onAgendarPagamento ? agendarPagamento : undefined}
             onSalvar={confirmar}
           />
           {erro && (

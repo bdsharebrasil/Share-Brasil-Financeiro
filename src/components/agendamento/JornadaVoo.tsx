@@ -1,6 +1,6 @@
 import { Input as InputCalendario } from "@/components/ui/input";
 import { errorCode, errorTechnicalDetails, userFacingMessage } from "@/lib/errors";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, CheckCircle2, ChevronDown, Clock3, FileText, Flag, Folder, FolderOpen, Gauge, MapPin, Pencil, Plane, Route, Save, Timer, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +9,6 @@ import { SearchableCombobox } from "@/components/ui/searchableCombobox";
 import { buscarAerodromos, type AerodromoOption } from "@/lib/flightplan-api";
 import { planejarPernaVoo, cancelarPernaPlanejada, atualizarJornadaVoo, atualizarPernaJornada, adicionarPernaJornada, buscarJornadaVoo, buscarLimitesJornada, encerrarJornadaVoo, excluirJornadaVoo, excluirPernaJornada, iniciarJornadaVoo, type JornadaVoo as Jornada, type LimitesJornada, type NivelAlertaJornada, type ResultadoDiarioJornada } from "@/lib/colaborador-api";
 import type { SolicitacaoVooInterna, VooEmOperacao, PernaPlanejada } from "@/lib/colaborador-api";
-import ResumoJornadaOperacaoCard from "@/components/agendamento/ResumoJornadaOperacao";
 import { dataSeguinte, prepararProximaJornada } from "./proximaJornada";
 import AcompanhamentoVooAgendado from "@/components/agendamento/AcompanhamentoVooAgendado";
 import { AirplaneLoader as Loader2 } from "@/components/ui/airplane-loader";
@@ -81,6 +80,38 @@ function duracaoHistorico(jornada: Jornada) {
   const arredondado = Math.round(minutos);
   return `${Math.floor(arredondado / 60)}h${String(arredondado % 60).padStart(2, "0")}`;
 }
+function minutosEntreHistorico(inicio?: string | null, fim?: string | null) {
+  if (!inicio || !fim) return null;
+  const inicioMs = Date.parse(inicio);
+  let fimMs = Date.parse(fim);
+  if (!Number.isFinite(inicioMs) || !Number.isFinite(fimMs)) return null;
+  if (fimMs < inicioMs) fimMs += 24 * 60 * 60 * 1000;
+  return Math.round((fimMs - inicioMs) / 60_000);
+}
+function duracaoMinutosHistorico(minutos: number | null) {
+  if (minutos === null) return "—";
+  const arredondado = Math.max(0, Math.round(minutos));
+  return `${Math.floor(arredondado / 60)}h${String(arredondado % 60).padStart(2, "0")}`;
+}
+function horaLocalHistorico(valor?: string | null) {
+  if (!valor) return "—";
+  const instante = new Date(valor);
+  if (!Number.isFinite(instante.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(instante);
+}
+function repousoMinimoHistorico(minutosJornada: number | null) {
+  if (minutosJornada === null) return null;
+  if (minutosJornada <= 12 * 60) return 12 * 60;
+  if (minutosJornada <= 15 * 60) return 16 * 60;
+  return 24 * 60;
+}
+function formatarRepousoHistorico(minutos: number | null) {
+  if (minutos === null) return "Não aferido";
+  const dias = Math.floor(minutos / (24 * 60));
+  const horas = Math.floor((minutos % (24 * 60)) / 60);
+  const resto = minutos % 60;
+  return dias ? `${dias}d ${horas}h` : `${horas}h${String(resto).padStart(2, "0")}`;
+}
 function JornadaInlineForm({ form, onChange, onSave, onCancel, salvando }: { form: JornadaEditForm; onChange: (campo: keyof JornadaEditForm, valor: string) => void; onSave: () => void; onCancel: () => void; salvando: boolean }) {
   return <div className="grid gap-3 rounded-lg border border-primary/25 bg-primary/5 p-3 sm:grid-cols-5"><Campo label="Data"><InputCalendario type="date" value={form.data} onChange={(e) => onChange("data", e.target.value)} className={input} /></Campo><Campo label="Check-in UTC"><input type="time" value={form.apresentacao} onChange={(e) => onChange("apresentacao", e.target.value)} className={input} /></Campo><Campo label="Acionamento AC UTC"><input type="time" value={form.acionamento} onChange={(e) => onChange("acionamento", e.target.value)} className={input} /></Campo><Campo label="Pouso POU UTC"><input type="time" value={form.pouso} onChange={(e) => onChange("pouso", e.target.value)} className={input} /></Campo><Campo label="Corte COR UTC"><input type="time" value={form.corte} onChange={(e) => onChange("corte", e.target.value)} className={input} /></Campo><div className="flex gap-2 sm:col-span-5"><Button type="button" size="sm" disabled={salvando} onClick={onSave} className="gap-1.5 text-[11px]"><Save size={13} /> Salvar jornada</Button><Button type="button" size="sm" variant="outline" disabled={salvando} onClick={onCancel} className="text-[11px]">Cancelar</Button></div></div>;
 }
@@ -96,6 +127,42 @@ function HistoricoJornadaItem({ registro, aberto = false, aoSalvarJornada, aoSal
   const encerrada = registro.status === "encerrada";
   const iniciarEdicaoJornada = () => { setExpandido(true); setFormJornada({ data: registro.data?.slice(0, 10) || "", apresentacao: hora(registro.horario_apresentacao), acionamento: hora(registro.horario_acionamento), pouso: hora(registro.horario_pouso), corte: hora(registro.horario_corte) }); setEditandoJornada(true); };
   const iniciarEdicaoPerna = (perna: Jornada["pernas"][number]) => { setExpandido(true); setPernaEditandoId(perna.id); setFormPerna({ origem: perna.origem || "", destino: perna.destino || "", numero_passageiros: String(perna.numero_passageiros ?? 0), horario_ac: hora(perna.horario_ac), horario_dep: hora(perna.horario_dep), horario_pouso: hora(perna.horario_pouso), horario_corte: hora(perna.horario_corte) }); };
+  if (somenteLeitura) return (
+    <article className="space-y-3 rounded-xl border border-border bg-card p-3 sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong className="block text-sm font-bold">{registro.numero_voo || "Voo histórico"} · Jornada {registro.numero_jornada}</strong>
+          <span className="text-xs text-muted-foreground">{registro.tripulante_nome || "Tripulante histórico"} · {registro.funcao_tripulante || "Tripulação"} · {dataHistorico(registro.data)}</span>
+        </div>
+        <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${encerrada ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300"}`}>{encerrada ? "Encerrada" : registro.status === "programada" ? "Aguardando horários" : "Em andamento"}</span>
+      </div>
+      {registro.pernas?.length ? <div className="space-y-2" aria-label={`Trechos da jornada ${registro.numero_jornada}`}>
+        {registro.pernas.map((perna) => (
+          <div key={perna.id} className="space-y-3 rounded-lg border border-border/70 bg-background/30 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-xs font-bold">Trecho {perna.numero} · {perna.origem} → {perna.destino}</strong>
+              <span className="text-[11px] text-muted-foreground">{perna.numero_passageiros} passageiros</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="shrink-0"><strong className="block text-lg font-bold tabular-nums">{horaHistorico(perna.horario_dep)}</strong><span className="text-xs font-semibold text-muted-foreground">{perna.origem}</span></div>
+              <div className="relative flex flex-1 items-center text-primary" aria-hidden><span className="size-2 rounded-full bg-current" /><span className="flex-1 border-t-2 border-dotted border-current opacity-50" /><Plane size={17} className="absolute left-1/2 -translate-x-1/2 rotate-45 bg-card" /><span className="size-2 rounded-full bg-current" /></div>
+              <div className="shrink-0 text-right"><strong className="block text-lg font-bold tabular-nums">{horaHistorico(perna.horario_pouso)}</strong><span className="text-xs font-semibold text-muted-foreground">{perna.destino}</span></div>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs sm:grid-cols-4">
+              <div><dt className="text-muted-foreground">AC</dt><dd className="font-semibold">{horaHistorico(perna.horario_ac)}</dd></div>
+              <div><dt className="text-muted-foreground">COR</dt><dd className="font-semibold">{horaHistorico(perna.horario_corte)}</dd></div>
+              <div><dt className="text-muted-foreground">Situação</dt><dd className="font-semibold">{fasePerna(perna)}</dd></div>
+              <div><dt className="text-muted-foreground">Passageiros</dt><dd className="font-semibold">{perna.numero_passageiros}</dd></div>
+            </dl>
+          </div>
+        ))}
+      </div> : <p className="text-xs text-muted-foreground">Nenhum trecho registrado nesta jornada.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/[.05] px-3 py-2.5">
+        <span className="text-xs font-semibold text-muted-foreground">Total de horas da jornada</span>
+        <strong className="text-lg font-bold tabular-nums">{duracaoHistorico(registro)}</strong>
+      </div>
+    </article>
+  );
   return <article className="min-w-0">
     <div className={`h-full rounded-xl border p-3 transition-colors ${expandido ? "border-primary/40 bg-primary/[.03]" : "border-border/70 bg-card hover:border-primary/30"}`}>
       <button type="button" aria-expanded={expandido} onClick={() => setExpandido((atual) => !atual)} className="flex w-full flex-col items-center text-center">
@@ -120,8 +187,132 @@ function SecaoRecolhivel({ titulo, children }: { titulo: string; children: React
     {aberta && <div className="border-t border-border/60 p-3">{children}</div>}
   </div>;
 }
-function HistoricoJornadas({ jornadas, ...acoes }: { jornadas: Jornada[]; aoSalvarJornada: (registro: Jornada, form: JornadaEditForm) => void; aoSalvarPerna: (jornada: Jornada, perna: Jornada["pernas"][number], form: PernaForm) => void; aoExcluirJornada: (registro: Jornada) => void; aoExcluirPerna: (jornada: Jornada, perna: Jornada["pernas"][number]) => void; salvando: boolean; somenteLeitura?: boolean }) {
-  return <SecaoRecolhivel titulo="Jornadas · horários UTC/Zulu">{jornadas.length ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[...jornadas].sort((a, b) => Number(a.numero_jornada) - Number(b.numero_jornada)).map((registro, indice) => <HistoricoJornadaItem key={registro.id} registro={registro} aberto={indice === 0} {...acoes} />)}</div> : <p className="text-[11px] text-muted-foreground">Nenhuma jornada registrada.</p>}</SecaoRecolhivel>;
+function TabelaHistoricoJornadas({ jornadas, item }: { jornadas: Jornada[]; item: SolicitacaoVooInterna }) {
+  const [expandidas, setExpandidas] = useState<Set<string>>(() => new Set());
+  const registros = [...jornadas].sort((a, b) => b.data.localeCompare(a.data) || Number(b.numero_jornada) - Number(a.numero_jornada));
+
+  return <div className="overflow-x-auto rounded-lg border border-border">
+    <table className="w-full min-w-[1160px] border-collapse text-left text-[11px]">
+      <thead className="bg-muted/50 uppercase tracking-wide text-muted-foreground">
+        <tr>
+          <th scope="col" className="px-3 py-3">Data</th>
+          <th scope="col" className="px-3 py-3">Tripulante / base</th>
+          <th scope="col" className="px-3 py-3">Aeronave / etapa</th>
+          <th scope="col" className="px-3 py-3">Apres. → encerr. (local)</th>
+          <th scope="col" className="px-3 py-3">Voo / noturno</th>
+          <th scope="col" className="px-3 py-3">Jornada / limite</th>
+          <th scope="col" className="px-3 py-3">Repouso (Art. 48)</th>
+          <th scope="col" className="px-3 py-3">Fora / pernoite</th>
+          <th scope="col" className="px-3 py-3">Origem</th>
+          <th scope="col" className="px-3 py-3">Status</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border/70">
+        {registros.map((registro) => {
+          const tripulante = registro.tripulantes?.find((pessoa) => pessoa.tripulante_id === registro.tripulante_id) || registro.tripulantes?.[0];
+          const minutosJornada = registro.minutos_jornada ?? tripulante?.limites.minutos_jornada ?? registro.minutos_reais ?? null;
+          const limiteMinutos = tripulante?.limites.limite_jornada_minutos ?? null;
+          const percentual = minutosJornada !== null && limiteMinutos ? Math.min(100, Math.max(0, minutosJornada / limiteMinutos * 100)) : null;
+          const minutosVoo = registro.pernas.reduce<number | null>((total, perna) => {
+            const minutos = minutosEntreHistorico(perna.horario_dep, perna.horario_pouso);
+            return minutos === null ? total : (total ?? 0) + minutos;
+          }, null);
+          const fimJornada = registro.horario_encerramento || registro.horario_corte;
+          const fimJornadaMs = fimJornada ? Date.parse(fimJornada) : NaN;
+          const proximaApresentacaoMs = Number.isFinite(fimJornadaMs)
+            ? registros.reduce<number | null>((maisProxima, candidata) => {
+              if (candidata.id === registro.id || candidata.tripulante_id !== registro.tripulante_id || !candidata.horario_apresentacao) return maisProxima;
+              const inicioMs = Date.parse(candidata.horario_apresentacao);
+              if (!Number.isFinite(inicioMs) || inicioMs < fimJornadaMs) return maisProxima;
+              return maisProxima === null || inicioMs < maisProxima ? inicioMs : maisProxima;
+            }, null)
+            : null;
+          const repousoReal = proximaApresentacaoMs === null ? null : Math.round((proximaApresentacaoMs - fimJornadaMs) / 60_000);
+          const repousoMinimo = repousoMinimoHistorico(minutosJornada);
+          const encerrada = registro.status === "encerrada" || registro.status === "concluida";
+          const alerta = tripulante?.limites.nivel_alerta ?? registro.nivel_alerta;
+          const status = alerta === "excedido" ? "Bloqueado" : alerta === "normal" ? "OK" : "Atenção";
+          const expandida = expandidas.has(registro.id);
+          const etapa = registro.pernas.length
+            ? registro.pernas.map((perna) => `${perna.origem}→${perna.destino}`).join(" · ")
+            : `${registro.origem || item.origem}→${registro.destino || item.destino}`;
+          const nomeTripulante = registro.tripulante_nome ||
+            (registro.funcao_tripulante === "PIC" ? item.piloto_nome : item.copiloto_nome) ||
+            item.piloto_nome ||
+            item.copiloto_nome ||
+            "Tripulante não informado";
+          const apresentacao = registro.horario_apresentacao;
+          const encerramento = registro.horario_encerramento || registro.horario_corte;
+
+          return <Fragment key={registro.id}>
+            <tr className="align-top transition-colors hover:bg-muted/25">
+              <td className="whitespace-nowrap px-3 py-3 font-mono font-semibold text-foreground">{dataHistorico(registro.data)}</td>
+              <td className="px-3 py-3">
+                <strong className="block whitespace-nowrap text-foreground">{nomeTripulante}</strong>
+                <span className="mt-1 block whitespace-nowrap font-mono text-[10px] text-muted-foreground">{registro.funcao_tripulante} · CANAC não informado · Base não informada</span>
+              </td>
+              <td className="px-3 py-3">
+                <strong className="block whitespace-nowrap font-mono text-emerald-600 dark:text-emerald-400">{registro.matricula_registro || item.matricula_registro || "Aeronave não informada"}</strong>
+                <span className="mt-1 block max-w-[190px] truncate font-mono text-[10px] text-muted-foreground" title={etapa}>{etapa}</span>
+              </td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono">
+                <strong className="block">{horaLocalHistorico(apresentacao)} → {horaLocalHistorico(encerramento)}</strong>
+                <span className="mt-1 block text-[10px] text-muted-foreground">{horaHistorico(apresentacao)}Z → {horaHistorico(encerramento)}Z</span>
+              </td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono">
+                <strong className="block">{duracaoMinutosHistorico(minutosVoo)}</strong>
+                <span className="mt-1 block text-[10px] text-muted-foreground">Noturno não aferido</span>
+              </td>
+              <td className="min-w-[150px] px-3 py-3 font-mono">
+                <strong className="block">{duracaoMinutosHistorico(minutosJornada)} / {duracaoMinutosHistorico(limiteMinutos)}</strong>
+                {percentual !== null
+                  ? <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="meter" aria-label="Uso do limite de jornada" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentual)}><div className={`h-full rounded-full ${percentual >= 100 ? "bg-red-500" : percentual >= 85 ? "bg-amber-400" : "bg-emerald-500"}`} style={{ width: `${percentual}%` }} /></div>
+                  : <span className="mt-1 block text-[10px] text-muted-foreground">Limite não informado</span>}
+              </td>
+              <td className="whitespace-nowrap px-3 py-3 font-mono">
+                <strong className="block">Mín. {formatarRepousoHistorico(repousoMinimo)}</strong>
+                <span className="mt-1 block text-[10px] text-muted-foreground">Real: {formatarRepousoHistorico(repousoReal)}</span>
+              </td>
+              <td className="px-3 py-3">
+                <span className="inline-flex whitespace-nowrap rounded border border-indigo-500/35 bg-indigo-500/10 px-2 py-1 font-mono text-[10px] text-indigo-700 dark:text-indigo-300">Base não informada</span>
+                <span className="mt-1 block whitespace-nowrap font-mono text-[10px] text-muted-foreground">Pernoite não aferido</span>
+              </td>
+              <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{encerrada ? "Realizado" : "Programado"}</td>
+              <td className="px-3 py-3">
+                <span className={`inline-flex whitespace-nowrap rounded border px-2 py-1 text-[10px] font-bold ${status === "OK" ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : status === "Bloqueado" ? "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300" : "border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{status}</span>
+                <button type="button" className="ml-2 inline-flex size-7 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground" aria-label={`${expandida ? "Recolher" : "Expandir"} detalhes da jornada ${registro.numero_jornada}`} aria-expanded={expandida} onClick={() => setExpandidas((atuais) => {
+                  const proximas = new Set(atuais);
+                  if (proximas.has(registro.id)) proximas.delete(registro.id);
+                  else proximas.add(registro.id);
+                  return proximas;
+                })}><ChevronDown size={14} className={expandida ? "rotate-180 transition-transform" : "transition-transform"} /></button>
+              </td>
+            </tr>
+            {expandida && <tr className="bg-muted/15">
+              <td colSpan={10} className="px-4 py-3">
+                <div className="space-y-2">
+                  {registro.pernas.length ? registro.pernas.map((perna) => <div key={perna.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border/70 bg-card px-3 py-2 text-[11px]">
+                    <strong>Trecho {perna.numero} · {perna.origem} → {perna.destino}</strong>
+                    <span className="text-muted-foreground">{perna.numero_passageiros} passageiros · AC {horaHistorico(perna.horario_ac)} · DEP {horaHistorico(perna.horario_dep)} · POU {horaHistorico(perna.horario_pouso)} · COR {horaHistorico(perna.horario_corte)}</span>
+                  </div>) : <p className="text-xs text-muted-foreground">Nenhum trecho registrado nesta jornada.</p>}
+                  <div className="flex items-center justify-between gap-3 rounded-md border border-primary/25 bg-primary/[.05] px-3 py-2">
+                    <span className="text-xs font-semibold text-muted-foreground">Total de horas da jornada</span>
+                    <strong className="text-sm font-bold tabular-nums">{duracaoHistorico(registro)}</strong>
+                  </div>
+                </div>
+              </td>
+            </tr>}
+          </Fragment>;
+        })}
+      </tbody>
+    </table>
+  </div>;
+}
+function HistoricoJornadas({ jornadas, item, somenteLeitura = false, ...acoes }: { jornadas: Jornada[]; item: SolicitacaoVooInterna; aoSalvarJornada: (registro: Jornada, form: JornadaEditForm) => void; aoSalvarPerna: (jornada: Jornada, perna: Jornada["pernas"][number], form: PernaForm) => void; aoExcluirJornada: (registro: Jornada) => void; aoExcluirPerna: (jornada: Jornada, perna: Jornada["pernas"][number]) => void; salvando: boolean; somenteLeitura?: boolean }) {
+  return <SecaoRecolhivel titulo="Jornadas · horários UTC/Zulu">{jornadas.length ? somenteLeitura
+    ? <TabelaHistoricoJornadas jornadas={jornadas} item={item} />
+    : <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{[...jornadas].sort((a, b) => Number(a.numero_jornada) - Number(b.numero_jornada)).map((registro, indice) => <HistoricoJornadaItem key={registro.id} registro={registro} aberto={indice === 0} somenteLeitura={somenteLeitura} {...acoes} />)}</div>
+    : <p className="text-[11px] text-muted-foreground">Nenhuma jornada registrada.</p>}</SecaoRecolhivel>;
 }
 function HistoricoDetalhe({ label, valor, icon }: { label: string; valor: string; icon?: ReactNode }) { return <div className="rounded-lg border border-border/70 bg-secondary/25 p-2.5"><div className="flex items-center gap-1 text-[11px] text-muted-foreground">{icon}{label}</div><p className="mt-1.5 truncate text-[11px] font-semibold">{valor}</p></div>; }
 
@@ -414,14 +605,14 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
   const horas = (min: number) => `${Math.floor(Math.abs(min) / 60)}h${String(Math.abs(min) % 60).padStart(2, "0")}`;
   if (carregando) return <div className={box}><Loader2 className="animate-spin" size={16} /></div>;
   if (erroCarregamento && !jornada) return <section className={`${box} space-y-4`}><div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4"><p className="text-xs font-bold text-red-700 dark:text-red-200">Não foi possível carregar o histórico da jornada.</p><p className="mt-2 break-words text-[11px] text-red-600 dark:text-red-200/80">{erroCarregamento}</p><div className="mt-4 flex flex-wrap gap-2"><Button type="button" onClick={() => { setCarregando(true); setErroCarregamento(""); void carregar().catch(() => undefined).finally(() => setCarregando(false)); }} className="text-xs">Tentar novamente</Button><Button type="button" variant="outline" onClick={aoFechar} className="text-xs">Fechar</Button></div></div></section>;
-  if (somenteLeitura && !jornada) return <section className={`${box} space-y-4`}><ResumoJornadaOperacaoCard solicitacaoId={item.id} /><p className="text-xs text-muted-foreground">O endpoint de jornada principal não retornou registros adicionais.</p>{aoFechar && <Button type="button" variant="outline" onClick={aoFechar} className="text-xs">Fechar</Button>}</section>;
+  if (somenteLeitura && !jornada) return <section className={`${box} space-y-4`}><p className="text-xs text-muted-foreground">O endpoint de jornada principal não retornou registros adicionais.</p>{aoFechar && <Button type="button" variant="outline" onClick={aoFechar} className="text-xs">Fechar</Button>}</section>;
 
   if (modo === "planejar" && !agendandoProximaJornada) return <p role="status" className="text-sm text-muted-foreground">Preparando agendamento…</p>;
 
   const tripulantesComLimites = jornada?.tripulantes ?? (jornada && limites ? [{ ...jornada, funcao_tripulante: jornada.funcao_tripulante, limites }] : []);
   return <section className={`${box} space-y-5`}>
     {somenteLeitura && aoFechar && <div className="flex justify-end"><button type="button" onClick={aoFechar} aria-label="Fechar resumo" className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><X size={16} /></button></div>}
-    {!incorporadoNaFicha && !somenteLeitura && !agendamentoSelecionado && <div className="flex flex-col gap-4 rounded-xl border border-border bg-secondary/20 p-4"><div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">{somenteLeitura ? "Operação concluída · histórico" : "Operação · UTC/Zulu"}</p><h2 className="mt-1 text-base font-bold">{somenteLeitura ? "Jornada realizada" : `${item.numero_voo || "Voo a gerar"} → ${item.matricula_registro || "Aeronave a definir"} → ${item.socio_nome || item.cliente_razao_social || item.codigo_cliente || "Não informado"}`}</h2><p className="mt-1 text-[11px] text-muted-foreground">{somenteLeitura ? "Visualização somente leitura da operação encerrada." : "Controle de apresentação, acionamento, voo, pouso e corte."}</p></div>{jornada?.status === "encerrada" && <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Encerrada</span>}<button type="button" onClick={aoFechar} aria-label="Fechar jornada de voo" className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><X size={16} /></button></div></div>}
+    {!incorporadoNaFicha && !somenteLeitura && !agendamentoSelecionado && <div className="flex flex-col gap-4 rounded-xl border border-border bg-secondary/20 p-4"><div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-[11px] font-bold uppercase tracking-[.14em] text-primary">Operação · UTC/Zulu</p><h2 className="mt-1 text-base font-bold">{`${item.numero_voo || "Voo a gerar"} → ${item.matricula_registro || "Aeronave a definir"} → ${item.socio_nome || item.cliente_razao_social || item.codigo_cliente || "Não informado"}`}</h2><p className="mt-1 text-[11px] text-muted-foreground">Controle de apresentação, acionamento, voo, pouso e corte.</p></div>{jornada?.status === "encerrada" && <span className="rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">Encerrada</span>}<button type="button" onClick={aoFechar} aria-label="Fechar jornada de voo" className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"><X size={16} /></button></div></div>}
     {modo !== "planejar" && !somenteLeitura && !agendamentoSelecionado && (!incorporadoNaFicha || planejadas.length > 0) && <details open={incorporadoNaFicha ? undefined : true} className="rounded-xl border border-primary/25 bg-secondary/15 p-3" aria-label="Agendamentos da operação">
       <summary className="cursor-pointer text-xs font-bold">{incorporadoNaFicha ? "Gerenciar próximos agendamentos" : "Agendamentos · " + (item.numero_voo || "Mesma solicitação")}</summary>
       {!planejadas.length && <p className="mt-2 text-xs text-muted-foreground">Nenhum próximo voo agendado.</p>}
@@ -451,8 +642,6 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       <div className="mt-3 flex gap-2"><Button type="button" disabled={salvando || !data || !perna.origem || !perna.destino} onClick={() => void salvarPlanejamento()} className="gap-2 text-xs"><CalendarDays size={14} />Criar agendamento</Button><Button type="button" variant="outline" disabled={salvando} onClick={() => { if (modo === "planejar") aoFechar?.(); else setAgendandoProximaJornada(false); }}>Cancelar</Button></div>
     </section> : <>
     {modoHistorico && jornada && <nav className="flex gap-1 overflow-x-auto rounded-[5px] border border-border bg-card/60 p-1" aria-label="Seções da jornada do voo">{([{ id: "jornada", label: "Horários e checklist" }, { id: "mapa", label: "Mapa ao vivo" }] as const).filter((aba) => permitirMapa || aba.id !== "mapa").map((aba) => <button key={aba.id} type="button" aria-pressed={abaHistorico === aba.id} onClick={() => setAbaHistorico(aba.id)} className={`rounded-[6px] px-4 py-2 text-[11px] font-bold uppercase transition-colors ${abaHistorico === aba.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{aba.label}</button>)}</nav>}
-    {modoHistorico && jornada && abaHistorico === "jornada" && somenteLeitura && <ResumoJornadaOperacaoCard solicitacaoId={item.id} />}
-    {modoHistorico && jornada && abaHistorico === "jornada" && <div className="grid gap-2 sm:grid-cols-2">{tripulantesComLimites.map((t) => <div key={t.id} className={`rounded-lg border px-3 py-2.5 ${t.limites.dados_incompletos ? "border-border bg-muted/20 text-muted-foreground" : tomAlerta[t.limites.nivel_alerta]}`}><div className="flex items-center justify-between gap-2"><span className="text-[11px] font-bold uppercase tracking-wide">{nomesTripulantes.get(t.tripulante_id ?? "") || "Tempo Jornada"}</span></div><p className="mt-1 text-xs font-semibold text-foreground">{t.limites.dados_incompletos ? "Dados incompletos · " : ""}Janela semanal {horas(t.limites.semana.minutos)}/{horas(t.limites.semana.limite)} · Mês {horas(t.limites.mes.minutos)}/{horas(t.limites.mes.limite)}</p></div>)}</div>}
       {!jornada ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Campo label="Data da jornada *"><InputCalendario type="date" value={data} onChange={(e) => setData(e.target.value)} className={input} /></Campo>
       <Campo label="Pós-corte / tipo de voo"><Select value={String(posCorte)} onValueChange={(value) => setPosCorte(value === "45" ? 45 : 30)}><SelectTrigger className={input}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="30">Doméstico · 30 minutos</SelectItem><SelectItem value="45">Internacional · 45 minutos</SelectItem></SelectContent></Select></Campo>
@@ -465,7 +654,8 @@ export default function JornadaVoo({ item, agendamentoSelecionado, aoAbrirAgenda
       <div className="sm:col-span-2 lg:col-span-4"><p className="mb-2 text-[11px] text-muted-foreground">Registre o acionamento para iniciar a jornada desta perna.</p><Button onClick={() => void salvarInicio()} disabled={salvando || !data || !perna.origem || !perna.destino || !apresentacao || !acionamento} className="h-10 gap-2 text-xs"><Save size={14} /> Registrar acionamento</Button></div>
     </div> : <>
       {permitirMapa && modoHistorico && abaHistorico === "mapa" && <AcompanhamentoVooAgendado item={item} voosEmOperacao={voosEmOperacao} />}
-      {modoHistorico && abaHistorico === "jornada" && <HistoricoJornadas somenteLeitura={somenteLeitura} jornadas={jornada.historico?.length ? jornada.historico : [jornada]} aoSalvarJornada={salvarEdicaoJornada} aoSalvarPerna={salvarEdicaoPerna} salvando={salvando} aoExcluirJornada={pedirExclusaoJornada} aoExcluirPerna={pedirExclusaoPerna} />}
+      {modoHistorico && abaHistorico === "jornada" && <HistoricoJornadas item={item} somenteLeitura={somenteLeitura} jornadas={jornada.historico?.length ? jornada.historico : [jornada]} aoSalvarJornada={salvarEdicaoJornada} aoSalvarPerna={salvarEdicaoPerna} salvando={salvando} aoExcluirJornada={pedirExclusaoJornada} aoExcluirPerna={pedirExclusaoPerna} />}
+      {modoHistorico && jornada && abaHistorico === "jornada" && <div className="grid gap-2 sm:grid-cols-2">{tripulantesComLimites.map((t) => <div key={t.id} className={`rounded-lg border px-3 py-2.5 ${t.limites.dados_incompletos ? "border-border bg-muted/20 text-muted-foreground" : tomAlerta[t.limites.nivel_alerta]}`}><div className="flex items-center justify-between gap-2"><span className="text-[11px] font-bold uppercase tracking-wide">{nomesTripulantes.get(t.tripulante_id ?? "") || "Tempo Jornada"}</span></div><p className="mt-1 text-xs font-semibold text-foreground">{t.limites.dados_incompletos ? "Dados incompletos · " : ""}Janela semanal {horas(t.limites.semana.minutos)}/{horas(t.limites.semana.limite)} · Mês {horas(t.limites.mes.minutos)}/{horas(t.limites.mes.limite)}</p></div>)}</div>}
       {!modoHistorico && jornada.pernas.length > 0 && <section aria-label="Pernas registradas" className="space-y-2">
         <h3 className="text-sm font-semibold">Jornada {jornada.numero_jornada} · Pernas registradas</h3>
         <ul className="space-y-2">

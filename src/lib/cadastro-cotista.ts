@@ -1,8 +1,22 @@
 // src/lib/cadastro-cotista.ts
 // Helpers usados pela página Gerenciar cotistas (antes ficavam dentro do arquivo de Contatos).
 
+const VALORES_STATUS_INATIVO = new Set(["inativo", "inactive", "desativado", "desativada", "disabled", "false", "0"]);
+
 export function textoMaiusculo(value: unknown) {
   return String(value ?? "").toLocaleUpperCase("pt-BR");
+}
+
+export function normalizarStatusCotista(registro: { status?: unknown; ativo?: unknown }) {
+  const status = String(registro.status ?? "").trim().toLocaleLowerCase("pt-BR");
+  const ativo = registro.ativo;
+  const desativado =
+    VALORES_STATUS_INATIVO.has(status) ||
+    ativo === false ||
+    ativo === 0 ||
+    (typeof ativo === "string" &&
+      VALORES_STATUS_INATIVO.has(ativo.trim().toLocaleLowerCase("pt-BR")));
+  return desativado ? "inativo" : "ativo";
 }
 
 export function emailsParaSalvar(value: unknown) {

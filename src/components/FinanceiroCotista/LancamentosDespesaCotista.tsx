@@ -883,7 +883,7 @@ export function LancamentosDespesaCotista({
         : atual,
     );
 
-  // Cotista baixa apenas rateio_despesas; reembolsos e grupos exclusivos da Share são bloqueados.
+  // Cotistas baixam saídas vinculadas ao caixa Cliente; reembolsos continuam no fluxo Share.
   const podeDarBaixa = (item: LancamentoEconomico) => podeDarBaixaRegra(item, "FINANCEIRO_COTISTA");
 
   const abrirAcao = (tipo: AcaoDespesa["tipo"], item: LancamentoEconomico) => {

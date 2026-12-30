@@ -527,7 +527,7 @@ export default function LayoutInterno({ usuarioSessaoId }: { usuarioSessaoId: st
     if (ambiente === "gestor" && menuAtivo === "gestao-ponto" && podeGerirPonto) return <PontoShareBrasil gestaoInicial />;
     if (ambiente === "gestor" && menuAtivo === "ferias") return <Ferias />;
     if (ambiente === "gestor" && menuAtivo === "gestor" && podeVerMenuGestor) return <MenuGestor />;
-    if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista permiteBaixaShare />;
+    if (ambiente === "gestor" && menuAtivo === "financeiro-cotista") return <FinanceiroCotista permiteBaixaShare permiteEditarLancamentos />;
 
     if (ambiente === "gestor" && menuAtivo === "financeiro-share") return <FinanceiroShare abaInicial={abaFinanceiroShareInicial} aoSelecionarAba={(aba) => navegar(`/gestor/financeiro-share/${aba}`)} />;
     if (ambiente === "financeiro" && ["enviar-pagamento", "historico-pagamentos"].includes(menuAtivo)) return <EnviarPagamento key={menuAtivo} aoAbrirHistorico={() => selecionarMenu("historico-pagamentos")} aoFecharHistorico={() => selecionarMenu("enviar-pagamento")} />;

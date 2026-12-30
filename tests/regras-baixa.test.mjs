@@ -17,6 +17,22 @@ test("rateio_despesas do caixa Cliente é baixa direta do financeiro cotista", (
   assert.equal(podeDarBaixa(direto, "CAIXA_SHARE"), false);
 });
 
+test("despesa do caixa Cliente vinculada ao cotista permite baixa direta da sua parte", () => {
+  const hangar = {
+    tipo: "lancamentos",
+    caixa: "CLIENTE",
+    fluxo: "SAIDA",
+    grupoCategoria: "HANGAR FIXO MENSAL",
+    cotistaId: "cotista-1",
+    baixaDireta: false,
+    status: "EM_ABERTO",
+  };
+  assert.equal(varianteDaBaixa(hangar), "PAGAMENTO_DIRETO_COTISTA");
+  assert.equal(podeDarBaixa(hangar, "FINANCEIRO_COTISTA"), true);
+  assert.equal(podeDarBaixa(hangar, "CAIXA_SHARE"), false);
+  assert.equal(podeDarBaixa({ ...hangar, cotistaId: null }, "FINANCEIRO_COTISTA"), false);
+});
+
 test("rateio_hold pode baixar no dashboard, mas não no financeiro cotista", () => {
   const holding = { ...direto, tipo: "rateio_hold", caixa: "HOLD" };
   assert.equal(varianteDaBaixa(holding), "HOLDING");

@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { pdf } from "@react-pdf/renderer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
@@ -30,7 +31,7 @@ import { BackTop } from "@/components/ui/back-top";
 import { useScrollViewport } from "@/lib/hooks/use-scroll-viewport";
 import "./lancamentos-cotista-table.css";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { CotistaAeronave } from "@/lib/colaborador-api";
+import { buscarDetalhesDiario, type CotistaAeronave, type DiarioLancamento } from "@/lib/colaborador-api";
 import { buscarRelatorioGeralCotista, carregarDocumentoFinanceiro, editarLancamento, formatarCentavos, formatarData, formatarMoeda } from "@/lib/financeiro-share-api";
 import type { DashboardCotista, RelatorioGeralCotista } from "@/lib/financeiro-share-api";
 import {
@@ -70,6 +71,8 @@ import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
 import { PagamentosLancamentoCotista } from "./PagamentosLancamentoCotista";
 import { ControleZoomTabela, useZoomTabela } from "@/components/financeiro-share/ControleZoomTabela";
+import { BalancoClientePdf } from "./BalancoClientePdf";
+import { PreviaBalancoPdf, type ArquivoBalancoPdf } from "./PreviaBalancoPdf";
 
 type Props = {
   dashboard: DashboardCotista | null;
@@ -159,15 +162,15 @@ const COLUNAS_EXCEL = {
     { chave: "custoMensal", rotulo: "Custo mensal estimado", largura: 210, minimo: 140 },
   ],
   diario: [
-    { chave: "referencia", rotulo: "Ref.", largura: 80, minimo: 64 },
-    { chave: "data", rotulo: "Data", largura: 120, minimo: 96 },
-    { chave: "trecho", rotulo: "Trecho", largura: 220, minimo: 140 },
-    { chave: "dep", rotulo: "Dep", largura: 100, minimo: 80 },
-    { chave: "pou", rotulo: "Pou", largura: 100, minimo: 80 },
-    { chave: "tempoVoo", rotulo: "T. Voo", largura: 110, minimo: 84 },
-    { chave: "tempoTotal", rotulo: "T. Total", largura: 120, minimo: 90 },
-    { chave: "horasAtribuidas", rotulo: "Horas Atrib.", largura: 130, minimo: 100 },
-    { chave: "vooPara", rotulo: "Voo para", largura: 180, minimo: 120 },
+    { chave: "expandir", rotulo: "Detalhes", largura: 42, minimo: 36 },
+    { chave: "data", rotulo: "Data", largura: 110, minimo: 96 },
+    { chave: "aeronave", rotulo: "Aeronave", largura: 100, minimo: 80 },
+    { chave: "etapa", rotulo: "Etapa", largura: 190, minimo: 140 },
+    { chave: "partidaCorte", rotulo: "Partida/corte Z", largura: 135, minimo: 110 },
+    { chave: "bloco", rotulo: "Bloco", largura: 90, minimo: 72 },
+    { chave: "celula", rotulo: "TT célula", largura: 115, minimo: 90 },
+    { chave: "combustivel", rotulo: "Comb. (L)", largura: 115, minimo: 90 },
+    { chave: "pic", rotulo: "PIC", largura: 180, minimo: 130 },
   ],
   emprestimoCustos: [
     { chave: "competencia", rotulo: "Competência", largura: 140, minimo: 110 },
@@ -254,6 +257,15 @@ export function FechamentoBalancoReferencia({
   const [mesSemNaturezaAberto, setMesSemNaturezaAberto] = useState<string | null>(null);
   const [vooEmprestimoSelecionado, setVooEmprestimoSelecionado] = useState<Record<string, unknown> | null>(null);
   const [relatorioGeral, setRelatorioGeral] = useState<RelatorioGeralCotista | null>(null);
+  const [dialogoPdfAberto, setDialogoPdfAberto] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [arquivoPdf, setArquivoPdf] = useState<ArquivoBalancoPdf | null>(null);
+  const [participantesPdfSelecionados, setParticipantesPdfSelecionados] = useState<string[]>([]);
+  const [lancamentosDiario, setLancamentosDiario] = useState<DiarioLancamento[]>([]);
+  const [matriculaDiario, setMatriculaDiario] = useState("");
+  const [carregandoDiario, setCarregandoDiario] = useState(false);
+  const [erroDiario, setErroDiario] = useState<string | null>(null);
+  const [voosDiarioExpandidos, setVoosDiarioExpandidos] = useState<Set<string>>(() => new Set());
 
   const [larguras, setLarguras] = useState<Record<string, number>>({});
   const [buscaLancamentos, setBuscaLancamentos] = useState("");
@@ -288,6 +300,50 @@ export function FechamentoBalancoReferencia({
     () => (d ? montarBalanco(d, cotistas, mesesSelecionados) : null),
     [d, cotistas, mesesSelecionados],
   );
+  const mesesDoBalanco = b?.meses;
+  useEffect(() => {
+    if (aba !== "diario" || subAbaDiario !== "voos") return;
+    if (!aeronaveIdRelatorio) {
+      setLancamentosDiario([]);
+      setMatriculaDiario("");
+      setCarregandoDiario(false);
+      setErroDiario("Não foi possível identificar a aeronave deste balanço.");
+      return;
+    }
+    if (!mesesDoBalanco?.length) {
+      setLancamentosDiario([]);
+      setMatriculaDiario("");
+      setCarregandoDiario(false);
+      setErroDiario(null);
+      return;
+    }
+
+    let ativo = true;
+    setCarregandoDiario(true);
+    setErroDiario(null);
+    Promise.all(mesesDoBalanco.map((competencia) => {
+      const [ano, mes] = competencia.split("-").map(Number);
+      return buscarDetalhesDiario(aeronaveIdRelatorio, ano, mes);
+    }))
+      .then((respostas) => {
+        if (!ativo) return;
+        setLancamentosDiario(respostas.flatMap((resposta) => resposta.lancamentos || []));
+        setMatriculaDiario(respostas.find((resposta) => resposta.aeronave?.matricula_registro)?.aeronave.matricula_registro || "");
+        setVoosDiarioExpandidos(new Set());
+      })
+      .catch((falha: unknown) => {
+        if (!ativo) return;
+        setLancamentosDiario([]);
+        setMatriculaDiario("");
+        setErroDiario(userFacingMessage(falha, "Não foi possível carregar os detalhes do diário de bordo."));
+      })
+      .finally(() => {
+        if (ativo) setCarregandoDiario(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [aba, subAbaDiario, aeronaveIdRelatorio, mesesDoBalanco]);
   const mesesAcerto = b?.meses ?? mesesSelecionados;
   const acerto = useMemo(
     () => calcularAcertoContasCotistas(d?.balanco_fontes, mesesAcerto),
@@ -365,10 +421,14 @@ export function FechamentoBalancoReferencia({
       valorTotal >= minimoCentavos && valorTotal <= maximoCentavos;
   });
 
-  // No financeiro cotista só rateio_despesas do caixa Cliente pode ser baixado.
+  // No financeiro cotista, somente saídas vinculadas ao caixa Cliente são baixáveis.
   const pagamentoDiretoAberto = (item: LancamentoDoBalanco) => podeDarBaixaRegra(item, "FINANCEIRO_COTISTA");
+  const podeEditarLancamento = (item: LancamentoDoBalanco) =>
+    permiteEditarLancamentos &&
+    !item.id.startsWith("emprestimo:") &&
+    ["lancamentos", "rateio_despesas", "rateio_hold"].includes(norm(item.tipo).toLowerCase());
   const abrirEdicaoLancamento = (item: LancamentoDoBalanco) => {
-    if (!permiteEditarLancamentos || !pagamentoDiretoAberto(item)) return;
+    if (!podeEditarLancamento(item)) return;
     setAlvoEdicao({
       item,
       dataEmissao: (item.dataEmissao || item.data || "").slice(0, 10),
@@ -380,16 +440,12 @@ export function FechamentoBalancoReferencia({
   };
   const salvarEdicaoLancamento = async () => {
     if (!alvoEdicao || salvandoEdicao) return;
-    if (!pagamentoDiretoAberto(alvoEdicao.item)) {
-      toast.error("Somente despesas de pagamento direto em aberto podem ser editadas neste fechamento.");
+    if (!podeEditarLancamento(alvoEdicao.item)) {
+      toast.error("Este registro não pode ser editado neste fechamento.");
       setAlvoEdicao(null);
       return;
     }
     const tipoOrigem = norm(alvoEdicao.item.tipo).toLowerCase();
-    if (!["lancamentos", "rateio_despesas", "rateio_hold"].includes(tipoOrigem)) {
-      toast.error("Este tipo de registro não pode ser editado pelo fechamento.");
-      return;
-    }
     const valorCentavos = tryParseReaisToCentavos(alvoEdicao.valor);
     if (!alvoEdicao.descricao.trim()) {
       toast.error("Informe a descrição do lançamento.");
@@ -421,6 +477,62 @@ export function FechamentoBalancoReferencia({
 
   const projecao =
     total && b ? projetarCustos(total, totalHoras, b.meses.length, horasProjetadas, fatorFixo) : null;
+  const cotistasDisponiveisPdf = b?.participantes.filter((item) => !cotistaId || item.id === participante?.id) ?? [];
+  const cotistasTodosSelecionadosPdf = cotistasDisponiveisPdf.length > 0 &&
+    cotistasDisponiveisPdf.every((item) => participantesPdfSelecionados.includes(item.id));
+  const abrirConfiguracaoPdf = () => {
+    if (!b) {
+      toast.error("O balanço ainda não está disponível para gerar o PDF.");
+      return;
+    }
+    setParticipantesPdfSelecionados(cotistasDisponiveisPdf.map((item) => item.id));
+    setArquivoPdf(null);
+    setDialogoPdfAberto(true);
+  };
+  const gerarPdfFechamento = async () => {
+    if (!b || !d) {
+      toast.error("O balanço ainda não está disponível para gerar o PDF.");
+      return;
+    }
+    const participantesDoRelatorio = b.participantes.filter((item) =>
+      participantesPdfSelecionados.includes(item.id) &&
+      (!cotistaId || item.id === participante?.id),
+    );
+    if (!participantesDoRelatorio.length) {
+      toast.error("Selecione ao menos um cotista para incluir no PDF.");
+      return;
+    }
+
+    setGerandoPdf(true);
+    try {
+      const aeronavePdf = matriculaDiario ||
+        b.aeronave;
+      const documento = await pdf(
+        <BalancoClientePdf
+          balanco={b}
+          dashboard={d}
+          participantes={participantesDoRelatorio}
+          aeronave={aeronavePdf}
+          baseAeronave={baseAeronave}
+          cotistas={cotistas}
+          fornecedores={fornecedores}
+          horasProjetadas={horasProjetadas}
+          fatorFixo={fatorFixo}
+          consolidado
+          resultadoAcerto={acerto}
+          relatorioGeral={relatorioGeral}
+        />,
+      ).toBlob();
+      const identificador = aeronavePdf.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "aeronave";
+      const periodoPdf = b.meses.length ? `${b.meses[0]}-${b.meses[b.meses.length - 1]}` : "periodo";
+      setArquivoPdf({ blob: documento, nome: `balanco-${identificador}-${periodoPdf}.pdf` });
+      toast.success("PDF gerado. Confira a prévia e exporte o arquivo.");
+    } catch (falha) {
+      toast.error(userFacingMessage(falha, "Não foi possível gerar o PDF do balanço."));
+    } finally {
+      setGerandoPdf(false);
+    }
+  };
 
   const voosDoParticipante = participante?.voos ?? [];
   const voosOperacionais = participante
@@ -440,6 +552,23 @@ export function FechamentoBalancoReferencia({
   const voos = voosOperacionais
     .slice()
     .sort((a, z) => a.data.localeCompare(z.data) || (a.numeroSequencial ?? 0) - (z.numeroSequencial ?? 0));
+  const lancamentosDiarioIndexados = useMemo(() => {
+    const porId = new Map<string, DiarioLancamento>();
+    const porDataSequencial = new Map<string, DiarioLancamento>();
+    lancamentosDiario.forEach((lancamento) => {
+      porId.set(lancamento.id, lancamento);
+      porDataSequencial.set(`${lancamento.data_registro.slice(0, 10)}:${lancamento.numero_sequencial}`, lancamento);
+    });
+    return { porId, porDataSequencial };
+  }, [lancamentosDiario]);
+  const detalheDiarioDoVoo = (voo: VooBalanco) =>
+    lancamentosDiarioIndexados.porId.get(voo.id) ??
+    (voo.numeroSequencial == null
+      ? undefined
+      : lancamentosDiarioIndexados.porDataSequencial.get(`${voo.data.slice(0, 10)}:${voo.numeroSequencial}`));
+  const matriculaDiarioExibida = matriculaDiario ||
+    b?.aeronave ||
+    "—";
   const voosParaCuriosidades = voos;
   const diarioDisponivel = Boolean(b?.fonteVoos || voosOperacionais.length);
 
@@ -1365,7 +1494,7 @@ export function FechamentoBalancoReferencia({
                     </div>
                   )}
                 </div>
-                <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50" disabled={!lancamentosFiltrados.length} onClick={() => window.print()}>
+                <button type="button" className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50" disabled={!b?.participantes.length} onClick={abrirConfiguracaoPdf}>
                   <Printer size={14} aria-hidden="true" /> Imprimir
                 </button>
               </div>
@@ -1547,7 +1676,7 @@ export function FechamentoBalancoReferencia({
                     const expandido = lancamentosExpandidos.has(origem.id);
                     const detalhesId = `fb-lancamento-${origem.id}`;
                     const podeDarBaixa = pagamentoDiretoAberto(origem);
-                    const podeEditar = permiteEditarLancamentos && !origem.id.startsWith('emprestimo:') && pagamentoDiretoAberto(origem);
+                    const podeEditar = podeEditarLancamento(origem);
                     return (
                       <Fragment key={origem.id}>
                         <tr className="transition-colors hover:bg-muted/30">
@@ -1925,45 +2054,102 @@ export function FechamentoBalancoReferencia({
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}
                 </span>
               </div>
+              {carregandoDiario && <p role="status" className="px-4 py-2 text-xs text-muted-foreground">Carregando os detalhes do diário de bordo...</p>}
+              {erroDiario && <p role="alert" className="px-4 py-2 text-xs text-destructive">{erroDiario}</p>}
+              {!carregandoDiario && !erroDiario && voos.length > 0 && lancamentosDiario.length === 0 && (
+                <p className="px-4 py-2 text-xs text-muted-foreground">O serviço não retornou detalhes do diário; células, combustível podem não estar disponíveis.</p>
+              )}
               {diarioDisponivel ? (
                 voos.length ? (
                   <div className="overflow-x-auto">
-                    <table
-                      className="fb-excel-table text-xs"
-                      style={{ width: larguraTabelaExcel("diario", participante ? undefined : ["referencia", "data", "trecho", "dep", "pou", "tempoVoo", "tempoTotal", "vooPara"]) }}
-                    >
-                      {renderizarColgroupExcel("diario", participante ? undefined : ["referencia", "data", "trecho", "dep", "pou", "tempoVoo", "tempoTotal", "vooPara"])}
+                    <table className="fb-excel-table min-w-[1050px] text-xs">
                       <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                         <tr>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5" aria-label="Referência">Ref.{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[0])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[1])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Trecho{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[2])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Dep{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[3])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Pou{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[4])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5 font-semibold text-primary">T. Voo{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[5])}</th>
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">T. Total{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[6])}</th>
-                          {participante && <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Horas Atrib.{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[7])}</th>}
-                          <th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Voo para{renderizarRedimensionadorExcel("diario", COLUNAS_EXCEL.diario[8])}</th>
+                          <th scope="col" className="w-10 px-2 py-2.5" aria-label="Expandir detalhes" />
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Data</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Aeronave</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Rota</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Part/corte Z</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Tempo Voo</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">Comb. (L)</th>
+                          <th scope="col" className="whitespace-nowrap px-3 py-2.5">PIC</th>
                         </tr>
                       </thead>
                       <tbody className="font-mono tabular-nums">
-                        {voos.map((voo, index) => (
-                          <tr key={voo.id}>
-                            <td className="whitespace-nowrap font-mono text-muted-foreground">#{voo.numeroSequencial ?? index + 1}</td>
-                            <td className="whitespace-nowrap px-4 py-2.5">{formatarData(voo.data)}</td>
-                            <td className="min-w-[140px]">
-                              {voo.trecho || `${voo.origem || "—"} X ${voo.destino || "—"}`}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2.5">{formatarHorarioDiario(voo.tempoDep)}</td>
-                            <td className="whitespace-nowrap px-4 py-2.5">{formatarHorarioDiario(voo.tempoPou)}</td>
-                            <td className="font-semibold text-primary">
-                              {formatarDuracaoDiario(voo.horasVoo)}
-                            </td>
-                            <td className="whitespace-nowrap px-4 py-2.5">{horas(voo.horas)}</td>
-                            {participante && <td className="whitespace-nowrap px-4 py-2.5">{horas(horasAtribuidas(voo))}</td>}
-                            <td className="whitespace-nowrap px-4 py-2.5">{destinoVoo(voo, cotistas)}</td>
-                          </tr>
-                        ))}
+                        {voos.map((voo, index) => {
+                          const detalhe = detalheDiarioDoVoo(voo);
+                          const expandido = voosDiarioExpandidos.has(voo.id);
+                          const partida = detalhe?.aerodromo_partida_icao || detalhe?.aerodromo_partida || voo.origem;
+                          const chegada = detalhe?.aerodromo_chegada_icao || detalhe?.aerodromo_chegada || voo.destino;
+                          const rota = partida && chegada ? `${partida} → ${chegada}` : detalhe?.trecho || voo.trecho || "—";
+                          const horarioPartida = detalhe?.tempo_dep ?? voo.tempoDep;
+                          const horarioCorte = detalhe?.tempo_cor ?? ("tempoCor" in voo ? voo.tempoCor ?? null : null);
+                          const litrosCombustivel = detalhe?.litros_combustivel_inicio_voo ?? voo.consumoEstimadoLitros;
+                          const nomePic = detalhe?.pic_nome_exibicao || detalhe?.pic_nome || voo.comandante || "—";
+                          return (
+                            <Fragment key={voo.id}>
+                              <tr>
+                                <td className="px-2 py-2">
+                                  <button
+                                    type="button"
+                                    className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    aria-label={`${expandido ? "Recolher" : "Expandir"} detalhes do voo ${voo.numeroSequencial ?? index + 1}`}
+                                    aria-expanded={expandido}
+                                    onClick={() => setVoosDiarioExpandidos((atuais) => {
+                                      const proximos = new Set(atuais);
+                                      if (proximos.has(voo.id)) proximos.delete(voo.id);
+                                      else proximos.add(voo.id);
+                                      return proximos;
+                                    })}
+                                  >
+                                    {expandido ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                                  </button>
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5">{formatarData(voo.data)}</td>
+                                <td className="whitespace-nowrap px-3 py-2.5 font-semibold">{detalhe?.matricula_registro || matriculaDiarioExibida}</td>
+                                <td className="min-w-[190px] px-3 py-2.5">
+                                  <span className="mr-1.5 inline-flex rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                    {detalhe?.natureza_voo || (detalhe?.voo_emprestado || voo.emprestado ? "EMPRÉSTIMO" : "VOO")}
+                                  </span>
+                                  {rota}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5">
+                                  {horarioPartida || horarioCorte ? `${formatarHorarioDiario(horarioPartida)} / ${formatarHorarioDiario(horarioCorte)} Z` : "—"}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-primary">
+                                  {formatarDuracaoDiario(detalhe?.tempo_voo ?? voo.horasVoo)}
+                                </td>
+
+                                <td className="whitespace-nowrap px-3 py-2.5">
+                                  {litrosCombustivel == null ? "—" : fmt(litrosCombustivel, 1)}
+                                </td>
+                                <td className="whitespace-nowrap px-3 py-2.5">
+                                  {nomePic}
+                                </td>
+                              </tr>
+                              {expandido && (
+                                <tr className="bg-muted/20">
+                                  <td colSpan={9} className="px-5 py-3">
+                                    {detalhe ? (
+                                      <dl className="grid grid-cols-2 gap-x-5 gap-y-2 text-xs sm:grid-cols-4">
+                                        <div><dt className="text-muted-foreground">Acionamento / decolagem</dt><dd>{formatarHorarioDiario(detalhe.tempo_ac)} / {formatarHorarioDiario(detalhe.tempo_dep)} Z</dd></div>
+                                        <div><dt className="text-muted-foreground">Pouso / corte</dt><dd>{formatarHorarioDiario(detalhe.tempo_pou)} / {formatarHorarioDiario(detalhe.tempo_cor)} Z</dd></div>
+                                        <div><dt className="text-muted-foreground">Tempo total</dt><dd>{formatarDuracaoDiario(detalhe.tempo_total)}</dd></div>
+                                        <div><dt className="text-muted-foreground">Célula</dt><dd>{detalhe.celula == null ? "—" : `${fmt(detalhe.celula, 2)} h`}</dd></div>
+                                        <div><dt className="text-muted-foreground">Combustível inicial / abastecido</dt><dd>{fmt(detalhe.litros_combustivel_inicio_voo, 1)} L / {fmt(detalhe.litros_combustivel_abastecido, 1)} L</dd></div>
+                                        <div><dt className="text-muted-foreground">SIC</dt><dd>{detalhe.sic_nome_exibicao || detalhe.sic_nome || "—"}</dd></div>
+                                        <div><dt className="text-muted-foreground">Passageiros / pousos</dt><dd>{detalhe.passageiros} / {detalhe.pousos_total}</dd></div>
+                                        <div><dt className="text-muted-foreground">Ocorrências</dt><dd>{detalhe.ocorrencias || "—"}</dd></div>
+                                      </dl>
+                                    ) : (
+                                      <p className="text-xs text-muted-foreground">Não foi encontrado o lançamento detalhado correspondente a este voo.</p>
+                                    )}
+                                  </td>
+                                </tr>
+                              )}
+                            </Fragment>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -2094,6 +2280,64 @@ export function FechamentoBalancoReferencia({
             <Button type="button" variant="outline" disabled={salvandoEdicao} onClick={() => setAlvoEdicao(null)}>Cancelar</Button>
             <Button type="button" disabled={salvandoEdicao} onClick={() => void salvarEdicaoLancamento()}>{salvandoEdicao ? "Salvando…" : "Salvar alterações"}</Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialogoPdfAberto} onOpenChange={(aberto) => {
+        if (aberto) setDialogoPdfAberto(true);
+        else if (!gerandoPdf) {
+          setDialogoPdfAberto(false);
+          setArquivoPdf(null);
+        }
+      }}>
+        <DialogContent className="financeiro-cotista-tipografia max-h-[92dvh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Gerar relatório do fechamento</DialogTitle>
+            <DialogDescription>Escolha os cotistas que serão incluídos no PDF configurado do balanço.</DialogDescription>
+          </DialogHeader>
+          {arquivoPdf ? (
+            <PreviaBalancoPdf arquivo={arquivoPdf} aoVoltar={() => setArquivoPdf(null)} />
+          ) : (
+            <>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">{participantesPdfSelecionados.length} cotista(s) selecionado(s)</p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={gerandoPdf || !cotistasDisponiveisPdf.length}
+                  onClick={() => setParticipantesPdfSelecionados(cotistasTodosSelecionadosPdf ? [] : cotistasDisponiveisPdf.map((item) => item.id))}
+                >
+                  {cotistasTodosSelecionadosPdf ? "Limpar seleção" : "Selecionar todos os cotistas"}
+                </Button>
+              </div>
+              <div className="scroll-fino max-h-64 space-y-1 overflow-y-auto rounded-lg border border-border p-2">
+                {cotistasDisponiveisPdf.map((item) => (
+                  <label key={item.id} className="flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm hover:bg-muted/60">
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      aria-label={`Incluir ${item.nome} no PDF`}
+                      checked={participantesPdfSelecionados.includes(item.id)}
+                      disabled={gerandoPdf}
+                      onChange={(evento) => setParticipantesPdfSelecionados((atuais) =>
+                        evento.target.checked ? [...new Set([...atuais, item.id])] : atuais.filter((id) => id !== item.id),
+                      )}
+                    />
+                    <span>{item.nome}</span>
+                    <span className="ml-auto text-xs text-muted-foreground">{item.quota == null ? "Cota não informada" : `${fmt(item.quota, 1)}%`}</span>
+                  </label>
+                ))}
+                {!cotistasDisponiveisPdf.length && <p className="p-3 text-sm text-muted-foreground">Nenhum cotista disponível para este balanço.</p>}
+              </div>
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={gerandoPdf} onClick={() => setDialogoPdfAberto(false)}>Cancelar</Button>
+                <Button type="button" disabled={gerandoPdf || !participantesPdfSelecionados.length} onClick={() => void gerarPdfFechamento()}>
+                  <FileDown size={14} /> {gerandoPdf ? "Gerando PDF..." : "Gerar PDF"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 

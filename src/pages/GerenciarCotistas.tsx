@@ -61,7 +61,7 @@ import {
   vincularAeronaveHolding,
   vincularAeronaveCliente,
   vincularAeronaveSocioShare,
-  excluirParticipacaoCotista,
+  excluirVinculoAeronaveShare,
   type ClienteShare,
 } from "@/lib/colaborador-api";
 import {
@@ -71,6 +71,7 @@ import {
   apenasCampos,
   emailsCadastrados,
   emailsParaSalvar,
+  normalizarStatusCotista,
   normalizarCadastro,
   textoMaiusculo,
 } from "@/lib/cadastro-cotista";
@@ -320,9 +321,10 @@ export default function GerenciarCotistas({
     () =>
       vinculos.filter(
         (item) =>
-          item.cliente_id === aberto ||
-          (ehHolding &&
-            sociosDoCotista.some((socio) => socio.id === item.socio_id)),
+          item.status !== "inativo" &&
+          (item.cliente_id === aberto ||
+            (ehHolding &&
+              sociosDoCotista.some((socio) => socio.id === item.socio_id))),
       ),
     [vinculos, aberto, ehHolding, sociosDoCotista],
   );
@@ -429,15 +431,25 @@ export default function GerenciarCotistas({
   const carregar = useCallback(() => {
     void buscarClientesShare()
       .then((data) => {
+        const clientes = data.clientes.map((cliente) => ({
+          ...cliente,
+          status: normalizarStatusCotista(cliente),
+        }));
         const holdings = (data.holdings || []).map((holding) => ({
           ...holding,
           razao_social: holding.nome,
           holding: 1,
-          status: holding.ativo === 0 ? "inativo" : "ativo",
+          status: normalizarStatusCotista(holding),
         }));
-        setClientes([...data.clientes, ...holdings]);
-        setSocios(data.socios);
-        setVinculos(data.vinculos);
+        setClientes([...clientes, ...holdings]);
+        setSocios(data.socios.map((socio) => ({
+          ...socio,
+          status: normalizarStatusCotista(socio),
+        })));
+        setVinculos(data.vinculos.map((vinculo) => ({
+          ...vinculo,
+          status: normalizarStatusCotista(vinculo),
+        })));
         setAeronaves(data.aeronaves);
         setDocumentos([...data.documentos, ...(data.documentos_socios || [])]);
       })
@@ -1057,7 +1069,7 @@ export default function GerenciarCotistas({
 
   const confirmarExclusaoVinculo = async (vinculoId: string) => {
     try {
-      await excluirParticipacaoCotista(vinculoId);
+      await excluirVinculoAeronaveShare(vinculoId);
       exibirSucesso("Vínculo da aeronave removido.");
       setConfirmandoExclusaoId(null);
       carregar();

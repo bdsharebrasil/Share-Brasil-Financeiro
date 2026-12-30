@@ -67,7 +67,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   const lancamentosFiltrados = useMemo(() => {
     if (!aeronaveSelecionada || !dashboard?.lancamentos) return [];
     return dashboard.lancamentos.filter((lancamento) => {
-      const data = String(lancamento.data ?? "").slice(0, 10);
+      const data = String(lancamento.dataEmissao || lancamento.data || "").slice(0, 10);
       return (
         lancamento.aeronaveId === aeronaveSelecionada &&
         data >= periodoAplicado.inicio &&
@@ -390,7 +390,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 dashboard={dashboard}
                 baseAeronave={aeronaves.find((a) => a.id === aeronaveSelecionada)?.base}
                 permiteBaixaShare={permiteBaixaShare}
-                permiteEditarLancamentos={modoFechamento && permiteEditarLancamentos}
+                permiteEditarLancamentos={permiteEditarLancamentos}
                 aoAtualizar={() => carregar(true)}
                 carregando={carregando}
                 erro={erroDashboard}

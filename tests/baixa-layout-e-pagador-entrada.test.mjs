@@ -71,6 +71,10 @@ test('baixa de conta usa somente o stepper e mantém conciliação, conta e agen
 	 assert.match(card,/exigirDadosBancarios &&[\s\S]*?Campo label="Conta bancária"/);
  assert.match(card,/onAgendarPagamento &&/);
 });
+test('agendamento de pagamento só aparece quando o fluxo fornece um callback',async()=>{
+	 const dialog=await ler('src/components/financeiro-share/ModalContaAPagar.tsx');
+	 assert.match(dialog,/onAgendarPagamento=\{!ehEntrada && onAgendarPagamento \? agendarPagamento : undefined\}/);
+});
 test('baixas Share e cotista mantêm os campos monetários responsivos',async()=>{
  const [css,receber,pagar,card]=await Promise.all([
  'src/components/financeiro-design/baixa-dialog.css','src/components/financeiro-share/ModalContaAReceber.tsx','src/components/financeiro-share/ModalContaAPagar.tsx','src/components/financeiro-design/BaixaStepperCard.tsx'].map(ler));
@@ -154,7 +158,7 @@ test('telas de baixa usam o classificador central e permitem reembolsos no finan
   'src/lib/regras-baixa.ts',
  ].map(ler));
  assert.match(arquivo,/podeDarBaixaRegra\(item, "FINANCEIRO_COTISTA"\)/);
- assert.match(arquivo,/const podeEditar = permiteEditarLancamentos && !origem\.id\.startsWith\('emprestimo:'\) && pagamentoDiretoAberto\(origem\)/);
+ assert.match(arquivo,/const podeEditar = podeEditarLancamento\(origem\)/);
  assert.match(gestor,/podeDarBaixaRegra\(item, "FINANCEIRO_COTISTA"\)/);
  assert.match(unificado,/podeDarBaixaRegra\(itemBaixaDaLinha\(linha\), "CAIXA_SHARE"\)/);
  assert.match(regra,/natureza === "RECEBIMENTO_SHARE"[\s\S]*?ehReembolso\(item\)/);

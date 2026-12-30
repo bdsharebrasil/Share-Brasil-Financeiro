@@ -2064,6 +2064,10 @@ type RateioBalancoBruto = Partial<RateioEconomico> & {
 };
 
 type LancamentoBalancoBruto = LancamentoEconomico & {
+  aeronave_id?: string | null;
+  registrado_por?: string | null;
+  lancamento_registrado_por?: string | null;
+  movimento_registrado_por?: string | null;
   data_emissao?: string | null;
   aeronave_matricula?: string | null;
   matricula_registro?: string | null;
@@ -2098,6 +2102,14 @@ function normalizarBalanco(payload: Partial<BalancoEconomico> | null | undefined
       ...item,
 
       dataEmissao: item.dataEmissao ?? item.data_emissao ?? item.data,
+
+      aeronaveId: item.aeronaveId ?? item.aeronave_id ?? null,
+
+      registradoPor: item.registradoPor
+        ?? item.lancamento_registrado_por
+        ?? item.movimento_registrado_por
+        ?? item.registrado_por
+        ?? null,
 
       aeronaveMatricula: item.aeronaveMatricula ?? item.aeronave_matricula ?? item.matricula_registro ?? null,
 

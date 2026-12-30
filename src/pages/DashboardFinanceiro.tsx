@@ -368,7 +368,7 @@ export default function DashboardFinanceiro({
             {
               value: "movimentacoes",
               label: "Movimentações",
-              triggerClassName: "bg-[rgba(13,45,80,0.89)] dark:bg-[rgba(7,48,44,0.18)]",
+              triggerClassName: "bg-[rgba(13,45,80,0.89)] data-[state=inactive]:bg-transparent dark:bg-[rgba(7,48,44,0.18)]",
               content: (
                 <>
         {mostrarPendencias && (

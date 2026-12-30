@@ -929,14 +929,14 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="erp-financeiro fb-erp min-w-0 max-w-full space-y-4 print:space-y-2">
       <style>{ESTILOS_FINANCEIRO_FECHAMENTO}</style>
-      <header className="fb-page-header" data-secao={aba}>
+      <header className="fb-page-header flex flex-col items-start justify-start" data-secao={aba}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 print:hidden">
           {filtrosAbas}
         </div>
         <Button
           type="button"
           variant="outline"
-          className="fb-commandbar flex shrink-0 flex-wrap items-stretch justify-end ml-auto mt-2 mb-2 gap-2"
+          className="fb-commandbar flex shrink-0 flex-wrap items-start justify-end ml-[741px] mt-[-37px] mb-[11px] min-h-0 gap-2"
           onClick={abrirConfiguracaoPdf}
           disabled={!b}
         >

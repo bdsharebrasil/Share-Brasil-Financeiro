@@ -379,13 +379,13 @@ export function PainelBalancoCotista({
   return (
     <div className="min-w-0 space-y-4">
       {/* Cabeçalho compacto de contexto */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 mr-[57px] overflow-hidden">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-[33px]">
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
               Balanço Financeiro · {b.aeronave}
             </h2>
-            <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="ml-auto rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               {periodoLabel || `${b.meses.length} mês(es)`}
             </span>
             {participante && (
@@ -394,9 +394,6 @@ export function PainelBalancoCotista({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Valores preservados sem arredondamentos que alterem rateios nem redistribuição automática de diferenças.
-          </p>
         </div>
       </div>
 
@@ -405,7 +402,7 @@ export function PainelBalancoCotista({
         <div
           role="tablist"
           aria-label="Seções do balanço"
-          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[3px] mr-[-251px]"
+          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[3px] mr-[-251px] overflow-hidden"
         >
           {(
             [

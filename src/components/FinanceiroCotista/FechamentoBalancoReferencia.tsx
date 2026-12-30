@@ -1,4 +1,5 @@
 import { BaixaCustoEmprestimoDialog } from "./BaixaCustoEmprestimoDialog";
+import { PainelBalancoCotista } from "./PainelBalancoCotista";
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { StatusPagamentoCotista, LegendaPagamentosCotista } from "./StatusPagamentoCotista";
 import { statusPagamentoCotista } from "@/lib/status-pagamento-cotista";
@@ -242,6 +243,7 @@ export function FechamentoBalancoReferencia({
   const [filtroTipoRateio, setFiltroTipoRateio] = useState("");
   const [filtroSituacao, setFiltroSituacao] = useState("");
   const [lancamentosExpandidos, setLancamentosExpandidos] = useState<Set<string>>(() => new Set());
+  const [lancamentoDetalheBalanco, setLancamentoDetalheBalanco] = useState<LancamentoDoBalanco | null>(null);
   const [alvoBaixa, setAlvoBaixa] = useState<LancamentoDoBalanco | null>(null);
   const [alvoEdicao, setAlvoEdicao] = useState<EdicaoFechamento | null>(null);
   const [salvandoEdicao, setSalvandoEdicao] = useState(false);
@@ -992,7 +994,21 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="min-w-0 space-y-4"
         >
-          <SlidingTabs defaultValue="mensal" className="w-full max-w-5xl">
+          <PainelBalancoCotista
+            balanco={b}
+            participante={participante}
+            total={total}
+            meses={meses}
+            lancamentos={lancamentos}
+            cotistas={cotistas}
+            fornecedores={fornecedores}
+            indicadoresDespesas={indicadoresDespesas}
+            periodoLabel={periodo}
+            aoAbrirLancamento={(item) => setLancamentoDetalheBalanco(item)}
+            aoIrParaDiario={() => setAba("diario")}
+            aoIrParaLancamentos={() => setAba("lancamentos")}
+          >
+          <SlidingTabs defaultValue="mensal" className="w-full">
             <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
               <SlidingTabsTab value="mensal">Detalhamento mensal</SlidingTabsTab>
               <SlidingTabsTab value="categoria">Por categoria</SlidingTabsTab>
@@ -1390,6 +1406,31 @@ export function FechamentoBalancoReferencia({
               </div>
             </section>
           )}
+          </PainelBalancoCotista>
+          <Dialog
+            open={Boolean(lancamentoDetalheBalanco)}
+            onOpenChange={(open) => {
+              if (!open) setLancamentoDetalheBalanco(null);
+            }}
+          >
+            <DialogContent className="max-h-[88vh] max-w-3xl overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>
+                  {lancamentoDetalheBalanco?.descricao || "Ficha do lançamento"}
+                </DialogTitle>
+                <DialogDescription>
+                  {[
+                    lancamentoDetalheBalanco?.categoria || "Sem categoria",
+                    lancamentoDetalheBalanco ? nomeFornecedorLancamento(lancamentoDetalheBalanco, fornecedores) : null,
+                    lancamentoDetalheBalanco ? formatarCentavos(lancamentoDetalheBalanco.valorTotalCentavos ?? lancamentoDetalheBalanco.valorCentavos) : null,
+                  ].filter(Boolean).join(" · ")}
+                </DialogDescription>
+              </DialogHeader>
+              {lancamentoDetalheBalanco && (
+                <DetalhesLancamentoFechamento lancamento={lancamentoDetalheBalanco} cotistas={cotistas} />
+              )}
+            </DialogContent>
+          </Dialog>
         </section>
       )}
 

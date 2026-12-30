@@ -250,38 +250,6 @@ export default function HistoricoRecibos({
   return (
     <section className="documentos-despesas-painel overflow-hidden">
       <div className="documentos-despesas-secao">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-primary">
-              <FolderOpen size={16} />
-              <span className="text-[11px] font-black uppercase tracking-[.2em]">
-                Arquivo financeiro
-              </span>
-            </div>
-            <h2 className="mt-1 text-lg font-extrabold tracking-[-.035em] md:text-xl">
-              Pastas de recibos
-            </h2>
-            <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted-foreground">
-              Todos os recibos emitidos organizados por mês. Abra uma pasta para
-              consultar documentos, status e ações.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-primary/20 bg-primary/[.07] px-3.5 py-2.5">
-            <FileText size={16} className="text-primary" />
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted-foreground">
-                Total arquivado
-              </p>
-              <p className="font-mono text-sm font-black">
-                {recibos.length}{" "}
-                <span className="font-sans text-[11px] font-semibold text-muted-foreground">
-                  recibo(s)
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-
         <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-background/35 p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
           <label className="block md:col-span-1">
             <span className="mb-1.5 block px-1 text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">
@@ -422,7 +390,7 @@ export default function HistoricoRecibos({
           />
         </div>
       ) : !pastaSelecionada ? (
-        <div className="grid gap-x-5 gap-y-8 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
+        <div className="grid gap-[19px] px-0 py-[18px] sm:grid-cols-2 lg:grid-cols-3">
           {pastas.map((pasta, indice) => (
             <button
               key={pasta.chave}

@@ -1277,18 +1277,36 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       )}
 
       {abaAtiva === "historico" && (
-        <HistoricoRecibos
-          recibos={recibos}
-          carregando={carregando}
-          onBuscar={buscarHistorico}
-          onVisualizarPdf={visualizarPdf}
-          pdfAbrindoId={pdfAbrindoId}
-          programandoReciboId={programandoReciboId}
-          onConfirmarReembolso={confirmarReembolso}
-          onProgramarEmail={programarEmail}
-          onCancelar={cancelar}
-          onReativar={reativar}
-        />
+        <>
+          {erro && (
+            <div
+              role="alert"
+              className="mb-4 rounded-sm border border-red-400/30 bg-red-400/10 p-3 text-[11px] text-red-600 dark:text-red-200"
+            >
+              {erro}
+            </div>
+          )}
+          {mensagem && !erro && (
+            <div
+              role="status"
+              className="mb-4 rounded-sm border border-emerald-400/30 bg-emerald-400/10 p-3 text-[11px] text-emerald-700 dark:text-emerald-200"
+            >
+              {mensagem}
+            </div>
+          )}
+          <HistoricoRecibos
+            recibos={recibos}
+            carregando={carregando}
+            onBuscar={buscarHistorico}
+            onVisualizarPdf={visualizarPdf}
+            pdfAbrindoId={pdfAbrindoId}
+            programandoReciboId={programandoReciboId}
+            onConfirmarReembolso={confirmarReembolso}
+            onProgramarEmail={programarEmail}
+            onCancelar={cancelar}
+            onReativar={reativar}
+          />
+        </>
       )}
 
       <EnviarEmailClienteDialog

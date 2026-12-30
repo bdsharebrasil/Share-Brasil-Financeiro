@@ -1,6 +1,0 @@
-.fb .fb-exec-indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px}
-/* tabelas inteiras: sem altura limitada; rolagem lateral mantém a 1ª coluna visível */
-.fb #fb-panel-balanco .fb-scroll{max-height:none;overflow-x:auto}
-.fb #fb-panel-balanco .fb-scroll :is(th,td){white-space:nowrap}
-.fb #fb-panel-balanco .fb-scroll :is(th,td):first-child{position:sticky;left:0;background:var(--app-surface);z-index:1}
-.fb #fb-panel-balanco .fb-scroll thead th:first-child{background:var(--erp-table-head)}

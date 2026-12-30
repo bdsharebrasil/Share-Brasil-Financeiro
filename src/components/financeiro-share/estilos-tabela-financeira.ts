@@ -477,7 +477,7 @@ html:not(.dark) .erp-financeiro .erp-tabela thead > tr > th {
 }
 .erp-financeiro .erp-tabela .erp-documento {
   color: var(--erp-muted);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-family: var(--app-font);
   font-size: 12px;
 }
 .erp-financeiro .erp-aeronave {

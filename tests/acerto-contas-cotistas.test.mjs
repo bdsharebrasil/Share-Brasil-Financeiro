@@ -88,26 +88,27 @@ test("resumo apresenta transferências ordenadas e simulador sem persistência",
 
 test("card Quem deve a quem apresenta matriz devedor por credor", async () => {
   const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
-  const estilos = await readFile(new URL("../src/components/FinanceiroCotista/acerto-cotistas.css", import.meta.url), "utf8");
   assert.match(componente, /const matrizAcerto = participantes\.map/);
   assert.match(componente, /Matriz do acerto: linhas são quem paga e colunas são quem recebe/);
   assert.match(componente, /aria-label="Matriz de acerto entre cotistas"/);
   assert.match(componente, /item\.deId === devedor\.id && item\.paraId === credor\.id/);
-  assert.match(estilos, /\.acx-matrix-wrap/);
-  assert.match(estilos, /\.acx-matrix td\[data-destaque="sim"\]/);
+  assert.match(componente, /className="overflow-x-auto rounded-lg border border-border"/);
+  assert.match(componente, /className="w-full text-xs" aria-label="Matriz de acerto entre cotistas"/);
+  assert.match(componente, /rounded-xl border border-border bg-card p-5/);
+  assert.doesNotMatch(componente, /\bacx-/);
 });
 
 test("simulador de próxima despesa exibe direcionamento e parâmetros da referência", async () => {
   const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
-  const estilos = await readFile(new URL("../src/components/FinanceiroCotista/acerto-cotistas.css", import.meta.url), "utf8");
   assert.match(componente, /DIRECIONAMENTO RECOMENDADO/);
   assert.match(componente, /Categoria/);
   assert.match(componente, /Regra de rateio/);
   assert.match(componente, /Quem paga \(simular\)/);
   assert.match(componente, /Atribuir 100% para um cotista específico/);
   assert.match(componente, /setCategoriaSimulada/);
-  assert.match(estilos, /\.acx-recomendacao/);
-  assert.match(estilos, /\.acx-simulador-fields/);
+  assert.match(componente, /className="grid grid-cols-1 gap-3 sm:grid-cols-2"/);
+  assert.match(componente, /rounded-xl border border-amber-500\/35 bg-amber-500\/10 p-3\.5/);
+  assert.match(componente, /const FIELD_CLS =[\s\S]*?rounded-lg border border-input bg-background/);
 });
 
 test("acerto mensal e acumulado até o corte são separados, inclusive meses não selecionados", () => {

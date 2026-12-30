@@ -348,9 +348,9 @@ const selCompact =
   "h-8 w-full min-w-0 rounded-lg border border-border bg-background px-1.5 text-[11px] text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-ring/30 disabled:opacity-50";
 
 const inpSplitLight =
-  "h-8 rounded-lg border border-slate-300 bg-white px-2 text-[11px] tabular-nums text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600 focus-visible:ring-1 focus-visible:ring-slate-400/40";
+  "h-8 rounded-lg border border-slate-500 bg-white px-2 text-xs font-semibold tabular-nums text-slate-950 placeholder:text-slate-500 focus-visible:border-slate-600 focus-visible:ring-1 focus-visible:ring-slate-400/40";
 const selSplitLight =
-  "h-8 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-[11px] text-slate-900 outline-none transition focus:border-slate-600 focus:ring-1 focus:ring-slate-400/40 disabled:opacity-50";
+  "h-8 w-full min-w-0 rounded-lg border border-slate-500 bg-white px-2 text-xs font-semibold text-slate-950 outline-none transition focus:border-slate-600 focus:ring-1 focus:ring-slate-400/40 disabled:opacity-50";
 
 export function BaixaStepperCard({
   conta,
@@ -1196,8 +1196,8 @@ export function BaixaStepperCard({
               : "neutral"
       } ${
         ehDespesaShare
-          ? "max-w-[840px] mx-[1px] my-[6px] sm:mx-[1px] sm:my-[6px] pl-0"
-          : "max-w-[1000px] mx-0 my-2 sm:mx-2 sm:my-3 pl-[3px]"
+          ? "max-w-[48rem] mx-auto my-1 pl-0"
+          : "max-w-[52rem] mx-auto my-1 pl-[3px]"
       } pt-0 pr-0 pb-0`
     : "max-h-[92dvh] max-w-[705px] bg-[rgba(16,22,31,1)] px-[17px] py-[6px] text-card-foreground"
 }`}
@@ -2470,7 +2470,7 @@ function CampoEditavel({
         </div>
       ) : (
         <div
-          className={`mt-1.5 flex min-w-0 items-center gap-2 rounded-xl border px-3 py-2 transition ${
+          className={`mt-1 flex min-w-0 items-center gap-2 rounded-lg border px-2.5 py-1 transition ${
             darkSurface
               ? "border-white/12 bg-white/[0.04] hover:border-white/25"
               : "border-border bg-background hover:border-foreground/30"
@@ -2488,7 +2488,7 @@ function CampoEditavel({
             className="min-w-0 flex-1 cursor-text"
           >
             <strong
-              className={`block text-sm font-medium ${
+              className={`block text-xs font-semibold ${
                 quebrarLinha ? "line-clamp-2 leading-snug" : "truncate"
               } ${darkSurface ? "text-slate-100" : "text-foreground"}`}
             >
@@ -2528,7 +2528,7 @@ function Campo({
 }) {
   return (
     <div className={`min-w-0 space-y-1 ${className}`}>
-      <Label className={`text-[11px] font-medium ${lightSurface ? "text-slate-600" : "text-muted-foreground"}`}>
+      <Label className={`text-[11px] font-medium ${lightSurface ? "font-semibold text-slate-800" : "text-muted-foreground"}`}>
         {label}
       </Label>
       {children}

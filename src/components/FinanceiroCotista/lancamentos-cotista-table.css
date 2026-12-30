@@ -15,7 +15,7 @@
   --grid-cotista-header: var(--app-info-soft);
   --grid-text: var(--app-text);
   --grid-muted: var(--app-muted);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--app-font);
 
   width: 100%;
   min-width: 0;

@@ -119,7 +119,7 @@
 
   /* Tipografia e geometria */
   --app-font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --app-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --app-font-mono: var(--app-font);
   --app-font-size: .9375rem;
   --app-font-small: .875rem;
   --app-font-caption: .8125rem;
@@ -382,7 +382,9 @@ html:not(.dark) body { color: hsl(var(--foreground)); font-weight: 500; }
 html:not(.dark) :where(h1, h2, h3, h4, h5, h6) { font-weight: 800; letter-spacing: -.015em; text-shadow: none; }
 html:not(.dark) .app-page-header h1 { font-size: clamp(1.3rem, 2.6cqi, 1.625rem); font-weight: 800; letter-spacing: -.025em; }
 html:not(.dark) :is(label, th, legend, strong, b, [data-erp-card-title], .campo-rotulo) { font-weight: 700; }
-html:not(.dark) :is(.font-normal, .font-light) { font-weight: 500; }
+html:not(.dark) :is(.font-thin, .font-extralight, .font-normal, .font-light) { font-weight: 500; }
+/* Texto secundário sem transparência no claro (evita letras apagadas) */
+html:not(.dark) :is(.text-muted-foreground\/50, .text-muted-foreground\/60, .text-muted-foreground\/70, .text-muted-foreground\/80) { color: var(--app-muted); }
 html:not(.dark) .font-medium { font-weight: 600; }
 html:not(.dark) .font-semibold { font-weight: 700; }
 html:not(.dark) .font-bold { font-weight: 800; }
@@ -496,9 +498,16 @@ html:not(.dark) :is(.bg-card, .bg-card\/40, .bg-card\/50, .bg-card\/60, .bg-card
 .baixa-split-left {
   background: transparent;
 }
+/* Painel claro da baixa: tokens próprios, para não herdar cores do tema escuro */
 .baixa-split-right {
-  background: rgba(234, 234, 245, 0.92);
-  color: #0f172a;
+  --foreground: 210 40% 8%;
+  --muted-foreground: 212 30% 22%;
+  --background: 0 0% 100%;
+  --muted: 215 24% 88%;
+  --border: 214 16% 55%;
+  color-scheme: light;
+  background: #dde3ec;
+  color: hsl(var(--foreground));
 }
 .baixa-split-cta {
   background: #0b0f14;
@@ -1265,3 +1274,14 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
     border-color: var(--app-action-hover);
   }
 }
+
+/* Centro de Custo (Fechamento e Balanço): sem CSS local, estilos vivem no tema */
+.fb-controles { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; padding: .625rem 1rem; border-bottom: 1px solid var(--app-line); font-size: var(--app-font-caption); font-weight: 600; color: var(--app-muted); }
+.fb-controles > span:first-child { margin-right: auto; color: var(--app-text); font-size: var(--app-font-title); font-weight: 700; }
+.fb-controles > strong { color: var(--app-text); font-size: var(--app-font-title); font-variant-numeric: tabular-nums; }
+.fb-controles ~ div label > span + :is(input, select) { display: block; width: 100%; height: var(--app-control-height); margin-top: .25rem; padding: 0 .5rem; border: 1px solid hsl(var(--input)); border-radius: var(--app-control-radius); background: var(--app-surface); color: var(--app-text); }
+.fb-excel-table { table-layout: fixed; border-collapse: collapse; }
+.fb-excel-table :is(th, td) { overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--app-line); }
+.fb-excel-table thead th { background: var(--erp-table-head); color: var(--erp-table-text); }
+.fb-excel-table thead th :is(button, small, svg) { color: inherit; }
+.fb-excel-table tbody tr:hover td { background: var(--erp-row-hover); }

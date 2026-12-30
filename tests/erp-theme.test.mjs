@@ -48,7 +48,6 @@ test("componentes partilham tokens e estados de seleção legíveis", () => {
   const erp = ler("../src/styles/erp-system.css");
   const agenda = ler("../src/pages/agendamentos-screen.css");
   const abas = ler("../src/components/ui/animated-sliding-tabs/src/components/sliding-tabs/Component.tsx");
-  const financeiro = ler("../src/components/FinanceiroCotista/fechamento-balanco.css");
   const claro = temaBase.split("/* 02. TOKENS")[0];
   assert.match(claro, /--app-font-size: \.9375rem/);
   assert.match(claro, /--app-font-small: \.875rem/);
@@ -60,7 +59,7 @@ test("componentes partilham tokens e estados de seleção legíveis", () => {
   assert.match(abas, /text-\[var\(--app-action-text\)\]/);
   assert.doesNotMatch(agenda, /#A9C0F1/i);
   assert.doesNotMatch(infraestrutura, /\.agenda-jornada-modal/);
-  assert.match(financeiro, /font-size: var\(--app-font-size\)/);
-  assert.match(financeiro, /\.fb #fb-panel-balanco \.fb-card \{[^}]*box-shadow: var\(--app-elevation\)/);
+  assert.match(temaBase, /\.fb-controles \{ display: flex; flex-wrap: wrap;/);
+  assert.match(temaBase, /\.fb-excel-table \{ table-layout: fixed; border-collapse: collapse; \}/);
   assert.doesNotMatch(temaBase, /html:not\(\.dark\) \.diario-ref \{/);
 });

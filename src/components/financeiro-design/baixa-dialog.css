@@ -44,31 +44,14 @@ html .baixa-dialog {
 }
 
 html .baixa-dialog:has(.baixa-split-shell) {
-  width: min(62rem, calc(100vw - 1.5rem)) !important;
-  max-width: 62rem !important;
+  width: min(52rem, calc(100vw - 1.5rem)) !important;
+  max-width: 52rem !important;
 }
 
-html .baixa-dialog:has(.baixa-split-shell--blue) {
-  width: min(62rem, calc(100vw - 1.5rem)) !important;
-  max-width: 62rem !important;
-}
-
-html .baixa-dialog:has(.baixa-split-shell--orange) {
-  width: min(54rem, calc(100vw - 1.5rem)) !important;
-  max-width: 54rem !important;
-}
-
+html .baixa-dialog:has(.baixa-split-shell--orange),
 html .baixa-dialog:has(.baixa-split-shell--yellow) {
-  width: min(54rem, calc(100vw - 1.5rem)) !important;
-  max-width: 54rem !important;
-}
-
-.baixa-dialog .baixa-body:has(> .baixa-split-shell--yellow) {
-  overflow-y: visible;
-}
-
-.baixa-dialog .baixa-body:has(> .baixa-split-shell--orange) {
-  overflow-y: visible;
+  width: min(48rem, calc(100vw - 1.5rem)) !important;
+  max-width: 48rem !important;
 }
 
 .baixa-dialog .baixa-campos {

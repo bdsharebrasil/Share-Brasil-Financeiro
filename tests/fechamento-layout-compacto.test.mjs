@@ -7,8 +7,7 @@ const pagina = ler("../src/pages/DashboardFinanceiro.tsx");
 const cotista = ler("../src/components/FinanceiroCotista/FinanceiroCotista.tsx");
 const fechamento = ler("../src/components/FinanceiroCotista/FechamentoBalancoReferencia.tsx");
 const estilos = ler("../src/components/FinanceiroCotista/lancamentos-cotista-table.css");
-const compacto = ler("../src/components/FinanceiroCotista/fechamento-compacto.css");
-const fechamentoCss = ler("../src/components/FinanceiroCotista/fechamento-balanco.css");
+const temaGlobal = ler("../src/styles/theme-unificado.css");
 
 test("contexto do financeiro cotista organiza os controlos numa topbar responsiva", () => {
   assert.match(pagina, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
@@ -43,9 +42,8 @@ test("tabelas do fechamento usam grade visível estilo Excel", () => {
   assert.match(fechamento, /renderizarRedimensionadorExcel\("diario"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoCustos"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoVoos"/);
-  assert.match(fechamentoCss, /\.fb \.fb-excel-table\s*\{[^}]*table-layout: fixed/);
-  assert.match(fechamentoCss, /\.fb \.fb-excel-table :is\(th, td\)\s*\{[^}]*border: 1px solid/);
-  assert.match(fechamentoCss, /\.fb \.fb-column-resizer::after/);
+  assert.match(temaGlobal, /\.fb-excel-table \{ table-layout: fixed; border-collapse: collapse; \}/);
+  assert.match(temaGlobal, /\.fb-excel-table :is\(th, td\) \{ overflow: hidden; text-overflow: ellipsis; border: 1px solid var\(--app-line\); \}/);
 });
 
 test("larguras de colunas são calculadas sem ocultar dados, com rolagem horizontal como fallback", () => {
@@ -60,7 +58,7 @@ test("larguras de colunas são calculadas sem ocultar dados, com rolagem horizon
 test("a tabela usa rolagem própria com cabeçalho fixo e limite responsivo", () => {
   assert.match(estilos, /\.cotista-table-viewport\s*\{[^}]*max-height: 68dvh/);
   assert.match(estilos, /\.cotista-grid-table thead th\s*\{[^}]*position: sticky/);
-  assert.match(compacto, /\.app-main-scroll main:has\(\.balanco-cotista-workspace\)/);
+  assert.match(fechamento, /overflow-x-auto/);
 });
 
 test("Financeiro Cotista dispensa CSS local e mantém os layouts responsivos", () => {

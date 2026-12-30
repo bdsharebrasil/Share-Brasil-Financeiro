@@ -385,7 +385,7 @@ export function PainelBalancoCotista({
   return (
     <div className="min-w-0 space-y-4">
       {/* Cabeçalho compacto de contexto */}
-      <div className="flex flex-wrap items-center justify-between gap-[6px] rounded-lg border border-border bg-card py-3 pl-[26px] pr-[172px] ml-[11px] mr-[57px] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-[6px] rounded-lg border border-border bg-card py-3 pl-[24px] pr-[164px] ml-[3px] mr-[-23px] overflow-hidden">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-[33px]">
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -401,7 +401,7 @@ export function PainelBalancoCotista({
             )}
           </div>
         </div>
-        {controles && <div className="flex flex-wrap items-center gap-2 print:hidden">{controles}</div>}
+        {controles && <div className="ml-[8px] mr-0 flex flex-wrap items-stretch gap-[1px] pl-0 pr-0 print:hidden">{controles}</div>}
       </div>
 
       {/* Navegação por assunto para manter o painel limpo e organizado */}

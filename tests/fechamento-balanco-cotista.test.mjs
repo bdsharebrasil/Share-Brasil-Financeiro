@@ -60,12 +60,15 @@ test("voos empréstimo são uma subaba do Diário de bordo e respeitam cotista e
   assert.doesNotMatch(referencia, /Filtrar voos de empréstimo por cotista/);
 });
 
-test("Gráficos e Fechamento usam o mesmo resumo de acerto baseado no ledger detalhado", () => {
+test("Tela e PDF exibem o mesmo acerto calculado pelo backend, sem refazer a conta", () => {
   assert.match(referencia, /<AcertoContasCotistasResumo/);
   assert.match(referencia, /resultado=\{acerto\}/);
-  assert.match(acertoHelper, /calcularBalancoMensal\(/);
-  assert.match(acertoHelper, /fontes\.pagamentos/);
-  assert.match(acertoHelper, /const inicio = .*primeiroMes\.slice\(5\).*01/);
+  assert.match(referencia, /lerAcertoCotistas\(d\?\.acerto_cotistas, mesesAcerto/);
+  assert.match(referencia, /resultadoAcerto=\{acerto\}/);
+  assert.match(pdf, /Somente \$\{periodo\}, sem saldo de meses anteriores/);
+  for (const fonte of [referencia, pdf, acertoResumo, acertoHelper]) {
+    assert.doesNotMatch(fonte, /calcularBalancoMensal|balanco_fontes/);
+  }
   assert.match(acertoResumo, /item\.deId/);
   assert.match(acertoResumo, /item\.paraId/);
   assert.match(acertoResumo, /Quem paga/i);

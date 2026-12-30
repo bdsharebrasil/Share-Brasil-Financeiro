@@ -1,12 +1,7 @@
 import type { ReembolsoVinculado } from './status-pagamento-cotista';
 import { chaveAnexoLegadoEmRota, rotaAnexoLegadoAtual, rotaArquivoAbastecimento, rotaProxyDocumentoPublico, tipificarBlobDocumento } from "./documentos-financeiros";
 export { tipificarBlobDocumento } from "./documentos-financeiros";
-import type {
-  ParticipanteBalanco,
-  RateioBalanco,
-  PagamentoBalanco,
-  AjusteBalanco,
-} from "./balanco-cotistas";
+import type { AcertoCotistas } from "./balanco-cotistas";
 
 import { API_BASE } from "./api";
 import { connectionError, httpError, httpErrorFromResponse } from "./errors";
@@ -1471,17 +1466,9 @@ export type BalancoOperacionalCotista = {
   viagens: ViagemOperacionalBalanco[];
 };
 
-export type FontesBalancoCotista = {
-  versao: 1;
-  aeronaveId: string;
-  participantes: ParticipanteBalanco[];
-  rateios: RateioBalanco[];
-  pagamentos: PagamentoBalanco[];
-  ajustes: AjusteBalanco[];
-};
-
 export type DashboardCotista = BalancoEconomico & {
-  balanco_fontes?: FontesBalancoCotista | null;
+  /** Acerto pronto, calculado no backend: tela e PDF só exibem. */
+  acerto_cotistas?: AcertoCotistas | null;
   balanco_detalhado_erro?: string | null;
   balanco_operacional?: BalancoOperacionalCotista | null;
   balanco_escopo?: "aeronave" | "cotista" | "geral";
@@ -2329,7 +2316,7 @@ export async function buscarDashboardCotista(inicio?: string, fim?: string, aero
 
     ...normalizarBalanco(payload),
     // A normalização legada seleciona os campos; preserve as extensões do balanço.
-    balanco_fontes: payload.balanco_fontes ?? null,
+    acerto_cotistas: payload.acerto_cotistas ?? null,
     balanco_detalhado_erro: payload.balanco_detalhado_erro ?? null,
     balanco_operacional: payload.balanco_operacional ?? null,
     balanco_escopo: payload.balanco_escopo,

@@ -1,64 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { calcularAcertoContasCotistas, calcularAcertoAcumuladoCotistas } from "../src/lib/acerto-contas-cotistas.ts";
+import { lerAcertoCotistas } from "../src/lib/acerto-contas-cotistas.ts";
 
-const fontes = {
-  versao: 1,
-  aeronaveId: "aeronave-1",
-  participantes: [
-    { id: "a", nome: "Cotista A", dominio: "CLIENTES" },
-    { id: "b", nome: "Cotista B", dominio: "CLIENTES" },
+const balanco = (saldoA) => ({
+  inicio: "2026-08-01", fim: "2026-10-31", matrizBruta: {}, linhas: [], despesas: [], avisos: [], avisosDetalhados: [],
+  saldos: [
+    { id: "a", nome: "Cotista A", dominio: "CLIENTES", devidoCentavos: 500_000, pagoCentavos: 500_000 + saldoA, emAbertoCentavos: 0, saldoCentavos: saldoA },
+    { id: "b", nome: "Cotista B", dominio: "CLIENTES", devidoCentavos: 500_000, pagoCentavos: 500_000 - saldoA, emAbertoCentavos: 0, saldoCentavos: -saldoA },
   ],
-  rateios: [
-    {
-      id: "CLIENTE:rateio-a", participanteId: "a", dominio: "CLIENTES", origemChave: "CLIENTE:lancamento-1",
-      competencia: "2026-08-01", categoria: "Hangaragem", descricao: "Hangaragem", tipo: "FIXO",
-      devido: 500_000, pagoReal: 500_000, pagadorId: "a", direto: true, dataPagamento: "2026-08-10", status: "PAGO_DIRETAMENTE",
-    },
-    {
-      id: "CLIENTE:rateio-b", participanteId: "b", dominio: "CLIENTES", origemChave: "CLIENTE:lancamento-1",
-      competencia: "2026-08-01", categoria: "Hangaragem", descricao: "Hangaragem", tipo: "FIXO",
-      devido: 500_000, pagoReal: 500_000, pagadorId: "a", direto: true, dataPagamento: "2026-08-10", status: "PAGO_DIRETAMENTE",
-    },
-  ],
-  pagamentos: [
-    { id: "pagamento-a", rateioId: "CLIENTE:rateio-a", pagadorId: "a", valor: 500_000, data: "2026-08-10", status: "CONFIRMADO", tipoPagador: "COTISTA" },
-    { id: "pagamento-b", rateioId: "CLIENTE:rateio-b", pagadorId: "a", valor: 500_000, data: "2026-08-10", status: "CONFIRMADO", tipoPagador: "COTISTA" },
-    { id: "pagamento-fora-do-corte", rateioId: "CLIENTE:rateio-b", pagadorId: "b", valor: 1, data: "2026-11-01", status: "CONFIRMADO", tipoPagador: "COTISTA" },
-  ],
-  ajustes: [],
+  compensacoes: [{ deId: "b", paraId: "a", valorCentavos: saldoA }],
+});
+const acerto = {
+  versao: 1, meses: ["2026-09", "2026-10"], inicio: "2026-09-01", fim: "2026-10-31",
+  periodo: balanco(100_000), acumulado: balanco(500_000),
 };
 
-test("acerto acumulado identifica quem pagou a parcela do outro cotista no período selecionado", () => {
-  const resultado = calcularAcertoContasCotistas(fontes, ["2026-08", "2026-09", "2026-10"]);
+test("acerto do período e acumulado chegam prontos do backend, sem alteração", () => {
+  const resultado = lerAcertoCotistas(acerto, ["2026-10", "2026-09", "2026-10"]);
   assert.equal(resultado.erro, null);
   assert.equal(resultado.fim, "2026-10-31");
-  assert.ok(resultado.balanco);
-  assert.equal(resultado.balanco.saldos.find((item) => item.id === "a")?.saldoCentavos, 500_000);
-  assert.equal(resultado.balanco.saldos.find((item) => item.id === "b")?.saldoCentavos, -500_000);
-  assert.deepEqual(resultado.balanco.compensacoes, [{ deId: "b", paraId: "a", valorCentavos: 500_000 }]);
+  assert.equal(resultado.balanco, acerto.periodo);
+  assert.equal(resultado.acumulado, acerto.acumulado);
 });
 
-test("acerto respeita mais de um mês selecionado e não inclui competência fora do período", () => {
-  const resultado = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-10"]);
-  assert.equal(resultado.erro, null);
-  assert.equal(resultado.balanco?.linhas.length, 0);
-  assert.equal(resultado.balanco?.custoTotalCentavos, 0);
+test("acerto de outros meses não é exibido enquanto o painel recarrega", () => {
+  const resultado = lerAcertoCotistas(acerto, ["2026-10"]);
+  assert.equal(resultado.balanco, null);
+  assert.equal(resultado.acumulado, null);
+  assert.match(resultado.erro, /atualizando/i);
 });
 
-test("aviso de despesa repetida identifica a despesa, o cotista e o valor do rateio", () => {
-  const duplicado = { ...fontes.rateios[0], id: "CLIENTE:rateio-a-duplicado" };
-  const resultado = calcularAcertoContasCotistas({ ...fontes, rateios: [...fontes.rateios, duplicado] }, ["2026-08"]);
-  const aviso = resultado.balanco?.avisosDetalhados.find((item) => item.mensagem.startsWith("Mesma despesa repetida"));
-
-  assert.equal(aviso?.despesas.length, 1);
-  assert.equal(aviso?.despesas[0].descricao, "Hangaragem");
-  assert.equal(aviso?.despesas[0].categoria, "Hangaragem");
-  assert.deepEqual(aviso?.despesas[0].rateios.map(({ participante, valorCentavos }) => ({ participante, valorCentavos })), [
-    { participante: "Cotista A", valorCentavos: 500_000 },
-    { participante: "Cotista A", valorCentavos: 500_000 },
-  ]);
+test("erro informado pelo backend é mostrado no lugar do acerto", () => {
+  const resultado = lerAcertoCotistas(null, ["2026-10"], "Falha nos rateios");
+  assert.equal(resultado.balanco, null);
+  assert.equal(resultado.erro, "Falha nos rateios");
 });
 
 test("avisos do fechamento mostram os rateios relacionados sem expandir", async () => {
@@ -69,10 +45,9 @@ test("avisos do fechamento mostram os rateios relacionados sem expandir", async 
   assert.match(componente, /parte de \{money\(rateio\.valorCentavos\)\}/);
 });
 
-test("sem fontes detalhadas não apresenta a matriz legada como resultado confiável", () => {
-  const resultado = calcularAcertoContasCotistas(null, ["2026-10"]);
-  assert.equal(resultado.balanco, null);
-  assert.match(resultado.erro, /fonte detalhada/i);
+test("sem acerto do backend não apresenta resultado como confiável", () => {
+  assert.match(lerAcertoCotistas(null, ["2026-10"]).erro, /não está disponível/i);
+  assert.match(lerAcertoCotistas(acerto, []).erro, /selecione ao menos um mês/i);
 });
 
 test("resumo apresenta transferências ordenadas e simulador sem persistência", async () => {
@@ -111,13 +86,10 @@ test("simulador de próxima despesa exibe direcionamento e parâmetros da refer�
   assert.match(componente, /const FIELD_CLS =[\s\S]*?rounded-lg border border-input bg-background/);
 });
 
-test("acerto mensal e acumulado até o corte são separados, inclusive meses não selecionados", () => {
-  const periodo = calcularAcertoContasCotistas(fontes, ["2026-09", "2026-11"]);
-  const acumulado = calcularAcertoAcumuladoCotistas(fontes, periodo.fim);
-  assert.deepEqual(periodo.balanco?.compensacoes, []);
-  assert.deepEqual(acumulado.balanco?.compensacoes, [{ deId: "b", paraId: "a", valorCentavos: 500_000 }]);
-  const agosto = calcularAcertoAcumuladoCotistas(fontes, "2026-07-31");
-  assert.deepEqual(agosto.balanco?.compensacoes, []);
+test("tela informa a base exibida e que o PDF traz só o período", async () => {
+  const componente = await readFile(new URL("../src/components/FinanceiroCotista/AcertoContasCotistasResumo.tsx", import.meta.url), "utf8");
+  assert.match(componente, /Soma os meses anteriores\. O PDF mostra só/);
+  assert.match(componente, /Mesmo período do PDF, sem saldo de meses anteriores/);
 });
 
 test("balanço final exibe cenários individuais, sem total agregado ou acordeões", async () => {

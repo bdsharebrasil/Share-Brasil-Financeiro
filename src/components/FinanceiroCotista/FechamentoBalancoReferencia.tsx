@@ -63,7 +63,7 @@ import {
 import { classificarNaturezaCusto } from "../../../shared/natureza-custo";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
-import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
+import { lerAcertoCotistas } from "@/lib/acerto-contas-cotistas";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
@@ -340,8 +340,8 @@ export function FechamentoBalancoReferencia({
   }, [aba, subAbaDiario, aeronaveIdRelatorio, mesesDoBalanco]);
   const mesesAcerto = b?.meses ?? mesesSelecionados;
   const acerto = useMemo(
-    () => calcularAcertoContasCotistas(d?.balanco_fontes, mesesAcerto),
-    [d?.balanco_fontes, mesesAcerto],
+    () => lerAcertoCotistas(d?.acerto_cotistas, mesesAcerto, d?.balanco_detalhado_erro),
+    [d?.acerto_cotistas, d?.balanco_detalhado_erro, mesesAcerto],
   );
 
   const cadastroCotista = cotistaId ? cotistas.find((item) => item.id === cotistaId) : undefined;
@@ -486,6 +486,10 @@ export function FechamentoBalancoReferencia({
   const gerarPdfFechamento = async () => {
     if (!b || !d) {
       toast.error("O balanço ainda não está disponível para gerar o PDF.");
+      return;
+    }
+    if (carregando) {
+      toast.error("Aguarde o balanço terminar de atualizar para gerar o PDF.");
       return;
     }
     const participantesDoRelatorio = b.participantes.filter((item) =>
@@ -1360,11 +1364,10 @@ export function FechamentoBalancoReferencia({
       {aba === "acerto" && (
         <section id="fb-panel-acerto" role="tabpanel" aria-labelledby="fb-tab-acerto">
           <AcertoContasCotistasResumo
-              fontes={d.balanco_fontes}
-              erroFonte={d.balanco_detalhado_erro}
               mesesSelecionados={b.meses}
               resultado={acerto}
               aeronaveId={d.balanco_operacional?.aeronaveId}
+              aoAtualizar={aoAtualizar}
             />
         </section>
       )}

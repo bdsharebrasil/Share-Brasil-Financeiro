@@ -10,6 +10,7 @@ export interface BadgeTabItem {
   label: string;
   badge?: number;
   content?: React.ReactNode;
+  triggerClassName?: string;
 }
 
 interface BadgeTabsProps {
@@ -57,7 +58,8 @@ export default function BadgeTabs({
                     "relative flex-1 flex items-center justify-center px-0 py-2 rounded-lg text-sm font-medium transition-colors",
                     isActive
                       ? "md:ml-[10px] md:mr-[99px] leading-[18px] tracking-[0.5px] font-normal text-left rounded-[7px] overflow-hidden shadow-[inset_0_0_0_1px_rgba(22,131,123,0.808)] bg-[rgba(7,48,44,0.18)] text-white"
-                      : "md:ml-[-11px] md:mr-[53px] text-foreground/80"
+                      : "md:ml-[-11px] md:mr-[53px] text-foreground/80",
+                    item.triggerClassName
                   )}
                   whileHover={{ scale: 1.05 }}
                 >

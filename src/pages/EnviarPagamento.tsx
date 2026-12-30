@@ -2525,7 +2525,7 @@ export default function EnviarPagamento({
                     status="neutral"
                     size="sm"
                     showIcon={false}
-                    className="rounded-full bg-teal-400/10 px-2.5 py-0.5 text-xs font-medium text-teal-400 hover:bg-teal-400/10"
+                    className="rounded-full bg-teal-400/10 px-2.5 py-0.5 text-xs font-medium text-teal-800 dark:text-teal-400 hover:bg-teal-400/10"
                   >
                     {selecionada?.resumo ?? "Novo envio"}
                   </AnimatedBadge>
@@ -2834,17 +2834,17 @@ export default function EnviarPagamento({
                                           Tomador: {vooRelatorio?.tomador_nome || "não identificado"} · Cedente: {vooRelatorio?.cedente_nome || "não identificado"}
                                         </p>
                                         {tipo !== "cliente" && (
-                                          <p className="mt-1 text-[11px] font-semibold text-rose-500">
+                                          <p className="mt-1 text-[11px] font-semibold text-rose-700 dark:text-rose-500">
                                             Registre despesas de voo emprestado no modo de envio para cliente.
                                           </p>
                                         )}
                                         {!vooRelatorio?.cotista_tomador_id && (
-                                          <p className="mt-1 text-[11px] font-semibold text-rose-500">
+                                          <p className="mt-1 text-[11px] font-semibold text-rose-700 dark:text-rose-500">
                                             O tomador não possui um vínculo ativo de cotista; cadastre o vínculo antes de enviar.
                                           </p>
                                         )}
                                         {!vooRelatorio?.cedente_cliente_id && !vooRelatorio?.cedente_socio_id && (
-                                          <p className="mt-1 text-[11px] font-semibold text-rose-500">
+                                          <p className="mt-1 text-[11px] font-semibold text-rose-700 dark:text-rose-500">
                                             A reserva não identifica quem cedeu a aeronave.
                                           </p>
                                         )}
@@ -3094,7 +3094,7 @@ export default function EnviarPagamento({
                                           </span>
                                           {form.tipo_rateio !== "VOO_EMPRESTIMO" && <button
                                             type="button"
-                                            className="text-right text-xs text-rose-500 sm:text-left"
+                                            className="text-right text-xs text-rose-700 dark:text-rose-500 sm:text-left"
                                             onClick={() => atualizarSelecaoCotistas(cotista.id)}
                                             aria-label={`Retirar ${cotista.nome} do rateio`}
                                           >
@@ -3106,7 +3106,7 @@ export default function EnviarPagamento({
                                   </div>
                                   <p
                                     className={`mt-2 text-right text-[11px] font-bold ${
-                                      Math.abs(somaPercentuaisRateio - 100) < 0.01 ? "text-emerald-500" : "text-amber-500"
+                                      Math.abs(somaPercentuaisRateio - 100) < 0.01 ? "text-emerald-700 dark:text-emerald-500" : "text-amber-800 dark:text-amber-500"
                                     }`}
                                   >
                                     Total: {somaPercentuaisRateio.toFixed(2)}%
@@ -3378,7 +3378,7 @@ export default function EnviarPagamento({
                           </Campo>
                           <div className="envio-bloco min-w-0 space-y-4 rounded-xl border border-border/70 bg-background/40 p-3.5">
                             <div>
-                              {anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}
+                              {anexos.length > 0 && <p className="mt-2 text-[10px] text-emerald-700 dark:text-emerald-500">{anexos.length} anexo(s) vinculado(s).</p>}
                             </div>
                             <AnexosDinamicosField
                               filaAnimada

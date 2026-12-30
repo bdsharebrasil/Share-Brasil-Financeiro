@@ -191,7 +191,7 @@ const opcoesTipo: Array<{
     titulo: "Recibo de reembolso",
     detalhe: "Despesa antecipada pela Share para cliente, cotista ou holding.",
     icon: RotateCcw,
-    cor: "text-amber-500",
+    cor: "text-amber-800 dark:text-amber-500",
     fundo: "bg-amber-500/[.06]",
   },
   {
@@ -207,7 +207,7 @@ const opcoesTipo: Array<{
     titulo: "Recibo de pagamento",
     detalhe: "Pagamento a fornecedor ou prestador de serviço.",
     icon: FileText,
-    cor: "text-sky-500",
+    cor: "text-sky-700 dark:text-sky-500",
     fundo: "bg-sky-500/[.06]",
   },
 ];
@@ -1290,7 +1290,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       {feedback && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/20 p-4 backdrop-blur-[2px]" role="status" aria-live="polite">
           <div className={`flex w-full max-w-md items-center gap-4 rounded-2xl border px-6 py-5 text-center shadow-2xl animate-in zoom-in-95 duration-200 ${feedback.tipo === "sucesso" ? "border-emerald-400/40 bg-emerald-950/95 text-emerald-50" : "border-red-400/40 bg-red-950/95 text-red-50"}`}>
-            {feedback.tipo === "sucesso" ? <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-300" /> : <XCircle className="h-8 w-8 shrink-0 text-red-300" />}
+            {feedback.tipo === "sucesso" ? <CheckCircle2 className="h-8 w-8 shrink-0 text-emerald-700 dark:text-emerald-300" /> : <XCircle className="h-8 w-8 shrink-0 text-red-700 dark:text-red-300" />}
             <p className="flex-1 text-sm font-extrabold tracking-[.08em]">{feedback.texto}</p>
           </div>
         </div>

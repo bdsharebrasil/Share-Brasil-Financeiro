@@ -250,7 +250,7 @@ export default function HistoricoRecibos({
   return (
     <section className="documentos-despesas-painel overflow-hidden">
       <div className="documentos-despesas-secao">
-        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-[rgba(11,22,40,0.24)] p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
+        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-secondary/60 dark:bg-[rgba(11,22,40,0.24)] p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
           <label className="block md:col-span-1">
             <span className="mb-1.5 block px-1 text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">
               Buscar
@@ -347,7 +347,7 @@ export default function HistoricoRecibos({
         {filtros.data_inicial &&
           filtros.data_final &&
           filtros.data_inicial > filtros.data_final && (
-            <p className="mt-2 px-1 text-[11px] font-semibold text-red-400">
+            <p className="mt-2 px-1 text-[11px] font-semibold text-red-700 dark:text-red-400">
               A data inicial precisa ser anterior à data final.
             </p>
           )}
@@ -563,7 +563,7 @@ export default function HistoricoRecibos({
               <button type="button" onClick={fecharReativacao} disabled={salvandoReativacao} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             <label className="mt-4 block"><span className="mb-1.5 block text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">Justificativa</span><textarea value={justificativa} onChange={(event) => setJustificativa(event.target.value)} rows={4} maxLength={1000} placeholder="Explique o motivo da reativação..." className="w-full resize-none rounded-xl border border-border bg-card/80 p-3 text-[11px] outline-none focus:border-primary/70" /></label>
-            {erroReativacao && <p className="mt-2 text-[11px] font-semibold text-red-400">{erroReativacao}</p>}
+            {erroReativacao && <p className="mt-2 text-[11px] font-semibold text-red-700 dark:text-red-400">{erroReativacao}</p>}
             <div className="mt-4 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={fecharReativacao} disabled={salvandoReativacao} className="h-9 rounded-xl px-4 text-[11px]">Voltar</Button><Button type="button" onClick={() => void confirmarReativacao()} disabled={salvandoReativacao || justificativa.trim().length < 5} className="h-9 gap-2 rounded-xl px-4 text-[11px] font-bold">{salvandoReativacao ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />} Salvar e reativar</Button></div>
           </div>
         </div>

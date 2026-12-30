@@ -238,7 +238,7 @@ function BotaoUploadCompacto({
             ) : falhou ? (
               <AlertCircle className="size-3.5 text-destructive" />
             ) : concluido ? (
-              <Check className="size-3.5 text-emerald-500" />
+              <Check className="size-3.5 text-emerald-700 dark:text-emerald-500" />
             ) : (
               <UploadCloud className="size-3.5" />
             )}
@@ -542,7 +542,7 @@ export default function AnexosDinamicosField({
                     size="icon"
                     disabled={a.uploading}
                     onClick={() => removeLinha(a.id)}
-                    className="h-8 w-8 shrink-0 text-rose-500"
+                    className="h-8 w-8 shrink-0 text-rose-700 dark:text-rose-500"
                     title="Remover linha"
                     aria-label="Remover anexo"
                   >

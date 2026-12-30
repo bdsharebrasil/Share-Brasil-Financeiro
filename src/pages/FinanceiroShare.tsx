@@ -168,7 +168,7 @@ export default function FinanceiroShare({
                   <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
                 </span>
                 {id === "baixa-cotista-portal" && solicitacoesBaixa.length > 0 && (
-                  <span className="absolute right-2 top-2 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-700 dark:text-amber-300">
+                  <span className="absolute right-2 top-2 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold tabular-nums leading-none text-amber-800 dark:text-amber-300">
                     {solicitacoesBaixa.length}
                   </span>
                 )}

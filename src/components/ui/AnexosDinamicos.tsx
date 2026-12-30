@@ -134,7 +134,7 @@ export default function AnexosDinamicos({
           compact && "min-h-[54px] w-full min-w-0 px-3",
         )}
       >
-        {uploading ? <Loader2 className="shrink-0 animate-spin text-primary" size={20} /> : hasExisting ? <CheckCircle2 className="shrink-0 text-emerald-400" size={20} /> : file ? <FileText className="shrink-0 text-primary" size={20} /> : <UploadCloud className="shrink-0 text-primary" size={22} />}
+        {uploading ? <Loader2 className="shrink-0 animate-spin text-primary" size={20} /> : hasExisting ? <CheckCircle2 className="shrink-0 text-emerald-700 dark:text-emerald-400" size={20} /> : file ? <FileText className="shrink-0 text-primary" size={20} /> : <UploadCloud className="shrink-0 text-primary" size={22} />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold text-foreground">{uploading ? "Enviando arquivo..." : shownName || "Arraste o arquivo aqui ou clique para selecionar"}</p>
           {!uploading && <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{file ? `${humanSize(file.size)} · clique para substituir` : hasExisting ? "Arquivo já anexado · clique para substituir" : description}</p>}

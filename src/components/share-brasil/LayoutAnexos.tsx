@@ -23,7 +23,7 @@ export function LinhaDocumento({
         <FileText
           size={14}
           aria-hidden="true"
-          className={`mt-0.5 shrink-0 ${socio ? "text-violet-300" : "text-primary"}`}
+          className={`mt-0.5 shrink-0 ${socio ? "text-violet-700 dark:text-violet-300" : "text-primary"}`}
         />
         <span className="min-w-0 [overflow-wrap:anywhere]">{nome}</span>
       </span>

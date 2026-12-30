@@ -266,19 +266,19 @@ export default function AeronavesShareBrasil() {
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {aeronaves.map(aeronave => (
           <button key={aeronave.id} type="button" disabled={Boolean(abrindo)} onClick={() => void abrirAeronave(aeronave.id)}
-            className="aero-card group min-w-0 overflow-hidden text-left [html:not(.dark)_&]:text-[rgba(41,41,42,1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
+            className="aero-card group min-w-0 overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-wait">
             <div className="relative flex aspect-[2.6] items-center justify-center overflow-hidden bg-muted">
               {aeronave.url_imagem ? <img src={aeronave.url_imagem} alt="" loading="lazy" className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-[1.03]" /> : <Plane className="size-8 text-muted-foreground" />}
               {abrindo === aeronave.id && <Loader2 aria-label="Abrindo aeronave" className="absolute size-6 animate-spin text-primary" />}
             </div>
-            <div className="p-3 [html:not(.dark)_&]:bg-[rgba(146,175,243,0.37)] [html:not(.dark)_&]:text-[rgba(59,59,59,1)]">
+            <div className="p-3">
               <p className="text-sm font-semibold">{aeronave.matricula_registro}</p>
               <p className="truncate text-xs text-muted-foreground">{aeronave.fabricante} {aeronave.modelo}</p>
-              <dl className="mt-2 grid grid-cols-3 gap-1.5 text-[11px] [html:not(.dark)_&]:text-white">
+              <dl className="mt-2 grid grid-cols-3 gap-1.5 text-[11px]">
                 {[["Base", aeronave.base || "—"], ["Ano", aeronave.ano || "—"],
                   ["Cruzeiro", aeronave.performance_velocidade_cruzeiro_kt ? `${aeronave.performance_velocidade_cruzeiro_kt} kt` : "—"]].map(([r, v]) => (
-                  <div key={r} className="rounded-md border border-border bg-muted px-1.5 py-1 shadow-[var(--app-inset)] [html:not(.dark)_&]:bg-[rgba(16,48,105,1)] [html:not(.dark)_&]:text-white">
-                    <dt className="text-muted-foreground [html:not(.dark)_&]:text-[rgba(168,166,166,1)]">{r}</dt><dd className="font-semibold">{v}</dd>
+                  <div key={r} className="rounded-md border border-border bg-muted px-1.5 py-1 shadow-[var(--app-inset)]">
+                    <dt className="text-muted-foreground">{r}</dt><dd className="font-semibold">{v}</dd>
                   </div>
                 ))}
               </dl>

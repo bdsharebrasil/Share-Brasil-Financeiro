@@ -83,7 +83,7 @@ export default function BadgeTabs({
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0 }}
-                        className="ml-2 mb-[-4px] py-[11px] relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-2 rounded-[20px] overflow-hidden bg-[rgba(214,139,31,0.9)] text-white text-xs font-bold"
+                        className="ml-2 mb-[-4px] py-[11px] relative z-10 inline-flex items-center justify-center min-w-[20px] h-5 px-2 rounded-[20px] overflow-hidden bg-[rgba(214,139,31,0.9)] text-[#241700] dark:text-white text-xs font-bold"
                       >
                         {item.badge}
                       </motion.span>

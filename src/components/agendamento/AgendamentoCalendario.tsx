@@ -340,7 +340,7 @@ export function CalendarioAgendamento({
             <button
               type="button"
               onClick={() => { setPeriodoFiltro("Em aberto"); requestAnimationFrame(() => document.getElementById("agenda-voos-programados")?.scrollIntoView({ block: "start", behavior: "auto" })); }}
-              className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[10px] font-semibold text-sky-600 transition-colors hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
+              className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[10px] font-semibold text-sky-700 transition-colors hover:text-sky-700 dark:text-sky-400 dark:hover:text-sky-300"
             >
               Ver todos <ArrowRight size={12} aria-hidden />
             </button>
@@ -446,7 +446,7 @@ export function CalendarioAgendamento({
                   onClick={() => setMostrarBusca((aberta) => !aberta)}
                   className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border transition-colors ${
                     mostrarBusca
-                      ? "border-sky-500/50 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                      ? "border-sky-500/50 bg-sky-500/10 text-sky-700 dark:text-sky-400"
                       : "border-border bg-card text-muted-foreground hover:border-sky-500/40 hover:bg-accent hover:text-foreground"
                   }`}
                 >
@@ -523,7 +523,7 @@ export function CalendarioAgendamento({
                 onClick={() => setModoExibicao("lista-periodos")}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
               >
-                <List size={14} className="text-sky-600 dark:text-sky-400" />
+                <List size={14} className="text-sky-700 dark:text-sky-400" />
                 Ver lista
               </button>
             </div>
@@ -787,7 +787,7 @@ export function CalendarioAgendamento({
                             onClick={() => abrirVooProgramado(flight)}
                             className="flex items-center gap-2.5 text-left"
                           >
-                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-400">
                               <Plane size={11} aria-hidden />
                             </span>
                             <span>
@@ -929,7 +929,7 @@ export function CalendarioAgendamento({
                         </span>
                         <div className="flex items-center gap-1">
                           {eventos.length > 0 && (
-                            <span className="rounded bg-sky-500/10 px-1.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                            <span className="rounded bg-sky-500/10 px-1.5 text-[10px] font-bold text-sky-700 dark:text-sky-400">
                               {eventos.length}
                             </span>
                           )}
@@ -938,7 +938,7 @@ export function CalendarioAgendamento({
                             aria-label={`Novo agendamento em ${dia.toLocaleDateString("pt-BR")}`}
                             title="Agendar neste dia"
                             onClick={() => aoNovoAgendamento(chave)}
-                            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-sky-500/10 hover:text-sky-600 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:text-sky-400"
+                            className="grid h-6 w-6 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-sky-500/10 hover:text-sky-700 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:text-sky-400"
                           >
                             <Plus size={13} />
                           </button>
@@ -965,7 +965,7 @@ export function CalendarioAgendamento({
                           <button
                             type="button"
                             onClick={() => setDiaAberto(chave)}
-                            className="block text-[11px] font-semibold text-sky-600 dark:text-sky-400"
+                            className="block text-[11px] font-semibold text-sky-700 dark:text-sky-400"
                           >
                             +{eventos.length - 3} mais
                           </button>

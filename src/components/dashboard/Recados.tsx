@@ -92,7 +92,7 @@ export function RecadosPanel({ compact = false, aoAbrir }: Props) {
 
   return (
     <section className={`${card} recados-card overflow-hidden`}>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-[#cdd9fc] px-4 py-3.5 dark:bg-[#0a101a]">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border bg-[var(--erp-section-head)] px-4 py-3.5 dark:bg-[#0a101a]">
         <div className="flex min-w-0 items-center gap-2.5">
           <Bell size={15} className="text-primary" />
           <div>
@@ -151,7 +151,7 @@ export function RecadosPanel({ compact = false, aoAbrir }: Props) {
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-secondary-foreground dark:text-muted-foreground">{item.departamento || "Todos"}</span>
                 <div className="flex items-center gap-2">
                   {!item.lido && <button type="button" onClick={() => void marcarRecadoLido(item.id).then(load)} className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"><Check size={11} /> Marcar lido</button>}
-                  {item.pode_excluir && <button type="button" onClick={() => void remove(item)} aria-label="Excluir recado" title="Excluir recado" className="flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 dark:text-red-300 dark:hover:text-red-200"><Trash2 size={11} /> Excluir</button>}
+                  {item.pode_excluir && <button type="button" onClick={() => void remove(item)} aria-label="Excluir recado" title="Excluir recado" className="flex items-center gap-1 text-[11px] font-bold text-red-700 hover:text-red-800 dark:text-red-300 dark:hover:text-red-200"><Trash2 size={11} /> Excluir</button>}
                 </div>
               </div>
             </article>

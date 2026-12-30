@@ -180,7 +180,7 @@ export function OnboardingChecklist({
 
       {visibleSteps.length === 0 && (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-6 text-center">
-          <Check className="size-5 text-emerald-500" />
+          <Check className="size-5 text-emerald-700 dark:text-emerald-500" />
           <p className="text-sm font-medium">Todos os itens foram concluídos</p>
           <p className="text-xs text-muted-foreground">Desative o filtro para revisar as respostas.</p>
         </div>

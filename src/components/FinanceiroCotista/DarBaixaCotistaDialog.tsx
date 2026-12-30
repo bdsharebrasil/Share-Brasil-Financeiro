@@ -760,7 +760,7 @@ export function DarBaixaCotistaDialog({
             </div>
           )}
           {erroAeronaves && aeronaveId && !aeronaveMatricula && (
-            <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-100">
+            <p role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-100">
               Matrícula da aeronave indisponível: {erroAeronaves}
             </p>
           )}

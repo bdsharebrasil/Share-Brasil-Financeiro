@@ -51,7 +51,7 @@ export default function GestaoTripulacao({ aoVoltar }: { aoVoltar?: () => void; 
       </div>
 
       {(error || ok) && (
-        <div className={error ? "rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-200" : "rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-200"}>
+        <div className={error ? "rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-700 dark:text-red-200" : "rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-xs text-emerald-700 dark:text-emerald-200"}>
           {error || ok}
         </div>
       )}

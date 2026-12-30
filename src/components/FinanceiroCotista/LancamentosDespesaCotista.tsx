@@ -1838,17 +1838,17 @@ export function LancamentosDespesaCotista({
         <DialogContent className="financeiro-cotista-tipografia max-w-lg rounded-2xl border-border bg-background p-6 text-foreground">
           <DialogHeader>
             <DialogTitle>Excluir {selecionados.size === 1 ? "1 lançamento" : `${selecionados.size} lançamentos`}?</DialogTitle>
-            <DialogDescription className="text-slate-400">
+            <DialogDescription className="text-muted-foreground dark:text-slate-400">
               Esta ação é definitiva e apaga os registros do banco de dados.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
-            <ul className="list-disc space-y-1 pl-5 text-slate-300">
+            <ul className="list-disc space-y-1 pl-5 text-muted-foreground dark:text-slate-300">
               <li>Rateios por cotista, contas a pagar e a receber e histórico de baixas.</li>
               <li>Se o lançamento for reembolso, a saída e a entrada correspondentes no Caixa Share também serão excluídas.</li>
               <li>Não é possível desfazer.</li>
             </ul>
-            {erroExclusaoLote && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-2 text-red-200">{erroExclusaoLote}</p>}
+            {erroExclusaoLote && <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 p-2 text-red-700 dark:text-red-200">{erroExclusaoLote}</p>}
           </div>
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={() => setConfirmarExclusaoLote(false)} disabled={excluindoLote}>Cancelar</Button>
@@ -1876,7 +1876,7 @@ export function LancamentosDespesaCotista({
             <DialogTitle>
               {acao?.tipo === "editar" ? "Editar lançamento" : "Excluir despesa?"}
             </DialogTitle>
-            <DialogDescription className="text-slate-400">
+            <DialogDescription className="text-muted-foreground dark:text-slate-400">
               {acao?.tipo === "editar"
                 ? "Atualize os dados do lançamento e os valores rateados por cotista."
                 : "A despesa será removida do fluxo financeiro. Confirme para continuar."}
@@ -2209,7 +2209,7 @@ export function LancamentosDespesaCotista({
                         return "";
                       }}
                     />
-                    {anexosNovos.length > 0 && <p className="text-xs text-slate-400">
+                    {anexosNovos.length > 0 && <p className="text-xs text-muted-foreground dark:text-slate-400">
                       {anexosNovos.filter((anexo) => anexo.file && !anexo.url).length} anexo(s) pendente(s); serão enviados ao salvar.
                     </p>}
                     </fieldset>
@@ -2224,7 +2224,7 @@ export function LancamentosDespesaCotista({
                 </div>
               )}
 
-              {erroAcao && <p className="text-xs text-rose-400">{erroAcao}</p>}
+              {erroAcao && <p className="text-xs text-rose-700 dark:text-rose-400">{erroAcao}</p>}
             </div>
           )}
 

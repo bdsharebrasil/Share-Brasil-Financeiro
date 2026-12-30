@@ -481,7 +481,7 @@ export function ModalContaAPagar({
             <TransientNotice status="error">
               <p
                 role="alert"
-                className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200"
+                className="rounded-lg border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-700 dark:text-red-200"
               >
                 {erro}
               </p>

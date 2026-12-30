@@ -616,7 +616,7 @@ function CabecalhoFichaVoo({
 
             <div className="flex min-w-0 flex-col gap-3">
               <div
-                className={`${subcardAgenda} my-1 flex min-h-20 items-center gap-3 !bg-[rgba(196,204,217,0.3)] px-3 py-0`}
+                className={`${subcardAgenda} my-1 flex min-h-20 items-center gap-3 !bg-[var(--app-soft)] dark:!bg-[rgba(196,204,217,0.3)] px-3 py-0`}
               >
                 {aeronave?.url_imagem && !fotoFalhou ? (
                   <img

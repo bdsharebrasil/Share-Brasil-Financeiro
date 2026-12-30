@@ -409,7 +409,7 @@ export function PainelBalancoCotista({
         <div
           role="tablist"
           aria-label="Seções do balanço"
-          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[3px] mr-[-251px] overflow-hidden"
+          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[35px] mr-[-251px] overflow-hidden"
         >
           {(
             [

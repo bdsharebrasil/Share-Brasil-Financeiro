@@ -9,6 +9,7 @@ import {
   Plane,
   Receipt,
   RefreshCw,
+  Scale,
   SlidersHorizontal,
   TrendingUp,
   Wrench,
@@ -67,6 +68,8 @@ type Props = {
   aoAbrirLancamento: (lancamento: LancamentoDoBalanco) => void;
   aoIrParaDiario: () => void;
   aoIrParaLancamentos: () => void;
+  aoIrParaSimulador: () => void;
+  simuladorAtivo?: boolean;
   controles?: ReactNode;
   children?: ReactNode;
   ocultarPainel?: boolean;
@@ -196,6 +199,8 @@ export function PainelBalancoCotista({
   aoAbrirLancamento,
   aoIrParaDiario,
   aoIrParaLancamentos,
+  aoIrParaSimulador,
+  simuladorAtivo = false,
   controles,
   children,
   ocultarPainel,
@@ -406,10 +411,11 @@ export function PainelBalancoCotista({
 
       {/* Navegação por assunto para manter o painel limpo e organizado */}
       <div className="flex overflow-x-auto">
+        <div className="ml-[35px] flex w-max shrink-0 items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 px-[10px]">
         <div
           role="tablist"
           aria-label="Seções do balanço"
-          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[35px] mr-[-251px] overflow-hidden"
+          className="inline-flex items-center gap-[26px]"
         >
           {(
             [
@@ -423,14 +429,14 @@ export function PainelBalancoCotista({
               key={id}
               type="button"
               role="tab"
-              aria-selected={abaPainel === id}
+              aria-selected={abaPainel === id && !simuladorAtivo}
               onClick={() => {
                 setAbaPainel(id);
                 aoVoltarBalanco?.();
               }}
               className={cn(
                 "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                abaPainel === id
+                abaPainel === id && !simuladorAtivo
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
               )}
@@ -439,21 +445,36 @@ export function PainelBalancoCotista({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end justify-start gap-2 pt-[10px] pb-3 min-h-8 max-w-[500px] grow-0 h-auto ml-[-76px] mr-[34px] pl-0">
+        <div className="flex items-center gap-2 py-2">
           <button
             type="button"
             onClick={aoIrParaLancamentos}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
           >
             <Receipt size={13} /> Centro de custo
           </button>
           <button
             type="button"
             onClick={aoIrParaDiario}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-border bg-background px-2.5 text-[11px] font-medium text-foreground hover:bg-muted"
           >
             <Plane size={13} /> Diário de bordo
           </button>
+          <button
+            type="button"
+            id="fb-tab-acerto"
+            aria-pressed={simuladorAtivo}
+            onClick={aoIrParaSimulador}
+            className={cn(
+              "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[11px] font-medium",
+              simuladorAtivo
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background text-foreground hover:bg-muted",
+            )}
+          >
+            <Scale size={13} /> Simulador de despesa
+          </button>
+        </div>
         </div>
       </div>
 

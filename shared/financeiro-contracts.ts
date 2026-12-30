@@ -16,6 +16,13 @@ export const PERIODICIDADES_RATEIO = ['ÚNICO', 'EVENTUAL', 'MENSAL', 'BIMESTRAL
 export const STATUS_RATEIO_DESPESAS = ['EM_ABERTO', 'PAGO', 'PAGO_DIRETAMENTE', 'EM_ATRASO', 'ESTORNO', 'SAIDA', 'AGUARDANDO_REEMBOLSO', 'REEMBOLSADO', 'CANCELADO'] as const;
 export type RateioDespesaContract = {
   id: string;
+  /**
+   * Identificador do registro de origem do rateio. Pode referenciar um registro
+   * em tabelas diferentes (por exemplo, `lancamentos` ou `envio_despesas`);
+   * não presuma que este valor exista em `lancamentos.id`. A tabela de origem
+   * deve ser determinada pelo contexto/vínculo disponível. `null` indica que
+   * o rateio não tem uma origem vinculada.
+   */
   lancamento_id: string | null;
   aeronave_id: string;
   cotista_id: string;

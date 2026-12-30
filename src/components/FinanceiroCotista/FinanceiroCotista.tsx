@@ -164,7 +164,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   };
   const mesReferencia = mesesAplicados[mesesAplicados.length - 1] || mesAtual;
   const controlesMesesCotista = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="ml-[-1px] mr-[169px] flex flex-wrap items-center gap-4 pl-0 pr-[49px]">
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMes}

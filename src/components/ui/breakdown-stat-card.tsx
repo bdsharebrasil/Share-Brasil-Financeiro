@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { painelModerno } from "@/components/ui/painel-moderno";
 
 export type BreakdownSegment = { id: string; label: string; value: number };
 
@@ -32,9 +33,9 @@ export function BreakdownStatCard({
   const segmentTotal = segments.reduce((sum, segment) => sum + segment.value, 0);
 
   return (
-    <section className={cn("flex h-full min-h-0 flex-col gap-3 p-4", className)}>
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" title={label}>
+    <section className={cn("flex h-full min-h-0 flex-col gap-3 p-5", className)}>
+      <header className="flex items-start justify-between gap-2">
+        <h3 className={cn(painelModerno.titulo, "min-w-0 truncate")} title={label}>
           {label}
         </h3>
         {meta && <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>}

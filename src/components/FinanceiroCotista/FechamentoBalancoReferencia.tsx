@@ -15,7 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { painelModerno } from "@/components/ui/painel-moderno";
 import {
   Dialog,
   DialogContent,
@@ -994,14 +994,14 @@ export function FechamentoBalancoReferencia({
             </SlidingTabsList>
             <SlidingTabsPanels className="mt-4">
             <SlidingTabsPanel value="mensal">
-          <section className="-my-[3px] overflow-hidden rounded-xl border border-border bg-card px-[13px] py-[18px]">
-            <div className="-mx-6 flex flex-wrap items-center justify-between gap-3 border-b border-border px-[43px] py-3.5">
-              <h2 className="text-sm font-bold text-foreground">
+          <section className={painelModerno.cartao}>
+            <div className={painelModerno.cabecalho}>
+              <h2 className={painelModerno.titulo}>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
               </h2>
-              <div className="mx-[76px] inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 py-1" role="group" aria-label="Alternar visão mensal">
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Alternar visão mensal">
                 <button
                   type="button"
                   aria-pressed={subMes === "custos"}
@@ -1023,7 +1023,7 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <>
-              <div className="-ml-[9px] mb-[17px] mr-[26px] hidden overflow-x-auto py-0 pl-[9px] pr-[21px] xl:block">
+              <div className="hidden overflow-x-auto border-t border-border xl:block">
                 <table
                   className="fb-excel-table text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
@@ -1162,14 +1162,14 @@ export function FechamentoBalancoReferencia({
           </section>
             </SlidingTabsPanel>
             <SlidingTabsPanel value="categoria">
-              <Card>
-                <CardHeader className="border-b border-border px-4 py-3.5 sm:px-5">
-                  <CardTitle className="text-sm">Detalhamento por categoria</CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
+              <div className={painelModerno.cartao}>
+                <div className={painelModerno.cabecalho}>
+                  <h2 className={painelModerno.titulo}>Detalhamento por categoria</h2>
+                </div>
+                <div>
                   {custoPorCategoria.length ? (
                     <>
-                    <div className="my-[7px] hidden overflow-x-auto px-[21px] py-[7px] xl:block">
+                    <div className="hidden overflow-x-auto border-t border-border xl:block">
                       <table
                         className="fb-excel-table text-xs"
                         style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
@@ -1241,8 +1241,8 @@ export function FechamentoBalancoReferencia({
                   ) : (
                     <Vazio>Não há despesas classificadas no período.</Vazio>
                   )}
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             </SlidingTabsPanel>
             </SlidingTabsPanels>
           </SlidingTabs>
@@ -1321,10 +1321,10 @@ export function FechamentoBalancoReferencia({
           <div className="fb-grid fb-g2 fb-analysis" aria-hidden="true" />
           <div className="fb-legend" aria-hidden="true" />
           {relatorioGeral && anoCompleto && (
-            <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Estatística geral e médias operacionais">
-              <div className="border-b border-border px-4 py-3.5 sm:px-5">
-                <h2 className="text-sm font-bold text-foreground">Estatística geral / Médias</h2>
-                <p className="mt-1 text-xs text-muted-foreground">
+            <section className={painelModerno.cartao} aria-label="Estatística geral e médias operacionais">
+              <div className="px-5 pb-3 pt-5">
+                <h2 className={painelModerno.titulo}>Estatística geral / Médias</h2>
+                <p className={painelModerno.subtitulo}>
                   Fonte oficial do relatório geral de {relatorioGeral.ano}; divisor da média: 12 meses do ano. O índice segue a fórmula custo/h ÷ (valor médio/L × litros/hora).
                 </p>
               </div>
@@ -1402,7 +1402,7 @@ export function FechamentoBalancoReferencia({
 
       {aba === "lancamentos" && (
         <section id="fb-panel-lancamentos" role="tabpanel" aria-labelledby="fb-tab-lancamentos">
-          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card" aria-label="Lançamentos do fechamento">
+          <section className={painelModerno.cartao} aria-label="Lançamentos do fechamento">
             <div className="fb-controles">
               <span>Lançamentos</span>
               <span>Total listado</span>
@@ -1855,12 +1855,12 @@ export function FechamentoBalancoReferencia({
             ]}
           />
 
-          <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
-              <h2>Simulador de custo por hora — {participante?.nome ?? "aeronave"}</h2>
+          <section className={painelModerno.cartao}>
+            <div className={painelModerno.cabecalho}>
+              <h2 className={painelModerno.titulo}>Simulador de custo por hora — {participante?.nome ?? "aeronave"}</h2>
             </div>
 
-            <div className="mb-4 grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
+            <div className="mb-4 grid grid-cols-1 gap-4 px-5 pb-5 sm:grid-cols-2">
               <div>
                 <label className="grid gap-2 text-sm font-medium text-foreground" htmlFor="fb-horas">
                   <span>
@@ -1957,8 +1957,10 @@ export function FechamentoBalancoReferencia({
           </section>
 
           {projecao && (
-            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-              <h2>Tabela de sensibilidade por hora voada</h2>
+            <section className={painelModerno.cartao}>
+              <div className={painelModerno.cabecalho}>
+                <h2 className={painelModerno.titulo}>Tabela de sensibilidade por hora voada</h2>
+              </div>
               <div className="max-h-[32rem] overflow-auto">
                 <table
                   className="fb-excel-table text-xs"
@@ -2054,10 +2056,10 @@ export function FechamentoBalancoReferencia({
           </div>
 
           {subAbaDiario === "voos" ? (
-            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
-                <h2>Registros de voo</h2>
-                <span className="rounded-full border border-border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
+            <section className={painelModerno.cartao}>
+              <div className={painelModerno.cabecalho}>
+                <h2 className={painelModerno.titulo}>Registros de voo</h2>
+                <span className="text-xs text-muted-foreground">
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}
                 </span>
               </div>
@@ -2175,11 +2177,11 @@ export function FechamentoBalancoReferencia({
               )}
             </section>
           ) : (
-            <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
-              <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+            <section className={painelModerno.cartao}>
+              <header className={painelModerno.cabecalho}>
                 <div>
-                  <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted-foreground">Diário de bordo</span>
-                  <h2>Voos de empréstimo</h2>
+                  <span className="mb-1 block text-xs font-medium text-muted-foreground">Diário de bordo</span>
+                  <h2 className={painelModerno.titulo}>Voos de empréstimo</h2>
                 </div>
               </header>
 

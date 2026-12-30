@@ -62,11 +62,9 @@ import {
 } from "@/lib/balanco-aeronave";
 import { classificarNaturezaCusto } from "../../../shared/natureza-custo";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
-import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } from "@/lib/indicadores-despesas-cotista";
+import { calcularIndicadoresViagemCombustivel } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
-import { BreakdownStatCard } from "@/components/ui/breakdown-stat-card";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
-import { GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
@@ -630,7 +628,6 @@ export function FechamentoBalancoReferencia({
   const indicadoresDespesas = calcularIndicadoresViagemCombustivel(
     participante ? participante.lancamentos : b.participantes.flatMap((item) => item.lancamentos),
   );
-  const mediasViagem = calcularMediasCategoriasViagem(participante ? participante.relatoriosViagem : cotistaId ? [] : b.relatoriosViagem);
   const custoPorCategoria = b.categorias
     .map((item) => ({
       nome: item.nome,
@@ -1267,80 +1264,6 @@ export function FechamentoBalancoReferencia({
             </SlidingTabsPanel>
             </SlidingTabsPanels>
           </SlidingTabs>
-          <GradeWidgetsCotista
-            rowHeight={190}
-            widgets={[
-              {
-                id: "viagem",
-                size: "lg",
-                label: "Despesas de viagem",
-                conteudo: (
-                  <BreakdownStatCard
-                    label="Indicadores de viagem"
-                    meta={`${indicadoresDespesas.viagens.quantidade} despesa(s)`}
-                    value={indicadoresDespesas.viagens.ticketMedioCentavos}
-                    formatValue={money}
-                    segments={mediasViagem.categorias.map((c) => ({ id: c.nome, label: c.nome, value: c.mediaCentavos }))}
-                    details={
-                      <>
-                        {mediasViagem.categorias.length === 0 && <small className="block text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
-                        {mediasViagem.semDetalhamento > 0 && <small role="status" className="block text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
-                      </>
-                    }
-                  />
-                ),
-              },
-              {
-                id: "total",
-                size: "wide",
-                label: "Resumo do período",
-                conteudo: (
-                  <BreakdownStatCard
-                    label="Resumo do período"
-                    meta={`${lancamentos.length} itens`}
-                    value={total.total}
-                    formatValue={money}
-                    segments={[
-                      { id: "fixos", label: "Custos fixos", value: total.fixos },
-                      { id: "variaveis", label: "Custos variáveis", value: total.variaveis },
-                    ]}
-                    details={
-                      <dl className="grid gap-1.5">
-                        <LinhaWidget rotulo="Gastos sem empréstimo" valor={money(total.fixos + total.variaveis)} />
-                        <LinhaWidget rotulo="Adicional de empréstimos" valor={money(total.extras)} />
-                        <LinhaWidget rotulo="Total da aeronave" valor={money(b.total.total)} />
-                      </dl>
-                    }
-                  />
-                ),
-              },
-              {
-                id: "combustivel",
-                size: "sm",
-                label: "Combustível",
-                conteudo: (
-                  <BreakdownStatCard
-                    label="Combustível"
-                    meta={indicadoresDespesas.combustivel.quantidade}
-                    value={indicadoresDespesas.combustivel.totalCentavos}
-                    formatValue={money}
-                    details={
-                      <dl className="grid gap-1.5">
-                        <LinhaWidget rotulo="Ticket médio" valor={money(indicadoresDespesas.combustivel.ticketMedioCentavos)} />
-                        <LinhaWidget rotulo="Preço médio por litro" valor={b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`} />
-                        <LinhaWidget
-                          rotulo="Consumo por hora de voo"
-                          valor={(participante ? participante.consumoHora : b.consumoHora) == null ? "—" : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
-                        />
-                      </dl>
-                    }
-                  />
-                ),
-              },
-            ]}
-          />
-          <div className="fb-grid fb-g2 fb-analysis" aria-hidden="true" />
-          <div className="fb-legend" aria-hidden="true" />
           {relatorioGeral && anoCompleto && (
             <section className={painelModerno.cartao} aria-label="Estatística geral e médias operacionais">
               <div className="px-5 pb-3 pt-5">

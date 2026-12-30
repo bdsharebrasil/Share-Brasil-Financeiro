@@ -79,7 +79,7 @@
   --app-elevation-lift: inset 0 1px 0 var(--app-hl), 0 4px 10px hsl(214 48% 14% / .20), 0 16px 28px -6px hsl(214 48% 14% / .28);
   --app-elevation-card: var(--app-elevation);
   --app-elevation-popover:
-    inset 0 1px 0 hsl(0 0% 100% / .85),
+    inset 0 1px 0 hsla(0, 8%, 95%, 0.85),
     0 5px 12px hsl(214 42% 14% / .16),
     0 20px 44px -8px hsl(214 42% 14% / .32);
   --app-inset: inset 0 2px 4px hsl(214 38% 18% / .12), inset 0 0 0 1px hsl(214 25% 40% / .22);

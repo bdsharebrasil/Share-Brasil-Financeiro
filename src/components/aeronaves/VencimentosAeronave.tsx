@@ -143,6 +143,7 @@ function CartaoVencimento({ item, grupo, hoje, atualizar, remover }: {
   atualizar: (id: string, dados: Partial<VencimentoAeronave>) => void;
   remover: (id: string) => void;
 }) {
+  const [editando, setEditando] = useState(!item.descricao);
   const estado = estadoVencimentoAeronave(item.data_vencimento, hoje);
   const estilo = ESTILO_ESTADO[estado];
   const id = `venc-${item.id}`;
@@ -154,6 +155,7 @@ function CartaoVencimento({ item, grupo, hoje, atualizar, remover }: {
       <div className="flex min-w-0 items-center gap-2"><span className={`rounded-lg p-2 ${estilo.icone}`}>{grupo === "PAINEL" ? <Gauge className="size-4" /> : <Wrench className="size-4" />}</span><div className="min-w-0"><h3 className="truncate text-xs font-bold">{item.descricao || "Novo item de vencimento"}</h3><p className="mt-0.5 text-[10px] text-muted-foreground">{categoriaLegivel(item.categoria)}</p></div></div>
       <span className={`shrink-0 rounded-lg border px-2 py-1 text-[9px] font-bold ${estilo.badge}`}>{textoEstado(item.data_vencimento || null, hoje, 30, "Defina a data")}</span>
     </div>
+    {editando ? <>
     <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_auto] sm:items-end">
       <div className="space-y-1"><Label htmlFor={`${id}-descricao`} className="text-[10px]">Item / referência *</Label><Input id={`${id}-descricao`} value={item.descricao} maxLength={120} placeholder={grupo === "PAINEL" ? "Ex.: Actualização NavData / Jeppesen" : "Ex.: Inspeção de 100 horas"} required onChange={event => atualizar(item.id, { descricao: event.target.value.toLocaleUpperCase("pt-BR") })} className="h-9 text-xs" /></div>
       <div className="space-y-1"><Label htmlFor={`${id}-data`} className="text-[10px]">Próxima data *</Label><Input id={`${id}-data`} type="date" lang="pt-BR" value={item.data_vencimento} required onChange={event => atualizar(item.id, { data_vencimento: event.target.value })} className="h-9 text-xs" /></div>
@@ -163,6 +165,14 @@ function CartaoVencimento({ item, grupo, hoje, atualizar, remover }: {
       {grupo === "PAINEL" && <div className="space-y-1"><Label htmlFor={`${id}-categoria`} className="text-[10px]">Categoria</Label><select id={`${id}-categoria`} value={item.categoria} className="campo h-9 text-xs" onChange={event => atualizar(item.id, { categoria: event.target.value as VencimentoAeronave["categoria"] })}>{opcoes.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}</select></div>}
       <div className={`space-y-1 ${grupo === "MANUTENCAO" ? "sm:col-span-2" : ""}`}><Label htmlFor={`${id}-observacoes`} className="text-[10px]">Observações</Label><Input id={`${id}-observacoes`} value={item.observacoes ?? ""} maxLength={500} placeholder="Opcional" onChange={event => atualizar(item.id, { observacoes: event.target.value || null })} className="h-9 text-xs" /></div>
     </div>
+    <div className="mt-3 flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => setEditando(false)} className="h-8 text-[10px]">Concluir</Button></div>
+    </> : <>
+    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="rounded-lg border border-border/60 bg-background/45 px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Próxima data</p><p className={`mt-0.5 text-xs font-semibold ${estilo.texto}`}>{dataBrasileira(item.data_vencimento)}</p></div>
+      <div className="rounded-lg border border-border/60 bg-background/45 px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Observações</p><p className="mt-0.5 text-xs">{item.observacoes || "Sem observações"}</p></div>
+    </div>
+    <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 border-t border-border/60 pt-3"><Button type="button" size="sm" variant="ghost" onClick={() => setEditando(true)} className="h-8 text-[10px]">Editar</Button><Button type="button" variant="ghost" size="icon" aria-label={`Remover ${item.descricao || "vencimento"}`} onClick={() => remover(item.id)} className="h-8 w-8 text-rose-300"><Trash2 className="size-4" /></Button></div>
+    </>}
   </article>;
 }
 
@@ -182,6 +192,7 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
   const [salvandoDocumento, setSalvandoDocumento] = useState(false);
   const [documentoVisualizado, setDocumentoVisualizado] = useState<{ documento: CtmDocumentoAeronave; url: string } | null>(null);
   const [carregandoArquivo, setCarregandoArquivo] = useState("");
+  const [aba, setAba] = useState<GrupoVencimentoAeronave>("DOCUMENTOS");
   const hoje = hojeAeronave();
   const urlPreview = documentoVisualizado?.url ?? null;
 
@@ -307,12 +318,15 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
     }
   }
 
-  const gruposVisiveis = GRUPOS.filter(grupo => grupo.id !== "MANUTENCAO" || grupos[grupo.id].length > 0);
+  const gruposVisiveis = GRUPOS.filter(grupo => grupo.id === aba || (aba === "PAINEL" && grupo.id === "MANUTENCAO" && grupos.MANUTENCAO.length > 0));
 
   return <section className="space-y-4">
     {erro && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-300">{erro}</p>}
     {erroDocumentos && <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-300"><span>{erroDocumentos}</span><Button type="button" variant="outline" size="sm" onClick={() => void carregarDocumentos()} className="h-7 border-rose-400/30 text-[10px]">Tentar novamente</Button></div>}
 
+    <div role="tablist" aria-label="Grupos de vencimentos" className="inline-flex rounded-xl border border-border/80 bg-card/45 p-1">
+      {GRUPOS.filter(grupo => grupo.id !== "MANUTENCAO").map(grupo => <button key={grupo.id} type="button" role="tab" aria-selected={aba === grupo.id} onClick={() => setAba(grupo.id)} className={`h-8 rounded-lg px-4 text-[11px] font-semibold transition ${aba === grupo.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{grupo.nome}</button>)}
+    </div>
     <div className="space-y-4">
       {gruposVisiveis.map(grupo => {
         const elementos = grupos[grupo.id];

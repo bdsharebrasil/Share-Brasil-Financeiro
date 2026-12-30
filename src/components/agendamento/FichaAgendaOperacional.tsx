@@ -57,6 +57,7 @@ import { MorphPopover, MorphPopoverContent, MorphPopoverTrigger } from "@/compon
 import ChecklistPreVoo from "./ChecklistPreVoo";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import JornadaVoo from "./JornadaVoo";
+import SepararTrechoJornada from "./SepararTrechoJornada";
 import BriefingVooEncerrado from "./BriefingVooEncerrado";
 import PesoBalanceamentoFicha from "./PesoBalanceamentoFicha";
 import {
@@ -76,6 +77,8 @@ import {
   proximoAgenda,
   planoAgenda,
   listarPernasOperacao,
+  dataDoTrecho,
+  podeAbrirJornadaNoTrecho,
   tripulacaoDaJornada,
   permissoesEncerramentoAgenda,
   destinoFinalJornadaEhBase,
@@ -923,6 +926,7 @@ function ConteudoAbaJornada({
   const [encerrando, setEncerrando] = useState(false);
   const [erroEncerramento, setErroEncerramento] = useState("");
   const [avisoExcedente, setAvisoExcedente] = useState("");
+  const [avisoDiario, setAvisoDiario] = useState("");
   const encerrar = async (confirmarExcedente = false) => {
     if (encerrando || !dados.podeEncerrarJornada) return;
     const jornada = consultaJornada.data;
@@ -958,6 +962,7 @@ function ConteudoAbaJornada({
         {dados.podeEncerrarJornada && <button type="button" className={botaoAgenda} disabled={encerrando || processando} onClick={() => { setErroEncerramento(""); setConfirmacao("encerrar"); }}><Flag size={15} aria-hidden /> Encerrar jornada</button>}
         {dados.podeEncerrarOperacao && <button type="button" className={botaoAgenda} disabled={encerrando || processando} onClick={() => aoFinalizar(operacao)}><Check size={15} aria-hidden /> Encerrar operação</button>}
       </div>
+      {avisoDiario && <p role="status" className="rounded-lg border border-border bg-muted p-3 text-sm">{avisoDiario}</p>}
       {erroEncerramento && <p role="alert" className="text-sm text-destructive">{erroEncerramento}</p>}
       <Dialog open={confirmacao !== null} onOpenChange={aberto => { if (!aberto && !encerrando) setConfirmacao(null); }}>
         <DialogContent className="sm:max-w-md">
@@ -991,12 +996,12 @@ function ConteudoAbaJornada({
             ...(consultaJornada.data?.historico || []),
           ].filter((registro): registro is JornadaRegistro => Boolean(registro));
           const j = jornadas.find(reg => reg?.id === p.jornadaRegistroId) || jornadas.find(reg => reg?.id === p.jornada_id);
-          const candidato = itens.filter(v => (v.id === operacao.id || v.solicitacao_origem_id === operacao.id) && v.origem === p.origem && v.destino === p.destino && v.data_agendada.slice(0,10) === p.dataJornada.slice(0,10));
+          const candidato = itens.filter(v => (v.id === operacao.id || v.solicitacao_origem_id === operacao.id) && v.origem === p.origem && v.destino === p.destino && [dataDoTrecho(p, p.dataJornada), p.dataJornada.slice(0,10)].includes(v.data_agendada.slice(0,10)));
           const agendado = itens.find(v => v.id === p.id) || (candidato.length === 1 ? candidato[0] : undefined);
           const equipe = tripulacaoDaJornada(j, agendado);
           return <li key={p.id} className={`${subcardAgenda} relative space-y-3 p-3 sm:p-4`}>
             <span className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-background bg-primary" aria-hidden />
-            <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="block text-sm font-bold text-foreground">Voo {agendado?.numero_voo || operacao.numero_voo || "—"} · Trecho {p.numero}</strong><span className="text-xs text-muted-foreground">Jornada {p.jornada} · {dataAgenda(p.dataJornada)}</span></div><span className="agenda-status" data-tone={p.horario_corte?"success":p.horario_dep?"info":"neutral"}>{p.horario_corte?"Concluído":p.horario_pouso?"Pousado":p.horario_dep?"Em voo":p.horario_ac?"Acionado":"Programado"}</span></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><div><strong className="block text-sm font-bold text-foreground">Voo {agendado?.numero_voo || operacao.numero_voo || "—"} · Trecho {p.numero}</strong><span className="text-xs text-muted-foreground">Jornada {p.jornada} · {dataAgenda(dataDoTrecho(p, p.dataJornada))}</span></div><span className="agenda-status" data-tone={p.horario_corte?"success":p.horario_dep?"info":"neutral"}>{p.horario_corte?"Concluído":p.horario_pouso?"Pousado":p.horario_dep?"Em voo":p.horario_ac?"Acionado":"Programado"}</span></div>
             <div className="flex items-center gap-3">
               <div className="shrink-0"><strong className="block text-lg font-bold tabular-nums">{horaAgenda(p.horario_dep)}</strong><span className="text-xs font-semibold text-muted-foreground">{p.origem}</span></div>
               <div className="relative flex flex-1 items-center text-primary" aria-hidden><span className="size-2 rounded-full bg-current"/><span className="flex-1 border-t-2 border-dotted border-current opacity-50"/><Plane size={17} className="absolute left-1/2 -translate-x-1/2 rotate-45 bg-transparent"/><span className="size-2 rounded-full bg-current"/></div>
@@ -1008,6 +1013,13 @@ function ConteudoAbaJornada({
               <div className="col-span-2 min-w-0"><dt className="text-xs text-muted-foreground">{equipe.registrada ? "Tripulação" : equipe.pessoas.length ? "Tripulação escalada" : "Tripulação"}</dt><dd className="space-y-1 font-medium">{equipe.pessoas.length ? equipe.pessoas.map(pessoa => <span key={pessoa.id} className="block break-words"><span className="mr-1.5 text-xs font-semibold text-muted-foreground">{pessoa.funcao === "PIC" ? "CMTE" : pessoa.funcao === "SIC" ? "COPILOTO" : "Tripulante"}</span>{pessoa.nome}</span>) : <span className="text-muted-foreground">Não informada</span>}</dd></div>
               <div><dt className="text-xs text-muted-foreground">Passageiros</dt><dd className="font-semibold">{p.numero_passageiros}</dd></div>
             </dl>
+            {podeHorarios && !encerrado && j && podeAbrirJornadaNoTrecho(j, p.id) && <SepararTrechoJornada
+              jornada={{ ...j, id: p.jornada_id || j.id }} trecho={p} disabled={encerrando || processando}
+              aoConcluir={async diario => {
+                aoFecharHorarios();
+                setAvisoDiario(diario?.status === "dados_incompletos" || diario?.status === "mes_fechado" ? diario.detalhe || "O Diário de Bordo precisa de revisão." : "");
+                await aoAtualizar();
+              }} />}
           </li>;
         })}
       </ul>}

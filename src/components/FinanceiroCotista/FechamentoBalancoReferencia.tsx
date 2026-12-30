@@ -969,7 +969,7 @@ export function FechamentoBalancoReferencia({
             aoVoltarBalanco={() => setAba("balanco")}
           >
           <SlidingTabs defaultValue="mensal" className="w-full">
-            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-transparent bg-transparent p-1 px-[27px] py-[8px] ml-[-2px] mr-[-2px] mt-[-6px] mb-[-6px]">
+            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-transparent bg-transparent p-1 px-[27px] py-[8px] ml-[14px] mr-[14px] mt-[-6px] mb-[-6px]">
               <SlidingTabsTab value="mensal">Detalhamento mensal</SlidingTabsTab>
               <SlidingTabsTab value="categoria">Por categoria</SlidingTabsTab>
             </SlidingTabsList>

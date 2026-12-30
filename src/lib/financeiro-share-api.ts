@@ -607,7 +607,7 @@ export async function buscarCaixaEmpresa(filtros: FiltrosCaixaEmpresa = {}): Pro
 
   const periodo = periodoCompetencia(filtros.competencia);
 
-  const resposta = await financeiroRequest<{ lancamentos?: unknown[] }>(`/api/financeiro/lancamentos${paraQueryString({ caixa: filtros.caixa || "SHARE", inicio: periodo.inicio, fim: periodo.fim })}`);
+  const resposta = await financeiroRequest<{ lancamentos?: unknown[] }>(`/api/financeiro/lancamentos${paraQueryString({ caixa: filtros.caixa || "SHARE", inicio: periodo.inicio, fim: periodo.fim, escopo: filtros.escopo })}`);
 
   return (resposta.lancamentos ?? []).map((item) => normalizarLancamentoCaixa(registroApi(item))).filter((item) =>
 
@@ -1194,6 +1194,8 @@ export type LancamentoEconomico = {
   participanteId?: string | null;
 
   participanteNome?: string | null;
+
+  holdingId?: string | null;
 
   data: string;
 
@@ -1946,9 +1948,9 @@ export async function buscarMovimentosHoldingPendentes() {
 
 }
 
-export async function buscarMovimentosHolding({ historico = false } = {}) {
+export async function buscarMovimentosHolding({ historico = false, escopo }: { historico?: boolean; escopo?: "share" } = {}) {
 
-  const resposta = await financeiroRequest<{ movimentos?: MovimentoHoldingPendente[] }>(`/api/financeiro/movimentos-holding${historico ? "?historico=true" : ""}`);
+  const resposta = await financeiroRequest<{ movimentos?: MovimentoHoldingPendente[] }>(`/api/financeiro/movimentos-holding${paraQueryString({ historico: historico ? "true" : undefined, escopo })}`);
 
   return resposta.movimentos ?? [];
 

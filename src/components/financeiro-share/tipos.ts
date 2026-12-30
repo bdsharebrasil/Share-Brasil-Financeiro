@@ -233,6 +233,7 @@ export interface FiltrosCaixaEmpresa {
   status?: StatusLancamento;
   categoriaId?: string;
   caixa?: CaixaLancamento;
+  escopo?: "share";
 }
 
 /** Filtros aceitos pela listagem de contas a pagar. */

@@ -245,6 +245,19 @@ function normalizarBusca(valor: string) {
     .toLocaleLowerCase("pt-BR");
 }
 
+function contextoHoldingLancamento(item: LancamentoEconomico, cotistasAeronave: CotistaAeronave[]) {
+  if (!item.holdingId && item.caixa !== "HOLD" && item.caixa !== "HOLDING" && item.tipo !== "rateio_hold") return null;
+  const holdingId = item.holdingId ?? cotistasAeronave.find((cotista) => cotista.socio_id === item.participanteId)?.holding_id ?? null;
+  const socios = cotistasAeronave
+    .filter((cotista) => cotista.eh_holding && holdingId && cotista.holding_id === holdingId)
+    .map((cotista) => cotista.nome.trim())
+    .filter(Boolean);
+  const socioMovimento = item.participanteNome?.trim();
+  const nomes = [...new Set(socios.length ? socios : socioMovimento ? [socioMovimento] : [])];
+  const aeronave = item.aeronaveNome || item.aeronaveMatricula || "Aeronave não identificada";
+  return `Aeronave: ${aeronave} · Sócios: ${nomes.join(", ") || "não identificados"}`;
+}
+
 function rotuloCategoriaLancamento(item: LancamentoEconomico) {
   const doBackend = String(item.categoriaExibicao ?? "").trim();
   if (doBackend) return doBackend;
@@ -405,6 +418,12 @@ function DetalhesLancamento({
           <span>Pago por</span>
           <strong>{nomePagadoresDoLancamento(lancamento, cotistasAeronave)}</strong>
         </div>
+        {contextoHoldingLancamento(lancamento, cotistasAeronave) && (
+          <div className="fc-detalhe-campo">
+            <span>Aeronave e sócios</span>
+            <strong>{contextoHoldingLancamento(lancamento, cotistasAeronave)}</strong>
+          </div>
+        )}
         <div className="fc-detalhe-campo">
           <span>Registrado por</span>
           <strong>{lancamento.registradoPor || "—"}</strong>
@@ -1680,6 +1699,9 @@ export function LancamentosDespesaCotista({
                                 <span className="fc-celula-descricao" title={item.descricao}>
                                   {item.descricao || "—"}
                                 </span>
+                                {contextoHoldingLancamento(item, cotistasAeronave) && <small className="block truncate text-xs text-muted-foreground" title={contextoHoldingLancamento(item, cotistasAeronave) || undefined}>
+                                  {contextoHoldingLancamento(item, cotistasAeronave)}
+                                </small>}
                               </td>}
                               {colunaVisivel("categoria") && <td>
                                 <span
@@ -1753,6 +1775,7 @@ export function LancamentosDespesaCotista({
                           <span className="fc-item-valor">
                             {formatarCentavos(valorDaLinha(item))}
                           </span>
+                          {contextoHoldingLancamento(item, cotistasAeronave) && <span className="fc-item-meta">{contextoHoldingLancamento(item, cotistasAeronave)}</span>}
                           <span className="fc-item-linha">
                             <span>{formatarDataCurta(item.dataEmissao || item.data)}</span>
                             {seloStatus(item)}

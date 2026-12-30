@@ -75,12 +75,12 @@ export default function CaixaHolding({ somenteEspelhoBanco = false }: { somenteE
   const client = useQueryClient();
   const [visaoHolding, setVisaoHolding] = useState<VisaoHolding>("extrato");
   const movimentos = useQuery({
-    queryKey: ["caixa-holding", "movimentos"],
-    queryFn: () => buscarMovimentosHolding({ historico: true }),
+    queryKey: ["caixa-holding", "movimentos", somenteEspelhoBanco ? "cotista" : "share"],
+    queryFn: () => buscarMovimentosHolding({ historico: true, ...(somenteEspelhoBanco ? {} : { escopo: "share" as const }) }),
   });
   const legados = useQuery({
-    queryKey: ["caixa-holding", "legados"],
-    queryFn: () => buscarCaixaEmpresa({ caixa: "HOLDING" }),
+    queryKey: ["caixa-holding", "legados", somenteEspelhoBanco ? "cotista" : "share"],
+    queryFn: () => buscarCaixaEmpresa({ caixa: "HOLDING", ...(somenteEspelhoBanco ? {} : { escopo: "share" }) }),
   });
   const hoje = DATA_HOJE.format();
   const linhas = useMemo(() => montarExtratoHolding(movimentos.data ?? [], legados.data ?? [], hoje), [movimentos.data, legados.data, hoje]);

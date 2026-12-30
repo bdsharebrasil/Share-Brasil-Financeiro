@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
-  AlertTriangle, ArrowDownToLine, CalendarClock, CalendarDays, CheckCircle2, Clock3, Eye,
-  FileCheck2, FileText, Gauge, Image as ImageIcon, Plus, RefreshCw, Trash2, UploadCloud, Wrench,
+  AlertTriangle, ArrowDownToLine, CheckCircle2, Clock3, Eye,
+  FileCheck2, FileText, Gauge, Image as ImageIcon, Plus, Trash2, UploadCloud, Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -31,17 +31,16 @@ import {
   type LinhaVencimentoAeronave,
 } from "@/lib/vencimentos-aeronave";
 
-type Filtro = "TODOS" | GrupoVencimentoAeronave;
 type ElementoVencimento =
   | (CtmDocumentoAeronave & { kind: "DOCUMENTO"; data_validade: string | null })
   | (VencimentoAeronave & { kind: "ITEM" });
 type FormDocumento = { nome: string; descricao: string; tipo_documento: string; data_validade: string; dias_alerta: string };
 
-type GrupoConfig = { id: GrupoVencimentoAeronave; nome: string; titulo: string; detalhe: string; Icone: LucideIcon };
+type GrupoConfig = { id: GrupoVencimentoAeronave; nome: string; titulo: string; Icone: LucideIcon };
 const GRUPOS: GrupoConfig[] = [
-  { id: "DOCUMENTOS", nome: "Documentos", titulo: "Vencimentos de Documentos", detalhe: "Certificados, seguro e documentos próprios da aeronave", Icone: FileCheck2 },
-  { id: "PAINEL", nome: "Painel", titulo: "Vencimentos de Painel", detalhe: "Aviónicos, bases de dados, cartas e assinaturas de painel", Icone: Gauge },
-  { id: "MANUTENCAO", nome: "Manutenção", titulo: "Vencimentos de Manutenção", detalhe: "Inspeções, componentes e intervenções programadas", Icone: Wrench },
+  { id: "DOCUMENTOS", nome: "Documentos", titulo: "Vencimentos de Documentos", Icone: FileCheck2 },
+  { id: "PAINEL", nome: "Painel", titulo: "Vencimentos de Painel", Icone: Gauge },
+  { id: "MANUTENCAO", nome: "Manutenção", titulo: "Vencimentos de Manutenção", Icone: Wrench },
 ];
 const TIPOS_DOCUMENTO = [
   ["certificado_aeronavegabilidade", "Certificado de Aeronavegabilidade"],
@@ -57,9 +56,9 @@ const TIPOS_DOCUMENTO = [
 const FORM_VAZIO: FormDocumento = { nome: "", descricao: "", tipo_documento: "certificado_aeronavegabilidade", data_validade: "", dias_alerta: "30" };
 const LIMITE_ARQUIVO = 25 * 1024 * 1024;
 const ESTILO_ESTADO: Record<EstadoVencimentoAeronave, { card: string; badge: string; texto: string; icone: string }> = {
-  VENCIDO: { card: "border-rose-400/30 bg-rose-400/[0.045]", badge: "border-rose-400/25 bg-rose-400/10 text-rose-300", texto: "text-rose-300", icone: "bg-rose-400/10 text-rose-300" },
-  ATENCAO: { card: "border-amber-400/30 bg-amber-400/[0.045]", badge: "border-amber-400/25 bg-amber-400/10 text-amber-200", texto: "text-amber-200", icone: "bg-amber-400/10 text-amber-200" },
-  EM_DIA: { card: "border-emerald-400/25 bg-emerald-400/[0.035]", badge: "border-emerald-400/25 bg-emerald-400/10 text-emerald-300", texto: "text-emerald-300", icone: "bg-emerald-400/10 text-emerald-300" },
+  VENCIDO: { card: "border-rose-400/30 bg-rose-400/[0.045]", badge: "border-rose-400/25 bg-rose-400/10 text-rose-700 dark:text-rose-300", texto: "text-rose-700 dark:text-rose-300", icone: "bg-rose-400/10 text-rose-700 dark:text-rose-300" },
+  ATENCAO: { card: "border-amber-400/30 bg-amber-400/[0.045]", badge: "border-amber-400/25 bg-amber-400/10 text-amber-800 dark:text-amber-200", texto: "text-amber-800 dark:text-amber-200", icone: "bg-amber-400/10 text-amber-800 dark:text-amber-200" },
+  EM_DIA: { card: "border-emerald-400/25 bg-emerald-400/[0.035]", badge: "border-emerald-400/25 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300", texto: "text-emerald-700 dark:text-emerald-300", icone: "bg-emerald-400/10 text-emerald-700 dark:text-emerald-300" },
   SEM_VENCIMENTO: { card: "border-border/80 bg-background/40", badge: "border-border bg-secondary/50 text-muted-foreground", texto: "text-muted-foreground", icone: "bg-secondary text-muted-foreground" },
 };
 
@@ -96,9 +95,9 @@ function categoriaLegivel(categoria: VencimentoAeronave["categoria"]) {
 function Contadores({ itens, hoje }: { itens: readonly ElementoVencimento[]; hoje: string }) {
   const resumo = resumirVencimentosAeronave(itens as readonly LinhaVencimentoAeronave[], hoje);
   return <div className="flex flex-wrap gap-1.5" aria-label="Resumo de vencimentos">
-    <span className="inline-flex items-center gap-1 rounded-lg border border-rose-400/20 bg-rose-400/[0.07] px-2 py-1 text-[10px] font-semibold text-rose-300"><b className="tabular-nums">{resumo.vencidos}</b> vencidos</span>
-    <span className="inline-flex items-center gap-1 rounded-lg border border-amber-400/20 bg-amber-400/[0.07] px-2 py-1 text-[10px] font-semibold text-amber-200"><b className="tabular-nums">{resumo.atencao}</b> atenção</span>
-    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.07] px-2 py-1 text-[10px] font-semibold text-emerald-300"><b className="tabular-nums">{resumo.emDia}</b> em dia</span>
+    <span className="inline-flex items-center gap-1 rounded-lg border border-rose-400/20 bg-rose-400/[0.07] px-2 py-1 text-[10px] font-semibold text-rose-700 dark:text-rose-300"><b className="tabular-nums">{resumo.vencidos}</b> vencidos</span>
+    <span className="inline-flex items-center gap-1 rounded-lg border border-amber-400/20 bg-amber-400/[0.07] px-2 py-1 text-[10px] font-semibold text-amber-800 dark:text-amber-200"><b className="tabular-nums">{resumo.atencao}</b> atenção</span>
+    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/20 bg-emerald-400/[0.07] px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"><b className="tabular-nums">{resumo.emDia}</b> em dia</span>
   </div>;
 }
 
@@ -172,10 +171,8 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
   aoAlterar: (itens: VencimentoAeronave[]) => void;
   erro?: string;
 }) {
-  const [filtro, setFiltro] = useState<Filtro>("TODOS");
   const [documentos, setDocumentos] = useState<CtmDocumentoAeronave[]>([]);
   const [carregandoDocumentos, setCarregandoDocumentos] = useState(false);
-  const [atualizandoDocumentos, setAtualizandoDocumentos] = useState(false);
   const [erroDocumentos, setErroDocumentos] = useState("");
   const [dialogDocumento, setDialogDocumento] = useState(false);
   const [documentoEditando, setDocumentoEditando] = useState<CtmDocumentoAeronave | null>(null);
@@ -189,7 +186,7 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
 
   const carregarDocumentos = useCallback(async (silencioso = false) => {
     if (!aeronaveId) { setDocumentos([]); setCarregandoDocumentos(false); setErroDocumentos(""); return; }
-    if (silencioso) setAtualizandoDocumentos(true); else setCarregandoDocumentos(true);
+    if (!silencioso) setCarregandoDocumentos(true);
     setErroDocumentos("");
     try {
       const resposta = await documentosAeronaveShareApi.buscar(aeronaveId);
@@ -198,7 +195,6 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
       setErroDocumentos(userFacingMessage(error, "Não foi possível carregar os documentos desta aeronave."));
     } finally {
       setCarregandoDocumentos(false);
-      setAtualizandoDocumentos(false);
     }
   }, [aeronaveId]);
   useEffect(() => { void carregarDocumentos(); }, [carregarDocumentos]);
@@ -227,7 +223,6 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
     if (itens.length >= 50) { toast.error("O limite é de 50 vencimentos por aeronave."); return; }
     const categoria: VencimentoAeronave["categoria"] = grupo === "MANUTENCAO" ? "OUTRO" : "PAINEL";
     aoAlterar([...itens, { id: crypto.randomUUID(), categoria, descricao: "", data_vencimento: "", observacoes: null }]);
-    setFiltro(grupo);
   }
   function abrirNovoDocumento() {
     if (!aeronaveId) { toast.info("Salve o cadastro da aeronave para anexar documentos."); return; }
@@ -235,7 +230,6 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
     setFormDocumento(FORM_VAZIO);
     setArquivo(null);
     setDialogDocumento(true);
-    setFiltro("DOCUMENTOS");
   }
   function abrirEdicaoDocumento(documento: CtmDocumentoAeronave) {
     setDocumentoEditando(documento);
@@ -248,7 +242,6 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
     });
     setArquivo(null);
     setDialogDocumento(true);
-    setFiltro(grupoDocumentoAeronave(documento.tipo_documento));
   }
   function escolherArquivo(file?: File) {
     if (!file) { setArquivo(null); return; }
@@ -313,27 +306,9 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
     }
   }
 
-  const gruposVisiveis = filtro === "TODOS" ? GRUPOS : GRUPOS.filter(grupo => grupo.id === filtro);
-  const totalTodos = GRUPOS.reduce((total, grupo) => total + grupos[grupo.id].length, 0);
-  const filtros: { id: Filtro; nome: string; quantidade: number }[] = [
-    { id: "TODOS", nome: "Todos os quadros", quantidade: totalTodos },
-    ...GRUPOS.map(grupo => ({ id: grupo.id, nome: grupo.nome, quantidade: grupos[grupo.id].length })),
-  ];
+  const gruposVisiveis = GRUPOS.filter(grupo => grupo.id !== "MANUTENCAO" || grupos[grupo.id].length > 0);
 
   return <section className="space-y-4">
-    <header className="aero-card relative overflow-hidden border-sky-400/20 p-4 sm:p-5">
-      <div className="absolute inset-y-0 left-0 w-1 bg-gradient-to-b from-sky-400 via-blue-500 to-indigo-500" />
-      <div className="flex flex-wrap items-center justify-between gap-3 pl-1">
-        <div className="flex min-w-0 items-center gap-3"><span className="rounded-xl border border-sky-400/15 bg-sky-400/10 p-2.5 text-sky-300"><CalendarClock className="size-5" /></span><div className="min-w-0"><h2 className="text-sm font-bold">Vencimentos</h2><p className="mt-0.5 text-[10px] text-muted-foreground">Documentos da aeronave, painel e manutenção — ordenados pela urgência.</p></div></div>
-        <Button type="button" variant="outline" size="sm" onClick={() => void carregarDocumentos(true)} disabled={!aeronaveId || carregandoDocumentos || atualizandoDocumentos} className="h-8 gap-1.5 text-[10px]"><RefreshCw className={`size-3.5 ${atualizandoDocumentos ? "animate-spin" : ""}`} />Actualizar</Button>
-      </div>
-      <nav aria-label="Filtrar vencimentos" className="mt-4 flex gap-1.5 overflow-x-auto border-t border-border/60 pt-3">
-        {filtros.map(item => <button key={item.id} type="button" aria-pressed={filtro === item.id} onClick={() => setFiltro(item.id)} className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold transition ${filtro === item.id ? "border-primary/50 bg-primary/10 text-primary" : "border-border/70 bg-background/40 text-muted-foreground hover:bg-secondary/60 hover:text-foreground"}`}>
-          {item.id === "PAINEL" && <Gauge className="size-3" />}{item.id === "MANUTENCAO" && <Wrench className="size-3" />}{item.id === "DOCUMENTOS" && <FileText className="size-3" />}{item.nome} <span className="rounded-md bg-background/70 px-1.5 py-0.5 tabular-nums">{item.quantidade}</span>
-        </button>)}
-      </nav>
-    </header>
-
     {erro && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-300">{erro}</p>}
     {erroDocumentos && <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-xs text-rose-300"><span>{erroDocumentos}</span><Button type="button" variant="outline" size="sm" onClick={() => void carregarDocumentos()} className="h-7 border-rose-400/30 text-[10px]">Tentar novamente</Button></div>}
 
@@ -343,19 +318,19 @@ export function VencimentosAeronave({ aeronaveId, itens, aoAlterar, erro }: {
         const Icone = grupo.Icone;
         const quantidadeDocumentos = elementos.filter(item => item.kind === "DOCUMENTO").length;
         const estaCarregando = grupo.id !== "DOCUMENTOS" ? false : carregandoDocumentos;
-        return <section key={grupo.id} className="overflow-hidden rounded-xl border border-border/80 bg-card/45 shadow-sm" aria-labelledby={`titulo-${grupo.id}`}>
-          <header className="border-b border-border/70 bg-background/30 p-3.5 sm:p-4">
+        return <section key={grupo.id} className="overflow-hidden rounded-xl border border-border/80 bg-card/45 shadow-sm" aria-label={grupo.titulo}>
+          {grupo.id !== "MANUTENCAO" && <header className="border-b border-border/70 bg-background/30 p-3.5 sm:p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-2.5"><span className="rounded-lg border border-primary/15 bg-primary/10 p-2 text-primary"><Icone className="size-4" /></span><div className="min-w-0"><h3 id={`titulo-${grupo.id}`} className="text-xs font-bold sm:text-sm">{grupo.titulo}</h3><p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">{grupo.detalhe}</p></div></div>
+              <div className="flex min-w-0 items-start gap-2.5"><span className="rounded-lg border border-primary/15 bg-primary/10 p-2 text-primary"><Icone className="size-4" /></span><div className="min-w-0"><h3 className="text-xs font-bold sm:text-sm">{grupo.titulo}</h3></div></div>
               <Button type="button" variant="outline" size="sm" onClick={() => grupo.id === "DOCUMENTOS" ? abrirNovoDocumento() : adicionarItem(grupo.id)} disabled={grupo.id === "DOCUMENTOS" && !aeronaveId} className="h-8 shrink-0 gap-1.5 text-[10px]"><Plus className="size-3.5" />{grupo.id === "DOCUMENTOS" ? "Adicionar documento" : "Adicionar vencimento"}</Button>
             </div>
             <div className="mt-3"><Contadores itens={elementos} hoje={hoje} /></div>
-          </header>
+          </header>}
           {estaCarregando ? <div className="grid gap-3 p-3 sm:grid-cols-2"><div className="h-36 animate-pulse rounded-xl bg-secondary/40" /><div className="h-36 animate-pulse rounded-xl bg-secondary/40" /></div> : elementos.length > 0 ? <div className="grid gap-3 p-3 sm:grid-cols-2">
             {elementos.map(elemento => elemento.kind === "DOCUMENTO"
               ? <CartaoDocumento key={`doc-${elemento.id}`} documento={elemento} hoje={hoje} aoAbrir={() => void visualizarDocumento(elemento)} aoEditar={() => abrirEdicaoDocumento(elemento)} aoArquivar={() => void arquivarDocumento(elemento)} abrindo={carregandoArquivo === elemento.id} />
               : <CartaoVencimento key={`venc-${elemento.id}`} item={elemento} grupo={grupo.id} hoje={hoje} atualizar={atualizarItem} remover={id => aoAlterar(itens.filter(atual => atual.id !== id))} />)}
-          </div> : grupo.id === "DOCUMENTOS" && !aeronaveId ? <div className="p-4"><div className="rounded-lg border border-dashed border-border p-4 text-center"><FileCheck2 className="mx-auto size-5 text-muted-foreground" /><p className="mt-2 text-xs font-semibold">Documentos da aeronave</p><p className="mx-auto mt-1 max-w-sm text-[10px] leading-relaxed text-muted-foreground">Guarde primeiro a aeronave. Depois poderá anexar certificados e outros documentos com ou sem data de validade.</p></div></div> : <div className="flex flex-col items-center p-5 text-center"><span className="rounded-xl border border-border bg-background/60 p-2.5 text-muted-foreground"><CalendarDays className="size-4" /></span><p className="mt-2 text-xs font-semibold">Sem itens nesta categoria</p><p className="mt-0.5 text-[10px] text-muted-foreground">{grupo.id === "DOCUMENTOS" ? "Anexe certificados, seguro ou outros documentos da aeronave." : "Adicione o primeiro vencimento para acompanhar os prazos."}</p></div>}
+          </div> : grupo.id === "DOCUMENTOS" && !aeronaveId ? <div className="p-4"><div className="rounded-lg border border-dashed border-border p-4 text-center"><FileCheck2 className="mx-auto size-5 text-muted-foreground" /><p className="mt-2 text-xs font-semibold">Documentos da aeronave</p><p className="mx-auto mt-1 max-w-sm text-[10px] leading-relaxed text-muted-foreground">Guarde primeiro a aeronave. Depois poderá anexar certificados e outros documentos com ou sem data de validade.</p></div></div> : null}
           {grupo.id === "DOCUMENTOS" && documentos.length > 0 && !quantidadeDocumentos && <p className="border-t border-border/60 px-4 py-2 text-[10px] text-muted-foreground">Os documentos disponíveis estão arquivados.</p>}
         </section>;
       })}

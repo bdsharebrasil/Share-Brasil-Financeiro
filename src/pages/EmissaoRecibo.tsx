@@ -101,6 +101,9 @@ type Formulario = {
   // recibo_colaborador
   natureza_despesa: "aeronave" | "empresa" | "";
   colaborador_id: string;
+  // Cotista cobrado depois que a Share paga o colaborador; vazio = só Share.
+  vincular_cotista: boolean;
+  cobranca_cotista_id: string;
 
   // recibo_reembolso / recibo_colaborador(aeronave)
   aeronave_id: string;
@@ -144,6 +147,8 @@ const inicial = (): Formulario => ({
   tipo: null,
   natureza_despesa: "",
   colaborador_id: "",
+  vincular_cotista: false,
+  cobranca_cotista_id: "",
   aeronave_id: "",
   abastecimentos_id: "",
   pagador_tipo: "empresa",
@@ -407,7 +412,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   const [feedback, setFeedback] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
   const mostrarFeedback = (tipo: "sucesso" | "erro", texto: string) => {
     setFeedback({ tipo, texto });
-    window.setTimeout(() => setFeedback(null), 2600);
+    window.setTimeout(() => setFeedback(null), tipo === "erro" ? 6000 : 2600);
   };
 
   const carregar = async () => {
@@ -522,6 +527,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     () => cotistasUnicos(form.aeronave_id ? cotistasDaAeronave : opcoes.cotistas),
     [form.aeronave_id, cotistasDaAeronave, opcoes.cotistas],
   );
+  // Sócios de holding seguem o rateio da holding, fora da cobrança por este recibo.
+  const cotistasCobranca = cotistasDaAeronave.filter((cotista) => !cotista.socio_id);
   const valorReciboCentavos = Math.round(valorNumerico(form.valor) * 100);
   const tipoSelecionado = opcoesTipo.find((item) => item.id === form.tipo);
   const pagadorSelecionado = opcoes.cotistas.find(
@@ -663,6 +670,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       alterar("holding_id", "");
       alterar("pagador_id", "");
       alterar("pagador_tipo", "empresa");
+      alterar("cobranca_cotista_id", "");
     }
     alterar("aeronave_id", abastecimento.aeronave_id);
     alterar(
@@ -708,7 +716,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       (!['recibo_colaborador', 'recibo_pagamento'].includes(form.tipo) || form.data_vencimento) &&
       (!form.holding_id || holdingSelecionada) &&
       (form.tipo === "recibo_colaborador"
-        ? form.colaborador_id
+        ? form.colaborador_id && (!form.vincular_cotista || form.cobranca_cotista_id)
         : form.tipo === "recibo_pagamento"
           ? form.recebedor_nome.trim() &&
             (form.pagador_tipo === "empresa" || form.pagador_id)
@@ -871,8 +879,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                 form.natureza_despesa === "aeronave"
               ? form.aeronave_id
               : null,
+        cobranca_cotista_id:
+          form.tipo === "recibo_colaborador" && form.vincular_cotista
+            ? form.cobranca_cotista_id
+            : null,
         abastecimentos_id:
-          form.tipo === "recibo_reembolso"
+          form.tipo === "recibo_reembolso" || (form.tipo === "recibo_colaborador" && form.vincular_cotista)
             ? form.abastecimentos_id || null
             : null,
         rateado: false as const,
@@ -1040,7 +1052,6 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   };
 
   const cancelar = async (id: string) => {
-    setErro("");
     try {
       await cancelarRecibo(id);
       setRecibos((atual) =>
@@ -1048,11 +1059,13 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
           item.id === id ? { ...item, status: "CANCELADO" } : item,
         ),
       );
-      setMensagem("Recibo cancelado corretamente.");
+      mostrarFeedback("sucesso", "Recibo cancelado.");
+      // Cancelar libera o abastecimento para outro recibo.
+      void buscarOpcoesRecibos()
+        .then((dados) => setOpcoes((atuais) => ({ ...atuais, abastecimentos: dados.abastecimentos ?? [] })))
+        .catch(() => undefined);
     } catch (cause) {
-      setErro(
-        userFacingMessage(cause, "Não foi possível cancelar o recibo."),
-      );
+      mostrarFeedback("erro", userFacingMessage(cause, "Não foi possível cancelar o recibo."));
     }
   };
 
@@ -1219,6 +1232,39 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       );
     }
   };
+
+  const campoAbastecimento = (
+    <Campo label="Abastecimento vinculado (opcional)">
+      <SearchableCombobox
+        items={[
+          { id: "__sem_abastecimento__", label: "Sem vínculo com abastecimento" },
+          ...opcoes.abastecimentos
+            .filter((item) => !form.aeronave_id || item.aeronave_id === form.aeronave_id)
+            .map((item) => {
+              const data = item.data
+                ? new Date(`${item.data.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR")
+                : "Data não informada";
+              return {
+                id: item.id,
+                label: [
+                  data,
+                  item.matricula_registro || "Aeronave",
+                  item.tipo_combustivel,
+                  item.numero_comanda ? `Comanda ${item.numero_comanda}` : null,
+                  item.numero_nf ? `NF ${item.numero_nf}` : null,
+                  moeda(Number(item.valor_total || 0)),
+                ].filter(Boolean).join(" · "),
+              };
+            }),
+        ]}
+        value={form.abastecimentos_id || "__sem_abastecimento__"}
+        onChange={(id) => selecionarAbastecimento(id === "__sem_abastecimento__" ? "" : id)}
+        placeholder="Selecione um abastecimento"
+        searchPlaceholder="Buscar por comanda, nota ou aeronave..."
+        emptyMessage="Nenhum abastecimento disponível para esta aeronave."
+      />
+    </Campo>
+  );
 
   return (
     <div className="route-enter documentos-despesas emissao-recibo">
@@ -1554,36 +1600,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                       />
                       {erroVoos && <p className="mt-1 text-xs text-destructive">{erroVoos}</p>}
                     </Campo>
-                    <Campo label="Abastecimento vinculado (opcional)">
-                      <SearchableCombobox
-                        items={[
-                          { id: "__sem_abastecimento__", label: "Sem vínculo com abastecimento" },
-                          ...opcoes.abastecimentos
-                            .filter((item) => !form.aeronave_id || item.aeronave_id === form.aeronave_id)
-                            .map((item) => {
-                              const data = item.data
-                                ? new Date(`${item.data.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR")
-                                : "Data não informada";
-                              return {
-                                id: item.id,
-                                label: [
-                                  data,
-                                  item.matricula_registro || "Aeronave",
-                                  item.tipo_combustivel,
-                                  item.numero_comanda ? `Comanda ${item.numero_comanda}` : null,
-                                  item.numero_nf ? `NF ${item.numero_nf}` : null,
-                                  moeda(Number(item.valor_total || 0)),
-                                ].filter(Boolean).join(" · "),
-                              };
-                            }),
-                        ]}
-                        value={form.abastecimentos_id || "__sem_abastecimento__"}
-                        onChange={(id) => selecionarAbastecimento(id === "__sem_abastecimento__" ? "" : id)}
-                        placeholder="Selecione um abastecimento"
-                        searchPlaceholder="Buscar por comanda, nota ou aeronave..."
-                        emptyMessage="Nenhum abastecimento disponível para esta aeronave."
-                      />
-                    </Campo>
+                    {campoAbastecimento}
                     <Campo
                       label="Pagador do reembolso"
                       obrigatorio
@@ -1899,6 +1916,9 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           ) as Formulario["natureza_despesa"];
                           alterar("holding_id", "");
                           alterar("natureza_despesa", natureza);
+                          alterar("vincular_cotista", false);
+                          alterar("cobranca_cotista_id", "");
+                          alterar("abastecimentos_id", "");
                           alterar("categoria_id", "");
                           alterar("categoria_nome", "");
                           alterar("categoria_nome_manual", "");
@@ -1945,6 +1965,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                             value={form.aeronave_id}
                             onChange={(id) => {
                               alterar("holding_id", "");
+                              alterar("cobranca_cotista_id", "");
+                              alterar("abastecimentos_id", "");
                               alterar("aeronave_id", id);
                             }}
                             placeholder="Selecione a aeronave"
@@ -1952,6 +1974,46 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                             emptyMessage="Nenhuma aeronave encontrada."
                           />
                         </Campo>
+                        <Campo label="Quem assume a despesa" obrigatorio>
+                          <Select
+                            value={form.vincular_cotista ? "cotista" : "share"}
+                            onValueChange={(valor) => {
+                              alterar("vincular_cotista", valor === "cotista");
+                              alterar("cobranca_cotista_id", "");
+                              alterar("abastecimentos_id", "");
+                            }}
+                          >
+                            <SelectTrigger className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="share">Somente a Share</SelectItem>
+                              <SelectItem value="cotista">Cobrar do cotista</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </Campo>
+                        {form.vincular_cotista && (
+                          <>
+                            <Campo label="Cotista que será cobrado" obrigatorio>
+                              <SearchableCombobox
+                                items={cotistasCobranca.map((cotista) => ({
+                                  id: cotista.id,
+                                  label: `${cotista.nome}${cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}`,
+                                }))}
+                                value={form.cobranca_cotista_id}
+                                onChange={(id) => alterar("cobranca_cotista_id", id)}
+                                placeholder={form.aeronave_id ? "Selecione o cotista" : "Selecione a aeronave primeiro"}
+                                searchPlaceholder="Buscar cotista..."
+                                emptyMessage="Nenhum cotista disponível para esta aeronave."
+                                disabled={!form.aeronave_id}
+                              />
+                            </Campo>
+                            {campoAbastecimento}
+                            <p className="emissao-recibo-dados-nota sm:col-span-2">
+                              A conta a receber do cotista é criada quando a Share der baixa no pagamento ao colaborador.
+                            </p>
+                          </>
+                        )}
                       </>
                     )}
                     {form.natureza_despesa === "empresa" && (

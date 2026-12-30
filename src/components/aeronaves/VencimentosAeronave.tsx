@@ -70,10 +70,6 @@ function dataBrasileira(data: string | null | undefined) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(data);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : data;
 }
-function tamanhoLegivel(valor: number | null) {
-  if (!valor || valor < 0) return "Tamanho indisponível";
-  return valor < 1024 * 1024 ? `${Math.max(1, Math.round(valor / 1024))} KB` : `${(valor / (1024 * 1024)).toFixed(1)} MB`;
-}
 function textoEstado(data: string | null, hoje: string, alerta = 30, semData = "Sem vencimento") {
   const estado = estadoVencimentoAeronave(data, hoje, alerta);
   const dias = diasAteVencimento(data, hoje);
@@ -101,6 +97,11 @@ function Contadores({ itens, hoje }: { itens: readonly ElementoVencimento[]; hoj
   </div>;
 }
 
+function tamanhoLegivel(valor: number | null) {
+  if (!valor || valor < 0) return "Tamanho indisponível";
+  return valor < 1024 * 1024 ? `${Math.max(1, Math.round(valor / 1024))} KB` : `${(valor / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 function CartaoDocumento({ documento, hoje, aoAbrir, aoEditar, aoArquivar, abrindo }: {
   documento: CtmDocumentoAeronave;
   hoje: string;
@@ -116,21 +117,21 @@ function CartaoDocumento({ documento, hoje, aoAbrir, aoEditar, aoArquivar, abrin
   const IconeArquivo = ePdf ? FileText : ImageIcon;
   return <article className={`relative min-w-0 overflow-hidden rounded-xl border p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${estilo.card}`}>
     <span className={`absolute inset-y-0 left-0 w-1 ${estado === "VENCIDO" ? "bg-rose-400" : estado === "ATENCAO" ? "bg-amber-300" : estado === "EM_DIA" ? "bg-emerald-400" : "bg-slate-500"}`} />
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className={`rounded-lg p-2 ${estilo.icone}`}><IconeArquivo className="size-4" /></span>
-        <div className="min-w-0"><h3 className="truncate text-sm font-bold" title={documento.nome}>{documento.nome}</h3><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{nomeTipoDocumento(documento.tipo_documento)} · {tamanhoLegivel(documento.tamanho_arquivo)}</p></div>
-      </div>
-      <span className={`shrink-0 rounded-lg border px-2 py-1 text-[9px] font-bold ${estilo.badge}`}>{textoEstado(validade, hoje, documento.dias_alerta ?? 30)}</span>
+    <div className="flex min-w-0 items-center gap-2.5">
+      <span className={`rounded-lg p-2 ${estilo.icone}`}><IconeArquivo className="size-4" /></span>
+      <div className="min-w-0"><h3 className="truncate text-sm font-bold" title={documento.nome}>{documento.nome}</h3><p className="mt-0.5 truncate text-[10px] text-muted-foreground">{nomeTipoDocumento(documento.tipo_documento)}</p></div>
     </div>
-    <div className="mt-3 grid gap-2 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5 sm:grid-cols-2">
-      <div><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">O que é</p><p className="mt-0.5 truncate text-xs font-semibold">{nomeTipoDocumento(documento.tipo_documento)}</p></div>
-      <div><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Data de vencimento</p><p className={`mt-0.5 text-xs font-semibold ${estilo.texto}`}>{validade ? dataBrasileira(validade) : "Não se aplica · documento permanente"}</p></div>
+    <div className="mt-3 rounded-lg border border-border/60 bg-background/45 px-3 py-2.5">
+      <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Data de vencimento</p>
+      <div className="mt-0.5 flex flex-wrap items-center gap-2">
+        <p className={`text-xs font-semibold ${estilo.texto}`}>{validade ? dataBrasileira(validade) : "Não se aplica · documento permanente"}</p>
+        <span className={`rounded-lg border px-2 py-0.5 text-[9px] font-bold ${estilo.badge}`}>{textoEstado(validade, hoje, documento.dias_alerta ?? 30)}</span>
+      </div>
     </div>
     {documento.descricao && <p className="mt-2 line-clamp-2 text-[10px] leading-relaxed text-muted-foreground">{documento.descricao}</p>}
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
       <Button type="button" size="sm" variant="outline" onClick={aoAbrir} disabled={abrindo} className="h-8 gap-1.5 text-[10px]">{abrindo ? <Loader2 className="size-3.5 animate-spin" /> : <Eye className="size-3.5" />}Abrir</Button>
-      <div className="flex gap-1.5"><Button type="button" size="sm" variant="ghost" onClick={aoEditar} className="h-8 text-[10px]">Editar</Button><Button type="button" size="sm" variant="ghost" onClick={aoArquivar} className="h-8 gap-1 text-[10px] text-rose-300 hover:text-rose-200"><Trash2 className="size-3.5" />Arquivar</Button></div>
+      <div className="flex gap-1.5"><Button type="button" size="sm" variant="ghost" onClick={aoEditar} className="h-8 text-[10px]">Editar</Button><Button type="button" size="sm" variant="ghost" onClick={aoArquivar} className="h-8 gap-1 text-[10px] font-semibold text-rose-700 hover:text-rose-800 dark:text-rose-300 dark:hover:text-rose-200"><Trash2 className="size-3.5" />Arquivar</Button></div>
     </div>
   </article>;
 }

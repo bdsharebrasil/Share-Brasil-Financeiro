@@ -976,7 +976,7 @@ export function PainelBalancoCotista({
       {!ocultarPainel && abaPainel === "movimentacoes" && (
         <>
       {/* Painel de Ação: Próximos Vencimentos / Atenção / Manutenção */}
-      <section className="rounded-xl border border-border bg-card">
+      <section className="ml-[32px] mr-[19px] rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
             <button
@@ -1079,7 +1079,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Últimas movimentações */}
-      <section className="rounded-xl border border-border bg-card">
+      <section className="ml-[25px] mr-[13px] rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Últimas movimentações</h3>

@@ -74,6 +74,11 @@ export function simularProximaDespesa(
     const totalAcertoCentavos=compensacoes.reduce((s,c)=>s+c.valorCentavos,0)
     return {pagadorId:pagador.id,nome:pagador.nome,totalAcertoCentavos,reducaoCentavos:custoAtual-totalAcertoCentavos,compensacoes,
       saldos:clientes.map(s=>({...s,devidoCentavos:s.devidoCentavos+(devido.get(s.id)||0),pagoCentavos:s.pagoCentavos+(s.id===pagador.id?valor:0),saldoCentavos:s.saldoCentavos+(s.id===pagador.id?valor:0)-(devido.get(s.id)||0)}))}
-  }).sort((a,b)=>a.totalAcertoCentavos-b.totalAcertoCentavos||a.nome.localeCompare(b.nome))
+  })
+  // Empate no acerto é comum com três ou mais cotistas: vence quem deve mais hoje.
+  const saldoAtual = new Map(clientes.map(s => [s.id, s.saldoCentavos]))
+  cenarios.sort((a,b)=>a.totalAcertoCentavos-b.totalAcertoCentavos
+    ||(saldoAtual.get(a.pagadorId)??0)-(saldoAtual.get(b.pagadorId)??0)
+    ||a.nome.localeCompare(b.nome))
   return {preliminar:balanco.avisos.length > 0,custoAtualCentavos:custoAtual,rateios:pesos.map((p,i)=>({id:p.id,valorCentavos:partes[i]})),cenarios}
 }

@@ -966,7 +966,7 @@ export function FechamentoBalancoReferencia({
         </p>
       )}
 
-      {(aba === "balanco" || aba === "lancamentos" || aba === "diario") && (
+      {(aba === "balanco" || aba === "acerto" || aba === "lancamentos" || aba === "diario") && (
         <section
           id="fb-panel-balanco"
           role="tabpanel"
@@ -995,6 +995,8 @@ export function FechamentoBalancoReferencia({
             aoAbrirLancamento={(item) => setLancamentoDetalheBalanco(item)}
             aoIrParaDiario={() => setAba("diario")}
             aoIrParaLancamentos={() => setAba("lancamentos")}
+            aoIrParaSimulador={() => setAba("acerto")}
+            simuladorAtivo={aba === "acerto"}
             ocultarPainel={aba !== "balanco"}
             aoVoltarBalanco={() => setAba("balanco")}
           >
@@ -1353,6 +1355,7 @@ export function FechamentoBalancoReferencia({
       {aba === "acerto" && (
         <section id="fb-panel-acerto" role="tabpanel" aria-labelledby="fb-tab-acerto">
           <AcertoContasCotistasResumo
+              abaInicial="simulador"
               mesesSelecionados={b.meses}
               resultado={acerto}
               aeronaveId={d.balanco_operacional?.aeronaveId}

@@ -12,6 +12,7 @@ type Props = {
   resultado: ResultadoAcertoCotistas;
   aeronaveId?: string;
   aoAtualizar?: () => Promise<void>;
+  abaInicial?: "acerto" | "simulador";
 };
 
 type Simulacao = ReturnType<typeof simularProximaDespesa>;
@@ -34,6 +35,13 @@ function parsePeso(valor: string) {
 const percentual = (valor: number) =>
   (valor / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
+const situacaoSaldo = (centavos: number) =>
+  centavos < 0
+    ? `deve ${money(-centavos)}`
+    : centavos > 0
+      ? `tem ${money(centavos)} a receber`
+      : "está sem diferença";
+
 const dataBr = (valor: string) => valor.split("-").reverse().join("/");
 
 const competenciaAviso = (valor: string) => {
@@ -48,6 +56,7 @@ export function AcertoContasCotistasResumo({
   mesesSelecionados,
   resultado: calculo,
   aoAtualizar,
+  abaInicial = "acerto",
 }: Props) {
   const [valorSimulado, setValorSimulado] = useState("12000");
   const [categoriaSimulada, setCategoriaSimulada] = useState("Combustível");
@@ -56,7 +65,7 @@ export function AcertoContasCotistasResumo({
   const [pagador, setPagador] = useState("");
   const [cotistaIntegral, setCotistaIntegral] = useState("");
   const [baseSimulacao, setBaseSimulacao] = useState<"periodo" | "acumulado">("acumulado");
-  const [subAbaAcerto, setSubAbaAcerto] = useState<"acerto" | "simulador">("acerto");
+  const [subAbaAcerto, setSubAbaAcerto] = useState<"acerto" | "simulador">(abaInicial);
 
   if (!calculo.balanco) {
     return (
@@ -501,19 +510,11 @@ export function AcertoContasCotistasResumo({
                 <b className="text-base font-bold text-foreground">
                   {melhor.nome}
                 </b>
-                <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
-                  Saldo:{" "}
-                  {money(
-                    Math.abs(
-                      melhor.saldos.find((item) => item.id === melhor.pagadorId)
-                        ?.saldoCentavos ?? 0,
-                    ),
-                  )}
-                </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                É quem gera o menor acerto projetado no fechamento atual. A prévia
-                não grava lançamento nem pagamento.
+                Hoje: {situacaoSaldo(balanco.saldos.find((item) => item.id === melhor.pagadorId)?.saldoCentavos ?? 0)}.
+                Depois de pagar esta despesa: {situacaoSaldo(melhor.saldos.find((item) => item.id === melhor.pagadorId)?.saldoCentavos ?? 0)}.
+                É quem deixa o menor valor a acertar entre todos.
               </p>
             </div>
           )}
@@ -687,7 +688,7 @@ export function AcertoContasCotistasResumo({
                     )}
                   >
                     {c.nome}
-                    {c.totalAcertoCentavos === melhor?.totalAcertoCentavos
+                    {c.pagadorId === melhor?.pagadorId
                       ? " ★"
                       : ""}
                   </button>

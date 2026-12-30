@@ -101,9 +101,11 @@ type Formulario = {
   // recibo_colaborador
   natureza_despesa: "aeronave" | "empresa" | "";
   colaborador_id: string;
-  // Cotista cobrado depois que a Share paga o colaborador; vazio = só Share.
-  vincular_cotista: boolean;
+  // Quem assume a despesa depois que a Share paga o colaborador.
+  cobranca: "share" | "cotista" | "rateio";
   cobranca_cotista_id: string;
+  // Percentual digitado por cotista da aeronave; vazio = não participa.
+  cobranca_percentuais: Record<string, string>;
 
   // recibo_reembolso / recibo_colaborador(aeronave)
   aeronave_id: string;
@@ -147,8 +149,9 @@ const inicial = (): Formulario => ({
   tipo: null,
   natureza_despesa: "",
   colaborador_id: "",
-  vincular_cotista: false,
+  cobranca: "share",
   cobranca_cotista_id: "",
+  cobranca_percentuais: {},
   aeronave_id: "",
   abastecimentos_id: "",
   pagador_tipo: "empresa",
@@ -529,6 +532,12 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
   );
   // Sócios de holding seguem o rateio da holding, fora da cobrança por este recibo.
   const cotistasCobranca = cotistasDaAeronave.filter((cotista) => !cotista.socio_id);
+  const percentualCobranca = (id: string) => Number((form.cobranca_percentuais[id] || "").replace(",", ".")) || 0;
+  const rateioCobranca = cotistasCobranca
+    .filter((cotista) => percentualCobranca(cotista.id) > 0)
+    .map((cotista) => ({ cotista_id: cotista.id, percentual: percentualCobranca(cotista.id) }));
+  const somaRateioCobranca = rateioCobranca.reduce((soma, linha) => soma + linha.percentual, 0);
+  const rateioCobrancaCompleto = rateioCobranca.length > 1 && Math.abs(somaRateioCobranca - 100) <= 0.011;
   const valorReciboCentavos = Math.round(valorNumerico(form.valor) * 100);
   const tipoSelecionado = opcoesTipo.find((item) => item.id === form.tipo);
   const pagadorSelecionado = opcoes.cotistas.find(
@@ -561,6 +570,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
     campo: K,
     valor: Formulario[K],
   ) => setForm((atual) => ({ ...atual, [campo]: valor }));
+  const limparCobranca = () => {
+    alterar("cobranca_cotista_id", "");
+    alterar("cobranca_percentuais", {});
+  };
   const fornecedoresCombobox = useMemo(
     () => fornecedores.map((item) => {
       const idOriginal = item.id.slice(item.origem.length + 1);
@@ -670,7 +683,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       alterar("holding_id", "");
       alterar("pagador_id", "");
       alterar("pagador_tipo", "empresa");
-      alterar("cobranca_cotista_id", "");
+      limparCobranca();
     }
     alterar("aeronave_id", abastecimento.aeronave_id);
     alterar(
@@ -716,7 +729,9 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
       (!['recibo_colaborador', 'recibo_pagamento'].includes(form.tipo) || form.data_vencimento) &&
       (!form.holding_id || holdingSelecionada) &&
       (form.tipo === "recibo_colaborador"
-        ? form.colaborador_id && (!form.vincular_cotista || form.cobranca_cotista_id)
+        ? form.colaborador_id &&
+          (form.cobranca === "share" ||
+            (form.cobranca === "cotista" ? form.cobranca_cotista_id : rateioCobrancaCompleto))
         : form.tipo === "recibo_pagamento"
           ? form.recebedor_nome.trim() &&
             (form.pagador_tipo === "empresa" || form.pagador_id)
@@ -880,11 +895,15 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
               ? form.aeronave_id
               : null,
         cobranca_cotista_id:
-          form.tipo === "recibo_colaborador" && form.vincular_cotista
+          form.tipo === "recibo_colaborador" && form.cobranca === "cotista"
             ? form.cobranca_cotista_id
             : null,
+        cobranca_rateio:
+          form.tipo === "recibo_colaborador" && form.cobranca === "rateio"
+            ? rateioCobranca
+            : [],
         abastecimentos_id:
-          form.tipo === "recibo_reembolso" || (form.tipo === "recibo_colaborador" && form.vincular_cotista)
+          form.tipo === "recibo_reembolso" || (form.tipo === "recibo_colaborador" && form.cobranca !== "share")
             ? form.abastecimentos_id || null
             : null,
         rateado: false as const,
@@ -1916,8 +1935,8 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                           ) as Formulario["natureza_despesa"];
                           alterar("holding_id", "");
                           alterar("natureza_despesa", natureza);
-                          alterar("vincular_cotista", false);
-                          alterar("cobranca_cotista_id", "");
+                          alterar("cobranca", "share");
+                          limparCobranca();
                           alterar("abastecimentos_id", "");
                           alterar("categoria_id", "");
                           alterar("categoria_nome", "");
@@ -1965,7 +1984,7 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                             value={form.aeronave_id}
                             onChange={(id) => {
                               alterar("holding_id", "");
-                              alterar("cobranca_cotista_id", "");
+                              limparCobranca();
                               alterar("abastecimentos_id", "");
                               alterar("aeronave_id", id);
                             }}
@@ -1976,10 +1995,10 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                         </Campo>
                         <Campo label="Quem assume a despesa" obrigatorio>
                           <Select
-                            value={form.vincular_cotista ? "cotista" : "share"}
+                            value={form.cobranca}
                             onValueChange={(valor) => {
-                              alterar("vincular_cotista", valor === "cotista");
-                              alterar("cobranca_cotista_id", "");
+                              alterar("cobranca", valor as Formulario["cobranca"]);
+                              limparCobranca();
                               alterar("abastecimentos_id", "");
                             }}
                           >
@@ -1989,11 +2008,11 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                             <SelectContent>
                               <SelectItem value="share">Somente a Share</SelectItem>
                               <SelectItem value="cotista">Cobrar do cotista</SelectItem>
+                              <SelectItem value="rateio">Ratear entre cotistas</SelectItem>
                             </SelectContent>
                           </Select>
                         </Campo>
-                        {form.vincular_cotista && (
-                          <>
+                        {form.cobranca === "cotista" && (
                             <Campo label="Cotista que será cobrado" obrigatorio>
                               <SearchableCombobox
                                 items={cotistasCobranca.map((cotista) => ({
@@ -2008,9 +2027,59 @@ export default function EmissaoRecibo({ aoVoltar }: { aoVoltar: () => void }) {
                                 disabled={!form.aeronave_id}
                               />
                             </Campo>
+                        )}
+                        {form.cobranca === "rateio" && (
+                          <fieldset className="space-y-2 rounded-sm border border-border p-3 sm:col-span-2">
+                            <legend className="px-1 text-xs font-semibold text-muted-foreground">
+                              Percentual de cada cotista <sup className="text-primary">*</sup>
+                            </legend>
+                            {cotistasCobranca.length < 2 ? (
+                              <p className="text-xs text-muted-foreground">
+                                {form.aeronave_id
+                                  ? "Esta aeronave não tem dois ou mais cotistas que possam ser cobrados por este recibo."
+                                  : "Selecione a aeronave primeiro."}
+                              </p>
+                            ) : (
+                              <>
+                                {cotistasCobranca.map((cotista) => (
+                                  <label key={cotista.id} className="flex items-center gap-3 text-sm">
+                                    <span className="min-w-0 flex-1 truncate">
+                                      {cotista.nome}{cotista.codigo_cliente ? ` · ${cotista.codigo_cliente}` : ""}
+                                    </span>
+                                    <span className="text-xs tabular-nums text-muted-foreground">
+                                      {moeda((valorReciboCentavos * percentualCobranca(cotista.id)) / 10000)}
+                                    </span>
+                                    <Input
+                                      inputMode="decimal"
+                                      aria-label={`Percentual de ${cotista.nome}`}
+                                      value={form.cobranca_percentuais[cotista.id] || ""}
+                                      onChange={(e) =>
+                                        alterar("cobranca_percentuais", {
+                                          ...form.cobranca_percentuais,
+                                          [cotista.id]: e.target.value.replace(/[^\d.,]/g, ""),
+                                        })
+                                      }
+                                      placeholder="0"
+                                      className="h-9 w-24 text-right"
+                                    />
+                                    <span aria-hidden="true">%</span>
+                                  </label>
+                                ))}
+                                <p className={`text-xs ${rateioCobrancaCompleto ? "text-muted-foreground" : "text-destructive"}`} role="status">
+                                  Total: {somaRateioCobranca.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}%
+                                  {rateioCobrancaCompleto ? "" : " · informe ao menos dois cotistas, somando 100%"}
+                                </p>
+                              </>
+                            )}
+                          </fieldset>
+                        )}
+                        {form.cobranca !== "share" && (
+                          <>
                             {campoAbastecimento}
                             <p className="emissao-recibo-dados-nota sm:col-span-2">
-                              A conta a receber do cotista é criada quando a Share der baixa no pagamento ao colaborador.
+                              {form.cobranca === "rateio"
+                                ? "Cada cotista terá uma conta a receber com a sua parte, criada quando a Share der baixa no pagamento ao colaborador."
+                                : "A conta a receber do cotista é criada quando a Share der baixa no pagamento ao colaborador."}
                             </p>
                           </>
                         )}

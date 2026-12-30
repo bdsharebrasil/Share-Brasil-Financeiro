@@ -182,8 +182,8 @@ export function Step3Hotel({
     switch (statusReserva) {
       case 'ENVIANDO': return <Loader2 className="w-4 h-4 animate-spin" />
       case 'AGUARDANDO': return <Clock className="w-4 h-4" />
-      case 'CONFIRMADA': return <CheckCircle className="w-4 h-4 text-emerald-500" />
-      case 'ERRO': return <AlertCircle className="w-4 h-4 text-red-500" />
+      case 'CONFIRMADA': return <CheckCircle className="w-4 h-4 text-emerald-700 dark:text-emerald-500" />
+      case 'ERRO': return <AlertCircle className="w-4 h-4 text-red-700 dark:text-red-500" />
       default: return <Mail className="w-4 h-4" />
     }
   }
@@ -200,7 +200,7 @@ export function Step3Hotel({
 
   const getStatusColor = () => {
     switch (statusReserva) {
-      case 'ENVIANDO': return 'text-blue-500 bg-blue-50 border-blue-200'
+      case 'ENVIANDO': return 'text-blue-700 dark:text-blue-500 bg-blue-50 border-blue-200'
       case 'AGUARDANDO': return 'text-amber-600 bg-amber-50 border-amber-200'
       case 'CONFIRMADA': return 'text-emerald-600 bg-emerald-50 border-emerald-200'
       case 'ERRO': return 'text-red-600 bg-red-50 border-red-200'

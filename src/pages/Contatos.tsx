@@ -211,7 +211,7 @@ export default function Contatos() {
                     <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-background/80 hover:bg-background shadow-sm text-muted-foreground" onClick={() => openForm(contato)}>
                       <Edit size={13} />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-background/80 hover:bg-red-500 hover:text-white shadow-sm text-red-500 transition-colors" onClick={() => setDeleteTarget(contato)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full bg-background/80 hover:bg-red-500 hover:text-white dark:hover:text-white shadow-sm text-red-600 dark:text-red-500 transition-colors" onClick={() => setDeleteTarget(contato)}>
                       <Trash2 size={13} />
                     </Button>
                   </div>
@@ -301,7 +301,7 @@ export default function Contatos() {
                   <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-border/50 text-muted-foreground hover:bg-background" onClick={() => openForm(contato)}>
                     <Edit size={13} />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-red-200 text-red-500 hover:bg-red-500 hover:text-white dark:border-red-900/30" onClick={() => setDeleteTarget(contato)}>
+                  <Button variant="outline" size="icon" className="h-8 w-8 rounded-full border-red-200 text-red-600 dark:text-red-500 hover:bg-red-500 hover:text-white dark:hover:text-white dark:border-red-900/30" onClick={() => setDeleteTarget(contato)}>
                     <Trash2 size={13} />
                   </Button>
                 </div>

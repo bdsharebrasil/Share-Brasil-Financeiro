@@ -169,7 +169,7 @@ function HistoricoJornadaItem({ registro, aberto = false, aoSalvarJornada, aoSal
   return <article className="min-w-0">
     <div className={`h-full rounded-xl border p-3 transition-colors ${expandido ? "border-primary/40 bg-primary/[.03]" : "border-border/70 bg-card hover:border-primary/30"}`}>
       <button type="button" aria-expanded={expandido} onClick={() => setExpandido((atual) => !atual)} className="flex w-full flex-col items-center text-center">
-        {expandido ? <FolderOpen size={48} strokeWidth={1.5} className="text-amber-500" /> : <Folder size={48} strokeWidth={1.5} className="text-amber-500" />}
+        {expandido ? <FolderOpen size={48} strokeWidth={1.5} className="text-amber-800 dark:text-amber-500" /> : <Folder size={48} strokeWidth={1.5} className="text-amber-800 dark:text-amber-500" />}
         <strong className="mt-2 text-sm font-bold">Jornada {registro.numero_jornada}</strong>
         <span className="mt-1 text-xs text-muted-foreground">{registro.tripulante_nome || "Tripulante histórico"} · {registro.funcao_tripulante || "Tripulação"}</span>
         <span className="mt-1 text-xs text-muted-foreground">{dataHistorico(registro.data)} · {duracaoHistorico(registro)}</span>

@@ -401,13 +401,13 @@ function FuelFolderGlassCard({
         <div className="relative z-10 mt-5 space-y-2.5">
           <div className="flex items-end justify-between gap-2 font-mono tabular-nums">
             <div>
-              <div className="font-sans text-[10px] uppercase tracking-wider text-white/55">Volume</div>
+              <div className="font-sans text-[10px] uppercase tracking-wider text-white/75 dark:text-white/55">Volume</div>
               <div className="mt-0.5 text-base leading-tight font-semibold text-white">
                 {safeLiters.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} L
               </div>
             </div>
             <div className="text-right">
-              <div className="font-sans text-[10px] uppercase tracking-wider text-white/55">Total</div>
+              <div className="font-sans text-[10px] uppercase tracking-wider text-white/75 dark:text-white/55">Total</div>
               <div className="mt-0.5 text-sm font-bold text-[#2EE076]">{money(safeTotalValue)}</div>
             </div>
           </div>
@@ -681,7 +681,7 @@ function AbastecimentoLinhaCotista({
         )}
       </td>
       <td className="whitespace-nowrap px-3 py-3 text-right font-mono tabular-nums">
-        <div className={vinculadoDiario ? "font-black text-yellow-500 dark:text-yellow-300" : "font-semibold text-slate-900 dark:text-white"}>
+        <div className={vinculadoDiario ? "font-black text-yellow-700 dark:text-yellow-300" : "font-semibold text-slate-900 dark:text-white"}>
           {Number(record.litros || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1 })} L
         </div>
       </td>
@@ -710,7 +710,7 @@ function AbastecimentoLinhaCotista({
               window.location.assign(`/financeiro/enviar-pagamento?${params.toString()}`);
             }}
             disabled={!record.aeronave_id}
-            className="whitespace-nowrap font-semibold text-emerald-500 transition-colors hover:text-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="whitespace-nowrap font-semibold text-emerald-700 transition-colors hover:text-emerald-800 dark:text-emerald-500 dark:hover:text-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Enviar →
           </button>

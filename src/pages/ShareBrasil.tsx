@@ -409,7 +409,7 @@ export function PontoShareBrasil() {
           </p>
           <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {jornadaEncerrada ? (
-              <div className="col-span-full flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300">
+              <div className="col-span-full flex items-center gap-2 rounded-lg border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                 <CheckCircle2 size={15} /> Dia encerrado
               </div>
             ) : (
@@ -776,7 +776,7 @@ export function DocumentosShareBrasil() {
             >
               <ChevronLeft size={16} /> Voltar para todas as pastas
             </Button>
-            <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1.5 text-[11px] font-bold text-violet-200">
+            <span className="inline-flex items-center gap-2 rounded-full border border-violet-300/20 bg-violet-300/10 px-3 py-1.5 text-[11px] font-bold text-violet-700 dark:text-violet-200">
               <FolderOpen size={13} /> {selectedFolder?.nome || "Pasta"}
             </span>
           </div>
@@ -839,7 +839,7 @@ export function DocumentosShareBrasil() {
                     className="flex w-full min-w-0 max-w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-cyan-300/[.04] md:px-7"
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-200">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cyan-300/10 text-cyan-700 dark:text-cyan-200">
                         <FilePlus2 size={17} />
                       </span>
                       <span className="min-w-0">
@@ -1029,7 +1029,7 @@ export function SenhasShareBrasil() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 text-red-300"
+                  className="h-8 w-8 text-red-700 dark:text-red-300"
                   onClick={() => void excluirSenha(item.id).then(refresh)}
                 >
                   <X size={14} />

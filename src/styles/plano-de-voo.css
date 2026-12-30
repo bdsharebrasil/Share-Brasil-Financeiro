@@ -11,10 +11,10 @@
   color: var(--app-text);
   overflow-wrap: break-word;
 
-  --plano-cabecalho-fundo: #13263e;
-  --plano-cabecalho-titulo: #e2e8f0;
-  --plano-cabecalho-subtitulo: #cbd5e1;
-  --plano-cabecalho-icone: #93c5fd;
+  --plano-cabecalho-fundo: #f4f6f3;
+  --plano-cabecalho-titulo: #151f28;
+  --plano-cabecalho-subtitulo: #4c5861;
+  --plano-cabecalho-icone: #1659a2;
 }
 
 .dark .plano-pagina {

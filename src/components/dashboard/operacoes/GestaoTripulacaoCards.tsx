@@ -852,7 +852,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
                   const totals = role === "PIC" ? aeronave.pic : aeronave.sic;
                   return (
                     <TableRow key={role}>
-                      <TableCell className={`font-bold ${role === "PIC" ? "text-sky-300" : "text-violet-300"}`}>{role}</TableCell>
+                      <TableCell className={`font-bold ${role === "PIC" ? "text-sky-700 dark:text-sky-300" : "text-violet-700 dark:text-violet-300"}`}>{role}</TableCell>
                       <TableCell className="text-right tabular-nums">{totals.voos}</TableCell>
                       <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_totais)}</TableCell>
                       <TableCell className="text-right font-mono tabular-nums">{formatHours(totals.horas_computaveis)}</TableCell>
@@ -875,7 +875,7 @@ function FlightHoursTab({ crew }: { crew: TripulanteGestao }) {
                   role="tab"
                   aria-selected={funcaoSelecionada === role}
                   onClick={() => setFuncaoSelecionada(role as "PIC" | "SIC")}
-                  className={`rounded-xl px-3 py-3 text-xs font-extrabold transition-colors ${funcaoSelecionada === role ? (role === "PIC" ? "bg-sky-400/15 text-sky-300" : "bg-violet-400/15 text-violet-300") : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"}`}
+                  className={`rounded-xl px-3 py-3 text-xs font-extrabold transition-colors ${funcaoSelecionada === role ? (role === "PIC" ? "bg-sky-400/15 text-sky-700 dark:text-sky-300" : "bg-violet-400/15 text-violet-700 dark:text-violet-300") : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"}`}
                 >
                   {role}
                 </button>
@@ -1130,7 +1130,7 @@ function EscalaTripulanteTab({ crew }: { crew: TripulanteGestao }) {
       </div>
 
       {error && (
-        <TransientNotice status="error"><div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-200">
+        <TransientNotice status="error"><div className="mt-4 rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-xs text-red-700 dark:text-red-200">
           {error}
         </div></TransientNotice>
       )}
@@ -1203,7 +1203,7 @@ function HabilitationCard({ item, onSave }: { item: HabilitacaoTripulante; onSav
   const [cmaClass, setCmaClass] = useState(item.classe_cma || "");
   const reference = cma ? item.validade_cma || item.data_validade : item.data_validade;
   return <div className={`rounded-xl border p-4 ${dueTone(reference)}`}>
-    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-extrabold">{cma ? "CMA — Certificado de Exame Médico" : item.tipo_habilitacao}</p><p className="mt-1 text-[11px] text-muted-foreground">{cma ? `Classe ${cmaClass || "não informada"} · ` : ""}{dueLabel(reference)}</p></div>{reference && (diasParaVencer(reference)! < 0 ? <AlertTriangle size={16} className="text-red-400" /> : <CheckCircle2 size={16} className="text-emerald-400" />)}</div>
+    <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-sm font-extrabold">{cma ? "CMA — Certificado de Exame Médico" : item.tipo_habilitacao}</p><p className="mt-1 text-[11px] text-muted-foreground">{cma ? `Classe ${cmaClass || "não informada"} · ` : ""}{dueLabel(reference)}</p></div>{reference && (diasParaVencer(reference)! < 0 ? <AlertTriangle size={16} className="text-red-700 dark:text-red-400" /> : <CheckCircle2 size={16} className="text-emerald-700 dark:text-emerald-400" />)}</div>
     <div className="mt-3 flex flex-wrap gap-2">{cma && <Input value={cmaClass} onChange={(e) => setCmaClass(e.target.value)} aria-label="Classe do CMA" placeholder="Classe" className="h-8 w-[120px] text-[11px]" />}<Input type="date" aria-label={cma ? "Validade do CMA" : "Data de vencimento"} value={validity} onChange={(e) => setValidity(e.target.value)} className="h-8 w-[142px] text-[11px]" /><Button type="button" variant="outline" onClick={() => onSave(item.id, cma ? { tipo_habilitacao: "CMA", data_validade: null, classe_cma: cmaClass || null, validade_cma: validity || null } : { data_validade: validity || null, classe_cma: null, validade_cma: null })} className="h-8 text-[11px]">Atualizar</Button></div>
   </div>;
 }
@@ -1211,7 +1211,7 @@ function Status({ status }: { status: string | null }) {
   const active = isActive(status);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${active ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" : "border-border bg-muted text-muted-foreground"}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${active ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-400" : "border-border bg-muted text-muted-foreground"}`}
     >
       {active && <CheckCircle2 size={11} />}
       {active ? "Ativo" : status || "Inativo"}
@@ -1228,7 +1228,7 @@ function Notice({
 }) {
   return (
     <p
-      className={`rounded-xl border p-3 text-xs ${error ? "border-red-400/30 bg-red-400/10 text-red-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-200"}`}
+      className={`rounded-xl border p-3 text-xs ${error ? "border-red-400/30 bg-red-400/10 text-red-700 dark:text-red-200" : "border-emerald-400/30 bg-emerald-400/10 text-emerald-700 dark:text-emerald-200"}`}
     >
       {children}
     </p>

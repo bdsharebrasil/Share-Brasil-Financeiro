@@ -464,7 +464,7 @@ export function AnexosEmail({
 
                                     ${
                                       marcado
-                                        ? "border-sky-500/40 bg-sky-500/15 text-sky-400"
+                                        ? "border-sky-500/40 bg-sky-500/15 text-sky-700 dark:text-sky-400"
                                         : "border-border dark:border-white/[.06] bg-muted/30 text-muted-foreground dark:text-slate-400"
                                     }
                                   `}
@@ -483,7 +483,7 @@ export function AnexosEmail({
                                       truncate font-medium
                                       ${
                                         marcado
-                                          ? "text-sky-300"
+                                          ? "text-sky-700 dark:text-sky-300"
                                           : "text-foreground dark:text-slate-200"
                                       }
                                     `}

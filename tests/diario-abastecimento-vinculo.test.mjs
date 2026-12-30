@@ -7,7 +7,8 @@ const ler = (caminho) => readFileSync(new URL(caminho, import.meta.url), "utf8")
 test("abastecimento vinculado no Diário fica amarelo, em negrito e clicável", () => {
   const fonte = ler("../src/components/diario/LancamentosTabela.tsx");
   assert.match(fonte, /entry\.abastecimento_id \? <button/);
-  assert.match(fonte, /font-black text-yellow-500 underline decoration-yellow-500/);
+  assert.match(fonte, /font-black text-yellow-700 underline decoration-yellow-500/);
+  assert.match(fonte, /dark:text-yellow-300/);
   assert.match(fonte, /onAbrirAbastecimento\?\.\(entry\.abastecimento_id!\)/);
 });
 

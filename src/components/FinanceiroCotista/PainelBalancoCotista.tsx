@@ -747,7 +747,7 @@ export function PainelBalancoCotista({
       {!ocultarPainel && abaPainel === "analise" && (
         <>
       {/* Linha 2: Ranking de categorias + Simulador / Índice de Custo */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Ranking e projeção de custos">
+      <section className="grid grid-cols-1 gap-3 px-[37px] lg:grid-cols-12" aria-label="Ranking e projeção de custos">
         {/* Ranking de despesas (estilo barras horizontais) */}
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-5">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -863,7 +863,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Indicadores de Viagem & Utilização */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Indicadores de viagem e utilização">
+      <section className="grid grid-cols-1 gap-3 px-[21px] lg:grid-cols-12" aria-label="Indicadores de viagem e utilização">
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>

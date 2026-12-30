@@ -52,7 +52,7 @@
   --erp-section-text: hsl(var(--sidebar-foreground));
   --table-row-alt: 214 22% 96%;
   --table-row-hover: 205 70% 42% / 0.14;
-  --table-line: 214 16% 74%;
+  --table-line:   214 16% 64%;
 
   /* Gráficos */
   --chart-1: 198.459 100% 41.274%;

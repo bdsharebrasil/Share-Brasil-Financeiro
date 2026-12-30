@@ -405,7 +405,7 @@ export function PainelBalancoCotista({
         <div
           role="tablist"
           aria-label="Seções do balanço"
-          className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 p-1"
+          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[3px] mr-[-251px]"
         >
           {(
             [
@@ -432,7 +432,7 @@ export function PainelBalancoCotista({
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end justify-start gap-2 pt-[10px] pb-3 min-h-8 max-w-[500px] grow-0 h-auto">
+        <div className="flex flex-wrap items-end justify-start gap-2 pt-[10px] pb-3 min-h-8 max-w-[500px] grow-0 h-auto ml-[-76px] mr-[34px] pl-0">
           <button
             type="button"
             onClick={aoIrParaLancamentos}

@@ -1965,7 +1965,7 @@ export function FechamentoBalancoReferencia({
           className="min-w-0 space-y-4"
         >
           <div>
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos de empréstimo">
+            <div className="ml-[21px] mr-[21px] inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos de empréstimo">
               <button
                 type="button"
                 id="fb-subtab-diario"
@@ -1988,8 +1988,8 @@ export function FechamentoBalancoReferencia({
           </div>
 
           {subAbaDiario === "voos" ? (
-            <section className={painelModerno.cartao}>
-              <div className={painelModerno.cabecalho}>
+            <section className={cn(painelModerno.cartao, "ml-[132px] mr-[109px] pl-[16px] pr-[69px]")}>
+              <div className={cn(painelModerno.cabecalho, "pl-[38px] pr-[95px]")}>
                 <h2 className={painelModerno.titulo}>Registros de voo</h2>
                 <span className="text-xs text-muted-foreground">
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}

@@ -354,19 +354,11 @@ export default function HistoricoRecibos({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 md:px-7">
-        <div>
-          <p className="text-[11px] font-black uppercase tracking-[.16em] text-muted-foreground">
-            {temFiltro ? "Resultado da busca" : "Organização mensal"}
-          </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            {pastas.length} {pastas.length === 1 ? "pasta" : "pastas"}
-          </p>
-        </div>
         {pastaSelecionada && (
           <button
             type="button"
             onClick={() => setMesAberto(null)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/10"
+            className="mr-auto inline-flex items-center justify-start gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/10"
           >
             Ver todas as pastas <ChevronRight size={13} />
           </button>
@@ -423,7 +415,7 @@ export default function HistoricoRecibos({
         </div>
       ) : (
         <div className="p-5 md:p-7">
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.06] px-4 py-3">
+          <div className="mb-4 ml-[7px] mr-[9px] flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.06] px-[44px] py-3">
             <div className="grid h-10 w-10 place-content-center rounded-xl bg-gradient-to-br from-yellow-300 to-orange-500 text-amber-950 shadow-md">
               <FolderOpen size={20} />
             </div>

@@ -26,7 +26,7 @@ test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
   assert.ok(blocoAbas, "lista principal de abas não encontrada");
   assert.deepEqual(
     [...blocoAbas.matchAll(/nome: "([^"]+)"/g)].map(([, nome]) => nome),
-    ["Resumo Geral", "Acerto entre cotistas", "Seu período em voo"],
+    ["Resumo Geral", "Acerto entre cotistas", "Centro de Custo", "Diário de bordo", "Seu período em voo"],
   );
   assert.match(referencia, /<TabsTrigger value="resumo-voo">Resumo do período/);
   assert.match(referencia, /<TabsTrigger value="custo-hora">Custo por hora/);

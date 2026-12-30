@@ -93,6 +93,8 @@ type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 const ABAS: { id: Aba; nome: string }[] = [
   { id: "balanco", nome: "Resumo Geral" },
   { id: "acerto", nome: "Acerto entre cotistas" },
+  { id: "lancamentos", nome: "Centro de Custo" },
+  { id: "diario", nome: "Diário de bordo" },
   { id: "periodo-voo", nome: "Seu período em voo" },
 ];
 

@@ -348,9 +348,9 @@ const selCompact =
   "h-8 w-full min-w-0 rounded-lg border border-border bg-background px-1.5 text-[11px] text-foreground outline-none transition focus:border-primary focus:ring-1 focus:ring-ring/30 disabled:opacity-50";
 
 const inpSplitLight =
-  "h-8 rounded-lg border border-slate-500 bg-white px-2 text-xs font-semibold tabular-nums text-slate-950 placeholder:text-slate-500 focus-visible:border-slate-600 focus-visible:ring-1 focus-visible:ring-slate-400/40";
+  "h-8 rounded-lg !border-slate-300 !bg-white px-2 text-xs font-semibold tabular-nums !text-slate-950 placeholder:!text-slate-400 focus-visible:!border-slate-600 focus-visible:ring-1 focus-visible:ring-slate-400/40";
 const selSplitLight =
-  "h-8 w-full min-w-0 rounded-lg border border-slate-500 bg-white px-2 text-xs font-semibold text-slate-950 outline-none transition focus:border-slate-600 focus:ring-1 focus:ring-slate-400/40 disabled:opacity-50";
+  "h-8 w-full min-w-0 rounded-lg !border-slate-300 !bg-white px-2 text-xs font-semibold !text-slate-950 outline-none transition focus:!border-slate-600 focus:ring-1 focus:ring-slate-400/40 disabled:opacity-50";
 
 export function BaixaStepperCard({
   conta,
@@ -2083,7 +2083,7 @@ export function BaixaStepperCard({
               >
                 {exigirDadosBancarios && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "p-2 mt-[3px] mb-[-7px]" : "p-3"} ${
+                    className={`rounded-2xl border p-3 ${
                       cardDividido
                         ? "border-[rgba(195,142,23,0.85)] bg-[rgba(245,221,201,0.92)]"
                         : "border-amber-300/25 bg-amber-500/[.08]"
@@ -2091,7 +2091,7 @@ export function BaixaStepperCard({
                   >
                     <Campo label="Conta bancária" lightSurface={cardDividido}>
                       <div className="flex items-center gap-1.5">
-                        <Landmark size={12} />
+                        <Landmark size={12} className={cardDividido ? "shrink-0 text-slate-700" : "shrink-0"} />
                         <select
                           className={cardDividido ? selSplitLight : sel}
                           value={contaBancariaId}
@@ -2111,7 +2111,7 @@ export function BaixaStepperCard({
                 )}
 
                 {!pagamentoPorRateio && !exigirCotistaCadastrado && (
-                  <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2${ehDespesaShare ? " mt-[23px] mb-[-13px]" : ""}`}>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {!dataJaInformada && (
                       <Campo label="Data do pagamento" lightSurface={cardDividido}>
                         <Input
@@ -2167,7 +2167,7 @@ export function BaixaStepperCard({
                       placeholder="Observações da baixa"
                       className={`min-h-16 text-[11px] ${
                         cardDividido
-                          ? "border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-600"
+                          ? "!border-slate-300 !bg-white !text-slate-900 placeholder:!text-slate-400 focus-visible:!border-slate-600"
                           : "border-border bg-background text-foreground"
                       }`}
                     />
@@ -2176,34 +2176,31 @@ export function BaixaStepperCard({
 
                 {onAgendarPagamento && (
                   <div
-                    className={`rounded-2xl border ${ehDespesaShare ? "px-2 pt-[1px] pb-[1px] mt-[20px] mb-[11px]" : "p-3"} ${
+                    className={`rounded-2xl border p-3 ${
                       cardDividido ? "border-[rgba(152,184,238,1)] bg-[rgba(225,242,250,1)]" : "border-border bg-background"
                     }`}
                   >
-                    <p className={`text-[11px] ${ehDespesaShare ? "font-medium my-[5px]" : "font-semibold"} ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
+                    <p className={`text-[11px] font-semibold ${cardDividido ? "text-slate-700" : "text-muted-foreground"}`}>
                       Não vai pagar hoje?
                     </p>
-                    <div className={`mt-1.5 flex items-end ${ehDespesaShare ? "gap-3" : "gap-2"}`}>
-                      <div className={ehDespesaShare ? "mb-2 flex-1" : "flex-1"}>
+                    <div className="mt-2 flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
                         <Campo label="Nova data prevista" lightSurface={cardDividido}>
-                          <div className={ehDespesaShare ? "ml-[-31px] mr-[-11px] pl-[55px] pr-[55px]" : undefined}>
-                            <Input
-                              type="date"
-                              min={hoje()}
-                              botaoClassName={ehDespesaShare ? "ml-[100px] mr-[69px] p-0" : undefined}
-                              className={`${cardDividido ? inpSplitLight : inp}${ehDespesaShare ? " ml-[-8px] mr-[-8px]" : ""}`}
-                              value={dataNovoVencimento}
-                              onChange={(e) => setDataNovoVencimento(e.target.value)}
-                              disabled={disabled || agendando}
-                            />
-                          </div>
+                          <Input
+                            type="date"
+                            min={hoje()}
+                            className={cardDividido ? inpSplitLight : inp}
+                            value={dataNovoVencimento}
+                            onChange={(e) => setDataNovoVencimento(e.target.value)}
+                            disabled={disabled || agendando}
+                          />
                         </Campo>
                       </div>
                       <button
                         type="button"
                         onClick={() => void agendarPagamento()}
                         disabled={disabled || agendando || !dataNovoVencimento}
-                        className={`h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50 ${ehDespesaShare ? "ml-[18px] mr-[14px] mt-[-3px] mb-[7px] px-[6px]" : "px-3"}`}
+                        className="h-8 shrink-0 rounded-full border border-slate-300 bg-slate-100 px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
                       >
                         {agendando ? "Salvando..." : "Agendar"}
                       </button>

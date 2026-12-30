@@ -32,15 +32,22 @@
   background: var(--fm-soft);
 }
 
-.financeiro-movimentacoes__tab {
+.financeiro-movimentacoes [role="tab"] {
   color: var(--fm-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
   font-weight: 600;
 }
 
-.financeiro-movimentacoes__tab[aria-selected="true"] {
+.financeiro-movimentacoes [role="tab"] > .absolute {
+  background: transparent;
+}
+
+.financeiro-movimentacoes [role="tab"][aria-selected="true"] {
   color: var(--fm-text);
   background: var(--fm-surface);
-  border: 1px solid var(--fm-border);
+  border-color: var(--fm-border);
   box-shadow: 0 1px 2px rgb(15 23 42 / 10%);
 }
 
@@ -93,7 +100,7 @@
   border-color: #263449;
 }
 
-.dark .financeiro-movimentacoes__tab[aria-selected="true"] {
+.dark .financeiro-movimentacoes [role="tab"][aria-selected="true"] {
   box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
 }
 

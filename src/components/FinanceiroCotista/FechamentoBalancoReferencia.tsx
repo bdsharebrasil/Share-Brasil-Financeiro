@@ -929,22 +929,6 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="erp-financeiro fb-erp min-w-0 max-w-full space-y-4 print:space-y-2">
       <style>{ESTILOS_FINANCEIRO_FECHAMENTO}</style>
-      <header className="fb-page-header flex flex-col items-start justify-start" data-secao={aba}>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 print:hidden">
-          {filtrosAbas}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="fb-commandbar flex shrink-0 flex-wrap items-start justify-end ml-[741px] mt-[-37px] mb-[11px] min-h-0 gap-2"
-          onClick={abrirConfiguracaoPdf}
-          disabled={!b}
-        >
-          <FileDown size={14} />
-          Gerar PDF
-        </Button>
-        <span className="fb-commandbar" aria-hidden="true" />
-      </header>
       {b.voosSemVinculo.length > 0 && (
         <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200" role="status">
           <strong>Atenção:</strong> {b.voosSemVinculo.length} voo(s) sem titular identificado entram
@@ -952,7 +936,7 @@ export function FechamentoBalancoReferencia({
         </p>
       )}
 
-      {aba === "balanco" && (
+      {(aba === "balanco" || aba === "lancamentos" || aba === "diario") && (
         <section
           id="fb-panel-balanco"
           role="tabpanel"
@@ -961,6 +945,15 @@ export function FechamentoBalancoReferencia({
         >
           <PainelBalancoCotista
             balanco={b}
+            controles={
+              <>
+                {filtrosAbas}
+                <Button type="button" variant="outline" onClick={abrirConfiguracaoPdf} disabled={!b}>
+                  <FileDown size={14} />
+                  Gerar PDF
+                </Button>
+              </>
+            }
             participante={participante}
             total={total}
             meses={meses}
@@ -972,6 +965,8 @@ export function FechamentoBalancoReferencia({
             aoAbrirLancamento={(item) => setLancamentoDetalheBalanco(item)}
             aoIrParaDiario={() => setAba("diario")}
             aoIrParaLancamentos={() => setAba("lancamentos")}
+            ocultarPainel={aba !== "balanco"}
+            aoVoltarBalanco={() => setAba("balanco")}
           >
           <SlidingTabs defaultValue="mensal" className="w-full">
             <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">

@@ -67,7 +67,10 @@ type Props = {
   aoAbrirLancamento: (lancamento: LancamentoDoBalanco) => void;
   aoIrParaDiario: () => void;
   aoIrParaLancamentos: () => void;
+  controles?: ReactNode;
   children?: ReactNode;
+  ocultarPainel?: boolean;
+  aoVoltarBalanco?: () => void;
 };
 
 const PALETA_CATEGORIAS = [
@@ -193,7 +196,10 @@ export function PainelBalancoCotista({
   aoAbrirLancamento,
   aoIrParaDiario,
   aoIrParaLancamentos,
+  controles,
   children,
+  ocultarPainel,
+  aoVoltarBalanco,
 }: Props) {
   const [abaPainel, setAbaPainel] = useState<"resumo" | "analise" | "movimentacoes" | "detalhamento">("resumo");
   const [horasSimuladas, setHorasSimuladas] = useState(12);
@@ -379,7 +385,7 @@ export function PainelBalancoCotista({
   return (
     <div className="min-w-0 space-y-4">
       {/* Cabeçalho compacto de contexto */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-3 mr-[57px] overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card py-3 pl-[26px] pr-[172px] ml-[11px] mr-[57px] overflow-hidden">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-[33px]">
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -395,6 +401,7 @@ export function PainelBalancoCotista({
             )}
           </div>
         </div>
+        {controles && <div className="flex flex-wrap items-center gap-2 print:hidden">{controles}</div>}
       </div>
 
       {/* Navegação por assunto para manter o painel limpo e organizado */}
@@ -417,7 +424,10 @@ export function PainelBalancoCotista({
               type="button"
               role="tab"
               aria-selected={abaPainel === id}
-              onClick={() => setAbaPainel(id)}
+              onClick={() => {
+                setAbaPainel(id);
+                aoVoltarBalanco?.();
+              }}
               className={cn(
                 "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                 abaPainel === id
@@ -447,7 +457,7 @@ export function PainelBalancoCotista({
         </div>
       </div>
 
-      {abaPainel === "resumo" && (
+      {!ocultarPainel && abaPainel === "resumo" && (
         <>
       {/* KPIs Executivos Compactos */}
       <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -734,7 +744,7 @@ export function PainelBalancoCotista({
         </>
       )}
 
-      {abaPainel === "analise" && (
+      {!ocultarPainel && abaPainel === "analise" && (
         <>
       {/* Linha 2: Ranking de categorias + Simulador / Índice de Custo */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Ranking e projeção de custos">
@@ -963,7 +973,7 @@ export function PainelBalancoCotista({
         </>
       )}
 
-      {abaPainel === "movimentacoes" && (
+      {!ocultarPainel && abaPainel === "movimentacoes" && (
         <>
       {/* Painel de Ação: Próximos Vencimentos / Atenção / Manutenção */}
       <section className="rounded-xl border border-border bg-card">
@@ -1144,7 +1154,7 @@ export function PainelBalancoCotista({
       )}
 
       {/* Tabelas analíticas detalhadas existentes (Detalhamento mensal, Por categoria, Estatística geral) */}
-      {abaPainel === "detalhamento" && children}
+      {!ocultarPainel && abaPainel === "detalhamento" && children}
     </div>
   );
 }

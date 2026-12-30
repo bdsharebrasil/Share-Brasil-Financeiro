@@ -32,9 +32,11 @@ test("tabela permite redimensionar colunas e restaurar a largura padrão", () =>
   assert.match(fechamento, /aria-valuenow=/);
 });
 
-test("tabelas do fechamento usam grade visível estilo Excel", () => {
-  assert.match(fechamento, /className="fb-excel-table cotista-grid-table text-xs"/);
-  assert.match(fechamento, /className="fb-excel-table text-xs"/);
+test("tabelas do fechamento usam o padrão erp-tabela do Caixa Share", () => {
+  assert.match(fechamento, /className="erp-tabela cotista-grid-table text-xs"/);
+  assert.match(fechamento, /className="erp-tabela text-xs"/);
+  assert.match(fechamento, /className="erp-financeiro fb-erp /);
+  assert.match(fechamento, /ESTILOS_FINANCEIRO/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("categoria"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("custosMensais"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("usoMensal"/);
@@ -42,8 +44,6 @@ test("tabelas do fechamento usam grade visível estilo Excel", () => {
   assert.match(fechamento, /renderizarRedimensionadorExcel\("diario"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoCustos"/);
   assert.match(fechamento, /renderizarRedimensionadorExcel\("emprestimoVoos"/);
-  assert.match(temaGlobal, /\.fb-excel-table \{ table-layout: fixed; border-collapse: collapse; \}/);
-  assert.match(temaGlobal, /\.fb-excel-table :is\(th, td\) \{ overflow: hidden; text-overflow: ellipsis; border: 1px solid var\(--app-line\); \}/);
 });
 
 test("larguras de colunas são calculadas sem ocultar dados, com rolagem horizontal como fallback", () => {

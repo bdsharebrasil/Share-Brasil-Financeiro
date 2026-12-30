@@ -1281,8 +1281,3 @@ html:not(.dark) :is(.financeiro-panel-header, .sb-panel-header, .fb-card-header,
 .fb-controles > span:first-child { margin-right: auto; color: var(--app-text); font-size: var(--app-font-title); font-weight: 700; }
 .fb-controles > strong { color: var(--app-text); font-size: var(--app-font-title); font-variant-numeric: tabular-nums; }
 .fb-controles ~ div label > span + :is(input, select) { display: block; width: 100%; height: var(--app-control-height); margin-top: .25rem; padding: 0 .5rem; border: 1px solid hsl(var(--input)); border-radius: var(--app-control-radius); background: var(--app-surface); color: var(--app-text); }
-.fb-excel-table { table-layout: fixed; border-collapse: collapse; }
-.fb-excel-table :is(th, td) { overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--app-line); }
-.fb-excel-table thead th { background: var(--erp-table-head); color: var(--erp-table-text); }
-.fb-excel-table thead th :is(button, small, svg) { color: inherit; }
-.fb-excel-table tbody tr:hover td { background: var(--erp-row-hover); }

@@ -60,6 +60,5 @@ test("componentes partilham tokens e estados de seleção legíveis", () => {
   assert.doesNotMatch(agenda, /#A9C0F1/i);
   assert.doesNotMatch(infraestrutura, /\.agenda-jornada-modal/);
   assert.match(temaBase, /\.fb-controles \{ display: flex; flex-wrap: wrap;/);
-  assert.match(temaBase, /\.fb-excel-table \{ table-layout: fixed; border-collapse: collapse; \}/);
   assert.doesNotMatch(temaBase, /html:not\(\.dark\) \.diario-ref \{/);
 });

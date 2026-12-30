@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { painelModerno } from "@/components/ui/painel-moderno";
+import { ESTILOS_FINANCEIRO } from "@/components/financeiro-share/estilos-tabela-financeira";
 import {
   Dialog,
   DialogContent,
@@ -125,6 +126,9 @@ const COLUNAS_LANCAMENTOS = {
 } as const;
 const COLUNA_COTISTA = { largura: 150, minimo: 120 };
 const COR_CUSTOS = "var(--app-info)";
+const ESTILOS_FINANCEIRO_FECHAMENTO = `${ESTILOS_FINANCEIRO}
+.fb-erp.erp-financeiro { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: inherit; line-height: inherit; color: inherit; }
+`;
 const LARGURA_MINIMA_COLUNA_EXCEL = 64;
 const LARGURA_MAXIMA_COLUNA_EXCEL = 720;
 const COLUNAS_EXCEL = {
@@ -932,7 +936,8 @@ export function FechamentoBalancoReferencia({
   });
 
   return (
-    <div className="min-w-0 max-w-full space-y-4 print:space-y-2">
+    <div className="erp-financeiro fb-erp min-w-0 max-w-full space-y-4 print:space-y-2">
+      <style>{ESTILOS_FINANCEIRO_FECHAMENTO}</style>
       <header className="fb-page-header" data-secao={aba}>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 print:hidden">
           {filtrosAbas}
@@ -1025,7 +1030,7 @@ export function FechamentoBalancoReferencia({
               <>
               <div className="hidden overflow-x-auto border-t border-border xl:block">
                 <table
-                  className="fb-excel-table text-xs"
+                  className="erp-tabela text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
                 >
                   {renderizarColgroupExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined)}
@@ -1114,7 +1119,7 @@ export function FechamentoBalancoReferencia({
             ) : (
               <>
               <div className="hidden overflow-x-auto xl:block">
-                <table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("usoMensal") }}>
+                <table className="erp-tabela text-xs" style={{ width: larguraTabelaExcel("usoMensal") }}>
                   {renderizarColgroupExcel("usoMensal")}
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
@@ -1171,7 +1176,7 @@ export function FechamentoBalancoReferencia({
                     <>
                     <div className="hidden overflow-x-auto border-t border-border xl:block">
                       <table
-                        className="fb-excel-table text-xs"
+                        className="erp-tabela text-xs"
                         style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
                       >
                         {renderizarColgroupExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined)}
@@ -1329,7 +1334,7 @@ export function FechamentoBalancoReferencia({
                 </p>
               </div>
               <div className="overflow-x-auto">
-                <table className="fb-excel-table min-w-[1180px] text-xs">
+                <table className="erp-tabela min-w-[1180px] text-xs">
                   <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                     <tr>
                       <th className="whitespace-nowrap px-4 py-2.5">Cliente / escopo</th>
@@ -1553,7 +1558,7 @@ export function FechamentoBalancoReferencia({
                 }
               }}
             >
-              <table className="fb-excel-table cotista-grid-table text-xs" style={{ width: larguraTabelaLancamentos }}>
+              <table className="erp-tabela cotista-grid-table text-xs" style={{ width: larguraTabelaLancamentos }}>
                 <colgroup>
                   {Object.entries(COLUNAS_LANCAMENTOS).map(([id, coluna]) =>
                     colunaLancamentosVisivel(id) ? (
@@ -1963,7 +1968,7 @@ export function FechamentoBalancoReferencia({
               </div>
               <div className="max-h-[32rem] overflow-auto">
                 <table
-                  className="fb-excel-table text-xs"
+                  className="erp-tabela text-xs"
                   style={{ width: larguraTabelaExcel("sensibilidade", projecao.metodo === "natureza_custo" ? undefined : ["horasVoadas", "custoPorHora", "custoMensal"]) }}
                 >
                   {renderizarColgroupExcel("sensibilidade", projecao.metodo === "natureza_custo" ? undefined : ["horasVoadas", "custoPorHora", "custoMensal"])}
@@ -2072,7 +2077,7 @@ export function FechamentoBalancoReferencia({
                 voos.length ? (
                   <div className="overflow-x-auto">
                     <table
-                      className="fb-excel-table text-xs"
+                      className="erp-tabela text-xs"
                       style={{ width: larguraTabelaExcel("diario") }}
                     >
                       {renderizarColgroupExcel("diario")}
@@ -2185,10 +2190,10 @@ export function FechamentoBalancoReferencia({
                 </div>
               </header>
 
-              {custosEmprestimo.length > 0 && <div className="overflow-x-auto"><table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("emprestimoCustos") }}>{renderizarColgroupExcel("emprestimoCustos")}<thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Competência{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[0])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data do voo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[1])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Recibo / Despesa{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[2])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Tomador{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[3])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[4])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Status{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[5])}</th></tr></thead><tbody className="font-mono tabular-nums">{custosEmprestimo.map(c=><tr key={c.id}><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.competencia)}</td><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.numero_recibo}<small className="block">{c.descricao}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.tomador_nome}</td><td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(c.valor_centavos)}</td><td className="whitespace-nowrap px-4 py-2.5">{c.status}</td></tr>)}</tbody></table></div>}
+              {custosEmprestimo.length > 0 && <div className="overflow-x-auto"><table className="erp-tabela text-xs" style={{ width: larguraTabelaExcel("emprestimoCustos") }}>{renderizarColgroupExcel("emprestimoCustos")}<thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Competência{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[0])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Data do voo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[1])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Recibo / Despesa{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[2])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Tomador{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[3])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">Custo{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[4])}</th><th scope="col" className="relative whitespace-nowrap px-4 py-2.5">Status{renderizarRedimensionadorExcel("emprestimoCustos", COLUNAS_EXCEL.emprestimoCustos[5])}</th></tr></thead><tbody className="font-mono tabular-nums">{custosEmprestimo.map(c=><tr key={c.id}><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.competencia)}</td><td className="whitespace-nowrap px-4 py-2.5">{formatarData(c.data_voo_inicio)}{c.data_voo_fim!==c.data_voo_inicio? ' a '+formatarData(c.data_voo_fim):''}<small className="block text-muted-foreground">{c.trecho}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.numero_recibo}<small className="block">{c.descricao}</small></td><td className="whitespace-nowrap px-4 py-2.5">{c.tomador_nome}</td><td className="whitespace-nowrap px-4 py-2.5 text-right font-mono tabular-nums">{money(c.valor_centavos)}</td><td className="whitespace-nowrap px-4 py-2.5">{c.status}</td></tr>)}</tbody></table></div>}
               {emprestimosAeronave.length ? (
                 <div className="overflow-x-auto">
-                  <table className="fb-excel-table text-xs" style={{ width: larguraTabelaExcel("emprestimoVoos") }}>
+                  <table className="erp-tabela text-xs" style={{ width: larguraTabelaExcel("emprestimoVoos") }}>
                     {renderizarColgroupExcel("emprestimoVoos")}
                     <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
                       <tr>
@@ -2253,7 +2258,7 @@ export function FechamentoBalancoReferencia({
           </DialogHeader>
           {linhasSemNatureza.length ? (
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="fb-excel-table w-full text-xs">
+              <table className="erp-tabela w-full text-xs">
                 <thead className="bg-muted/40 text-left text-[11px] uppercase tracking-wider text-muted-foreground"><tr><th className="px-3 py-2.5">Data</th><th className="px-3 py-2.5">Descrição</th><th className="px-3 py-2.5">Fornecedor</th><th className="px-3 py-2.5 text-right">Valor</th></tr></thead>
                 <tbody className="font-mono tabular-nums">
                   {linhasSemNatureza.map(({ item, valor }) => <tr key={String(item.id)}><td className="whitespace-nowrap px-3 py-2.5">{formatarData((item.dataEmissao || item.data || "").slice(0, 10))}</td><td className="px-3 py-2.5 font-sans">{item.descricao || "—"}</td><td className="px-3 py-2.5 font-sans">{item.fornecedor || "—"}</td><td className="whitespace-nowrap px-3 py-2.5 text-right">{money(valor)}</td></tr>)}

@@ -22,12 +22,8 @@ test("aba Fechamento Balanço usa dados do dashboard e transmite cotista e compe
 });
 
 test("custo por hora e resumo ficam em subabas de Seu período em voo", () => {
-  const blocoAbas = /const ABAS:[\s\S]*?;\n/.exec(referencia)?.[0];
-  assert.ok(blocoAbas, "lista principal de abas não encontrada");
-  assert.deepEqual(
-    [...blocoAbas.matchAll(/nome: "([^"]+)"/g)].map(([, nome]) => nome),
-    ["Resumo Geral", "Acerto entre cotistas", "Centro de Custo", "Diário de bordo", "Seu período em voo"],
-  );
+  assert.doesNotMatch(referencia, /Seções do fechamento/);
+  assert.doesNotMatch(referencia, /const ABAS:/);
   assert.match(referencia, /<TabsTrigger value="resumo-voo">Resumo do período/);
   assert.match(referencia, /<TabsTrigger value="custo-hora">Custo por hora/);
   assert.match(referencia, /<TabsContent value="resumo-voo"[\s\S]*?<CuriosidadesVooCotista/);

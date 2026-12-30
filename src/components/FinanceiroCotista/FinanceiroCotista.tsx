@@ -164,7 +164,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
   };
   const mesReferencia = mesesAplicados[mesesAplicados.length - 1] || mesAtual;
   const controlesMesesCotista = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="ml-[-1px] mr-[169px] flex flex-wrap items-center gap-4 pl-0 pr-[49px]">
       <SeletorMesesCotista
         mesesSelecionados={mesesAplicados}
         aoAlternar={alternarMes}
@@ -214,12 +214,34 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
     </button>
   );
 
+  const seletorCotistaBalanco = (
+    <SearchableCombobox
+      items={[
+        { id: "__todos__", label: "Todos os cotistas" },
+        ...cotistasAeronave.map((cotista) => ({
+          id: cotista.id,
+          label: cotista.nome,
+          descricao: `${cotista.eh_holding ? "Holding" : "Cotista"} · ${cotista.percentual_sociedade}%`,
+        })),
+      ]}
+      value={cotistaVisaoId}
+      onChange={setCotistaVisaoId}
+      placeholder="Selecione um cotista"
+      searchPlaceholder="Buscar cotista..."
+      emptyMessage="Nenhum cotista encontrado."
+      icon={<User size={15} />}
+      disabled={!cotistasAeronave.length}
+      className="h-9 w-60 max-w-full rounded-lg border-border bg-card text-foreground hover:bg-muted"
+      popoverClassName="financeiro-cotista-tipografia border-border bg-popover text-popover-foreground"
+    />
+  );
+
   return (
     <div className={`financeiro-cotista-tipografia -mt-2 min-w-0 max-w-full ${modoFechamento ? "space-y-3" : "space-y-4"}`}>
       {aeronaveSelecionada && (
-        <header className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" aria-label="Contexto do financeiro cotista">
+        <header className="flex flex-col gap-[51px] rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between" aria-label="Contexto do financeiro cotista">
           {modoFechamento && botaoTodasAeronaves}
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-[36px]">
             <SearchableCombobox
               id="cotista-aeronave-selecao"
               items={aeronaves.map((aeronave) => ({
@@ -236,6 +258,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
               icon={<Plane size={14} aria-hidden />}
               className="w-full sm:w-64"
             />
+            {abaAtiva === "fechamento-balanco" && seletorCotistaBalanco}
           </div>
 
           {!modoFechamento && (
@@ -398,30 +421,7 @@ export default function FinanceiroCotista({ modoFechamento = false, permiteBaixa
                 fornecedores={fornecedoresEdicao}
                 mesesSelecionados={mesesAplicados}
                 cotistaId={cotistaVisaoId === "__todos__" ? undefined : cotistaVisaoId}
-                filtrosAbas={
-                  <>
-                    <SearchableCombobox
-                      items={[
-                        { id: "__todos__", label: "Todos os cotistas" },
-                        ...cotistasAeronave.map((cotista) => ({
-                          id: cotista.id,
-                          label: cotista.nome,
-                          descricao: `${cotista.eh_holding ? "Holding" : "Cotista"} · ${cotista.percentual_sociedade}%`,
-                        })),
-                      ]}
-                      value={cotistaVisaoId}
-                      onChange={setCotistaVisaoId}
-                      placeholder="Selecione um cotista"
-                      searchPlaceholder="Buscar cotista..."
-                      emptyMessage="Nenhum cotista encontrado."
-                      icon={<User size={15} />}
-                      disabled={!cotistasAeronave.length}
-                      className="h-9 w-60 max-w-full rounded-lg border-border bg-card text-foreground hover:bg-muted"
-                      popoverClassName="financeiro-cotista-tipografia border-border bg-popover text-popover-foreground"
-                    />
-                    {controlesMesesCotista}
-                  </>
-                }
+                filtrosAbas={controlesMesesCotista}
               />
             </div>
           ) : (abaAtiva === "extrato" && carregandoCotistas) || (carregando && abaAtiva !== "lancamentos") ? (

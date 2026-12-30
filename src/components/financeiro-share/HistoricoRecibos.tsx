@@ -250,39 +250,7 @@ export default function HistoricoRecibos({
   return (
     <section className="documentos-despesas-painel overflow-hidden">
       <div className="documentos-despesas-secao">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2 text-primary">
-              <FolderOpen size={16} />
-              <span className="text-[11px] font-black uppercase tracking-[.2em]">
-                Arquivo financeiro
-              </span>
-            </div>
-            <h2 className="mt-1 text-lg font-extrabold tracking-[-.035em] md:text-xl">
-              Pastas de recibos
-            </h2>
-            <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-muted-foreground">
-              Todos os recibos emitidos organizados por mês. Abra uma pasta para
-              consultar documentos, status e ações.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 rounded-2xl border border-primary/20 bg-primary/[.07] px-3.5 py-2.5">
-            <FileText size={16} className="text-primary" />
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[.12em] text-muted-foreground">
-                Total arquivado
-              </p>
-              <p className="font-mono text-sm font-black">
-                {recibos.length}{" "}
-                <span className="font-sans text-[11px] font-semibold text-muted-foreground">
-                  recibo(s)
-                </span>
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-background/35 p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
+        <div className="mt-5 grid gap-2.5 rounded-2xl border border-border/80 bg-[rgba(11,22,40,0.24)] p-2.5 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_minmax(0,10rem)_auto_auto] xl:items-end">
           <label className="block md:col-span-1">
             <span className="mb-1.5 block px-1 text-[11px] font-black uppercase tracking-[.13em] text-muted-foreground">
               Buscar
@@ -386,19 +354,11 @@ export default function HistoricoRecibos({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-3.5 md:px-7">
-        <div>
-          <p className="text-[11px] font-black uppercase tracking-[.16em] text-muted-foreground">
-            {temFiltro ? "Resultado da busca" : "Organização mensal"}
-          </p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            {pastas.length} {pastas.length === 1 ? "pasta" : "pastas"}
-          </p>
-        </div>
         {pastaSelecionada && (
           <button
             type="button"
             onClick={() => setMesAberto(null)}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/10"
+            className="mr-auto inline-flex items-center justify-start gap-1.5 rounded-lg px-2 py-1 text-[11px] font-bold text-primary transition-colors hover:bg-primary/10"
           >
             Ver todas as pastas <ChevronRight size={13} />
           </button>
@@ -422,7 +382,7 @@ export default function HistoricoRecibos({
           />
         </div>
       ) : !pastaSelecionada ? (
-        <div className="grid gap-x-5 gap-y-8 p-6 sm:grid-cols-2 lg:grid-cols-3 md:p-8">
+        <div className="grid gap-[19px] px-0 py-[18px] sm:grid-cols-2 lg:grid-cols-3">
           {pastas.map((pasta, indice) => (
             <button
               key={pasta.chave}
@@ -455,7 +415,7 @@ export default function HistoricoRecibos({
         </div>
       ) : (
         <div className="p-5 md:p-7">
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.06] px-4 py-3">
+          <div className="mb-4 ml-[7px] mr-[9px] flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary/[.06] px-[44px] py-3">
             <div className="grid h-10 w-10 place-content-center rounded-xl bg-gradient-to-br from-yellow-300 to-orange-500 text-amber-950 shadow-md">
               <FolderOpen size={20} />
             </div>

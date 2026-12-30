@@ -13,13 +13,13 @@ test("contexto do financeiro cotista organiza os controlos numa topbar responsiv
   assert.match(pagina, /<FinanceiroCotista modoFechamento[^>]*aoVoltarDashboard=/);
   assert.doesNotMatch(pagina, /mb-3 flex justify-end[\s\S]{0,160}Dashboard financeiro/);
   assert.match(cotista, /aria-label="Contexto do financeiro cotista"/);
-  assert.match(cotista, /className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"/);
-  assert.match(cotista, /className="flex min-w-0 flex-1 flex-wrap items-center gap-2"/);
+  assert.match(cotista, /className="flex flex-col gap-\[51px\] rounded-xl border border-border bg-card p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"/);
+  assert.match(cotista, /className="flex min-w-0 flex-1 flex-wrap items-center gap-\[36px\]"/);
   assert.match(cotista, /onClick=\{aoVoltarDashboard\}/);
 });
 
-test("fechamento reúne filtros e PDF acima das abas e totais na aba de lançamentos", () => {
-  assert.match(fechamento, /className="fb-page-header"[\s\S]*?filtrosAbas[\s\S]*?Gerar PDF[\s\S]*?className="fb-commandbar"/);
+test("fechamento reúne filtros e PDF no cabeçalho do balanço e totais na aba de lançamentos", () => {
+  assert.match(fechamento, /controles=\{[\s\S]*?filtrosAbas[\s\S]*?Gerar PDF[\s\S]*?<\/>\s*\}/);
   assert.match(fechamento, /className="fb-controles"[\s\S]*?<span>Lançamentos<\/span>[\s\S]*?<span>Total listado<\/span>/);
 });
 

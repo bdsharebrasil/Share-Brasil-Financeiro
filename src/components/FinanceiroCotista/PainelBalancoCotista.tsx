@@ -67,7 +67,10 @@ type Props = {
   aoAbrirLancamento: (lancamento: LancamentoDoBalanco) => void;
   aoIrParaDiario: () => void;
   aoIrParaLancamentos: () => void;
+  controles?: ReactNode;
   children?: ReactNode;
+  ocultarPainel?: boolean;
+  aoVoltarBalanco?: () => void;
 };
 
 const PALETA_CATEGORIAS = [
@@ -193,7 +196,10 @@ export function PainelBalancoCotista({
   aoAbrirLancamento,
   aoIrParaDiario,
   aoIrParaLancamentos,
+  controles,
   children,
+  ocultarPainel,
+  aoVoltarBalanco,
 }: Props) {
   const [abaPainel, setAbaPainel] = useState<"resumo" | "analise" | "movimentacoes" | "detalhamento">("resumo");
   const [horasSimuladas, setHorasSimuladas] = useState(12);
@@ -289,7 +295,7 @@ export function PainelBalancoCotista({
   const dadosGauge = useMemo(
     () => [
       { name: "Quitado", value: resumoFinanceiro.percentualPago, fill: "#1e8e6e" },
-      { name: "Pendente", value: Math.max(0, 100 - resumoFinanceiro.percentualPago), fill: "var(--muted)" },
+      { name: "Pendente", value: Math.max(0, 100 - resumoFinanceiro.percentualPago), fill: "#cbd5e1" },
     ],
     [resumoFinanceiro.percentualPago],
   );
@@ -379,13 +385,13 @@ export function PainelBalancoCotista({
   return (
     <div className="min-w-0 space-y-4">
       {/* Cabeçalho compacto de contexto */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-[6px] rounded-lg border border-border bg-card py-3 pl-[24px] pr-[164px] ml-[3px] mr-[-23px] overflow-hidden">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-[33px]">
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
               Balanço Financeiro · {b.aeronave}
             </h2>
-            <span className="rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+            <span className="ml-auto rounded-md border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
               {periodoLabel || `${b.meses.length} mês(es)`}
             </span>
             {participante && (
@@ -394,11 +400,46 @@ export function PainelBalancoCotista({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">
-            Valores preservados sem arredondamentos que alterem rateios nem redistribuição automática de diferenças.
-          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        {controles && <div className="ml-[8px] mr-0 flex flex-wrap items-stretch gap-[1px] pl-0 pr-0 print:hidden">{controles}</div>}
+      </div>
+
+      {/* Navegação por assunto para manter o painel limpo e organizado */}
+      <div className="flex overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Seções do balanço"
+          className="inline-flex items-center gap-[26px] rounded-xl border border-border bg-muted/60 p-1 pl-[10px] pr-[337px] ml-[35px] mr-[-251px] overflow-hidden"
+        >
+          {(
+            [
+              ["resumo", "Resumo"],
+              ["analise", "Análise & Projeção"],
+              ["movimentacoes", "Movimentações"],
+              ["detalhamento", "Detalhamento"],
+            ] as const
+          ).map(([id, rotulo]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={abaPainel === id}
+              onClick={() => {
+                setAbaPainel(id);
+                aoVoltarBalanco?.();
+              }}
+              className={cn(
+                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                abaPainel === id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+              )}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-end justify-start gap-2 pt-[10px] pb-3 min-h-8 max-w-[500px] grow-0 h-auto ml-[-76px] mr-[34px] pl-0">
           <button
             type="button"
             onClick={aoIrParaLancamentos}
@@ -416,44 +457,10 @@ export function PainelBalancoCotista({
         </div>
       </div>
 
-      {/* Navegação por assunto para manter o painel limpo e organizado */}
-      <div className="flex overflow-x-auto">
-        <div
-          role="tablist"
-          aria-label="Seções do balanço"
-          className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 p-1"
-        >
-          {(
-            [
-              ["resumo", "Resumo"],
-              ["analise", "Análise & Projeção"],
-              ["movimentacoes", "Movimentações"],
-              ["detalhamento", "Detalhamento"],
-            ] as const
-          ).map(([id, rotulo]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={abaPainel === id}
-              onClick={() => setAbaPainel(id)}
-              className={cn(
-                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
-                abaPainel === id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
-              )}
-            >
-              {rotulo}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {abaPainel === "resumo" && (
+      {!ocultarPainel && abaPainel === "resumo" && (
         <>
       {/* KPIs Executivos Compactos */}
-      <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 px-[32px] md:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-xl border border-border bg-card p-3">
           <div className="flex items-center justify-between text-[11px] text-muted-foreground">
             <span>Total do período</span>
@@ -525,7 +532,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Balanço da Aeronave vs Balanço Individual */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label="Separação entre balanço da aeronave e participação individual">
+      <section className="grid grid-cols-1 gap-3 px-[6px] lg:grid-cols-2" aria-label="Separação entre balanço da aeronave e participação individual">
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -611,7 +618,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Gráficos Principais — Linha 1 */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Gráficos financeiros">
+      <section className="grid grid-cols-1 gap-3 px-[11px] lg:grid-cols-12" aria-label="Gráficos financeiros">
         {/* Stacked bar chart: Evolução mensal */}
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-6">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -737,10 +744,10 @@ export function PainelBalancoCotista({
         </>
       )}
 
-      {abaPainel === "analise" && (
+      {!ocultarPainel && abaPainel === "analise" && (
         <>
       {/* Linha 2: Ranking de categorias + Simulador / Índice de Custo */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Ranking e projeção de custos">
+      <section className="grid grid-cols-1 gap-3 px-[37px] lg:grid-cols-12" aria-label="Ranking e projeção de custos">
         {/* Ranking de despesas (estilo barras horizontais) */}
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-5">
           <div className="mb-3 flex items-center justify-between gap-2">
@@ -856,7 +863,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Indicadores de Viagem & Utilização */}
-      <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Indicadores de viagem e utilização">
+      <section className="grid grid-cols-1 gap-3 px-[21px] lg:grid-cols-12" aria-label="Indicadores de viagem e utilização">
         <div className="rounded-xl border border-border bg-card p-4 lg:col-span-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -966,10 +973,10 @@ export function PainelBalancoCotista({
         </>
       )}
 
-      {abaPainel === "movimentacoes" && (
+      {!ocultarPainel && abaPainel === "movimentacoes" && (
         <>
       {/* Painel de Ação: Próximos Vencimentos / Atenção / Manutenção */}
-      <section className="rounded-xl border border-border bg-card">
+      <section className="ml-[69px] mr-[66px] pl-[17px] pr-[28px] rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1">
             <button
@@ -1072,7 +1079,7 @@ export function PainelBalancoCotista({
       </section>
 
       {/* Últimas movimentações */}
-      <section className="rounded-xl border border-border bg-card">
+      <section className="ml-[79px] mr-[65px] pl-[12px] pr-[13px] rounded-xl border border-border bg-card">
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <div>
             <h3 className="text-sm font-semibold text-foreground">Últimas movimentações</h3>
@@ -1147,7 +1154,7 @@ export function PainelBalancoCotista({
       )}
 
       {/* Tabelas analíticas detalhadas existentes (Detalhamento mensal, Por categoria, Estatística geral) */}
-      {abaPainel === "detalhamento" && children}
+      {!ocultarPainel && abaPainel === "detalhamento" && children}
     </div>
   );
 }

@@ -90,14 +90,6 @@ type Props = {
 
 type Aba = "balanco" | "acerto" | "lancamentos" | "diario" | "periodo-voo";
 
-const ABAS: { id: Aba; nome: string }[] = [
-  { id: "balanco", nome: "Resumo Geral" },
-  { id: "acerto", nome: "Acerto entre cotistas" },
-  { id: "lancamentos", nome: "Centro de Custo" },
-  { id: "diario", nome: "Diário de bordo" },
-  { id: "periodo-voo", nome: "Seu período em voo" },
-];
-
 const TIPOS_DATA = [
   { id: "vencimento", nome: "Vencimento" },
   { id: "pagamento", nome: "Pagamento" },
@@ -941,22 +933,6 @@ export function FechamentoBalancoReferencia({
   return (
     <div className="erp-financeiro fb-erp min-w-0 max-w-full space-y-4 print:space-y-2">
       <style>{ESTILOS_FINANCEIRO_FECHAMENTO}</style>
-      <header className="fb-page-header" data-secao={aba}>
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 print:hidden">
-          {filtrosAbas}
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="fb-commandbar flex shrink-0 flex-wrap items-stretch justify-end ml-auto mt-2 mb-2 gap-2"
-          onClick={abrirConfiguracaoPdf}
-          disabled={!b}
-        >
-          <FileDown size={14} />
-          Gerar PDF
-        </Button>
-        <span className="fb-commandbar" aria-hidden="true" />
-      </header>
       {b.voosSemVinculo.length > 0 && (
         <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-900 dark:text-amber-200" role="status">
           <strong>Atenção:</strong> {b.voosSemVinculo.length} voo(s) sem titular identificado entram
@@ -964,31 +940,7 @@ export function FechamentoBalancoReferencia({
         </p>
       )}
 
-      <div className="overflow-x-auto pb-1 print:hidden" data-secao={aba}>
-        <SlidingTabs
-          className="w-max min-w-full"
-          value={aba}
-          onValueChange={(valor) => {
-            const item = ABAS.find(({ id }) => id === valor);
-            if (item) setAba(item.id);
-          }}
-        >
-          <SlidingTabsList aria-label="Seções do fechamento" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
-            {ABAS.map((item) => (
-              <SlidingTabsTab
-                key={item.id}
-                value={item.id}
-                id={`fb-tab-${item.id}`}
-                aria-controls={`fb-panel-${item.id}`}
-              >
-                {item.nome}
-              </SlidingTabsTab>
-            ))}
-          </SlidingTabsList>
-        </SlidingTabs>
-      </div>
-
-      {aba === "balanco" && (
+      {(aba === "balanco" || aba === "lancamentos" || aba === "diario") && (
         <section
           id="fb-panel-balanco"
           role="tabpanel"
@@ -997,6 +949,15 @@ export function FechamentoBalancoReferencia({
         >
           <PainelBalancoCotista
             balanco={b}
+            controles={
+              <>
+                {filtrosAbas}
+                <Button type="button" variant="outline" onClick={abrirConfiguracaoPdf} disabled={!b}>
+                  <FileDown size={14} />
+                  Gerar PDF
+                </Button>
+              </>
+            }
             participante={participante}
             total={total}
             meses={meses}
@@ -1008,22 +969,24 @@ export function FechamentoBalancoReferencia({
             aoAbrirLancamento={(item) => setLancamentoDetalheBalanco(item)}
             aoIrParaDiario={() => setAba("diario")}
             aoIrParaLancamentos={() => setAba("lancamentos")}
+            ocultarPainel={aba !== "balanco"}
+            aoVoltarBalanco={() => setAba("balanco")}
           >
           <SlidingTabs defaultValue="mensal" className="w-full">
-            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
+            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-transparent bg-transparent p-1 px-[27px] py-[8px] ml-[14px] mr-[14px] mt-[-6px] mb-[-6px]">
               <SlidingTabsTab value="mensal">Detalhamento mensal</SlidingTabsTab>
               <SlidingTabsTab value="categoria">Por categoria</SlidingTabsTab>
             </SlidingTabsList>
             <SlidingTabsPanels className="mt-4">
             <SlidingTabsPanel value="mensal">
-          <section className={painelModerno.cartao}>
-            <div className={painelModerno.cabecalho}>
-              <h2 className={painelModerno.titulo}>
+          <section className={cn(painelModerno.cartao, "ml-[36px] mr-[342px] pr-[67px]")}>
+            <div className={cn(painelModerno.cabecalho, "ml-[118px] mr-[-28px] items-center justify-center pl-[259px] pr-0")}>
+              <h2 className={cn(painelModerno.titulo, "ml-[-456px] mr-[456px]")}>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
               </h2>
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Alternar visão mensal">
+              <div className="inline-flex flex-wrap items-center gap-[15px] rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Alternar visão mensal">
                 <button
                   type="button"
                   aria-pressed={subMes === "custos"}
@@ -1045,7 +1008,7 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <>
-              <div className="hidden overflow-x-auto border-t border-border xl:block">
+              <div className="mx-[3px] mb-[7px] mt-[7px] hidden overflow-x-auto border-t border-border pb-[29px] pl-[18px] pr-[18px] pt-[10px] xl:block">
                 <table
                   className="erp-tabela text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
@@ -2005,7 +1968,7 @@ export function FechamentoBalancoReferencia({
           className="min-w-0 space-y-4"
         >
           <div>
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos de empréstimo">
+            <div className="ml-[21px] mr-[21px] inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Diário de bordo e voos de empréstimo">
               <button
                 type="button"
                 id="fb-subtab-diario"
@@ -2028,8 +1991,8 @@ export function FechamentoBalancoReferencia({
           </div>
 
           {subAbaDiario === "voos" ? (
-            <section className={painelModerno.cartao}>
-              <div className={painelModerno.cabecalho}>
+            <section className={cn(painelModerno.cartao, "ml-[132px] mr-[109px] pl-[16px] pr-[69px]")}>
+              <div className={cn(painelModerno.cabecalho, "pl-[38px] pr-[95px]")}>
                 <h2 className={painelModerno.titulo}>Registros de voo</h2>
                 <span className="text-xs text-muted-foreground">
                   {voos.length} {voos.length === 1 ? "voo" : "voos"}

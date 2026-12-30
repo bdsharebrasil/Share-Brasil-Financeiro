@@ -1890,6 +1890,8 @@ export type CriarReciboPayload = {
   cliente_id?: string | null;
   holding_id?: string | null;
   colaborador_id?: string | null;
+  /** Recibo de colaborador: cotista cobrado depois que a Share paga o colaborador. */
+  cobranca_cotista_id?: string | null;
   recebedor_id?: string | null;
   recebedor_nome?: string | null;
   recebedor_cpf?: string | null;

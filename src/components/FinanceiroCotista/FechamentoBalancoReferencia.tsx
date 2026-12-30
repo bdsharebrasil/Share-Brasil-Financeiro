@@ -5,7 +5,7 @@ import { statusPagamentoCotista } from "@/lib/status-pagamento-cotista";
 import { userFacingMessage } from "@/lib/errors";
 import { tryParseReaisToCentavos } from "@/lib/money";
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { BedDouble, BusFront, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Columns2, Eye, EyeOff, FileDown, Filter, Fuel, List, MoreHorizontal, Paperclip, Printer, ReceiptText, Search, Utensils, X } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Columns2, Eye, EyeOff, FileDown, Filter, List, MoreHorizontal, Paperclip, Printer, Search, X } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -13,9 +13,9 @@ import { Button } from "@/components/ui/button";
 import { pdf } from "@react-pdf/renderer";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SlidingTabs, SlidingTabsList, SlidingTabsTab } from "@/components/ui/animated-sliding-tabs";
+import { SlidingTabs, SlidingTabsList, SlidingTabsTab, SlidingTabsPanels, SlidingTabsPanel } from "@/components/ui/animated-sliding-tabs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -62,9 +62,9 @@ import { classificarNaturezaCusto } from "../../../shared/natureza-custo";
 import { rotuloMesCotista } from "@/lib/financeiro-cotista-periodo";
 import { calcularIndicadoresViagemCombustivel, calcularMediasCategoriasViagem } from "@/lib/indicadores-despesas-cotista";
 import { calcularAcertoContasCotistas } from "@/lib/acerto-contas-cotistas";
-import TransactionList from "@/components/animata/list/transaction-list";
+import { BreakdownStatCard } from "@/components/ui/breakdown-stat-card";
 import { AcertoContasCotistasResumo } from "./AcertoContasCotistasResumo";
-import { CartaoWidget, GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
+import { GradeWidgetsCotista, LinhaWidget } from "./WidgetsCotista";
 import { CuriosidadesVooCotista } from "./CuriosidadesVooCotista";
 import { DarBaixaCotistaDialog } from "./DarBaixaCotistaDialog";
 import { podeDarBaixa as podeDarBaixaRegra } from "@/lib/regras-baixa";
@@ -191,15 +191,6 @@ const COLUNAS_EXCEL = {
   ],
 } as const;
 type TabelaExcelId = keyof typeof COLUNAS_EXCEL;
-
-function iconeCategoriaViagem(nome: string): ReactNode {
-  const categoria = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleUpperCase("pt-BR");
-  if (categoria.includes("HOSPED") || categoria.includes("HOTEL")) return <BedDouble aria-hidden />;
-  if (categoria.includes("ALIMENT") || categoria.includes("REFEIC")) return <Utensils aria-hidden />;
-  if (categoria.includes("COMBUST") || categoria.includes("ABASTEC")) return <Fuel aria-hidden />;
-  if (categoria.includes("TRANSPORT") || categoria.includes("TAXI")) return <BusFront aria-hidden />;
-  return <ReceiptText aria-hidden />;
-}
 
 function TooltipValorIsolado({
   active,
@@ -996,24 +987,21 @@ export function FechamentoBalancoReferencia({
           aria-labelledby="fb-tab-balanco"
           className="min-w-0 space-y-4"
         >
-          <Tabs defaultValue="mensal" className="w-full max-w-5xl space-y-3">
-            <TabsList className="w-full sm:w-auto" aria-label="Detalhamento de custos">
-              <TabsTrigger value="mensal" className="flex-1">
-                Detalhamento mensal
-              </TabsTrigger>
-              <TabsTrigger value="categoria" className="flex-1">
-                Por categoria
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="mensal" className="mt-0">
-          <section className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <SlidingTabs defaultValue="mensal" className="w-full max-w-5xl">
+            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1">
+              <SlidingTabsTab value="mensal">Detalhamento mensal</SlidingTabsTab>
+              <SlidingTabsTab value="categoria">Por categoria</SlidingTabsTab>
+            </SlidingTabsList>
+            <SlidingTabsPanels className="mt-4">
+            <SlidingTabsPanel value="mensal">
+          <section className="-my-[3px] overflow-hidden rounded-xl border border-border bg-card px-[13px] py-[18px]">
+            <div className="-mx-6 flex flex-wrap items-center justify-between gap-3 border-b border-border px-[43px] py-3.5">
               <h2 className="text-sm font-bold text-foreground">
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
               </h2>
-              <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 p-1" role="group" aria-label="Alternar visão mensal">
+              <div className="mx-[76px] inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-muted/40 py-1" role="group" aria-label="Alternar visão mensal">
                 <button
                   type="button"
                   aria-pressed={subMes === "custos"}
@@ -1035,7 +1023,7 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <>
-              <div className="hidden overflow-x-auto px-1 xl:block">
+              <div className="-ml-[9px] mb-[17px] mr-[26px] hidden overflow-x-auto py-0 pl-[9px] pr-[21px] xl:block">
                 <table
                   className="fb-excel-table text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}
@@ -1172,19 +1160,16 @@ export function FechamentoBalancoReferencia({
               </>
             )}
           </section>
-            </TabsContent>
-            <TabsContent value="categoria" className="mt-0">
+            </SlidingTabsPanel>
+            <SlidingTabsPanel value="categoria">
               <Card>
                 <CardHeader className="border-b border-border px-4 py-3.5 sm:px-5">
                   <CardTitle className="text-sm">Detalhamento por categoria</CardTitle>
-                  <CardDescription className="text-xs">
-                    Distribuição dos custos por categoria no período selecionado.
-                  </CardDescription>
                 </CardHeader>
                 <CardContent className="p-0">
                   {custoPorCategoria.length ? (
                     <>
-                    <div className="hidden overflow-x-auto xl:block">
+                    <div className="my-[7px] hidden overflow-x-auto px-[21px] py-[7px] xl:block">
                       <table
                         className="fb-excel-table text-xs"
                         style={{ width: larguraTabelaExcel("categoria", participante ? ["categoria", "valor", "percentual", "participacao"] : undefined) }}
@@ -1258,8 +1243,9 @@ export function FechamentoBalancoReferencia({
                   )}
                 </CardContent>
               </Card>
-            </TabsContent>
-          </Tabs>
+            </SlidingTabsPanel>
+            </SlidingTabsPanels>
+          </SlidingTabs>
           <GradeWidgetsCotista
             rowHeight={190}
             widgets={[
@@ -1268,31 +1254,19 @@ export function FechamentoBalancoReferencia({
                 size: "lg",
                 label: "Despesas de viagem",
                 conteudo: (
-                  <CartaoWidget
-                    titulo="Indicadores de viagem"
+                  <BreakdownStatCard
+                    label="Indicadores de viagem"
                     meta={`${indicadoresDespesas.viagens.quantidade} despesa(s)`}
-                  >
-                    <div className="grid gap-1">
-                      <span className="text-xs text-muted-foreground">Ticket médio despesa de viagem</span>
-                      <strong className="text-[28px] font-semibold leading-tight tabular-nums text-foreground">{money(indicadoresDespesas.viagens.ticketMedioCentavos)}</strong>
-                    </div>
-                    <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-                      {mediasViagem.categorias.length > 0 && (
-                        <TransactionList
-                          className="rounded-none border-0 bg-transparent shadow-none [&>div>div]:px-0"
-                          transactions={mediasViagem.categorias.map((c) => ({
-                            id: c.nome,
-                            name: c.nome,
-                            type: "Média por relatório",
-                            amount: c.mediaCentavos / 100,
-                            icon: iconeCategoriaViagem(c.nome),
-                          }))}
-                        />
-                      )}
-                      {mediasViagem.categorias.length === 0 && <small className="block text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
-                      {mediasViagem.semDetalhamento > 0 && <small role="status" className="block text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
-                    </div>
-                  </CartaoWidget>
+                    value={indicadoresDespesas.viagens.ticketMedioCentavos}
+                    formatValue={money}
+                    segments={mediasViagem.categorias.map((c) => ({ id: c.nome, label: c.nome, value: c.mediaCentavos }))}
+                    details={
+                      <>
+                        {mediasViagem.categorias.length === 0 && <small className="block text-[11px] leading-snug text-muted-foreground">{!b.fonteViagens ? "Fonte de relatórios indisponível." : "Nenhuma categoria detalhada no período selecionado."}</small>}
+                        {mediasViagem.semDetalhamento > 0 && <small role="status" className="block text-[11px] leading-snug text-muted-foreground">{mediasViagem.semDetalhamento} relatório(s) sem detalhamento disponível, excluído(s) da média.</small>}
+                      </>
+                    }
+                  />
                 ),
               },
               {
@@ -1300,23 +1274,23 @@ export function FechamentoBalancoReferencia({
                 size: "wide",
                 label: "Resumo do período",
                 conteudo: (
-                  <CartaoWidget titulo="Resumo do período" meta={`${lancamentos.length} itens`}>
-                    <div>
-                      <span className="text-xs text-muted-foreground">Total consolidado</span>
-                      <strong className="block font-mono text-2xl font-bold tabular-nums text-primary">{money(total.total)}</strong>
-                    </div>
-                    <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-                      <span className="rounded-full bg-primary" style={{ width: `${total.total > 0 ? (total.fixos / total.total) * 100 : 0}%` }} />
-                      <span className="rounded-full bg-primary/45" style={{ width: `${total.total > 0 ? (total.variaveis / total.total) * 100 : 0}%` }} />
-                    </div>
-                    <dl className="mt-auto grid gap-1.5">
-                      <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary" />Custos fixos</>} valor={money(total.fixos)} />
-                      <LinhaWidget rotulo={<><i className="size-1.5 rounded-full bg-primary/45" />Custos variáveis</>} valor={money(total.variaveis)} />
-                      <LinhaWidget rotulo="Gastos sem empréstimo" valor={money(total.fixos + total.variaveis)} />
-                      <LinhaWidget rotulo="Adicional de empréstimos" valor={money(total.extras)} />
-                      <LinhaWidget rotulo="Total da aeronave" valor={money(b.total.total)} />
-                    </dl>
-                  </CartaoWidget>
+                  <BreakdownStatCard
+                    label="Resumo do período"
+                    meta={`${lancamentos.length} itens`}
+                    value={total.total}
+                    formatValue={money}
+                    segments={[
+                      { id: "fixos", label: "Custos fixos", value: total.fixos },
+                      { id: "variaveis", label: "Custos variáveis", value: total.variaveis },
+                    ]}
+                    details={
+                      <dl className="grid gap-1.5">
+                        <LinhaWidget rotulo="Gastos sem empréstimo" valor={money(total.fixos + total.variaveis)} />
+                        <LinhaWidget rotulo="Adicional de empréstimos" valor={money(total.extras)} />
+                        <LinhaWidget rotulo="Total da aeronave" valor={money(b.total.total)} />
+                      </dl>
+                    }
+                  />
                 ),
               },
               {
@@ -1324,17 +1298,22 @@ export function FechamentoBalancoReferencia({
                 size: "sm",
                 label: "Combustível",
                 conteudo: (
-                  <CartaoWidget titulo="Combustível" meta={indicadoresDespesas.combustivel.quantidade}>
-                    <strong className="font-mono text-2xl font-bold tabular-nums text-foreground">{money(indicadoresDespesas.combustivel.totalCentavos)}</strong>
-                    <dl className="mt-auto grid gap-1.5">
-                      <LinhaWidget rotulo="Ticket médio" valor={money(indicadoresDespesas.combustivel.ticketMedioCentavos)} />
-                      <LinhaWidget rotulo="Preço médio por litro" valor={b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`} />
-                      <LinhaWidget
-                        rotulo="Consumo por hora de voo"
-                        valor={(participante ? participante.consumoHora : b.consumoHora) == null ? "—" : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
-                      />
-                    </dl>
-                  </CartaoWidget>
+                  <BreakdownStatCard
+                    label="Combustível"
+                    meta={indicadoresDespesas.combustivel.quantidade}
+                    value={indicadoresDespesas.combustivel.totalCentavos}
+                    formatValue={money}
+                    details={
+                      <dl className="grid gap-1.5">
+                        <LinhaWidget rotulo="Ticket médio" valor={money(indicadoresDespesas.combustivel.ticketMedioCentavos)} />
+                        <LinhaWidget rotulo="Preço médio por litro" valor={b.precoMedioLitro == null ? "—" : `${money(b.precoMedioLitro)}/L`} />
+                        <LinhaWidget
+                          rotulo="Consumo por hora de voo"
+                          valor={(participante ? participante.consumoHora : b.consumoHora) == null ? "—" : `${fmt(participante ? participante.consumoHora : b.consumoHora, 1)} L/h`}
+                        />
+                      </dl>
+                    }
+                  />
                 ),
               },
             ]}

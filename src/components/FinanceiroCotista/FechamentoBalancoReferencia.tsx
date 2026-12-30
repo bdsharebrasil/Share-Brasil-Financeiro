@@ -969,15 +969,15 @@ export function FechamentoBalancoReferencia({
             aoVoltarBalanco={() => setAba("balanco")}
           >
           <SlidingTabs defaultValue="mensal" className="w-full">
-            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1 px-[201px] ml-[-159px]">
+            <SlidingTabsList aria-label="Detalhamento de custos" className="w-max min-w-full justify-start gap-1 rounded-xl border border-border bg-muted/40 p-1 px-[27px] py-[8px] ml-[-2px] mr-[-2px] mt-[-6px] mb-[-6px]">
               <SlidingTabsTab value="mensal">Detalhamento mensal</SlidingTabsTab>
               <SlidingTabsTab value="categoria">Por categoria</SlidingTabsTab>
             </SlidingTabsList>
             <SlidingTabsPanels className="mt-4">
             <SlidingTabsPanel value="mensal">
-          <section className={painelModerno.cartao}>
-            <div className={cn(painelModerno.cabecalho, "mx-[16px] items-center justify-center px-[83px]")}>
-              <h2 className={cn(painelModerno.titulo, "ml-[-177px] mr-[342px]")}>
+          <section className={cn(painelModerno.cartao, "ml-[36px] mr-[342px] pr-[67px]")}>
+            <div className={cn(painelModerno.cabecalho, "ml-[118px] mr-[-28px] items-center justify-center pl-[259px] pr-0")}>
+              <h2 className={cn(painelModerno.titulo, "ml-[-456px] mr-[456px]")}>
                 {subMes === "custos"
                   ? "Detalhamento mensal de custos"
                   : "Utilização e médias operacionais por mês"}
@@ -1004,7 +1004,7 @@ export function FechamentoBalancoReferencia({
 
             {subMes === "custos" ? (
               <>
-              <div className="mx-[13px] mb-[7px] mt-[7px] hidden overflow-x-auto border-t border-border pb-[29px] pl-[14px] pr-[37px] pt-[10px] xl:block">
+              <div className="mx-[3px] mb-[7px] mt-[7px] hidden overflow-x-auto border-t border-border pb-[29px] pl-[18px] pr-[18px] pt-[10px] xl:block">
                 <table
                   className="erp-tabela text-xs"
                   style={{ width: larguraTabelaExcel("custosMensais", participante ? ["mes", "fixos", "variaveis", "semNatureza", "total"] : undefined) }}

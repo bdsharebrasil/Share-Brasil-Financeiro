@@ -7,8 +7,7 @@ const ler = (caminho) => readFileSync(new URL(caminho, import.meta.url), "utf8")
 test("abastecimento vinculado no Diário fica amarelo, em negrito e clicável", () => {
   const fonte = ler("../src/components/diario/LancamentosTabela.tsx");
   assert.match(fonte, /entry\.abastecimento_id \? <button/);
-  assert.match(fonte, /font-bold/);
-  assert.match(fonte, /bg-amber-300\/50/);
+  assert.match(fonte, /font-black text-yellow-500 underline decoration-yellow-500/);
   assert.match(fonte, /onAbrirAbastecimento\?\.\(entry\.abastecimento_id!\)/);
 });
 
@@ -23,7 +22,8 @@ test("abastecimento vinculado em Abastecimentos fica amarelo e abre o Diário", 
   const fonte = ler("../src/pages/ControleAbastecimento.tsx");
   assert.match(fonte, /aoAbrirLancamentoDiario/);
   assert.match(fonte, /vinculadoDiario/);
-  assert.match(fonte, /bg-amber-200\/70 font-bold/);
+  assert.match(fonte, /cursor-pointer break-words text-left text-sm font-bold[^\"]*text-amber-700/);
+  assert.match(fonte, /onClick=\{\(\) => onAbrirDiario\?\.\(record\)\}/);
   assert.match(fonte, /lancamento_diario_id/);
   assert.match(fonte, /Abrir lançamento no Diário de Bordo/);
 });

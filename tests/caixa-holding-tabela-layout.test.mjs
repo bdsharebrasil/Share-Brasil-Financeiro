@@ -15,7 +15,7 @@ test('extrato holding mantém padrões de tabela e acessibilidade responsiva', (
   assert.match(table, /onPointerDown=\{\(evento\) =>/);
   assert.match(table, /scrollLeft = arrasto\.scrollLeft - deslocamento/);
   assert.match(table, /onClickCapture=\{\(evento\) =>/);
-  assert.match(table, /<caption className="sr-only">Lançamentos do movimento Holding<\/caption>/);
+  assert.match(table, /<caption className="sr-only">\{somenteLeitura \? "Movimentos bancários da holding" : "Lançamentos do movimento Holding"\}<\/caption>/);
   assert.match(table, /<table className="erp-tabela min-w-\[1450px\]"/);
   assert.match(table, /\{ chave: "data", rotulo: "Emissão"/);
   assert.ok(table.indexOf('{ chave: "data"') < table.indexOf('{ chave: "socio"'));

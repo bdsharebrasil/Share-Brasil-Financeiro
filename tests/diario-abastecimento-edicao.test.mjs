@@ -16,29 +16,28 @@ test("edição do abastecimento vinculado mantém os dados e converte para atual
 
 test("seletor de trechos usa registros do Diário e mês da data atual do abastecimento", () => {
   assert.match(controle, /options\?\.trechos_diario/);
-  assert.match(controle, /useState\(\s*\(\) => form\.data\.slice\(0, 7\)/);
+  assert.match(controle, /useState\(\(\) => \(form\.data \|\| hojeLocal\(\)\)\.slice\(0, 7\)\)/);
 });
 
 test("Controle de Abastecimentos separa por aeronave quando o cotista tem mais de uma", () => {
-  assert.match(controle, /agruparAbastecimentosPorAeronave/);
-  assert.match(controle, /item\.cotista_ids\?\.includes\(clienteSelecionado\)/);
-  assert.match(controle, /temMultiplasAeronaves && !aeronaveAberta/);
-  assert.match(controle, /Pastas por aeronave/);
-  assert.match(controle, /pastasPorAeronave\.map/);
-  assert.match(controle, /registrosClienteVisiveis\.forEach/);
-  assert.match(controle, /Voltar para aeronaves/);
+  assert.match(controle, /function agruparPorAeronaveEMes\(registros: Abastecimento\[\]\)/);
+  assert.match(controle, /const registrosCotista = useMemo\([\s\S]*?records\.filter\(\(r\) => cotistasDoRegistro\(r\)\.includes\(clienteId\)\)/);
+  assert.match(controle, /const grupos = useMemo\(\(\) => agruparPorAeronaveEMes\(registrosCotista\)/);
+  assert.match(controle, /const variasAeronaves =[\s\S]*?new Set\(registrosCotista\.map\(\(r\) => r\.matricula_registro \|\| "Sem aeronave"\)\)\.size > 1/);
+  assert.match(controle, /const grupoAeronave = variasAeronaves \? grupos\.find\(\(g\) => g\.chave === aeronaveSel\) : grupos\[0\]/);
+  assert.match(controle, /<nav aria-label="Pastas por aeronave"[\s\S]*?grupos\.map\(\(grupo\)/);
+  assert.match(controle, /setAeronaveSel\(grupo\.chave\);\s*setMesSel\(null\)/);
+  assert.match(controle, /Voltar para as aeronaves/);
 });
 
 test("duplicados são contados no cotista/aeronave e filtrados sem trocar a pasta do mês", () => {
-  assert.match(controle, /identificarDuplicadosAbastecimento\(registrosCliente\)/);
-  assert.match(controle, /contarDuplicadosAbastecimentoPorMes\(registrosClienteVisiveis, chavesDuplicadas\)/);
-  assert.match(controle, /const registrosPastaVisiveis = useMemo/);
-  assert.match(controle, /data-duplicate-badge/);
-  assert.match(controle, /setSomenteDuplicados\(clicouDuplicados\)/);
-  assert.match(controle, /registrosPastaVisiveis\.map/);
-  const filtroBaseCotista = controle.match(/const registrosCliente = useMemo\([\s\S]*?\n {2}\}, \[clienteSelecionado, records, filters, tabCliente\]\);/)?.[0];
-  assert.ok(filtroBaseCotista, "o conjunto base do cotista precisa estar explícito");
-  assert.doesNotMatch(filtroBaseCotista, /somenteDuplicados/);
+  assert.match(controle, /identificarDuplicadosAbastecimento\(registrosCotista\)/);
+  assert.match(controle, /const duplicadosNoMes =\s*grupoMes\?\.registros\.filter\(\(r\) => duplicados\.has\(chaveDuplicidadeAbastecimento\(r\)\)\)\.length/);
+  assert.match(controle, /const registrosVisiveis = useMemo\([\s\S]*?!somenteDuplicados \|\| duplicados\.has\(chaveDuplicidadeAbastecimento\(r\)\)/);
+  assert.match(controle, /const grupoMes = grupoAeronave\?\.meses\.find\(\(m\) => m\.chave === mesSel\)/);
+  assert.match(controle, /const registrosTabela = registrosVisiveis\.filter\(\(r\) => idsMes\.has\(r\.id\)\)/);
+  assert.match(controle, /onClick=\{\(\) => setSomenteDuplicados\(\(current\) => !current\)\}/);
+  assert.match(controle, /onClick=\{\(\) => setMesSel\(mes\.chave\)\}/);
 });
 
 test("formulários do Share Brasil são remontados ao trocar entre novo e edição", () => {

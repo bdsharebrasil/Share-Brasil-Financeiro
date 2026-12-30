@@ -34,11 +34,11 @@ test("identifica retorno à base pelo destino da última perna, sem depender de 
 test("cards e tabela usam o mesmo AnimatedBadge e a ficha não duplica encerramento", async () => {
   const root=new URL("../src/components/agendamento/",import.meta.url);
   const [cal,lista,ficha,prep,jornada]=await Promise.all(["AgendamentoCalendario.tsx","ListaAgendaOperacional.tsx","FichaAgendaOperacional.tsx","../preparacao/PreparacaoVoo.tsx","JornadaVoo.tsx"].map(p=>readFile(new URL(p,root),"utf8")));
-  assert.equal((cal.match(/<StatusAgenda item=\{flight\}/g)||[]).length,3);
-  assert.match(lista,/<AnimatedBadge size="sm" status=\{cor\}/);
-  assert.match(ficha,/Deseja encerrar essa jornada\?/);
-  assert.match(ficha,/aoFinalizar\(operacao\)/);
-  assert.match(ficha,/retornoBaseElegivel = dados\.podeEncerrarOperacao/);
+  assert.equal((cal.match(/<StatusAgenda\b(?=[^>]*\bitem=\{flight\})[^>]*\/?\s*>/g)||[]).length,3);
+  assert.match(lista,/<AnimatedBadge\b(?=[^>]*\bsize="sm")(?=[^>]*\bstatus=\{cor\})[^>]*>/);
+  assert.equal((ficha.match(/Deseja encerrar essa jornada\?/g)||[]).length,1);
+  assert.match(ficha,/aoFinalizar\s*\(\s*operacao\s*\)/);
+  assert.match(ficha,/const\s+retornoBaseElegivel\s*=\s*dados\.podeEncerrarOperacao\s*&&\s*destinoFinalJornadaEhBase\(\s*dados\.consultaJornada\.data,\s*aeronave\?\.base\s*\)/);
   assert.match(jornada,/!incorporadoNaFicha && !modoHistorico && pernaCortada/);
-  assert.match(prep,/!abaUnica && <Button[\s\S]*?Briefing PDF/);
+  assert.match(prep, /\{!abaUnica\s*&&\s*\([\s\S]*?Briefing PDF/);
 });

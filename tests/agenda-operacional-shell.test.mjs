@@ -79,8 +79,10 @@ test("agenda abre no calendário em lista e mantém operações abertas fora do 
   assert.match(calendario, /<th[^>]*>Partida<\/th>/);
   assert.match(calendario, /<th[^>]*>Chegada<\/th>/);
   assert.match(calendario, /Operações abertas fora do período/);
-  assert.match(calendario, /periodo === "Em aberto"/);
-  assert.match(calendario, /todosVoos\.filter\(vooNaoEncerradoAgenda\)/);
+  assert.match(calendario, /periodo === "Em aberto"\s*\?\s*todosVoos\.filter\(\(voo\) => voo\.status !== "pendente" && vooNaoEncerradoAgenda\(voo\)\)/);
+  const listaEmAberto = [emOperacao, checklistPendente, checklistConcluido, vooAntigo, vooComPernaAtiva, vooEncerradoComStatusDesatualizado]
+    .filter((item) => item.status !== "pendente" && vooNaoEncerradoAgenda(item));
+  assert.deepEqual(listaEmAberto.map((item) => item.id), ["op", "checklist", "checklist-concluido"]);
   assert.equal(vooNaoEncerradoAgenda(checklistConcluido), true);
   assert.equal(vooNaoEncerradoAgenda(vooAntigo), false);
   assert.doesNotMatch(calendario, /Lista operacional/);

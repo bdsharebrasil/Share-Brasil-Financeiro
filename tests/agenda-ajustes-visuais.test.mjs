@@ -69,5 +69,5 @@ test("cartas de alta e baixa não usam mapas genéricos como substituto", async 
   assert.ok(mapa.includes('/api/cartas/enrc/${modo}/{z}/{x}/{y}'));
   assert.match(carta,/sources:\s*\{\s*carta: raster\(TILES_ENRC\(modo\)/);
   assert.doesNotMatch(carta,/OpenStreetMap|arcgisonline/i);
-  assert.match(mapa,/Não foi possível carregar a carta/);
+  assert.match(mapa,/Não foi possível carregar a camada/);
 });

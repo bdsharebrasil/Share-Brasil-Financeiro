@@ -6,8 +6,8 @@ test("checklist usa MultiStepForm por etapa, salva ao avançar e respeita soment
  const f=ler("../src/components/preparacao/PreparacaoVoo.tsx");
  const m=ler("../src/components/ui/multi-step-form.tsx");
  assert.match(f, /from "@\/components\/ui\/multi-step-form"/);
- assert.match(f, /renderPerguntas\(itensOrdenados\(etapaSelecionada\), etapaSelecionada.id\)/);
- assert.match(f, /renderPerguntas\(coordenacaoItens, 'coordenacao'\)/);
+ assert.match(f, /renderPerguntas\(itensOrdenados\(etapaSelecionada\),\s*etapaSelecionada\.id(?=\s*[,)])/);
+ assert.match(f, /renderPerguntas\(coordenacaoItens,\s*'coordenacao'(?=\s*[,)])/);
  assert.match(f, /d\.itens\[i.id\] =/);
  assert.match(f, /i\.id === 'abastecimento'[\s\S]*?content: renderAbastecimento\(eOrigem\)/);
  assert.match(f, /oleo && o.value === 'CONCLUIDO'/);

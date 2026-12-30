@@ -2470,9 +2470,9 @@ export default function EnviarPagamento({
 
       {!historico && (
         <section className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 rounded-3xl bg-muted p-3 sm:p-5">
+          <div className="!-my-[65px] flex flex-col gap-4 rounded-3xl bg-muted p-3 sm:p-5">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="!-my-[9px] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -2554,7 +2554,7 @@ export default function EnviarPagamento({
             </div>
 
             {/* Jornada / Stepper */}
-            <div className="flex flex-col gap-4 rounded-2xl bg-card p-5">
+            <div className="!-my-2 flex flex-col gap-4 rounded-2xl bg-card p-5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-sm font-medium text-foreground">Fluxo de envio</p>
                 {tipo && etapa > 0 && (

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import DraggableWidgetGrid, { type WidgetItem } from "@/components/ui/draggable-widget-grid";
 import { cn } from "@/lib/utils";
+import { painelModerno } from "@/components/ui/painel-moderno";
 
 export type WidgetCotista = WidgetItem & { conteudo: ReactNode };
 
@@ -64,9 +65,9 @@ export function CartaoWidget({
   className?: string;
 }) {
   return (
-    <section className={cn("flex h-full min-h-0 flex-col gap-2.5 p-3.5 sm:p-4", className)}>
-      <header className="flex items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground" title={titulo}>
+    <section className={cn("flex h-full min-h-0 flex-col gap-2.5 p-4 sm:p-5", className)}>
+      <header className="flex items-start justify-between gap-2">
+        <h3 className={cn(painelModerno.titulo, "min-w-0 truncate")} title={titulo}>
           {titulo}
         </h3>
         {meta && <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>}

@@ -330,10 +330,11 @@ export default function DashboardFinanceiro({
 
       <section className="w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm">
         <CabecalhoSecao
-          icon={<CreditCard size={15} className="text-[rgba(29,82,185,1)] dark:text-primary" />}
+          icon={<CreditCard size={15} className="text-[rgba(15,50,117,1)] dark:text-primary" />}
           title="Movimentações financeiras"
-          className="border-b-0 bg-[rgba(122,139,180,0.81)] dark:bg-[rgba(5,12,21,0.62)]"
-          detalheClassName="text-[rgba(2,8,17,1)] dark:text-muted-foreground"
+          className="border-b-0 bg-[rgba(13,44,112,0.62)] text-[rgba(201,205,209,1)] dark:bg-[rgba(5,12,21,0.62)] dark:text-foreground"
+          tituloClassName="text-[rgba(3,30,58,1)] dark:text-foreground"
+          detalheClassName="text-[rgba(7,17,34,1)] dark:text-muted-foreground"
           detail={abaMovimentacoes === "abastecimentos_pendentes" ? "Registros do checklist pré-voo que aguardam dados fiscais." : mostrarPendencias ? "Despesas sem e-mail enviado." : "Últimos registros lançados."}
           action={
             <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end">
@@ -367,6 +368,7 @@ export default function DashboardFinanceiro({
             {
               value: "movimentacoes",
               label: "Movimentações",
+              triggerClassName: "bg-[rgba(13,45,80,0.89)] data-[state=inactive]:bg-transparent dark:bg-[rgba(7,48,44,0.18)]",
               content: (
                 <>
         {mostrarPendencias && (

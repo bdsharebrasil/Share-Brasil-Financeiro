@@ -195,6 +195,7 @@ export function PainelBalancoCotista({
   aoIrParaLancamentos,
   children,
 }: Props) {
+  const [abaPainel, setAbaPainel] = useState<"resumo" | "analise" | "movimentacoes" | "detalhamento">("resumo");
   const [horasSimuladas, setHorasSimuladas] = useState(12);
   const [abaAtencao, setAbaAtencao] = useState<"vencimentos" | "atencao" | "manutencao">("vencimentos");
 
@@ -415,6 +416,42 @@ export function PainelBalancoCotista({
         </div>
       </div>
 
+      {/* Navegação por assunto para manter o painel limpo e organizado */}
+      <div className="flex overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Seções do balanço"
+          className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/60 p-1"
+        >
+          {(
+            [
+              ["resumo", "Resumo"],
+              ["analise", "Análise & Projeção"],
+              ["movimentacoes", "Movimentações"],
+              ["detalhamento", "Detalhamento"],
+            ] as const
+          ).map(([id, rotulo]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={abaPainel === id}
+              onClick={() => setAbaPainel(id)}
+              className={cn(
+                "whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                abaPainel === id
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
+              )}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {abaPainel === "resumo" && (
+        <>
       {/* KPIs Executivos Compactos */}
       <section aria-label="Indicadores financeiros do período" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <div className="rounded-xl border border-border bg-card p-3">
@@ -697,6 +734,11 @@ export function PainelBalancoCotista({
         </div>
       </section>
 
+        </>
+      )}
+
+      {abaPainel === "analise" && (
+        <>
       {/* Linha 2: Ranking de categorias + Simulador / Índice de Custo */}
       <section className="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-label="Ranking e projeção de custos">
         {/* Ranking de despesas (estilo barras horizontais) */}
@@ -921,6 +963,11 @@ export function PainelBalancoCotista({
         </div>
       </section>
 
+        </>
+      )}
+
+      {abaPainel === "movimentacoes" && (
+        <>
       {/* Painel de Ação: Próximos Vencimentos / Atenção / Manutenção */}
       <section className="rounded-xl border border-border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -1096,8 +1143,11 @@ export function PainelBalancoCotista({
         </div>
       </section>
 
+        </>
+      )}
+
       {/* Tabelas analíticas detalhadas existentes (Detalhamento mensal, Por categoria, Estatística geral) */}
-      {children}
+      {abaPainel === "detalhamento" && children}
     </div>
   );
 }

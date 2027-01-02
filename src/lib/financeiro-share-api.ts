@@ -1680,6 +1680,8 @@ export type CamposLancamento = {
 
   data_pagamento?: string | null;
 
+  data_pagamento_agendada?: string | null;
+
   pago_por?: string | null;
 
   pago_diretamente?: number | boolean | null;

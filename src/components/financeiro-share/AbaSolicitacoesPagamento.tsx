@@ -1,13 +1,14 @@
 import { TransientNotice } from "@/components/ui/transient-notice";
 import { userFacingMessage } from "@/lib/errors";
 import { Fragment, useCallback, useEffect, useMemo, useState, useRef, useId, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Download, Eye, EyeOff, FileText, List, MoreVertical, Pencil, Printer, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronDown, ChevronRight, ChevronUp, Download, Eye, EyeOff, FileText, List, MoreVertical, Pencil, Printer, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
 import { toast } from "sonner";
 import { anexosFinanceiros } from "@/lib/documentos-financeiros";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import {
   buscarContasBancariasHolding,
   buscarSolicitacoesPagamento,
+  agendarDataPagamentoDespesaShare,
   darBaixaMovimentoHolding,
   darBaixaContaAPagar,
   darBaixaFinanceiroShare,
@@ -77,6 +78,7 @@ function statusLegivel(valor: string): string {
     EM_ATRASO: "Em atraso",
     CANCELADO: "Cancelado",
     EM_ABERTO: "Em aberto",
+    AGENDADO: "Agendado",
     AGUARDANDO_REEMBOLSO: "Aguardando reembolso",
   };
   return labels[estado] ?? estado.replace(/_/g, " ");
@@ -87,7 +89,7 @@ function tomStatus(valor: string): string {
   if (["PAGO", "RECEBIDO", "REEMBOLSADO"].includes(estado)) return "sucesso";
   if (["ATRASADO", "EM_ATRASO"].includes(estado)) return "atrasado";
   if (["CANCELADO", "REJEITADO"].includes(estado)) return "cancelado";
-  if (["EM_ABERTO", "CONVERTIDO", "AGUARDANDO_REEMBOLSO", "APROVADO", "EMAIL_ENVIADO"].includes(estado)) return "aguardando";
+  if (["EM_ABERTO", "AGENDADO", "CONVERTIDO", "AGUARDANDO_REEMBOLSO", "APROVADO", "EMAIL_ENVIADO"].includes(estado)) return "aguardando";
   return "pendente";
 }
 
@@ -112,10 +114,11 @@ function textoBusca(...valores: Array<string | null | undefined>): string {
 }
 
 function naoPago(status: string): boolean {
-  return status.toUpperCase() !== "PAGO";
+  return !["PAGO", "RECEBIDO", "REEMBOLSADO", "CANCELADO", "REJEITADO", "CONCLUIDO"].includes(status.toUpperCase());
 }
 
 function pendentePagamento(item: SolicitacaoPagamento | ReembolsoColaborador): boolean {
+  if (item.data_pagamento_agendada) return false;
   const status = item.status.toUpperCase();
   if (["PAGO", "RECEBIDO", "REEMBOLSADO", "CANCELADO", "REJEITADO", "CONCLUIDO"].includes(status)) return false;
   const contaStatus = "conta_a_pagar_status" in item ? (item.conta_a_pagar_status ?? "").toUpperCase() : "";
@@ -324,6 +327,8 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
   const [matriculasAeronaves, setMatriculasAeronaves] = useState<Record<string, string>>({});
   const [opcoes, setOpcoes] = useState<{ categorias: CategoriaCaixaShare[]; fornecedores: Array<{ id: string; nome: string; cidade?: string | null; origem: string }> }>({ categorias: [], fornecedores: [] });
   const [lancamentoEditando, setLancamentoEditando] = useState<LancamentoEdicao | null>(null);
+  const [agendamento, setAgendamento] = useState<{ id: string; descricao: string; data: string } | null>(null);
+  const [salvandoAgendamento, setSalvandoAgendamento] = useState(false);
   const tabelaRef = useRef<HTMLDivElement>(null);
   const { zoom, alterar: alterarZoom, definir: definirZoom } = useZoomTabela("nf-solicitacoes-zoom");
   const [larguras, setLarguras] = useState<number[]>(LARGURAS_COLUNAS);
@@ -364,6 +369,35 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
 
   useEffect(() => { void carregar(); }, [carregar]);
   useEffect(() => { void buscarOpcoesFinanceiroShare().then((dados) => setOpcoes({ categorias: dados.categorias, fornecedores: dados.fornecedores ?? [] })).catch(() => undefined); }, []);
+
+  function abrirAgendamento(id: string, descricao: string, dataAtual?: string | null) {
+    const agora = new Date();
+    const hojeLocal = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+    setAgendamento({ id, descricao, data: dataAtual?.slice(0, 10) || hojeLocal });
+  }
+
+  async function salvarAgendamento(evento: React.FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (!agendamento || salvandoAgendamento) return;
+    const agora = new Date();
+    const hojeLocal = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
+    const data = new Date(`${agendamento.data}T12:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(agendamento.data) || Number.isNaN(data.valueOf()) || data.toISOString().slice(0, 10) !== agendamento.data || agendamento.data < hojeLocal) {
+      toast.error("Informe uma data válida, a partir de hoje.");
+      return;
+    }
+    setSalvandoAgendamento(true);
+    try {
+      await agendarDataPagamentoDespesaShare(agendamento.id, agendamento.data);
+      setAgendamento(null);
+      toast.success("Pagamento agendado. A notificação de conta a pagar foi suspensa.");
+      await carregar();
+    } catch (cause) {
+      toast.error(userFacingMessage(cause, "Não foi possível agendar o pagamento."));
+    } finally {
+      setSalvandoAgendamento(false);
+    }
+  }
 
   function iniciarArraste(evento: React.PointerEvent<HTMLDivElement>) {
     if (!evento.isPrimary || evento.button !== 0 || evento.pointerType === "touch") return;
@@ -547,9 +581,12 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
       principal: aeronave ?? "—",
       secundaria: item.descricao ?? "",
       valor: `−${formatarMoeda(item.valor_centavos != null ? item.valor_centavos / 100 : Number(item.valor ?? 0))}`,
-      status: item.status,
+      status: item.data_pagamento_agendada ? "AGENDADO" : item.status,
       acoes: [
         { rotulo: <><Pencil size={14} /> Editar</>, aoClicar: () => editarSolicitacao(item) },
+        ...(item.conta_a_pagar_id && !["PAGO", "CANCELADO"].includes(String(item.conta_a_pagar_status ?? "").toUpperCase())
+          ? [{ rotulo: <><CalendarDays size={14} /> {item.data_pagamento_agendada ? "Alterar agendamento" : "Agendar pagamento"}</>, aoClicar: () => abrirAgendamento(item.conta_a_pagar_id!, item.descricao, item.data_pagamento_agendada) }]
+          : []),
         ...(baixaDisponivel ? [{ rotulo: "Dar baixa", aoClicar: () => abrirBaixaCliente(item) }] : []),
       ],
       detalhe: expandida ? detalheLancamento(item, setDocumentoAberto) : null,
@@ -572,9 +609,12 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
       principal: aeronave ?? "—",
       secundaria: item.descricao ?? "",
       valor: `−${formatarMoeda(item.valor_centavos != null ? item.valor_centavos / 100 : item.valor)}`,
-      status: item.status,
+      status: item.data_pagamento_agendada ? "AGENDADO" : item.status,
       acoes: [
         { rotulo: <><Pencil size={14} /> Editar</>, aoClicar: () => editarSolicitacao(item) },
+        ...(!["PAGO", "CANCELADO"].includes(String(item.status).toUpperCase())
+          ? [{ rotulo: <><CalendarDays size={14} /> {item.data_pagamento_agendada ? "Alterar agendamento" : "Agendar pagamento"}</>, aoClicar: () => abrirAgendamento(item.id, item.descricao ?? "Reembolso de colaborador", item.data_pagamento_agendada) }]
+          : []),
         { rotulo: "Dar baixa", aoClicar: () => abrirBaixa(item) },
       ],
       detalhe: expandida ? detalheLancamento(item, setDocumentoAberto) : null,
@@ -750,6 +790,19 @@ export function AbaSolicitacoesPagamento({ modo = "saida", contasBancarias = SEM
           </>}
       </section>
 
+      {agendamento && <Modal title="Agendar pagamento" onClose={() => setAgendamento(null)} busy={salvandoAgendamento}>
+        <form className="space-y-4" onSubmit={(evento) => void salvarAgendamento(evento)}>
+          <p className="text-sm text-muted-foreground">{agendamento.descricao || "Informe quando este pagamento será efetuado."}</p>
+          <label className="block space-y-1.5 text-sm font-medium" htmlFor="solicitacao-data-agendamento">
+            Data prevista do pagamento
+            <input id="solicitacao-data-agendamento" required type="date" min={(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })()} value={agendamento.data} disabled={salvandoAgendamento} onChange={(evento) => setAgendamento((atual) => atual ? { ...atual, data: evento.target.value } : atual)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" />
+          </label>
+          <footer className="nf-modal-footer">
+            <button type="button" className="nf-btn" disabled={salvandoAgendamento} onClick={() => setAgendamento(null)}>Cancelar</button>
+            <button type="submit" className="nf-btn primary" disabled={salvandoAgendamento}>{salvandoAgendamento ? "Salvando…" : "Confirmar agendamento"}</button>
+          </footer>
+        </form>
+      </Modal>}
       {documentoAberto && <VisualizadorDocumento documento={documentoAberto} onClose={() => setDocumentoAberto(null)} />}
 
       {contaBaixa && <ModalContaAPagar
